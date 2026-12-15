@@ -36,6 +36,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 import io.netty.buffer.Unpooled;
 
@@ -65,6 +66,14 @@ public class ServerNetwork
     public static final Identifier CLIENT_SELECTED_SLOT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c15");
     public static final Identifier CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c16");
     public static final Identifier CLIENT_REFRESH_MODEL_BLOCKS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c17");
+    public static final Identifier CLIENT_MOB_COMBAT_ACTION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c18");
+    public static final Identifier CLIENT_MOB_CONVERSION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c19");
+    public static final Identifier CLIENT_ITEM_COLLECTED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c20");
+    public static final Identifier CLIENT_SKIN = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c21");
+
+    public static final byte MOB_COMBAT_KIND_MELEE = 0;
+    public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
+    public static final byte MOB_COMBAT_KIND_DAMAGE = 2;
 
     public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s1");
     public static final Identifier SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s2");
@@ -81,6 +90,7 @@ public class ServerNetwork
     public static final Identifier SERVER_PAUSE_FILM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s13");
     public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s14");
     public static final Identifier SERVER_SET_GAME_MODE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s15");
+    public static final Identifier SERVER_BLOCK_PICKER_MODE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s16");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
@@ -156,6 +166,7 @@ public class ServerNetwork
         registerC2S(SERVER_PAUSE_FILM);
         registerC2S(SERVER_APPLY_FILM_PLAYER_SETTINGS);
         registerC2S(SERVER_SET_GAME_MODE);
+        registerC2S(SERVER_BLOCK_PICKER_MODE);
 
         registerS2C(CLIENT_CLICKED_MODEL_BLOCK_PACKET);
         registerS2C(CLIENT_PLAYER_FORM_PACKET);
@@ -174,6 +185,10 @@ public class ServerNetwork
         registerS2C(CLIENT_SELECTED_SLOT);
         registerS2C(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER);
         registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
+        registerS2C(CLIENT_MOB_COMBAT_ACTION);
+        registerS2C(CLIENT_MOB_CONVERSION);
+        registerS2C(CLIENT_ITEM_COLLECTED);
+        registerS2C(CLIENT_SKIN);
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -197,6 +212,7 @@ public class ServerNetwork
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ZOOM), (payload, context) -> ServerPlayerPacketHandlers.handleZoomPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PAUSE_FILM), (payload, context) -> ServerFilmActionHandlers.handlePauseFilmPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_APPLY_FILM_PLAYER_SETTINGS), (payload, context) -> ServerPlayerPacketHandlers.handleApplyFilmPlayerSettings(context.server(), context.player(), payload.asPacketByteBuf()));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_BLOCK_PICKER_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleBlockPickerModePacket(context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SET_GAME_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleSetGameModePacket(context.server(), context.player(), payload.asPacketByteBuf()));
     }
 
@@ -387,6 +403,33 @@ public class ServerNetwork
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_CHEATS_PERMISSION)));
     }
 
+    /** An item picked up by someone the client does not know, and where it flies to. */
+    public static void sendItemCollected(ServerPlayer player, int itemId, Vec3 into)
+    {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+
+        buf.writeInt(itemId);
+        buf.writeDouble(into.x);
+        buf.writeDouble(into.y);
+        buf.writeDouble(into.z);
+
+        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ITEM_COLLECTED)));
+    }
+
+    /** A skin saved with the get skin command, for every player to keep with the name it was saved with. */
+    public static void sendSkinToAll(MinecraftServer server, byte[] bytes, String playerName)
+    {
+        for (ServerPlayer player : PlayerLookup.all(server))
+        {
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+
+            buf.writeUtf(playerName);
+            buf.writeByteArray(bytes);
+
+            ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SKIN)));
+        }
+    }
+
     public static void sendSharedForm(ServerPlayer player, MapType data)
     {
         crusher.send(player, CLIENT_SHARED_FORM, data, (packetByteBuf) ->
@@ -446,6 +489,29 @@ public class ServerNetwork
         buf.writeInt(slot);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SELECTED_SLOT)));
+    }
+
+    public static void sendMobCombatAction(ServerPlayer player, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
+    {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+
+        buf.writeInt(victimEntityId);
+        buf.writeInt(sourceEntityId);
+        buf.writeInt(projectileEntityId);
+        buf.writeFloat(amount);
+        buf.writeByte(kind);
+
+        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_MOB_COMBAT_ACTION)));
+    }
+
+    public static void sendMobConversion(ServerPlayer player, int oldEntityId, int newEntityId)
+    {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+
+        buf.writeInt(oldEntityId);
+        buf.writeInt(newEntityId);
+
+        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_MOB_CONVERSION)));
     }
 
     public static void sendModelBlockState(ServerPlayer player, BlockPos pos, String trigger)

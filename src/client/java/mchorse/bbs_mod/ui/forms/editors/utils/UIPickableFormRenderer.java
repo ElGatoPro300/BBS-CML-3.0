@@ -105,7 +105,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     public MatrixCache collectMatrices(Form root, float transition)
     {
         IFormPreviewScene scene = this.activeScene();
-        return scene == null ? FormUtilsClient.getRenderer(root).collectMatrices(this.getTargetEntity(), transition)
+        return scene == null ? FormUtilsClient.collectMatrices(root, this.getTargetEntity(), transition)
             : scene.collectMatrices(root, this.getTargetEntity(), transition);
     }
 

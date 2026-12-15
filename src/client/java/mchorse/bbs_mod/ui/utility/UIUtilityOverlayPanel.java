@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.collab.sync.CollabAssetSyncClient;
+import mchorse.bbs_mod.cubic.model.cache.ModelDiskCache;
 import mchorse.bbs_mod.l10n.L10nUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -121,6 +122,16 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
         UIButton langEditor = new UIButton(UIKeys.UTILITY_LANG_EDITOR, (b) -> this.openLangEditor());
         UIButton openAudioEditor = new UIButton(UIKeys.UTILITY_OPEN_AUDIO_EDITOR, (b) -> this.openAudioEditor());
         UIButton defaultCommands = new UIButton(UIKeys.UTILITY_EXECUTE_DEFAULT_COMMANDS, (b) -> this.executeDefaultCommands());
+        UIButton clearModelCache = new UIButton(UIKeys.UTILITY_CLEAR_MODEL_CACHE, (b) ->
+        {
+            int deleted = ModelDiskCache.clearAll() + BBSModClient.getTextures().getModelPreviews().clearDisk();
+
+            this.print("Cleared model & form preview disk cache (" + deleted + " files)");
+            BBSModClient.getModels().reload();
+            this.getContext().notifyInfo(UIKeys.UTILITY_CLEAR_MODEL_CACHE_DONE.format(deleted));
+            this.close();
+        });
+        clearModelCache.tooltip(UIKeys.UTILITY_CLEAR_MODEL_CACHE_TOOLTIP);
 
         UIButton cdnDownload = new UIButton(UIKeys.GENERAL_DOWNLOAD, (b) ->
         {
@@ -187,6 +198,7 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
 
         this.view.add(UI.label(UIKeys.UTILITY_OPEN_FOLDER), UI.row(openGameDirectory, openModelsDirectory, openAudioDirectory).marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.label(UIKeys.UTILITY_RELOAD_LABEL), UI.row(textures, language, models, sounds, terrain));
+        this.view.add(clearModelCache);
         this.view.add(defaultCommands.marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.column(UI.label(UIKeys.UTILITY_RESIZE_WINDOW), UI.row(this.width, this.height)).marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.label(UIKeys.UTILITY_LANG_LABEL), UI.row(analyze, compile), langEditor.marginBottom(UIConstants.SECTION_GAP));

@@ -1,18 +1,18 @@
 import mchorse.bbs_mod.BBSModClient;
-import java.lang.reflect.Method;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Map;
 
 /** Read GPU results after subsequent actors/views request different tween progress. */
@@ -75,7 +75,7 @@ public final class PovClientCheckBonusCache
     private static Link tween(TextureTweenManager manager, Link a, Link b, float progress, float originX) throws Exception
     {
         Method generate = TextureTweenManager.class.getDeclaredMethod("generate", Link.class, Link.class, int.class, TextureTweenStyle.class, TextureSurface.class);
-        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, true, 1F, 1F, 1F, false, originX, 0.5F, 0.5F, 0F);
+        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, true, 1F, 1F, 1F, false, originX, 0.5F, 0.5F, 0F, 0F, 1F, null, null);
         generate.setAccessible(true);
         return (Link) generate.invoke(manager, a, b, TextureTransition.stepOf(progress), style, null);
     }

@@ -322,7 +322,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         if (wasCurrent && this.data != null)
         {
             this.save();
-            this.data = null;
+            this.fill(null);
         }
 
         this.tabs.remove(index);
@@ -382,6 +382,11 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         if (this.data != null)
         {
             this.save();
+
+            if (!keep.test(this.currentTab))
+            {
+                this.fill(null);
+            }
         }
 
         DataTab target = this.tabs.get(targetIndex);
@@ -636,6 +641,11 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     {
         if (this.tabsEnabled)
         {
+            if (this.data != null && !Objects.equals(this.data.getId(), id))
+            {
+                this.save();
+            }
+
             if (this.currentTab < 0 || this.currentTab >= this.tabs.size())
             {
                 if (this.tabs.isEmpty())
@@ -793,6 +803,12 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         UIDataUtils.requestNames(this.getType(), this::fillNames);
     }
 
+    /** @return whether this panel tracks unsaved changes accurately enough to gate periodic autosaves */
+    protected boolean supportsDirtyTracking()
+    {
+        return false;
+    }
+
     /** @return whether the data that is open has changes that are not saved yet (the menu bar marks it); the panels that can tell say so */
     public boolean hasUnsavedChanges()
     {
@@ -918,6 +934,11 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
             if (this.savingTimer.check() && this.canSave(context))
             {
                 this.savingTimer.mark(seconds * 1000L);
+
+                if (this.supportsDirtyTracking() && !this.hasUnsavedChanges())
+                {
+                    return;
+                }
 
                 if (this.data instanceof Film film && CollabFilmClientNetwork.isConnected() && Minecraft.getInstance().getSingleplayerServer() == null)
                 {

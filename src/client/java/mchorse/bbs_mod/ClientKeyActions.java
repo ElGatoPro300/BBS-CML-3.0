@@ -7,6 +7,7 @@ import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.replays.capture.UIMobCaptureOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIQuickReplayOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
@@ -199,7 +201,25 @@ final class ClientKeyActions
 
         if (BBSModClient.getFilms().canRecord(film, replay))
         {
-            BBSModClient.getFilms().startRecording(film, CollectionUtils.getIndex(film.replays.getList(), replay), 0);
+            int index = CollectionUtils.getIndex(film.replays.getList(), replay);
+
+            /* With the setting on, the mobs around are picked before the take starts */
+            if (BBSSettings.recordingMobCaptureOnAlt.get() && BBSSettings.recordingAutoCaptureMobs.get())
+            {
+                UIMobCaptureOverlayPanel.openInGame((setup) ->
+                {
+                    MobCaptureSetup.pending = setup;
+
+                    if (!BBSModClient.getFilms().startRecording(film, index, 0, null))
+                    {
+                        MobCaptureSetup.pending = null;
+                    }
+                });
+
+                return;
+            }
+
+            BBSModClient.getFilms().startRecording(film, index, 0);
         }
     }
 

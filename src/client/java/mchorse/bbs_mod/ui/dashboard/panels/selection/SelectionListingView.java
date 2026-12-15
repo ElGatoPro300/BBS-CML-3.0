@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels.selection;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.locks.AssetLockClient;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
@@ -131,8 +132,8 @@ public class SelectionListingView
         recent.add(recentHeading, new UIRenderable((ctx) -> this.chrome.renderSearch(ctx, this.search)),
             this.search, this.viewMode, this.listWrap);
 
-        /* Mosaic is the default; the list is the opt in */
-        this.setMosaic(true);
+        /* Mosaic is the default; the list is the opt in, and what was chosen last is kept */
+        this.setMosaic(BBSSettings.lastViewMosaic.get());
     }
 
     public UIDataPathList namesList()
@@ -162,6 +163,8 @@ public class SelectionListingView
 
     public void setMosaic(boolean mosaic)
     {
+        BBSSettings.lastViewMosaic.set(mosaic);
+
         /* Home defaults to mosaic; ListingViewMode speaks in "show list" terms */
         ListingViewMode.setList(!mosaic, this.names, this.mosaic, this.viewMode,
             this::refreshMosaic, this.host::resizeScreen);
@@ -316,7 +319,7 @@ public class SelectionListingView
             {
                 for (ContentType type : this.host.getTypes())
                 {
-                    if (!type.canCreate())
+                    if (!type.canDuplicate())
                     {
                         continue;
                     }

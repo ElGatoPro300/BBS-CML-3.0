@@ -151,7 +151,8 @@ public class ModifierCapabilityCheck
             glintReached && !glint.isEmpty() ? glint : null,
             materialReached && !material.isEmpty() ? material : null,
             outlineReached && !outline.isEmpty() ? outline : null,
-            geometryReached && !outlineGeometry.isEmpty() ? outlineGeometry : null
+            geometryReached && !outlineGeometry.isEmpty() ? outlineGeometry : null,
+            null
         );
     }
 

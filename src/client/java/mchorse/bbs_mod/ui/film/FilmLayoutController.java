@@ -7,6 +7,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
@@ -23,15 +24,19 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Film window commands and persistence; the shared dock owns all geometry. */
 final class FilmLayoutController
 {
     private static final String TOOLBAR_DOCKS = "timeline_toolbar_docks";
+    /* The tracks that are folded, by role, so they come back folded in any film; a preset that has none leaves every fold as it is */
+    private static final String TRACK_FOLDS = "track_folds";
 
     private final UIFilmPanel panel;
     private final ValueEditorLayout settings;
@@ -41,6 +46,7 @@ final class FilmLayoutController
     {
         this.panel = panel;
         this.settings = BBSSettings.editorLayoutSettings;
+        FilmLayoutPresets.seed(PresetManager.LAYOUTS);
         this.presets = new UICopyPasteController(PresetManager.LAYOUTS, "_CopyFilmLayout")
             .supplier(this::presetData).consumer(this::applyPreset)
             .preview(FilmLayoutPresetTooltip::new);
@@ -292,6 +298,59 @@ final class FilmLayoutController
         this.panel.requestDockResize();
     }
 
+    /** The roles of the tracks that are folded now: the modifiers of the film and the groups of tracks of the replay editor. Only the folded ones. */
+    private MapType trackFoldsData(Film film)
+    {
+        MapType folds = new MapType();
+        MapType modifiers = new MapType();
+        MapType groups = new MapType();
+
+        for (Map.Entry<String, Boolean> entry : ModifierFoldRoles.capture(this.settings, ModifierFoldRoles.typesOf(film)).entrySet())
+        {
+            if (entry.getValue())
+            {
+                modifiers.putBool(entry.getKey(), true);
+            }
+        }
+
+        for (Map.Entry<String, Boolean> entry : this.panel.replayEditor.portableTrackGroupFolds().entrySet())
+        {
+            groups.putBool(entry.getKey(), true);
+        }
+
+        if (!modifiers.isEmpty())
+        {
+            folds.put("modifiers", modifiers);
+        }
+
+        if (!groups.isEmpty())
+        {
+            folds.put("groups", groups);
+        }
+
+        return folds;
+    }
+
+    /** Makes the folded roles of a preset the default of the tracks, over what was folded by hand; what is folded after wins over it. */
+    private void applyTrackFolds(MapType folds)
+    {
+        Map<String, Boolean> modifiers = new HashMap<>();
+        Map<String, Boolean> groups = new HashMap<>();
+
+        for (String key : folds.getMap("modifiers").keys())
+        {
+            modifiers.put(key, folds.getMap("modifiers").getBool(key));
+        }
+
+        for (String key : folds.getMap("groups").keys())
+        {
+            groups.put(key, folds.getMap("groups").getBool(key));
+        }
+
+        ModifierFoldRoles.apply(this.settings, ModifierFoldRoles.typesOf(this.panel.getData()), modifiers, groups);
+        this.panel.replayEditor.applyTrackGroupFolds(groups);
+    }
+
     private MapType presetData()
     {
         MapType data = new MapType();
@@ -312,6 +371,13 @@ final class FilmLayoutController
             size.putInt("width", FilmPreviewSizing.width(film));
             size.putInt("height", FilmPreviewSizing.height(film));
             data.put("resolution", size);
+        }
+
+        MapType folds = this.trackFoldsData(film);
+
+        if (!folds.isEmpty())
+        {
+            data.put(TRACK_FOLDS, folds);
         }
 
         return data;
@@ -349,6 +415,11 @@ final class FilmLayoutController
         if (data.has(TOOLBAR_DOCKS))
         {
             BBSSettings.timelineToolbarDocks.apply(data.get(TOOLBAR_DOCKS));
+        }
+
+        if (data.has(TRACK_FOLDS, BaseType.TYPE_MAP))
+        {
+            this.applyTrackFolds(data.getMap(TRACK_FOLDS));
         }
 
         Film film = this.panel.getData();

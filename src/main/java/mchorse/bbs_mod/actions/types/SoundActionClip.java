@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.actions.types;
 
+import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueLong;
@@ -15,6 +17,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 public final class SoundActionClip extends ActionClip
 {
@@ -25,6 +35,20 @@ public final class SoundActionClip extends ActionClip
     public final ValueFloat pitch = new ValueFloat("pitch", 1F, 0F, 4F);
     public final ValueLong seed = new ValueLong("seed", 0L);
 
+    /** What each entity already played at the tick the film is parked on, so a parked playhead does not repeat a sound. */
+    private static final Map<IEntity, Played> CLIENT_PLAYED = new WeakHashMap<>();
+
+    /**
+     * When each sound of each replay was last played here. Two controllers of the same film (the editor and a playing one)
+     * have their own entities, so the sets above cannot tell that both are about to play the same sound.
+     */
+    private static final Map<String, Long> RECENT = new HashMap<>();
+
+    private static final class Played
+    {
+        final Set<SoundActionClip> clips = Collections.newSetFromMap(new IdentityHashMap<>());
+    }
+
     public SoundActionClip()
     {
         this.add(this.sound);
@@ -33,6 +57,73 @@ public final class SoundActionClip extends ActionClip
         this.add(this.volume);
         this.add(this.pitch);
         this.add(this.seed);
+    }
+
+    /**
+     * Forgets the clips of the entity that the film left behind, so coming back plays them again. The film asks for the
+     * same tick from more than one place and one tick apart in the same frame of the game, so only a move of two ticks
+     * or more counts as leaving: otherwise each sound would play twice while the film plays.
+     */
+    public static void noteClientFilmTick(IEntity entity, int tick)
+    {
+        Played played = CLIENT_PLAYED.get(entity);
+
+        if (played != null)
+        {
+            played.clips.removeIf((clip) -> Math.abs(clip.tick.get() - tick) >= 2);
+        }
+    }
+
+    /** The sound also plays on the client, for the replays the server does not play (the ones that are not actors). */
+    @Override
+    public boolean isClient()
+    {
+        return true;
+    }
+
+    @Override
+    protected void applyClientAction(IEntity entity, Film film, Replay replay, int tick)
+    {
+        Level world = entity.getWorld();
+        Identifier id = Identifier.tryParse(this.sound.get());
+
+        /* Actors are played by the server, which plays the sound for everybody */
+        if (world == null || !world.isClientSide() || id == null || replay.actor.get() || replay.fp.get())
+        {
+            return;
+        }
+
+        Played played = CLIENT_PLAYED.computeIfAbsent(entity, (key) -> new Played());
+
+        if (!played.clips.add(this) || this.heardJustNow(world, replay, id))
+        {
+            return;
+        }
+
+        try
+        {
+            Point point = this.position.get();
+
+            /* The same seed picks the same variant of the sound as it did when it was recorded */
+            ClientSoundBridge.play(world, id, SoundSource.valueOf(this.category.get()), point.x, point.y, point.z, this.volume.get(), this.pitch.get(), this.seed.get());
+        }
+        catch (IllegalArgumentException exception)
+        {}
+    }
+
+    /** Whether the same sound of the same replay was played in this tick or the one before, by another entity of the film. */
+    private boolean heardJustNow(Level world, Replay replay, Identifier id)
+    {
+        long time = world.getGameTime();
+        String key = replay.getId() + "|" + this.tick.get() + "|" + id + "|" + this.seed.get();
+        Long last = RECENT.put(key, time);
+
+        if (RECENT.size() > 512)
+        {
+            RECENT.clear();
+        }
+
+        return last != null && Math.abs(time - last) <= 1L;
     }
 
     @Override
@@ -51,6 +142,12 @@ public final class SoundActionClip extends ActionClip
     @Override
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
+        /* The clients play the replays that are not actors (applyClientAction): the server playing them too would be heard twice */
+        if (!replay.actor.get() && !replay.fp.get())
+        {
+            return;
+        }
+
         Identifier id = Identifier.tryParse(this.sound.get());
 
         if (id == null)

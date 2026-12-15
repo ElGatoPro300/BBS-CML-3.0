@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.fluid;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -108,12 +109,25 @@ public final class FluidContacts
         FluidParameters p = form.parameters();
         int actorBudget = 0;
         List<Replay> replays = owner.film.replays.getList();
+        FluidBoneContacts.Result bones = null;
+
+        /* The realistic mode: the bones of the actors make the ripples, and the actors that have bones skip their box below */
+        if (BBSSettings.fluidRealisticModelInteraction.get())
+        {
+            bones = FluidBoneContacts.collect(form, self, owner, surface, tick);
+            contacts.addAll(bones.ripples());
+        }
+        else
+        {
+            FluidBoneContacts.forget(self);
+        }
 
         for (int i = 0; i < replays.size() && actorBudget < 16; i++)
         {
             Replay replay = replays.get(i);
 
-            if (owner.getEntities().get(i) == self || !replay.enabled.get())
+            if (owner.getEntities().get(i) == self || !replay.enabled.get()
+                || bones != null && bones.actors().contains(owner.getEntities().get(i)))
             {
                 continue;
             }

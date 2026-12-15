@@ -4,6 +4,7 @@ import mchorse.bbs_mod.api.events.RegisterBBSCommandsEvent;
 import mchorse.bbs_mod.commands.CollabCommands;
 import mchorse.bbs_mod.commands.FilmCommands;
 import mchorse.bbs_mod.commands.MorphCommands;
+import mchorse.bbs_mod.commands.SkinCommands;
 import mchorse.bbs_mod.commands.SystemCommands;
 import mchorse.bbs_mod.commands.WorldCommands;
 
@@ -31,6 +32,7 @@ public final class BBSCommands
         bbs.then(MorphCommands.buildNode(hasPermissions));
         bbs.then(FilmCommands.buildNode(hasPermissions));
         bbs.then(WorldCommands.buildNode(hasPermissions));
+        bbs.then(SkinCommands.buildNode(hasPermissions));
         bbs.then(CollabCommands.buildNode());
         bbs.then(SystemCommands.buildNode(environment));
 

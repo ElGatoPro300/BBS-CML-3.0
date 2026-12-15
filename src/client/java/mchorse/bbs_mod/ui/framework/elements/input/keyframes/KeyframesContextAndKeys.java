@@ -94,7 +94,8 @@ final class KeyframesContextAndKeys
         boolean hasSelected = this.keyframes.getGraph().getSelected() != null;
 
         menu.custom(new UIPresetContextMenu(this.copyPasteController, mouseX, mouseY)
-            .labels(UIKeys.KEYFRAMES_CONTEXT_COPY, UIKeys.KEYFRAMES_CONTEXT_PASTE));
+            .labels(UIKeys.KEYFRAMES_CONTEXT_COPY, UIKeys.KEYFRAMES_CONTEXT_PASTE)
+            .presetsLabel(this.keyframes.getPresetsLabel()));
 
         if (!this.keyframes.isSingle())
         {

@@ -103,7 +103,7 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
             return;
         }
         Form form = entity.getForm();
-        List<String> attachments = new ArrayList<>(FormUtilsClient.getRenderer(form).collectMatrices(entity, 0F).keySet());
+        List<String> attachments = new ArrayList<>(FormUtilsClient.collectMatrices(form, entity, 0F).keySet());
         attachments.sort(String::compareToIgnoreCase);
         UIBonePickerContextMenu picker = new UIBonePickerContextMenu(consumer);
         picker.attachments(form, attachments).set(value);

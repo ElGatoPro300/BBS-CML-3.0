@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.utils.background.BackgroundLayoutMath;
+import mchorse.bbs_mod.utils.background.BackgroundStyle;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Matrix3x2fc;
@@ -65,10 +67,14 @@ public class UIHomeBackground
         }
     }
 
-    /* Parallax smoothing state */
+    /* Parallax & clock smoothing state */
     private float parallaxX;
     private float parallaxY;
     private long lastTime = -1;
+    private float accumTime;
+
+    /* Lazy ocean renderer reused when BackgroundStyle.OCEAN is active */
+    private UIOceanBackground oceanBackground;
 
     /* Pre-allocated stardust motes to ensure zero allocations per frame */
     private final Mote[] motes = new Mote[MOTE_COUNT];
@@ -96,7 +102,7 @@ public class UIHomeBackground
     }
 
     /**
-     * Renders the complete multi-layer atmospheric background in minimal GPU draw calls.
+     * Renders the active configured backdrop style in minimal GPU draw calls.
      */
     public void render(UIContext context, Area area)
     {
@@ -105,40 +111,124 @@ public class UIHomeBackground
             return;
         }
 
-        this.updateParallax(context, area);
+        BackgroundStyle style = BBSSettings.getBackgroundStyle();
+        float speed = BBSSettings.getBackgroundSpeed();
+        float intensity = BBSSettings.getBackgroundIntensity();
+        boolean particles = BBSSettings.isBackgroundParticles();
+        boolean parallax = BBSSettings.isBackgroundParallax();
+        boolean cursorGlow = BBSSettings.isBackgroundCursorGlow();
 
-        long now = System.currentTimeMillis();
-        float timeSec = (now % 10000000L) / 1000F;
+        this.updateParallax(context, area, parallax, speed);
+
         int primaryColor = BBSSettings.primaryColor.get() & Colors.RGB;
 
+        if (style == BackgroundStyle.SOLID)
+        {
+            UIBackgroundModeRenderer.renderSolid(context, area);
+
+            return;
+        }
+
+        if (style == BackgroundStyle.WORLD)
+        {
+            UIBackgroundModeRenderer.renderWorld(context, area);
+
+            return;
+        }
+
+        if (style == BackgroundStyle.IMAGE)
+        {
+            UIBackgroundModeRenderer.renderImage(context, area, this.parallaxX, this.parallaxY);
+
+            if (cursorGlow && intensity > 0.01F)
+            {
+                this.renderCursorGlow(context, area, primaryColor, intensity);
+            }
+
+            return;
+        }
+
+        if (style == BackgroundStyle.OCEAN)
+        {
+            if (this.oceanBackground == null)
+            {
+                this.oceanBackground = new UIOceanBackground();
+            }
+
+            this.oceanBackground.render(context, area, 1.0F, particles ? 1.0F : 0.0F, intensity, speed, parallax, cursorGlow);
+
+            return;
+        }
+
+        float timeSec = this.accumTime;
+
+        if (style == BackgroundStyle.GRADIENT)
+        {
+            UIBackgroundModeRenderer.renderGradient(context, area, intensity);
+
+            if (particles && intensity > 0.01F)
+            {
+                this.renderStardust(context, area, primaryColor, timeSec, intensity);
+            }
+
+            if (cursorGlow && intensity > 0.01F)
+            {
+                this.renderCursorGlow(context, area, primaryColor, intensity);
+            }
+
+            return;
+        }
+
+        /* Default: BackgroundStyle.AURORA */
         /* 1. Base void & vignettes (1 draw call) */
         this.renderBaseAndNebula(context, area, primaryColor);
 
         /* 2. All 3 dynamic aurora ribbons batched into (1 draw call) */
-        this.renderAuroraRibbons(context, area, primaryColor, timeSec);
+        if (intensity > 0.01F)
+        {
+            this.renderAuroraRibbons(context, area, primaryColor, timeSec, intensity);
+        }
 
         /* 3. Floating stardust motes batched into (1 draw call) */
-        this.renderStardust(context, area, primaryColor, timeSec);
+        if (particles && intensity > 0.01F)
+        {
+            this.renderStardust(context, area, primaryColor, timeSec, intensity);
+        }
 
         /* 4. Interactive ambient cursor halo in the background (1 draw call) */
-        this.renderCursorGlow(context, area, primaryColor);
+        if (cursorGlow && intensity > 0.01F)
+        {
+            this.renderCursorGlow(context, area, primaryColor, intensity);
+        }
     }
 
     /**
-     * Updates smoothed mouse parallax with exponential inertia damping.
+     * Updates smoothed mouse parallax with exponential inertia damping and advances the animation clock.
      */
-    private void updateParallax(UIContext context, Area area)
+    private void updateParallax(UIContext context, Area area, boolean parallaxEnabled, float speed)
     {
         long now = System.currentTimeMillis();
         float dt = this.lastTime > 0 ? Math.min((now - this.lastTime) / 1000F, 0.1F) : 0.016F;
 
         this.lastTime = now;
+        this.accumTime += dt * Math.max(0F, speed);
 
-        float targetX = (context.mouseX - area.mx()) / (float) Math.max(1, area.w / 2);
-        float targetY = (context.mouseY - area.my()) / (float) Math.max(1, area.h / 2);
+        if (this.accumTime > 100000F)
+        {
+            this.accumTime -= 100000F;
+        }
 
-        targetX = Math.max(-1F, Math.min(1F, targetX));
-        targetY = Math.max(-1F, Math.min(1F, targetY));
+        float targetX = 0F;
+        float targetY = 0F;
+
+        if (parallaxEnabled)
+        {
+            targetX = (context.mouseX - area.mx()) / (float) Math.max(1, area.w / 2);
+            targetY = (context.mouseY - area.my()) / (float) Math.max(1, area.h / 2);
+
+            targetX = Math.max(-1F, Math.min(1F, targetX));
+            targetY = Math.max(-1F, Math.min(1F, targetY));
+        }
 
         float smoothFactor = 1.0F - (float) Math.exp(-dt * 6.5F);
 
@@ -151,11 +241,13 @@ public class UIHomeBackground
      */
     private void renderBaseAndNebula(UIContext context, Area area, int primaryColor)
     {
-        GuiQuadMesh mesh = new GuiQuadMesh();
+        int baseRgb = UIBackgroundModeRenderer.resolveVeilRgb(BBSSettings.backgroundColor.get());
+        int backdrop = Colors.A100 | baseRgb;
         Matrix3x2fc mat = context.batcher.getContext().pose();
+        GuiQuadMesh mesh = new GuiQuadMesh();
 
-        /* Base obsidian fill */
-        pushQuad(mesh, mat, area.x, area.y, area.w, area.h, BACKDROP, BACKDROP, BACKDROP, BACKDROP);
+        /* Base ground fill */
+        pushQuad(mesh, mat, area.x, area.y, area.w, area.h, backdrop, backdrop, backdrop, backdrop);
 
         /* Top and bottom subtle vignettes */
         int vignetteH = Math.min(140, area.h / 3);
@@ -168,13 +260,19 @@ public class UIHomeBackground
     /**
      * Batches all three dynamic aurora ribbons into a single GPU draw call.
      */
-    private void renderAuroraRibbons(UIContext context, Area area, int primaryColor, float timeSec)
+    private void renderAuroraRibbons(UIContext context, Area area, int primaryColor, float timeSec, float intensity)
     {
-        GuiQuadMesh mesh = new GuiQuadMesh();
+        float clampedIntensity = Math.max(0F, Math.min(1.5F, intensity));
+        int secondaryRgb = BBSSettings.backgroundSecondaryColor != null
+            ? (BBSSettings.backgroundSecondaryColor.get() & Colors.RGB)
+            : primaryColor;
+        int veilColor = BackgroundLayoutMath.blendRgb(primaryColor, secondaryRgb, 0.35F);
+
         Matrix3x2fc mat = context.batcher.getContext().pose();
+        GuiQuadMesh mesh = new GuiQuadMesh();
 
         /* Ribbon 1: Celestial Back Veil (slower, softer, ethereal, higher elevation) */
-        this.pushRibbonVertices(mesh, mat, area, primaryColor,
+        this.pushRibbonVertices(mesh, mat, area, veilColor,
             timeSec * 0.35F,
             area.my() - (int) (area.h * 0.10F),
             this.parallaxX * 16F,
@@ -184,7 +282,7 @@ public class UIHomeBackground
             (int) (area.h * 0.25F),
             (int) (area.h * 0.18F),
             0.5F, 1.6F,
-            0.45F, 34, 18, false);
+            0.45F * clampedIntensity, 34, 18, false);
 
         /* Ribbon 2: Vibrant Mid Curtains (vertical ray shimmer, dynamic undulation) */
         this.pushRibbonVertices(mesh, mat, area, primaryColor,
@@ -197,7 +295,7 @@ public class UIHomeBackground
             (int) (area.h * 0.34F),
             (int) (area.h * 0.24F),
             0.8F, 2.4F,
-            1.0F, 65, 26, true);
+            1.0F * clampedIntensity, 65, 26, true);
 
         /* Ribbon 3: Luminous Foreground Stream (energetic wave peaks, responsive parallax) */
         this.pushRibbonVertices(mesh, mat, area, primaryColor,
@@ -210,7 +308,7 @@ public class UIHomeBackground
             (int) (area.h * 0.28F),
             (int) (area.h * 0.16F),
             1.2F, 3.2F,
-            0.75F, 48, 18, true);
+            0.75F * clampedIntensity, 48, 18, true);
 
         context.batcher.drawQuadMesh(mesh);
     }
@@ -232,7 +330,8 @@ public class UIHomeBackground
         float invAreaW = 1.0F / (float) Math.max(1, area.w);
 
         int adjustedCenterY = centerY + (int) parallaxOffsetY;
-        int ribbonGlowColor = ((int) (glowAlpha * brightnessScale) << 24) | primaryColor;
+        int clampedGlowAlpha = Math.min(255, Math.max(0, (int) (glowAlpha * brightnessScale)));
+        int ribbonGlowColor = (clampedGlowAlpha << 24) | primaryColor;
 
         /* Ambient haze quads */
         pushQuadPoints(mesh, mat, area.x, adjustedCenterY - glowReach, area.ex(), adjustedCenterY, 0, 0, ribbonGlowColor, ribbonGlowColor);
@@ -294,16 +393,17 @@ public class UIHomeBackground
             edgeFade = Math.max(0F, (startX + totalWidth - x) / (startX + totalWidth - area.ex()));
         }
 
-        return (int) (peakAlpha * norm * scale * edgeFade);
+        return Math.min(255, Math.max(0, (int) (peakAlpha * norm * scale * edgeFade)));
     }
 
     /**
      * Renders floating stardust motes in a single batched GPU draw call.
      */
-    private void renderStardust(UIContext context, Area area, int primaryColor, float timeSec)
+    private void renderStardust(UIContext context, Area area, int primaryColor, float timeSec, float intensity)
     {
-        GuiQuadMesh mesh = new GuiQuadMesh();
+        float clampedIntensity = Math.max(0F, Math.min(1.5F, intensity));
         Matrix3x2fc mat = context.batcher.getContext().pose();
+        GuiQuadMesh mesh = new GuiQuadMesh();
 
         float wrapPad = 24F;
         float minX = area.x - wrapPad;
@@ -331,8 +431,8 @@ public class UIHomeBackground
             while (y > maxY) y -= totalH;
 
             float twinkle = 0.4F + 0.6F * (float) Math.sin(timeSec * mote.twinkleSpeed + mote.twinklePhase);
-            float alphaFactor = mote.baseAlpha * Math.max(0F, Math.min(1F, twinkle)) * (0.5F + 0.5F * mote.depth);
-            int alphaInt = (int) (alphaFactor * 220F);
+            float alphaFactor = mote.baseAlpha * Math.max(0F, Math.min(1F, twinkle)) * (0.5F + 0.5F * mote.depth) * clampedIntensity;
+            int alphaInt = Math.min(255, (int) (alphaFactor * 220F));
 
             if (alphaInt <= 0)
             {
@@ -357,7 +457,7 @@ public class UIHomeBackground
     /**
      * Renders a soft primary-tinted ambient halo under the cursor in the open background space.
      */
-    private void renderCursorGlow(UIContext context, Area area, int primaryColor)
+    private void renderCursorGlow(UIContext context, Area area, int primaryColor, float intensity)
     {
         if (context.mouseX < area.x - 120 || context.mouseX > area.ex() + 120
             || context.mouseY < area.y - 120 || context.mouseY > area.ey() + 120)
@@ -365,9 +465,16 @@ public class UIHomeBackground
             return;
         }
 
-        int haloColor = (0x1c << 24) | primaryColor;
-        GuiQuadMesh mesh = new GuiQuadMesh();
+        int haloAlpha = Math.min(255, Math.max(0, Math.round(0x1c * Math.min(1.5F, intensity))));
+
+        if (haloAlpha <= 0)
+        {
+            return;
+        }
+
+        int haloColor = (haloAlpha << 24) | primaryColor;
         Matrix3x2fc mat = context.batcher.getContext().pose();
+        GuiQuadMesh mesh = new GuiQuadMesh();
 
         pushSmoothRadialGlow(mesh, mat, context.mouseX, context.mouseY, 80F, haloColor);
 
@@ -508,6 +615,8 @@ public class UIHomeBackground
         private static final int GRID_MAX_C = 64;
 
         private final int[][] gridAlpha = new int[GRID_MAX_R][GRID_MAX_C];
+        private long lastTime = -1L;
+        private float accumTime;
 
         private void render(UIContext context, Area area)
         {
@@ -516,79 +625,99 @@ public class UIHomeBackground
                 return;
             }
 
-            GuiQuadMesh mesh = new GuiQuadMesh();
+            long now = System.currentTimeMillis();
+            float dt = this.lastTime > 0 ? Math.min((now - this.lastTime) / 1000F, 0.1F) : 0.016F;
+
+            this.lastTime = now;
+            this.accumTime += dt * Math.max(0F, BBSSettings.getBackgroundSpeed());
+
+            if (this.accumTime > 100000F)
+            {
+                this.accumTime -= 100000F;
+            }
+
             Matrix3x2fc mat = context.batcher.getContext().pose();
+            GuiQuadMesh mesh = new GuiQuadMesh();
 
             /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */
             int baseColor = Colors.A100 | 0x111218;
             pushQuad(mesh, mat, area.x, area.y, area.w, area.h, baseColor, baseColor, baseColor, baseColor);
 
-            long now = System.currentTimeMillis();
-            float timeSec = (now % 10000000L) / 1000F;
+            float timeSec = this.accumTime;
+            float intensity = Math.max(0F, Math.min(1.5F, BBSSettings.getBackgroundIntensity()));
             int primaryColor = BBSSettings.primaryColor.get() & Colors.RGB;
 
             int screenW = Math.max(1, context.menu != null ? context.menu.width : area.w);
             int screenH = Math.max(1, context.menu != null ? context.menu.height : area.h);
 
             boolean isBar = area.h <= 28;
+            boolean cursorGlow = BBSSettings.isBackgroundCursorGlow();
 
-            /* 2. Soft subtle multi-directional ambient washes */
-            int cTLWash = (0x06 << 24) | primaryColor;
-            int cTRWash = (0x02 << 24) | primaryColor;
-            int cBLWash = (0x02 << 24) | primaryColor;
-            int cBRWash = (0x05 << 24) | primaryColor;
-            pushQuad(mesh, mat, area.x, area.y, area.w, area.h, cTLWash, cTRWash, cBLWash, cBRWash);
-
-            /* 3. Smooth high-definition 2D organic noise field with interactive cursor lighting */
-            int hBands = isBar ? Math.min(48, Math.max(16, area.w / 14)) : Math.min(48, Math.max(20, area.w / 14));
-            int vBands = isBar ? 2 : Math.min(24, Math.max(8, area.h / 16));
-
-            float bandW = area.w / (float) hBands;
-            float bandH = area.h / (float) vBands;
-
-            float invW = 1.0F / screenW;
-            float invH = 1.0F / screenH;
-
-            int peakAlpha = 0x1e;
-
-            /* Precompute 2D grid alpha in 1 pass - only (vBands+1)*(hBands+1) points */
-            for (int r = 0; r <= vBands; r++)
+            if (intensity > 0.01F)
             {
-                float y = (r == vBands) ? area.ey() : (area.y + bandH * r);
+                /* 2. Soft subtle multi-directional ambient washes */
+                int aTL = Math.min(255, Math.round(0x06 * intensity));
+                int aMid = Math.min(255, Math.round(0x02 * intensity));
+                int aBR = Math.min(255, Math.round(0x05 * intensity));
+                int cTLWash = (aTL << 24) | primaryColor;
+                int cTRWash = (aMid << 24) | primaryColor;
+                int cBLWash = (aMid << 24) | primaryColor;
+                int cBRWash = (aBR << 24) | primaryColor;
+                pushQuad(mesh, mat, area.x, area.y, area.w, area.h, cTLWash, cTRWash, cBLWash, cBRWash);
 
-                for (int c = 0; c <= hBands; c++)
+                /* 3. Smooth high-definition 2D organic noise field with optional interactive cursor lighting */
+                int hBands = isBar ? Math.min(48, Math.max(16, area.w / 14)) : Math.min(48, Math.max(20, area.w / 14));
+                int vBands = isBar ? 2 : Math.min(24, Math.max(8, area.h / 16));
+
+                float bandW = area.w / (float) hBands;
+                float bandH = area.h / (float) vBands;
+
+                float invW = 1.0F / screenW;
+                float invH = 1.0F / screenH;
+
+                int peakAlpha = Math.min(255, Math.round(0x1e * intensity));
+                float mouseX = cursorGlow ? context.mouseX : -10000F;
+                float mouseY = cursorGlow ? context.mouseY : -10000F;
+
+                /* Precompute 2D grid alpha in 1 pass - only (vBands+1)*(hBands+1) points */
+                for (int r = 0; r <= vBands; r++)
                 {
-                    float x = (c == hBands) ? area.ex() : (area.x + bandW * c);
-                    this.gridAlpha[r][c] = sample2DAuroraFast(context.globalX((int) x), context.globalY((int) y), context.mouseX(), context.mouseY(), invW, invH, timeSec, peakAlpha);
-                }
-            }
+                    float y = (r == vBands) ? area.ey() : (area.y + bandH * r);
 
-            /* Emit quads directly from precalculated grid */
-            for (int r = 0; r < vBands; r++)
-            {
-                float y1 = area.y + bandH * r;
-                float y2 = (r == vBands - 1) ? area.ey() : (y1 + bandH);
-                float actualH = y2 - y1;
-
-                for (int c = 0; c < hBands; c++)
-                {
-                    int leftTopAlpha = this.gridAlpha[r][c];
-                    int rightTopAlpha = this.gridAlpha[r][c + 1];
-                    int leftBotAlpha = this.gridAlpha[r + 1][c];
-                    int rightBotAlpha = this.gridAlpha[r + 1][c + 1];
-
-                    if (leftTopAlpha > 0 || rightTopAlpha > 0 || leftBotAlpha > 0 || rightBotAlpha > 0)
+                    for (int c = 0; c <= hBands; c++)
                     {
-                        float x1 = area.x + bandW * c;
-                        float x2 = (c == hBands - 1) ? area.ex() : (area.x + bandW * (c + 1));
-                        float actualW = x2 - x1;
+                        float x = (c == hBands) ? area.ex() : (area.x + bandW * c);
+                        this.gridAlpha[r][c] = sample2DAuroraFast(x, y, mouseX, mouseY, invW, invH, timeSec, peakAlpha);
+                    }
+                }
 
-                        int cTopLeft = (leftTopAlpha << 24) | primaryColor;
-                        int cTopRight = (rightTopAlpha << 24) | primaryColor;
-                        int cBotLeft = (leftBotAlpha << 24) | primaryColor;
-                        int cBotRight = (rightBotAlpha << 24) | primaryColor;
+                /* Emit quads directly from precalculated grid */
+                for (int r = 0; r < vBands; r++)
+                {
+                    float y1 = area.y + bandH * r;
+                    float y2 = (r == vBands - 1) ? area.ey() : (y1 + bandH);
+                    float actualH = y2 - y1;
 
-                        pushQuad(mesh, mat, x1, y1, actualW, actualH, cTopLeft, cTopRight, cBotLeft, cBotRight);
+                    for (int c = 0; c < hBands; c++)
+                    {
+                        int leftTopAlpha = this.gridAlpha[r][c];
+                        int rightTopAlpha = this.gridAlpha[r][c + 1];
+                        int leftBotAlpha = this.gridAlpha[r + 1][c];
+                        int rightBotAlpha = this.gridAlpha[r + 1][c + 1];
+
+                        if (leftTopAlpha > 0 || rightTopAlpha > 0 || leftBotAlpha > 0 || rightBotAlpha > 0)
+                        {
+                            float x1 = area.x + bandW * c;
+                            float x2 = (c == hBands - 1) ? area.ex() : (area.x + bandW * (c + 1));
+                            float actualW = x2 - x1;
+
+                            int cTopLeft = (leftTopAlpha << 24) | primaryColor;
+                            int cTopRight = (rightTopAlpha << 24) | primaryColor;
+                            int cBotLeft = (leftBotAlpha << 24) | primaryColor;
+                            int cBotRight = (rightBotAlpha << 24) | primaryColor;
+
+                            pushQuad(mesh, mat, x1, y1, actualW, actualH, cTopLeft, cTopRight, cBotLeft, cBotRight);
+                        }
                     }
                 }
             }

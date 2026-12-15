@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.animal.turtle.Turtle;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +41,10 @@ public final class MobAnimationRenderScope implements AutoCloseable
             case "mob_attack_progress" -> entity instanceof LivingEntity && !(entity instanceof PlayerAnimationEntity)
                 && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?, ?> renderer
                 && renderer.getModel() instanceof HumanoidModel;
+            case "mob_on_fire", "mob_frozen", "mob_sneaking" -> true;
+            case "mob_hurt", "mob_death_time", "mob_swimming" -> entity instanceof LivingEntity;
+            case "mob_charged" -> entity instanceof Creeper;
+            case "mob_aggressive" -> entity instanceof Mob;
             case "mob_baby" -> entity instanceof AgeableMob || entity instanceof Zombie;
             case "mob_sitting" -> entity instanceof TamableAnimal;
             case "mob_sheared", "mob_eating_progress" -> entity instanceof Sheep;
@@ -60,6 +66,21 @@ public final class MobAnimationRenderScope implements AutoCloseable
 
     public MobAnimationRenderScope(Entity entity, MobAnimationValues values, float transition)
     {
+        /*
+         * The game draws a yellow plate from the rider to the seat it sits on (F3 + B), measured in the world and drawn in the
+         * frame of the form, which is turned by the film: it would land far from the mob. With the rider on its seat the plate
+         * is at its feet.
+         */
+        Entity vehicle = entity.getVehicle();
+
+        if (vehicle != null)
+        {
+            Vec3 own = entity.position();
+
+            this.restore.add(() -> entity.setPos(own));
+            entity.setPos(vehicle.getPassengerRidingPosition(entity));
+        }
+
         /* Always-active visual states and non-empty equipment overrides */
         MobVisualStateApplier.apply(entity, values.visual(), this.restore);
 

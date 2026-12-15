@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.render.SolidFeaturesStage;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
@@ -8,6 +9,7 @@ import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
@@ -51,6 +53,26 @@ import java.util.OptionalDouble;
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
+    @Inject(method = "render", at = @At("HEAD"))
+    private void bbs$beginDynamicLights(CallbackInfo ci)
+    {
+        if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
+        {
+            BBSDynamicLights.beginFrame();
+        }
+    }
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void bbs$endDynamicLights(CallbackInfo ci)
+    {
+        if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
+        {
+            Minecraft client = Minecraft.getInstance();
+
+            BBSDynamicLights.endFrame(client, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        }
+    }
+
     @Shadow
     @Final
     private RenderTarget entityOutlineTarget;

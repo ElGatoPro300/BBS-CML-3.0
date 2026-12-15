@@ -148,6 +148,12 @@ public final class SceneModel extends BOBJModel
     }
 
     /** The scene as it was read, for who needs its geometry at rest. */
+    /** @return the name of the bone that stands for a node of the scene, the one the poses and the matrices of the bones know it by */
+    public String getNodeBoneName(int node)
+    {
+        return this.rig.bone(node).name;
+    }
+
     public ModelScene getScene()
     {
         return this.scene;

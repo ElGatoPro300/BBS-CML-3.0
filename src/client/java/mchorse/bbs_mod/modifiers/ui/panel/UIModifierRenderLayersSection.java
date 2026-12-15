@@ -45,6 +45,8 @@ public class UIModifierRenderLayersSection extends UIElement
     private Runnable relayout;
 
     private Modifier modifier;
+    /** The list of an element of its own, instead of the lists of the modifier; {@code null} for those. */
+    private ValueRenderLayerSet element;
     private RenderLayerRole role = RenderLayerRole.NONE;
     private Supplier<List<Modifier>> hostModifiers = List::of;
 
@@ -70,7 +72,23 @@ public class UIModifierRenderLayersSection extends UIElement
     public void bind(Modifier modifier, RenderLayerRole role, Supplier<List<Modifier>> host)
     {
         this.modifier = modifier;
+        this.element = null;
         this.role = modifier == null || role == null ? RenderLayerRole.NONE : role;
+        this.hostModifiers = host == null ? List::of : host;
+
+        this.refresh();
+    }
+
+    /**
+     * Shows one list that is not of the modifier as a whole: the layers an element it draws is in, when it has its own.
+     *
+     * @param host the modifiers of the same stack, to suggest the layers already in use
+     */
+    public void bindElement(Modifier modifier, ValueRenderLayerSet element, Supplier<List<Modifier>> host)
+    {
+        this.modifier = modifier;
+        this.element = element;
+        this.role = RenderLayerRole.SOURCE;
         this.hostModifiers = host == null ? List::of : host;
 
         this.refresh();
@@ -90,11 +108,13 @@ public class UIModifierRenderLayersSection extends UIElement
         boolean both = this.role == RenderLayerRole.BOTH;
         List<UIElement> shown = new ArrayList<>();
 
+        ValueRenderLayerSet main = this.element == null ? layers.included : this.element;
+
         /* The same list, the same title, for every type; the tip says what it means for each */
-        this.included.bind(layers.included, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get(effect ? "included" : source ? "included_source" : "outlines"));
+        this.included.bind(main, UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get(effect ? "included" : source ? "included_source" : "outlines"));
         shown.add(this.included);
 
-        if (layers.included.get().isEmpty())
+        if (main.get().isEmpty())
         {
             this.notice.text(UIKeys.FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_TIP.get(effect ? "empty" : source ? "empty_source" : "empty_outlines"));
             shown.add(this.notice);
@@ -130,6 +150,11 @@ public class UIModifierRenderLayersSection extends UIElement
         {
             used.addAll(other.renderLayers.included.get().toList());
             used.addAll(other.renderLayers.output.get().toList());
+        }
+
+        if (this.element != null)
+        {
+            used.addAll(this.modifier.renderLayers.included.get().toList());
         }
 
         return new ArrayList<>(used);

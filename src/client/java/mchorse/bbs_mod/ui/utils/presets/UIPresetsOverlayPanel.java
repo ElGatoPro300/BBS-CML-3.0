@@ -178,7 +178,8 @@ public class UIPresetsOverlayPanel extends UIOverlayPanel
     {
         super.onAdd(parent);
 
-        this.getContext().focus(this.searchList.search);
+        /* Opened to save something, what is typed first is the name of the preset, not a search */
+        this.getContext().focus(this.saveRow.isVisible() ? this.saveName : this.searchList.search);
     }
 
     @Override
@@ -462,8 +463,15 @@ public class UIPresetsOverlayPanel extends UIOverlayPanel
     {
         String name = this.saveName.getText().trim();
 
-        if (name.isEmpty() || !this.controller.canCopy())
+        if (!this.controller.canCopy())
         {
+            return;
+        }
+
+        if (name.isEmpty())
+        {
+            this.getContext().notifyError(UIKeys.PRESETS_NAME_MISSING);
+
             return;
         }
 
@@ -486,10 +494,18 @@ public class UIPresetsOverlayPanel extends UIOverlayPanel
 
         if (type == null || id == null || id.isEmpty())
         {
+            this.getContext().notifyError(UIKeys.PRESETS_SAVE_FAILED);
+
             return;
         }
 
-        this.controller.manager.save(id, type);
+        if (!this.controller.manager.save(id, type))
+        {
+            this.getContext().notifyError(UIKeys.PRESETS_SAVE_FAILED);
+
+            return;
+        }
+
         this.selectedId = id;
         this.refreshList();
     }

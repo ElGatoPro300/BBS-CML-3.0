@@ -3,6 +3,9 @@ package mchorse.bbs_mod.cubic.animation;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.IModelInstance;
+import mchorse.bbs_mod.cubic.animation.gecko.config.GeckoAnimationsConfig;
+import mchorse.bbs_mod.cubic.animation.gecko.controllers.GeckoAnimationController;
+import mchorse.bbs_mod.cubic.animation.gecko.controllers.GeckoContextFactory;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -23,6 +26,8 @@ public class ProceduralAnimator implements IAnimator
     public ActionPlayback basePre;
     public ActionPlayback basePost;
 
+    private final GeckoAnimationController gecko = new GeckoAnimationController();
+    private GeckoAnimationsConfig geckoAnimations = new GeckoAnimationsConfig();
     private IModelInstance model;
 
     @Override
@@ -35,6 +40,7 @@ public class ProceduralAnimator implements IAnimator
     public void setup(IModelInstance model, ActionsConfig actions, boolean fade)
     {
         this.model = model;
+        this.geckoAnimations = actions.geckoAnimations;
 
         this.basePre = this.createAction(this.basePre, actions.getConfig("base_pre"), true);
         this.basePost = this.createAction(this.basePost, actions.getConfig("base_post"), true);
@@ -96,7 +102,7 @@ public class ProceduralAnimator implements IAnimator
 
         /* Common variables */
         float handSwingProgress = target.getHandSwingProgress(transition);
-        float age = target.getAge() + transition;
+        float age = target.getAnimationAge(transition);
         float bodyYaw = Lerps.lerp(target.getPrevBodyYaw(), target.getBodyYaw(), transition);
         float headYaw = Lerps.lerp(target.getPrevHeadYaw(), target.getHeadYaw(), transition);
         float yaw = headYaw - bodyYaw;
@@ -406,6 +412,15 @@ public class ProceduralAnimator implements IAnimator
         if (this.basePost != null)
         {
             this.basePost.postApply(target, armature.getModel(), transition);
+        }
+    }
+
+    /** Adds the procedural motions the model asks for (swing, look, wheels) over the pose that was just evaluated. */
+    protected void applyGecko(IEntity target, IModelInstance armature, float transition)
+    {
+        if (this.geckoAnimations.isActive())
+        {
+            this.gecko.apply(target, armature.getModel(), this.geckoAnimations, GeckoContextFactory.create(target, transition, this.geckoAnimations.previewWheelSpeed));
         }
     }
 

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.network.ServerNetwork;
 
@@ -32,6 +33,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -43,6 +45,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedBlock
 {
+    public static final IntegerProperty LIGHT_LEVEL = IntegerProperty.create("light_level", 0, 15);
+
     public static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> validateTicker(BlockEntityType<A> givenType, BlockEntityType<E> expectedType, BlockEntityTicker<? super E> ticker)
     {
         return expectedType == givenType ? (BlockEntityTicker<A>) ticker : null;
@@ -52,14 +56,15 @@ public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedB
     {
         super(settings);
 
-        this.registerDefaultState(defaultBlockState()
-            .setValue(BlockStateProperties.WATERLOGGED, false));
+        this.registerDefaultState(this.defaultBlockState()
+            .setValue(BlockStateProperties.WATERLOGGED, false)
+            .setValue(LIGHT_LEVEL, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(BlockStateProperties.WATERLOGGED);
+        builder.add(BlockStateProperties.WATERLOGGED, LIGHT_LEVEL);
     }
 
     @Nullable
@@ -102,20 +107,43 @@ public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedB
     {
         try
         {
-            if (world instanceof Level w)
+            if (world instanceof Level w && w.getBlockEntity(pos) instanceof ModelBlockEntity model && model.getProperties().isHitbox())
             {
-                BlockEntity be = w.getBlockEntity(pos);
-
-                if (be instanceof ModelBlockEntity model && ModelBlockSolidCollisions.hasSolidFormHitbox(model))
-                {
-                    return Shapes.empty();
-                }
+                return this.getHitboxShape(model);
             }
         }
         catch (Exception ignored)
         {}
 
-        return super.getCollisionShape(state, world, pos, context);
+        return Shapes.empty();
+    }
+
+    /** The shape of a block with the hitbox on: the solid voxels are injected elsewhere, otherwise the hitbox of the form or the full cube. */
+    private VoxelShape getHitboxShape(ModelBlockEntity model)
+    {
+        if (ModelBlockSolidCollisions.hasSolidFormHitbox(model))
+        {
+            /* Without the baked voxels yet, keep a cube so the block cannot be passed through */
+            return ModelBlockSolidCollisions.hasSolidCollisionGeometry(model) ? Shapes.empty() : Shapes.block();
+        }
+
+        Form form = model.getProperties().getForm();
+
+        if (form != null && form.hitbox.get())
+        {
+            double halfWidth = form.hitboxWidth.get() / 2D;
+            double height = form.hitboxHeight.get();
+            double minX = Math.max(0D, 0.5D - halfWidth);
+            double maxX = Math.min(1D, 0.5D + halfWidth);
+            double maxY = Math.min(1D, height);
+
+            if (halfWidth > 0D && height > 0D && minX < maxX && maxY > 0D)
+            {
+                return Shapes.box(minX, 0D, minX, maxX, maxY, maxX);
+            }
+        }
+
+        return Shapes.block();
     }
 
     @Override
@@ -139,7 +167,7 @@ public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedB
             return validateTicker(type, BBSMod.MODEL_BLOCK_ENTITY, (theWorld, blockPos, blockState, blockEntity) -> blockEntity.tick(theWorld, blockPos, blockState));
         }
 
-        return null;
+        return validateTicker(type, BBSMod.MODEL_BLOCK_ENTITY, (theWorld, blockPos, blockState, blockEntity) -> blockEntity.tickServer(theWorld, blockPos, blockState));
     }
 
     @Nullable

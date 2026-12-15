@@ -1,0 +1,22 @@
+package mchorse.bbs_mod.cubic.animation.gecko.model;
+
+/** The states the movement of an entity is split in; each one has a weight that fades in and out. */
+public enum GeckoAnimationState
+{
+    IDLE("idle"),
+    WALK("walk"),
+    RUN("run"),
+    JUMP("jump"),
+    FALL("fall"),
+    ATTACK("attack"),
+    SWIM("swim"),
+    FLY("fly"),
+    WHEEL("wheel");
+
+    public final String id;
+
+    GeckoAnimationState(String id)
+    {
+        this.id = id;
+    }
+}

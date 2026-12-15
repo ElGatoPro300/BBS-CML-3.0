@@ -8,11 +8,8 @@ import mchorse.bbs_mod.utils.manager.storage.IDataStorage;
 import mchorse.bbs_mod.utils.manager.storage.JSONLikeStorage;
 
 import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.text.SimpleDateFormat;
 import java.util.Collection;
-import java.util.Date;
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -127,34 +124,69 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
         return super.getKeys();
     }
 
+    public List<BackupPolicy.BackupEntry> listBackups(String id)
+    {
+        File file = this.getFile(id);
+        File folder = BackupPolicy.getBackupFolder(file, id);
+
+        return BackupPolicy.listBackups(folder, StringUtils.fileName(id), this.getExtension());
+    }
+
+    public MapType loadBackup(String id, String backupFileName)
+    {
+        File file = this.getFile(id);
+        File folder = BackupPolicy.getBackupFolder(file, id);
+        File backup = BackupPolicy.resolveSafeBackupFile(folder, StringUtils.fileName(id), this.getExtension(), backupFileName);
+
+        if (backup == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return this.storage.load(backup);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+
+            return null;
+        }
+    }
+
+    public void createSafetyBackup(String id)
+    {
+        File file = this.getFile(id);
+
+        if (file == null || !file.isFile())
+        {
+            return;
+        }
+
+        try
+        {
+            int maxBackups = BBSSettings.editorMaxBackups != null ? BBSSettings.editorMaxBackups.get() : BackupPolicy.DEFAULT_MAX_BACKUPS;
+
+            BackupPolicy.createBackupIfDue(file, id, this.getExtension(), 0L, maxBackups, true);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+    }
+
     /** The write itself: backup of what is on disk, then the storage's own (atomic) save. */
     private boolean write(String id, File file, MapType data)
     {
         try
         {
-            if (this.backUps)
+            if (this.backUps && file.exists())
             {
-                String path = file.getParentFile().getAbsolutePath();
-                Date date = new Date();
-                String backupFileName = new SimpleDateFormat("yyyy_MM_dd_HH").format(date);
+                long minIntervalMs = BackupPolicy.minIntervalMs(BBSSettings.editorMinutesBackup.get());
+                int maxBackups = BBSSettings.editorMaxBackups != null ? BBSSettings.editorMaxBackups.get() : BackupPolicy.DEFAULT_MAX_BACKUPS;
 
-                if (BBSSettings.editorMinutesBackup.get())
-                {
-                    String minutes = new SimpleDateFormat("mm").format(date);
-                    int m = (int) Math.floor(Integer.parseInt(minutes) / 10F);
-
-                    backupFileName += "_" + m + "0";
-                }
-
-                String filename = StringUtils.fileName(id);
-                File backupFile = new File(path, "_" + filename + "/" + filename + "." + backupFileName + this.getExtension());
-
-                backupFile.getParentFile().mkdirs();
-
-                if (file.exists())
-                {
-                    Files.copy(file.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
+                BackupPolicy.createBackupIfDue(file, id, this.getExtension(), minIntervalMs, maxBackups, false);
             }
         }
         catch (Exception e)

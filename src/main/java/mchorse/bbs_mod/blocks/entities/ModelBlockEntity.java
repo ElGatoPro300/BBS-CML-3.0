@@ -2,6 +2,7 @@ package mchorse.bbs_mod.blocks.entities;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
+import mchorse.bbs_mod.blocks.ModelBlock;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.behaviors.BehaviorType;
 import mchorse.bbs_mod.collab.behaviors.ModelBlockTracker;
@@ -12,8 +13,10 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
+import mchorse.bbs_mod.forms.utils.FormLightLevel;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
@@ -41,6 +44,7 @@ public class ModelBlockEntity extends BlockEntity
 
     private float lastYaw = Float.NaN;
     private float currentYaw = Float.NaN;
+    private int lastLightLevel = -1;
 
     public ModelBlockEntity(BlockPos pos, BlockState state)
     {
@@ -116,6 +120,19 @@ public class ModelBlockEntity extends BlockEntity
         this.entity.setWorld(world);
         this.properties.update(this.entity);
         ModelBlockSolidCollisions.updateRegistration(this);
+    }
+
+    /** Keeps the light of the block state in step with the properties and the form (a block form that emits light wins). */
+    public void tickServer(Level world, BlockPos pos, BlockState state)
+    {
+        int formLevel = FormLightLevel.of(this.properties.getForm());
+        int target = formLevel > 0 || this.properties.getForm() instanceof LightForm ? formLevel : this.properties.getLightLevel();
+
+        if (target != this.lastLightLevel && state.hasProperty(ModelBlock.LIGHT_LEVEL))
+        {
+            this.lastLightLevel = target;
+            world.setBlock(pos, state.setValue(ModelBlock.LIGHT_LEVEL, target), Block.UPDATE_CLIENTS);
+        }
     }
 
     @Nullable

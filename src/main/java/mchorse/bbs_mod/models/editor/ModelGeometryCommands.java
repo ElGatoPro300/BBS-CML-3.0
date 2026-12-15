@@ -298,6 +298,96 @@ public final class ModelGeometryCommands
         return name;
     }
 
+    /** Mirrors a cube, or a bone with everything below it, across X. */
+    public void flip(String bone, int cube)
+    {
+        this.change(root ->
+        {
+            MapType groups = root.getMap("model").getMap("groups");
+
+            if (cube >= 0)
+            {
+                ModelGeometryMirror.flipCube(groups.getMap(bone).getList("cubes").getMap(cube));
+            }
+            else
+            {
+                ModelGeometryMirror.flipBranch(groups, bone);
+            }
+        });
+    }
+
+    /** Adds a mirrored copy of a cube next to it, or of a bone with everything below it, and says where the copy is. */
+    public ModelGeometryHierarchy.Selection duplicateMirrored(String bone, int cube)
+    {
+        ModelGeometryHierarchy.Selection[] copy = new ModelGeometryHierarchy.Selection[1];
+
+        this.change(root ->
+        {
+            MapType groups = root.getMap("model").getMap("groups");
+
+            if (cube >= 0)
+            {
+                ListType cubes = groups.getMap(bone).getList("cubes");
+                MapType mirrored = cubes.getMap(cube).copy().asMap();
+
+                ModelGeometryMirror.flipCube(mirrored);
+                cubes.add(cube + 1, mirrored);
+                copy[0] = new ModelGeometryHierarchy.Selection(bone, cube + 1);
+            }
+            else
+            {
+                copy[0] = new ModelGeometryHierarchy.Selection(ModelGeometryMirror.duplicateBranch(groups, bone), -1);
+            }
+        });
+
+        return copy[0];
+    }
+
+    /** Puts a copy of the clipboard into the model and says where it is, or {@code null} when it has nowhere to go. */
+    public ModelGeometryHierarchy.Selection paste(MapType clip, String bone, int cube)
+    {
+        ModelGeometryHierarchy.Selection[] pasted = new ModelGeometryHierarchy.Selection[1];
+
+        this.change(root -> pasted[0] = ModelGeometryClipboard.paste(root, clip, bone, cube));
+
+        return pasted[0];
+    }
+
+    /** Moves the pivot of a cube or of a bone. A bone has no bottom of its own, so that one leaves it as it is. */
+    public void pivot(String bone, int cube, Pivot pivot)
+    {
+        this.edit(bone, cube, element ->
+        {
+            String key = cube < 0 ? "pivot" : "origin";
+
+            if (pivot == Pivot.RESET)
+            {
+                element.put(key, DataStorageUtils.vector3fToData(new Vector3f()));
+            }
+            else if (cube >= 0)
+            {
+                if (pivot == Pivot.CENTER)
+                {
+                    ModelGeometryMirror.centerCubePivot(element);
+                }
+                else
+                {
+                    ModelGeometryMirror.bottomCubePivot(element);
+                }
+            }
+            else if (pivot == Pivot.CENTER)
+            {
+                ModelGeometryMirror.centerBonePivot(element);
+            }
+        });
+    }
+
+    /** Where a pivot goes. */
+    public enum Pivot
+    {
+        CENTER, BOTTOM, RESET
+    }
+
     private void cloneBranch(MapType groups, String from, String to, String parent)
     {
         MapType copy = groups.getMap(from).copy().asMap();

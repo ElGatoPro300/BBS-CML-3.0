@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.PNGEncoder;
@@ -34,7 +35,8 @@ public class VoxModelLoader implements IModelLoader
         }
 
         Link palette = IModelLoader.getLink(model.combine("palette.png"), links, ".png");
-        Model newModel = new Model(models.parser);
+        MolangParser parser = models.createParser();
+        Model newModel = new Model(parser);
 
         try (InputStream asset = models.provider.getAsset(modelVox))
         {
@@ -57,7 +59,7 @@ public class VoxModelLoader implements IModelLoader
             newModel.initialize();
             this.ensurePalette(models.provider, document, modelVox, palette);
 
-            ModelInstance modelInstance = new ModelInstance(id, newModel, new Animations(models.parser), palette);
+            ModelInstance modelInstance = new ModelInstance(id, newModel, new Animations(parser), palette);
 
             modelInstance.applyConfig(config);
 

@@ -78,18 +78,26 @@ public class Window
 
     public static boolean isCtrlPressed()
     {
-        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)
-            || (Util.getPlatform() == Util.OS.OSX && (InputConstants.isKeyDown(InputConstants.KEY_LGUI) || InputConstants.isKeyDown(InputConstants.KEY_RGUI)));
+        /* The Control that AltGr leaves behind is not one: only the right one counts then */
+        if (AltGrControl.isFake() && BBSModClient.getWindows().getInputWindow() == null)
+        {
+            return InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
+        }
+
+        boolean mac = Util.getPlatform() == Util.OS.OSX;
+
+        return isKeyPressed(mac ? InputCodes.KEY_LEFT_SUPER : InputCodes.KEY_LEFT_CONTROL)
+            || isKeyPressed(mac ? InputCodes.KEY_RIGHT_SUPER : InputCodes.KEY_RIGHT_CONTROL);
     }
 
     public static boolean isShiftPressed()
     {
-        return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+        return isKeyPressed(InputCodes.KEY_LEFT_SHIFT) || isKeyPressed(InputCodes.KEY_RIGHT_SHIFT);
     }
 
     public static boolean isAltPressed()
     {
-        return InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT);
+        return isKeyPressed(InputCodes.KEY_LEFT_ALT) || isKeyPressed(InputCodes.KEY_RIGHT_ALT);
     }
 
     /** @param key a BBS key code, see InputCodes */

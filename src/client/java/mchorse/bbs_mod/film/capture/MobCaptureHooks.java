@@ -1,0 +1,117 @@
+package mchorse.bbs_mod.film.capture;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.controller.UIFilmController;
+
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.world.entity.Entity;
+
+/** Where the game tells the capture that the player touched an entity. */
+public final class MobCaptureHooks
+{
+    private MobCaptureHooks()
+    {}
+
+    /** Hitting or using an entity during a take adds it to the film. */
+    public static void onEntityInteraction(Entity target)
+    {
+        if (!MobCaptureRecorder.isEnabled())
+        {
+            return;
+        }
+
+        Take take = take();
+
+        if (take != null)
+        {
+            take.capture().tryCapture(take.film(), take.tick(), target);
+        }
+    }
+
+    /** The server reported a hit: it becomes a clip on the captured mobs that took part in it. */
+    public static void onCombat(int victimId, int sourceId, int projectileId, float amount, byte kind)
+    {
+        Take take = MobCaptureRecorder.isEnabled() ? take() : null;
+
+        if (take != null)
+        {
+            MobActionCapture.handleCombat(take.film(), take.tick(), take.capture(), take.projectiles(), victimId, sourceId, projectileId, amount, kind);
+        }
+    }
+
+    /** The server reported that a mob became another one: the capture follows the successor. */
+    public static void onConversion(int oldEntityId, int newEntityId)
+    {
+        Take take = MobCaptureRecorder.isEnabled() ? take() : null;
+
+        if (take != null)
+        {
+            take.capture().onConversion(take.film(), oldEntityId, newEntityId);
+        }
+    }
+
+    public static void onParticlePacket(ClientboundLevelParticlesPacket packet)
+    {
+        Take take = take();
+
+        if (take != null)
+        {
+            take.capture().readParticles(packet);
+        }
+    }
+
+    public static void onParticlePacketDone()
+    {
+        Take take = take();
+
+        if (take != null)
+        {
+            take.capture().doneParticles();
+        }
+    }
+
+    /** Whether the particle being spawned is of a fish that a rope of the take shows, so nothing else records it. */
+    public static boolean isRopeParticle()
+    {
+        Take take = take();
+
+        return take != null && take.capture().takesParticle();
+    }
+
+    /** The take that is running right now: its film, its tick and the capture that belongs to it. */
+    private static Take take()
+    {
+        Films films = BBSModClient.getFilms();
+        Recorder recorder = films.getRecorder();
+
+        if (recorder != null)
+        {
+            return recorder.hasNotStarted() ? null : new Take(recorder.getMobCapture(), recorder.getProjectileCapture(), recorder.film, recorder.getTick());
+        }
+
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        if (panel == null || panel.getData() == null)
+        {
+            return null;
+        }
+
+        UIFilmController controller = panel.getController();
+
+        if (controller.isRecording() && controller.getRecordingCountdown() <= 0)
+        {
+            return new Take(films.getEditorMobCapture(), films.getEditorProjectileCapture(), panel.getData(), panel.getCursor());
+        }
+
+        return null;
+    }
+
+    private record Take(MobCaptureRecorder capture, ProjectileCapture projectiles, Film film, int tick)
+    {}
+}

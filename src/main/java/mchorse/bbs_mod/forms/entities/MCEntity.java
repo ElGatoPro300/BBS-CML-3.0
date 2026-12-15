@@ -24,6 +24,10 @@ import java.util.Map;
 public class MCEntity implements IEntity
 {
     private Entity mcEntity;
+    /** What this entity rides and who rides it in the film (set by the film from the mount tracks). */
+    private IEntity mountTarget;
+    private IEntity riderTarget;
+    private boolean sitting;
     private boolean renderingInUI;
     private PlayerAnimationState recordedAnimation;
     private PlayerAnimationState previousAnimation;
@@ -656,5 +660,41 @@ public class MCEntity implements IEntity
     private float interpolateAnimation(float previous, float current, float tickDelta)
     {
         return previous + (current - previous) * tickDelta;
+    }
+
+    @Override
+    public IEntity getMountTarget()
+    {
+        return this.mountTarget;
+    }
+
+    @Override
+    public void setMountTarget(IEntity mountTarget)
+    {
+        this.mountTarget = mountTarget;
+    }
+
+    @Override
+    public IEntity getRiderTarget()
+    {
+        return this.riderTarget;
+    }
+
+    @Override
+    public void setRiderTarget(IEntity riderTarget)
+    {
+        this.riderTarget = riderTarget;
+    }
+
+    @Override
+    public boolean isSitting()
+    {
+        return this.sitting;
+    }
+
+    @Override
+    public void setSitting(boolean sitting)
+    {
+        this.sitting = sitting;
     }
 }

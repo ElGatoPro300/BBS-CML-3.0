@@ -6,6 +6,10 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.groups.GroupPaths;
+import mchorse.bbs_mod.film.groups.GroupTree;
+import mchorse.bbs_mod.film.groups.ReplayCategoryMigration;
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -27,10 +31,10 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -39,19 +43,24 @@ import java.util.function.Function;
  */
 public class UIReplayList extends UIList<ReplayListEntry>
 {
+    /** Width of the collapse chevron zone at the right edge of a group row. */
+    static final int GROUP_CHEVRON_ZONE = 18;
+    /** Width of the quick visibility eye button next to the chevron on a group row. */
+    static final int GROUP_EYE_ZONE = 18;
+
     public UIFilmPanel panel;
     private final Consumer<Form> formConsumer;
     private final ReplayListHostBridge hostBridge;
     private final ReplayListActions actions;
-    private final ReplayCategoryController categories;
     private final ReplayListRenderer renderer;
 
-    /** Category names whose replay rows are hidden (headers stay visible). */
-    final Set<String> collapsedCategories = new HashSet<>();
-    private final ReplayCategoryAnimator categoryAnimator = new ReplayCategoryAnimator();
+    /** Paths of the groups whose members are hidden. */
+    final Set<String> collapsedGroups = new HashSet<>();
+    private final ReplayGroupController groups;
+    private final ReplayCategoryAnimator groupAnimator = new ReplayCategoryAnimator();
 
-    /** Set while building the context menu when the cursor is on a category folder row. */
-    String contextFolderCategoryName;
+    /** Set while building the context menu when the cursor is on a group row. */
+    Replay contextGroup;
 
     public UIReplayList(Consumer<List<Replay>> callback, Consumer<Form> formConsumer, UIFilmPanel panel)
     {
@@ -61,11 +70,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.panel = panel;
         this.hostBridge = new ReplayListHostBridge(this);
         this.actions = new ReplayListActions(this.hostBridge);
-        this.categories = new ReplayCategoryController(this.hostBridge);
-        this.renderer = new ReplayListRenderer(this, this.categories, this.categoryAnimator);
+        this.groups = new ReplayGroupController(this.hostBridge);
+        this.renderer = new ReplayListRenderer(this, this.groupAnimator);
 
         this.multi().sorting();
-        new ReplayListContextAndKeys(this, this.actions, this.categories).register();
+        new ReplayListContextAndKeys(this, this.actions).register();
     }
 
     void selectAllReplays()
@@ -96,7 +105,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
     @Override
     public UIContextMenu createContextMenu(UIContext context)
     {
-        this.contextFolderCategoryName = null;
+        this.contextGroup = null;
 
         int idx = this.getIndexAtCursor(context);
 
@@ -104,14 +113,9 @@ public class UIReplayList extends UIList<ReplayListEntry>
         {
             ReplayListEntry e = this.list.get(idx);
 
-            if (e.isFolder())
+            if (e.isGroup())
             {
-                String cat = Replay.normalizeCategory(e.folderName);
-
-                if (!cat.isEmpty())
-                {
-                    this.contextFolderCategoryName = cat;
-                }
+                this.contextGroup = e.replay;
             }
         }
 
@@ -121,7 +125,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
         finally
         {
-            this.contextFolderCategoryName = null;
+            this.contextGroup = null;
         }
     }
 
@@ -141,7 +145,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
     }
 
     /**
-     * Ensure the replay row is visible and selected (expands its category if needed).
+     * Ensure the replay row is visible and selected (expands any collapsed ancestor groups).
      */
     public void scrollToReplay(Replay replay)
     {
@@ -150,11 +154,13 @@ public class UIReplayList extends UIList<ReplayListEntry>
             return;
         }
 
-        String cat = Replay.normalizeCategory(replay.category.get());
+        String ancestorPath = "";
 
-        if (!cat.isEmpty())
+        for (String id : GroupPaths.ids(replay.group.get()))
         {
-            this.collapsedCategories.remove(cat);
+            ancestorPath = GroupPaths.child(ancestorPath, id);
+            this.collapsedGroups.remove(ancestorPath);
+            this.groupAnimator.setExpanded(ancestorPath, true);
         }
 
         this.refreshReplayList();
@@ -318,55 +324,70 @@ public class UIReplayList extends UIList<ReplayListEntry>
             return;
         }
 
-        TreeSet<String> categories = this.categories.collectCategoryNames(film);
-
-        this.collapsedCategories.removeIf((name) -> !categories.contains(name));
-        this.categoryAnimator.retainAll(categories);
+        ReplayCategoryMigration.migrate(film);
 
         List<Replay> all = film.replays.getList();
+        GroupTree tree = ReplayGroups.tree(all);
         List<ReplayListEntry> entries = new ArrayList<>();
-        int indent = 12;
+        Set<String> validGroupPaths = new HashSet<>();
 
-        for (String c : categories)
+        for (int i = 0; i < all.size(); i++)
         {
-            List<Replay> children = new ArrayList<>();
-
-            for (Replay r : all)
+            if (tree.parentOf(i) == -1)
             {
-                if (c.equals(Replay.normalizeCategory(r.category.get())))
-                {
-                    children.add(r);
-                }
-            }
-
-            boolean collapsed = this.collapsedCategories.contains(c);
-
-            this.categoryAnimator.syncExpanded(c, collapsed);
-            entries.add(ReplayListEntry.folder(c, children.size()));
-
-            if (this.categoryAnimator.shouldIncludeChildren(c, this.collapsedCategories))
-            {
-                for (Replay r : children)
-                {
-                    entries.add(ReplayListEntry.replay(r, indent, c));
-                }
+                this.addNode(entries, tree, all, i, 0, new int[0], false, validGroupPaths);
             }
         }
 
-        for (Replay r : all)
-        {
-            if (Replay.normalizeCategory(r.category.get()).isEmpty())
-            {
-                entries.add(ReplayListEntry.replay(r));
-            }
-        }
-
+        this.collapsedGroups.removeIf((path) -> !validGroupPaths.contains(path));
+        this.groupAnimator.retainAll(validGroupPaths);
         this.setList(entries);
 
-        if (this.categoryAnimator.isAnimating())
+        if (this.groupAnimator.isAnimating())
         {
             this.scroll.scrollSize = this.renderer.computeAnimatedScrollSize();
             this.scroll.clamp();
+        }
+    }
+
+    /** Adds a replay row, or a group row followed by its members unless it is collapsed. */
+    private void addNode(
+        List<ReplayListEntry> entries,
+        GroupTree tree,
+        List<Replay> all,
+        int index,
+        int indent,
+        int[] guideColors,
+        boolean parentDisabled,
+        Set<String> validGroupPaths
+    )
+    {
+        Replay replay = all.get(index);
+
+        if (!replay.isGroup.get())
+        {
+            entries.add(ReplayListEntry.replay(replay, indent, guideColors, parentDisabled));
+
+            return;
+        }
+
+        String path = tree.fullPath(index);
+        boolean collapsed = this.collapsedGroups.contains(path);
+
+        validGroupPaths.add(path);
+        this.groupAnimator.syncExpanded(path, collapsed);
+        entries.add(ReplayListEntry.group(replay, tree.memberCount(index), indent, path, guideColors, parentDisabled));
+
+        if (this.groupAnimator.shouldIncludeChildren(path, this.collapsedGroups))
+        {
+            int[] childGuides = Arrays.copyOf(guideColors, guideColors.length + 1);
+            childGuides[guideColors.length] = ReplayGroupController.getColor(replay);
+            boolean childDisabled = parentDisabled || !replay.enabled.get();
+
+            for (int child : tree.childrenOf(index))
+            {
+                this.addNode(entries, tree, all, child, indent + 12, childGuides, childDisabled, validGroupPaths);
+            }
         }
     }
 
@@ -403,28 +424,44 @@ public class UIReplayList extends UIList<ReplayListEntry>
             {
                 ReplayListEntry entry = this.list.get(index);
 
-                if (entry.isFolder())
+                if (entry.isGroup())
                 {
-                    String name = Replay.normalizeCategory(entry.folderName);
-                    boolean nowCollapsed;
+                    int scrollbarW = this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0;
+                    int rightEdge = this.area.ex() - scrollbarW;
 
-                    if (this.collapsedCategories.contains(name))
+                    /* Chevron at the far right expands/collapses; eye beside it toggles visibility; rest opens timeline */
+                    if (context.mouseX >= rightEdge - GROUP_CHEVRON_ZONE)
                     {
-                        this.collapsedCategories.remove(name);
-                        nowCollapsed = false;
+                        boolean nowCollapsed;
+
+                        if (this.collapsedGroups.contains(entry.groupPath))
+                        {
+                            this.collapsedGroups.remove(entry.groupPath);
+                            nowCollapsed = false;
+                        }
+                        else
+                        {
+                            this.collapsedGroups.add(entry.groupPath);
+                            nowCollapsed = true;
+                        }
+
+                        this.groupAnimator.setExpanded(entry.groupPath, !nowCollapsed);
+
+                        List<Replay> keep = new ArrayList<>(this.getSelectedReplays());
+
+                        this.refreshReplayList();
+                        this.restoreReplaySelection(keep);
+                        this.update();
+                    }
+                    else if (context.mouseX >= rightEdge - GROUP_CHEVRON_ZONE - GROUP_EYE_ZONE)
+                    {
+                        this.toggleGroupEnabled(entry.replay);
                     }
                     else
                     {
-                        this.collapsedCategories.add(name);
-                        nowCollapsed = true;
+                        this.current.clear();
+                        this.panel.replayEditor.setReplay(entry.replay, false, false);
                     }
-
-                    this.categoryAnimator.setExpanded(name, !nowCollapsed);
-
-                    List<Replay> keep = new ArrayList<>(this.getSelectedReplays());
-                    this.refreshReplayList();
-                    this.restoreReplaySelection(keep);
-                    this.update();
 
                     return true;
                 }
@@ -458,14 +495,14 @@ public class UIReplayList extends UIList<ReplayListEntry>
             {
                 int index = this.renderer.getReplayEntryIndexAt(context.mouseX, context.mouseY, true);
 
-                /* Past the last row (empty padding below short lists): move to root — no root replay row to drop on. */
+                /* Past the last row (empty padding below short lists): move to root. */
                 if (index == -2)
                 {
                     ReplayListEntry dragged = this.list.get(this.dragging);
 
-                    if (dragged.isReplay())
+                    if (dragged.isReplay() && this.canEditStructure())
                     {
-                        this.categories.applyCategory(List.of(dragged.replay), "");
+                        this.groups.leave(List.of(dragged.replay));
                     }
                 }
                 else if (index != this.dragging && this.exists(index))
@@ -473,9 +510,9 @@ public class UIReplayList extends UIList<ReplayListEntry>
                     ReplayListEntry a = this.list.get(this.dragging);
                     ReplayListEntry b = this.list.get(index);
 
-                    if (a.isReplay() && b.isFolder())
+                    if (a.isReplay() && b.isGroup() && this.canEditStructure())
                     {
-                        this.categories.dropOntoCategory(b, a);
+                        this.groups.dropInto(b.replay, List.of(a.replay));
                     }
                     else if (a.isReplay() && b.isReplay())
                     {
@@ -512,8 +549,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
             return;
         }
 
-        this.categories.assignCategoryValue(ef.replay, et.replay.category.get());
-
         int globalFrom = all.indexOf(ef.replay);
         int globalTo = all.indexOf(et.replay);
 
@@ -524,8 +559,10 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         Replay value = all.get(globalFrom);
 
+        /* The group change and the move are one undo step */
         data.preNotify(IValueListener.FLAG_UNMERGEABLE);
 
+        ef.replay.group.set(et.replay.group.get());
         replays.move(globalFrom, globalTo);
 
         data.postNotify(IValueListener.FLAG_UNMERGEABLE);
@@ -769,6 +806,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.actions.addReplay();
     }
 
+    public Replay importForm(Form form, Vector3d position)
+    {
+        return this.canEditStructure() ? this.actions.importForm(form, position) : null;
+    }
+
     public void addReplay(Vector3d position, float pitch, float yaw)
     {
         if (!this.canEditStructure())
@@ -800,6 +842,132 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.actions.dupeReplay();
     }
 
+    /** The name a group row shows. */
+    static String groupName(Replay group)
+    {
+        String label = group.label.get();
+
+        return label.isEmpty() ? UIKeys.SCENE_REPLAYS_GROUP_DEFAULT_NAME.get() : label;
+    }
+
+    void addGroup()
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.addGroup();
+        }
+    }
+
+    void renameGroup(Replay group)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.rename(group);
+        }
+    }
+
+    void ungroup(Replay group)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.ungroup(group);
+        }
+    }
+
+    void deleteGroup(Replay group)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.delete(group);
+        }
+    }
+
+    void copyGroup(Replay group)
+    {
+        this.groups.copy(group);
+    }
+
+    void duplicateGroup(Replay group)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.duplicate(group);
+        }
+    }
+
+    void pasteGroup(MapType data)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.paste(data);
+        }
+    }
+
+    void leaveGroup()
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.leave(this.getSelectedReplays());
+        }
+    }
+
+    void openGroupColor(Replay group)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.openColorOverlay(group);
+        }
+    }
+
+    void resetGroupColor(Replay group)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.resetColor(group);
+        }
+    }
+
+    void selectGroupMembers(Replay group)
+    {
+        this.groups.selectMembers(group);
+    }
+
+    void toggleGroupEnabled(Replay group)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.toggleEnabled(group);
+            this.refreshReplayList();
+        }
+    }
+
+    boolean hasGroups()
+    {
+        return this.groups.hasGroups();
+    }
+
+    void openMoveToGroupContextMenu()
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.openMoveToGroupContextMenu();
+        }
+    }
+
+    /** Whether any selected replay is inside a group. */
+    boolean selectionInGroup()
+    {
+        for (Replay replay : this.getSelectedReplays())
+        {
+            if (!replay.group.get().isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void removeReplay()
     {
         if (!this.canEditStructure())
@@ -813,9 +981,9 @@ public class UIReplayList extends UIList<ReplayListEntry>
     @Override
     protected String elementToString(UIContext context, int i, ReplayListEntry element)
     {
-        if (element.isFolder())
+        if (element.isGroup())
         {
-            return element.folderName;
+            return groupName(element.replay);
         }
 
         int w = this.area.w - 20 - element.indent;
@@ -826,7 +994,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
     @Override
     public int getHoveredIndex(UIContext context)
     {
-        if (this.isFiltering() || !this.categoryAnimator.isAnimating())
+        if (this.isFiltering() || !this.groupAnimator.isAnimating())
         {
             return super.getHoveredIndex(context);
         }
@@ -837,7 +1005,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
     @Override
     public void render(UIContext context)
     {
-        if (this.categoryAnimator.updateAndCheckFinishedCollapse(this.collapsedCategories))
+        if (this.groupAnimator.updateAndCheckFinishedCollapse(this.collapsedGroups))
         {
             List<Replay> keep = new ArrayList<>(this.getSelectedReplays());
 
@@ -845,7 +1013,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
             this.restoreReplaySelection(keep);
         }
 
-        if (!this.isFiltering() && this.categoryAnimator.isAnimating())
+        if (!this.isFiltering() && this.groupAnimator.isAnimating())
         {
             this.scroll.scrollSize = this.renderer.computeAnimatedScrollSize();
             this.scroll.clamp();
@@ -857,7 +1025,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
     @Override
     public void renderList(UIContext context)
     {
-        if (this.isFiltering() || !this.categoryAnimator.isAnimating())
+        if (this.isFiltering() || !this.groupAnimator.isAnimating())
         {
             super.renderList(context);
 

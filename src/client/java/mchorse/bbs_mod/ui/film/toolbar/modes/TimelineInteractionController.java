@@ -32,6 +32,12 @@ public class TimelineInteractionController
         return this.active != null;
     }
 
+    /** Whether this very mode is the one on. */
+    public boolean isActive(TimelineInteraction mode)
+    {
+        return mode != null && this.active == mode;
+    }
+
     /** A click on the part of the timeline the mode points at. True when the mode takes it. */
     public boolean click(UIContext context)
     {
@@ -53,6 +59,11 @@ public class TimelineInteractionController
 
     public boolean keyPressed(UIContext context)
     {
+        if (this.active != null && !context.isPressed(InputCodes.KEY_ESCAPE) && this.active.keyPressed(context))
+        {
+            return true;
+        }
+
         if (this.active == null || !context.isPressed(InputCodes.KEY_ESCAPE))
         {
             return false;

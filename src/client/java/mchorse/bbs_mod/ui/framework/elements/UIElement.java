@@ -678,7 +678,7 @@ public class UIElement implements IUIElement, IUndoElement, IUIFlexLayout
             return element;
         }
 
-        return this.subMouseReleased(context) || this.cantPropagate(this.mousePropagation, context) ? this : null;
+        return this.subMouseReleased(context) || this.blocksMouseRelease(context) ? this : null;
     }
 
     @Override
@@ -808,6 +808,12 @@ public class UIElement implements IUIElement, IUndoElement, IUIFlexLayout
     protected boolean keybindsKeyPressed(UIContext context)
     {
         return this.keybinds != null && this.keybinds.check(context, this.area.isInside(context));
+    }
+
+    /** Whether a release of the mouse stops at this element. By default as any other mouse event; an element may let it through so a drag that began elsewhere can end. */
+    protected boolean blocksMouseRelease(UIContext context)
+    {
+        return this.cantPropagate(this.mousePropagation, context);
     }
 
     protected boolean cantPropagate(EventPropagation propagation, UIContext context)

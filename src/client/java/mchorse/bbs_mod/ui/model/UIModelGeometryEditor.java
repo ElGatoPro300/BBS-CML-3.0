@@ -4,15 +4,19 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.models.editor.ModelBoneReferences;
+import mchorse.bbs_mod.models.editor.ModelGeometryClipboard;
 import mchorse.bbs_mod.models.editor.ModelGeometryCommands;
 import mchorse.bbs_mod.models.editor.ModelGeometryDocument;
 import mchorse.bbs_mod.models.editor.ModelGeometryHierarchy;
+import mchorse.bbs_mod.models.editor.ModelGeometryMirror;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
@@ -41,6 +45,9 @@ final class UIModelGeometryEditor
     final UIModelSettingsPanel panel;
     private final Map<String, Session> sessions = new HashMap<>();
     Session session;
+    private final UITextbox search = new UITextbox(text -> this.refillLater());
+    /** What was copied last, kept for the whole editor so it also goes into another model. */
+    private static MapType clipboard;
 
     static final class Session
     {
@@ -68,6 +75,18 @@ final class UIModelGeometryEditor
         this.panel = panel;
         this.viewport.attach();
         this.tree.context(this::menu);
+        this.search.placeholder(UIKeys.GENERAL_SEARCH).h(20);
+    }
+
+    /** Lets go of the geometry sessions of a model, or of every model in a folder, that moved or went away. */
+    void forget(String path, boolean folder)
+    {
+        this.sessions.keySet().removeIf(id -> folder ? id.startsWith(path + "/") : id.equals(path));
+
+        if (this.session != null && !this.sessions.containsValue(this.session))
+        {
+            this.session = null;
+        }
     }
 
     boolean bind(String id)
@@ -137,8 +156,16 @@ final class UIModelGeometryEditor
         }
     }
 
+    /** The tree is rebuilt once the text box is done with the key, since the box itself is part of what is rebuilt. */
+    private void refillLater()
+    {
+        this.panel.getContext().defer(this::refill);
+    }
+
     void refill()
     {
+        boolean searching = this.search.isFocused();
+
         this.tree.cancel();
         this.tree.removeAll();
         this.properties.removeAll();
@@ -175,11 +202,17 @@ final class UIModelGeometryEditor
             this.refill();
         });
         addCube.tooltip(UIKeys.MODELS_GEOMETRY_CUBE.format(""));
-        this.tree.add(UI.label(UIKeys.MODELS_GEOMETRY_HIERARCHY), UI.iconRow(addBone, addCube));
+        this.tree.add(UI.label(UIKeys.MODELS_GEOMETRY_HIERARCHY), UI.iconRow(addBone, addCube), this.search);
         this.tree.add(new UIModelGeometryTreeRow(this, "", -1, TreeGuides.Meta.ROOT, UIKeys.MODELS_GEOMETRY_ROOT));
         this.branch(groups, ModelGeometryHierarchy.order(this.document().source()), "", 0, 0);
         this.fillProperties();
         this.tree.resize();
+
+        if (searching)
+        {
+            this.search.focus(this.panel.getContext());
+        }
+
         this.properties.resize();
         this.uvProperties.resize();
         this.viewport.selectionChanged();
@@ -212,8 +245,9 @@ final class UIModelGeometryEditor
 
     private void branch(MapType groups, List<String> order, String parent, int depth, int lines)
     {
+        String filter = this.search.getText().trim().toLowerCase();
         List<String> bones = order.stream()
-            .filter(bone -> parent.equals(groups.getMap(bone).getString("parent"))).toList();
+            .filter(bone -> parent.equals(groups.getMap(bone).getString("parent")) && (filter.isEmpty() || this.matches(groups, bone, filter))).toList();
         for (int index = 0; index < bones.size(); index++)
         {
             String bone = bones.get(index);
@@ -272,6 +306,12 @@ final class UIModelGeometryEditor
             inflate.setValue(this.element().getFloat("offset"));
             inflate.setEnabled(this.editable());
             this.properties.add(UI.label(UIKeys.MODELS_GEOMETRY_INFLATE), inflate);
+
+            UIToggle mirror = new UIToggle(UIKeys.MODELS_GEOMETRY_CUBE_MIRROR, b -> this.edit(map -> ModelGeometryMirror.setBoxMirror(map, b.getValue())));
+
+            mirror.setValue(ModelGeometryMirror.isBoxMirrored(this.element()));
+            mirror.setEnabled(this.editable());
+            this.properties.add(mirror);
         }
         this.uv.fillProperties(this.uvProperties);
     }
@@ -287,12 +327,74 @@ final class UIModelGeometryEditor
         this.edited();
     }
 
+    /** The ways to move the pivot of what is selected: a cube has a centre and a bottom, a bone only has its cubes to centre on. */
+    private void pivotMenu(ContextMenuManager menu)
+    {
+        boolean cube = this.session.cube >= 0;
+
+        menu.action(Icons.SPHERE, cube ? UIKeys.MODELS_GEOMETRY_PIVOT_CENTER : UIKeys.MODELS_GEOMETRY_PIVOT_CENTER_BONE, () -> this.movePivot(ModelGeometryCommands.Pivot.CENTER));
+
+        if (cube)
+        {
+            menu.action(Icons.MOVE_TO, UIKeys.MODELS_GEOMETRY_PIVOT_BOTTOM, () -> this.movePivot(ModelGeometryCommands.Pivot.BOTTOM));
+        }
+
+        menu.action(Icons.REFRESH, UIKeys.MODELS_GEOMETRY_PIVOT_RESET, () -> this.movePivot(ModelGeometryCommands.Pivot.RESET));
+    }
+
+    private void movePivot(ModelGeometryCommands.Pivot pivot)
+    {
+        this.session.commands.pivot(this.session.bone, this.session.cube, pivot);
+        this.refill();
+    }
+
+    /** Whether a bone, or one of the bones below it, has the text in its name. */
+    private boolean matches(MapType groups, String bone, String filter)
+    {
+        if (bone.toLowerCase().contains(filter))
+        {
+            return true;
+        }
+
+        for (String key : groups.keys())
+        {
+            if (bone.equals(groups.getMap(key).getString("parent")) && this.matches(groups, key, filter))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     void menu(ContextMenuManager menu)
     {
+        menu.action(Icons.SEARCH, UIKeys.MODELS_GEOMETRY_FOCUS, this.viewport::focus);
+
         if (!this.editable())
         {
             return;
         }
+
+        menu.action(Icons.COPY, UIKeys.GENERAL_COPY, () -> clipboard = this.session.cube >= 0
+            ? ModelGeometryClipboard.copyCube(this.document().source(), this.session.bone, this.session.cube)
+            : ModelGeometryClipboard.copyBranch(this.document().source(), this.session.bone));
+
+        if (clipboard != null)
+        {
+            menu.action(Icons.PASTE, UIKeys.GENERAL_PASTE, () ->
+            {
+                ModelGeometryHierarchy.Selection pasted = this.session.commands.paste(clipboard, this.session.bone, this.session.cube);
+
+                if (pasted != null)
+                {
+                    this.session.bone = pasted.bone();
+                    this.session.cube = pasted.cube();
+                    this.refill();
+                }
+            });
+        }
+
         menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, () ->
         {
             this.session.bone = this.session.commands.duplicate(this.session.bone, this.session.cube);
@@ -302,6 +404,20 @@ final class UIModelGeometryEditor
             }
             this.refill();
         });
+        menu.action(Icons.HORIZONTAL_ARROW, UIKeys.MODELS_GEOMETRY_FLIP_X, () ->
+        {
+            this.session.commands.flip(this.session.bone, this.session.cube);
+            this.refill();
+        });
+        menu.action(Icons.DUPE, UIKeys.MODELS_GEOMETRY_DUPE_MIRROR_X, () ->
+        {
+            ModelGeometryHierarchy.Selection copy = this.session.commands.duplicateMirrored(this.session.bone, this.session.cube);
+
+            this.session.bone = copy.bone();
+            this.session.cube = copy.cube();
+            this.refill();
+        });
+        this.pivotMenu(menu);
         menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, () ->
         {
             this.session.commands.remove(this.session.bone, this.session.cube);

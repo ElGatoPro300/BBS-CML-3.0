@@ -287,6 +287,13 @@ public class UITimelineToolbar extends UIElement
         return false;
     }
 
+    /* A release over the bar must reach the timeline behind it, or a drag that began there (the playhead) never ends */
+    @Override
+    protected boolean blocksMouseRelease(UIContext context)
+    {
+        return false;
+    }
+
     @Override
     protected boolean subKeyPressed(UIContext context)
     {

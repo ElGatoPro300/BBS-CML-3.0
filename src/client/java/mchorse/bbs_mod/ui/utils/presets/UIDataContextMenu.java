@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.pose.PoseCategoryBar;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.PoseManager;
@@ -30,6 +31,7 @@ import mchorse.bbs_mod.utils.presets.DataManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
@@ -68,7 +70,9 @@ public class UIDataContextMenu extends UIContextMenu
 
     private UIElement divider;
     private UITabStrip tabs;
+    private PoseCategoryBar categoryBar;
     private UILabel emptyLabel;
+    private boolean hasCategories;
 
     public UIDataContextMenu(DataManager manager, String group, Supplier<MapType> supplier, Consumer<MapType> callback)
     {
@@ -102,6 +106,7 @@ public class UIDataContextMenu extends UIContextMenu
             this::promptRename,
             this::promptDelete,
             this::getBoneCount,
+            this::getVisibleCategoryBadge,
             this.group,
             this.poseMode
         );
@@ -114,6 +119,11 @@ public class UIDataContextMenu extends UIContextMenu
             if (selected == null || selected.isEmpty())
             {
                 return;
+            }
+
+            if (this.poseMode)
+            {
+                menu.action(Icons.FOLDER, UIKeys.OVERLAYS_POSES_CATEGORY_ASSIGN, () -> this.openAssignCategory(selected));
             }
 
             menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, () -> this.promptRename(selected));
@@ -144,6 +154,9 @@ public class UIDataContextMenu extends UIContextMenu
             this.tabs = this.buildTabStrip();
             this.tabs.relative(this).xy(PADDING, bodyY).w(1F, -PADDING * 2).h(TAB_BAR_HEIGHT);
             bodyY += TAB_BAR_HEIGHT + 4;
+
+            this.categoryBar = new PoseCategoryBar(false, (filter) -> this.fillPoses(), null, null, null);
+            this.categoryBar.relative(this).xy(PADDING, bodyY).w(1F, -PADDING * 2).h(PoseCategoryBar.BAR_HEIGHT);
         }
 
         this.entries.relative(this).xy(PADDING, bodyY).w(1F, -PADDING * 2).hTo(this.area, 1F, -PADDING);
@@ -155,7 +168,7 @@ public class UIDataContextMenu extends UIContextMenu
 
         if (this.tabs != null)
         {
-            this.add(this.tabs);
+            this.add(this.tabs, this.categoryBar);
         }
 
         this.add(this.entries, this.emptyLabel);
@@ -278,10 +291,88 @@ public class UIDataContextMenu extends UIContextMenu
 
     private void commitSave(String name)
     {
-        this.manager.saveData(this.group, name, this.supplier.get());
+        MapType toSave = this.supplier.get();
+
+        if (this.poseMode)
+        {
+            String category = this.data.has(name)
+                ? PosePresetUtils.getCategory(this.data.getMap(name))
+                : this.getActiveCustomCategory();
+
+            toSave = PosePresetUtils.withCategory(toSave, category);
+        }
+
+        this.manager.saveData(this.group, name, toSave);
         this.data = this.manager.getData(this.group);
         this.entries.search.setText("");
         this.fillPoses();
+    }
+
+    private String getActiveCustomCategory()
+    {
+        if (this.categoryBar == null)
+        {
+            return "";
+        }
+
+        String filter = this.categoryBar.getActiveFilter();
+
+        if (PosePresetUtils.FILTER_ALL.equals(filter) || PosePresetUtils.FILTER_UNCATEGORIZED.equals(filter))
+        {
+            return "";
+        }
+
+        return filter;
+    }
+
+    private void openAssignCategory(String name)
+    {
+        if (!this.poseMode || name == null || name.isEmpty() || !this.data.has(name))
+        {
+            return;
+        }
+
+        UIContext context = this.getContext();
+        List<String> categories = PosePresetUtils.collectCategories(this.data, BBSSettings.poseCategories, this.group);
+        String current = PosePresetUtils.getCategory(this.data.getMap(name));
+
+        PoseCategoryBar.openAssignCategoryMenu(
+            context,
+            categories,
+            current,
+            (category) -> this.assignPoseCategory(name, category),
+            () -> PoseCategoryBar.promptCreateCategory(context, (category) ->
+            {
+                PosePresetUtils.addStoredCategory(BBSSettings.poseCategories, this.group, category);
+                this.assignPoseCategory(name, category);
+            })
+        );
+    }
+
+    private void assignPoseCategory(String name, String category)
+    {
+        if (!this.poseMode || name == null || name.isEmpty() || !this.data.has(name))
+        {
+            return;
+        }
+
+        MapType updated = PosePresetUtils.withCategory(this.data.getMap(name), category);
+
+        this.manager.saveData(this.group, name, updated);
+        this.data = this.manager.getData(this.group);
+        this.fillPoses();
+    }
+
+    private String getVisibleCategoryBadge(String name)
+    {
+        if (!this.poseMode || this.categoryBar == null
+            || !PosePresetUtils.FILTER_ALL.equals(this.categoryBar.getActiveFilter())
+            || name == null || !this.data.has(name))
+        {
+            return "";
+        }
+
+        return PosePresetUtils.getCategory(this.data.getMap(name));
     }
 
     private void send(MapType map)
@@ -295,9 +386,40 @@ public class UIDataContextMenu extends UIContextMenu
     private void fillPoses()
     {
         List<String> keys = new ArrayList<>(this.data.keys());
-        List<String> visible = this.poseMode && this.favoritesOnly
+        List<String> tabKeys = this.poseMode && this.favoritesOnly
             ? PosePresetUtils.filterFavorites(BBSSettings.favoritePoses, this.group, keys)
             : keys;
+        List<String> visible = tabKeys;
+        String activeFilter = PosePresetUtils.FILTER_ALL;
+
+        if (this.poseMode && this.categoryBar != null)
+        {
+            List<String> categories = PosePresetUtils.collectCategories(this.data, BBSSettings.poseCategories, this.group);
+
+            this.hasCategories = !categories.isEmpty();
+            this.categoryBar.setVisible(this.hasCategories);
+            activeFilter = this.categoryBar.getActiveFilter();
+
+            if (!this.hasCategories
+                || (!PosePresetUtils.FILTER_ALL.equals(activeFilter)
+                    && !PosePresetUtils.FILTER_UNCATEGORIZED.equals(activeFilter)
+                    && !categories.contains(activeFilter)))
+            {
+                activeFilter = PosePresetUtils.FILTER_ALL;
+                this.categoryBar.setActiveFilter(activeFilter);
+            }
+
+            if (this.hasCategories)
+            {
+                this.categoryBar.rebuild(categories, (cat) -> PosePresetUtils.countInCategory(this.data, tabKeys, cat));
+            }
+
+            int entriesY = 32 + TAB_BAR_HEIGHT + 4 + (this.hasCategories ? PoseCategoryBar.BAR_HEIGHT + 4 : 0);
+
+            this.entries.relative(this).xy(PADDING, entriesY).w(1F, -PADDING * 2).hTo(this.area, 1F, -PADDING);
+            this.resize();
+            visible = PosePresetUtils.filterByCategory(this.data, tabKeys, activeFilter);
+        }
 
         this.entries.list.clear();
         this.entries.list.add(visible);
@@ -313,9 +435,9 @@ public class UIDataContextMenu extends UIContextMenu
         }
 
         this.emptyLabel.setVisible(visible.isEmpty());
-        this.emptyLabel.label = this.poseMode && this.favoritesOnly
-            ? UIKeys.OVERLAYS_POSES_EMPTY_FAVORITES
-            : UIKeys.OVERLAYS_POSES_EMPTY_ALL;
+        this.emptyLabel.label = !PosePresetUtils.FILTER_ALL.equals(activeFilter)
+            ? UIKeys.OVERLAYS_POSES_EMPTY_CATEGORY
+            : (this.poseMode && this.favoritesOnly ? UIKeys.OVERLAYS_POSES_EMPTY_FAVORITES : UIKeys.OVERLAYS_POSES_EMPTY_ALL);
     }
 
     private void toggleFavorite(String name)
@@ -420,7 +542,8 @@ public class UIDataContextMenu extends UIContextMenu
         int toolbarWidth = PADDING * 2 + size * 22 + Math.max(0, size - 1) * 4;
         int w = Math.max(MIN_WIDTH, toolbarWidth);
         int extraTabs = this.poseMode ? TAB_BAR_HEIGHT + 4 : 0;
-        int h = 32 + extraTabs + 20 + UIStringList.DEFAULT_HEIGHT * 10 + PADDING;
+        int extraCategories = this.poseMode && this.hasCategories ? PoseCategoryBar.BAR_HEIGHT + 4 : 0;
+        int h = 32 + extraTabs + extraCategories + 20 + UIStringList.DEFAULT_HEIGHT * 10 + PADDING;
 
         this.xy(context.mouseX(), context.mouseY()).w(w).h(h).bounds(context.menu.overlay, 5);
     }
@@ -431,6 +554,7 @@ public class UIDataContextMenu extends UIContextMenu
         private final Consumer<String> onRename;
         private final Consumer<String> onDelete;
         private final ToIntFunction<String> boneCountProvider;
+        private final Function<String, String> categoryProvider;
         private final String group;
         private final boolean poseMode;
 
@@ -440,6 +564,7 @@ public class UIDataContextMenu extends UIContextMenu
             Consumer<String> onRename,
             Consumer<String> onDelete,
             ToIntFunction<String> boneCountProvider,
+            Function<String, String> categoryProvider,
             String group,
             boolean poseMode
         )
@@ -450,6 +575,7 @@ public class UIDataContextMenu extends UIContextMenu
             this.onRename = onRename;
             this.onDelete = onDelete;
             this.boneCountProvider = boneCountProvider;
+            this.categoryProvider = categoryProvider;
             this.group = group;
             this.poseMode = poseMode;
             this.scroll.scrollSpeed *= 2;
@@ -518,8 +644,12 @@ public class UIDataContextMenu extends UIContextMenu
             {
                 String badge = "(" + this.boneCountProvider.applyAsInt(element) + ")";
                 int badgeW = context.batcher.getFont().getWidth(badge);
+                String cat = this.categoryProvider != null ? this.categoryProvider.apply(element) : "";
+                int catW = cat != null && !cat.isEmpty()
+                    ? context.batcher.getFont().getWidth(context.batcher.getFont().limitToWidth(cat, 48)) + 10
+                    : 0;
 
-                reservedRight += badgeW + (favorite ? ACTION_ZONE_WIDTH : 0) + 6;
+                reservedRight += badgeW + catW + (favorite ? ACTION_ZONE_WIDTH : 0) + 6;
             }
 
             int maxW = Math.max(0, this.area.w - reservedRight - 6);
@@ -581,8 +711,24 @@ public class UIDataContextMenu extends UIContextMenu
 
                 String badge = "(" + this.boneCountProvider.applyAsInt(element) + ")";
                 int badgeW = context.batcher.getFont().getWidth(badge);
+                int badgeX = badgeRight - badgeW;
 
-                context.batcher.text(badge, badgeRight - badgeW, textY, Colors.LIGHTEST_GRAY);
+                context.batcher.text(badge, badgeX, textY, Colors.LIGHTEST_GRAY);
+
+                String cat = this.categoryProvider != null ? this.categoryProvider.apply(element) : "";
+
+                if (cat != null && !cat.isEmpty())
+                {
+                    String catText = context.batcher.getFont().limitToWidth(cat, 48);
+                    int catW = context.batcher.getFont().getWidth(catText) + 6;
+                    int catX = badgeX - catW - 4;
+                    int catY = y + (this.scroll.scrollItemSize - 11) / 2;
+                    int catColor = Colors.A100 | PosePresetUtils.colorForCategory(cat);
+
+                    context.batcher.box(catX, catY, catX + catW, catY + 11, Colors.setA(catColor, 0.24F));
+                    context.batcher.outline(catX, catY, catX + catW, catY + 11, Colors.setA(catColor, 0.60F));
+                    context.batcher.text(catText, catX + 3, catY + (11 - context.batcher.getFont().getHeight()) / 2, Colors.WHITE);
+                }
             }
         }
 

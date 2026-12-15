@@ -120,7 +120,7 @@ public final class CopyRenderer
      */
     public static void applyGroupPose(PoseStack stack, Form form)
     {
-        FormUtilsClient.getRenderer(form).applyGroupPose(stack);
+        FormUtilsClient.applyGroupPose(form, stack);
     }
 
     /**
