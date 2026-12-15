@@ -16,7 +16,6 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.client.DataTrackerEntriesAccessor;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -29,6 +28,7 @@ import net.minecraft.registry.Registries;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -59,6 +59,8 @@ final class MobNbtCapture
         Map<String, BaseType> flat;
         /** The last value written to each {@code mob_*} property that covers a key. */
         final Map<String, Object> properties = new HashMap<>();
+        /** The entries of the data tracker that are recorded, as they were at the last tick; {@code null} before the first. */
+        Map<String, Object> data;
     }
 
     /**
@@ -74,7 +76,10 @@ final class MobNbtCapture
         }
 
         State state = this.states.computeIfAbsent(session, (key) -> new State());
-        boolean changed = trackerChanged(state, entity);
+        List<MobDataEntries.Entry> entries = MobDataEntries.of(entity);
+        Map<String, Object> data = entries.isEmpty() ? null : MobDataCapture.read(entity, entries);
+        List<String> dataChanged = data == null ? List.of() : MobDataCapture.changed(state.data, data);
+        boolean changed = trackerChanged(state, entity) || !dataChanged.isEmpty();
 
         if (state.flat != null && !changed && tick % READ_INTERVAL != 0)
         {
@@ -110,10 +115,17 @@ final class MobNbtCapture
 
         if (state.flat != null)
         {
-            writeTracks(replay, state.flat, tracked, tick);
+            boolean explained = writeTracks(replay, state.flat, tracked, tick);
+
+            /* An entry that changes while no key of the NBT does is something the NBT does not say */
+            if (!dataChanged.isEmpty() && !explained)
+            {
+                MobDataCapture.write(replay, entries, state.data, data, dataChanged, tick, excluded);
+            }
         }
 
         state.flat = tracked;
+        state.data = data;
 
         writeProperties(replay, state, entity, covered, properties, tick);
     }
@@ -164,13 +176,14 @@ final class MobNbtCapture
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void writeTracks(Replay replay, Map<String, BaseType> before, Map<String, BaseType> after, int tick)
+    /** Writes the keys that changed; true when there was one. */
+    private static boolean writeTracks(Replay replay, Map<String, BaseType> before, Map<String, BaseType> after, int tick)
     {
         FlatNbtDiff diff = FlatNbtDiff.compare(before, after);
 
         if (diff.changed().isEmpty())
         {
-            return;
+            return false;
         }
 
         BaseValue.edit(replay.properties, (properties) ->
@@ -184,40 +197,14 @@ final class MobNbtCapture
                 /* The track holds its first value from the start of the film: it starts with the one the key had */
                 if (channel.isEmpty() && previous != null && NbtValueKind.of(previous) == kind && tick > 0)
                 {
-                    insert(channel, tick - 1, NbtValueKind.toValue(previous), kind);
+                    TrackKeyframes.insert(channel, tick - 1, NbtValueKind.toValue(previous));
                 }
 
-                insert(channel, tick, NbtValueKind.toValue(entry.getValue()), kind);
+                TrackKeyframes.insert(channel, tick, NbtValueKind.toValue(entry.getValue()));
             }
         });
-    }
 
-    /**
-     * A state holds until the next keyframe, so no keyframe blends with another. The numbers that move smoothly
-     * (float and double) are lines instead, and a value that goes on at the same step stretches the last line; the
-     * integers and bytes are states (a flag, an id, a counter), so they are steps, until a counter that goes on at
-     * a step of one becomes a line.
-     */
-    private static void insert(KeyframeChannel<Object> channel, float tick, Object value, NbtValueKind kind)
-    {
-        if (kind == NbtValueKind.FLOAT || kind == NbtValueKind.DOUBLE)
-        {
-            channel.insertLinear(tick, value);
-
-            return;
-        }
-
-        /* An integer that goes on at a step of one is a counter: the same line, once the check says it gives back every tick */
-        if (channel.canExtendLine(tick, value))
-        {
-            channel.extendLine(tick, value);
-
-            return;
-        }
-
-        int index = channel.insert(tick, value);
-
-        channel.getKeyframes().get(index).getInterpolation().setInterp(Interpolations.CONST);
+        return true;
     }
 
     private static IKeyframeFactory<?> factoryOf(NbtValueKind kind)

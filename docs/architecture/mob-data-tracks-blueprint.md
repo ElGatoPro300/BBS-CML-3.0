@@ -678,7 +678,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD2 ✅** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
 | **MD2b ✅** | Keyframe economy (section 18): a new channel method `insertLinear` that moves the last keyframe along the line instead of adding one while a numeric value goes on at the same step (tiny float tolerance, linear interpolation only); used only by the mob capture for its numeric channels (position, rotation, velocity, `mob_*` properties, NBT tracks); NBT numeric tracks written linear; a plain-Java check in `tools/` | A take with moving mobs and counters has two keyframes per straight run instead of one per tick; nothing visible changes | **Medium** · reasoning medium. **Reuse:** the idea and the factory `compare` of `insertIfChanged`, the writer path of `ReplayKeyframes.put` / `ReplayPropertyWriter`. **New:** the line test and its tolerance. Trap: `insertIfChanged` and `simplify()` are shared with the recording of the player and are **not** changed; angles that wrap must break the line; strings, item stacks and constant steps are never touched. |
 | **MD2c ✅** | Exact lines for integers and longs (section 20): `insertLinear` also stretches an integer or long channel that goes on at a step of exactly +1 or -1 per tick, only after checking that the factory gives back every dropped value; a run is cut at 256 ticks so the check stays cheap; the NBT tracks of byte, short, int and long stay constant steps and a run of three samples at that step becomes a line segment (its start keyframe linear, the end keyframe a step that holds); a plain-Java check in `tools/` | A counter that a user takes off the excluded list (a timer, the age of a baby, the fuse) is two keyframes per run and not one per tick | **Medium-high** · reasoning medium-high. **Reuse:** `LinearRun`, `canExtendLine` / `extendLine` and the check of MD2b, the interpolation of the factory itself as the judge of exactness. **New:** the exact verification and the run cap, and the switch of a constant step to a line. Trap: the integer factories cut the value they interpolate, so exactness is proved at every whole tick, not assumed; booleans are never lines. |
-| **MD3** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
+| **MD3 ✅** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
 | **MD4** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
 | **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
 | **MD6** | Exclusions: list in `ValueMobCaptureConditions`, button in the Conditions tab, list overlay (add, remove, restore defaults, `Brain` tip), copy into the replay at capture, per-replay overlay from the timeline menu, "also exclude" on remove; strings in all languages | The option "Excluded NBT keys" in the capture menu and in the group menu | **Low-medium** · reasoning low-medium. **Reuse:** the saved choices of `ValueMobCaptureConditions`, the toggles/buttons of `MobCaptureConditionsTab`, the per-replay string sets (as `shownHiddenBones`), the overlay panels. **New:** one list editor. The cost is the localization volume (22 languages, reviewed per language), not the logic. |
@@ -1180,3 +1180,41 @@ so it is a fix and not a change of behaviour; it was not tested in game.
 related to this change: `check_java_fixture` needs an argument, `check_model_fog_textures` needs the Python
 module `PIL`, and `check_pov_ui` / `check_pov_world` start a game fixture (they were started by the sweep by
 mistake and fail on a missing `run/config/bbs` file; they leave nothing changed in the repository).
+
+## 23. MD3 results ✅
+
+**What landed** (compiles; `check_nbt_tracks.py` (with the new id cases), `check_keyframe_economy.py` and
+`check_capture_domain.py` pass; the reflection and the capture need the game and are **not tested in game**, nor
+can they be checked in plain Java without starting Minecraft):
+
+| Piece | Role |
+|---|---|
+| `NbtTrackId` | now also `mob_data/<name>` (`ofData`, `isDataTrack`, `dataName`) and `isAnyTrack` |
+| `FormUtils.getProperty` | returns `null` for both kinds of track (it was only the NBT ones) |
+| `MobDataEntries` (client) | the entries to record for a mob class, found once by reflection and cached: the static `TrackedData` fields declared by the classes of the mob **up to the first class of the game**, of a kind that has keyframes (boolean, byte, int, long, float, string, item stack). The name is the name of the field (`HAS_TIER_1_CHEST`); a repeated name gets `_<id>` |
+| `MobDataCapture` (client) | reads the values, finds which changed, writes `mob_data/<name>` with the value before at the tick before, and leaves out the names on the excluded list as `mob_data/<name>` |
+| `TrackKeyframes` (client) | the one way of writing a value used by both kinds of track: lines for float and double, counters stretched, constant steps for the rest (moved out of `MobNbtCapture`, same behaviour) |
+| `MobNbtCapture` | reads the data entries too; a change of one forces the NBT reading of that tick and, **when no NBT track changed on that tick**, writes the data tracks |
+
+**Decisions taken while building it**
+
+1. **Only the entries that a class of a mod declares.** The classes of the game do not keep the names of their
+   fields in the running game and their NBT already says what they hold; recording them by index would fill
+   every sneaking or aggressive mob with tracks such as the byte of the entity flags. A table for the game's own
+   entries stays a later option. A mob of a mod that extends a game class is covered for what the mod declares.
+2. **What "orphan" means in the code.** An entry is recorded when it changed and **no track of the NBT**
+   (a key that is not excluded, not covered by a `mob_*` property and not hard) changed on that tick. A change of
+   an excluded key such as `Health` on the same tick does not hide it. The war turtle chests are the case:
+   the chest booleans change and no key of the client NBT does (its `Items` list is empty there and is excluded).
+3. **Excluding a data track** is done with `mob_data/<name>` in the same list as the NBT keys, so a name can
+   never be confused with a key.
+4. **Types.** A byte is held as an integer in the track; the handler of the field says what to write back, which
+   is the work of MD4. Enums (the pose), optional values, text and the other handlers are not tracks.
+
+**Limits**
+
+- Not visible in the timeline (MD5) and not played (MD4), as with the NBT tracks.
+- A mod that adds its entries without a static field (built in a loop, held in another class) is not found.
+- The vanilla entries that the NBT does not say (the flags of sneaking, sprinting or swimming, the pose) are not
+  recorded; of those, only aggressive is, by the code that already existed.
+- A change of an entry in the same tick as a change of a track of the NBT is taken as explained by it.

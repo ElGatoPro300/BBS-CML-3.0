@@ -305,6 +305,9 @@ public final class NbtTracksDomainCheck
         expect("the other kinds have no mark", NbtTrackId.of("k", NbtValueKind.LONG).equals("mob_nbt/k") && NbtTrackId.of("k", NbtValueKind.STRING).equals("mob_nbt/k") && NbtTrackId.of("k", NbtValueKind.DOUBLE).equals("mob_nbt/k"));
         expect("the path is read back", NbtTrackId.flatKey("mob_nbt/VillagerData/level").equals("VillagerData/level") && NbtTrackId.flatKey("mob_nbt/Sheared@b").equals("Sheared") && NbtTrackId.flatKey("mob_nbt/Items@c").equals("Items"));
         expect("the mark is read back", NbtTrackId.markedKind("mob_nbt/Sheared@b") == NbtValueKind.BYTE && NbtTrackId.markedKind("mob_nbt/x@s") == NbtValueKind.SHORT && NbtTrackId.markedKind("mob_nbt/x@c") == NbtValueKind.COMPLEX && NbtTrackId.markedKind("mob_nbt/x") == null);
+        expect("a data track has its own prefix", NbtTrackId.ofData("HAS_TIER_1_CHEST").equals("mob_data/HAS_TIER_1_CHEST") && NbtTrackId.isDataTrack("mob_data/X") && !NbtTrackId.isTrack("mob_data/X") && !NbtTrackId.isDataTrack("mob_nbt/X") && !NbtTrackId.isDataTrack("mob_data/"));
+        expect("the name of a data track is read back", NbtTrackId.dataName("mob_data/HAS_TIER_1_CHEST").equals("HAS_TIER_1_CHEST") && NbtTrackId.dataName("mob_nbt/x") == null);
+        expect("both kinds are tracks that no form property has", NbtTrackId.isAnyTrack("mob_nbt/x") && NbtTrackId.isAnyTrack("mob_data/x") && !NbtTrackId.isAnyTrack("mob_charged") && !NbtTrackId.isAnyTrack(null));
         expect("only ids with the prefix are tracks", NbtTrackId.isTrack("mob_nbt/x") && !NbtTrackId.isTrack("mob_sheared") && !NbtTrackId.isTrack("mob_nbtx") && NbtTrackId.flatKey("mob_sheared") == null);
     }
 

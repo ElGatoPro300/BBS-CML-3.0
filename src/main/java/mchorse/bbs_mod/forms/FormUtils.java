@@ -342,8 +342,8 @@ public class FormUtils
 
         path = FormPropertyAliases.resolvePath(path);
 
-        /* The track of an NBT key is not a property of the form: its path must not find the one of a form whose name it holds */
-        if (NbtTrackId.isTrack(path))
+        /* The track of an NBT key or of a data entry is not a property of the form: its path must not find the one of a form whose name it holds */
+        if (NbtTrackId.isAnyTrack(path))
         {
             return null;
         }

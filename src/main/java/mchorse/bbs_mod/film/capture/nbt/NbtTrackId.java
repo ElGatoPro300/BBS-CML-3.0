@@ -8,6 +8,8 @@ package mchorse.bbs_mod.film.capture.nbt;
 public final class NbtTrackId
 {
     public static final String PREFIX = "mob_nbt/";
+    /** The prefix of the tracks of the data tracker of a mob: the name of the entry follows it. */
+    public static final String DATA_PREFIX = "mob_data/";
 
     private static final String BYTE_MARK = "@b";
     private static final String SHORT_MARK = "@s";
@@ -20,6 +22,29 @@ public final class NbtTrackId
     public static String of(String flatKey, NbtValueKind kind)
     {
         return PREFIX + flatKey + markOf(kind);
+    }
+
+    /** The id of the track of an entry of the data tracker. */
+    public static String ofData(String name)
+    {
+        return DATA_PREFIX + name;
+    }
+
+    public static boolean isDataTrack(String id)
+    {
+        return id != null && id.startsWith(DATA_PREFIX) && id.length() > DATA_PREFIX.length();
+    }
+
+    /** The name of the entry of the id of a data track, or {@code null} when the id is not one. */
+    public static String dataName(String id)
+    {
+        return isDataTrack(id) ? id.substring(DATA_PREFIX.length()) : null;
+    }
+
+    /** Whether the id is the track of an NBT key or of an entry of the data tracker: none of them is a property of the form. */
+    public static boolean isAnyTrack(String id)
+    {
+        return isTrack(id) || isDataTrack(id);
     }
 
     public static boolean isTrack(String id)
