@@ -676,7 +676,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD0 ✅** | Spikes, read-only (results in section 14): `readNbt` restores `UUID` and `CustomName`; the war turtle chests come back through `Items`; `writeNbt` of the client entity reflects the synced state (mule, sheep, cat, villager); cost of the tracker diff; sizes of `Brain`, `Attributes`, `VillagerData` and the compound threshold; the real default exclusion list. Results are written in this document | — | **Low-medium** · reasoning medium. Mostly code reading (the mod and `createEntity` are already read). Only a few items need runtime: a temporary log that the developer runs and reports, then removed. Nothing new is built. |
 | **MD1 ✅** | Domain, pure Java: flatten/unflatten of an NBT compound to flat keys with types, flat diff, size rule, hard list, default-excluded list, alias table (NBT key → `mob_*`), exclusion rules; `UUID` leaves `STRIPPED_KEYS`; a plain-Java check in `tools/` | — (nothing visible; the base look now keeps the UUID) | **Medium** · reasoning medium. **Reuse:** the project's own data types (`MapType`/`BaseType`) and the existing NBT conversion if there is one (search first, section 2.3 of the rules); `STRIPPED_KEYS` moves, it is not rewritten. **New:** flatten/diff and the tables, small and fully testable. Trap: types (byte, short, int, long) must survive a round trip. |
 | **MD2 ✅** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
-| **MD2b** | Keyframe economy (section 18): a new channel method `insertLinear` that moves the last keyframe along the line instead of adding one while a numeric value goes on at the same step (tiny float tolerance, linear interpolation only); used only by the mob capture for its numeric channels (position, rotation, velocity, `mob_*` properties, NBT tracks); NBT numeric tracks written linear; a plain-Java check in `tools/` | A take with moving mobs and counters has two keyframes per straight run instead of one per tick; nothing visible changes | **Medium** · reasoning medium. **Reuse:** the idea and the factory `compare` of `insertIfChanged`, the writer path of `ReplayKeyframes.put` / `ReplayPropertyWriter`. **New:** the line test and its tolerance. Trap: `insertIfChanged` and `simplify()` are shared with the recording of the player and are **not** changed; angles that wrap must break the line; strings, item stacks and constant steps are never touched. |
+| **MD2b ✅** | Keyframe economy (section 18): a new channel method `insertLinear` that moves the last keyframe along the line instead of adding one while a numeric value goes on at the same step (tiny float tolerance, linear interpolation only); used only by the mob capture for its numeric channels (position, rotation, velocity, `mob_*` properties, NBT tracks); NBT numeric tracks written linear; a plain-Java check in `tools/` | A take with moving mobs and counters has two keyframes per straight run instead of one per tick; nothing visible changes | **Medium** · reasoning medium. **Reuse:** the idea and the factory `compare` of `insertIfChanged`, the writer path of `ReplayKeyframes.put` / `ReplayPropertyWriter`. **New:** the line test and its tolerance. Trap: `insertIfChanged` and `simplify()` are shared with the recording of the player and are **not** changed; angles that wrap must break the line; strings, item stacks and constant steps are never touched. |
 | **MD3** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
 | **MD4** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
 | **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
@@ -1030,3 +1030,36 @@ only A is planned.
 - Answers to 18.6 taken from "follow the recommendation": it applies to **every numeric channel that the mob
   capture writes**, with the exact tolerance of 18.4-2; a looser tolerance is a later optional Settings entry,
   off by default, and is not part of MD2b.
+
+## 19. MD2b results ✅
+
+**What landed** (compiles; `check_keyframe_economy.py` passes, with `check_insert_if_changed.py`,
+`check_nbt_tracks.py` and `check_capture_domain.py` still passing; not tested in game):
+
+| Piece | Role |
+|---|---|
+| `LinearRun.continues` (`utils.keyframes`, pure) | the line test: a point on the line of two earlier ones, relative tolerance 1e-6; a line that does not move is not a run |
+| `KeyframeChannel.canExtendLine` / `extendLine` / `insertLinear` | `insertLinear` is `insertIfChanged` plus: a float or double that goes on at the same step moves the last keyframe to the new tick instead of adding one |
+| `ReplayKeyframes.put` | uses `insertLinear` when `changedOnly`, which only the mob capture asks for (position, rotation, velocity, hurt timer, the flags written as doubles) |
+| `ReplayPropertyWriter.insertIfChanged` | extends the line first (the death time of a mob, 20 keyframes, is now a start and an end; frozen as well) |
+| `MobNbtCapture` | float and double NBT tracks use `insertLinear` (lines); byte, short, int, long and strings stay constant steps |
+
+`insertIfChanged` and `simplify()` are untouched, so the recording of the player is as before.
+
+**Decisions taken while building it (changes to 18.4)**
+
+1. **Only float and double.** The integer and long factories cut the value they interpolate, so a line of
+   integers is off by one at some ticks (the check showed `57 * 7 / 19` giving 20 instead of 21). Integers are
+   never stretched. This also means the NBT tracks of bytes, shorts, ints and longs stay constant steps, which is
+   right for flags, ids and enums: a line would show a wrong id for the fraction of a tick between two states.
+2. **The end of the take** needs no work: the last keyframe of a run that still changes is already at the last
+   sample (in the check, a ramp that goes on to the end of the take ends with a keyframe on the last tick).
+   A value that ends standing still is held by its last keyframe, as before.
+3. **Float noise in the check:** the interpolation uses float arithmetic, so two channels that agree to 1e-9
+   can differ by about 2e-9; the check compares to 1e-6.
+
+**Limits**
+
+- The saving in a walk depends on the step being the same each tick; with a speed that changes a little each
+  tick, positions will compress less than a counter does. A looser tolerance stays an optional later setting.
+- A channel that was already written by other code (not through these paths) is not compressed.

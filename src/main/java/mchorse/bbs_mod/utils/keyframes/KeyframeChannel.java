@@ -305,6 +305,72 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return this.insert(tick, value);
     }
 
+    /**
+     * Same as {@link #insertIfChanged}, but a number that goes on along the line of the last two keyframes (the same
+     * step as before) moves the last keyframe to this tick instead of adding one, so a run of values that change by
+     * the same step is kept as the keyframe where it starts and the one where it ends. Only for the capture of the
+     * mobs: the recording of the player keeps using {@link #insertIfChanged}.
+     *
+     * @return the index of the keyframe that was written, or -1 when nothing was
+     */
+    public int insertLinear(float tick, T value)
+    {
+        if (this.canExtendLine(tick, value))
+        {
+            this.extendLine(tick, value);
+
+            return this.list.size() - 1;
+        }
+
+        return this.insertIfChanged(tick, value);
+    }
+
+    /**
+     * Whether the value is a number that continues the line of the last two keyframes, which must hold numbers and
+     * have the linear interpolation (anything else is not a line that can be stretched). Only float and double: the
+     * integer and long channels cut the value they interpolate, so a line of them is off by one at some ticks.
+     */
+    public boolean canExtendLine(float tick, T value)
+    {
+        int size = this.list.size();
+
+        if (size < 2 || !(value instanceof Double || value instanceof Float))
+        {
+            return false;
+        }
+
+        Number number = (Number) value;
+
+        Keyframe<T> a = this.list.get(size - 2);
+        Keyframe<T> b = this.list.get(size - 1);
+
+        if (!(a.getValue() instanceof Double || a.getValue() instanceof Float) || !(b.getValue() instanceof Double || b.getValue() instanceof Float))
+        {
+            return false;
+        }
+
+        Number first = (Number) a.getValue();
+        Number second = (Number) b.getValue();
+
+        if (a.getInterpolation().getInterp() != Interpolations.LINEAR || b.getInterpolation().getInterp() != Interpolations.LINEAR)
+        {
+            return false;
+        }
+
+        return LinearRun.continues(a.getTick(), first.doubleValue(), b.getTick(), second.doubleValue(), tick, number.doubleValue());
+    }
+
+    /** Moves the last keyframe to the tick and gives it the value; call it only when {@link #canExtendLine} says so. */
+    public void extendLine(float tick, T value)
+    {
+        Keyframe<T> last = this.list.get(this.list.size() - 1);
+
+        this.preNotify();
+        last.setTick(tick);
+        last.setValue(value);
+        this.postNotify();
+    }
+
     public void insertSpace(int where, int ticks)
     {
         KeyframeSegment<T> segment = this.findSegment(where);

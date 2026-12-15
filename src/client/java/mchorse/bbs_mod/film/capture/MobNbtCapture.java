@@ -184,17 +184,28 @@ final class MobNbtCapture
                 /* The track holds its first value from the start of the film: it starts with the one the key had */
                 if (channel.isEmpty() && previous != null && NbtValueKind.of(previous) == kind && tick > 0)
                 {
-                    insert(channel, tick - 1, NbtValueKind.toValue(previous));
+                    insert(channel, tick - 1, NbtValueKind.toValue(previous), kind);
                 }
 
-                insert(channel, tick, NbtValueKind.toValue(entry.getValue()));
+                insert(channel, tick, NbtValueKind.toValue(entry.getValue()), kind);
             }
         });
     }
 
-    /** A state holds until the next keyframe, so no keyframe blends with another. */
-    private static void insert(KeyframeChannel<Object> channel, float tick, Object value)
+    /**
+     * A state holds until the next keyframe, so no keyframe blends with another. The numbers that move smoothly
+     * (float and double) are lines instead, and a value that goes on at the same step stretches the last line; the
+     * integers and bytes are states (a flag, an id, a counter), so they stay steps.
+     */
+    private static void insert(KeyframeChannel<Object> channel, float tick, Object value, NbtValueKind kind)
     {
+        if (kind == NbtValueKind.FLOAT || kind == NbtValueKind.DOUBLE)
+        {
+            channel.insertLinear(tick, value);
+
+            return;
+        }
+
         int index = channel.insert(tick, value);
 
         channel.getKeyframes().get(index).getInterpolation().setInterp(Interpolations.CONST);

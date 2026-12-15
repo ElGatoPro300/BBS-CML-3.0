@@ -54,6 +54,14 @@ final class ReplayPropertyWriter
             return false;
         }
 
+        /* A number that goes on at the same step moves the end of its line instead of adding a keyframe */
+        if (channel.canExtendLine(tick, value))
+        {
+            BaseValue.edit(replay.properties, (properties) -> channel.extendLine(tick, value));
+
+            return true;
+        }
+
         if (!channel.isEmpty() && Objects.equals(channel.interpolate(tick), value))
         {
             return true;
