@@ -14,6 +14,7 @@ public final class KeyframeEconomyCheck
         runs();
         steadyAndChanging();
         notLines();
+        counters();
 
         if (failures > 0)
         {
@@ -136,7 +137,7 @@ public final class KeyframeEconomyCheck
             ints.insertLinear(tick, tick * 3);
         }
 
-        expect("an integer is never stretched, so no value is off by one", ints.getKeyframes().size() == 20 && ints.interpolate(7F) == 21);
+        expect("an integer at a step of three is not stretched, so no value is off by one", ints.getKeyframes().size() == 20 && ints.interpolate(7F) == 21);
 
         KeyframeChannel<Double> wrap = new KeyframeChannel<>("i", KeyframeFactories.DOUBLE);
         double[] yaw = {170, 175, 180, -175, -170};
@@ -147,6 +148,135 @@ public final class KeyframeEconomyCheck
         }
 
         expect("a yaw that wraps breaks the line", wrap.getKeyframes().size() == 4 && wrap.getKeyframes().get(2).getValue() == -175D);
+    }
+
+    /** The writer of the NBT tracks: a step, unless the value goes on as a counter. */
+    private static void step(KeyframeChannel<Integer> channel, int tick, int value)
+    {
+        if (channel.canExtendLine(tick, value))
+        {
+            channel.extendLine(tick, value);
+
+            return;
+        }
+
+        int index = channel.insert(tick, value);
+
+        channel.getKeyframes().get(index).getInterpolation().setInterp(Interpolations.CONST);
+    }
+
+    private static void counters()
+    {
+        KeyframeChannel<Integer> up = new KeyframeChannel<>("u", KeyframeFactories.INTEGER);
+        KeyframeChannel<Integer> down = new KeyframeChannel<>("d", KeyframeFactories.INTEGER);
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            up.insertLinear(tick, 100 + tick);
+            down.insertLinear(tick, 500 - tick);
+        }
+
+        expect("a counter that goes up is far fewer keyframes than ticks (" + up.getKeyframes().size() + " of 200)", up.getKeyframes().size() < 70);
+        expect("a counter that goes down is far fewer keyframes than ticks (" + down.getKeyframes().size() + " of 200)", down.getKeyframes().size() < 120);
+
+        boolean exact = true;
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            exact &= up.interpolate(tick) == 100 + tick && down.interpolate(tick) == 500 - tick;
+        }
+
+        expect("the counters give back every whole tick", exact);
+
+        KeyframeChannel<Integer> long1000 = new KeyframeChannel<>("l", KeyframeFactories.INTEGER);
+
+        for (int tick = 0; tick < 1000; tick++)
+        {
+            long1000.insertLinear(tick, 7 + tick);
+        }
+
+        boolean allExact = true;
+
+        for (int tick = 0; tick < 1000; tick++)
+        {
+            allExact &= long1000.interpolate(tick) == 7 + tick;
+        }
+
+        expect("a run of 1000 ticks is far fewer keyframes than ticks (" + long1000.getKeyframes().size() + " of 1000)", long1000.getKeyframes().size() < 350);
+        expect("the cut run is still exact at every tick", allExact);
+
+        KeyframeChannel<Long> longs = new KeyframeChannel<>("m", KeyframeFactories.LONG);
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            longs.insertLinear(tick, 9_000_000_000L + tick);
+        }
+
+        boolean longsExact = true;
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            longsExact &= longs.interpolate(tick) == 9_000_000_000L + tick;
+        }
+
+        expect("a long counter is fewer keyframes and exact (" + longs.getKeyframes().size() + " of 100)", longs.getKeyframes().size() < 40 && longsExact);
+
+        KeyframeChannel<Integer> gap = new KeyframeChannel<>("g", KeyframeFactories.INTEGER);
+
+        gap.insertLinear(0, 0);
+        gap.insertLinear(1, 1);
+        gap.insertLinear(5, 5);
+
+        expect("a gap between ticks at the same step is still a line only when exact", gap.getKeyframes().size() <= 3);
+
+        KeyframeChannel<Integer> two = new KeyframeChannel<>("t", KeyframeFactories.INTEGER);
+
+        for (int tick = 0; tick < 10; tick++)
+        {
+            two.insertLinear(tick, tick * 2);
+        }
+
+        expect("a step of two is not stretched", two.getKeyframes().size() == 10);
+
+        KeyframeChannel<Boolean> flag = new KeyframeChannel<>("b", KeyframeFactories.BOOLEAN);
+
+        for (int tick = 0; tick < 10; tick++)
+        {
+            flag.insertLinear(tick, tick % 2 == 0);
+        }
+
+        expect("a boolean is never a line", flag.getKeyframes().size() == 10 && !flag.canExtendLine(10F, true));
+
+        KeyframeChannel<Integer> id = new KeyframeChannel<>("i", KeyframeFactories.INTEGER);
+
+        step(id, 0, 3);
+        step(id, 60, 7);
+        step(id, 200, 3);
+
+        expect("an id that jumps stays a step", id.getKeyframes().size() == 3 && id.interpolate(59F) == 3 && id.interpolate(60F) == 7 && id.interpolate(199F) == 7);
+
+        KeyframeChannel<Integer> timer = new KeyframeChannel<>("w", KeyframeFactories.INTEGER);
+
+        step(timer, 9, 40);
+        step(timer, 10, 41);
+
+        for (int tick = 11; tick < 60; tick++)
+        {
+            step(timer, tick, 31 + tick);
+        }
+
+        step(timer, 80, 5);
+
+        boolean timerExact = true;
+
+        for (int tick = 10; tick < 60; tick++)
+        {
+            timerExact &= timer.interpolate(tick) == 31 + tick;
+        }
+
+        expect("a counter written as steps becomes lines (" + timer.getKeyframes().size() + " keyframes for 52 ticks)", timer.getKeyframes().size() < 25);
+        expect("it is exact at every whole tick", timerExact);
+        expect("it holds the last value after the run, as a step", timer.interpolate(70F) == 90 && timer.interpolate(80F) == 5);
     }
 
     private static void expect(String name, boolean condition)

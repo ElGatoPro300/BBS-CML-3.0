@@ -195,13 +195,22 @@ final class MobNbtCapture
     /**
      * A state holds until the next keyframe, so no keyframe blends with another. The numbers that move smoothly
      * (float and double) are lines instead, and a value that goes on at the same step stretches the last line; the
-     * integers and bytes are states (a flag, an id, a counter), so they stay steps.
+     * integers and bytes are states (a flag, an id, a counter), so they are steps, until a counter that goes on at
+     * a step of one becomes a line.
      */
     private static void insert(KeyframeChannel<Object> channel, float tick, Object value, NbtValueKind kind)
     {
         if (kind == NbtValueKind.FLOAT || kind == NbtValueKind.DOUBLE)
         {
             channel.insertLinear(tick, value);
+
+            return;
+        }
+
+        /* An integer that goes on at a step of one is a counter: the same line, once the check says it gives back every tick */
+        if (channel.canExtendLine(tick, value))
+        {
+            channel.extendLine(tick, value);
 
             return;
         }

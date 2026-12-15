@@ -9,6 +9,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.utils.CollectionUtils;
+import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -326,46 +327,108 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
     }
 
     /**
-     * Whether the value is a number that continues the line of the last two keyframes, which must hold numbers and
-     * have the linear interpolation (anything else is not a line that can be stretched). Only float and double: the
-     * integer and long channels cut the value they interpolate, so a line of them is off by one at some ticks.
+     * Whether the value continues the line of the last two keyframes, so the last one can be moved instead of adding
+     * another. A float or a double must be on the line, and the two keyframes must have the linear interpolation. An
+     * integer or a long must go on at a step of exactly +1 or -1 per tick, and the line must give back every whole tick
+     * of the run exactly (their factories cut the value they interpolate), and the run is at most
+     * {@link LinearRun#MAX_COUNTER_RUN} ticks long. Anything else is not a line that can be stretched.
      */
     public boolean canExtendLine(float tick, T value)
     {
         int size = this.list.size();
 
-        if (size < 2 || !(value instanceof Double || value instanceof Float))
+        if (size < 2)
         {
             return false;
         }
-
-        Number number = (Number) value;
 
         Keyframe<T> a = this.list.get(size - 2);
         Keyframe<T> b = this.list.get(size - 1);
 
+        if (value instanceof Double || value instanceof Float)
+        {
+            return this.canExtendRealLine(a, b, tick, value);
+        }
+
+        if (value instanceof Integer || value instanceof Long)
+        {
+            return this.canExtendCountLine(a, b, tick, value);
+        }
+
+        return false;
+    }
+
+    private boolean canExtendRealLine(Keyframe<T> a, Keyframe<T> b, float tick, T value)
+    {
         if (!(a.getValue() instanceof Double || a.getValue() instanceof Float) || !(b.getValue() instanceof Double || b.getValue() instanceof Float))
         {
             return false;
         }
-
-        Number first = (Number) a.getValue();
-        Number second = (Number) b.getValue();
 
         if (a.getInterpolation().getInterp() != Interpolations.LINEAR || b.getInterpolation().getInterp() != Interpolations.LINEAR)
         {
             return false;
         }
 
-        return LinearRun.continues(a.getTick(), first.doubleValue(), b.getTick(), second.doubleValue(), tick, number.doubleValue());
+        return LinearRun.continues(a.getTick(), ((Number) a.getValue()).doubleValue(), b.getTick(), ((Number) b.getValue()).doubleValue(), tick, ((Number) value).doubleValue());
+    }
+
+    private boolean canExtendCountLine(Keyframe<T> a, Keyframe<T> b, float tick, T value)
+    {
+        Class<?> type = value.getClass();
+
+        if (a.getValue().getClass() != type || b.getValue().getClass() != type)
+        {
+            return false;
+        }
+
+        /* A step becomes the line when the run starts at it; any other interpolation is somebody's choice */
+        IInterp interp = a.getInterpolation().getInterp();
+
+        if (interp != Interpolations.LINEAR && interp != Interpolations.CONST)
+        {
+            return false;
+        }
+
+        long first = ((Number) a.getValue()).longValue();
+        int step = LinearRun.unitStep(a.getTick(), first, b.getTick(), ((Number) b.getValue()).longValue(), tick, ((Number) value).longValue());
+
+        if (step == 0 || tick - a.getTick() > LinearRun.MAX_COUNTER_RUN)
+        {
+            return false;
+        }
+
+        /* The proof: a line of the same two points, asked for every whole tick, must give the integers that were sampled */
+        KeyframeChannel<T> probe = new KeyframeChannel<>("", this.factory);
+
+        probe.insert(a.getTick(), a.getValue(), false);
+        probe.insert(tick, value, false);
+
+        for (int at = (int) a.getTick(); at <= (int) tick; at++)
+        {
+            if (!(probe.interpolate(at) instanceof Number number) || number.longValue() != first + step * (at - (long) a.getTick()))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** Moves the last keyframe to the tick and gives it the value; call it only when {@link #canExtendLine} says so. */
     public void extendLine(float tick, T value)
     {
-        Keyframe<T> last = this.list.get(this.list.size() - 1);
+        int size = this.list.size();
+        Keyframe<T> last = this.list.get(size - 1);
 
         this.preNotify();
+
+        if (value instanceof Integer || value instanceof Long)
+        {
+            /* The start of the run is a line from here on; the keyframe at its end keeps its own interpolation */
+            this.list.get(size - 2).getInterpolation().setInterp(Interpolations.LINEAR);
+        }
+
         last.setTick(tick);
         last.setValue(value);
         this.postNotify();
