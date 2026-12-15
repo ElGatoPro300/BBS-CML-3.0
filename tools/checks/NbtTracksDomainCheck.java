@@ -14,6 +14,7 @@ import mchorse.bbs_mod.data.types.ShortType;
 import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.capture.nbt.FlatNbt;
 import mchorse.bbs_mod.film.capture.nbt.FlatNbtDiff;
+import mchorse.bbs_mod.film.capture.nbt.MobTrackValues;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Kind;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Verdict;
@@ -41,6 +42,7 @@ public final class NbtTracksDomainCheck
         valueKinds();
         rules();
         trackIds();
+        trackValues();
 
         if (failures > 0)
         {
@@ -309,6 +311,55 @@ public final class NbtTracksDomainCheck
         expect("the name of a data track is read back", NbtTrackId.dataName("mob_data/HAS_TIER_1_CHEST").equals("HAS_TIER_1_CHEST") && NbtTrackId.dataName("mob_nbt/x") == null);
         expect("both kinds are tracks that no form property has", NbtTrackId.isAnyTrack("mob_nbt/x") && NbtTrackId.isAnyTrack("mob_data/x") && !NbtTrackId.isAnyTrack("mob_charged") && !NbtTrackId.isAnyTrack(null));
         expect("only ids with the prefix are tracks", NbtTrackId.isTrack("mob_nbt/x") && !NbtTrackId.isTrack("mob_sheared") && !NbtTrackId.isTrack("mob_nbtx") && NbtTrackId.flatKey("mob_sheared") == null);
+    }
+
+    private static void trackValues()
+    {
+        MobTrackValues values = new MobTrackValues();
+        int start = values.nbtRevision();
+
+        values.putNbt("Sheared", new ByteType((byte) 1));
+
+        int first = values.nbtRevision();
+
+        values.putNbt("Sheared", new ByteType((byte) 1));
+
+        expect("a value that does not change keeps the revision", first != start && values.nbtRevision() == first);
+
+        values.putNbt("Sheared", new ByteType((byte) 0));
+
+        expect("another value changes it", values.nbtRevision() != first);
+
+        int second = values.nbtRevision();
+
+        values.putNbt("Sheared", new IntType(0));
+
+        expect("another NBT type changes it", values.nbtRevision() != second);
+
+        int third = values.nbtRevision();
+
+        values.removeNbt("Missing");
+
+        expect("removing what is not there keeps it", values.nbtRevision() == third);
+
+        values.removeNbt("Sheared");
+
+        expect("removing a value changes it", values.nbtRevision() != third && values.nbt().isEmpty());
+
+        values.putNbt("a", new IntType(1));
+        values.putData("HAS_TIER_1_CHEST", Boolean.TRUE);
+
+        int before = values.nbtRevision();
+
+        values.clear();
+
+        expect("clear empties both and changes the revision", values.nbt().isEmpty() && values.data().isEmpty() && values.nbtRevision() != before);
+
+        int cleared = values.nbtRevision();
+
+        values.clear();
+
+        expect("clearing an empty one keeps the revision", values.nbtRevision() == cleared);
     }
 
     private static Kind kind(String mob, String key, Set<String> excluded)

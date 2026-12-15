@@ -57,8 +57,6 @@ import java.util.UUID;
 public final class MobCaptureRecorder
 {
     static final List<String> MOB_GROUPS = List.of(ReplayKeyframes.GROUP_POSITION, ReplayKeyframes.GROUP_ROTATION, ReplayKeyframes.GROUP_ACTIONS);
-    /** How many ticks pass between two readings of the look (NBT) of a captured mob. */
-    private static final int LOOK_INTERVAL = 20;
 
     private final CaptureSessions sessions = new CaptureSessions();
     private final MobNbtCapture nbtTracks = new MobNbtCapture();
@@ -925,17 +923,6 @@ public final class MobCaptureRecorder
         {
             recordEquipment(replay, living, tick);
             MobPoseCapture.record(replay, living, tick);
-        }
-
-        /* The look of the mob can change while it is recorded (a sheep is sheared): the form follows it, looked at once a second because reading it is the costly part */
-        if (tick % LOOK_INTERVAL == 0 && !(entity instanceof PlayerEntity) && replay.form.get() instanceof MobForm form)
-        {
-            String nbt = EntityFormCapture.lookNbt(entity);
-
-            if (!nbt.equals(form.mobNBT.get()))
-            {
-                form.mobNBT.set(nbt);
-            }
         }
     }
 

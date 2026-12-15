@@ -1,4 +1,4 @@
-package mchorse.bbs_mod.film.capture;
+package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -26,21 +26,21 @@ import java.util.Set;
  * holds the entry, which a class of a mod keeps in the running game; the entries of the game itself are not here, as
  * their names are not kept and the NBT of the mob already says what they hold.
  */
-final class MobDataEntries
+public final class MobDataEntries
 {
     private static final Map<Class<?>, List<Entry>> CACHE = new HashMap<>();
 
     /** The kind of value of an entry; a byte is held as an integer. */
-    enum Kind
+    public enum Kind
     {
         BOOLEAN, BYTE, INT, LONG, FLOAT, STRING, ITEM
     }
 
     /** An entry of the tracker with the name of its track. */
-    record Entry(TrackedData<?> data, String name, Kind kind)
+    public record Entry(TrackedData<?> data, String name, Kind kind)
     {
         /** The value of the entry in the tracker as a keyframe holds it, or {@code null} when the tracker has none. */
-        Object read(DataTracker tracker)
+        public Object read(DataTracker tracker)
         {
             try
             {
@@ -59,7 +59,45 @@ final class MobDataEntries
             }
         }
 
-        IKeyframeFactory<?> factory()
+        /** Sets the entry of the tracker to the value of a track, as the type of the entry holds it. */
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        public void write(DataTracker tracker, Object value)
+        {
+            try
+            {
+                Object converted;
+
+                switch (this.kind)
+                {
+                    case BYTE:
+                        converted = ((Number) value).byteValue();
+                        break;
+                    case INT:
+                        converted = ((Number) value).intValue();
+                        break;
+                    case LONG:
+                        converted = ((Number) value).longValue();
+                        break;
+                    case FLOAT:
+                        converted = ((Number) value).floatValue();
+                        break;
+                    case ITEM:
+                        converted = ((ItemStack) value).copy();
+                        break;
+                    case STRING:
+                        converted = value.toString();
+                        break;
+                    default:
+                        converted = value;
+                }
+
+                tracker.set((TrackedData) this.data, converted);
+            }
+            catch (RuntimeException exception)
+            {}
+        }
+
+        public IKeyframeFactory<?> factory()
         {
             switch (this.kind)
             {
@@ -84,13 +122,13 @@ final class MobDataEntries
     {}
 
     /** The entries to record of the mob, in the order of its classes; empty for a mob of the game. */
-    static List<Entry> of(Entity entity)
+    public static List<Entry> of(Entity entity)
     {
         return CACHE.computeIfAbsent(entity.getClass(), MobDataEntries::discover);
     }
 
     /** Whether two values of a track are the same value. */
-    static boolean same(Object a, Object b)
+    public static boolean same(Object a, Object b)
     {
         if (a instanceof ItemStack first && b instanceof ItemStack second)
         {

@@ -7,10 +7,12 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.data.NbtPathOverlay;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.film.MorphMountSync;
+import mchorse.bbs_mod.film.capture.nbt.MobTrackValues;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
@@ -21,6 +23,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationClock;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
+import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.forms.renderers.mob.MobDefaultTextureResolver;
 import mchorse.bbs_mod.forms.renderers.mob.MobDispatch;
 import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
@@ -65,16 +68,15 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
 
 import org.joml.Matrix4f;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.brigadier.StringReader;
 
 import org.lwjgl.opengl.GL11;
 
@@ -102,6 +104,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private Entity entity;
     private String lastId = "";
     private String lastNBT = "";
+    private int lastRevision;
+    /** The data entries that the tracks gave the entity, to know when it must be made again. */
+    private final Set<String> appliedData = new HashSet<>();
     private boolean lastSlim;
     private String lastPlayerName = "";
     private String lastPlayerUuid = "";
@@ -288,10 +293,93 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (this.entity != null && this.entity.getWorld() == MinecraftClient.getInstance().world)
         {
+            this.followTracks();
+
             return;
         }
 
         this.entity = createEntity(this.form);
+        this.lastRevision = this.form.trackValues.nbtRevision();
+        this.appliedData.clear();
+        this.applyData();
+    }
+
+    /**
+     * Gives the entity what the NBT tracks and the data tracks of the replay say at this tick. The NBT is read again
+     * only when one of its values changed (the position and the look direction the entity has are kept, as the NBT
+     * of a form has none); the entries of the data tracker are set after it, and only when they differ. When a
+     * track stops giving an entry that it gave, the entity is made again, as the game has no value to give back.
+     */
+    private void followTracks()
+    {
+        MobTrackValues values = this.form.trackValues;
+
+        if (!this.appliedData.isEmpty() && !values.data().keySet().containsAll(this.appliedData))
+        {
+            this.entity = createEntity(this.form);
+            this.lastRevision = values.nbtRevision();
+            this.appliedData.clear();
+            this.applyData();
+
+            return;
+        }
+
+        if (values.nbtRevision() != this.lastRevision)
+        {
+            this.lastRevision = values.nbtRevision();
+            this.readTracks();
+        }
+
+        this.applyData();
+    }
+
+    private void readTracks()
+    {
+        Entity target = this.entity;
+
+        if (target == null)
+        {
+            return;
+        }
+
+        NbtCompound compound = NbtPathOverlay.of(this.form.mobNBT.get(), this.form.trackValues.nbt());
+        Vec3d position = target.getPos();
+        Vec3d velocity = target.getVelocity();
+        float yaw = target.getYaw();
+        float pitch = target.getPitch();
+
+        compound.putString("id", this.form.mobID.get());
+        target.readNbt(compound);
+        target.noClip = true;
+        target.setPosition(position);
+        target.setVelocity(velocity);
+        target.setYaw(yaw);
+        target.setPitch(pitch);
+    }
+
+    private void applyData()
+    {
+        if (this.entity == null || this.form.trackValues.data().isEmpty())
+        {
+            return;
+        }
+
+        for (MobDataEntries.Entry entry : MobDataEntries.of(this.entity))
+        {
+            Object value = this.form.trackValues.data().get(entry.name());
+
+            if (value == null)
+            {
+                continue;
+            }
+
+            if (!MobDataEntries.same(entry.read(this.entity.getDataTracker()), value))
+            {
+                entry.write(this.entity.getDataTracker(), value);
+            }
+
+            this.appliedData.add(entry.name());
+        }
     }
 
     /** The profile a player form wears: the captured player when it has one, else the stock one of its arm model. */
@@ -318,14 +406,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         String id = form.mobID.get();
         boolean slim = form.slim.get();
-        NbtCompound compound = new NbtCompound();
-
-        try
-        {
-            compound = (new StringNbtReader(new StringReader(form.mobNBT.get()))).parseCompound();
-        }
-        catch (Exception e)
-        {}
+        NbtCompound compound = NbtPathOverlay.of(form.mobNBT.get(), form.trackValues.nbt());
 
         Entity entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world);
 

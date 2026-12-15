@@ -4,8 +4,11 @@ import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.api.FormPropertyInterceptors;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
+import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -241,6 +244,14 @@ public class FormProperties extends ValueGroup
      */
     private void applyProperty(float tick, Form form, KeyframeChannel value, float blend, ChannelTick components, float realTick)
     {
+        /* The track of an NBT key or of a data entry is not a property of the form: it gives the mob its values */
+        if (NbtTrackId.isAnyTrack(value.getId()))
+        {
+            this.applyTrack(form, value, tick);
+
+            return;
+        }
+
         if (FormPropertyInterceptors.intercept(form, value, tick, blend))
         {
             return;
@@ -322,6 +333,78 @@ public class FormProperties extends ValueGroup
         }
     }
 
+    /** Gives the mob form the value of an NBT track or of a data track at the tick, or takes it away when the track has none. */
+    private void applyTrack(Form form, KeyframeChannel value, float tick)
+    {
+        if (!(form instanceof MobForm mob))
+        {
+            return;
+        }
+
+        String id = value.getId();
+        boolean nbt = NbtTrackId.isTrack(id);
+        String key = nbt ? NbtTrackId.flatKey(id) : NbtTrackId.dataName(id);
+        KeyframeSegment segment = value.find(tick);
+
+        if (segment == null)
+        {
+            if (nbt) mob.trackValues.removeNbt(key);
+            else mob.trackValues.removeData(key);
+
+            return;
+        }
+
+        Object interpolated = segment.createInterpolated();
+
+        if (!nbt)
+        {
+            mob.trackValues.putData(key, interpolated);
+
+            return;
+        }
+
+        BaseType type = nbtKind(id, value.getFactory()).toType(interpolated);
+
+        if (type == null)
+        {
+            mob.trackValues.removeNbt(key);
+        }
+        else
+        {
+            mob.trackValues.putNbt(key, type);
+        }
+    }
+
+    /** The NBT kind a track holds: the mark of its id (byte, short, complex), else what its keyframes are. */
+    private static NbtValueKind nbtKind(String id, IKeyframeFactory factory)
+    {
+        NbtValueKind marked = NbtTrackId.markedKind(id);
+
+        if (marked != null)
+        {
+            return marked;
+        }
+
+        if (factory == KeyframeFactories.INTEGER)
+        {
+            return NbtValueKind.INT;
+        }
+        else if (factory == KeyframeFactories.LONG)
+        {
+            return NbtValueKind.LONG;
+        }
+        else if (factory == KeyframeFactories.FLOAT)
+        {
+            return NbtValueKind.FLOAT;
+        }
+        else if (factory == KeyframeFactories.DOUBLE)
+        {
+            return NbtValueKind.DOUBLE;
+        }
+
+        return NbtValueKind.STRING;
+    }
+
     /** A component that is read at another time than the whole property takes its value from that time (shape keys). */
     private Object mixComponents(KeyframeChannel value, Object interpolated, ChannelTick components, float realTick, float wholeTick)
     {
@@ -395,6 +478,11 @@ public class FormProperties extends ValueGroup
         if (form == null)
         {
             return;
+        }
+
+        if (form instanceof MobForm mob)
+        {
+            mob.trackValues.clear();
         }
 
         for (KeyframeChannel value : this.properties.values())

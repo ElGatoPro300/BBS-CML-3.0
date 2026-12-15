@@ -679,7 +679,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD2b ✅** | Keyframe economy (section 18): a new channel method `insertLinear` that moves the last keyframe along the line instead of adding one while a numeric value goes on at the same step (tiny float tolerance, linear interpolation only); used only by the mob capture for its numeric channels (position, rotation, velocity, `mob_*` properties, NBT tracks); NBT numeric tracks written linear; a plain-Java check in `tools/` | A take with moving mobs and counters has two keyframes per straight run instead of one per tick; nothing visible changes | **Medium** · reasoning medium. **Reuse:** the idea and the factory `compare` of `insertIfChanged`, the writer path of `ReplayKeyframes.put` / `ReplayPropertyWriter`. **New:** the line test and its tolerance. Trap: `insertIfChanged` and `simplify()` are shared with the recording of the player and are **not** changed; angles that wrap must break the line; strings, item stacks and constant steps are never touched. |
 | **MD2c ✅** | Exact lines for integers and longs (section 20): `insertLinear` also stretches an integer or long channel that goes on at a step of exactly +1 or -1 per tick, only after checking that the factory gives back every dropped value; a run is cut at 256 ticks so the check stays cheap; the NBT tracks of byte, short, int and long stay constant steps and a run of three samples at that step becomes a line segment (its start keyframe linear, the end keyframe a step that holds); a plain-Java check in `tools/` | A counter that a user takes off the excluded list (a timer, the age of a baby, the fuse) is two keyframes per run and not one per tick | **Medium-high** · reasoning medium-high. **Reuse:** `LinearRun`, `canExtendLine` / `extendLine` and the check of MD2b, the interpolation of the factory itself as the judge of exactness. **New:** the exact verification and the run cap, and the switch of a constant step to a line. Trap: the integer factories cut the value they interpolate, so exactness is proved at every whole tick, not assumed; booleans are never lines. |
 | **MD3 ✅** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
-| **MD4** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
+| **MD4 ✅** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
 | **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
 | **MD6** | Exclusions: list in `ValueMobCaptureConditions`, button in the Conditions tab, list overlay (add, remove, restore defaults, `Brain` tip), copy into the replay at capture, per-replay overlay from the timeline menu, "also exclude" on remove; strings in all languages | The option "Excluded NBT keys" in the capture menu and in the group menu | **Low-medium** · reasoning low-medium. **Reuse:** the saved choices of `ValueMobCaptureConditions`, the toggles/buttons of `MobCaptureConditionsTab`, the per-replay string sets (as `shownHiddenBones`), the overlay panels. **New:** one list editor. The cost is the localization volume (22 languages, reviewed per language), not the logic. |
 | **MD7** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
@@ -1218,3 +1218,62 @@ can they be checked in plain Java without starting Minecraft):
 - The vanilla entries that the NBT does not say (the flags of sneaking, sprinting or swimming, the pose) are not
   recorded; of those, only aggressive is, by the code that already existed.
 - A change of an entry in the same tick as a change of a track of the NBT is taken as explained by it.
+
+## 24. MD4 results ✅
+
+**What landed** (compiles; `check_nbt_tracks.py` with the new `MobTrackValues` cases, `check_keyframe_economy.py`,
+`check_insert_if_changed.py` and `check_capture_domain.py` pass; **nothing here has been seen in game**, and the
+parts that touch Minecraft's NBT classes cannot run in the plain-Java checks, as their classpath only has the
+intermediary jar):
+
+| Piece | Role |
+|---|---|
+| `MobTrackValues` (`film.capture.nbt`, pure) | the values the tracks give a mob form at the tick shown: NBT values by flat key and data values by name, with a revision of the NBT part that changes only when a value does; not saved |
+| `MobForm.trackValues` | one per form, filled while the replay is applied |
+| `FormProperties.applyProperty` / `applyTrack` | a channel `mob_nbt/...` or `mob_data/...` gives its value at the tick to the mob form (the NBT kind from the mark of the id or the type of the keyframes), or takes it away when it has none; `resetProperties` clears them |
+| `NbtPathOverlay` (`data`) | the base `mobNbt` parsed as it is, with the values written at their paths; nothing else in it is converted |
+| `MobFormRenderer` | the entity is made from that NBT; when the revision changes the NBT is read again on the live entity (position, velocity and look direction kept); the data entries are set after it, only when they differ; when a track stops giving an entry it gave, the entity is made again |
+| `MobDataEntries` | moved to `forms.renderers.mob` (public) with `write`, to set an entry in the tracker as its type holds it |
+| `MobCaptureRecorder` | the overwrite of the base `mobNbt` every 20 ticks is **removed**: the base is the look at the first capture and the tracks say the rest |
+
+**Errors found and fixed on the way (shared code)**
+
+1. **`DataStorageUtils` did not convert NBT arrays** (it had `TODO: ArrayType`, and `MapType.put` ignores a null
+   without saying). So the `UUID` (an int array) and every key that is an array were dropped by `fromNbt`. The
+   claim of MD0 (14.2-4) that the conversion kept the arrays was **wrong**. It affected MD2 (an array key could
+   never be a track) and would have lost the UUID in MD4. Byte arrays and int arrays now convert both ways
+   (copied, not shared); short arrays and long arrays still do not (no NBT type, no type here).
+2. For the same reason MD4 does not pass the base NBT through the data types: `NbtPathOverlay` writes only the
+   paths of the tracks into the parsed NBT.
+
+**Behaviour**
+
+- A track that has no value at the tick (an empty channel) gives nothing; before its first keyframe it holds the
+  first one, which for a key that existed before the track began is the value it had (MD2 writes it).
+- The data tracks are written to the tracker every frame only when the entity has another value, so a chest that
+  the track says is on stays on.
+- The base `mobNbt` no longer follows the mob during the take. What changed in keys that are **excluded** (`Age`,
+  `Health`...) is therefore no longer in the film: a baby that grows up in the middle of a take stays a baby.
+  Excluding is the user's choice (MD6 adds the list per replay).
+
+**Limits and risks (to look at in the game test)**
+
+- Re-reading the NBT on a live entity (`readNbt`) can reset what the NBT holds that the form does not set again.
+  Position, velocity and look direction are kept; hurt time, death time, fire and the like are set every frame by
+  the visual state of the form. Anything else a mod entity resets on `readNbt` is not known.
+- A track of a float or double NBT value that moves every frame (a key a user took off the excluded list) makes
+  the revision change every frame, so `readNbt` runs every frame for that mob.
+- A key that **appears** after the start has no value before its first keyframe (it holds the first one from the
+  start); a key that **disappears** keeps its last value.
+- A deleted track keeps giving its last value until the form is reset or the entity is made again.
+- The geometry cache of the texture tweens and the outlines (`MobGeometries`) and the step sounds read the base
+  `mobNbt`, not the one with the tracks, so a variant that a track changes does not change those.
+- Not shown in the timeline yet: MD5.
+
+**Test for the developer (the order shows what is likely to fail first)**
+1. A take without tracks: the film plays as before; a captured wolf, cat and player keep their look and the UUID.
+2. A sheep sheared in the middle of the take: it is sheared at that tick and not before; going back in the
+   timeline shows the wool again.
+3. A war turtle that gets a chest in the middle of the take: the chest appears at that tick, and is gone when
+   the timeline is moved back before it.
+4. A mob whose NBT changes a lot (a villager): no flicker of the walk and no jump of position when a track changes.
