@@ -1277,3 +1277,25 @@ intermediary jar):
 3. A war turtle that gets a chest in the middle of the take: the chest appears at that tick, and is gone when
    the timeline is moved back before it.
 4. A mob whose NBT changes a lot (a villager): no flicker of the walk and no jump of position when a track changes.
+
+## 25. Correction after MD4: `Age` is not noise in the client
+
+**What was wrong.** The default excluded list (14.3) had `Age` among the counters. Section 24 then said that a
+baby that grows up in the middle of a take would stay a baby, and took it as the price of the exclusion.
+
+**What the code says** (read in the bytecode of 1.21.1, `PassiveEntity.getBreedingAge`): when the world is the
+client, the method returns **-1 if the `CHILD` entry of the data tracker is set and 1 if not**; the real counter
+lives only on the server. The NBT that the capture reads is the one of the client entity, so its `Age` is -1 for a
+baby and 1 for an adult: two states, and it changes once, when the baby grows up. It was never a counter there.
+
+**What changed.** `Age` is **taken off the default excluded list**, so it is an ordinary NBT track
+(`mob_nbt/Age`, a step from -1 to 1 at the tick of the growth). On playback `Age: 1` goes through `readNbt`, whose
+`setBreedingAge` sets the `CHILD` entry and grows the mob up at that tick. `ForcedAge` stays excluded (constant in
+the client). The check has the new case (age is a track, `ForcedAge` is excluded). The text of section 24 about
+the baby that stays a baby is replaced by this one.
+
+**Other keys of the excluded list, looked at again for what the client really holds** (so nothing else that
+changes how a mob looks is hidden): `InLove` and `LoveCause` are not synced to the client (0), `Health` and the
+villager counters do not change the model, `Owner`, `Temper`, `Bred`, `Items` have no look of their own. Two are
+left open and not decided here: `SleepingX/Y/Z` (the bed of a sleeping villager, which sets which way it lies)
+and `FallFlying`; the pose itself is not in the NBT at all, only in the bones that the vanilla playback records.

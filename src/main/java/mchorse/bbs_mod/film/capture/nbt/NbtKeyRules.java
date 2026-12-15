@@ -21,11 +21,15 @@ public final class NbtKeyRules
         "ArmorItems", "HandItems", "body_armor_item", "SaddleItem"
     );
 
-    /** Left out of the tracks unless the user takes them off the list: counters, bookkeeping and trades. */
+    /**
+     * Left out of the tracks unless the user takes them off the list: counters, bookkeeping and trades. {@code Age} is
+     * not here: in the client the age of an animal is only -1 (a baby) or 1 (an adult), so it changes once, when the
+     * baby grows up, and that is what the form has to show.
+     */
     private static final List<String> DEFAULT_EXCLUDED = List.of(
         "Health", "HurtByTimestamp", "AbsorptionAmount", "FallDistance", "Air", "OnGround", "PortalCooldown",
         "FallFlying", "Invulnerable", "attributes", "active_effects", "Brain",
-        "Age", "ForcedAge", "InLove", "LoveCause", "Temper", "Owner", "Bred", "Items",
+        "ForcedAge", "InLove", "LoveCause", "Temper", "Owner", "Bred", "Items",
         "DeathLootTable", "DeathLootTableSeed", "PersistenceRequired", "CanPickUpLoot",
         "ArmorDropChances", "HandDropChances", "body_armor_drop_chance",
         "SleepingX", "SleepingY", "SleepingZ", "InWaterTime", "DrownedConversionTime",

@@ -272,7 +272,7 @@ public final class NbtTracksDomainCheck
     {
         Set<String> defaults = NbtKeyRules.defaultExcluded();
 
-        expect("the default list is a copy", defaults != NbtKeyRules.defaultExcluded() && defaults.contains("Age") && defaults.contains("Brain"));
+        expect("the default list is a copy", defaults != NbtKeyRules.defaultExcluded() && defaults.contains("Health") && defaults.contains("Brain"));
         expect("the UUID is not excluded by default", !defaults.contains("UUID"));
 
         for (String key : defaults)
@@ -293,10 +293,11 @@ public final class NbtTracksDomainCheck
         expect("fire and death time are written by the capture already", fire.kind() == Kind.ALIAS && fire.recordedElsewhere() && NbtKeyRules.classify("minecraft:cow", "DeathTime", defaults).recordedElsewhere());
         expect("a charged creeper is a property and another mob is not", kind("minecraft:creeper", "powered", defaults) == Kind.ALIAS && kind("minecraft:cow", "powered", defaults) == Kind.TRACK);
 
-        expect("the age is excluded by the list and tracked without it", kind("minecraft:cow", "Age", defaults) == Kind.EXCLUDED && kind("minecraft:cow", "Age", Set.of()) == Kind.TRACK);
+        expect("a key is excluded by the list and tracked without it", kind("minecraft:cow", "Health", defaults) == Kind.EXCLUDED && kind("minecraft:cow", "Health", Set.of()) == Kind.TRACK);
+        expect("the age is a track: a baby that grows up changes it once", kind("minecraft:cow", "Age", defaults) == Kind.TRACK && kind("minecraft:cow", "ForcedAge", defaults) == Kind.EXCLUDED);
         expect("a key above the path is on the list", kind("minecraft:villager", "Brain/memories", defaults) == Kind.EXCLUDED && NbtKeyRules.isExcluded("a/b/c", Set.of("a/b")) && !NbtKeyRules.isExcluded("a/bc", Set.of("a/b")));
         expect("the user list takes any key", kind("minecraft:cow", "MyKey", Set.of("MyKey")) == Kind.EXCLUDED && kind("minecraft:cow", "MyKey", Set.of()) == Kind.TRACK);
-        expect("a null list excludes nothing", !NbtKeyRules.isExcluded("Age", null));
+        expect("a null list excludes nothing", !NbtKeyRules.isExcluded("Health", null));
         expect("the heavy keys are Brain and attributes", NbtKeyRules.isHeavy("Brain") && NbtKeyRules.isHeavy("Brain/memories") && NbtKeyRules.isHeavy("attributes") && !NbtKeyRules.isHeavy("Sheared"));
     }
 
