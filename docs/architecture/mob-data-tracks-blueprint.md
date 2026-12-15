@@ -1148,3 +1148,35 @@ about 1e-4 of a whole number would be rounded to it before the cut, so `20.99999
 only where the float noise made a wrong integer, in every integer channel of the project (texture indices,
 selected slots...), so it is a fix, but it touches code shared by everything. With it the proof would pass for
 whole runs and a counter would be two keyframes per 256 ticks. Without it MD2c stays as it is now.
+
+## 22. MD2c follow-up — the integer cut is snapped ✅ (closes the decision of section 21)
+
+**Decision (developer):** round the interpolated value of the integer and long channels so the proof of MD2c stops
+failing.
+
+**What landed:** `NumericCut.toInt` / `toLong` (`utils.keyframes.factories`): the interpolated number is cut as
+before, except when it is within 1e-4 of a whole number, which it is taken as. `IntegerKeyframeFactory` and
+`LongKeyframeFactory` use it in the interpolation of a line (the value-based one and the spline sampling of the
+integer). The Bezier branches and `yToValue` are untouched. The tolerance is far above the float noise of a run of
+256 ticks (about 1.5e-5) and far below the 0.5 where it could change which value a user sees. Compiles; the
+`KeyframeEconomyCheck` passes with the new cases (the snapping itself, a line of 0 to 19 that gives back all its
+whole ticks, a value between two ticks still cut).
+
+**Measured in the check (200 ticks of a counter):**
+
+| Counter | Before the snap | After |
+|---|---|---|
+| goes up by 1 | 41 keyframes | **2** |
+| goes down by 1 | 101 keyframes | **2** |
+| a long counter, 100 ticks | many | **2**, exact |
+| 1000 ticks | 201 | 5 to 8 (cut every 256) |
+| without MD2c | 200 | 200 |
+
+**What changes outside the capture:** every integer and long channel of the project interpolates with the snapped
+cut. The result differs only where the float noise gave a wrong integer (a value like `20.999999` that is now `21`),
+so it is a fix and not a change of behaviour; it was not tested in game.
+
+**The rest of the checks:** `tools/check_*.py` were run all together: 101 of 105 pass. The other four are not
+related to this change: `check_java_fixture` needs an argument, `check_model_fog_textures` needs the Python
+module `PIL`, and `check_pov_ui` / `check_pov_world` start a game fixture (they were started by the sweep by
+mistake and fail on a missing `run/config/bbs` file; they leave nothing changed in the repository).

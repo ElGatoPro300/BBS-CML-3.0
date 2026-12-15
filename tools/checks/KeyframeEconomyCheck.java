@@ -2,6 +2,7 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.LinearRun;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.factories.NumericCut;
 
 /** Checks that a value that goes on at the same step is kept as the keyframes of its start and its end. */
 public final class KeyframeEconomyCheck
@@ -15,6 +16,7 @@ public final class KeyframeEconomyCheck
         steadyAndChanging();
         notLines();
         counters();
+        snapping();
 
         if (failures > 0)
         {
@@ -165,6 +167,28 @@ public final class KeyframeEconomyCheck
         channel.getKeyframes().get(index).getInterpolation().setInterp(Interpolations.CONST);
     }
 
+    private static void snapping()
+    {
+        expect("a value within float noise of a whole number is that number", NumericCut.toInt(20.999999D) == 21 && NumericCut.toInt(7.0000001D) == 7 && NumericCut.toLong(8_999_999_999.99999D) == 9_000_000_000L);
+        expect("any other value is cut as before", NumericCut.toInt(20.5D) == 20 && NumericCut.toInt(-2.5D) == -2 && NumericCut.toInt(20.9D) == 20 && NumericCut.toInt(-0.9D) == 0);
+        expect("a whole number stays", NumericCut.toInt(5D) == 5 && NumericCut.toInt(-5D) == -5);
+
+        KeyframeChannel<Integer> line = new KeyframeChannel<>("s", KeyframeFactories.INTEGER);
+
+        line.insert(0, 0, false);
+        line.insert(19, 19, false);
+
+        boolean exact = true;
+
+        for (int tick = 0; tick <= 19; tick++)
+        {
+            exact &= line.interpolate(tick) == tick;
+        }
+
+        expect("a line of integers gives back every whole tick", exact);
+        expect("a value between two ticks is still cut", line.interpolate(10.5F) == 10);
+    }
+
     private static void counters()
     {
         KeyframeChannel<Integer> up = new KeyframeChannel<>("u", KeyframeFactories.INTEGER);
@@ -176,8 +200,8 @@ public final class KeyframeEconomyCheck
             down.insertLinear(tick, 500 - tick);
         }
 
-        expect("a counter that goes up is far fewer keyframes than ticks (" + up.getKeyframes().size() + " of 200)", up.getKeyframes().size() < 70);
-        expect("a counter that goes down is far fewer keyframes than ticks (" + down.getKeyframes().size() + " of 200)", down.getKeyframes().size() < 120);
+        expect("a counter that goes up is two keyframes (" + up.getKeyframes().size() + " of 200)", up.getKeyframes().size() == 2);
+        expect("a counter that goes down is two keyframes (" + down.getKeyframes().size() + " of 200)", down.getKeyframes().size() == 2);
 
         boolean exact = true;
 
@@ -202,7 +226,7 @@ public final class KeyframeEconomyCheck
             allExact &= long1000.interpolate(tick) == 7 + tick;
         }
 
-        expect("a run of 1000 ticks is far fewer keyframes than ticks (" + long1000.getKeyframes().size() + " of 1000)", long1000.getKeyframes().size() < 350);
+        expect("a run of 1000 ticks is cut every 256 ticks (" + long1000.getKeyframes().size() + " of 1000)", long1000.getKeyframes().size() >= 5 && long1000.getKeyframes().size() <= 8);
         expect("the cut run is still exact at every tick", allExact);
 
         KeyframeChannel<Long> longs = new KeyframeChannel<>("m", KeyframeFactories.LONG);
@@ -219,7 +243,7 @@ public final class KeyframeEconomyCheck
             longsExact &= longs.interpolate(tick) == 9_000_000_000L + tick;
         }
 
-        expect("a long counter is fewer keyframes and exact (" + longs.getKeyframes().size() + " of 100)", longs.getKeyframes().size() < 40 && longsExact);
+        expect("a long counter is two keyframes and exact (" + longs.getKeyframes().size() + " of 100)", longs.getKeyframes().size() == 2 && longsExact);
 
         KeyframeChannel<Integer> gap = new KeyframeChannel<>("g", KeyframeFactories.INTEGER);
 
@@ -274,7 +298,7 @@ public final class KeyframeEconomyCheck
             timerExact &= timer.interpolate(tick) == 31 + tick;
         }
 
-        expect("a counter written as steps becomes lines (" + timer.getKeyframes().size() + " keyframes for 52 ticks)", timer.getKeyframes().size() < 25);
+        expect("a counter written as steps becomes lines (" + timer.getKeyframes().size() + " keyframes for 52 ticks)", timer.getKeyframes().size() <= 5);
         expect("it is exact at every whole tick", timerExact);
         expect("it holds the last value after the run, as a step", timer.interpolate(70F) == 90 && timer.interpolate(80F) == 5);
     }
