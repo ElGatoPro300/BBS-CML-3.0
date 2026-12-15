@@ -442,7 +442,9 @@ public final class RtlAwtTextRenderer
             ImageIO.write(image, "png", output);
             NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(output.toByteArray()));
             NativeImageBackedTexture texture = new NativeImageBackedTexture(nativeImage);
-            Identifier id = MinecraftClient.getInstance().getTextureManager().registerDynamicTexture("bbs_rtl_text_" + textureSerial++, texture);
+            Identifier id = Identifier.of(BBSMod.MOD_ID, "dynamic/rtl_text_" + textureSerial++);
+
+            MinecraftClient.getInstance().getTextureManager().registerTexture(id, texture);
 
             return new CachedText(id, displayWidth, displayHeight, textureWidth, textureHeight, texture);
         }
@@ -674,6 +676,7 @@ public final class RtlAwtTextRenderer
         {
             try
             {
+                MinecraftClient.getInstance().getTextureManager().destroyTexture(this.textureId);
                 this.texture.close();
             }
             catch (Exception e)
