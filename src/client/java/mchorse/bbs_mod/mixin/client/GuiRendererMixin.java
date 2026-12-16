@@ -22,6 +22,7 @@ public abstract class GuiRendererMixin implements HudGuiRenderer.Target
     @Unique private GpuTextureView bbs$hudColor;
     @Unique private float bbs$hudWidth;
     @Unique private float bbs$hudHeight;
+    @Unique private boolean bbs$preserveOversizedItems;
 
     @Override
     public void bbs$setHudTarget(GpuTextureView color, float width, float height)
@@ -29,6 +30,32 @@ public abstract class GuiRendererMixin implements HudGuiRenderer.Target
         this.bbs$hudColor = color;
         this.bbs$hudWidth = width;
         this.bbs$hudHeight = height;
+    }
+
+    @Override
+    public void bbs$renderPreservingOversizedItems()
+    {
+        boolean previous = this.bbs$preserveOversizedItems;
+
+        this.bbs$preserveOversizedItems = true;
+
+        try
+        {
+            ((GuiRenderer) (Object) this).render();
+        }
+        finally
+        {
+            this.bbs$preserveOversizedItems = previous;
+        }
+    }
+
+    @Inject(method = "clearUnusedOversizedItemRenderers", at = @At("HEAD"), cancellable = true)
+    private void bbs$keepOversizedItemsDuringSecondaryFlush(CallbackInfo callback)
+    {
+        if (this.bbs$preserveOversizedItems)
+        {
+            callback.cancel();
+        }
     }
 
     @Inject(method = "render()V", at = @At("HEAD"))

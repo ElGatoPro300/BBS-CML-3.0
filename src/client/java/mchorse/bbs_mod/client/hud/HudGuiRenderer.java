@@ -21,6 +21,9 @@ public final class HudGuiRenderer implements AutoCloseable
     public interface Target
     {
         void bbs$setHudTarget(GpuTextureView color, float width, float height);
+
+        /** Renders a secondary GUI flush without evicting oversized hotbar item renderers drawn earlier in the same frame. */
+        void bbs$renderPreservingOversizedItems();
     }
 
     private final GuiRenderState state = new GuiRenderState();

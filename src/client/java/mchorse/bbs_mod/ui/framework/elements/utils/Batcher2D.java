@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.hud.HudGuiRenderer;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
 import mchorse.bbs_mod.graphics.GuiTriangleMesh;
@@ -962,7 +963,7 @@ public class Batcher2D
         GameRendererAccessor renderer = (GameRendererAccessor) client.gameRenderer;
         try (RenderPassState state = new RenderPassState())
         {
-            renderer.bbs$getGuiRenderer().render();
+            ((HudGuiRenderer.Target) renderer.bbs$getGuiRenderer()).bbs$renderPreservingOversizedItems();
         }
         this.applyScissor();
     }

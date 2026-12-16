@@ -60,7 +60,7 @@ public final class ReplayHudRenderer
     /** Defers the replay HUD card past {@code GuiRenderer#render} so its 3D form preview never flushes the main HUD during extract. */
     public static void queue(GuiGraphicsExtractor drawContext, int yOffset)
     {
-        pending = drawContext == null ? null : new PendingDraw(drawContext, yOffset);
+        pending = drawContext != null && getSelectedReplay() != null ? new PendingDraw(drawContext, yOffset) : null;
     }
 
     public static void clearPending()
@@ -75,7 +75,7 @@ public final class ReplayHudRenderer
 
         Minecraft client = Minecraft.getInstance();
 
-        if (current == null || UIScreen.getCurrentMenu() != null || client.gui.screen() != null || client.gui.overlay() != null)
+        if (current == null || getSelectedReplay() == null || UIScreen.getCurrentMenu() != null || client.gui.screen() != null || client.gui.overlay() != null)
         {
             return;
         }

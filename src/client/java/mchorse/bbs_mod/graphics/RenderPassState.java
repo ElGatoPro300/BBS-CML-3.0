@@ -197,8 +197,11 @@ public final class RenderPassState implements AutoCloseable
         for (int i = 0; i < this.textures.length; i++)
         {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
-            GlStateManager._bindTexture(this.textures[i]);
-            BBSRendering.bindSampler(i, this.samplers[i]);
+            int texture = this.textures[i];
+            int sampler = this.samplers[i];
+
+            GlStateManager._bindTexture(texture == 0 || GL11.glIsTexture(texture) ? texture : 0);
+            BBSRendering.bindSampler(i, sampler == 0 || GL33.glIsSampler(sampler) ? sampler : 0);
         }
 
         GlStateManager._activeTexture(this.activeTexture);

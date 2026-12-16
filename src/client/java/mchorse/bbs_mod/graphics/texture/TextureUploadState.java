@@ -20,7 +20,7 @@ public final class TextureUploadState implements AutoCloseable
     {
         /* Raw GL restores leave Minecraft's binding cache pointing at the upload. */
         GlStateManager._activeTexture(this.activeTexture);
-        GlStateManager._bindTexture(this.binding);
+        GlStateManager._bindTexture(this.binding == 0 || GL11.glIsTexture(this.binding) ? this.binding : 0);
         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, this.rowLength);
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, this.skipPixels);
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, this.skipRows);

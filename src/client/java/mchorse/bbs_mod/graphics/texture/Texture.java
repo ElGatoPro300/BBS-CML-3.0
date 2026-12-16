@@ -63,6 +63,8 @@ public class Texture
         this.id = GlStateManager._genTexture();
         this.target = GL11.GL_TEXTURE_2D;
 
+        /* Bypass any stale GlStateManager cache entry when GL recycles a recently deleted texture ID. */
+        GlStateManager._bindTexture(0);
         this.bind();
     }
 
@@ -258,6 +260,7 @@ public class Texture
     {
         this.mipmap = true;
 
+        GL11.glTexParameteri(this.target, GL30.GL_TEXTURE_MAX_LEVEL, 1000);
         GL30.glGenerateMipmap(this.target);
     }
 }
