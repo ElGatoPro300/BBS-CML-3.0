@@ -12,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import org.objectweb.asm.Opcodes;
+
 @Mixin(ShaderPack.class)
 public class ShaderPackMixin
 {
@@ -19,7 +21,12 @@ public class ShaderPackMixin
 
     @Inject(
         method = "<init>(Ljava/nio/file/Path;Ljava/util/Map;Lcom/google/common/collect/ImmutableList;Z)V",
-        at = @At("RETURN"),
+        at = @At(
+            value = "FIELD",
+            target = "Lnet/irisshaders/iris/shaderpack/ShaderPack;shaderProperties:Lnet/irisshaders/iris/shaderpack/properties/ShaderProperties;",
+            opcode = Opcodes.PUTFIELD,
+            shift = At.Shift.AFTER
+        ),
         remap = false
     )
     private void bbs$captureShaderProperties(CallbackInfo info)

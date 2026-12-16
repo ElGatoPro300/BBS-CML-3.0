@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.utils.iris.IrisExternalResources;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.QueueMap;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 
@@ -29,6 +30,7 @@ public class IrisMixin
     private static void onLoadExternalShaderpack(String name, CallbackInfoReturnable<Boolean> info)
     {
         IrisExternalResources.reset();
+        IrisUtils.setShaderProperties(null);
         ShaderCurves.reset();
     }
 
@@ -36,6 +38,7 @@ public class IrisMixin
     private static void onLoadExternalShaderpack(CallbackInfo info)
     {
         IrisExternalResources.reset();
+        IrisUtils.setShaderProperties(null);
         ShaderCurves.reset();
     }
 

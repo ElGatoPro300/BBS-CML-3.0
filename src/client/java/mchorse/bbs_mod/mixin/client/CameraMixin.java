@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.items.GunZoom;
+import mchorse.bbs_mod.utils.iris.ShaderCurves;
 
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
@@ -47,6 +48,8 @@ public abstract class CameraMixin
     @Inject(method = "alignWithEntity", at = @At("RETURN"))
     public void onUpdate(float tickDelta, CallbackInfo ci)
     {
+        ShaderCurves.endFrame();
+
         CameraController controller = BBSModClient.getCameraController();
 
         controller.setup(controller.camera, tickDelta);

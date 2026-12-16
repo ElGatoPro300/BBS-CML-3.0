@@ -78,8 +78,6 @@ final class BBSRenderingWorldPass
 
     static void onWorldRenderBegin(BBSRenderingFramebuffer fb)
     {
-        ShaderCurves.endFrame();
-
         Minecraft mc = Minecraft.getInstance();
 
         BBSModClient.getFilms().startRenderFrame(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
