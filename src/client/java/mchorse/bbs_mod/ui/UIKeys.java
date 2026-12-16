@@ -1032,6 +1032,11 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_RECORD_ORBS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_orbs-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ORBS = L10n.lang("bbs.ui.film.mob_capture.record_orbs");
     public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS = L10n.lang("bbs.ui.film.mob_capture.excluded_keys");
+    public static final IKey FILM_MOB_CAPTURE_REMOVE_KEY = L10n.lang("bbs.ui.film.mob_capture.remove_key");
+    public static final IKey FILM_MOB_CAPTURE_REMOVE_KEY_MESSAGE = L10n.lang("bbs.ui.film.mob_capture.remove_key_message");
+    public static final IKey FILM_MOB_CAPTURE_REMOVE_KEY_EXCLUDE = L10n.lang("bbs.ui.film.mob_capture.remove_key_exclude");
+    public static final IKey FILM_MOB_CAPTURE_COPY_NBT = L10n.lang("bbs.ui.film.mob_capture.copy_nbt");
+    public static final IKey FILM_MOB_CAPTURE_NBT_COPIED = L10n.lang("bbs.ui.film.mob_capture.nbt_copied");
     public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.excluded_keys-tooltip");
     public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_RESTORE = L10n.lang("bbs.ui.film.mob_capture.excluded_keys_restore");
     public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_HEAVY = L10n.lang("bbs.ui.film.mob_capture.excluded_keys_heavy");

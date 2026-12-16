@@ -683,7 +683,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD4b ✅** | Keys that appear and disappear (section 26): a new keyframe value for the NBT tracks that holds, together, whether the key is present and its value (kind and payload), with its own factory; the capture writes a keyframe with the key absent when it disappears and one with the baseline absent before a key that appears; playback removes absent keys from the NBT, reads the NBT in place and makes the entity again only when the live entity still writes a key that must be gone (the generic check of 26.8, no table of keys); every replacement of the entity goes through one method that carries the state of the model mods over to the new entity (`MobEntityState`, 26.11: the `var.*` map of Entity Model Features, so Fresh Animations does not snap); `FallFlying` and `SleepingX/Y/Z` leave the excluded list and the list that `lookNbt` drops; checks in `tools/` | A villager that wakes up in the middle of a take wakes up in the film; a `CustomName` that is removed is removed; a key that appears is not there before | **High** · reasoning high. **Reuse:** the channel, the line and counter code of MD2b/MD2c (unwrapping the number), `MobTrackValues`, `NbtPathOverlay`, the recording and playback paths of MD2/MD4. **New:** the value type and its factory (save, copy, compare, interpolate), the absent state in the overlay and the renderer, the check before the recreation, and `MobEntityState` with its one reflective carrier (the part that cannot be tested without the game, EMF and the pack). Trap: a new serialized format in the films; the tracks that MD2 already wrote with plain factories must still play. |
 | **MD5 ✅** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
 | **MD6 ✅** | Exclusions: list in `ValueMobCaptureConditions`, button in the Conditions tab, list overlay (add, remove, restore defaults, `Brain` tip), copy into the replay at capture, per-replay overlay from the timeline menu, "also exclude" on remove; strings in all languages | The option "Excluded NBT keys" in the capture menu and in the group menu | **Low-medium** · reasoning low-medium. **Reuse:** the saved choices of `ValueMobCaptureConditions`, the toggles/buttons of `MobCaptureConditionsTab`, the per-replay string sets (as `shownHiddenBones`), the overlay panels. **New:** one list editor. The cost is the localization volume (22 languages, reviewed per language), not the logic. |
-| **MD7** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
+| **MD7 ✅** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
 | **MD8** | **Add NBT key** (overlay with the source selector NBT / TrackedData, key listing from a fresh entity, type picker), **NBT → keyframes** (clipboard SNBT or the base `mobNbt`, flat diff at the playhead, new tracks for new keys), (the conversions with the legacy single track are MD8b, section 15) | Add or remove keys by hand; paste an NBT and get its keyframes | **Medium-high** · reasoning medium-high. **Reuse:** `createEntity`/`lookNbt` for the listing, the picker overlays, the diff and flatten of MD1, `registerChannel`. **New:** the overlay and the type handling (byte, short, SNBT for lists). The biggest UI piece of the series. |
 | **MD8b** | The two conversions with the legacy single track (section 15): **To a single NBT channel** and **To multiple NBT tracks**, shown only when they apply; no automatic migration of old films | Right click on the NBT group: switch a replay between the old single `mobNbt` track and the per-key tracks, both ways | **Low-medium** · reasoning medium. **Reuse:** flatten, flat diff and unflatten of MD1, the legacy `mobNbt` `ValueString` channel and its constant keyframes, the menu pattern of MD7, the undo of track edits. **New:** the sampling of ticks (every tick where some key changes) and the rules for what cannot be converted (data tracks, excluded keys). |
 | **TP** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
@@ -1604,3 +1604,30 @@ global list only.
 
 **Languages.** The same limits as in 28: short phrases written for this phase and not reviewed by a speaker of each
 language.
+
+## 30. MD7 results ✅
+
+**What landed** (compiles; `check_nbt_tracks.py` passes; **not tried in game**, and the snapshot and the menu cannot
+run in plain Java):
+
+| Piece | Role |
+|---|---|
+| `NbtTrackMenus` | the three entries of the right click over the `NBT` group, its data group or one of its tracks: excluded keys (moved here from MD6), copy the NBT at the playhead, remove tracks |
+| `MobNbtSnapshot` (`film.replays`) | the whole NBT at a tick: the base `mobNbt` (or the legacy string track at that tick) with every NBT track of the tick put over it and the absent keys taken out, built the way the playback does, on a form made for it |
+| `FormProperties.removeChannel` | takes a track away as one undoable change |
+| `UIRemoveNbtTracksOverlayPanel` | confirmation with the number of tracks and the "also exclude them" choice (the one moved from MD6): the excluded list gets the NBT paths and the `mob_data/<name>` ids |
+| Strings | five new ones in the 22 languages |
+
+**Behaviour**
+
+- Removing acts on the track under the cursor and on every NBT or data track with selected keyframes; on the group
+  header with nothing selected there is no removal entry. After removing, the channel list and the film entities
+  are made again so the removed values do not stay on the preview.
+- The copied NBT is what a mob form reads for that tick (the UUID and every other base key included); the data
+  tracker entries are not part of an NBT and are not in it.
+
+**Limits**
+
+- The removal and the addition to the excluded list are two changes of the film; undo may take them back one by one.
+- The copy goes to the clipboard only (answer of the developer).
+- Languages: the same limit as in 28.

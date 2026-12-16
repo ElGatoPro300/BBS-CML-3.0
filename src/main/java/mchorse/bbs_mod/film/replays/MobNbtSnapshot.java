@@ -1,0 +1,34 @@
+package mchorse.bbs_mod.film.replays;
+
+import mchorse.bbs_mod.data.NbtPathOverlay;
+import mchorse.bbs_mod.forms.forms.MobForm;
+
+import net.minecraft.nbt.NbtCompound;
+
+/**
+ * The whole NBT of the mob form of a replay at a tick: its base NBT with what every track says there put over it, as the
+ * playback builds it. It is the single listing of the NBT that the tracks split into keys. The entries of the data tracker
+ * are not part of an NBT.
+ */
+public final class MobNbtSnapshot
+{
+    private MobNbtSnapshot()
+    {}
+
+    /** The NBT at the tick, or {@code null} when the replay has no mob form. */
+    public static NbtCompound of(Replay replay, float tick)
+    {
+        if (replay == null || !(replay.form.get() instanceof MobForm form))
+        {
+            return null;
+        }
+
+        /* The tracks are applied to a form made for this, so the one of the film is not touched */
+        MobForm probe = new MobForm();
+
+        probe.mobNBT.set(form.mobNBT.getOriginalValue());
+        replay.properties.applyProperties(probe, tick);
+
+        return NbtPathOverlay.of(probe.mobNBT.get(), probe.trackValues.nbt(), probe.trackValues.absent());
+    }
+}

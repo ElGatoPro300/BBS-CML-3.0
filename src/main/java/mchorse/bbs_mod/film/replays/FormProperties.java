@@ -521,6 +521,21 @@ public class FormProperties extends ValueGroup
         }
     }
 
+    /** Takes a channel away, with its keyframes; false when there is none of that id. */
+    public boolean removeChannel(String id)
+    {
+        KeyframeChannel channel = this.properties.remove(id);
+
+        if (channel == null)
+        {
+            return false;
+        }
+
+        this.remove(channel);
+
+        return true;
+    }
+
     public void cleanUp()
     {
         Iterator<KeyframeChannel> it = this.properties.values().iterator();
