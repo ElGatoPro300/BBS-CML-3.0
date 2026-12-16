@@ -3,6 +3,8 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
+import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.renderer.texture.TextureHandle;
 
@@ -40,6 +42,20 @@ public abstract class IrisRawTexture implements TextureHandle, AutoCloseable
         this.borrowed = null;
 
         if (id <= 0)
+        {
+            return;
+        }
+
+        Texture registered = GpuTextureRegistry.get(id);
+
+        if (registered != null)
+        {
+            this.borrowed = registered;
+
+            return;
+        }
+
+        if (!GlState.isOpenGl())
         {
             return;
         }

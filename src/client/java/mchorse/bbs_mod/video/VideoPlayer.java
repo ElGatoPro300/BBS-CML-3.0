@@ -3,7 +3,6 @@ package mchorse.bbs_mod.video;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -622,55 +621,18 @@ public class VideoPlayer
             this.textureAllocated = false;
         }
 
-        try (TextureUploadState state = new TextureUploadState())
+        buffer.rewind();
+        this.texture.setFilter(GL11.GL_LINEAR);
+        this.texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+        this.texture.setFormat(TextureFormat.RGBA_U8);
+        this.texture.uploadTexture(GL11.GL_TEXTURE_2D, 0, this.width, this.height, buffer);
+        this.textureAllocated = true;
+
+        if (this.texture.isMipmap())
         {
-            buffer.rewind();
-            this.texture.bind();
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-
-            if (!this.textureAllocated || this.texture.width != this.width || this.texture.height != this.height)
-            {
-                this.texture.setFilter(GL11.GL_LINEAR);
-                this.texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-                this.texture.setFormat(TextureFormat.RGBA_U8);
-                this.texture.width = this.width;
-                this.texture.height = this.height;
-                GL11.glTexImage2D(
-                    GL11.GL_TEXTURE_2D,
-                    0,
-                    TextureFormat.RGBA_U8.internal,
-                    this.width,
-                    this.height,
-                    0,
-                    TextureFormat.RGBA_U8.format,
-                    TextureFormat.RGBA_U8.type,
-                    buffer
-                );
-                this.textureAllocated = true;
-            }
-            else
-            {
-                GL11.glTexSubImage2D(
-                    GL11.GL_TEXTURE_2D,
-                    0,
-                    0,
-                    0,
-                    this.width,
-                    this.height,
-                    TextureFormat.RGBA_U8.format,
-                    TextureFormat.RGBA_U8.type,
-                    buffer
-                );
-            }
-
-            if (this.texture.isMipmap())
-            {
-                this.texture.generateMipmap();
-            }
+            this.texture.generateMipmap();
         }
+
         this.currentFrame = frame;
     }
 
