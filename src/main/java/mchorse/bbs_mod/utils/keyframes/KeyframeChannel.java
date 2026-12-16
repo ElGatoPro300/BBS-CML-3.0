@@ -17,6 +17,9 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
@@ -29,6 +32,8 @@ import java.util.function.Predicate;
  */
 public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(KeyframeChannel.class);
+
     private IKeyframeFactory<T> factory;
 
     public KeyframeChannel(String id, IKeyframeFactory<T> factory)
@@ -700,7 +705,17 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         MapType map = data.asMap();
         IKeyframeFactory<T> factory = KeyframeFactories.FACTORIES.get(map.getString("type"));
 
-        this.factory = factory;
+        if (factory != null)
+        {
+            this.factory = factory;
+        }
+        else if (this.factory != null)
+        {
+            /* A channel that loses its factory crashes the editor later, so it keeps the one it has */
+            LOGGER.warn("Ignored data with no known keyframe type for channel {}: {}", this.getId(), map, new Throwable());
+
+            return;
+        }
 
         super.fromData(map.getList("keyframes"));
 
