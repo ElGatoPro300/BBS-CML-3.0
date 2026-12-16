@@ -2175,6 +2175,7 @@ public class UIKeys
     public static final IKey KEYFRAMES_SHAPES_TRI_STAR = L10n.lang("bbs.ui.keyframes.shapes.tri_star");
     public static final IKey KEYFRAMES_TICK = L10n.lang("bbs.ui.keyframes.tick");
     public static final IKey KEYFRAMES_TRACK_GROUP_TRANSFORMS = L10n.lang("bbs.ui.keyframes.track_group.transforms");
+    public static final IKey KEYFRAMES_NBT_PRESENT = L10n.lang("bbs.ui.keyframes.nbt_present");
     public static final IKey KEYFRAMES_VALUE = L10n.lang("bbs.ui.keyframes.value");
     public static final IKey KEYFRAMES_RECORD_VALUE = L10n.lang("bbs.ui.keyframes.record_value");
     public static final IKey KEYS_LIST = L10n.lang("bbs.ui.keys.list");

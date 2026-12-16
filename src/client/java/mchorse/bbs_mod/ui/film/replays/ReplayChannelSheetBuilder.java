@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -238,9 +240,49 @@ public final class ReplayChannelSheetBuilder
             sheets.addAll(GroupSheets.shadowSheets(replay));
         }
 
+        if (all || category == UIReplaysEditor.ReplayCategory.MODEL)
+        {
+            sheets.addAll(mobTrackSheets(replay));
+        }
+
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);
+    }
+
+    /**
+     * The tracks of the NBT keys and of the data tracker of a mob form that the capture wrote: they are not properties of the
+     * form, so the list of its properties does not have them. Named after the key or the entry, which are data and not text of the editor.
+     */
+    private static List<UIKeyframeSheet> mobTrackSheets(Replay replay)
+    {
+        List<UIKeyframeSheet> sheets = new ArrayList<>();
+
+        if (!(replay.form.get() instanceof MobForm))
+        {
+            return sheets;
+        }
+
+        List<String> ids = new ArrayList<>();
+
+        for (Map.Entry<String, KeyframeChannel> entry : replay.properties.properties.entrySet())
+        {
+            if (NbtTrackId.isAnyTrack(entry.getKey()) && !entry.getValue().isEmpty())
+            {
+                ids.add(entry.getKey());
+            }
+        }
+
+        ids.sort(null);
+
+        for (String id : ids)
+        {
+            String name = NbtTrackId.isTrack(id) ? NbtTrackId.flatKey(id) : NbtTrackId.dataName(id);
+
+            sheets.add(new UIKeyframeSheet(id, IKey.raw(name), UIReplaysEditor.getColor(id), false, replay.properties.properties.get(id), null).icon(Icons.MORE));
+        }
+
+        return sheets;
     }
 
     public static Set<String> collectFilterKeys(List<UIKeyframeSheet> sheets)

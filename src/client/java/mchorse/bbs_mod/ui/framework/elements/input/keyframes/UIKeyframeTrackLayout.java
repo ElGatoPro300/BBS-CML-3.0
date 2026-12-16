@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.replays.TrackPresentation;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -130,7 +131,8 @@ public final class UIKeyframeTrackLayout
             {
                 IKey title = L10n.lang(custom != null ? custom.groupLabelKey() : effect.isEmpty() ? "bbs.ui.keyframes.track_group." + family.id()
                     : "bbs.ui.camera.panels.effects.group." + effect);
-                group = new TrackGroup(id, title, custom != null ? custom.color() : effect.isEmpty() ? family.color : sheet.color, collapsed.getOrDefault(id, false));
+                /* The tracks of the NBT of a mob are many and rarely wanted: the group starts folded */
+                group = new TrackGroup(id, title, custom != null ? custom.color() : effect.isEmpty() ? family.color : sheet.color, collapsed.getOrDefault(id, family == KeyframeTrackCatalog.Family.NBT));
                 groups.put(id, group);
                 container.add(group);
             }
@@ -158,6 +160,23 @@ public final class UIKeyframeTrackLayout
 
                     targetGroup = subGroup;
                 }
+            }
+
+            /* The entries of the data tracker go in a group of their own inside the one of the NBT */
+            if (NbtTrackId.isDataTrack(sheet.id))
+            {
+                String subId = id + ":data";
+                TrackGroup subGroup = groups.get(subId);
+
+                if (subGroup == null)
+                {
+                    subGroup = new TrackGroup(subId, L10n.lang("bbs.ui.keyframes.track_group.nbt_data"), group.color, collapsed.getOrDefault(subId, false));
+                    subGroup.child = true;
+                    groups.put(subId, subGroup);
+                    group.children.add(subGroup);
+                }
+
+                targetGroup = subGroup;
             }
 
             if (!sheet.isBoneTrack && family != KeyframeTrackCatalog.Family.ACTIONS)

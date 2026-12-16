@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.api.replays.TrackPresentation;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 
 import java.util.Locale;
 import java.util.Map;
@@ -15,7 +16,7 @@ public final class KeyframeTrackCatalog
         CONTROLS(0xc8a1e5), TRANSFORMS(0x64c78b), POSE(0xd786b9), APPEARANCE(0x7ccac7),
         OUTLINE(0xffab55), LIGHTING(0xe0d48b), ANIMATION(0xb190e5), PARTICLES(0xeab879),
         TEXT(0x93cda6), AUDIO(0xb5ce77), PLAYBACK(0x89a7dd), LAYOUT(0x75bfb0),
-        SAMPLING(0x95b9cc), PHYSICS(0xd49d82), ACTIONS(0xb58be5), CUSTOM(0xa9b5cf);
+        SAMPLING(0x95b9cc), PHYSICS(0xd49d82), ACTIONS(0xb58be5), NBT(0x7fc4a0), CUSTOM(0xa9b5cf);
 
         public final int color;
 
@@ -73,6 +74,12 @@ public final class KeyframeTrackCatalog
 
     public static Family family(String id, boolean bone)
     {
+        /* The tracks of the NBT keys and of the data tracker of a mob are not properties of a form: the name of the key says nothing of the group */
+        if (NbtTrackId.isAnyTrack(id))
+        {
+            return Family.NBT;
+        }
+
         String key = leaf(id).replace("_", "").toLowerCase(Locale.ROOT);
 
         if (bone || key.startsWith("pose") || key.equals("shapekeys") || key.equals("bones") || key.equals("bonetracks"))

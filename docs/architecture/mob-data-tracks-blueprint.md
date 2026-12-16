@@ -681,7 +681,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD3 ✅** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
 | **MD4 ✅** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
 | **MD4b ✅** | Keys that appear and disappear (section 26): a new keyframe value for the NBT tracks that holds, together, whether the key is present and its value (kind and payload), with its own factory; the capture writes a keyframe with the key absent when it disappears and one with the baseline absent before a key that appears; playback removes absent keys from the NBT, reads the NBT in place and makes the entity again only when the live entity still writes a key that must be gone (the generic check of 26.8, no table of keys); every replacement of the entity goes through one method that carries the state of the model mods over to the new entity (`MobEntityState`, 26.11: the `var.*` map of Entity Model Features, so Fresh Animations does not snap); `FallFlying` and `SleepingX/Y/Z` leave the excluded list and the list that `lookNbt` drops; checks in `tools/` | A villager that wakes up in the middle of a take wakes up in the film; a `CustomName` that is removed is removed; a key that appears is not there before | **High** · reasoning high. **Reuse:** the channel, the line and counter code of MD2b/MD2c (unwrapping the number), `MobTrackValues`, `NbtPathOverlay`, the recording and playback paths of MD2/MD4. **New:** the value type and its factory (save, copy, compare, interpolate), the absent state in the overlay and the renderer, the check before the recreation, and `MobEntityState` with its one reflective carrier (the part that cannot be tested without the game, EMF and the pack). Trap: a new serialized format in the films; the tracks that MD2 already wrote with plain factories must still play. |
-| **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
+| **MD5 ✅** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
 | **MD6** | Exclusions: list in `ValueMobCaptureConditions`, button in the Conditions tab, list overlay (add, remove, restore defaults, `Brain` tip), copy into the replay at capture, per-replay overlay from the timeline menu, "also exclude" on remove; strings in all languages | The option "Excluded NBT keys" in the capture menu and in the group menu | **Low-medium** · reasoning low-medium. **Reuse:** the saved choices of `ValueMobCaptureConditions`, the toggles/buttons of `MobCaptureConditionsTab`, the per-replay string sets (as `shownHiddenBones`), the overlay panels. **New:** one list editor. The cost is the localization volume (22 languages, reviewed per language), not the logic. |
 | **MD7** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
 | **MD8** | **Add NBT key** (overlay with the source selector NBT / TrackedData, key listing from a fresh entity, type picker), **NBT → keyframes** (clipboard SNBT or the base `mobNbt`, flat diff at the playhead, new tracks for new keys), (the conversions with the legacy single track are MD8b, section 15) | Add or remove keys by hand; paste an NBT and get its keyframes | **Medium-high** · reasoning medium-high. **Reuse:** `createEntity`/`lookNbt` for the listing, the picker overlays, the diff and flatten of MD1, `registerChannel`. **New:** the overlay and the type handling (byte, short, SNBT for lists). The biggest UI piece of the series. |
@@ -1545,3 +1545,36 @@ NBT overlay and the carry cannot be run in plain Java):
 4. With EMF and Fresh Animations: the case of 2 or 3 must show no jump of the legs or the body at the tick where the
    entity is made again.
 5. A film recorded in MD2 or MD4 (plain tracks): it still plays.
+
+## 28. MD5 results ✅
+
+**What landed** (compiles; `organize_imports` and the 22 language files done; **the UI was not opened in game**, and
+none of it can be run in plain Java because it lives in the client source set):
+
+| Piece | Role |
+|---|---|
+| `KeyframeTrackCatalog.Family.NBT` | a family for the tracks of NBT keys and data entries; `family()` answers it for any id of those two kinds, before it looks at the name of the key |
+| `UIKeyframeTrackLayout.arrange` | the family gets a group `NBT` that **starts folded**; the data entries go in a child group `Synced data` inside it. The fold state is the one of every other group (by the id of the group, per replay) |
+| `ReplayChannelSheetBuilder.mobTrackSheets` | the tracks are channels of the replay with no property in the form, so the list of the properties of the form never had them: they are added as sheets, sorted by id and only when they are not empty, in the `All` and `Model` categories of a replay whose form is a mob form. The title is the key or the field (data, not text of the editor) |
+| `UINbtTrackValueKeyframeFactory` | the editor of a keyframe of the new factory: a toggle "Key is in the NBT" and the value as its kind says (a trackpad, whole for the whole kinds, or a text box for a string or a complex value); registered with the other keyframe editors |
+| Strings | `track_group.nbt` ("NBT", the same in every language), `track_group.nbt_data` and `nbt_present`, in the 22 files, sorted by `organize_lang.py` |
+
+**Notes**
+
+- The tracks of the properties `mob_*` that the capture writes (charged, hurt, frozen, dye) were already in the
+  list of the form; nothing had to be done so they are not repeated, as the keys they cover never become NBT tracks.
+- The tracks written before MD4b (plain integer, string... factories) show in the same group and are edited with
+  the editors of their own factories.
+- With several keyframes of the track selected, a change in the editor sets them all to the same value (as for any
+  non-numeric factory of the editor); the kind of a keyframe cannot be changed here (MD8 adds the kind to "Add NBT key").
+- The `Actions` category (its own layout) does not list them.
+
+**Languages.** `organize_lang.py --parity` lists 20 files with missing keys; they were 20 before this phase and none
+of the missing keys is one of the three added (the 26 missing keys are of other features). The two translated
+strings are short phrases written for this phase, not reviewed by a speaker of each language; the least certain
+ones are Arabic, Persian, Hebrew, Urdu, Thai, Azerbaijani, Hungarian, Indonesian and Vietnamese.
+
+**To look at in game:** open a replay with a captured mob that changed (a sheep sheared, a villager that slept): the
+`NBT` group is in the track list, folded; opening it shows the keys; a keyframe opens the toggle and the value; the
+war turtle chests are in `Synced data`; the group stays folded or open as left when the replay is changed and
+changed back.

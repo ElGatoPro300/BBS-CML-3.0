@@ -66,6 +66,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.POSE, UIPoseKeyframeFactory::new);
         register(KeyframeFactories.POSE_TRANSFORM, UIPoseTransformKeyframeFactory::new);
         register(KeyframeFactories.STRING, UIStringKeyframeFactory::new);
+        register(KeyframeFactories.NBT_VALUE, UINbtTrackValueKeyframeFactory::new);
         register(KeyframeFactories.FORMULA, UIFormulaKeyframeFactory::new);
         register(KeyframeFactories.TRANSFORM, UITransformKeyframeFactory::new);
         register(KeyframeFactories.VECTOR3F, UIVector3fKeyframeFactory::new);
