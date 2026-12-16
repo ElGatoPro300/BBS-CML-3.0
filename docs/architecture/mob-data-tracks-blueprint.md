@@ -685,7 +685,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD6 ✅** | Exclusions: list in `ValueMobCaptureConditions`, button in the Conditions tab, list overlay (add, remove, restore defaults, `Brain` tip), copy into the replay at capture, per-replay overlay from the timeline menu, "also exclude" on remove; strings in all languages | The option "Excluded NBT keys" in the capture menu and in the group menu | **Low-medium** · reasoning low-medium. **Reuse:** the saved choices of `ValueMobCaptureConditions`, the toggles/buttons of `MobCaptureConditionsTab`, the per-replay string sets (as `shownHiddenBones`), the overlay panels. **New:** one list editor. The cost is the localization volume (22 languages, reviewed per language), not the logic. |
 | **MD7 ✅** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
 | **MD8 ✅** | **Add NBT key** (overlay with the source selector NBT / TrackedData, key listing from a fresh entity, type picker), **NBT → keyframes** (clipboard SNBT or the base `mobNbt`, flat diff at the playhead, new tracks for new keys), (the conversions with the legacy single track are MD8b, section 15) | Add or remove keys by hand; paste an NBT and get its keyframes | **Medium-high** · reasoning medium-high. **Reuse:** `createEntity`/`lookNbt` for the listing, the picker overlays, the diff and flatten of MD1, `registerChannel`. **New:** the overlay and the type handling (byte, short, SNBT for lists). The biggest UI piece of the series. |
-| **MD8b** | The two conversions with the legacy single track (section 15): **To a single NBT channel** and **To multiple NBT tracks**, shown only when they apply; no automatic migration of old films | Right click on the NBT group: switch a replay between the old single `mobNbt` track and the per-key tracks, both ways | **Low-medium** · reasoning medium. **Reuse:** flatten, flat diff and unflatten of MD1, the legacy `mobNbt` `ValueString` channel and its constant keyframes, the menu pattern of MD7, the undo of track edits. **New:** the sampling of ticks (every tick where some key changes) and the rules for what cannot be converted (data tracks, excluded keys). |
+| **MD8b ✅** | The two conversions with the legacy single track (section 15): **To a single NBT channel** and **To multiple NBT tracks**, shown only when they apply; no automatic migration of old films | Right click on the NBT group: switch a replay between the old single `mobNbt` track and the per-key tracks, both ways | **Low-medium** · reasoning medium. **Reuse:** flatten, flat diff and unflatten of MD1, the legacy `mobNbt` `ValueString` channel and its constant keyframes, the menu pattern of MD7, the undo of track edits. **New:** the sampling of ticks (every tick where some key changes) and the rules for what cannot be converted (data tracks, excluded keys). |
 | **TP** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
 | **MD9** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
 
@@ -1662,7 +1662,37 @@ and the writing into a replay cannot run in plain Java):
 
 **Limits**
 
-- A data track added by hand starts with the value of a new mob (the default), not of the one in the film.
+- A data track added by hand started with the value of a new mob; fixed with MD8b (section 32).
 - A replay whose NBT tracks were written by MD2 (ids with marks, plain factories) would get a second track for a key
   added again. Only films of the development builds have them.
+- Languages: the same limit as in 28.
+
+## 32. MD8b results ✅
+
+**What landed** (compiles; the four plain-Java checks pass, with the new sample-ticks case; **not tried in game**, and
+the conversions and the menu cannot run in plain Java):
+
+| Piece | Role |
+|---|---|
+| `MobNbtConversion` (`film.replays`) | **To a single NBT track** and **To one track per NBT key**, each one undoable step, with the rules of section 15 (data tracks and excluded keys left alone, base untouched) |
+| `NbtSampleTicks` (pure) | the ticks where the listing of the tracks can change: every keyframe, and every tick inside a line, so the single track keeps the motion of the numbers |
+| `MobNbtSnapshot.of(replay, tick, skip)` | the NBT of a tick applying only chosen channels |
+| `NbtTrackMenus` | "To one track per NBT key" when the single track has keyframes (over the group, its track, or anywhere if there is no NBT track); "To a single NBT track" over the group with two or more key tracks; both ask first |
+| `MobNbtKeys.write(..., steps)` | keys written from the single track hold as steps, as the single track did |
+| Strings | four new ones in the 22 languages |
+
+**Fixed with it (the limit of section 31, and what was behind it).**
+
+- A data track added by hand now starts with what the mob **shows at that tick**: the value of the track when it
+  exists, else the value of an entity made from the NBT of that tick.
+- **The capture lost the data entries that a mod mob already had when the take started** (a chest put before
+  recording): the client NBT does not say them and the first reading wrote nothing, so the playback showed them off.
+  The first reading now writes a keyframe for each entry that differs from what a new mob with the same look holds.
+
+**Limits**
+
+- The single track from lines can have many keyframes (one per tick of a moving number); that is what keeping the
+  motion costs.
+- The `mob_*` property tracks stay as they are in both conversions: they are not NBT tracks.
+- Films recorded before this fix do not have the initial data keyframes; it cannot be recovered from them.
 - Languages: the same limit as in 28.

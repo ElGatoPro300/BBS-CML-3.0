@@ -144,6 +144,24 @@ final class NbtKeyEntry
         return MobFormRenderer.createEntity(probe);
     }
 
+    /** An entity of the mob of the form with the NBT the replay gives it at the tick. */
+    private Entity entityAt(float tick)
+    {
+        NbtCompound compound = MobNbtSnapshot.of(this.replay, tick);
+
+        if (compound == null)
+        {
+            return null;
+        }
+
+        MobForm probe = new MobForm();
+
+        probe.mobID.set(this.form.mobID.get());
+        probe.mobNBT.set(compound.toString());
+
+        return MobFormRenderer.createEntity(probe);
+    }
+
     /** The flat NBT the mob has at the tick, as the playback builds it. */
     private Map<String, BaseType> current(float tick)
     {
@@ -170,6 +188,10 @@ final class NbtKeyEntry
         this.refresh();
     }
 
+    /**
+     * A data track starts with what the mob shows at that tick: what the track says there when it exists, else the value
+     * of an entity made from the NBT of that tick.
+     */
     private void addData(Entity entity, String name)
     {
         if (entity == null)
@@ -178,15 +200,21 @@ final class NbtKeyEntry
         }
 
         float tick = this.tick();
+        String id = NbtTrackId.ofData(name);
+        KeyframeChannel<?> existing = this.replay.properties.properties.get(id);
+        Entity shown = this.entityAt(tick);
 
         for (MobDataEntries.Entry entry : MobDataEntries.of(entity))
         {
-            Object value = entry.name().equals(name) ? entry.read(entity.getDataTracker()) : null;
+            if (!entry.name().equals(name))
+            {
+                continue;
+            }
+
+            Object value = existing != null && !existing.isEmpty() ? existing.interpolate(tick) : entry.read((shown == null ? entity : shown).getDataTracker());
 
             if (value != null)
             {
-                String id = NbtTrackId.ofData(name);
-
                 BaseValue.edit(this.replay.properties, (properties) ->
                 {
                     KeyframeChannel<Object> channel = properties.registerChannel(id, entry.factory());

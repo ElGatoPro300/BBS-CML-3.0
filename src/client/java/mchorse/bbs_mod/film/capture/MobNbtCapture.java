@@ -122,6 +122,11 @@ final class MobNbtCapture
             }
         }
 
+        if (state.data == null && data != null)
+        {
+            MobDataCapture.writeInitial(replay, entries, data, tick, excluded);
+        }
+
         state.flat = tracked;
         state.data = data;
 

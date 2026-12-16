@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
+import mchorse.bbs_mod.film.replays.MobNbtConversion;
 import mchorse.bbs_mod.film.replays.MobNbtSnapshot;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -14,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -54,9 +57,21 @@ final class NbtTrackMenus
             menu.action(Icons.CONVERT, UIKeys.FILM_MOB_CAPTURE_BASE_NBT, entry::baseToKeyframes);
         }
 
+        boolean onSingle = clicked != null && MobNbtConversion.SINGLE.equals(clicked.id);
+
+        if (MobNbtConversion.hasSingleTrack(replay) && (over || onSingle || !hasNbtTracks(replay)))
+        {
+            menu.action(Icons.CONVERT, UIKeys.FILM_MOB_CAPTURE_TO_MULTIPLE, () -> convert(editor, filmPanel, UIKeys.FILM_MOB_CAPTURE_TO_MULTIPLE, UIKeys.FILM_MOB_CAPTURE_TO_MULTIPLE_MESSAGE, () -> MobNbtConversion.toMultiple(replay)));
+        }
+
         if (!over)
         {
             return;
+        }
+
+        if (MobNbtConversion.countKeyTracks(replay) >= 2)
+        {
+            menu.action(Icons.CONVERT, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE, () -> convert(editor, filmPanel, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE_MESSAGE, () -> MobNbtConversion.toSingle(replay)));
         }
 
         Set<String> targets = targets(editor, clicked);
@@ -68,6 +83,22 @@ final class NbtTrackMenus
         {
             menu.action(Icons.REMOVE, UIKeys.FILM_MOB_CAPTURE_REMOVE_KEY, () -> remove(editor, filmPanel, replay, targets));
         }
+    }
+
+    /** Asks before converting, then converts and shows the result. */
+    private static void convert(UIReplaysEditor editor, UIFilmPanel filmPanel, IKey title, IKey message, Runnable conversion)
+    {
+        UIConfirmOverlayPanel panel = new UIConfirmOverlayPanel(title, message, (confirmed) ->
+        {
+            if (confirmed)
+            {
+                conversion.run();
+                editor.updateChannelsList();
+                filmPanel.getController().createEntities();
+            }
+        });
+
+        UIOverlay.addOverlay(editor.getContext(), panel, 260, 170);
     }
 
     private static boolean hasNbtTracks(Replay replay)

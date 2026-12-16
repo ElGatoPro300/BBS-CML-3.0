@@ -2,6 +2,8 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -42,6 +44,49 @@ final class MobDataCapture
         }
 
         return values;
+    }
+
+    /**
+     * At the first reading, writes the entries that do not hold what a new mob with the look of the form holds (a chest
+     * that was on a mob before the take): the NBT of the look does not say them, so the playback would show them off.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static void writeInitial(Replay replay, List<MobDataEntries.Entry> entries, Map<String, Object> now, int tick, Set<String> excluded)
+    {
+        if (!(replay.form.get() instanceof MobForm form))
+        {
+            return;
+        }
+
+        MobForm probe = new MobForm();
+
+        probe.mobID.set(form.mobID.get());
+        probe.mobNBT.set(form.mobNBT.getOriginalValue());
+
+        Entity fresh = MobFormRenderer.createEntity(probe);
+
+        if (fresh == null)
+        {
+            return;
+        }
+
+        Map<String, Object> defaults = read(fresh, entries);
+
+        BaseValue.edit(replay.properties, (properties) ->
+        {
+            for (MobDataEntries.Entry entry : entries)
+            {
+                String id = NbtTrackId.ofData(entry.name());
+                Object value = now.get(entry.name());
+
+                if (value == null || excluded.contains(id) || MobDataEntries.same(defaults.get(entry.name()), value))
+                {
+                    continue;
+                }
+
+                TrackKeyframes.insert(properties.registerChannel(id, entry.factory()), tick, copy(value));
+            }
+        });
     }
 
     /** The names of the entries that hold another value than before; nothing when there was no reading before. */

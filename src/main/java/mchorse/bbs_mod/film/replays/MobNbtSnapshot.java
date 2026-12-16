@@ -2,8 +2,11 @@ package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.data.NbtPathOverlay;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.nbt.NbtCompound;
+
+import java.util.function.Predicate;
 
 /**
  * The whole NBT of the mob form of a replay at a tick: its base NBT with what every track says there put over it, as the
@@ -18,6 +21,12 @@ public final class MobNbtSnapshot
     /** The NBT at the tick, or {@code null} when the replay has no mob form. */
     public static NbtCompound of(Replay replay, float tick)
     {
+        return of(replay, tick, (id) -> false);
+    }
+
+    /** @param skip the ids of the channels that are not applied */
+    public static NbtCompound of(Replay replay, float tick, Predicate<String> skip)
+    {
         if (replay == null || !(replay.form.get() instanceof MobForm form))
         {
             return null;
@@ -27,7 +36,15 @@ public final class MobNbtSnapshot
         MobForm probe = new MobForm();
 
         probe.mobNBT.set(form.mobNBT.getOriginalValue());
-        replay.properties.applyProperties(probe, tick);
+
+        for (KeyframeChannel<?> channel : replay.properties.properties.values())
+        {
+            if (!skip.test(channel.getId()))
+            {
+                replay.properties.applyPreviewProperty(probe, channel, tick);
+            }
+        }
+
 
         return NbtPathOverlay.of(probe.mobNBT.get(), probe.trackValues.nbt(), probe.trackValues.absent());
     }

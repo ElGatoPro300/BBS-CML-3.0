@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.capture.nbt.NbtSampleTicks;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
 import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
 import mchorse.bbs_mod.utils.interps.Interpolations;
@@ -22,6 +23,7 @@ public final class KeyframeEconomyCheck
         snapping();
         trackValues();
         trackLines();
+        sampleTicks();
 
         if (failures > 0)
         {
@@ -266,6 +268,21 @@ public final class KeyframeEconomyCheck
         appears.insert(50, on(NbtValueKind.BYTE, 1), false);
 
         expect("a key that shows up later is absent before", !appears.interpolate(0F).enabled() && !appears.interpolate(49F).enabled() && appears.interpolate(50F).enabled());
+    }
+
+    private static void sampleTicks()
+    {
+        KeyframeChannel<NbtTrackValue> line = new KeyframeChannel<>("l", KeyframeFactories.NBT_VALUE);
+        KeyframeChannel<NbtTrackValue> steps = new KeyframeChannel<>("s", KeyframeFactories.NBT_VALUE);
+
+        line.insert(10, on(NbtValueKind.FLOAT, 0F), false);
+        line.insert(14, on(NbtValueKind.FLOAT, 4F), false);
+        steps.insert(20, on(NbtValueKind.STRING, "a"), false);
+        steps.insert(30, on(NbtValueKind.STRING, "b"), false);
+
+        java.util.SortedSet<Float> ticks = NbtSampleTicks.of(java.util.List.of(line, steps));
+
+        expect("a line gives every tick inside it, a step only its keyframes: " + ticks, ticks.equals(new java.util.TreeSet<>(java.util.List.of(10F, 11F, 12F, 13F, 14F, 20F, 30F))));
     }
 
     private static void counter(KeyframeChannel<NbtTrackValue> channel, int tick, int value)
