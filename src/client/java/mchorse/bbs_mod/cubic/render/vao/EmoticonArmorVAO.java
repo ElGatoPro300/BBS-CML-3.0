@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.bobj.ArmorHinge;
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 
 import net.minecraft.client.resources.palette.PalettedTextureManager;
@@ -38,6 +39,34 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
         {
             trimUvs[index] = texture.getU(trimUvs[index]);
             trimUvs[index + 1] = texture.getV(trimUvs[index + 1]);
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            this.data.texData = trimUvs;
+
+            try
+            {
+                for (float scale : ArmorTrimShells.scales())
+                {
+                    stack.pushPose();
+                    try
+                    {
+                        stack.scale(scale, scale, scale);
+                        this.render(shader.get(), stack, red, green, blue, alpha, null, light, overlay);
+                    }
+                    finally
+                    {
+                        stack.popPose();
+                    }
+                }
+            }
+            finally
+            {
+                this.data.texData = originalUvs;
+            }
+
+            return;
         }
 
         int originalBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);

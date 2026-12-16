@@ -6,8 +6,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.opengl.GlSampler;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
@@ -50,7 +53,27 @@ public final class LayerTextures
             int index = unitOf(texture.name());
             int unit = index < 0 ? -1 : units.applyAsInt(index);
 
-            if (unit < 0 || !(texture.textureView().texture() instanceof GlTexture glTexture))
+            if (unit < 0 || texture.textureView() == null)
+            {
+                continue;
+            }
+
+            ShaderDrawScope.setBoundTexture(unit, new TextureHandle()
+            {
+                @Override
+                public GpuTextureView textureView()
+                {
+                    return texture.textureView();
+                }
+
+                @Override
+                public GpuSampler sampler()
+                {
+                    return texture.sampler();
+                }
+            });
+
+            if (!GlState.isOpenGl() || !(texture.textureView().texture() instanceof GlTexture glTexture))
             {
                 continue;
             }
