@@ -11,12 +11,23 @@ import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Centralized adapter over Minecraft 26.4's instance-based {@link GlStateManager}.
  * Safely no-ops when the active RenderPearl backend is not OpenGL (e.g. Vulkan).
  */
 public final class GlState
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger("BBS/Vulkan");
+    private static final boolean TRACE_NON_GL = Boolean.getBoolean("bbs.vulkan.traceGl");
+    private static final Set<String> LOGGED_CALLS = ConcurrentHashMap.newKeySet();
+    private static volatile boolean loggedNonGlBackend;
+
     private GlState()
     {}
 
@@ -24,9 +35,19 @@ public final class GlState
     {
         GpuDevice device = RenderSystem.tryGetDevice();
 
-        if (device instanceof GpuDeviceAccessor accessor && accessor.bbs$getBackend() instanceof GlDevice gl)
+        if (device instanceof GpuDeviceAccessor accessor)
         {
-            return gl.stateManager();
+            Object backend = accessor.bbs$getBackend();
+
+            if (backend instanceof GlDevice gl)
+            {
+                return gl.stateManager();
+            }
+
+            if (backend != null)
+            {
+                noteNonGlBackend(backend);
+            }
         }
 
         return null;
@@ -35,6 +56,39 @@ public final class GlState
     public static boolean isOpenGl()
     {
         return current() != null;
+    }
+
+    public static boolean isNonOpenGlBackend()
+    {
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        return device instanceof GpuDeviceAccessor accessor
+            && accessor.bbs$getBackend() != null
+            && !(accessor.bbs$getBackend() instanceof GlDevice);
+    }
+
+    private static void noteNonGlBackend(Object backend)
+    {
+        if (!loggedNonGlBackend)
+        {
+            loggedNonGlBackend = true;
+            LOGGER.info("Running on non-OpenGL RenderPearl backend ({}); legacy GlState calls will no-op.", backend.getClass().getSimpleName());
+        }
+
+        if (TRACE_NON_GL)
+        {
+            String site = StackWalker.getInstance().walk((frames) -> frames
+                .skip(2)
+                .filter((frame) -> !frame.getClassName().equals(GlState.class.getName()))
+                .findFirst()
+                .map((frame) -> frame.getClassName() + "#" + frame.getMethodName() + ":" + frame.getLineNumber())
+                .orElse("unknown"));
+
+            if (LOGGED_CALLS.add(site))
+            {
+                LOGGER.warn("Legacy GlState call under non-OpenGL backend at {}", site);
+            }
+        }
     }
 
     public static void _enableDepthTest()

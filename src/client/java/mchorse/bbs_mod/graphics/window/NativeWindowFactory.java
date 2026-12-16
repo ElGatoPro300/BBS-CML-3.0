@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 
 import org.lwjgl.opengl.GL;
@@ -26,6 +27,11 @@ public final class NativeWindowFactory
 
     public static NativeWindowSurface create(String title)
     {
+        if (!GlState.isOpenGl())
+        {
+            throw new IllegalStateException("Detached native windows require the OpenGL backend until Wave V5 Vulkan swapchain migration");
+        }
+
         return new Surface(title);
     }
 
