@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.uniform;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
@@ -244,7 +245,7 @@ public final class BBSUniforms
     /** Binds every BBS block the program uses at its binding point, for a raw OpenGL draw. */
     public static void bind(GlProgram program)
     {
-        if (program == null)
+        if (program == null || !GlState.isOpenGl())
         {
             return;
         }
@@ -278,6 +279,19 @@ public final class BBSUniforms
     {
         if (program == null)
         {
+            if (GlState.isOpenGl())
+            {
+                return false;
+            }
+
+            for (UniformBlock block : BLOCKS.values())
+            {
+                if (block.hasField(field))
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 
@@ -318,7 +332,23 @@ public final class BBSUniforms
     {
         if (program == null)
         {
-            return false;
+            if (GlState.isOpenGl())
+            {
+                return false;
+            }
+
+            boolean updated = false;
+
+            for (UniformBlock block : BLOCKS.values())
+            {
+                if (block.hasField(field))
+                {
+                    writer.accept(block);
+                    updated = true;
+                }
+            }
+
+            return updated;
         }
 
         ProgramBindings bindings = ProgramBindings.get(program);

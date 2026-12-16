@@ -49,6 +49,8 @@ public class ModelVAO implements IModelVAO
     private float[] uvKey;
 
     private ModelVAOData cpuData;
+    private byte[] cpuVertexColors;
+    private float[] cpuUvOverride;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -78,6 +80,8 @@ public class ModelVAO implements IModelVAO
         if (!GlState.isOpenGl())
         {
             this.count = 0;
+            this.cpuVertexColors = null;
+            this.cpuUvOverride = null;
 
             if (this.formUv != null)
             {
@@ -272,7 +276,19 @@ public class ModelVAO implements IModelVAO
      */
     public void useVertexColors(byte[] rgba)
     {
-        if (rgba == null || rgba.length != this.count * 4 || this.vao == 0)
+        if (rgba == null || rgba.length != this.count * 4)
+        {
+            return;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            this.cpuVertexColors = rgba.clone();
+
+            return;
+        }
+
+        if (this.vao == 0)
         {
             return;
         }
@@ -330,7 +346,31 @@ public class ModelVAO implements IModelVAO
      */
     public void useFaceColors(float[] faces)
     {
-        if (this.sides == null || this.sides.length != this.count || this.vao == 0)
+        if (this.sides == null || this.sides.length != this.count)
+        {
+            return;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            byte[] colors = new byte[this.count * 4];
+
+            for (int i = 0; i < this.count; i++)
+            {
+                int side = this.sides[i] * 4;
+
+                for (int channel = 0; channel < 4; channel++)
+                {
+                    colors[i * 4 + channel] = (byte) Math.round(Math.max(0F, Math.min(1F, faces[side + channel])) * 255F);
+                }
+            }
+
+            this.cpuVertexColors = colors;
+
+            return;
+        }
+
+        if (this.vao == 0)
         {
             return;
         }
@@ -376,7 +416,19 @@ public class ModelVAO implements IModelVAO
     /** Gives every vertex its own UV (two floats each) in place of the ones it was made with. Stays on until {@link #clearVertexUv()}. */
     public void useVertexUv(float[] uv)
     {
-        if (uv == null || uv.length != this.count * 2 || this.vao == 0)
+        if (uv == null || uv.length != this.count * 2)
+        {
+            return;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            this.cpuUvOverride = uv.clone();
+
+            return;
+        }
+
+        if (this.vao == 0)
         {
             return;
         }
@@ -408,7 +460,9 @@ public class ModelVAO implements IModelVAO
     /** Goes back to the UV the VAO was made with. */
     public void clearVertexUv()
     {
-        if (this.uvBuffer == 0 || this.vao == 0)
+        this.cpuUvOverride = null;
+
+        if (!GlState.isOpenGl() || this.uvBuffer == 0 || this.vao == 0)
         {
             return;
         }
@@ -426,7 +480,9 @@ public class ModelVAO implements IModelVAO
     /** Goes back to the one color a draw sets. */
     public void clearFaceColors()
     {
-        if (this.colorBuffer == 0 || this.vao == 0)
+        this.cpuVertexColors = null;
+
+        if (!GlState.isOpenGl() || this.colorBuffer == 0 || this.vao == 0)
         {
             return;
         }
@@ -441,6 +497,16 @@ public class ModelVAO implements IModelVAO
     /** Replaces the positions and the normals of the VAO (the same number of vertices), for a mesh that changes every frame. */
     public void updateGeometry(float[] vertices, float[] normals)
     {
+        if (this.cpuData != null)
+        {
+            this.cpuData = new ModelVAOData(vertices, normals, this.cpuData.tangents(), this.cpuData.texCoords());
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[0]);
@@ -514,6 +580,22 @@ public class ModelVAO implements IModelVAO
     /** Draws a run of vertices, whatever the pieces are: the hull of a mesh joins the pieces that are drawn alike into one draw. */
     public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
+        if (!GlState.isOpenGl())
+        {
+            if (this.cpuData != null)
+            {
+                float[] uv = this.cpuUvOverride != null ? this.cpuUvOverride : this.cpuData.texCoords();
+
+                RenderPearlModelMesh.drawTriangles(
+                    this.cpuData.vertices(), this.cpuData.normals(), uv,
+                    this.cpuVertexColors, null, format, null, null,
+                    r, g, b, a, light, overlay, first, count
+                );
+            }
+
+            return;
+        }
+
         boolean hasShaders = isShadersEnabled();
         /* Match the program layout even when Iris is installed: simple programs do not use entity attribute slots. */
         boolean positionTexture = format == DefaultVertexFormat.POSITION_TEX;

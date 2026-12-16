@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics.texture;
 
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.renderer.texture.TextureHandle;
@@ -198,6 +199,8 @@ public class Texture implements TextureHandle
 
     public void bind()
     {
+        ShaderDrawScope.setBoundTexture(0, this);
+
         if (GlState.isOpenGl())
         {
             this.getGpuTexture();
@@ -207,6 +210,8 @@ public class Texture implements TextureHandle
 
     public void bind(int unit)
     {
+        ShaderDrawScope.setBoundTexture(unit, this);
+
         if (GlState.isOpenGl())
         {
             this.getGpuTexture();
@@ -217,6 +222,8 @@ public class Texture implements TextureHandle
 
     public void unbind()
     {
+        ShaderDrawScope.setBoundTexture(0, null);
+
         if (GlState.isOpenGl())
         {
             GlState._bindTexture(0);
@@ -225,6 +232,8 @@ public class Texture implements TextureHandle
 
     public void unbind(int unit)
     {
+        ShaderDrawScope.setBoundTexture(unit, null);
+
         if (GlState.isOpenGl())
         {
             GlState._activeTexture(GL13.GL_TEXTURE0 + unit);

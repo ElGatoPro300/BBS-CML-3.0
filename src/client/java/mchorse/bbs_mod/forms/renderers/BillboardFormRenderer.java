@@ -98,15 +98,19 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;
         boolean inventory = context.type == FormRenderType.ITEM_INVENTORY && !context.framebufferContent;
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean openGl = GlState.isOpenGl();
+        boolean culling = openGl && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        int cullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
         try
         {
             if (inventory)
             {
                 /* Iris can leave culling disabled: the opposite normal of the coincident back face would darken the icon. */
-                GL11.glCullFace(GL11.GL_BACK);
+                if (openGl)
+                {
+                    GL11.glCullFace(GL11.GL_BACK);
+                }
                 GlState._enableCull();
             }
 
@@ -114,7 +118,10 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
         finally
         {
-            GL11.glCullFace(cullFace);
+            if (openGl)
+            {
+                GL11.glCullFace(cullFace);
+            }
 
             if (culling)
             {

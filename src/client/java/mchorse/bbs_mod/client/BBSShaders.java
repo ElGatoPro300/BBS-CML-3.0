@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
@@ -438,6 +439,11 @@ public class BBSShaders
 
     private static int queryMaxFragmentUniformComponents()
     {
+        if (!GlState.isOpenGl())
+        {
+            return 4096;
+        }
+
         try
         {
             if (GL.getCapabilities() != null)
@@ -556,7 +562,7 @@ public class BBSShaders
     public static boolean hasUniform(GlProgram shader, String name)
     {
         return BBSUniforms.hasField(shader, name)
-            || (shader != null && shader.getProgramId() > 0 && GL20.glGetUniformLocation(shader.getProgramId(), name) >= 0);
+            || (GlState.isOpenGl() && shader != null && shader.getProgramId() > 0 && GL20.glGetUniformLocation(shader.getProgramId(), name) >= 0);
     }
 
     public static void uniform(GlProgram shader, String name, float... values)
@@ -891,7 +897,7 @@ public class BBSShaders
 
     public static void withProgram(GlProgram program, Consumer<GlProgram> consumer)
     {
-        if (program == null || program.getProgramId() <= 0)
+        if (!GlState.isOpenGl() || program == null || program.getProgramId() <= 0)
         {
             return;
         }

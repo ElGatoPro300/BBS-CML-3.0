@@ -70,7 +70,7 @@
 ---
 
 ### Wave V2 — Core Drawing Engine (`RenderPass` + `RenderPipeline`) & Mixin Cleanup
-**Status:** `PENDING`
+**Status:** `IN PROGRESS` *(Core draw engine landed: `RenderPearlDraw`, `RenderPearlModelMesh`, `UniformRing` via `GpuBuffer.map`, `BBSUniforms` null-program Vulkan updates, `ShaderDrawScope`, `ImmediateDraw`, `FullscreenPass`, `PipelineVariants.asTriangles/doubleSided`, `RenderBackend`, `DepthConvention`, `ModelVAO`, `BOBJModelVAO`, `ModelVAORenderer`, `CubicVAORenderer`, plus frame-1 guards on `BBSRendering`, `BBSRenderingWorldPass`, `FormRenderCommands`, `FormUtilsClient`, `ModelFormDrawPipeline`, `BillboardFormRenderer`, `ExtrudedFormRenderer`, `FramebufferFormRenderer`; GL mixin deletion deferred until V3–V5 complete)*
 
 **Goal:** Eliminate `GL20.glUseProgram`, `GL11.glDrawElements`, `VertexArray` / `GlProgram` / `GlBuffer` backend casts, and OpenGL-only mixins.
 

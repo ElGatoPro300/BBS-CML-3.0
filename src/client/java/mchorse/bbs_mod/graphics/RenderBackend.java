@@ -9,6 +9,7 @@ import mchorse.bbs_mod.graphics.window.MeshMode;
 import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -20,7 +21,10 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
@@ -66,6 +70,35 @@ public final class RenderBackend
     public static void clear(RenderTarget target, float red, float green, float blue, float alpha)
     {
         Framebuffer.bindMinecraft(target);
+
+        if (!GlState.isOpenGl())
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            GpuDevice device = RenderSystem.tryGetDevice();
+            GpuTexture color = target.getColorTexture();
+            GpuTexture depth = target.getDepthTexture();
+
+            if (device != null && color != null && !color.isClosed())
+            {
+                CommandEncoder encoder = device.createCommandEncoder();
+
+                if (depth != null && !depth.isClosed())
+                {
+                    encoder.clearColorAndDepthTextures(color, new Vector4f(red, green, blue, alpha), depth, DepthConvention.FARTHEST);
+                }
+                else
+                {
+                    encoder.clearColorTexture(color, new Vector4f(red, green, blue, alpha));
+                }
+            }
+
+            return;
+        }
+
         GL11.glClearColor(red, green, blue, alpha);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
     }
@@ -127,7 +160,7 @@ public final class RenderBackend
             return 0;
         }
 
-        return ((GlTexture) target.getColorTexture()).glId();
+        return target.getColorTexture() instanceof GlTexture gl ? gl.glId() : 0;
     }
 
     public static final class ColorState implements AutoCloseable
@@ -143,12 +176,16 @@ public final class RenderBackend
 
     public static final class ProgramState implements AutoCloseable
     {
-        private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        private final boolean openGl = GlState.isOpenGl();
+        private final int program = this.openGl ? GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) : 0;
 
         @Override
         public void close()
         {
-            GlState._glUseProgram(this.program);
+            if (this.openGl)
+            {
+                GlState._glUseProgram(this.program);
+            }
         }
     }
 

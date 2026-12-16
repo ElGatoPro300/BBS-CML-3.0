@@ -65,7 +65,6 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 
 import java.util.List;
@@ -297,8 +296,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
-        boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean openGl = GlState.isOpenGl();
+        boolean savedCullEnabled = openGl && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        int savedCullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */
         this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.last().pose()));
@@ -363,7 +363,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 GlState._disableCull();
             }
 
-            GL11.glCullFace(savedCullFace);
+            if (openGl)
+            {
+                GL11.glCullFace(savedCullFace);
+            }
         }
     }
 
@@ -541,6 +544,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         private final FormRenderingContext context;
         private final int prevLight;
         private final RenderPassState state;
+        private final boolean openGl;
         private final int cullFace;
 
         private OffscreenScope(FormRenderingContext context, Framebuffer framebuffer, float halfX, float halfY, boolean bakeWorldLighting, FramebufferLookAtState lookAt)
@@ -548,9 +552,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.context = context;
             this.prevLight = context.light;
             this.state = new RenderPassState();
-            this.cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+            this.openGl = GlState.isOpenGl();
+            this.cullFace = this.openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
-            GL30.glCullFace(GL30.GL_FRONT);
+            if (this.openGl)
+            {
+                GL30.glCullFace(GL30.GL_FRONT);
+            }
 
             prepareContentLighting(bakeWorldLighting, lookAt);
 
@@ -562,11 +570,18 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GlState._disableScissorTest();
             RenderTypeDrawScissor.disable();
             GlState._colorMask(15);
-            /* Clear uses the indexed mask even if Minecraft cached the scalar mask as open. */
-            GL11.glColorMask(true, true, true, true);
-            GlState._depthMask(true);
-            GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-            DepthConvention.clearDepthAttachment();
+            if (this.openGl)
+            {
+                /* Clear uses the indexed mask even if Minecraft cached the scalar mask as open. */
+                GL11.glColorMask(true, true, true, true);
+                GlState._depthMask(true);
+                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+                DepthConvention.clearDepthAttachment();
+            }
+            else
+            {
+                DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+            }
 
             context.stack.pushPose();
             context.stack.last().pose().identity();
@@ -583,7 +598,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
 
             GlState._enableBlend(0);
-            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlState._enableDepthTest();
             DepthConvention.depthCloserOrEqual();
         }
@@ -594,7 +609,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.context.light = this.prevLight;
             this.context.stack.popPose();
             RenderSystem.getModelViewStack().popMatrix();
-            GL11.glCullFace(this.cullFace);
+            if (this.openGl)
+            {
+                GL11.glCullFace(this.cullFace);
+            }
             this.state.close();
         }
     }

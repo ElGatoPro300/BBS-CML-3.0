@@ -1,0 +1,359 @@
+package mchorse.bbs_mod.graphics;
+
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.resources.Pixels;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
+import net.minecraft.client.renderer.texture.TextureHandle;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.IndexType;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.renderpearl.api.pipeline.UniformType;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+
+import org.lwjgl.opengl.GL11;
+
+import java.nio.ByteBuffer;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
+
+/**
+ * Backend-agnostic RenderPearl {@link RenderPass} executor shared by {@link ImmediateDraw},
+ * {@link FullscreenPass}, and retained model VAOs on Vulkan (and compatible with OpenGL).
+ */
+public final class RenderPearlDraw
+{
+    private static Texture whitePixel;
+
+    private RenderPearlDraw()
+    {}
+
+    public static void draw(MeshData buffer, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures, Matrix4f modelView, Matrix4f textureMatrix)
+    {
+        try (buffer)
+        {
+            if (pipeline == null)
+            {
+                return;
+            }
+
+            MeshData.DrawState state = buffer.drawState();
+
+            if (state.vertexCount() <= 0)
+            {
+                return;
+            }
+
+            GpuDevice device = RenderSystem.tryGetDevice();
+
+            if (device == null)
+            {
+                return;
+            }
+
+            ByteBuffer vertexBytes = buffer.vertexBuffer();
+
+            if (vertexBytes == null || vertexBytes.remaining() == 0)
+            {
+                return;
+            }
+
+            ByteBuffer indexBytes = buffer.indexBuffer();
+
+            try (GpuBuffer vertices = device.createBuffer(() -> "bbs:immediate_vb", GpuBuffer.USAGE_VERTEX, vertexBytes);
+                 GpuBuffer customIndices = indexBytes != null && indexBytes.remaining() > 0
+                     ? device.createBuffer(() -> "bbs:immediate_ib", GpuBuffer.USAGE_INDEX, indexBytes)
+                     : null)
+            {
+                if (customIndices != null)
+                {
+                    executePass(device, vertices.slice(), customIndices, state.indexType(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix);
+                }
+                else if (state.primitiveTopology() == PrimitiveTopology.QUADS)
+                {
+                    RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+                    GpuBuffer indices = sequential.getBuffer(state.indexCount());
+
+                    executePass(device, vertices.slice(), indices, sequential.type(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix);
+                }
+                else
+                {
+                    RenderPipeline effective = state.primitiveTopology() == PrimitiveTopology.TRIANGLES
+                        ? PipelineVariants.asTriangles(pipeline)
+                        : pipeline;
+
+                    executePass(device, vertices.slice(), null, null, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix);
+                }
+            }
+        }
+    }
+
+    public static void drawVertices(GpuBufferSlice vertices, int firstVertex, int vertexCount, RenderPipeline pipeline, Matrix4f modelView, Matrix4f textureMatrix)
+    {
+        if (vertices == null || vertexCount <= 0 || pipeline == null)
+        {
+            return;
+        }
+
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (device == null)
+        {
+            return;
+        }
+
+        if (pipeline.getPrimitiveTopology() == PrimitiveTopology.QUADS)
+        {
+            int indexCount = (vertexCount / 4) * 6;
+            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+            GpuBuffer indices = sequential.getBuffer(indexCount);
+
+            executePass(device, vertices, indices, sequential.type(), indexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix);
+        }
+        else
+        {
+            executePass(device, vertices, null, null, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix);
+        }
+    }
+
+    private static void executePass(GpuDevice device, GpuBufferSlice vertices, GpuBuffer indexBuffer, IndexType indexType,
+        int count, int firstVertex, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures,
+        Matrix4f modelView, Matrix4f textureMatrix)
+    {
+        TargetViews target = resolveTarget();
+
+        if (target == null || target.color == null || target.color.isClosed())
+        {
+            return;
+        }
+
+        boolean hasDepth = target.depth != null && !target.depth.isClosed();
+        RenderPassLayout layout = hasDepth ? RenderPassLayouts.COLOR_DEPTH : RenderPassLayouts.COLOR_ONLY;
+        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(pipeline, layout.subpass(0));
+
+        if (compiled == null)
+        {
+            return;
+        }
+
+        Matrix4f scopeModelView = modelView != null ? modelView : ShaderDrawScope.getCurrentModelView();
+        Matrix4f effectiveModelView = scopeModelView != null ? scopeModelView : RenderSystem.getModelViewMatrixCopy();
+        Matrix4f effectiveTexMat = new Matrix4f(textureMatrix != null ? textureMatrix : new Matrix4f()).mul(ShaderDrawScope.getTextureMatrix());
+        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+            effectiveModelView,
+            new Vector4f(ShaderDrawScope.getColor()),
+            new Vector3f(),
+            effectiveTexMat
+        );
+
+        BBSUniforms.MODEL.set("ViewRotationMat", InverseView.get());
+
+        CommandEncoder encoder = device.createCommandEncoder();
+
+        try (RenderPass pass = hasDepth
+            ? encoder.createRenderPass(() -> "BBS draw", layout, target.color, Optional.empty(), target.depth, OptionalDouble.empty())
+            : encoder.createRenderPass(() -> "BBS draw", layout, target.color, Optional.empty()))
+        {
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setPipeline(compiled);
+            bindPipelineUniforms(pass, pipeline, dynamicTransforms, layerTextures);
+            pass.setVertexBuffer(0, vertices);
+
+            if (indexBuffer != null && indexType != null)
+            {
+                pass.setIndexBuffer(indexBuffer, indexType);
+                pass.drawIndexed(count, 1, 0, firstVertex, 0);
+            }
+            else
+            {
+                pass.draw(count, 1, firstVertex, 0);
+            }
+        }
+    }
+
+    private static void bindPipelineUniforms(RenderPass pass, RenderPipeline pipeline, GpuBufferSlice dynamicTransforms, List<PreparedRenderType.Texture> layerTextures)
+    {
+        Minecraft client = Minecraft.getInstance();
+        GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        GpuSampler linear = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+
+        for (BindGroupLayout.UniformDescription uniform : BindGroupLayout.flattenUniforms(pipeline.getBindGroupLayouts()))
+        {
+            String name = uniform.name();
+
+            if ("DynamicTransforms".equals(name))
+            {
+                pass.setUniform(name, dynamicTransforms);
+            }
+            else if (uniform.type() == UniformType.COMBINED_IMAGE_SAMPLER)
+            {
+                PreparedRenderType.Texture layerTex = findLayerTexture(layerTextures, name);
+
+                if (layerTex != null && layerTex.textureView() != null && !layerTex.textureView().isClosed())
+                {
+                    pass.setUniform(name, layerTex.textureView(), layerTex.sampler() != null ? layerTex.sampler() : nearest);
+                    continue;
+                }
+
+                bindNamedSampler(pass, name, client, nearest, linear);
+            }
+        }
+    }
+
+    private static void bindNamedSampler(RenderPass pass, String name, Minecraft client, GpuSampler nearest, GpuSampler linear)
+    {
+        int unit = parseSamplerUnit(name);
+
+        if (unit >= 0)
+        {
+            TextureHandle bound = ShaderDrawScope.getBoundTexture(unit);
+
+            if (bound != null && bound.textureView() != null && !bound.textureView().isClosed())
+            {
+                pass.setUniform(name, bound.textureView(), bound.sampler() != null ? bound.sampler() : nearest);
+
+                return;
+            }
+
+            if (unit == 1 && client.gameRenderer != null)
+            {
+                GpuTextureView overlay = client.gameRenderer.overlayTexture().getTextureView();
+
+                if (overlay != null && !overlay.isClosed())
+                {
+                    pass.setUniform(name, overlay, nearest);
+
+                    return;
+                }
+            }
+            else if (unit == 2 && client.gameRenderer != null)
+            {
+                GpuTextureView lightmap = client.gameRenderer.lightmap();
+
+                if (lightmap != null && !lightmap.isClosed())
+                {
+                    pass.setUniform(name, lightmap, linear);
+
+                    return;
+                }
+            }
+        }
+
+        Texture fallback = getWhitePixel();
+
+        if (fallback != null && fallback.textureView() != null && !fallback.textureView().isClosed())
+        {
+            pass.setUniform(name, fallback.textureView(), nearest);
+        }
+    }
+
+    private static PreparedRenderType.Texture findLayerTexture(List<PreparedRenderType.Texture> textures, String name)
+    {
+        if (textures == null || textures.isEmpty())
+        {
+            return null;
+        }
+
+        for (PreparedRenderType.Texture texture : textures)
+        {
+            if (name.equals(texture.name()))
+            {
+                return texture;
+            }
+        }
+
+        return null;
+    }
+
+    private static int parseSamplerUnit(String name)
+    {
+        if (name != null && name.startsWith("Sampler") && name.length() == 8)
+        {
+            char c = name.charAt(7);
+
+            if (c >= '0' && c <= '7')
+            {
+                return c - '0';
+            }
+        }
+
+        return -1;
+    }
+
+    private static Texture getWhitePixel()
+    {
+        if (whitePixel == null || !whitePixel.isValid())
+        {
+            Pixels pixels = Pixels.fromSize(1, 1);
+
+            pixels.setColor(0, 0, new Color(1F, 1F, 1F, 1F));
+            pixels.rewindBuffer();
+
+            whitePixel = new Texture();
+            whitePixel.setFilter(GL11.GL_NEAREST);
+            whitePixel.uploadTexture(pixels);
+        }
+
+        return whitePixel;
+    }
+
+    private static TargetViews resolveTarget()
+    {
+        OffscreenTarget offscreen = OffscreenTarget.current();
+
+        if (offscreen != null && offscreen.colorView() != null)
+        {
+            return new TargetViews(offscreen.colorView(), offscreen.depthView());
+        }
+
+        Framebuffer fb = Framebuffer.current();
+
+        if (fb != null)
+        {
+            return new TargetViews(fb.getColorTextureView(), fb.getDepthTextureView());
+        }
+
+        RenderTarget mcBound = Framebuffer.currentMinecraft();
+
+        if (mcBound != null && mcBound.getColorTextureView() != null)
+        {
+            return new TargetViews(mcBound.getColorTextureView(), mcBound.getDepthTextureView());
+        }
+
+        Minecraft client = Minecraft.getInstance();
+        RenderTarget main = client.gameRenderer != null ? client.gameRenderer.mainRenderTarget() : null;
+
+        if (main != null && main.getColorTextureView() != null)
+        {
+            return new TargetViews(main.getColorTextureView(), main.getDepthTextureView());
+        }
+
+        return null;
+    }
+
+    private record TargetViews(GpuTextureView color, GpuTextureView depth)
+    {}
+}

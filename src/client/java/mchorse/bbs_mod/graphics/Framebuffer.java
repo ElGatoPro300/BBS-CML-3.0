@@ -24,6 +24,18 @@ public class Framebuffer
 {
     private static final float[] CLEAR_COLOR = {0F, 0F, 0F, 0F};
     private static final Vector4f CLEAR_VEC = new Vector4f(0F, 0F, 0F, 0F);
+    private static final ThreadLocal<Framebuffer> BOUND = new ThreadLocal<>();
+    private static final ThreadLocal<RenderTarget> BOUND_MINECRAFT = new ThreadLocal<>();
+
+    public static Framebuffer current()
+    {
+        return BOUND.get();
+    }
+
+    public static RenderTarget currentMinecraft()
+    {
+        return BOUND_MINECRAFT.get();
+    }
 
     public int id;
     public List<Texture> textures = new ArrayList<>();
@@ -35,7 +47,18 @@ public class Framebuffer
 
     public static void bindMinecraft(RenderTarget framebuffer)
     {
-        if (!GlState.isOpenGl())
+        BOUND.remove();
+
+        if (framebuffer == null)
+        {
+            BOUND_MINECRAFT.remove();
+        }
+        else
+        {
+            BOUND_MINECRAFT.set(framebuffer);
+        }
+
+        if (!GlState.isOpenGl() || framebuffer == null)
         {
             return;
         }
@@ -335,6 +358,9 @@ public class Framebuffer
 
     public void bind()
     {
+        BOUND_MINECRAFT.remove();
+        BOUND.set(this);
+
         if (GlState.isOpenGl())
         {
             GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.id);
@@ -343,6 +369,11 @@ public class Framebuffer
 
     public void unbind()
     {
+        if (BOUND.get() == this)
+        {
+            BOUND.remove();
+        }
+
         if (GlState.isOpenGl())
         {
             GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);

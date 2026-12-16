@@ -61,6 +61,13 @@ public final class ImmediateDraw
 {
     public static void draw(MeshData buffer, RenderPipeline pipeline)
     {
+        if (!GlState.isOpenGl())
+        {
+            RenderPearlDraw.draw(buffer, pipeline, List.of(), RenderSystem.getModelViewMatrixCopy(), new Matrix4f());
+
+            return;
+        }
+
         draw(buffer, pipeline, BBSRendering.getImmediateProgram(pipeline));
     }
 
@@ -81,6 +88,24 @@ public final class ImmediateDraw
     /** Keeps the layer textures and transforms while applying scoped pipeline state. */
     public static void draw(MeshData buffer, RenderType layer, boolean doubleSided, RenderPipeline pipeline)
     {
+        if (!GlState.isOpenGl())
+        {
+            RenderSetupAccessor setup = (RenderSetupAccessor) (Object) ((RenderLayerAccessor) (Object) layer).bbs$getRenderSetup();
+            Matrix4f modelView = RenderSystem.getModelViewMatrixCopy();
+            Consumer<Matrix4f> layering = setup.bbs$getLayeringTransform().getModifier();
+
+            if (layering != null)
+            {
+                layering.accept(modelView);
+            }
+
+            RenderPipeline effective = doubleSided ? PipelineVariants.doubleSided(pipeline) : pipeline;
+
+            RenderPearlDraw.draw(buffer, effective, LayerTextures.of(layer), modelView, setup.bbs$getTextureTransform().createMatrix());
+
+            return;
+        }
+
         if (BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen()
             && !StencilFormFramebuffer.isPickPassActive() && !doubleSided && pipeline == RenderPipelineUtils.pipeline(layer)
             && pipeline.getLocation().getNamespace().equals("minecraft"))
@@ -198,6 +223,13 @@ public final class ImmediateDraw
 
     private static void draw(MeshData buffer, RenderPipeline pipeline, GlProgram shader, boolean preserveBlend, List<PreparedRenderType.Texture> textures, Matrix4f modelView, Matrix4f textureMatrix)
     {
+        if (!GlState.isOpenGl())
+        {
+            RenderPearlDraw.draw(buffer, pipeline, textures, modelView, textureMatrix);
+
+            return;
+        }
+
         try (buffer)
         {
             if (shader == null || shader.getProgramId() <= 0)

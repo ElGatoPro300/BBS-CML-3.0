@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
@@ -27,6 +28,8 @@ import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
@@ -219,6 +222,20 @@ public class BOBJModelVAO
         boolean updateGeometry = poseChanged || this.geometryDirty || !this.supportsPoseReuse() || (needsTangents && this.geometryOnGPU);
 
         /* Small meshes and custom deformation hooks remain cheaper/safer on the CPU. */
+        if (!GlState.isOpenGl())
+        {
+            if (updateGeometry)
+            {
+                this.skinning.deform(this.tmpVertices, this.tmpNormals);
+                this.processData(this.tmpVertices, this.tmpNormals);
+                this.geometryOnGPU = false;
+                this.tangentsValid = false;
+                this.geometryDirty = false;
+            }
+
+            return;
+        }
+
         if (!needsTangents && this.supportsGpuSkinning() && this.count >= 2048 && !this.gpuAttempted)
         {
             this.gpuAttempted = true;
@@ -565,6 +582,13 @@ public class BOBJModelVAO
 
     public void render(GlProgram shader, PoseStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures, MaterialDrawSettings materials)
     {
+        if (!GlState.isOpenGl())
+        {
+            this.renderRenderPearl(shader, stack, r, g, b, a, stencilMap, light, overlay, textures, materials);
+
+            return;
+        }
+
         boolean hasShaders = BBSRendering.isIrisShadersEnabled();
         boolean bonePicking = stencilMap != null && stencilMap.increment;
 
@@ -640,6 +664,120 @@ public class BOBJModelVAO
             if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
             if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
         }
+    }
+
+    private void renderRenderPearl(GlProgram shader, PoseStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures, MaterialDrawSettings materials)
+    {
+        this.updateVertexAlpha();
+
+        float[] perVertexAlpha = this.vertexAlphaActive && !this.solidAlpha ? this.vertexAlphas : null;
+        int effectiveLight = stencilMap == null ? light : 0;
+        Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
+        RenderPipeline basePipeline = ShaderDrawScope.getCurrentPipeline();
+
+        if (basePipeline == null)
+        {
+            basePipeline = BBSShaders.modelPipeline;
+        }
+
+        int original = ModelVAORenderer.getTexture();
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView))
+        {
+            ModelVAORenderer.setupUniforms(stack, shader);
+
+            MaterialTable table = materials == null ? null : materials.table();
+            boolean perBoneCulling = table != null && table.hasCulling();
+
+            if (textures.isEmpty() && this.boneFilter == null && !perBoneCulling)
+            {
+                RenderPearlModelMesh.drawTriangles(
+                    this.tmpVertices, this.tmpNormals, this.data.texData,
+                    null, perVertexAlpha, DefaultVertexFormat.ENTITY, basePipeline, modelView,
+                    r, g, b, a, effectiveLight, overlay, 0, this.count
+                );
+
+                return;
+            }
+
+            if (this.textureRanges == null)
+            {
+                this.textureRanges = BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData);
+            }
+
+            try
+            {
+                Link active = null;
+                MaterialCulling activeCulling = MaterialCulling.MODEL;
+                int first = 0;
+                int drawCount = 0;
+
+                for (BoneTextureRanges.Range range : this.textureRanges)
+                {
+                    if (!this.drawsBone(range.bone()))
+                    {
+                        if (drawCount > 0)
+                        {
+                            this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, effectiveLight, overlay);
+                        }
+
+                        drawCount = 0;
+                        continue;
+                    }
+
+                    String boneName = range.bone() >= 0 && range.bone() < this.armature.orderedBones.size()
+                        ? this.armature.orderedBones.get(range.bone()).name : "";
+                    Link texture = boneName.isEmpty() ? null : textures.get(boneName);
+                    MaterialCulling boneCulling = perBoneCulling ? table.resolveCulling("", boneName) : MaterialCulling.MODEL;
+
+                    if (drawCount > 0 && (!Objects.equals(active, texture) || activeCulling != boneCulling))
+                    {
+                        this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, effectiveLight, overlay);
+                        drawCount = 0;
+                    }
+
+                    if (drawCount == 0)
+                    {
+                        first = range.first();
+                    }
+
+                    active = texture;
+                    activeCulling = boneCulling;
+                    drawCount += range.count();
+                }
+
+                if (drawCount > 0)
+                {
+                    this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, effectiveLight, overlay);
+                }
+            }
+            finally
+            {
+                ModelVAORenderer.bindTexture(original);
+            }
+        }
+    }
+
+    private void drawRenderPearlRange(RenderPipeline basePipeline, Matrix4f modelView, Link texture, MaterialCulling culling,
+        int original, int first, int count, float r, float g, float b, float a, float[] perVertexAlpha, int light, int overlay)
+    {
+        if (texture == null)
+        {
+            ShaderDrawScope.setShaderTexture(0, original);
+        }
+        else
+        {
+            BBSModClient.getTextures().bindTexture(texture);
+        }
+
+        boolean cull = culling == MaterialCulling.MODEL ? basePipeline.isCull() : culling.resolve(basePipeline.isCull());
+        RenderPipeline pipeline = !cull ? PipelineVariants.doubleSided(basePipeline) : basePipeline;
+
+        RenderPearlModelMesh.drawTriangles(
+            this.tmpVertices, this.tmpNormals, this.data.texData,
+            null, perVertexAlpha, DefaultVertexFormat.ENTITY, pipeline, modelView,
+            r, g, b, a, light, overlay, first, count
+        );
     }
 
     private void drawTextures(GlProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original)

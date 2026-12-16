@@ -258,10 +258,14 @@ public final class FormRenderCommands implements AutoCloseable
             RenderPassState.invalidateEncoderState();
             this.featureDepth++;
             RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-            int framebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            boolean openGl = GlState.isOpenGl();
+            int framebuffer = openGl ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
             int[] viewport = new int[4];
 
-            GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+            if (openGl)
+            {
+                GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+            }
             try
             {
                 /* Preparing draws routed geometry and uploads textures, which 26.3 rejects inside a render pass. */

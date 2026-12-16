@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 import java.util.HashMap;
@@ -21,12 +22,66 @@ import java.util.Optional;
 public final class PipelineVariants
 {
     private static final Map<Key, RenderPipeline> CACHE = new HashMap<>();
+    private static final Map<RenderPipeline, RenderPipeline> DOUBLE_SIDED = new HashMap<>();
+    private static final Map<RenderPipeline, RenderPipeline> TRIANGLES = new HashMap<>();
 
     private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
     {}
 
     private PipelineVariants()
     {}
+
+    public static RenderPipeline asTriangles(RenderPipeline source)
+    {
+        if (source == null || source.getPrimitiveTopology() == PrimitiveTopology.TRIANGLES)
+        {
+            return source;
+        }
+
+        return TRIANGLES.computeIfAbsent(source, (src) ->
+        {
+            RenderPipeline pipeline = BbsRenderPipelines.register(
+                copy(src, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/triangles_" + TRIANGLES.size()))
+                    .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                    .build()
+            );
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                boolean depthWrite = src.getDepthStencilState() != null && src.getDepthStencilState().writeDepth();
+
+                IrisFormPipelines.register(pipeline, src, depthWrite);
+            }
+
+            return pipeline;
+        });
+    }
+
+    public static RenderPipeline doubleSided(RenderPipeline source)
+    {
+        if (source == null || !source.isCull())
+        {
+            return source;
+        }
+
+        return DOUBLE_SIDED.computeIfAbsent(source, (src) ->
+        {
+            RenderPipeline pipeline = BbsRenderPipelines.register(
+                copy(src, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/double_sided_" + DOUBLE_SIDED.size()))
+                    .withCull(false)
+                    .build()
+            );
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                boolean depthWrite = src.getDepthStencilState() != null && src.getDepthStencilState().writeDepth();
+
+                IrisFormPipelines.register(pipeline, src, depthWrite);
+            }
+
+            return pipeline;
+        });
+    }
 
     public static RenderPipeline get(RenderPipeline source, boolean depthWrite, boolean colorWrite, boolean blend)
     {
