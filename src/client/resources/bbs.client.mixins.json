@@ -88,7 +88,7 @@
         "FeatureRendererMixin",
         "SheepAnimationAccessor",
         "CreeperAnimationAccessor",
-        "EntityWaterAccessor",
+        "EntityWaterMixin",
         "ModelPartMixin",
         "ModelPartCuboidAccessor",
         "SpriteContentsAccessor",

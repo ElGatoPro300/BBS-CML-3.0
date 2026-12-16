@@ -7,7 +7,6 @@ import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 
 import net.minecraft.client.Camera;
-import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,7 +19,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 import org.joml.Vector3d;
 
 import com.mojang.blaze3d.platform.Window;
@@ -30,6 +28,7 @@ public abstract class CameraMixin
 {
     @Shadow protected abstract void setRotation(float yaw, float pitch);
     @Shadow protected abstract void setPosition(double x, double y, double z);
+    @Shadow public abstract Matrix4f getViewRotationMatrix(Matrix4f out);
 
     /* Camera extraction precedes renderLevel, where the virtual window becomes active.
      * Both the draw projection and culling frustum must use the preview aspect already. */
@@ -86,8 +85,8 @@ public abstract class CameraMixin
     }
 
     @Inject(method = "prepareCullFrustum", at = @At("HEAD"))
-    private void bbs$captureViewMatrix(Matrix4fc positionMatrix, Matrix4f projectionMatrix, Vec3 pos, CallbackInfo info)
+    private void bbs$captureViewMatrix(CallbackInfo info)
     {
-        BBSRendering.camera.set(positionMatrix);
+        this.getViewRotationMatrix(BBSRendering.camera);
     }
 }

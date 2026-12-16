@@ -103,9 +103,9 @@ public class HeldItemRendererMixin
             }
         }
     }
-    @Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "submitPlayerArm", at = @At("HEAD"), cancellable = true)
     private void bbs$hidePovArm(PoseStack matrices, SubmitNodeCollector consumers, int light,
-        float equip, float swing, HumanoidArm arm, PlayerRenderState playerState, CallbackInfo info)
+        float equip, float swing, InteractionHand hand, HumanoidArm arm, PlayerRenderState playerState, CallbackInfo info)
     {
         PovPlaybackFrame pov = this.bbs$povFrame;
 

@@ -21,7 +21,7 @@ public interface PovHandSubmitAccessor
         float delta, float pitch, InteractionHand hand, float swing, ItemStack item, float equip,
         PoseStack matrices, SubmitNodeCollector consumers, int light);
 
-    @Invoker("renderPlayerArm")
+    @Invoker("submitPlayerArm")
     void bbs$submitPovEmptyArm(PoseStack matrices, SubmitNodeCollector consumers, int light,
-        float equip, float swing, HumanoidArm arm, PlayerRenderState playerState);
+        float equip, float swing, InteractionHand hand, HumanoidArm arm, PlayerRenderState playerState);
 }

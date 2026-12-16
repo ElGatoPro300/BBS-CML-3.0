@@ -89,8 +89,8 @@ public final class PovMenuCapture
         PovRecording.write(this.clip.shade, local, type.equals("sleep")
             ? PovMenuClip.sleepOpacity(sleep) : 1F);
         PovRecording.write(this.clip.cursorVisible, local, screen != null);
-        PovRecording.write(this.clip.cursorX, local, MouseAccessor.getX(client.mouseHandler) / Math.max(1D, client.getWindow().getWidth()));
-        PovRecording.write(this.clip.cursorY, local, MouseAccessor.getY(client.mouseHandler) / Math.max(1D, client.getWindow().getHeight()));
+        PovRecording.write(this.clip.cursorX, local, ((MouseAccessor) client.mouseHandler).bbs$getX() / Math.max(1D, client.getWindow().getWidth()));
+        PovRecording.write(this.clip.cursorY, local, ((MouseAccessor) client.mouseHandler).bbs$getY() / Math.max(1D, client.getWindow().getHeight()));
         if (screen != null)
         {
             PovRecording.write(this.clip.heading, local, PovClientText.capture(screen.getTitle()));

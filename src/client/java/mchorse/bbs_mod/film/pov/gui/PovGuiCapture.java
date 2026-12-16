@@ -112,8 +112,8 @@ public final class PovGuiCapture
         this.clip.layer.set(this.data.findFreeLayer(this.clip));
         PovRecording.write(this.clip.heading, local, PovClientText.capture(screen.getTitle()));
         PovRecording.write(this.clip.cursorVisible, local, true);
-        PovRecording.write(this.clip.cursorX, local, MouseAccessor.getX(client.mouseHandler) / Math.max(1D, client.getWindow().getWidth()));
-        PovRecording.write(this.clip.cursorY, local, MouseAccessor.getY(client.mouseHandler) / Math.max(1D, client.getWindow().getHeight()));
+        PovRecording.write(this.clip.cursorX, local, ((MouseAccessor) client.mouseHandler).bbs$getX() / Math.max(1D, client.getWindow().getWidth()));
+        PovRecording.write(this.clip.cursorY, local, ((MouseAccessor) client.mouseHandler).bbs$getY() / Math.max(1D, client.getWindow().getHeight()));
         PovRecording.write(this.clip.level, local, client.player.experienceLevel);
         PovRecording.write(this.clip.operator, local, client.player.canUseGameMasterBlocks());
         PovRecording.write(this.clip.creative, local, client.player.getAbilities().instabuild);

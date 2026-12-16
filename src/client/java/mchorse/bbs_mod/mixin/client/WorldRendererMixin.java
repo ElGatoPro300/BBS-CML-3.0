@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 
 import org.spongepowered.asm.mixin.Final;
@@ -120,13 +119,13 @@ public class WorldRendererMixin
      * Applied after Iris's default-order wrapper so BBS runs outside it, before Iris
      * copies opaque depth and executes the shader pack's deferred passes.
      */
-    @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeClassicTransparency(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"), order = 1100)
-    private void bbs$runSolidFeaturesStage(LevelRenderer renderer, ChunkSectionsToRender sections, FeatureRenderDispatcher.PreparedFrame frame, RenderPass pass,
+    @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeClassicTransparency(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/commands/RenderPass;Z)V"), order = 1100)
+    private void bbs$runSolidFeaturesStage(LevelRenderer renderer, ChunkSectionsToRender sections, ChunkSectionsToRender.ImprovedFogTextures fogTextures, FeatureRenderDispatcher.PreparedFrame frame, RenderPass pass, boolean flag,
         Operation<Void> original, @Local RenderTarget target, @Local RenderPass mainPass)
     {
         if (!SolidFeaturesStage.hasPending())
         {
-            original.call(renderer, sections, frame, pass);
+            original.call(renderer, sections, fogTextures, frame, pass, flag);
 
             return;
         }
@@ -138,7 +137,7 @@ public class WorldRendererMixin
         /* Iris splits the same pass: when its wrapper runs inside this one it reopens the pass itself, but only with a shader pack active. */
         if (BBSRendering.isIrisLoaded() && pass == mainPass && IrisUtils.reopensTranslucentPass())
         {
-            original.call(renderer, sections, frame, pass);
+            original.call(renderer, sections, fogTextures, frame, pass, flag);
 
             return;
         }
@@ -147,19 +146,19 @@ public class WorldRendererMixin
             () -> "BBS translucent terrain", RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
         {
             RenderSystem.bindDefaultUniforms(translucent);
-            original.call(renderer, sections, frame, translucent);
+            original.call(renderer, sections, fogTextures, frame, translucent, flag);
         }
     }
 
     /** With order independent transparency the main pass is closed before translucency. */
-    @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeOit(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;)V"))
+    @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeOit(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Z)V"))
     private void bbs$runSolidFeaturesStageOit(CallbackInfo info)
     {
         SolidFeaturesStage.run();
     }
 
     @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
-    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, CameraRenderState cameraState, GpuBufferSlice fogBuffer, CallbackInfo info)
+    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, GpuBufferSlice fogBuffer, CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled())
         {
@@ -186,12 +185,12 @@ public class WorldRendererMixin
         }
     }
 
-    @WrapOperation(method = {"executeSolid", "executeClassicTransparency"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Z)V"))
-    private void bbs$renderChromaTerrain(ChunkSectionsToRender sections, ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView view, boolean flag, Operation<Void> original)
+    @WrapOperation(method = {"executeSolid", "executeClassicTransparency"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZZ)V"))
+    private void bbs$renderChromaTerrain(ChunkSectionsToRender sections, ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView view, ChunkSectionsToRender.ImprovedFogTextures fogTextures, boolean flag1, boolean flag2, Operation<Void> original)
     {
         if (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyTerrain())
         {
-            original.call(sections, group, pass, sampler, view, flag);
+            original.call(sections, group, pass, sampler, view, fogTextures, flag1, flag2);
         }
     }
 

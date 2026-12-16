@@ -4,7 +4,6 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
-import mchorse.bbs_mod.mixin.client.EntityWaterAccessor;
 import mchorse.bbs_mod.mixin.client.SheepAnimationAccessor;
 
 import net.minecraft.client.Minecraft;
@@ -87,11 +86,11 @@ public final class MobAnimationRenderScope implements AutoCloseable
         /* Where the mob is does not wait for the manual animation: a fish is drawn in the water unless the form says it is out of it */
         if (supports(entity, "mob_in_water"))
         {
-            EntityWaterAccessor water = (EntityWaterAccessor) entity;
-            boolean touching = water.bbs$isTouchingWater();
+            EntityWaterOverride water = (EntityWaterOverride) entity;
+            Boolean previous = water.bbs$getWaterOverride();
 
-            this.restore.add(() -> water.bbs$setTouchingWater(touching));
-            water.bbs$setTouchingWater(values.inWater());
+            this.restore.add(() -> water.bbs$setWaterOverride(previous));
+            water.bbs$setWaterOverride(values.inWater());
         }
 
         if (!values.animationEnabled() || !(entity instanceof LivingEntity living))

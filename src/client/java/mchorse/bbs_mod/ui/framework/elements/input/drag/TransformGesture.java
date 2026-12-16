@@ -625,8 +625,8 @@ public class TransformGesture implements DragContext
 
     private void updateDrag(UIContext context)
     {
-        CURSOR_X[0] = MouseAccessor.getX(Minecraft.getInstance().mouseHandler);
-        CURSOR_Y[0] = MouseAccessor.getY(Minecraft.getInstance().mouseHandler);
+        CURSOR_X[0] = ((MouseAccessor) Minecraft.getInstance().mouseHandler).bbs$getX();
+        CURSOR_Y[0] = ((MouseAccessor) Minecraft.getInstance().mouseHandler).bbs$getY();
         /* Convert to global screen coordinates to avoid scroll-view shift corruption */
         int mx = context.globalX(context.mouseX);
         int my = context.globalY(context.mouseY);
@@ -650,12 +650,12 @@ public class TransformGesture implements DragContext
 
                 if (rawX <= border)
                 {
-                    Window.moveCursor(w - borderPadding, (int) MouseAccessor.getY(mc.mouseHandler));
+                    Window.moveCursor(w - borderPadding, (int) ((MouseAccessor) mc.mouseHandler).bbs$getY());
                     wrapX = context.menu.width - (int) (borderPadding / fx);
                 }
                 else
                 {
-                    Window.moveCursor(borderPadding, (int) MouseAccessor.getY(mc.mouseHandler));
+                    Window.moveCursor(borderPadding, (int) ((MouseAccessor) mc.mouseHandler).bbs$getY());
                     wrapX = (int) (borderPadding / fx);
                 }
 

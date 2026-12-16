@@ -146,7 +146,7 @@ public final class PovHandPlayback
 
             if (item.isEmpty())
             {
-                renderer.bbs$submitPovEmptyArm(matrices, consumers, light, equip, swing, arm, playerState);
+                renderer.bbs$submitPovEmptyArm(matrices, consumers, light, equip, swing, hand, arm, playerState);
             }
             else
             {

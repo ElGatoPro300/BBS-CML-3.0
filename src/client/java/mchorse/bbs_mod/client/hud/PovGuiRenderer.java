@@ -130,9 +130,19 @@ public final class PovGuiRenderer
             boolean pointer = clip.cursorVisible.interpolate(tick, false);
             int mouseX = pointer ? (int) (clip.cursorX.interpolate(tick, 0.5D) * clip.canvasWidth.get()) : -100;
             int mouseY = pointer ? (int) (clip.cursorY.interpolate(tick, 0.5D) * clip.canvasHeight.get()) : -100;
-            ((ScreenMouseAccessor) this.screen).bbs$setMouseX(mouseX);
-            ((ScreenMouseAccessor) this.screen).bbs$setMouseY(mouseY);
-            this.screen.extractRenderStateWithTooltipAndSubtitles(context);
+            int prevMouseX = context.mouseX();
+            int prevMouseY = context.mouseY();
+            ((ScreenMouseAccessor) context).bbs$setMouseX(mouseX);
+            ((ScreenMouseAccessor) context).bbs$setMouseY(mouseY);
+            try
+            {
+                this.screen.extractRenderStateWithTooltipAndSubtitles(context);
+            }
+            finally
+            {
+                ((ScreenMouseAccessor) context).bbs$setMouseX(prevMouseX);
+                ((ScreenMouseAccessor) context).bbs$setMouseY(prevMouseY);
+            }
             if (pointer)
             {
                 PovPointerRenderer.draw(context, style, styleTick, mouseX, mouseY);

@@ -175,7 +175,7 @@ public class FilmFlightLook
 
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
 
-        if (!this.look.sample(MouseAccessor.getX(mouse), MouseAccessor.getY(mouse)))
+        if (!this.look.sample(((MouseAccessor) mouse).bbs$getX(), ((MouseAccessor) mouse).bbs$getY()))
         {
             return;
         }

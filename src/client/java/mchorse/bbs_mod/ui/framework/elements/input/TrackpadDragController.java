@@ -42,7 +42,7 @@ final class TrackpadDragController
 
             if (mouseX <= border)
             {
-                Window.moveCursor(ww - (int) (factor * borderPadding), (int) MouseAccessor.getY(mc.mouseHandler));
+                Window.moveCursor(ww - (int) (factor * borderPadding), (int) ((MouseAccessor) mc.mouseHandler).bbs$getY());
 
                 this.shiftX -= context.menu.width - borderPadding * 2;
                 this.changed.mark();
@@ -50,7 +50,7 @@ final class TrackpadDragController
             }
             else if (mouseX >= context.menu.width - border)
             {
-                Window.moveCursor((int) (factor * borderPadding), (int) MouseAccessor.getY(mc.mouseHandler));
+                Window.moveCursor((int) (factor * borderPadding), (int) ((MouseAccessor) mc.mouseHandler).bbs$getY());
 
                 this.shiftX += context.menu.width - borderPadding * 2;
                 this.changed.mark();

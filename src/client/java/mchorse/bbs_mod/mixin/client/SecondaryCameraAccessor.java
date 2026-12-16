@@ -4,14 +4,10 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
-
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 
 /**
  * Initializes a separate camera without invoking the core's global camera controller.
@@ -41,5 +37,5 @@ public interface SecondaryCameraAccessor
     void bbs$setupPerspective(float zNear, float zFar, float fov, float width, float height);
 
     @Invoker("prepareCullFrustum")
-    void bbs$prepareCullFrustum(Matrix4fc view, Matrix4f projection, Vec3 position);
+    void bbs$prepareCullFrustum();
 }

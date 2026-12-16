@@ -7,6 +7,7 @@ import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ScrollableLayout;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -67,7 +68,8 @@ public final class PovGuiMetadata
             data.putBoolean("leveled", handler.showProgressBar());
             data.putBoolean("refresh", handler.canRestock());
             data.putInt("trade", ((PovMerchantScreenAccessor) merchant).bbs$getPovTrade());
-            data.putInt("trade_scroll", ((PovMerchantScreenAccessor) merchant).bbs$getPovTradeScroll());
+            ScrollableLayout tradeArea = ((PovMerchantScreenAccessor) merchant).bbs$getPovTradeArea();
+            data.putInt("trade_scroll", tradeArea == null ? 0 : (int) Math.round(tradeArea.getScrollAmount()));
         }
         PovGuiMountAdapter.capture(screen, data);
         return data.toString();
@@ -123,7 +125,11 @@ public final class PovGuiMetadata
             int index = data.getInt("trade").orElse(0);
             handler.setSelectionHint(index);
             ((PovMerchantScreenAccessor) merchant).bbs$setPovTrade(index);
-            ((PovMerchantScreenAccessor) merchant).bbs$setPovTradeScroll(data.getInt("trade_scroll").orElse(0));
+            ScrollableLayout tradeArea = ((PovMerchantScreenAccessor) merchant).bbs$getPovTradeArea();
+            if (tradeArea != null)
+            {
+                tradeArea.setScrollAmount(data.getInt("trade_scroll").orElse(0));
+            }
         }
         applyFields(screen, data);
     }

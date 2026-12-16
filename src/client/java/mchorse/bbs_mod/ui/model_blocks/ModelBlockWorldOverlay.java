@@ -175,8 +175,8 @@ final class ModelBlockWorldOverlay
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         Vec3 pos = camera.position();
         Minecraft mc = Minecraft.getInstance();
-        double x = MouseAccessor.getX(mc.mouseHandler);
-        double y = MouseAccessor.getY(mc.mouseHandler);
+        double x = ((MouseAccessor) mc.mouseHandler).bbs$getX();
+        double y = ((MouseAccessor) mc.mouseHandler).bbs$getY();
 
         this.mouseDirection.set(CameraUtils.getMouseDirection(
             this.lastProjection,

@@ -103,8 +103,8 @@ public final class PovCapture
         this.writeHud(this.data.hud.inventoryVisible, tick, client.gui.screen() instanceof InventoryScreen
             || client.gui.screen() instanceof CreativeModeInventoryScreen);
         this.writeHud(this.data.hud.cursorVisible, tick, cursor);
-        this.writeHud(this.data.hud.cursorX, tick, MouseAccessor.getX(client.mouseHandler) / Math.max(1, client.getWindow().getWidth()));
-        this.writeHud(this.data.hud.cursorY, tick, MouseAccessor.getY(client.mouseHandler) / Math.max(1, client.getWindow().getHeight()));
+        this.writeHud(this.data.hud.cursorX, tick, ((MouseAccessor) client.mouseHandler).bbs$getX() / Math.max(1, client.getWindow().getWidth()));
+        this.writeHud(this.data.hud.cursorY, tick, ((MouseAccessor) client.mouseHandler).bbs$getY() / Math.max(1, client.getWindow().getHeight()));
         this.writeHud(this.data.hud.cursorItem, tick, HotbarClientItems.encode(client.gui.screen() instanceof AbstractContainerScreen<?>
             ? player.containerMenu.getCarried() : ItemStack.EMPTY));
 

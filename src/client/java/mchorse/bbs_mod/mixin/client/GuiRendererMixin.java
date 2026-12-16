@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.hud.HudGuiRenderer;
+import mchorse.bbs_mod.graphics.GlState;
 
 import net.minecraft.client.gui.render.GuiRenderer;
 
@@ -62,7 +63,10 @@ public abstract class GuiRendererMixin implements HudGuiRenderer.Target
     private void bbs$submitPendingGuiCommands(CallbackInfo callback)
     {
         /* Multiple GUI passes can reuse all three buffers before the frame's swap submits their fences. */
-        GL11.glFlush();
+        if (GlState.isOpenGl())
+        {
+            GL11.glFlush();
+        }
     }
 
     @ModifyArgs(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/Projection;setupOrtho(FFFFZ)V"))
@@ -75,13 +79,12 @@ public abstract class GuiRendererMixin implements HudGuiRenderer.Target
         }
     }
 
-    @ModifyArgs(method = "executeDrawRange", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
+    @ModifyArgs(method = "executeDrawRange", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout;Lcom/mojang/renderpearl/api/textures/GpuTextureView;[Lcom/mojang/renderpearl/api/textures/GpuTextureView;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
     private void bbs$hudSurface(Args args)
     {
         if (this.bbs$hudColor != null)
         {
-            args.set(1, this.bbs$hudColor);
-            args.set(3, null);
+            args.set(2, this.bbs$hudColor);
         }
     }
 }

@@ -25,14 +25,4 @@ public interface MouseAccessor
 
     @Accessor("accumulatedDY")
     public void bbs$setCursorDeltaY(double cursorDeltaY);
-
-    public static double getX(MouseHandler mouse)
-    {
-        return ((MouseAccessor) (Object) mouse).bbs$getX();
-    }
-
-    public static double getY(MouseHandler mouse)
-    {
-        return ((MouseAccessor) (Object) mouse).bbs$getY();
-    }
 }

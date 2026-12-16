@@ -27,7 +27,7 @@ public abstract class ChromaSkyFogMixin
     public abstract GpuBufferSlice getBuffer(FogRenderer.FogMode fogMode);
 
     @Inject(method = "setupFog", at = @At("HEAD"), cancellable = true)
-    private void bbs$chromaFogColor(Camera camera, int viewDistance, DeltaTracker deltaTracker, float skyDarkness, ClientLevel level, CallbackInfoReturnable<FogData> info)
+    private void bbs$chromaFogColor(Camera camera, int viewDistance, DeltaTracker deltaTracker, float skyDarkness, ClientLevel level, boolean thickFog, CallbackInfoReturnable<FogData> info)
     {
         if (BBSRendering.isChromaSkyEnabled())
         {

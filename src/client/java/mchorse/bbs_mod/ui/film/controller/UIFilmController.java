@@ -705,8 +705,8 @@ public class UIFilmController extends UIElement
         }
 
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
-        int x = (int) MouseAccessor.getX(mouse);
-        int y = (int) MouseAccessor.getY(mouse);
+        int x = (int) ((MouseAccessor) mouse).bbs$getX();
+        int y = (int) ((MouseAccessor) mouse).bbs$getY();
 
         this.actorControl.handleControlMouse(x, y);
 

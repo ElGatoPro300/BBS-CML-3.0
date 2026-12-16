@@ -55,7 +55,7 @@ public class PlayerEntityRendererMixin
         }
     }
 
-    @WrapMethod(method = "renderHand")
+    @WrapMethod(method = "submitHand")
     private void bbs$renderArm(PoseStack matrices, SubmitNodeCollector renderCommandQueue, int light, Identifier playerTexture,
         ModelPart arm, boolean sleeve, Operation<Void> original)
     {

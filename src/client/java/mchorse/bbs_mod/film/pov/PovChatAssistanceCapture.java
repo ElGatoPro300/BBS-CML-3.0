@@ -59,8 +59,8 @@ public final class PovChatAssistanceCapture
             selected = window.bbs$getSelection() - first;
             Rect2i area = window.bbs$getArea();
             Minecraft client = Minecraft.getInstance();
-            int x = (int) (MouseAccessor.getX(client.mouseHandler) * screen.width / client.getWindow().getWidth());
-            int y = (int) (MouseAccessor.getY(client.mouseHandler) * screen.height / client.getWindow().getHeight());
+            int x = (int) (((MouseAccessor) client.mouseHandler).bbs$getX() * screen.width / client.getWindow().getWidth());
+            int y = (int) (((MouseAccessor) client.mouseHandler).bbs$getY() * screen.height / client.getWindow().getHeight());
             if (area.contains(x, y)) hovered = offset - first + (y - area.getY()) / 12;
             offset -= first;
         }
