@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "Etkinleştirildiğinde, yakındaki çetelerin panelinin Varlıklar sekmesi bir Koşulların özetini gösterir. Dikey alanı boşaltmak için devre dışı bırakın; Koşullar, Koşullar sekmesinde mevcut kalır.",
     "bbs.config.recording.mob_capture_on_alt": "Alt'ta yakındaki çetelerin paneli",
     "bbs.config.recording.mob_capture_on_alt-comment": "Etkinleştirildiğinde, kaydı tekrar oynatma tuşuna (Sağ Alt) basıldığında, kayıttan önce yakındaki çetelerin paneli açılır. Devre dışı bırakıldığında kayıt hemen başlar; o paneli açmak için film düzenleyicinin dışında Kaydet'i kullanın",
+    "bbs.config.recording.mob_nbt_texture_mods": "Özel NBT anahtarlarını doku modlarına göster",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Yaratık biçimindeki yaratığın, doku ve model modlarının (Entity Texture Features gibi) NBT kurallarına, elle eklediklerin dahil biçimin NBT anahtarlarıyla yanıt vermesini sağlar.",
     "bbs.config.recording.overlays": "Kaplamalar",
     "bbs.config.recording.overlays-comment": "Kayıt ek göstergelerinin görüntülenip görüntülenmeyeceğini belirler (sayaç, tick ve kamera önizlemesi gibi)",
     "bbs.config.recording.pose_overlays": "Ek poz hatları",

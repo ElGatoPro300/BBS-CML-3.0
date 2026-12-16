@@ -69,6 +69,7 @@
         "CreeperAnimationAccessor",
         "DataTrackerEntriesAccessor",
         "EntityWaterAccessor",
+        "EntityExtraNbtMixin",
         "ModelPartMixin",
         "ModelPartCuboidAccessor",
         "SpriteContentsAccessor",

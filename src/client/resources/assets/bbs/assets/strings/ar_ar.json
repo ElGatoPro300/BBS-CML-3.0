@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "عند التمكين، تعرض علامة تبويب الكيانات في لوحة الغوغاء القريبة ملخصًا للشروط. قم بتعطيله لتحرير المساحة العمودية؛ تظل الشروط متاحة في علامة التبويب \"الشروط\".",
     "bbs.config.recording.mob_capture_on_alt": "لوحة الغوغاء القريبة على Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "عند التمكين، يؤدي الضغط على مفتاح إعادة تشغيل التسجيل (Alt الأيمن) إلى فتح لوحة الغوغاء القريبة قبل التسجيل. عند التعطيل، يبدأ التسجيل على الفور؛ استخدم التسجيل بالخارج في محرر الفيلم لفتح تلك اللوحة",
+    "bbs.config.recording.mob_nbt_texture_mods": "إظهار مفاتيح NBT المخصصة لتعديلات الخامات",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "يتيح لكائن شكل الكائن أن يستجيب لقواعد NBT في تعديلات الخامات والنماذج (مثل Entity Texture Features) بمفاتيح NBT الخاصة بالشكل، بما فيها التي أضفتها يدويًا.",
     "bbs.config.recording.overlays": "الطبقات الإضافية",
     "bbs.config.recording.overlays-comment": "ﻣﺎ ﺇﺫﺍ ﻛﺎﻥ ﺳﻴﺘﻢ ﻋﺮﺽ ﺗﺮﺍﻛﺒﺎﺕ ﺍﻟﺘﺴﺠﻴﻞ (ﺍﻟﻌﺪﺍﺩ، ﻣﻌﺎﻳﻨﺔ ﺍﻟﻘﺮﺍﺩ ﻭﺍﻟﻜﺎﻣﻴﺮﺍ ﺍﻟﺤﺎﻟﻴﺔ)",
     "bbs.config.recording.pose_overlays": "طبقات الوضعيات الإضافية",

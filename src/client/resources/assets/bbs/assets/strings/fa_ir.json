@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "وقتی فعال باشد، برگه Entities پانل mobs در نزدیکی یک خلاصه شرایط را نشان می دهد. آن را غیرفعال کنید تا فضای عمودی آزاد شود. شرایط در برگه شرایط موجود باقی می ماند.",
     "bbs.config.recording.mob_capture_on_alt": "پنل ماب‌های اطراف با Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "وقتی فعال باشد، با زدن کلید ضبط ری‌پلی (Alt راست) قبل از ضبط پنل ماب‌های اطراف باز می‌شود. وقتی غیرفعال باشد ضبط مستقیم شروع می‌شود؛ برای باز کردن آن پنل از Record outside در ادیتور فیلم استفاده کن",
+    "bbs.config.recording.mob_nbt_texture_mods": "نمایش کلیدهای NBT سفارشی به مادهای تکسچر",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "موجود یک فرم موجود می‌تواند با کلیدهای NBT فرم، از جمله کلیدهایی که دستی افزوده‌اید، به قانون‌های NBT مادهای تکسچر و مدل (مانند Entity Texture Features) پاسخ دهد.",
     "bbs.config.recording.overlays": "لایه‌ها",
     "bbs.config.recording.overlays-comment": "اینکه آیا لایه‌های ضبط نمایش داده شوند (شمارنده، تیک فعلی و پیش‌نمایش دوربین نمایش داده خواهد شد)",
     "bbs.config.recording.pose_overlays": "لایه‌های حالت اضافی",

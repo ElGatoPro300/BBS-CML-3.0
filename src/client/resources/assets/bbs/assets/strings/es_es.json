@@ -738,6 +738,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "Si está activado, la pestaña Entidades del panel de criaturas cercanas muestra un resumen de Condiciones. Desactívalo para ganar espacio vertical; las condiciones siguen disponibles en la pestaña Condiciones.",
     "bbs.config.recording.mob_capture_on_alt": "Panel de entidades cercanas con Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "Al activarse, pulsar la tecla de grabar replay (Alt derecho) abre el panel de entidades cercanas antes de grabar. Al desactivarse, la grabación comienza de inmediato; usa Grabar afuera en el editor de películas para abrir dicho panel.",
+    "bbs.config.recording.mob_nbt_texture_mods": "Mostrar claves NBT propias a los mods de texturas",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Permite que el mob de una forma de mob responda a las reglas NBT de los mods de texturas y modelos (como Entity Texture Features) con las claves NBT de la forma, también las que añadiste a mano.",
     "bbs.config.recording.overlays": "Superposiciones",
     "bbs.config.recording.overlays-comment": "Si se mostrarán overlays de grabaciones (se mostrarán el contador, el tick actual y la vista previa de la cámara)",
     "bbs.config.recording.pose_overlays": "Overlays adicionales de Pose",

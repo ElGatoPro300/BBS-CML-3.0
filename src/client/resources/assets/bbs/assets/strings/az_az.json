@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "Aktiv olduqda, yaxınlıqdakı moblar panelinin Varlıqlar tabı şərtlər xülasəsini göstərir. Şaquli yer boşaltmaq üçün söndürün; şərtlər Şərtlər tabında qalır.",
     "bbs.config.recording.mob_capture_on_alt": "Alt ilə yaxınlıqdakı moblar paneli",
     "bbs.config.recording.mob_capture_on_alt-comment": "Aktiv olduqda, replay yazma düyməsi (Sağ Alt) yazmadan əvvəl yaxınlıqdakı moblar panelini açır. Deaktiv olduqda yazma dərhal başlayır; paneli açmaq üçün film redaktorundakı kənardan yazma əmrindən istifadə edin.",
+    "bbs.config.recording.mob_nbt_texture_mods": "Xüsusi NBT açarlarını tekstura modlarına göstər",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Mob formasının mobu tekstura və model modlarının (Entity Texture Features kimi) NBT qaydalarına formanın NBT açarları ilə, əl ilə əlavə etdiklərinlə də cavab verir.",
     "bbs.config.recording.overlays": "Əlavə göstəricilər",
     "bbs.config.recording.overlays-comment": "Qeyd əlavə göstəricilərinin göstərilib-göstərilməyəcəyini müəyyən edir (sayğac, tik və kamera önizləməsi kimi)",
     "bbs.config.recording.pose_overlays": "Əlavə poza xətləri",

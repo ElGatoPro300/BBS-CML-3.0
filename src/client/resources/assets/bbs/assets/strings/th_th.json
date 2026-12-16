@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "เมื่อเปิดใช้งาน แท็บเอนทิตีของแผง mobs ที่อยู่ใกล้เคียงจะแสดงสรุปเงื่อนไข ปิดการใช้งานเพื่อเพิ่มพื้นที่แนวตั้ง เงื่อนไขจะยังคงอยู่ในแท็บเงื่อนไข",
     "bbs.config.recording.mob_capture_on_alt": "แผง mobs ใกล้เคียงบน Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "เมื่อเปิดใช้งาน การกดปุ่มเล่นซ้ำบันทึก (Alt ขวา) จะเปิดแผง mobs ที่อยู่ใกล้เคียงก่อนที่จะบันทึก เมื่อปิดใช้งาน การบันทึกจะเริ่มขึ้นทันที ใช้บันทึกภายนอกในตัวแก้ไขภาพยนตร์เพื่อเปิดแผงนั้น",
+    "bbs.config.recording.mob_nbt_texture_mods": "แสดงคีย์ NBT กำหนดเองให้ม็อดเท็กซ์เจอร์",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "ให้ม็อบของรูปแบบม็อบตอบสนองต่อกฎ NBT ของม็อดเท็กซ์เจอร์และโมเดล (เช่น Entity Texture Features) ด้วยคีย์ NBT ของรูปแบบ รวมถึงคีย์ที่คุณเพิ่มเอง",
     "bbs.config.recording.overlays": "โอเวอร์เลย์",
     "bbs.config.recording.overlays-comment": "เลือกว่าจะแสดงการซ้อนทับระหว่างบันทึกหรือไม่ (ตัวนับ, เวลาปัจจุบัน, และตัวอย่างกล้องจะถูกแสดง)",
     "bbs.config.recording.pose_overlays": "การแสดงผลซ้อนท่าทางเพิ่มเติม",

@@ -135,6 +135,7 @@ public final class SettingsOrganization
             )),
             new Subcategory("capture", UIKeys.CONFIG_SUB_RECORDING_CAPTURE, List.of(
                 "auto_capture_mobs", "auto_capture_projectiles", "auto_capture_mob_actions", "vanilla_mob_playback_default",
+                "mob_nbt_texture_mods",
                 "mob_capture_on_alt", "mob_capture_conditions_summary"
             ))
         )),

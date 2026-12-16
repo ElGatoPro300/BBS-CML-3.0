@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "When enabled, the Entities tab of the nearby mobs panel shows a Conditions summary.停用它以釋放垂直空間；條件在「條件」標籤中保持可用。",
     "bbs.config.recording.mob_capture_on_alt": "Alt 上的附近怪物面板",
     "bbs.config.recording.mob_capture_on_alt-comment": "When enabled, pressing the record replay key (Right Alt) opens the nearby mobs panel before recording. 停用時，錄音立即開始； use Record outside in the film editor to open that panel",
+    "bbs.config.recording.mob_nbt_texture_mods": "向材質模組顯示自訂 NBT 鍵",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "讓生物形態的生物用該形態的 NBT 鍵（包括你手動新增的鍵）回應材質與模型模組（如 Entity Texture Features）的 NBT 規則。",
     "bbs.config.recording.overlays": "覆盖层 (Overlays)",
     "bbs.config.recording.overlays-comment": "是否顯示錄製提示（顯示倒計時、當前刻，以及攝像機預覽）",
     "bbs.config.recording.pose_overlays": "額外 Pose 附加層",

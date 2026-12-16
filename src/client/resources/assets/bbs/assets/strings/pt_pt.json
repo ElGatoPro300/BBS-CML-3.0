@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "Quando ativado, a guia Entidades do painel de monstros próximos mostra um resumo das condições. Desative-o para liberar espaço vertical; as condições permanecem disponíveis na guia Condições.",
     "bbs.config.recording.mob_capture_on_alt": "Painel de mobs próximos em Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "Quando ativado, pressionar a tecla de repetição de gravação (Alt direito) abre o painel de mobs próximos antes de gravar. Quando desabilitado, a gravação começa imediatamente; use Record outside no editor de filme para abrir esse painel",
+    "bbs.config.recording.mob_nbt_texture_mods": "Mostrar chaves NBT personalizadas aos mods de texturas",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Permite que o mob de uma forma de mob responda às regras NBT de mods de texturas e modelos (como o Entity Texture Features) com as chaves NBT da forma, incluindo as acrescentadas à mão.",
     "bbs.config.recording.overlays": "Sobreposições",
     "bbs.config.recording.overlays-comment": "Se as sobreposições de gravação serão exibidas (contador, tick atual e visualização da câmera serão exibidos)",
     "bbs.config.recording.pose_overlays": "Sobreposições adicionais de pose",

@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "Po włączeniu zakładka Jednostki w panelu pobliskich mobów wyświetla podsumowanie warunków. Wyłącz go, aby zwolnić przestrzeń pionową; warunki pozostają dostępne w zakładce Warunki.",
     "bbs.config.recording.mob_capture_on_alt": "Panel pobliskich mobów na Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "Gdy ta opcja jest włączona, naciśnięcie klawisza odtwarzania nagrania (prawy Alt) otwiera panel pobliskich mobów przed rozpoczęciem nagrywania. Jeśli opcja jest wyłączona, nagrywanie rozpoczyna się natychmiast; użyj opcji Nagraj na zewnątrz w edytorze filmów, aby otworzyć ten panel",
+    "bbs.config.recording.mob_nbt_texture_mods": "Pokazuj własne klucze NBT modom tekstur",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Pozwala mobowi formy moba odpowiadać na reguły NBT modów tekstur i modeli (np. Entity Texture Features) kluczami NBT formy, także dodanymi ręcznie.",
     "bbs.config.recording.overlays": "Nakładki",
     "bbs.config.recording.overlays-comment": "Czy będą wyświetlane nakładki nagrywania (licznik, bieżący tik i podgląd z kamery)",
     "bbs.config.recording.pose_overlays": "Dodatkowe nakładki pozycji",

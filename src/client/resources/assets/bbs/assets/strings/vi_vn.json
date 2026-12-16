@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "Khi được bật, tab Thực thể của bảng mob gần đó sẽ hiển thị tóm tắt Điều kiện. Vô hiệu hóa nó để giải phóng không gian theo chiều dọc; điều kiện vẫn có sẵn trong tab Điều kiện.",
     "bbs.config.recording.mob_capture_on_alt": "Bảng điều khiển mob gần đó trên Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "Khi được bật, nhấn phím phát lại bản ghi (Alt phải) sẽ mở bảng mob gần đó trước khi ghi. Khi bị tắt, quá trình ghi sẽ bắt đầu ngay lập tức; sử dụng Ghi bên ngoài trong trình chỉnh sửa phim để mở bảng đó",
+    "bbs.config.recording.mob_nbt_texture_mods": "Cho mod họa tiết thấy khóa NBT tùy chỉnh",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Cho phép sinh vật của dạng sinh vật đáp ứng các quy tắc NBT của mod họa tiết và mô hình (như Entity Texture Features) bằng các khóa NBT của dạng, kể cả khóa bạn tự thêm.",
     "bbs.config.recording.overlays": "Lớp phủ",
     "bbs.config.recording.overlays-comment": "Hiển thị các thông tin (đếm ngược, tick và camera) khi đang ghi hình",
     "bbs.config.recording.pose_overlays": "Overlay pose bổ sung",

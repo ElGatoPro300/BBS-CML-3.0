@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "启用后，附近生物面板的“实体”选项卡会显示“条件”摘要。禁用它以释放垂直空间；条件在“条件”选项卡中保持可用。",
     "bbs.config.recording.mob_capture_on_alt": "Alt 上的附近怪物面板",
     "bbs.config.recording.mob_capture_on_alt-comment": "启用后，按录制重播键（右 Alt）在录制之前打开附近的生物面板。禁用时，录音立即开始；在影片编辑器中使用 Record Outside 打开该面板",
+    "bbs.config.recording.mob_nbt_texture_mods": "向材质模组显示自定义 NBT 键",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "让生物形态的生物用该形态的 NBT 键（包括你手动添加的键）响应材质与模型模组（如 Entity Texture Features）的 NBT 规则。",
     "bbs.config.recording.overlays": "覆盖层 (Overlays)",
     "bbs.config.recording.overlays-comment": "是否显示录制提示（显示倒计时、当前刻，以及摄像机预览）",
     "bbs.config.recording.pose_overlays": "额外 Pose 附加层",

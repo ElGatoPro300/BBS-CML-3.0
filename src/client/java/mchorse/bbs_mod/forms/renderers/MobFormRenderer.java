@@ -29,6 +29,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobDispatch;
 import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
 import mchorse.bbs_mod.forms.renderers.mob.MobEffectDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobEntityState;
+import mchorse.bbs_mod.forms.renderers.mob.MobExtraNbt;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
@@ -401,12 +402,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         float pitch = target.getPitch();
 
         compound.putString("id", this.form.mobID.get());
+        /* The extra keys of the last reading are taken off before reading; the new ones never hold a key said absent */
+        MobExtraNbt.hide(target);
         target.readNbt(compound);
         target.noClip = true;
         target.setPosition(position);
         target.setVelocity(velocity);
         target.setYaw(yaw);
         target.setPitch(pitch);
+        MobExtraNbt.expose(target, compound);
     }
 
     private void applyData()
@@ -473,6 +477,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             compound.putString("id", id);
             entity.readNbt(compound);
             entity.noClip = true;
+            MobExtraNbt.expose(entity, compound);
         }
 
         return entity;

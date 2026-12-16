@@ -686,7 +686,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD7 ✅** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
 | **MD8 ✅** | **Add NBT key** (overlay with the source selector NBT / TrackedData, key listing from a fresh entity, type picker), **NBT → keyframes** (clipboard SNBT or the base `mobNbt`, flat diff at the playhead, new tracks for new keys), (the conversions with the legacy single track are MD8b, section 15) | Add or remove keys by hand; paste an NBT and get its keyframes | **Medium-high** · reasoning medium-high. **Reuse:** `createEntity`/`lookNbt` for the listing, the picker overlays, the diff and flatten of MD1, `registerChannel`. **New:** the overlay and the type handling (byte, short, SNBT for lists). The biggest UI piece of the series. |
 | **MD8b ✅** | The two conversions with the legacy single track (section 15): **To a single NBT channel** and **To multiple NBT tracks**, shown only when they apply; no automatic migration of old films | Right click on the NBT group: switch a replay between the old single `mobNbt` track and the per-key tracks, both ways | **Low-medium** · reasoning medium. **Reuse:** flatten, flat diff and unflatten of MD1, the legacy `mobNbt` `ValueString` channel and its constant keyframes, the menu pattern of MD7, the undo of track edits. **New:** the sampling of ticks (every tick where some key changes) and the rules for what cannot be converted (data tracks, excluded keys). |
-| **TP** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
+| **TP ✅** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
 | **MD9** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
 
 Dependencies: MD1 → MD2 → MD2b → MD2c and MD3; MD2 and MD3 → MD4; MD4 → MD4b → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
@@ -1696,3 +1696,37 @@ the conversions and the menu cannot run in plain Java):
 - The `mob_*` property tracks stay as they are in both conversions: they are not NBT tracks.
 - Films recorded before this fix do not have the initial data keyframes; it cannot be recovered from them.
 - Languages: the same limit as in 28.
+
+## 33. TP results ✅
+
+**Spike (read, not run).**
+
+- Vanilla 1.21.1: `NbtPredicate.entityToNbt` calls `Entity.writeNbt` (bytecode of `minecraft-merged.jar`).
+- ETF 7.1 (the NeoForge build for 1.21 found in the developer's `.minecraft/mods`, same source as the Fabric one):
+  `etf$getNbt` reads through `NbtPredicate.getEntityTagToCompare`, the same function, cached for the frame.
+- EMF 3.1.1 from the same folder has the public `emf$getVariableMap()`, so the carry of MD4b (26.11) matches that
+  build too.
+
+**What landed** (compiles; the mixin target was checked in the remapped jar, `method_5647`; the four plain-Java checks
+pass; **not tried in game**):
+
+| Piece | Role |
+|---|---|
+| `EntityExtraNbtMixin` (client) | every entity can hold extra NBT; appended to the result of `writeNbt`, only when there is some and the setting is on, never replacing a key the entity wrote |
+| `ExtraNbtHolder`, `MobExtraNbt` | after the entity of a mob form reads its NBT, the keys of that NBT it does not write itself are worked out and given to it (inside compounds too) |
+| `NbtPathOverlay.missing` / `addMissing` | the difference and the merge of two NBT |
+| `MobFormRenderer` | exposes the keys when the entity is made and after each reading; hides them before it reads |
+| Setting | "Show custom NBT keys to texture mods" (Recording › Mob capture), **on by default**, in the 22 languages |
+
+**Limits**
+
+- ETF gives no variants when the block position of the entity is (0, 0, 0): previews drawn at the origin (the form
+  editor) show the plain texture; playing the film does not.
+- A mod that reads NBT in another way than `writeNbt` does not see the keys.
+- The keys are worked out when the entity reads its NBT: a key the entity starts or stops writing on its own
+  between two readings is as it was at the last one.
+
+**Test for the developer.** With ETF in the client, a resource pack with
+`assets/minecraft/optifine/random/entity/cow/cow.properties` holding `textures.1=2` and `nbt.1.MyKey=1`, and a
+different texture `cow2.png` next to it. A cow form with the key `MyKey` (int) added in the replay shows `cow2` while the
+track says 1 and the normal cow while it says 0, during playback; switching the setting off shows the normal cow.

@@ -738,6 +738,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "When enabled, the Entities tab of the nearby mobs panel shows a Conditions summary. Disable it to free vertical space; conditions stay available in the Conditions tab.",
     "bbs.config.recording.mob_capture_on_alt": "Nearby mobs panel on Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "When enabled, pressing the record replay key (Right Alt) opens the nearby mobs panel before recording. When disabled, recording starts immediately; use Record outside in the film editor to open that panel",
+    "bbs.config.recording.mob_nbt_texture_mods": "Show custom NBT keys to texture mods",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Let the mob of a mob form answer the NBT rules of texture and model mods (such as Entity Texture Features) with the NBT keys of the form, also the ones you added by hand.",
     "bbs.config.recording.overlays": "Overlays",
     "bbs.config.recording.overlays-comment": "Whether recording overlays will be displayed (counter, current tick and camera preview will be displayed)",
     "bbs.config.recording.pose_overlays": "Pose overlays",

@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "Wenn diese Option aktiviert ist, wird auf der Registerkarte „Entitäten“ des Bereichs „Nächste Mobs“ eine Zusammenfassung der Bedingungen angezeigt. Deaktivieren Sie es, um vertikalen Platz freizugeben. Die Bedingungen bleiben auf der Registerkarte „Bedingungen“ verfügbar.",
     "bbs.config.recording.mob_capture_on_alt": "Bedienfeld „Mobs in der Nähe“ auf Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "Wenn diese Option aktiviert ist, öffnet das Drücken der Aufnahme-/Wiedergabetaste (rechte Alt-Taste) vor der Aufnahme das Mobs-Fenster in der Nähe. Bei Deaktivierung beginnt die Aufnahme sofort; Verwenden Sie „Außen aufnehmen“ im Filmeditor, um dieses Bedienfeld zu öffnen",
+    "bbs.config.recording.mob_nbt_texture_mods": "Eigene NBT-Schlüssel für Texturmods sichtbar machen",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Der Mob einer Mob-Form beantwortet die NBT-Regeln von Textur- und Modellmods (etwa Entity Texture Features) mit den NBT-Schlüsseln der Form, auch mit den von Hand hinzugefügten.",
     "bbs.config.recording.overlays": "Overlays",
     "bbs.config.recording.overlays-comment": "Ob Aufzeichnungs-Überlagen angezeigt werden sollen (Zähler, aktueller Tick und Kamera-Vorschau werden angezeigt)",
     "bbs.config.recording.pose_overlays": "Zusätzliche Posen-Überlagerungen",

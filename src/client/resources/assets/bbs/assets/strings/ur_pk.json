@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "فعال ہونے پر، قریبی ہجوم پینل کا Entities ٹیب شرائط کا خلاصہ دکھاتا ہے۔ عمودی جگہ خالی کرنے کے لیے اسے غیر فعال کریں۔ شرائط کے ٹیب میں حالات دستیاب رہتے ہیں۔",
     "bbs.config.recording.mob_capture_on_alt": "Alt پر قریبی ہجوم کا پینل",
     "bbs.config.recording.mob_capture_on_alt-comment": "فعال ہونے پر، ریکارڈ ری پلے کلید (Right Alt) کو دبانے سے ریکارڈنگ سے پہلے قریبی موبس پینل کھل جاتا ہے۔ غیر فعال ہونے پر، ریکارڈنگ فوراً شروع ہو جاتی ہے۔ اس پینل کو کھولنے کے لیے فلم ایڈیٹر کے باہر ریکارڈ کا استعمال کریں۔",
+    "bbs.config.recording.mob_nbt_texture_mods": "ٹیکسچر موڈز کو اپنی NBT کلیدیں دکھائیں",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "موب فارم کا موب ٹیکسچر اور ماڈل موڈز (جیسے Entity Texture Features) کے NBT اصولوں کا جواب فارم کی NBT کلیدوں سے دیتا ہے، ان سے بھی جو آپ نے ہاتھ سے شامل کیں۔",
     "bbs.config.recording.overlays": "اوورلیز",
     "bbs.config.recording.overlays-comment": "کیا ریکارڈنگ اوورلے (کاؤنٹر، موجودہ ٹک اور کیمرہ پیش منظر) دکھائے جائیں",
     "bbs.config.recording.pose_overlays": "اضافی پوز اوورلے",

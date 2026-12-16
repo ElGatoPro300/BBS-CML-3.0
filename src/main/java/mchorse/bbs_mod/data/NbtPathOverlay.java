@@ -94,6 +94,53 @@ public final class NbtPathOverlay
         return current.contains(segments[segments.length - 1]);
     }
 
+    /** The keys of {@code wanted} that {@code written} does not have, inside compounds too; copies. */
+    public static NbtCompound missing(NbtCompound wanted, NbtCompound written)
+    {
+        NbtCompound missing = new NbtCompound();
+
+        for (String key : wanted.getKeys())
+        {
+            NbtElement value = wanted.get(key);
+            NbtElement present = written.get(key);
+
+            if (present == null)
+            {
+                missing.put(key, value.copy());
+            }
+            else if (value instanceof NbtCompound inside && present instanceof NbtCompound other)
+            {
+                NbtCompound deeper = missing(inside, other);
+
+                if (!deeper.isEmpty())
+                {
+                    missing.put(key, deeper);
+                }
+            }
+        }
+
+        return missing;
+    }
+
+    /** Adds to {@code target} the keys of {@code extra} that it does not have, inside compounds too; nothing is replaced. */
+    public static void addMissing(NbtCompound target, NbtCompound extra)
+    {
+        for (String key : extra.getKeys())
+        {
+            NbtElement value = extra.get(key);
+            NbtElement present = target.get(key);
+
+            if (present == null)
+            {
+                target.put(key, value.copy());
+            }
+            else if (value instanceof NbtCompound inside && present instanceof NbtCompound other)
+            {
+                addMissing(other, inside);
+            }
+        }
+    }
+
     private static void put(NbtCompound root, String path, NbtElement value)
     {
         if (value == null)

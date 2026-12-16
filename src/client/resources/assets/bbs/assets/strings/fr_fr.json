@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "Lorsqu'il est activé, l'onglet Entités du panneau des monstres à proximité affiche un résumé des conditions. Désactivez-le pour libérer de l'espace vertical ; les conditions restent disponibles dans l’onglet Conditions.",
     "bbs.config.recording.mob_capture_on_alt": "Panneau des foules à proximité sur Alt",
     "bbs.config.recording.mob_capture_on_alt-comment": "Lorsqu'elle est activée, appuyer sur la touche de relecture d'enregistrement (Alt droit) ouvre le panneau des foules à proximité avant l'enregistrement. Lorsqu'il est désactivé, l'enregistrement démarre immédiatement ; utilisez Enregistrer à l'extérieur dans l'éditeur de film pour ouvrir ce panneau",
+    "bbs.config.recording.mob_nbt_texture_mods": "Montrer les clés NBT personnalisées aux mods de textures",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "Permet à la créature d’une forme de créature de répondre aux règles NBT des mods de textures et de modèles (comme Entity Texture Features) avec les clés NBT de la forme, y compris celles ajoutées à la main.",
     "bbs.config.recording.overlays": "Superpositions",
     "bbs.config.recording.overlays-comment": "Indique si les superpositions d'enregistrement seront affichées (compteur, tick actuel et aperçu de la caméra seront visibles).",
     "bbs.config.recording.pose_overlays": "Overlays de pose additionnels",

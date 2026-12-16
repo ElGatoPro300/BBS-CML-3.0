@@ -732,6 +732,8 @@
     "bbs.config.recording.mob_capture_conditions_summary-comment": "활성화하면 근처 몹 패널의 개체 탭에 조건 요약이 표시됩니다. 수직 공간을 확보하려면 비활성화하십시오. 조건은 조건 탭에서 계속 사용할 수 있습니다.",
     "bbs.config.recording.mob_capture_on_alt": "Alt의 근처 몹 패널",
     "bbs.config.recording.mob_capture_on_alt-comment": "활성화되면 녹화 재생 키(오른쪽 Alt)를 누르면 녹화하기 전에 근처의 몹 패널이 열립니다. 비활성화되면 녹음이 즉시 시작됩니다. 영화 편집기에서 외부 녹화를 사용하여 해당 패널을 엽니다.",
+    "bbs.config.recording.mob_nbt_texture_mods": "텍스처 모드에 사용자 NBT 키 표시",
+    "bbs.config.recording.mob_nbt_texture_mods-comment": "몹 형태의 몹이 텍스처·모델 모드(Entity Texture Features 등)의 NBT 규칙에, 직접 추가한 것을 포함한 형태의 NBT 키로 응답하게 합니다.",
     "bbs.config.recording.overlays": "오버레이",
     "bbs.config.recording.overlays-comment": "녹화 오버레이가 표시될지 여부 (카운터, 현재 틱, 카메라 미리보기가 표시됩니다)",
     "bbs.config.recording.pose_overlays": "추가 포즈 오버레이",
