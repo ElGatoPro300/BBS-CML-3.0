@@ -7,13 +7,13 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.Uniform;
 
-import java.util.List;
+import it.unimi.dsi.fastutil.ints.Int2ReferenceMap;
 
 @Mixin(GlProgram.class)
 public interface GlProgramAccessor
 {
     @Accessor("uniforms")
-    List<Uniform> bbs$getUniforms();
+    Int2ReferenceMap<Uniform> bbs$getUniforms();
 
     @Invoker("<init>")
     static GlProgram bbs$create(int programId, String debugLabel)

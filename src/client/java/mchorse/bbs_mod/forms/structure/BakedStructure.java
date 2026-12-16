@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.structure;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.renderers.block.BlockMeshAdapter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -190,9 +191,16 @@ public class BakedStructure
 
                 if (renderFluid && !fluid.isEmpty())
                 {
-                    FluidModel fluidModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid);
-
-                    /* FluidRenderer.Output port: structure fluid bake deferred for 26.4 */
+                    matrices.pushPose();
+                    matrices.translate(pos.getX(), pos.getY(), pos.getZ());
+                    fluidRenderer.tesselate(world, pos, (fluidLayer, x, y, z, quad, color, shade, light) ->
+                    {
+                        if (fluidLayer == layer)
+                        {
+                            BlockMeshAdapter.putFluidQuad(matrices, builder, x, y, z, quad, color, shade, light);
+                        }
+                    }, state, fluid);
+                    matrices.popPose();
                 }
 
                 if (state.getRenderShape() == RenderShape.MODEL)

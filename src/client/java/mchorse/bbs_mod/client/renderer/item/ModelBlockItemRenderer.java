@@ -235,12 +235,12 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
         return item;
     }
 
-    public record Unbaked() implements SpecialModelRenderer.Unbaked
+    public record Unbaked() implements SpecialModelRenderer.Unbaked<ModelBlockItemRenderer.Item>
     {
         public static final MapCodec<ModelBlockItemRenderer.Unbaked> CODEC = MapCodec.unit(new ModelBlockItemRenderer.Unbaked());
 
         @Override
-        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakingContext context)
+        public SpecialModelRenderer<ModelBlockItemRenderer.Item> bake(SpecialModelRenderer.BakingContext context)
         {
             return BBSModClient.getModelBlockItemRenderer();
         }

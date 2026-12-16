@@ -77,7 +77,6 @@ public final class RenderPassState implements AutoCloseable
         GpuDeviceBackend backend = ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
         GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) backend.createCommandEncoder();
 
-        encoder.bbs$setCurrentProgram(null);
         encoder.bbs$setCurrentPipeline(null);
     }
 

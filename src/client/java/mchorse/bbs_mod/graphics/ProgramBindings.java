@@ -12,9 +12,10 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL31;
 import org.lwjgl.system.MemoryStack;
 
+import it.unimi.dsi.fastutil.ints.Int2ReferenceMap;
+
 import java.nio.IntBuffer;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.regex.Matcher;
@@ -75,13 +76,13 @@ public final class ProgramBindings
 
         normalizeSamplerUnits(program, pipeline);
 
-        List<Uniform> programUniforms = ((GlProgramAccessor) program).bbs$getUniforms();
+        Int2ReferenceMap<Uniform> programUniforms = ((GlProgramAccessor) program).bbs$getUniforms();
 
         for (Map.Entry<String, Integer> entry : pipeline.uniformIndices().entrySet())
         {
             String name = entry.getKey();
             int index = entry.getValue();
-            Uniform uniform = index < 0 || index >= programUniforms.size() ? null : programUniforms.get(index);
+            Uniform uniform = programUniforms.get(index);
 
             if (uniform instanceof Uniform.Ubo ubo)
             {
@@ -131,9 +132,19 @@ public final class ProgramBindings
      */
     private static void normalizeSamplerUnits(GlProgram program, FrontendRenderPipeline pipeline)
     {
-        List<Uniform> uniforms = ((GlProgramAccessor) program).bbs$getUniforms();
-        String[] names = new String[uniforms.size()];
-        int[] targets = new int[uniforms.size()];
+        Int2ReferenceMap<Uniform> uniforms = ((GlProgramAccessor) program).bbs$getUniforms();
+        int maxBinding = 0;
+
+        for (int key : uniforms.keySet())
+        {
+            if (key >= maxBinding)
+            {
+                maxBinding = key + 1;
+            }
+        }
+
+        String[] names = new String[maxBinding];
+        int[] targets = new int[maxBinding];
         int next = 0;
         boolean changed = false;
 
@@ -192,7 +203,7 @@ public final class ProgramBindings
 
             GL20.glUniform1i(location, targets[i]);
             GlStateManager stateManager = uniform instanceof Uniform.Utb utb ? utb.stateManager() : GlState.current();
-            uniforms.set(i, uniform instanceof Uniform.Utb utb ? new Uniform.Utb(stateManager, targets[i], utb.format(), utb.texture()) : new Uniform.Sampler(targets[i]));
+            uniforms.put(i, uniform instanceof Uniform.Utb utb ? new Uniform.Utb(stateManager, targets[i], utb.format(), utb.texture()) : new Uniform.Sampler(targets[i]));
         }
 
         GL20.glUseProgram(previous);

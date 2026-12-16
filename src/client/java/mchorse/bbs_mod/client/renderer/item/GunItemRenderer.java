@@ -124,12 +124,12 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
         return item;
     }
 
-    public record Unbaked() implements SpecialModelRenderer.Unbaked
+    public record Unbaked() implements SpecialModelRenderer.Unbaked<GunItemRenderer.Item>
     {
         public static final MapCodec<GunItemRenderer.Unbaked> CODEC = MapCodec.unit(new GunItemRenderer.Unbaked());
 
         @Override
-        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakingContext context)
+        public SpecialModelRenderer<GunItemRenderer.Item> bake(SpecialModelRenderer.BakingContext context)
         {
             return BBSModClient.getGunItemRenderer();
         }

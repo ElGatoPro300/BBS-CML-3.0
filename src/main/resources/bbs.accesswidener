@@ -51,6 +51,7 @@ mutable field net/minecraft/world/entity/player/Inventory selected I
 accessible class com/mojang/renderpearl/backend/opengl/GlDevice
 accessible method com/mojang/renderpearl/backend/opengl/GlDevice directStateAccess ()Lcom/mojang/renderpearl/backend/opengl/DirectStateAccess;
 accessible class com/mojang/renderpearl/backend/opengl/GlCommandEncoder
+accessible class com/mojang/renderpearl/backend/opengl/GlRenderPass
 accessible class com/mojang/renderpearl/backend/opengl/GlBuffer
 accessible class com/mojang/renderpearl/backend/opengl/GlSampler
 accessible class com/mojang/renderpearl/backend/opengl/GlTexture
