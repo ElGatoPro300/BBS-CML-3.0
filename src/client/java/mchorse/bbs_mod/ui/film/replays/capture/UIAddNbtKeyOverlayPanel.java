@@ -6,6 +6,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
@@ -29,7 +30,7 @@ public class UIAddNbtKeyOverlayPanel extends UIOverlayPanel
     private NbtValueKind kind = NbtValueKind.INT;
 
     private final UIButton source;
-    private final UIButton type;
+    private final UIDropdown type;
     private final UISearchList<String> list;
     private final UITextbox name;
 
@@ -53,7 +54,14 @@ public class UIAddNbtKeyOverlayPanel extends UIOverlayPanel
         this.listener = listener;
 
         this.source = new UIButton(UIKeys.FILM_MOB_CAPTURE_SOURCE_NBT, (b) -> this.switchSource());
-        this.type = new UIButton(typeLabel(this.kind), (b) -> this.cycleType());
+        this.type = new UIDropdown((b) -> this.kind = NbtValueKind.values()[b.getValue()]);
+
+        for (NbtValueKind option : NbtValueKind.values())
+        {
+            this.type.addLabel(typeLabel(option));
+        }
+
+        this.type.setValue(this.kind.ordinal());
         this.list = new UISearchList<>(new UIStringList((picked) -> this.pick(picked.get(0))));
         this.name = new UITextbox(256, null);
 
@@ -84,14 +92,6 @@ public class UIAddNbtKeyOverlayPanel extends UIOverlayPanel
         this.fill();
     }
 
-    private void cycleType()
-    {
-        NbtValueKind[] kinds = NbtValueKind.values();
-
-        this.kind = kinds[(this.kind.ordinal() + 1) % kinds.length];
-        this.type.label = typeLabel(this.kind);
-    }
-
     /** The type names are NBT terms, the same in every language. */
     private static IKey typeLabel(NbtValueKind kind)
     {
@@ -115,7 +115,7 @@ public class UIAddNbtKeyOverlayPanel extends UIOverlayPanel
         if (known != null)
         {
             this.kind = known;
-            this.type.label = typeLabel(known);
+            this.type.setValue(known.ordinal());
         }
     }
 
