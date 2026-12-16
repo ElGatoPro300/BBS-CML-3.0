@@ -124,6 +124,7 @@
         "iris.ShadowRotationMixin",
         "iris.ShadowRendererMixin",
         "iris.ShaderPackMixin",
+        "iris.RealtimeSettingsMixin",
         "iris.IrisMixin",
         "iris.HandRendererMixin",
         "iris.SliderElementWidgetMixin",

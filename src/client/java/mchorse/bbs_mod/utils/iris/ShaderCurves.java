@@ -44,6 +44,20 @@ public class ShaderCurves
     }
 
     /**
+     * Register a shader option already converted into an Iris 1.12 realtime uniform
+     * ({@code realtime.properties} / {@code settingsUniform_*}).
+     */
+    public static void registerRealtimeVariable(String name, float defaultValue, boolean integer)
+    {
+        if (!BBSSettings.shaderCurvesEnabled.get() || name == null || name.isEmpty())
+        {
+            return;
+        }
+
+        VARIABLE_MAP.putIfAbsent(name, new ShaderVariable(name, defaultValue, integer, true));
+    }
+
+    /**
      * Look up a registered shader-curve variable by pack option name.
      */
     public static ShaderVariable getVariable(String name)
@@ -129,6 +143,13 @@ public class ShaderCurves
             variables.remove(prohibitedVariable);
         }
 
+        variables.keySet().removeIf((name) ->
+        {
+            ShaderVariable existing = VARIABLE_MAP.get(name);
+
+            return existing != null && existing.realtime;
+        });
+
         int index = 0;
 
         while ((index = source.indexOf("#", index + 1)) != -1)
@@ -209,7 +230,7 @@ public class ShaderCurves
     private static Map<String, ShaderVariable> parseVariables(String source)
     {
         Map<String, ShaderVariable> variables = new HashMap<>();
-        Pattern definePattern = Pattern.compile("^\\s*(?!//)\\s*#define +([\\w_]+) +([\\d.]+) *// *(\\[|OptionAnnotatedSource)");
+        Pattern definePattern = Pattern.compile("^\\s*(?!//)\\s*#define +([\\w_]+) +(-?[\\d.]+) *// *(\\[|OptionAnnotatedSource)");
         int index = 0;
 
         while ((index = source.indexOf("#define", index)) != -1)
@@ -392,15 +413,22 @@ public class ShaderCurves
         public String name = "";
         public String uniformName = "";
         public boolean integer;
+        public boolean realtime;
         public float defaultValue;
         public Float value;
 
         public ShaderVariable(String name, String defaultValue, boolean integer)
         {
+            this(name, Float.parseFloat(defaultValue), integer, false);
+        }
+
+        public ShaderVariable(String name, float defaultValue, boolean integer, boolean realtime)
+        {
             this.name = name;
-            this.uniformName = UNIFORM_IDENTIFIER + name;
-            this.defaultValue = Float.parseFloat(defaultValue);
+            this.uniformName = realtime ? "settingsUniform_" + name : UNIFORM_IDENTIFIER + name;
+            this.defaultValue = defaultValue;
             this.integer = integer;
+            this.realtime = realtime;
         }
 
         public String toUniformDeclaration()

@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.utils.iris.IrisUtils;
+import mchorse.bbs_mod.utils.iris.RealtimeSettingsBridge;
 
 import net.irisshaders.iris.shaderpack.ShaderPack;
+import net.irisshaders.iris.shaderpack.option.ShaderPackOptions;
 import net.irisshaders.iris.shaderpack.properties.ShaderProperties;
 
 import org.spongepowered.asm.mixin.Final;
@@ -17,6 +19,7 @@ import org.objectweb.asm.Opcodes;
 @Mixin(ShaderPack.class)
 public class ShaderPackMixin
 {
+    @Shadow(remap = false) @Final private ShaderPackOptions shaderPackOptions;
     @Shadow(remap = false) @Final private ShaderProperties shaderProperties;
 
     @Inject(
@@ -32,5 +35,10 @@ public class ShaderPackMixin
     private void bbs$captureShaderProperties(CallbackInfo info)
     {
         IrisUtils.setShaderProperties(this.shaderProperties);
+
+        if (this.shaderPackOptions != null && this.shaderPackOptions.getRealtimeSettings() instanceof RealtimeSettingsBridge bridge)
+        {
+            bridge.bbs$registerCurveVariables();
+        }
     }
 }
