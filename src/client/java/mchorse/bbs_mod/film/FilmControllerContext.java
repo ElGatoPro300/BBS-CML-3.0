@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -10,7 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -69,7 +70,7 @@ public class FilmControllerContext
     public FilmControllerContext()
     {}
 
-    public static Camera cameraFor(LevelRenderContext context)
+    public static Camera cameraFor(AbstractLevelRenderContext context)
     {
         return context instanceof SceneContext scene ? scene.camera() : Minecraft.getInstance().gameRenderer.mainCamera();
     }
@@ -101,7 +102,7 @@ public class FilmControllerContext
         this.hurtOverlay = true;
     }
 
-    public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, LevelRenderContext context)
+    public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, AbstractLevelRenderContext context)
     {
         this.reset();
 
@@ -109,7 +110,7 @@ public class FilmControllerContext
         this.entity = entity;
         this.replay = replay;
         this.camera = cameraFor(context);
-        this.stack = context.poseStack();
+        this.stack = LevelRenderContexts.poseStack(context);
         this.consumers = FormUtilsClient.getProvider();
         this.transition = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
 

@@ -19,7 +19,7 @@ import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -94,7 +94,7 @@ public class UIScreen extends Screen implements IFileDropListener
         this.menu.update();
     }
 
-    public void renderInWorld(LevelRenderContext context)
+    public void renderInWorld(AbstractLevelRenderContext context)
     {
         this.menu.renderInWorld(context);
     }

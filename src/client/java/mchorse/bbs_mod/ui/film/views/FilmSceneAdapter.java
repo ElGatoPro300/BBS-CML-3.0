@@ -6,14 +6,14 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 /** Adapts prepared film entities and picking to native world render contexts. */
 public final class FilmSceneAdapter
 {
     public static SceneContext wrap(Object context)
     {
-        return SceneViewContext.wrap((LevelRenderContext) context);
+        return SceneViewContext.wrap((AbstractLevelRenderContext) context);
     }
 
     public static FilmControllerContext setupFilm(
@@ -23,12 +23,12 @@ public final class FilmSceneAdapter
         Replay replay,
         SceneContext context)
     {
-        return target.setup(controller.getEntities(), entity, replay, (LevelRenderContext) context.nativeContext());
+        return target.setup(controller.getEntities(), entity, replay, (AbstractLevelRenderContext) context.nativeContext());
     }
 
     public static void pickingContext(ViewPickingController picker, SceneContext context)
     {
-        picker.setLevelRenderContext((LevelRenderContext) context.nativeContext());
+        picker.setLevelRenderContext((AbstractLevelRenderContext) context.nativeContext());
     }
 
     private FilmSceneAdapter()

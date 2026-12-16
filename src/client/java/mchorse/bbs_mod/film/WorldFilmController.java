@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
@@ -7,7 +8,7 @@ import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -68,7 +69,7 @@ public class WorldFilmController extends BaseFilmController
     }
 
     @Override
-    public void render(LevelRenderContext context)
+    public void render(AbstractLevelRenderContext context)
     {
         super.render(context);
 
@@ -98,13 +99,13 @@ public class WorldFilmController extends BaseFilmController
     }
 
     /** The camera of the film and the ones that come next, while the preview is on */
-    private void renderCameraPreview(LevelRenderContext context, int tick)
+    private void renderCameraPreview(AbstractLevelRenderContext context, int tick)
     {
         if (BBSSettings.recordingCameraPreview.get())
         {
             Minecraft mc = Minecraft.getInstance();
 
-            CameraPreviewTimeline.render(this.context.clips, tick, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true), this.duration, this.position, mc.gameRenderer.mainCamera(), context.poseStack());
+            CameraPreviewTimeline.render(this.context.clips, tick, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true), this.duration, this.position, mc.gameRenderer.mainCamera(), LevelRenderContexts.poseStack(context));
         }
     }
 

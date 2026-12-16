@@ -26,7 +26,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -46,7 +46,7 @@ final class FilmGizmoDrag
     private final float transition;
     private final float tick;
 
-    public FilmGizmoDrag(FilmPickingController.Host host, LevelRenderContext renderContext)
+    public FilmGizmoDrag(FilmPickingController.Host host, AbstractLevelRenderContext renderContext)
     {
         this.host = host;
         this.sceneCamera = FilmControllerContext.cameraFor(renderContext);

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
@@ -66,7 +67,7 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.repos.FilmRepository;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -1165,7 +1166,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     @Override
-    public void renderInWorld(LevelRenderContext context)
+    public void renderInWorld(AbstractLevelRenderContext context)
     {
         super.renderInWorld(context);
 
@@ -1173,9 +1174,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         {
             this.lastProjection.set(BBSRendering.getProjectionMatrix());
             this.lastView.set(BBSRendering.getModelViewMatrix());
-            if (context.poseStack() != null)
+            if (LevelRenderContexts.poseStack(context) != null)
             {
-                this.lastView.mul(context.poseStack().last().pose());
+                this.lastView.mul(LevelRenderContexts.poseStack(context).last().pose());
             }
         }
 

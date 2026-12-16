@@ -4,7 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -16,7 +16,7 @@ public class FirstPersonFilmController extends WorldFilmController
     }
 
     @Override
-    protected void renderEntity(LevelRenderContext context, Replay replay, IEntity entity)
+    protected void renderEntity(AbstractLevelRenderContext context, Replay replay, IEntity entity)
     {
         if (replay.fp.get())
         {

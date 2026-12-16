@@ -3,7 +3,7 @@ package mchorse.bbs_mod.client.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 /**
  * Runs BBS world rendering between the solid and translucent halves of the level's main pass.
@@ -16,10 +16,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
  */
 public final class SolidFeaturesStage
 {
-    private static LevelRenderContext pending;
+    private static AbstractLevelRenderContext pending;
 
     /** Called from inside the main pass; drawing is deferred to {@link #run()}. */
-    public static void capture(LevelRenderContext context)
+    public static void capture(AbstractLevelRenderContext context)
     {
         pending = context;
     }
@@ -32,7 +32,7 @@ public final class SolidFeaturesStage
     /** Draws the captured stage; must be called while no render pass is open. */
     public static void run()
     {
-        LevelRenderContext context = pending;
+        AbstractLevelRenderContext context = pending;
 
         if (context == null)
         {

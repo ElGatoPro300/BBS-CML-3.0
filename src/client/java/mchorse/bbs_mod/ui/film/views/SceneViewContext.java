@@ -2,10 +2,13 @@ package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelTerrainRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -23,15 +26,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
  * Fabric reuses its context for the primary pass; retain the secondary perspective explicitly.
  */
 public record SceneViewContext(
-    LevelRenderContext delegate,
+    AbstractLevelRenderContext delegate,
     PoseStack poseStack,
     Camera camera,
     Matrix4f projectionMatrix,
-    Matrix4f positionMatrix) implements LevelRenderContext, SceneContext
+    Matrix4f positionMatrix) implements LevelSubmitContext, LevelTerrainRenderContext, SceneContext
 {
     static SceneViewContext capture(SceneContext frame, Position pose)
     {
-        LevelRenderContext context = (LevelRenderContext) frame.nativeContext();
+        AbstractLevelRenderContext context = (AbstractLevelRenderContext) frame.nativeContext();
         SceneViewCamera camera = new SceneViewCamera();
 
         camera.configure(pose);
@@ -41,10 +44,10 @@ public record SceneViewContext(
             new Matrix4f(frame.projectionMatrix()), new Matrix4f(frame.positionMatrix()));
     }
 
-    public static SceneViewContext wrap(LevelRenderContext context)
+    public static SceneViewContext wrap(AbstractLevelRenderContext context)
     {
         /* The world renderer puts the camera view on RenderSystem, outside Fabric's entity matrices. */
-        return new SceneViewContext(context, context.poseStack(), Minecraft.getInstance().gameRenderer.mainCamera(),
+        return new SceneViewContext(context, LevelRenderContexts.poseStack(context), Minecraft.getInstance().gameRenderer.mainCamera(),
             new Matrix4f(ShaderDrawScope.readProjection()), new Matrix4f(BBSRendering.getModelViewMatrix()));
     }
 
@@ -63,13 +66,13 @@ public record SceneViewContext(
     @Override
     public ChunkSectionsToRender sectionsToRender()
     {
-        return this.delegate.sectionsToRender();
+        return this.delegate instanceof LevelTerrainRenderContext terrain ? terrain.sectionsToRender() : null;
     }
 
     @Override
     public SubmitNodeCollector submitNodeCollector()
     {
-        return this.delegate.submitNodeCollector();
+        return this.delegate instanceof LevelSubmitContext submit ? submit.submitNodeCollector() : null;
     }
 
     @Override

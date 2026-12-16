@@ -1,11 +1,12 @@
 package mchorse.bbs_mod.client.structurepicker;
 
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.ui.items.UIStructurePickerPanel;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -43,11 +44,11 @@ public class StructurePickerRenderer
         this.input = input;
     }
 
-    public void render(LevelRenderContext context)
+    public void render(AbstractLevelRenderContext context)
     {
         Minecraft mc = Minecraft.getInstance();
 
-        if ((!StructurePickerInput.isHolding(mc) && !UIStructurePickerPanel.isOpened()) || context.poseStack() == null)
+        if ((!StructurePickerInput.isHolding(mc) && !UIStructurePickerPanel.isOpened()) || LevelRenderContexts.poseStack(context) == null)
         {
             return;
         }
@@ -58,7 +59,7 @@ public class StructurePickerRenderer
         }
 
         Vec3 camera = mc.gameRenderer.mainCamera().position();
-        PoseStack stack = context.poseStack();
+        PoseStack stack = LevelRenderContexts.poseStack(context);
 
         stack.pushPose();
         stack.translate(-camera.x, -camera.y, -camera.z);
