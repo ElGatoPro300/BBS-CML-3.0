@@ -3,7 +3,7 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.mixin.client.iris.TextureTrackerAccessor;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.pbr.texture.PBRTextureManager;
@@ -23,7 +23,7 @@ import java.util.Map;
 final class IrisTextureBridge
 {
     private static final Map<Integer, IrisRawTexture> WRAPPERS = new HashMap<>();
-    private static final Map<Integer, AbstractTexture> BORROWED_VIEWS = new HashMap<>();
+    private static final Map<Integer, TextureHandle> BORROWED_VIEWS = new HashMap<>();
 
     private IrisTextureBridge()
     {}
@@ -37,7 +37,7 @@ final class IrisTextureBridge
 
         WRAPPERS.put(glId, wrapper);
 
-        GpuTexture texture = wrapper.getTexture();
+        GpuTexture texture = wrapper.resolveTexture();
 
         if (texture != null)
         {
@@ -63,14 +63,20 @@ final class IrisTextureBridge
         }
 
         IrisRawTexture previous = WRAPPERS.remove(glId);
-        AbstractTexture borrowed = BORROWED_VIEWS.remove(glId);
+        TextureHandle borrowed = BORROWED_VIEWS.remove(glId);
 
-        if (borrowed != null)
+        if (borrowed != null && borrowed instanceof AutoCloseable closeable)
         {
-            borrowed.close();
+            try
+            {
+                closeable.close();
+            }
+            catch (Exception ignored)
+            {
+            }
         }
 
-        GpuTexture texture = previous != null ? previous.getTexture() : findTrackedGpuTexture(glId);
+        GpuTexture texture = previous != null ? previous.resolveTexture() : findTrackedGpuTexture(glId);
 
         if (texture != null)
         {
@@ -84,12 +90,6 @@ final class IrisTextureBridge
     static void clear()
     {
         WRAPPERS.clear();
-
-        for (AbstractTexture borrowed : BORROWED_VIEWS.values())
-        {
-            borrowed.close();
-        }
-
         BORROWED_VIEWS.clear();
     }
 
@@ -104,7 +104,7 @@ final class IrisTextureBridge
 
         if (wrapper != null)
         {
-            GpuTexture texture = wrapper.getTexture();
+            GpuTexture texture = wrapper.resolveTexture();
 
             if (texture != null)
             {
@@ -115,7 +115,7 @@ final class IrisTextureBridge
         return findTrackedGpuTexture(glId);
     }
 
-    static AbstractTexture getTrackedTexture(int glId)
+    static TextureHandle getTrackedTexture(int glId)
     {
         if (glId <= 0)
         {
@@ -131,7 +131,14 @@ final class IrisTextureBridge
 
         GpuTexture texture = findTrackedGpuTexture(glId);
 
-        return texture == null ? null : TextureTracker.INSTANCE.getTexture(texture);
+        if (texture == null)
+        {
+            return null;
+        }
+
+        Object tracked = TextureTracker.INSTANCE.getTexture(texture);
+
+        return tracked instanceof TextureHandle handle ? handle : null;
     }
 
     /** Returns a non-owning {@link GpuTextureView} for any live GL texture ID, tracked or untracked. */
@@ -142,21 +149,21 @@ final class IrisTextureBridge
             return null;
         }
 
-        AbstractTexture tracked = getTrackedTexture(glId);
+        TextureHandle tracked = getTrackedTexture(glId);
 
         if (tracked != null)
         {
-            return tracked.getTextureView();
+            return tracked.textureView();
         }
 
-        AbstractTexture borrowed = BORROWED_VIEWS.computeIfAbsent(glId, (id) -> AdoptedTexture.borrow(id, 1, 1));
+        TextureHandle borrowed = BORROWED_VIEWS.computeIfAbsent(glId, (id) -> AdoptedTexture.borrow(id, 1, 1));
 
-        return borrowed == null ? null : borrowed.getTextureView();
+        return borrowed == null ? null : borrowed.textureView();
     }
 
     private static GpuTexture findTrackedGpuTexture(int glId)
     {
-        Map<GpuTexture, AbstractTexture> textures = ((TextureTrackerAccessor) (Object) TextureTracker.INSTANCE).bbs$getTextures();
+        Map<GpuTexture, TextureHandle> textures = ((TextureTrackerAccessor) (Object) TextureTracker.INSTANCE).bbs$getTextures();
 
         for (GpuTexture texture : textures.keySet())
         {

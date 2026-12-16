@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -116,7 +118,7 @@ public final class OutlineImmediateLayers
 
         /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+        GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -184,7 +186,7 @@ public final class OutlineImmediateLayers
         }
 
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+        GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {

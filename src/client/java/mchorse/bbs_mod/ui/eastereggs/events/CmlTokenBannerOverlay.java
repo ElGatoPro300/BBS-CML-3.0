@@ -13,6 +13,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 
 import org.joml.Matrix3x2fStack;
@@ -101,7 +102,7 @@ public class CmlTokenBannerOverlay implements IEasterEggOverlay
         }
 
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.05F, 0.78F));
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.25F, 0.45F));
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.PLAYER_LEVELUP), 1.25F, 0.45F));
     }
 
     private void drawScreenAtmosphere(Batcher2D batcher, int width, int height, CmlTokenEventState.Snapshot snapshot)

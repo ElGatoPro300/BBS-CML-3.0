@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -239,7 +241,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         }
         else
         {
-            shader = BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT);
+            shader = BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT);
         }
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;

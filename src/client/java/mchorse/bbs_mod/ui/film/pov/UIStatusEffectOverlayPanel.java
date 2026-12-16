@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.film.pov;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -231,7 +233,7 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
             context.batcher.box(x + 2, y + 3, x + 5, y + ROW_HEIGHT - 3, element.color());
 
             context.batcher.getContext().blitSprite(
-                RenderPipelines.GUI_TEXTURED,
+                BbsRenderPipelines.GUI_TEXTURED,
                 Hud.getMobEffectSprite(element.registryEntry()),
                 x + 9, y + 3, 18, 18
             );

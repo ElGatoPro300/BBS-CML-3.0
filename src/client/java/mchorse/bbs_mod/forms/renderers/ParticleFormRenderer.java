@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
@@ -63,7 +65,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 {
     private static final double GLINT_PERIOD = 2048D;
 
-    public static final RenderPipeline PARTICLE_PIPELINE = RenderPipelines.register(
+    public static final RenderPipeline PARTICLE_PIPELINE = BbsRenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/particle"))
             .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/particle"))
@@ -76,7 +78,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             .build()
     );
 
-    public static final RenderPipeline PARTICLE_SHADERS_PIPELINE = RenderPipelines.register(
+    public static final RenderPipeline PARTICLE_SHADERS_PIPELINE = BbsRenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_FOG_LIGHT_DIR)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/particle_shaders"))
             /* 26.3 merged the entity shaders into core/entity; these defines match vanilla's translucent entity. */

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
@@ -279,8 +281,8 @@ public final class OutlineTextGeometry
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, false), plan);
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        boolean emitted = pack && PackEmission.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL));
-        Supplier<GlProgram> program = pack ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+        boolean emitted = pack && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        Supplier<GlProgram> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
         boolean front = frontOf(matrix);
         float reach = 0F;
         Set<List<Object>> keys = new LinkedHashSet<>();

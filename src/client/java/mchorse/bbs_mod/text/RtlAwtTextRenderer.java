@@ -3,15 +3,18 @@ package mchorse.bbs_mod.text;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -24,6 +27,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.text.AttributedString;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -326,7 +331,7 @@ public final class RtlAwtTextRenderer
             return false;
         }
 
-        GpuTextureView view = cached.texture.getTextureView();
+        GpuTextureView view = cached.textureView;
 
         if (view == null || view.isClosed())
         {
@@ -435,14 +440,40 @@ public final class RtlAwtTextRenderer
 
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             ImageIO.write(image, "png", output);
-            NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(output.toByteArray()));
-            String label = "bbs_rtl_text_" + textureSerial++;
-            DynamicTexture texture = new DynamicTexture(() -> label, nativeImage);
-            Identifier id = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "dynamic/" + label);
+            try (NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(output.toByteArray())))
+            {
+                String label = "bbs_rtl_text_" + textureSerial++;
+                int glId = GL11.glGenTextures();
+                int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                int width = nativeImage.getWidth();
+                int height = nativeImage.getHeight();
+                ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder());
 
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        int pixel = nativeImage.getPixel(x, y);
 
-            return new CachedText(id, displayWidth, displayHeight, textureWidth, textureHeight, texture);
+                        pixels.put((byte) (pixel >> 16 & 255));
+                        pixels.put((byte) (pixel >> 8 & 255));
+                        pixels.put((byte) (pixel & 255));
+                        pixels.put((byte) (pixel >> 24 & 255));
+                    }
+                }
+
+                pixels.flip();
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, glId);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL12.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
+
+                Identifier id = AdoptedTexture.identifier(glId, textureWidth, textureHeight, true);
+                GpuTextureView textureView = Minecraft.getInstance().getTextureManager().getTexture(id).textureView();
+
+                return new CachedText(id, displayWidth, displayHeight, textureWidth, textureHeight, glId, textureView);
+            }
         }
         catch (Exception e)
         {
@@ -656,16 +687,19 @@ public final class RtlAwtTextRenderer
 
         private final int textureHeight;
 
-        private final DynamicTexture texture;
+        private final int glId;
 
-        private CachedText(Identifier id, int displayWidth, int displayHeight, int textureWidth, int textureHeight, DynamicTexture texture)
+        private final GpuTextureView textureView;
+
+        private CachedText(Identifier id, int displayWidth, int displayHeight, int textureWidth, int textureHeight, int glId, GpuTextureView textureView)
         {
             this.textureId = id;
             this.displayWidth = displayWidth;
             this.displayHeight = displayHeight;
             this.textureWidth = textureWidth;
             this.textureHeight = textureHeight;
-            this.texture = texture;
+            this.glId = glId;
+            this.textureView = textureView;
         }
 
         private void close()
@@ -673,7 +707,7 @@ public final class RtlAwtTextRenderer
             try
             {
                 Minecraft.getInstance().getTextureManager().release(this.textureId);
-                this.texture.close();
+                GL11.glDeleteTextures(this.glId);
             }
             catch (Exception e)
             {}

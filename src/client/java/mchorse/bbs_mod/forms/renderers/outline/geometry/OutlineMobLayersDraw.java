@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -162,7 +164,7 @@ final class OutlineMobLayersDraw
             }
 
             ColorPassPlan steps = OutlineMobEffects.stepsOf(scope.plan, scope.mobBounds, cuboid.bone);
-            GlProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+            GlProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
             try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(flatProgram, steps, scope.mobBounds, scope.root))
             {

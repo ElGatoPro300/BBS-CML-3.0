@@ -29,10 +29,9 @@ final class OutlineLayerCapture implements AutoCloseable
     private int ebo;
     private int eboCapacity;
 
-    void draw(MeshData buffer, GlProgram shader)
+    void draw(MeshData buffer, VertexFormat format, GlProgram shader)
     {
         MeshData.DrawState parameters = buffer.drawState();
-        VertexFormat format = parameters.format();
 
         VertexFormatElement pos = format.getElement("Position");
         VertexFormatElement uv0 = format.getElement("UV0");

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
@@ -54,7 +56,7 @@ public final class PovToastRenderer
         try
         {
             context.pose().translate(card.width() * (1F - slide), 0F);
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("toast/" + type), 0, 0, card.width(), card.height());
+            context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("toast/" + type), 0, 0, card.width(), card.height());
             boolean dark = type.equals("recipe") || type.equals("tutorial");
             int color = clip.headingColor.interpolate(tick, Color.rgba(dark ? 0xFF500050 : 0xFFFFFF00)).getARGBColor();
             int y = 7;

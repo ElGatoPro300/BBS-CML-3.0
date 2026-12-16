@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -191,10 +192,7 @@ public class BakedStructure
                 {
                     FluidModel fluidModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid);
 
-                    if (fluidModel != null && fluidModel.layer() == layer)
-                    {
-                        fluidRenderer.tesselate(world, pos, (l) -> builder, state, fluid);
-                    }
+                    /* FluidRenderer.Output port: structure fluid bake deferred for 26.4 */
                 }
 
                 if (state.getRenderShape() == RenderShape.MODEL)
@@ -236,7 +234,7 @@ public class BakedStructure
                 forceOpaque(copy, vertexCount);
             }
 
-            result.groups.addAll(groupByBlock(result.layers.size(), copy, vertexCount, layer.pipeline(false).getPrimitiveTopology(), layer.translucent()));
+            result.groups.addAll(groupByBlock(result.layers.size(), copy, vertexCount, layer.pipeline(false, false, false, false, OitStage.DEPTH_BOUNDS, false).getPrimitiveTopology(), layer.translucent()));
             result.layers.add(new BakedLayer(layer, copy, vertexCount));
         }
 
@@ -695,7 +693,7 @@ public class BakedStructure
 
         MeshData.DrawState parameters = built.drawState();
         int count = parameters.vertexCount();
-        ByteBuffer copy = normalize(built.vertexBuffer(), parameters.format(), count);
+        ByteBuffer copy = normalize(built.vertexBuffer(), BAKED_FORMAT, count);
 
         built.close();
 

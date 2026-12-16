@@ -3,20 +3,20 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import net.irisshaders.iris.pbr.loader.PBRTextureLoader;
 import net.irisshaders.iris.pbr.texture.PBRType;
 import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 
-public class IrisTextureWrapperLoader implements PBRTextureLoader<AbstractTexture>
+public class IrisTextureWrapperLoader implements PBRTextureLoader<TextureHandle>
 {
     public NativeImageBackedSingleColorTexture defaultNormalTexture;
     public NativeImageBackedSingleColorTexture defaultSpecularTexture;
 
     @Override
-    public void load(AbstractTexture abstractTexture, ResourceManager resourceManager, PBRTextureLoader.PBRTextureConsumer pbrTextureConsumer)
+    public void load(TextureHandle abstractTexture, ResourceManager resourceManager, PBRTextureLoader.PBRTextureConsumer pbrTextureConsumer)
     {
         if (this.defaultSpecularTexture == null)
         {

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.utils.OS;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 
 import org.lwjgl.opengl.GL11;
@@ -176,11 +177,11 @@ public class UIUtils
     {
         if (BBSSettings.clickSound.get())
         {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BBSMod.CLICK, pitch, 1F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(BBSMod.CLICK), pitch, 1F));
         }
         else
         {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch, 1F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch, 1F));
         }
     }
 }

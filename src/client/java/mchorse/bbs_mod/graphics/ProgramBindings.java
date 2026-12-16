@@ -2,8 +2,8 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.mixin.client.GlProgramAccessor;
 
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.backend.opengl.Uniform;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 
@@ -75,18 +75,21 @@ public final class ProgramBindings
 
         normalizeSamplerUnits(program, pipeline);
 
-        for (BindGroupLayout.UniformDescription description : pipeline.uniforms())
+        List<Uniform> programUniforms = ((GlProgramAccessor) program).bbs$getUniforms();
+
+        for (Map.Entry<String, Integer> entry : pipeline.uniformIndices().entrySet())
         {
-            int index = pipeline.uniformIndices().getOrDefault(description.name(), -1);
-            Uniform uniform = index < 0 || index >= program.uniformCount() ? null : program.getUniform(index);
+            String name = entry.getKey();
+            int index = entry.getValue();
+            Uniform uniform = index < 0 || index >= programUniforms.size() ? null : programUniforms.get(index);
 
             if (uniform instanceof Uniform.Ubo ubo)
             {
-                this.blocks.put(description.name(), ubo.blockBinding());
+                this.blocks.put(name, ubo.blockBinding());
             }
             else if (uniform instanceof Uniform.Sampler sampler)
             {
-                this.samplers.put(description.name(), sampler.samplerIndex());
+                this.samplers.put(name, sampler.samplerIndex());
             }
         }
     }
@@ -134,13 +137,13 @@ public final class ProgramBindings
         int next = 0;
         boolean changed = false;
 
-        for (BindGroupLayout.UniformDescription description : pipeline.uniforms())
+        for (Map.Entry<String, Integer> entry : pipeline.uniformIndices().entrySet())
         {
-            int index = pipeline.uniformIndices().getOrDefault(description.name(), -1);
+            int index = entry.getValue();
 
             if (index >= 0 && index < names.length)
             {
-                names[index] = description.name();
+                names[index] = entry.getKey();
             }
         }
 
@@ -188,7 +191,8 @@ public final class ProgramBindings
             }
 
             GL20.glUniform1i(location, targets[i]);
-            uniforms.set(i, uniform instanceof Uniform.Utb utb ? new Uniform.Utb(targets[i], utb.format(), utb.texture()) : new Uniform.Sampler(targets[i]));
+            GlStateManager stateManager = uniform instanceof Uniform.Utb utb ? utb.stateManager() : GlState.current();
+            uniforms.set(i, uniform instanceof Uniform.Utb utb ? new Uniform.Utb(stateManager, targets[i], utb.format(), utb.texture()) : new Uniform.Sampler(targets[i]));
         }
 
         GL20.glUseProgram(previous);

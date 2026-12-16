@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
@@ -46,7 +48,7 @@ public final class PovInventoryRenderer
     {
         float tick = frame.tick();
         PovHudTracks hud = frame.replay().pov.hud;
-        context.blit(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
+        context.blit(BbsRenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
         for (int i = 0; i < hud.inventory.size(); i++)
         {
             item(context, hud.inventory.get(i).interpolate(tick, ""), 8 + i % 9 * 18, 8 + i / 9 * 18);

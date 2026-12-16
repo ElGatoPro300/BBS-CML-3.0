@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.render;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -111,7 +113,7 @@ public interface MultiBufferSource
 
         public void drawBuffer(RenderType layer, MeshData buffer)
         {
-            ImmediateDraw.draw(buffer, layer.pipeline());
+            ImmediateDraw.draw(buffer, RenderPipelineUtils.pipeline(layer));
         }
     }
 }

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import net.irisshaders.iris.pbr.TextureTracker;
 
@@ -15,5 +15,5 @@ import java.util.Map;
 public interface TextureTrackerAccessor
 {
     @Accessor(value = "textures", remap = false)
-    Map<GpuTexture, AbstractTexture> bbs$getTextures();
+    Map<GpuTexture, TextureHandle> bbs$getTextures();
 }

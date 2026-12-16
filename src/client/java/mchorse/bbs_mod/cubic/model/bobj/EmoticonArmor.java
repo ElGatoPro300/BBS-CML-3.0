@@ -186,7 +186,7 @@ public final class EmoticonArmor
 
     private void bindTexture(Identifier texture)
     {
-        if (Minecraft.getInstance().getTextureManager().getTexture(texture).getTextureView().texture() instanceof GlTexture glTexture)
+        if (Minecraft.getInstance().getTextureManager().getTexture(texture).textureView().texture() instanceof GlTexture glTexture)
         {
             GlState._bindTexture(glTexture.glId());
         }

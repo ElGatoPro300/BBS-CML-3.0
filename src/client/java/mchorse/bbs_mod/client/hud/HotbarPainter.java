@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.data.types.MapType;
 
@@ -90,7 +92,7 @@ public final class HotbarPainter
             int x = this.state.getBool("right_offhand") ? 9 : 217;
             this.sprite("hotbar_attack_indicator_background", x, 100, 18, 18);
             int progress = (int) (18D * this.unit("attack_cooldown"));
-            this.context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/hotbar_attack_indicator_progress"), 18, 18, 0, 18 - progress, x, 118 - progress, 18, progress);
+            this.context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/hotbar_attack_indicator_progress"), 18, 18, 0, 18 - progress, x, 118 - progress, 18, progress);
         }
     }
 
@@ -249,7 +251,7 @@ public final class HotbarPainter
         int width = (int) (182D * Math.max(0D, Math.min(1D, value)));
         if (width > 0)
         {
-            this.context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/" + name + "_progress"), 182, 5, 0, 0, 31, 91, width, 5);
+            this.context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/" + name + "_progress"), 182, 5, 0, 0, 31, 91, width, 5);
         }
     }
 
@@ -260,6 +262,6 @@ public final class HotbarPainter
 
     private void sprite(String name, int x, int y, int width, int height)
     {
-        this.context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/" + name), x, y, width, height);
+        this.context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/" + name), x, y, width, height);
     }
 }

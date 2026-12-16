@@ -6,7 +6,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import org.lwjgl.opengl.GL11;
@@ -16,7 +16,7 @@ import java.io.IOException;
 public class IrisTextureWrapper extends IrisRawTexture
 {
     public final Link texture;
-    public final AbstractTexture fallback;
+    public final TextureHandle fallback;
     public final int index;
 
     public IrisTextureWrapper(Link texture, int index)
@@ -24,7 +24,7 @@ public class IrisTextureWrapper extends IrisRawTexture
         this(texture, null, index);
     }
 
-    public IrisTextureWrapper(Link texture, AbstractTexture fallback, int index)
+    public IrisTextureWrapper(Link texture, TextureHandle fallback, int index)
     {
         this.texture = texture;
         this.fallback = fallback;

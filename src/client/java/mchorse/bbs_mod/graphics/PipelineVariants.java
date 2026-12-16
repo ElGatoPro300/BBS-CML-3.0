@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
@@ -53,9 +55,9 @@ public final class PipelineVariants
                 .withCull(source.isCull())
                 .withColorTargetState(new ColorTargetState(blend
                     ? Optional.of(source.getColorTargetStates().get(0).blendFunction().orElse(BlendFunction.TRANSLUCENT))
-                    : color.blendFunction(), color.format(), colorWrite ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_NONE));
+                    : color.blendFunction(), colorWrite ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_NONE));
 
-            RenderPipeline pipeline = RenderPipelines.register(builder.build());
+            RenderPipeline pipeline = BbsRenderPipelines.register(builder.build());
 
             if (BBSRendering.isIrisLoaded())
             {

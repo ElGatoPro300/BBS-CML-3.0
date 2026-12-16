@@ -11,7 +11,7 @@ import mchorse.bbs_mod.utils.iris.IrisUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3f;
@@ -140,9 +140,16 @@ public final class ShaderDrawScope implements AutoCloseable
         setShaderTexture(unit, getTextureGlId(id));
     }
 
-    public static int getTextureGlId(AbstractTexture texture)
+    public static int getTextureGlId(TextureHandle texture)
     {
-        return texture != null && texture.getTexture() instanceof GlTexture gl ? gl.glId() : 0;
+        if (texture == null)
+        {
+            return 0;
+        }
+
+        GpuTextureView view = texture.textureView();
+
+        return view != null && view.texture() instanceof GlTexture gl ? gl.glId() : 0;
     }
 
     public static int getTextureGlId(Identifier id)

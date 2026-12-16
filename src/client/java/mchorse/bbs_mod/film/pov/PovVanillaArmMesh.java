@@ -30,7 +30,7 @@ public record PovVanillaArmMesh(Part arm, ModelPart sleeve, Identifier skin, boo
 
     public void draw(PoseStack stack, int light)
     {
-        if (Minecraft.getInstance().getTextureManager().getTexture(this.skin).getTextureView().texture() instanceof GlTexture texture)
+        if (Minecraft.getInstance().getTextureManager().getTexture(this.skin).textureView().texture() instanceof GlTexture texture)
         {
             BufferBuilder buffer = RenderBackend.begin(MeshMode.QUADS, DefaultVertexFormat.ENTITY);
             this.drawArm(stack, buffer, light, -1, this.sleeveVisible);

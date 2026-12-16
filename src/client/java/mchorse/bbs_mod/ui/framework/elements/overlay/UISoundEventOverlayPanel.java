@@ -78,7 +78,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
 
         if (mc != null && mc.getSoundManager() != null)
         {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(event, Math.max(0.1F, pitch), Math.max(0.05F, volume)));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(event), Math.max(0.1F, pitch), Math.max(0.05F, volume)));
         }
     }
 
@@ -303,7 +303,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
 
         if (event != null)
         {
-            this.activePreview = SimpleSoundInstance.forUI(event, this.previewPitch, 1F);
+            this.activePreview = SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(event), this.previewPitch, 1F);
             mc.getSoundManager().play(this.activePreview);
         }
     }

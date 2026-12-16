@@ -71,7 +71,7 @@ final class MobSoundDetector implements SoundEventListener
     }
 
     @Override
-    public void onPlaySound(SoundInstance sound, WeighedSoundEvents set, float range)
+    public void onPlaySound(SoundInstance sound, WeighedSoundEvents set, float range, boolean start)
     {
         String id = sound.getIdentifier().toString();
         String category = sound.getSource().name();

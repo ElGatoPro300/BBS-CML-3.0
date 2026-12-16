@@ -73,7 +73,7 @@ public final class PovMenuRenderer
                 .bounds((int) Math.round(data.x.interpolate(tick, 0D)), (int) Math.round(data.y.interpolate(tick, 0D)),
                     Math.max(1, (int) Math.round(data.width.interpolate(tick, 200D))), Math.max(1, (int) Math.round(data.height.interpolate(tick, 20D)))).build();
             button.active = data.active.interpolate(tick, true);
-            button.extractRenderState(context, mouseX, mouseY, 0F);
+            button.extractRenderState(context);
         }
         if (pointer)
         {

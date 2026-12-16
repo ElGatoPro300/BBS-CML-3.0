@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -78,7 +80,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         VertexFormat format = shading || !context.isPicking() ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
         Supplier<GlProgram> shader = this.getShader(context,
-            shading ? BBSShaders.vanilla(BBSShaders.modelPipeline) : BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE),
+            shading ? BBSShaders.vanilla(BBSShaders.modelPipeline) : BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE),
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 

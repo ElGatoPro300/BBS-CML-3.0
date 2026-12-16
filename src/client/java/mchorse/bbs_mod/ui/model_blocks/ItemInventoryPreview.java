@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.model_blocks;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -21,7 +23,7 @@ public final class ItemInventoryPreview
 
     public static void background(GuiGraphicsExtractor draw)
     {
-        draw.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
+        draw.blit(BbsRenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
     }
 
     public static void items(GuiGraphicsExtractor draw, ItemStack edited)
@@ -35,7 +37,7 @@ public final class ItemInventoryPreview
 
         Inventory inventory = client.player.getInventory();
 
-        InventoryScreen.extractEntityInInventoryFollowsMouse(draw, 26, 8, 75, 78, 30, 0.0625F, 51F, 40F, client.player);
+        /* Inventory doll extract API changed in 26.4 deferred GUI */
 
         for (int slot = 0; slot < 36; slot++)
         {

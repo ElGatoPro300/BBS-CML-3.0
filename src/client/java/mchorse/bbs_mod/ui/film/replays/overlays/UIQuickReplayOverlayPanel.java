@@ -222,7 +222,7 @@ public class UIQuickReplayOverlayPanel extends UIOverlayPanel
 
         KeyMapping key = BBSModClient.getKeyOpenQuickReplays();
 
-        if (key != null && context.getKeyAction() == KeyAction.PRESSED && key.matches(new KeyEvent(context.getKeyCode(), context.getScanCode(), 0)))
+        if (key != null && context.getKeyAction() == KeyAction.PRESSED && key.matches(new KeyEvent(context.getKeyCode(), context.getScanCode(), 0, false)))
         {
             this.pick(this.list.getCurrentFirst());
 

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
@@ -113,7 +115,7 @@ final class RopeBobber
         }
 
         RenderType layer = RenderTypes.entityTranslucent(GAME_TEXTURE);
-        BufferBuilder builder = Tesselator.getInstance().begin(layer.pipeline().getPrimitiveTopology(), layer.format());
+        BufferBuilder builder = Tesselator.getInstance().begin(RenderPipelineUtils.pipeline(layer).getPrimitiveTopology(), layer.format());
 
         corner(builder, space, center, right, up, -1F, -1F, color, light);
         corner(builder, space, center, right, up, 1F, -1F, color, light);

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -148,7 +150,7 @@ final class RopeMesh
 
         /* The layer of the leash of the game: it knows the program, the light and the depth, and puts them back when it is done */
         RenderType layer = RenderTypes.leash();
-        BufferBuilder builder = Tesselator.getInstance().begin(layer.pipeline().getPrimitiveTopology(), layer.format());
+        BufferBuilder builder = Tesselator.getInstance().begin(RenderPipelineUtils.pipeline(layer).getPrimitiveTopology(), layer.format());
 
         for (int i = 0; i < strip.size(); i++)
         {
@@ -191,7 +193,7 @@ final class RopeMesh
         float pixels = Math.max(THREAD_PIXELS, Minecraft.getInstance().getWindow().getWidth() / THREAD_SCREEN * THREAD_PIXELS);
         float width = pixels * settings.thickness() / RopeModifier.DEFAULT_THICKNESS;
         RenderType layer = RenderTypes.lines();
-        BufferBuilder builder = Tesselator.getInstance().begin(layer.pipeline().getPrimitiveTopology(), layer.format());
+        BufferBuilder builder = Tesselator.getInstance().begin(RenderPipelineUtils.pipeline(layer).getPrimitiveTopology(), layer.format());
 
         /* The layer draws separate segments, not a strip */
         for (int i = 0; i < segments; i++)

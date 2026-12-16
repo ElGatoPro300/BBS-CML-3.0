@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
+import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
+
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
@@ -65,15 +69,15 @@ public class Batcher2D
 {
     private static final BlendFunction BLEND = BlendFunction.TRANSLUCENT;
 
-    private static final RenderPipeline GUI_QUADS = RenderPipelines.register(
+    private static final RenderPipeline GUI_QUADS = BbsRenderPipelines.register(
         guiColorBuilder("gui_color_quads", PrimitiveTopology.QUADS).build()
     );
 
-    private static final RenderPipeline GUI_TRIANGLES = RenderPipelines.register(
+    private static final RenderPipeline GUI_TRIANGLES = BbsRenderPipelines.register(
         guiColorBuilder("gui_color_triangles", PrimitiveTopology.TRIANGLES).build()
     );
 
-    private static final RenderPipeline GUI_TRIANGLE_FAN = RenderPipelines.register(
+    private static final RenderPipeline GUI_TRIANGLE_FAN = BbsRenderPipelines.register(
         guiColorBuilder("gui_color_triangle_fan", PrimitiveTopology.TRIANGLE_FAN).build()
     );
 
@@ -91,7 +95,7 @@ public class Batcher2D
 
     private static RenderPipeline.Builder guiColorBuilder(String name, PrimitiveTopology mode)
     {
-        return RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        return RenderPipeline.builder(BbsRenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/" + name))
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
             .withPrimitiveTopology(mode)
@@ -131,7 +135,7 @@ public class Batcher2D
 
         if (built != null)
         {
-            ImmediateDraw.draw(built, renderLayer.pipeline());
+            ImmediateDraw.draw(built, RenderPipelineUtils.pipeline(renderLayer));
         }
     }
 
@@ -208,7 +212,7 @@ public class Batcher2D
             }
         }
         this.context.guiRenderState.addGuiElement(new GuiQuadMesh.State(
-            RenderPipelines.GUI, TextureSetup.noTexture(),
+            BbsRenderPipelines.GUI, TextureSetup.noTexture(),
             mesh.xs(), mesh.ys(), colors, mesh.count(),
             scissor, bounds));
     }
@@ -247,7 +251,7 @@ public class Batcher2D
         }
 
         this.context.guiRenderState.addGuiElement(new GuiTriangleMesh.State(
-            RenderPipelines.GUI, TextureSetup.noTexture(),
+            BbsRenderPipelines.GUI, TextureSetup.noTexture(),
             MatrixStackUtils.guiDrawMatrix(matrix),
             mesh.xs(), mesh.ys(), colors, mesh.count(), mesh.isStrip(),
             scissor, bounds));
@@ -633,7 +637,7 @@ public class Batcher2D
             color = Colors.opaque(color);
         }
 
-        this.context.blit(RenderPipelines.GUI_TEXTURED, id,
+        this.context.blit(BbsRenderPipelines.GUI_TEXTURED, id,
             (int) x, (int) y, u1, v1, (int) w, (int) h,
             (int) (u2 - u1), (int) (v2 - v1), textureW, textureH, this.applyOpacity(color));
     }
@@ -653,7 +657,7 @@ public class Batcher2D
         FilterMode filter = linear ? FilterMode.LINEAR : FilterMode.NEAREST;
         TextureSetup setup = TextureSetup.singleTexture(texture, RenderSystem.getSamplerCache().getSampler(
             AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, filter, filter, false));
-        BlitRenderState state = new BlitRenderState(RenderPipelines.GUI_TEXTURED,
+        BlitRenderState state = new BlitRenderState(BbsRenderPipelines.GUI_TEXTURED,
             setup, new Matrix3x2f(this.context.pose()), (int) x, (int) y, (int) (x + w), (int) (y + h),
             u1 / textureW, u2 / textureW, v1 / textureH, v2 / textureH, this.applyOpacity(color), this.context.scissorStack.peek());
 
@@ -693,7 +697,7 @@ public class Batcher2D
             color = Colors.opaque(color);
         }
 
-        this.context.blit(RenderPipelines.GUI_TEXTURED, id,
+        this.context.blit(BbsRenderPipelines.GUI_TEXTURED, id,
             (int) x, (int) y, u1, v1, (int) w, (int) h,
             (int) (u2 - u1), (int) (v2 - v1), textureW, textureH, this.applyOpacity(color));
     }
@@ -739,7 +743,7 @@ public class Batcher2D
 
     public void flushDraw()
     {
-        this.context.extractDeferredElements(0, 0, 0F);
+        this.context.extractDeferredElements();
     }
 
     public void text(String label, float x, float y)
@@ -958,7 +962,7 @@ public class Batcher2D
             return;
         }
 
-        this.context.extractDeferredElements(0, 0, 0F);
+        this.context.extractDeferredElements();
         Minecraft client = Minecraft.getInstance();
         GameRendererAccessor renderer = (GameRendererAccessor) client.gameRenderer;
         try (RenderPassState state = new RenderPassState())
@@ -976,7 +980,7 @@ public class Batcher2D
         if (clip == null)
         {
             GlState._disableScissorTest();
-            RenderSystem.disableScissorForRenderTypeDraws();
+            RenderTypeDrawScissor.disable();
         }
         else
         {
@@ -987,7 +991,7 @@ public class Batcher2D
             int height = (int) (clip.height() * scale);
             GlState._enableScissorTest();
             GlState._scissorBox(x, y, width, height);
-            RenderSystem.enableScissorForRenderTypeDraws(x, y, width, height);
+            RenderTypeDrawScissor.enable(x, y, width, height);
         }
     }
 }

@@ -13,13 +13,13 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
-import net.minecraft.client.renderer.oit.OitRenderPassProvider;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -145,7 +145,7 @@ public class WorldRendererMixin
         }
 
         try (RenderPass translucent = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            () -> "BBS translucent terrain", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
+            () -> "BBS translucent terrain", RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
         {
             RenderSystem.bindDefaultUniforms(translucent);
             original.call(renderer, sections, frame, translucent);
@@ -184,15 +184,6 @@ public class WorldRendererMixin
         if (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyClouds())
         {
             original.call(clouds, status, pass);
-        }
-    }
-
-    @WrapOperation(method = "executeOit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;renderOit(Lnet/minecraft/client/CloudStatus;Lnet/minecraft/client/renderer/oit/OitStage;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/oit/OitRenderPassProvider$Parameters;)V"))
-    private void bbs$chromaCloudsOit(CloudRenderer clouds, CloudStatus status, OitStage stage, GpuTextureView view, OitRenderPassProvider.Parameters parameters, Operation<Void> original)
-    {
-        if (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyClouds())
-        {
-            original.call(clouds, status, stage, view, parameters);
         }
     }
 

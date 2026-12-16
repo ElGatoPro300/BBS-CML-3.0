@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
@@ -14,7 +16,7 @@ public final class HudSpriteRenderer
     {
         if (width > 0 && height > 0 && fullWidth > 0)
         {
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, id, fullWidth, height, 0, 0, x, y, Math.min(width, fullWidth), height, color);
+            context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, id, fullWidth, height, 0, 0, x, y, Math.min(width, fullWidth), height, color);
         }
     }
 }

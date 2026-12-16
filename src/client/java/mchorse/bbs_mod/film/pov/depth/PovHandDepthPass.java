@@ -62,7 +62,7 @@ final class PovHandDepthPass
         BBSUniforms.POV_HAND_DEPTH.set("PriorHands", priorHands ? 1 : 0);
         if (layer == null)
         {
-            layer = RenderType.create("bbs_pov_hand_depth", RenderSetup.builder(BBSShaders.povHandDepthPipeline).createRenderSetup());
+            layer = RenderType.create("bbs_pov_hand_depth", RenderSetup.nonOitBuilder(BBSShaders.povHandDepthPipeline).createRenderSetup());
         }
         FullscreenPass.draw(layer);
     }

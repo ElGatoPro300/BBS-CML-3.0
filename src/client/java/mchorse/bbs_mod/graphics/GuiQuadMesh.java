@@ -4,8 +4,9 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 
+import net.minecraft.client.gui.GuiPipeline;
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import org.jspecify.annotations.Nullable;
 
@@ -178,7 +179,7 @@ public class GuiQuadMesh implements VertexConsumer
      * The recorded mesh as a deferred GUI element.
      */
     public record State(
-        RenderPipeline pipeline,
+        GuiPipeline pipeline,
         TextureSetup textureSetup,
         float[] xs,
         float[] ys,

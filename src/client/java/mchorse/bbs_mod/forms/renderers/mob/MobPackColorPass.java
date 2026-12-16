@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
@@ -123,7 +125,7 @@ public final class MobPackColorPass implements AutoCloseable
     /** Called when a layer of the mob starts to draw, with its program already set. */
     public void layer(RenderType layer)
     {
-        GlProgram shader = BBSRendering.getImmediateProgram(layer.pipeline());
+        GlProgram shader = BBSRendering.getImmediateProgram(RenderPipelineUtils.pipeline(layer));
 
         if (shader == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {

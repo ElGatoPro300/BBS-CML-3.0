@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -12,6 +14,7 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -33,6 +36,7 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.backend.opengl.GlConst;
@@ -74,14 +78,14 @@ public final class ImmediateDraw
      */
     public static void draw(MeshData buffer, RenderType layer, boolean doubleSided)
     {
-        draw(buffer, layer, doubleSided, layer.pipeline());
+        draw(buffer, layer, doubleSided, RenderPipelineUtils.pipeline(layer));
     }
 
     /** Keeps the layer textures and transforms while applying scoped pipeline state. */
     public static void draw(MeshData buffer, RenderType layer, boolean doubleSided, RenderPipeline pipeline)
     {
         if (BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen()
-            && !StencilFormFramebuffer.isPickPassActive() && !doubleSided && pipeline == layer.pipeline()
+            && !StencilFormFramebuffer.isPickPassActive() && !doubleSided && pipeline == RenderPipelineUtils.pipeline(layer)
             && pipeline.getLocation().getNamespace().equals("minecraft"))
         {
             /* Iris configures PBR resources and render targets through the native pass, not just its program. */
@@ -156,7 +160,7 @@ public final class ImmediateDraw
 
             try (GpuBuffer vertices = RenderSystem.getDevice().createBuffer(() -> "bbs:vanilla_layer", GpuBuffer.USAGE_VERTEX, buffer.vertexBuffer());
                  RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                     () -> "BBS vanilla layer", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
+                     () -> "BBS vanilla layer", RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
             {
                 RenderSystem.bindDefaultUniforms(pass);
                 prepared.drawFromBuffer(new StagedVertexBuffer.ExecuteInfo(vertices, indexBuffer, indices.type(),
@@ -220,7 +224,8 @@ public final class ImmediateDraw
                 {
                     LayerTextures.bind(textures, IntUnaryOperator.identity());
                 }
-                try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, buffer.drawState().format().contains("UV2"), textureMatrix, !textures.isEmpty()))
+                VertexFormat meshFormat = pipelineVertexFormat(pipeline);
+                try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, formatHasLightmap(meshFormat), textureMatrix, !textures.isEmpty()))
                 {
                     if (!textures.isEmpty() && !scope.isIrisProgram())
                     {
@@ -228,7 +233,7 @@ public final class ImmediateDraw
                     }
                     BBSUniforms.MODEL.set("NormalMat", new Matrix3f());
                     MeshData.DrawState parameters = buffer.drawState();
-                    VertexFormat format = parameters.format();
+                    VertexFormat format = meshFormat;
                     VertexArray engineArray = engineVertexArray(pipeline, shader);
                     /* Compiling a cold pipeline unbinds the active program; retain the explicit pass shader. */
                     GlState._glUseProgram(shader.getProgramId());
@@ -439,7 +444,7 @@ public final class ImmediateDraw
             {
                 GL30.glBindVertexArray(vao);
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, ((GlGpuBufferAccessor) mesh.buffer).bbs$getId());
-                bindAttributes(shader, mesh.parameters.format());
+                bindAttributes(shader, pipelineVertexFormat(pipeline));
                 scope.flushUniforms();
                 drawElements(mesh.parameters);
             }
@@ -476,6 +481,16 @@ public final class ImmediateDraw
             GL20.glEnableVertexAttribArray(index);
         }
 
+    }
+
+    private static VertexFormat pipelineVertexFormat(RenderPipeline pipeline)
+    {
+        return pipeline.getVertexFormatBindings().isEmpty() ? DefaultVertexFormat.POSITION_COLOR : pipeline.getVertexFormatBinding(0);
+    }
+
+    private static boolean formatHasLightmap(VertexFormat format)
+    {
+        return format.getElement("UV2") != null;
     }
 
     private static void drawElements(MeshData.DrawState parameters)

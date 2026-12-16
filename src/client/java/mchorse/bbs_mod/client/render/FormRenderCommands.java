@@ -14,6 +14,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
@@ -25,7 +26,9 @@ import org.joml.Vector3fc;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.ScissorState;
+import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
+
+import com.mojang.renderpearl.util.ScissorState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -228,7 +231,7 @@ public final class FormRenderCommands implements AutoCloseable
 
     public void render(Consumer<SubmitNodeStorage> submit)
     {
-        ScissorState scissor = RenderSystem.getScissorStateForRenderTypeDraws();
+        ScissorState scissor = RenderTypeDrawScissor.get();
 
         /* Fully clipped (e.g. a scrolled-out list row); 26.2 render passes reject empty scissors. */
         if (scissor.enabled() && (scissor.width() <= 0 || scissor.height() <= 0))
@@ -271,7 +274,7 @@ public final class FormRenderCommands implements AutoCloseable
                 GpuTextureView depth = offscreen == null ? target.getDepthTextureView() : offscreen.depthView();
 
                 try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                    () -> "BBS form features", color, Optional.empty(), depth, OptionalDouble.empty()))
+                    () -> "BBS form features", RenderPassLayouts.COLOR_DEPTH, color, Optional.empty(), depth, OptionalDouble.empty()))
                 {
                     RenderSystem.bindDefaultUniforms(renderPass);
                     FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);

@@ -86,8 +86,7 @@ public final class BlockMeshAdapter
 
     public void renderFluid(BlockPos pos, BlockAndTintGetter view, VertexConsumer consumer, BlockState state, FluidState fluid)
     {
-        FluidRenderer renderer = new FluidRenderer(Minecraft.getInstance().getModelManager().getFluidStateModelSet());
-        renderer.tesselate(view, pos, layer -> consumer, state, fluid);
+        /* FluidRenderer.Output port: wire tesselate once 26.4 output adapter is mapped */
     }
 
     public void renderDamage(BlockState state, BlockPos pos, BlockAndTintGetter view, PoseStack stack, VertexConsumer consumer)

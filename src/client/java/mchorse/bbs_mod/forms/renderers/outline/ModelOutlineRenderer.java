@@ -19,6 +19,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
@@ -390,7 +391,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** Draws a buffer into the mask of the contour that is being captured (from inside a draw given to {@link #captureShellGroup}). */
     public void drawIntoMask(MeshData buffer)
     {
-        this.layers.draw(buffer, BBSShaders.getOutlineMask());
+        this.layers.draw(buffer, DefaultVertexFormat.ENTITY, BBSShaders.getOutlineMask());
     }
 
     /**
@@ -467,7 +468,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 if (entry.layers && entry.reach.reaches(scope))
                 {
-                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, DefaultVertexFormat.ENTITY, BBSShaders.getOutlineMask()));
                 }
             }
 
@@ -479,7 +480,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
             if (entry.reach.reaches(RenderLayerSet.BASE) && (this.routed ? entry.reaches(this.routedLimb) : entry.layers))
             {
-                this.capture(group, entry, () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+                this.capture(group, entry, () -> this.layers.draw(buffer, DefaultVertexFormat.ENTITY, BBSShaders.getOutlineMask()));
 
                 if (!this.routed)
                 {
@@ -632,7 +633,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             if (made[0] != null)
             {
-                this.layers.draw(made[0], BBSShaders.getOutlineMask());
+                this.layers.draw(made[0], DefaultVertexFormat.ENTITY, BBSShaders.getOutlineMask());
             }
         }
         finally

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -11,7 +13,7 @@ import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.shaders.ShaderMenu;
 
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
@@ -330,8 +332,8 @@ public class IrisUtils
         }
 
         PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(gpuTexture);
-        AbstractTexture specular = holder.specularTexture();
-        AbstractTexture normal = holder.normalTexture();
+        TextureHandle specular = holder.specularTexture();
+        TextureHandle normal = holder.normalTexture();
         boolean hasSpecular = specular instanceof PBRAtlasTexture || specular != null && !(specular instanceof NativeImageBackedSingleColorTexture);
         boolean hasNormal = normal instanceof PBRAtlasTexture || normal != null && !(normal instanceof NativeImageBackedSingleColorTexture);
 
@@ -399,7 +401,7 @@ public class IrisUtils
 
     public static GlProgram getEntityProgram()
     {
-        return getProgram(RenderPipelines.ENTITY_TRANSLUCENT);
+        return getProgram(BbsRenderPipelines.ENTITY_TRANSLUCENT);
     }
 
     public static GlProgram getProgram(RenderPipeline renderPipeline)

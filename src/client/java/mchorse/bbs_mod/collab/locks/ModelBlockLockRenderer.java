@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.collab.locks;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.client.render.Tesselator;
@@ -86,7 +88,7 @@ public final class ModelBlockLockRenderer
             builder.addVertex(matrix, QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).setUv(u1, v0).setColor(1F, 1F, 1F, 1F);
             builder.addVertex(matrix, -QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).setUv(u0, v0).setColor(1F, 1F, 1F, 1F);
 
-            ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI_TEXTURED);
+            ImmediateDraw.draw(builder.buildOrThrow(), BbsRenderPipelines.GUI_TEXTURED.pipeline());
         }
         finally
         {

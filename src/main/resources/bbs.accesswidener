@@ -39,7 +39,6 @@ mutable field net/minecraft/client/player/ClientInput moveVector Lnet/minecraft/
 accessible field net/minecraft/client/renderer/GameRenderer guiRenderer Lnet/minecraft/client/gui/render/GuiRenderer;
 accessible field net/minecraft/client/renderer/GameRenderer fogRenderer Lnet/minecraft/client/renderer/fog/FogRenderer;
 
-accessible field net/minecraft/client/renderer/special/SpecialModelRenderers ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
 
 accessible field net/minecraft/client/model/object/equipment/ElytraModel leftWing Lnet/minecraft/client/model/geom/ModelPart;
 accessible field net/minecraft/client/model/object/equipment/ElytraModel rightWing Lnet/minecraft/client/model/geom/ModelPart;
@@ -55,5 +54,7 @@ accessible class com/mojang/renderpearl/backend/opengl/GlCommandEncoder
 accessible class com/mojang/renderpearl/backend/opengl/GlBuffer
 accessible class com/mojang/renderpearl/backend/opengl/GlSampler
 accessible class com/mojang/renderpearl/backend/opengl/GlTexture
+accessible method net/minecraft/client/renderer/entity/EntityRenderers register (Lnet/minecraft/core/Registry;Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/client/renderer/entity/EntityRendererProvider;)Lnet/minecraft/client/renderer/entity/EntityRendererProvider;
+accessible method net/minecraft/client/renderer/blockentity/BlockEntityRenderers register (Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/client/renderer/blockentity/BlockEntityRendererProvider;)V
 # Replay actor pickup uses the projectile state directly.
 accessible method net/minecraft/world/entity/projectile/arrow/AbstractArrow isInGround ()Z

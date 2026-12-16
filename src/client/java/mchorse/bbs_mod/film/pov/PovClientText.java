@@ -38,17 +38,11 @@ public final class PovClientText
 
     public static Component slice(Component text, int start, int end)
     {
-        MutableComponent result = Component.empty();
-        int[] position = {0};
-        text.visit((style, segment) ->
-        {
-            int left = Math.max(0, start - position[0]);
-            int right = Math.min(segment.length(), end - position[0]);
-            if (left < right) result.append(Component.literal(segment.substring(left, right)).setStyle(style));
-            position[0] += segment.length();
-            return Optional.empty();
-        }, Style.EMPTY);
-        return result;
+        String plain = text.getString();
+        int from = Math.max(0, Math.min(start, plain.length()));
+        int to = Math.max(from, Math.min(end, plain.length()));
+
+        return Component.literal(plain.substring(from, to)).setStyle(text.getStyle());
     }
 
     public static PovText capture(Component text)

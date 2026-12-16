@@ -13,6 +13,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.mixin.client.PovScreenHandlerAccessor;
+import mchorse.bbs_mod.mixin.client.ScreenMouseAccessor;
 import mchorse.bbs_mod.morphing.Morph;
 
 import net.minecraft.client.Minecraft;
@@ -129,7 +130,9 @@ public final class PovGuiRenderer
             boolean pointer = clip.cursorVisible.interpolate(tick, false);
             int mouseX = pointer ? (int) (clip.cursorX.interpolate(tick, 0.5D) * clip.canvasWidth.get()) : -100;
             int mouseY = pointer ? (int) (clip.cursorY.interpolate(tick, 0.5D) * clip.canvasHeight.get()) : -100;
-            this.screen.extractRenderStateWithTooltipAndSubtitles(context, mouseX, mouseY, tick - (float) Math.floor(tick));
+            ((ScreenMouseAccessor) this.screen).bbs$setMouseX(mouseX);
+            ((ScreenMouseAccessor) this.screen).bbs$setMouseY(mouseY);
+            this.screen.extractRenderStateWithTooltipAndSubtitles(context);
             if (pointer)
             {
                 PovPointerRenderer.draw(context, style, styleTick, mouseX, mouseY);

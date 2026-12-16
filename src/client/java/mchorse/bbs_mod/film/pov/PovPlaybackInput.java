@@ -25,7 +25,7 @@ public final class PovPlaybackInput
     public static boolean allowsKey(int key, int scancode)
     {
         return BBSModClient.matchesPlaybackControlKey(key, scancode)
-            || Minecraft.getInstance().options.keyTogglePerspective.matches(new KeyEvent(key, scancode, 0));
+            || Minecraft.getInstance().options.keyTogglePerspective.matches(new KeyEvent(key, scancode, 0, false));
     }
 
     public static void clearLiveUse()

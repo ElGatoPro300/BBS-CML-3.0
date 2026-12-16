@@ -11,6 +11,8 @@ import mchorse.bbs_mod.importers.ImporterContext;
 import mchorse.bbs_mod.importers.Importers;
 import mchorse.bbs_mod.importers.types.IImporter;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
+import mchorse.bbs_mod.mixin.client.ScreenMouseAccessor;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.IFileDropListener;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -210,19 +212,24 @@ public class UIScreen extends Screen implements IFileDropListener
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta)
+    public void extractBackground(GuiGraphicsExtractor context)
     {}
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta)
+    public void extractRenderState(GuiGraphicsExtractor context)
     {
+        int mouseX = (int) (MouseAccessor.getX(this.minecraft.mouseHandler) * this.width / this.minecraft.getWindow().getScreenWidth());
+        int mouseY = (int) (MouseAccessor.getY(this.minecraft.mouseHandler) * this.height / this.minecraft.getWindow().getScreenHeight());
+
         if (BBSModClient.getWindows().inputHandle() != 0L)
         {
             mouseX = -10000;
             mouseY = -10000;
         }
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        ((ScreenMouseAccessor) this).bbs$setMouseX(mouseX);
+        ((ScreenMouseAccessor) this).bbs$setMouseY(mouseY);
+        super.extractRenderState(context);
 
         this.pendingContext = context;
         this.pendingMouseX = mouseX;

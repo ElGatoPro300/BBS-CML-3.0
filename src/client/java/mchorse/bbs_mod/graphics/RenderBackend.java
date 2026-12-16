@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
@@ -88,7 +90,7 @@ public final class RenderBackend
 
     public static GlProgram entityShader()
     {
-        return BBSShaders.getProgram(RenderPipelines.ENTITY_TRANSLUCENT);
+        return BBSShaders.getProgram(BbsRenderPipelines.ENTITY_TRANSLUCENT);
     }
 
     public static Supplier<GlProgram> fluidShader(FormRenderingContext context, Consumer<GlProgram> target)
@@ -226,7 +228,7 @@ public final class RenderBackend
         if (built != null)
         {
             RenderPipeline pipeline = mode == MeshMode.LINES
-                ? RenderPipelines.LINES : RenderPipelines.GUI;
+                ? BbsRenderPipelines.LINES : BbsRenderPipelines.GUI_COLOR;
             ImmediateDraw.draw(built, pipeline);
         }
     }
@@ -285,7 +287,7 @@ public final class RenderBackend
 
         if (built != null)
         {
-            ImmediateDraw.draw(built, RenderPipelines.GUI_TEXTURED);
+            ImmediateDraw.draw(built, BbsRenderPipelines.GUI_TEXTURED.pipeline());
         }
     }
 

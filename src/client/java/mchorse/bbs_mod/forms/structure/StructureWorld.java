@@ -73,8 +73,6 @@ public class StructureWorld extends Level
             delegate.registryAccess(),
             delegate.dimensionTypeRegistration(),
             true,
-            false,
-            0L,
             0
         );
 
@@ -182,9 +180,9 @@ public class StructureWorld extends Level
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(int biomeX, int biomeY, int biomeZ)
+    public Holder<Biome> getUncachedBiome(int biomeX, int biomeY, int biomeZ)
     {
-        return this.delegate.getUncachedNoiseBiome(biomeX, biomeY, biomeZ);
+        return this.delegate.getUncachedBiome(biomeX, biomeY, biomeZ);
     }
 
     @Override
@@ -297,7 +295,6 @@ public class StructureWorld extends Level
     }
 
 
-    @Override
     public String gatherChunkSourceStats()
     {
         return "StructureWorld";

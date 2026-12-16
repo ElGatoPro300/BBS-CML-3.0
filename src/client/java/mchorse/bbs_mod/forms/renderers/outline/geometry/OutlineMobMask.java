@@ -87,7 +87,7 @@ final class OutlineMobMask
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, built.vertexBuffer(), GL15.GL_STATIC_DRAW);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prev);
 
-            return new Mesh(vbo, params.vertexCount(), params.format());
+            return new Mesh(vbo, params.vertexCount(), DefaultVertexFormat.ENTITY);
         }
     }
 

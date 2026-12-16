@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -778,7 +780,7 @@ public final class OutlineFlatPass
         }
 
         boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
-        Supplier<GlProgram> program = pack ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+        Supplier<GlProgram> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
         Matrix4f matrix = new Matrix4f(drawStack.last().pose());
 
         float reach = 0F;
@@ -829,7 +831,7 @@ public final class OutlineFlatPass
      */
     private static void glow(List<OutlineGeometryLayer> layers, PoseStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float opacity, boolean pack, boolean rimAllowed)
     {
-        boolean packEmission = pack && PackEmission.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        boolean packEmission = pack && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
         Set<List<Object>> keys = new LinkedHashSet<>();
         Set<List<Object>> luminous = new LinkedHashSet<>();
 
@@ -860,7 +862,7 @@ public final class OutlineFlatPass
             int tint = (Integer) key.get(2);
             boolean base = (Boolean) key.get(3);
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
-            Supplier<GlProgram> program = pack ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+            Supplier<GlProgram> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
 
 
             FramebufferEmission.emissionOnly(base);

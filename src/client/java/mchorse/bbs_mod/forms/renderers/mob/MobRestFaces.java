@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.forms.MobForm;
@@ -83,7 +85,7 @@ public final class MobRestFaces
             {
                 Identifier texture = MobDefaultTextureResolver.entitySkinTexture(layer);
 
-                if (texture == null || layer.pipeline().getPrimitiveTopology() != PrimitiveTopology.QUADS || !MobDefaultTextureResolver.isEntitySkinLayer(layer))
+                if (texture == null || RenderPipelineUtils.pipeline(layer).getPrimitiveTopology() != PrimitiveTopology.QUADS || !MobDefaultTextureResolver.isEntitySkinLayer(layer))
                 {
                     return DiscardingVertexConsumer.INSTANCE;
                 }

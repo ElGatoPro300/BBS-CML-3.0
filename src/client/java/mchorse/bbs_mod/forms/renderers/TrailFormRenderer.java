@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
@@ -53,7 +55,7 @@ import java.util.Map;
 
 public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITickable
 {
-    private static final RenderPipeline TRAIL_PIPELINE = RenderPipelines.register(
+    private static final RenderPipeline TRAIL_PIPELINE = BbsRenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/trail"))
             .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/position_tex_color"))

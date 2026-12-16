@@ -136,7 +136,12 @@ final class FishingEmission
 
         if (fluid instanceof FlowingFluid flowing)
         {
-            fluid = flowing.getSource();
+            FluidState source = flowing.getSource();
+
+            if (!source.isEmpty())
+            {
+                fluid = source.getType();
+            }
         }
 
         return habitat.lets(block, state.getFluidState().isEmpty() ? "" : BuiltInRegistries.FLUID.getKey(fluid).toString());

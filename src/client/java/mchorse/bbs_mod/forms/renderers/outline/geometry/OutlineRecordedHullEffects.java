@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -136,7 +138,7 @@ final class OutlineRecordedHullEffects
     private static void pass(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, Predicate<OutlineGeometryStyle> only, boolean effect, ColorBounds bounds, PoseStack stack, float opacity, int mask, Matrix4f base, int atlas)
     {
         boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
-        Supplier<GlProgram> programs = pack ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+        Supplier<GlProgram> programs = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
 
         ModelSurfaceColorPass.renderAddedPasses(plan, bounds, stack, programs, new Color().set(1F, 1F, 1F, opacity), (selected, shade, lit) ->
         {
@@ -300,7 +302,7 @@ final class OutlineRecordedHullEffects
      */
     static boolean deferGlint(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, GlintTable table, PoseStack stack, float opacity, int light, int mask, int atlas)
     {
-        if (table == null || table.isEmpty() || mask == 0 || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL)))
+        if (table == null || table.isEmpty() || mask == 0 || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL)))
         {
             return false;
         }

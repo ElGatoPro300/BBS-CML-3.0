@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 
@@ -16,7 +18,7 @@ public final class FullscreenPass
 {
     public static void draw(RenderType layer)
     {
-        draw(layer.pipeline(), BBSRendering.getImmediateProgram(layer.pipeline()));
+        draw(RenderPipelineUtils.pipeline(layer), BBSRendering.getImmediateProgram(RenderPipelineUtils.pipeline(layer)));
     }
 
     public static void draw(RenderPipeline pipeline, GlProgram shader)

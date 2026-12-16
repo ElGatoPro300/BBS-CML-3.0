@@ -27,7 +27,7 @@ public final class PovMenuCapture
     {
         PovRecording.write(button.text, tick, PovClientText.capture(widget.getMessage()));
         PovRecording.write(button.active, tick, widget.active);
-        PovRecording.write(button.visible, tick, widget.visible);
+        PovRecording.write(button.visible, tick, widget.isVisible());
         PovRecording.write(button.x, tick, (double) widget.getX());
         PovRecording.write(button.y, tick, (double) widget.getY());
         PovRecording.write(button.width, tick, (double) widget.getWidth());

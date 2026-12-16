@@ -63,7 +63,7 @@ public final class HudGuiRenderer implements AutoCloseable
 
     private void flush()
     {
-        this.context.extractDeferredElements(0, 0, 0F);
+        this.context.extractDeferredElements();
         try (RenderPassState scope = new RenderPassState())
         {
             this.renderer.render();

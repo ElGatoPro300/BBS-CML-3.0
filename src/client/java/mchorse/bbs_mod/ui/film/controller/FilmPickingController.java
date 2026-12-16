@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
+
 import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
@@ -654,7 +656,7 @@ public class FilmPickingController implements GizmoViewport
         try (RenderPassState state = new RenderPassState())
         {
             /* UI clipping uses window coordinates, not the picking texture's coordinates. */
-            RenderSystem.disableScissorForRenderTypeDraws();
+            RenderTypeDrawScissor.disable();
             this.ensureStencilFramebuffer();
 
             boolean isPlaying = this.host.isPlaying();

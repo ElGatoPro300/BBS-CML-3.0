@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.film.pov.PovClientBlocks;
@@ -161,7 +163,7 @@ public final class PovScreenEffectRenderer
         }
         BlockState state = PovClientBlocks.resolve(clip.block.interpolate(local, "minecraft:stone"));
         TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
-        context.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(),
+        context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(),
             ARGB.colorFromFloat(color.a, color.r * 0.1F, color.g * 0.1F, color.b * 0.1F));
     }
 

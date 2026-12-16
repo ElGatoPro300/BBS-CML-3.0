@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
+import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
+
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -149,7 +151,7 @@ final class GizmoSphereHighlight
             try (RenderPassState state = new RenderPassState())
             {
                 GlState._disableScissorTest();
-                RenderSystem.disableScissorForRenderTypeDraws();
+                RenderTypeDrawScissor.disable();
                 this.sphereHighlight.getFramebuffer().apply();
                 GlState._colorMask(15);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});

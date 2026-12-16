@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 
@@ -51,7 +53,7 @@ public final class BoatMaskQueue
 
         if (built != null)
         {
-            ImmediateDraw.draw(built, held.pipeline());
+            ImmediateDraw.draw(built, RenderPipelineUtils.pipeline(held));
         }
 
         allocator.close();
@@ -70,7 +72,7 @@ public final class BoatMaskQueue
         {
             allocator = new ByteBufferBuilder(SIZE);
             layer = maskLayer;
-            builder = new BufferBuilder(allocator, maskLayer.pipeline().getPrimitiveTopology(), maskLayer.format());
+            builder = new BufferBuilder(allocator, maskLayer.primitiveTopology(), maskLayer.format());
         }
 
         return builder;

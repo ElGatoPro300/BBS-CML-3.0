@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.replays.pov.PovCursorMetrics;
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
@@ -51,7 +53,7 @@ public final class PovPointerRenderer
         Identifier id = texture == null ? null : AdoptedTexture.identifier(texture);
         if (id != null)
         {
-            context.blit(RenderPipelines.GUI_TEXTURED, id, x, y, size.u() * texture.width, size.v() * texture.height,
+            context.blit(BbsRenderPipelines.GUI_TEXTURED, id, x, y, size.u() * texture.width, size.v() * texture.height,
                 Math.max(1, Math.round(size.width())), Math.max(1, Math.round(size.height())),
                 Math.max(1, Math.round(size.uw() * texture.width)), Math.max(1, Math.round(size.vh() * texture.height)),
                 texture.width, texture.height, -1);

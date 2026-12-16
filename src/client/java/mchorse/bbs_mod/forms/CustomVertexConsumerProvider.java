@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.MultiBufferSource;
@@ -307,7 +309,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
                     }
 
                     this.restoreDrawTarget();
-                    RenderPipeline pipeline = this.resolvePipeline(layer.pipeline());
+                    RenderPipeline pipeline = this.resolvePipeline(RenderPipelineUtils.pipeline(layer));
                     GlState._colorMask(pipeline.getColorTargetStates().get(0).writeMask());
                     ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
                 }

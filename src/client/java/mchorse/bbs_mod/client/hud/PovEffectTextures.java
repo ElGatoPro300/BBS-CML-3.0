@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
@@ -48,7 +50,7 @@ public final class PovEffectTextures
         builder.addVertex(matrix, x + width, y + height, z).setUv(u + uw, v + vh).setColor(1F, 1F, 1F, 1F);
         builder.addVertex(matrix, x + width, y, z).setUv(u + uw, v).setColor(1F, 1F, 1F, 1F);
         builder.addVertex(matrix, x, y, z).setUv(u, v).setColor(1F, 1F, 1F, 1F);
-        ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI_TEXTURED);
+        ImmediateDraw.draw(builder.buildOrThrow(), BbsRenderPipelines.GUI_TEXTURED.pipeline());
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
     }
 

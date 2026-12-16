@@ -3,7 +3,7 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
@@ -13,26 +13,32 @@ import mchorse.bbs_mod.graphics.GlState;
 import org.lwjgl.opengl.GL11;
 
 /** Non-owning bridge from BBS texture IDs to the texture objects used by Iris. */
-public abstract class IrisRawTexture extends AbstractTexture
+public abstract class IrisRawTexture implements TextureHandle, AutoCloseable
 {
-    private AbstractTexture borrowed;
+    private TextureHandle borrowed;
     private int borrowedId = -1;
 
     public abstract int getGlId();
 
+    public GpuTexture resolveTexture()
+    {
+        GpuTextureView view = this.textureView();
+
+        return view != null ? view.texture() : null;
+    }
+
     private void refresh()
     {
         int id = this.getGlId();
+
         if (this.borrowed != null && this.borrowedId == id)
         {
             return;
         }
-        if (this.borrowed != null)
-        {
-            this.borrowed.close();
-        }
+
         this.borrowedId = id;
         this.borrowed = null;
+
         if (id <= 0)
         {
             return;
@@ -48,33 +54,24 @@ public abstract class IrisRawTexture extends AbstractTexture
     }
 
     @Override
-    public GpuTexture getTexture()
+    public GpuTextureView textureView()
     {
         this.refresh();
-        return this.borrowed == null ? null : this.borrowed.getTexture();
+
+        return this.borrowed == null ? null : this.borrowed.textureView();
     }
 
     @Override
-    public GpuTextureView getTextureView()
+    public GpuSampler sampler()
     {
         this.refresh();
-        return this.borrowed == null ? null : this.borrowed.getTextureView();
-    }
 
-    @Override
-    public GpuSampler getSampler()
-    {
-        this.refresh();
-        return this.borrowed == null ? null : this.borrowed.getSampler();
+        return this.borrowed == null ? null : this.borrowed.sampler();
     }
 
     @Override
     public void close()
     {
-        if (this.borrowed != null)
-        {
-            this.borrowed.close();
-        }
         this.borrowed = null;
         this.borrowedId = -1;
     }

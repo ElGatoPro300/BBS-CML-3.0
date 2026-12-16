@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -40,7 +42,7 @@ final class OutlineMobGlow
     static void glow(OutlineMobShells.Scope scope)
     {
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        boolean emitted = pack && PackEmission.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        boolean emitted = pack && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
         Set<List<Object>> keys = new LinkedHashSet<>();
         Set<List<Object>> luminous = new LinkedHashSet<>();
 
@@ -81,7 +83,7 @@ final class OutlineMobGlow
                 int tint = (Integer) key.get(2);
                 boolean base = (Boolean) key.get(3);
                 ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
-                Supplier<GlProgram> program = pack ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+                Supplier<GlProgram> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
 
                 FramebufferEmission.emissionOnly(base);
                 try
@@ -121,7 +123,7 @@ final class OutlineMobGlow
     static void redraws(OutlineMobShells.Scope scope)
     {
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        Supplier<GlProgram> program = pack ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+        Supplier<GlProgram> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
         OutlineGlState saved = null;
 
         for (ColorPassPlan.Step step : scope.plan.steps())
@@ -301,7 +303,7 @@ final class OutlineMobGlow
 
     static void glintOrDefer(OutlineMobShells.Scope scope)
     {
-        if (scope.glint == null || !VanillaFormColorPass.usesPack() || scope.bodyMask == 0 || scope.replaying || PackBodyMask.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL)))
+        if (scope.glint == null || !VanillaFormColorPass.usesPack() || scope.bodyMask == 0 || scope.replaying || PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL)))
         {
             OutlineMobGlint.draw(scope);
 

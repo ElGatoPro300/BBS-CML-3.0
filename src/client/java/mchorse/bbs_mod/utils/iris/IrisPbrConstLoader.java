@@ -11,7 +11,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import net.irisshaders.iris.pbr.loader.PBRTextureLoader;
@@ -31,7 +31,7 @@ import java.util.LinkedHashMap;
  *
  * <p>Adapted from BBS FS (https://github.com/Wemppy4/bbs-fs), Copyright (c) 2025 McHorse, Copyright (c) 2026 Wemppy, MIT; see licenses/bbs-fs.md.</p>
  */
-public class IrisPbrConstLoader implements PBRTextureLoader<AbstractTexture>
+public class IrisPbrConstLoader implements PBRTextureLoader<TextureHandle>
 {
     private static final int MAX_NORMAL_CACHE = 16;
 
@@ -39,7 +39,7 @@ public class IrisPbrConstLoader implements PBRTextureLoader<AbstractTexture>
     private final LinkedHashMap<String, Texture> normalCache = new LinkedHashMap<>(16, 0.75F, true);
 
     @Override
-    public void load(AbstractTexture abstractTexture, ResourceManager resourceManager, PBRTextureLoader.PBRTextureConsumer pbrTextureConsumer)
+    public void load(TextureHandle abstractTexture, ResourceManager resourceManager, PBRTextureLoader.PBRTextureConsumer pbrTextureConsumer)
     {
         if (!(abstractTexture instanceof IrisPbrConstWrapper wrapper))
         {

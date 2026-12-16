@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.particles.emitter;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
@@ -467,8 +469,8 @@ public class ParticleEmitter
         return particle;
     }
 
-    private static final RenderPipeline UI_PARTICLE_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+    private static final RenderPipeline UI_PARTICLE_PIPELINE = BbsRenderPipelines.register(
+        RenderPipeline.builder(BbsRenderPipelines.GUI_TEXTURED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_particle"))
             .withVertexShader(Identifier.withDefaultNamespace("core/position_tex_color"))
             .withFragmentShader(Identifier.withDefaultNamespace("core/position_tex_color"))

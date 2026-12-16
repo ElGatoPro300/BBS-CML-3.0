@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.data.Angle;
@@ -39,8 +43,8 @@ public class Draw
 
     private static final BlendFunction BLEND = BlendFunction.TRANSLUCENT;
 
-    private static final RenderPipeline POSITION_COLOR_TRIS = RenderPipelines.register(
-        RenderPipelineUtils.withUniforms(RenderPipelines.DEBUG_FILLED_BOX)
+    private static final RenderPipeline POSITION_COLOR_TRIS = BbsRenderPipelines.register(
+        RenderPipelineUtils.withUniforms(BbsRenderPipelines.DEBUG_FILLED_BOX)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/draw_position_color"))
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
@@ -51,8 +55,8 @@ public class Draw
             .build()
     );
 
-    private static final RenderPipeline POSITION_COLOR_TRIS_NO_DEPTH = RenderPipelines.register(
-        RenderPipelineUtils.withUniforms(RenderPipelines.DEBUG_FILLED_BOX)
+    private static final RenderPipeline POSITION_COLOR_TRIS_NO_DEPTH = BbsRenderPipelines.register(
+        RenderPipelineUtils.withUniforms(BbsRenderPipelines.DEBUG_FILLED_BOX)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/draw_position_color_no_depth"))
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
@@ -63,8 +67,8 @@ public class Draw
             .build()
     );
 
-    private static final RenderPipeline POSITION_COLOR_LINES = RenderPipelines.register(
-        RenderPipelineUtils.withUniforms(RenderPipelines.DEBUG_FILLED_BOX)
+    private static final RenderPipeline POSITION_COLOR_LINES = BbsRenderPipelines.register(
+        RenderPipelineUtils.withUniforms(BbsRenderPipelines.DEBUG_FILLED_BOX)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/draw_position_color_lines"))
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
@@ -149,7 +153,7 @@ public class Draw
 
         if (built != null)
         {
-            ImmediateDraw.draw(built, layer.pipeline());
+            ImmediateDraw.draw(built, RenderPipelineUtils.pipeline(layer));
         }
     }
 

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
 import mchorse.bbs_mod.film.replays.pov.PovTrackSampling;
@@ -53,12 +55,12 @@ public final class PovOverlayRenderer
             {
                 int x = 225 - index % 10 * 25;
                 int y = index / 10 * 26;
-                context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(PovTrackSampling.held(effect.ambient, tick, false)
+                context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(PovTrackSampling.held(effect.ambient, tick, false)
                     ? "hud/effect_background_ambient" : "hud/effect_background"), x, y, 24, 24);
                 float remaining = PovTrackSampling.timer(effect.duration, tick, true);
                 float alpha = PovTrackSampling.held(effect.duration, tick, 0) < 0 || remaining > 200F ? 1F
                     : (float) Math.min(1D, 0.25D + remaining / 200D + Math.cos(remaining * Math.PI / 5D) * 0.25D);
-                context.blitSprite(RenderPipelines.GUI_TEXTURED,
+                context.blitSprite(BbsRenderPipelines.GUI_TEXTURED,
                     Hud.getMobEffectSprite(entry), x + 3, y + 3, 18, 18,
                     ARGB.white(Math.max(0F, alpha)));
             });

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -295,7 +297,7 @@ public final class ModelFormWorldDraw
                         FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", slot.group);
                     }
                     Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                        ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
+                        ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
                     Supplier<GlProgram> shader = this.host.resolveWorldShader(context, mainShader);
                     GlState._enableDepthTest();
                     GlState._enableBlend(0);

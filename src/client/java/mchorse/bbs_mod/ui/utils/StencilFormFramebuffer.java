@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
+import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -184,7 +186,7 @@ public class StencilFormFramebuffer
         activePickTarget = this.framebuffer;
         GlState._disableBlend(0);
         GlState._disableScissorTest();
-        RenderSystem.disableScissorForRenderTypeDraws();
+        RenderTypeDrawScissor.disable();
         BBSRendering.colorMask(true, true, true, true);
         /* Picking must resolve the nearest surface even when entered from the GUI. */
         GlState._enableDepthTest();

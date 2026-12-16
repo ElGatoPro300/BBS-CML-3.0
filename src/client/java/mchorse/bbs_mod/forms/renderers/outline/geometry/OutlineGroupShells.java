@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
@@ -72,7 +74,7 @@ public final class OutlineGroupShells
      */
     public static boolean packReadsMask()
     {
-        return !usesPremask() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        return !usesPremask() || PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
     }
 
     public static int premask()

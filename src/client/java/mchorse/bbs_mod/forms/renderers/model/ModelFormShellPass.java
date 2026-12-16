@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -456,7 +458,7 @@ final class ModelFormShellPass
     {
         Consumer<Runnable> pose = poseOf(model);
 
-        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || packGlintMasks() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL)))
+        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || packGlintMasks() || PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL)))
         {
             return false;
         }
@@ -529,7 +531,7 @@ final class ModelFormShellPass
         boolean translucent = opacity < 1F || bodyAlpha < 1F || translucentBones(model) || this.bodyHidden;
         boolean afterFrame = this.bodyHidden && glint != null && !glint.isEmpty() && VanillaFormColorPass.usesPack() && !packGlintMasks() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
         boolean faint = opacity > 0F && opacity < PACK_ALPHA_TEST && FlatShellRoutes.faintAfterFrame() && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
-        boolean inPassMask = !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        boolean inPassMask = !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
         boolean solid = solidLimbs;

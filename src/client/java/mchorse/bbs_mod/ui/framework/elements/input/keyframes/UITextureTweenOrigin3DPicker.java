@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
@@ -482,7 +484,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             builder.addVertex(view, cx + half, y, cz + offset).setColor(xr, xg, xb, xa);
         }
 
-        ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI);
+        ImmediateDraw.draw(builder.buildOrThrow(), BbsRenderPipelines.GUI_COLOR);
     }
 
     private void renderModelMesh(Matrix4f view, ModelBindingGeometry.ExtractedGeometry extracted)
@@ -505,7 +507,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
                 builder.addVertex(view, tri.x2(), tri.y2(), tri.z2()).setUv(tri.u2(), tri.v2()).setColor(shade, shade, shade, 255);
             }
 
-            ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI);
+            ImmediateDraw.draw(builder.buildOrThrow(), BbsRenderPipelines.GUI_COLOR);
         }
         else
         {
@@ -521,7 +523,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
                 builder.addVertex(view, tri.x2(), tri.y2(), tri.z2()).setColor(shade, shade, shade, 255);
             }
 
-            ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI);
+            ImmediateDraw.draw(builder.buildOrThrow(), BbsRenderPipelines.GUI_COLOR);
         }
     }
 
@@ -829,7 +831,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         emitTri(builder, view, cx, cy - radius, cz, cx, cy, cz - radius, cx - radius, cy, cz, r, g, b, a);
         emitTri(builder, view, cx, cy - radius, cz, cx + radius, cy, cz, cx, cy, cz - radius, r, g, b, a);
 
-        ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI);
+        ImmediateDraw.draw(builder.buildOrThrow(), BbsRenderPipelines.GUI_COLOR);
     }
 
     private static void drawGuideRings(
@@ -868,7 +870,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             builder.addVertex(view, cx, cy + c1, cz + s1).setColor(r, g, b, a);
         }
 
-        ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI);
+        ImmediateDraw.draw(builder.buildOrThrow(), BbsRenderPipelines.GUI_COLOR);
     }
 
     private static void emitTri(

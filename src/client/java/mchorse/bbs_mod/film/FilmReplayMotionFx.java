@@ -101,14 +101,17 @@ final class FilmReplayMotionFx
 
         double soundY = entity.getY() + entity.getEyeHeight();
 
-        if (action == ItemUseAnimation.DRINK)
+        consumable.sound().ifPresent(sound ->
         {
-            world.playLocalSound(entity.getX(), soundY, entity.getZ(), consumable.sound().value(), SoundSource.NEUTRAL, 0.5F, world.getRandom().nextFloat() * 0.1F + 0.9F, false);
-        }
-        else
-        {
-            world.playLocalSound(entity.getX(), soundY, entity.getZ(), consumable.sound().value(), SoundSource.NEUTRAL, 0.5F + 0.5F * world.getRandom().nextInt(2), (world.getRandom().nextFloat() - world.getRandom().nextFloat()) * 0.2F + 1F, false);
-        }
+            if (action == ItemUseAnimation.DRINK)
+            {
+                world.playLocalSound(entity.getX(), soundY, entity.getZ(), sound.value(), SoundSource.NEUTRAL, 0.5F, world.getRandom().nextFloat() * 0.1F + 0.9F, false);
+            }
+            else
+            {
+                world.playLocalSound(entity.getX(), soundY, entity.getZ(), sound.value(), SoundSource.NEUTRAL, 0.5F + 0.5F * world.getRandom().nextInt(2), (world.getRandom().nextFloat() - world.getRandom().nextFloat()) * 0.2F + 1F, false);
+            }
+        });
 
         ItemParticleOption effect = new ItemParticleOption(ParticleTypes.ITEM, stack.getItem());
 

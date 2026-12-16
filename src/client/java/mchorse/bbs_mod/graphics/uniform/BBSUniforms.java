@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
@@ -338,15 +339,20 @@ public final class BBSUniforms
     }
 
     /** Hands the pipeline's BBS blocks to an engine render pass before it validates a draw. */
-    public static void apply(RenderPass pass, List<BindGroupLayout.UniformDescription> uniforms)
+    public static void apply(RenderPass pass, FrontendRenderPipeline pipeline)
     {
+        if (pipeline == null)
+        {
+            return;
+        }
+
         for (int attempt = 0; attempt < 2; attempt++)
         {
             int generation = UniformRing.generation();
 
-            for (BindGroupLayout.UniformDescription uniform : uniforms)
+            for (String name : pipeline.uniformIndices().keySet())
             {
-                UniformBlock block = BLOCKS.get(uniform.name());
+                UniformBlock block = BLOCKS.get(name);
 
                 if (block != null)
                 {

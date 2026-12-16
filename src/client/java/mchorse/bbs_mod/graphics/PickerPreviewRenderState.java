@@ -9,8 +9,9 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 
+import net.minecraft.client.gui.GuiPipeline;
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import org.jspecify.annotations.Nullable;
 
@@ -92,9 +93,9 @@ public record PickerPreviewRenderState(
     }
 
     @Override
-    public RenderPipeline pipeline()
+    public GuiPipeline pipeline()
     {
-        return BBSShaders.pickerPreviewPipeline;
+        return GuiPipeline.of(() -> BBSShaders.pickerPreviewPipeline);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.DepthConvention;
@@ -54,7 +56,7 @@ public class BBSShaders
         BlendFactor.ZERO, BlendFactor.ONE
     );
 
-    private static final RenderPipeline SOFT_ARMOR_GLINT = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
+    private static final RenderPipeline SOFT_ARMOR_GLINT = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
         .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/soft_armor_glint"))
         .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/soft_armor_glint"))
         .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/soft_armor_glint"))
@@ -175,7 +177,7 @@ public class BBSShaders
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
-        enchantGlintPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
+        enchantGlintPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/enchant_glint"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/enchant_glint"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/enchant_glint"))
@@ -188,7 +190,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        povHandDepthPipeline = RenderPipelines.register(RenderPipeline.builder()
+        povHandDepthPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/pov_hand_depth"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/pov_hand_depth"))
@@ -197,7 +199,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        colorEffectsPipeline = RenderPipelines.register(RenderPipeline.builder()
+        colorEffectsPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/color_effects"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/color_effects"))
@@ -214,7 +216,7 @@ public class BBSShaders
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
-        glowVisibilityPipeline = RenderPipelines.register(RenderPipeline.builder()
+        glowVisibilityPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/glow_visibility"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/glow_visibility"))
@@ -223,7 +225,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        glowBlurPipeline = RenderPipelines.register(RenderPipeline.builder()
+        glowBlurPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/glow_blur"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/glow_blur"))
@@ -232,7 +234,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        glowCompositePipeline = RenderPipelines.register(RenderPipeline.builder()
+        glowCompositePipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/glow_composite"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/glow_composite"))
@@ -258,7 +260,7 @@ public class BBSShaders
             .withShaderDefine("BBS_SURFACE_DARKENING")
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
-        multiLinkPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        multiLinkPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/multilink"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/multilink"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/multilink"))
@@ -267,7 +269,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        subtitlesPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        subtitlesPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/subtitles"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/subtitles"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/subtitles"))
@@ -279,7 +281,7 @@ public class BBSShaders
             .withCull(false)
             .build());
 
-        imageOverlayPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        imageOverlayPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/image_overlay"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/image_overlay"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/image_overlay"))
@@ -288,7 +290,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        outlineMaskPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        outlineMaskPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_mask"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_mask"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_mask"))
@@ -316,7 +318,7 @@ public class BBSShaders
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER2_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
-        outlineTilesPipeline = RenderPipelines.register(RenderPipeline.builder()
+        outlineTilesPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_tiles"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_tiles"))
@@ -325,7 +327,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        outlineSeedPipeline = RenderPipelines.register(RenderPipeline.builder()
+        outlineSeedPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_seed"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_seed"))
@@ -334,7 +336,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        outlineFloodPipeline = RenderPipelines.register(RenderPipeline.builder()
+        outlineFloodPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_flood"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_flood"))
@@ -343,7 +345,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        outlineRangePipeline = RenderPipelines.register(RenderPipeline.builder()
+        outlineRangePipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_range"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_range"))
@@ -352,7 +354,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        outlineHorizontalPipeline = RenderPipelines.register(RenderPipeline.builder()
+        outlineHorizontalPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_horizontal"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_horizontal"))
@@ -361,7 +363,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        outlineCompositePipeline = RenderPipelines.register(RenderPipeline.builder()
+        outlineCompositePipeline = BbsRenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_composite"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_composite"))
@@ -381,7 +383,7 @@ public class BBSShaders
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER2)
             .withVertexBinding(0, DefaultVertexFormat.PARTICLE).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
-        pickerPreviewPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        pickerPreviewPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/picker_preview"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_preview"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_preview"))
@@ -397,7 +399,7 @@ public class BBSShaders
             .withCull(false)
             .build());
 
-        pickerBillboardPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        pickerBillboardPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/picker_billboard"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard"))
@@ -405,7 +407,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        pickerBillboardNoShadingPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        pickerBillboardNoShadingPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/picker_billboard_no_shading"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard_no_shading"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard_no_shading"))
@@ -413,7 +415,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        pickerParticlesPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        pickerParticlesPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/picker_particles"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_particles"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_particles"))
@@ -422,7 +424,7 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
-        pickerModelsPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+        pickerModelsPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/picker_models"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_models"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_models"))
@@ -454,7 +456,7 @@ public class BBSShaders
 
     private static RenderPipeline registerColorPipeline(RenderPipeline.Builder builder, int fx, int masks)
     {
-        return RenderPipelines.register(builder
+        return BbsRenderPipelines.register(builder
             .withBindGroupLayout(BBSUniforms.COLOR_MASK.getLayout())
             .withBindGroupLayout(BBSUniforms.PAINT.getLayout())
             .withBindGroupLayout(BBSUniforms.COLOR_FX_LAYOUT)
@@ -480,10 +482,10 @@ public class BBSShaders
 
         if (BBSRendering.isIrisLoaded())
         {
-            return IrisUtils.withoutShaderOverride(() -> RenderSystem.getCompiledPipelineNullable(pipeline));
+            return IrisUtils.withoutShaderOverride(() -> BbsRenderPipelines.compiled(pipeline));
         }
 
-        return RenderSystem.getCompiledPipelineNullable(pipeline);
+        return BbsRenderPipelines.compiled(pipeline);
     }
 
     public static GlProgram getProgram(RenderPipeline pipeline)
@@ -862,7 +864,7 @@ public class BBSShaders
         if (colorEffectsLayer == null)
         {
             colorEffectsLayer = RenderType.create(BBSMod.MOD_ID + "_color_effects",
-                RenderSetup.builder(colorEffectsPipeline).createRenderSetup());
+                RenderSetup.nonOitBuilder(colorEffectsPipeline).createRenderSetup());
         }
 
         return colorEffectsLayer;
@@ -874,7 +876,7 @@ public class BBSShaders
         if (outlineHorizontalLayer == null)
         {
             outlineHorizontalLayer = RenderType.create(BBSMod.MOD_ID + "_outline_horizontal",
-                RenderSetup.builder(outlineHorizontalPipeline).createRenderSetup());
+                RenderSetup.nonOitBuilder(outlineHorizontalPipeline).createRenderSetup());
         }
 
         return outlineHorizontalLayer;

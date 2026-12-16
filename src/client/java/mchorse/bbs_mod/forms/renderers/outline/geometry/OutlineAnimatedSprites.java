@@ -5,7 +5,6 @@ import mchorse.bbs_mod.mixin.client.SpriteAtlasTextureAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -103,12 +102,7 @@ final class OutlineAnimatedSprites
     /** @return the sprite of the atlas of the blocks that holds the middle of the rectangle, or {@code null} */
     private static TextureAtlasSprite spriteAt(float[] uvXY)
     {
-        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-
-        if (!(texture instanceof TextureAtlas))
-        {
-            return null;
-        }
+        TextureAtlas texture = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(TextureAtlas.LOCATION_BLOCKS);
 
         float u = (uvXY[0] + uvXY[2] + uvXY[4] + uvXY[6]) / 4F;
         float v = (uvXY[1] + uvXY[3] + uvXY[5] + uvXY[7]) / 4F;

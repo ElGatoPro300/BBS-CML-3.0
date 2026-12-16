@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -88,7 +90,7 @@ public final class OutlineGeometryRenderer
      */
     public static boolean packEmission()
     {
-        return VanillaFormColorPass.usesPack() && PackEmission.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        return VanillaFormColorPass.usesPack() && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
     }
 
     /** The boost of a layer: its luminous base and the intensity of its glow, when it is positive. */
@@ -501,7 +503,7 @@ public final class OutlineGeometryRenderer
         /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
         boolean pack = VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
-        GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+        GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {

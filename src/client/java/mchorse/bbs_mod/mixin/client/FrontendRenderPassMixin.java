@@ -26,7 +26,7 @@ public abstract class FrontendRenderPassMixin
     {
         if (this.boundPipeline != null)
         {
-            BBSUniforms.apply((RenderPass) (Object) this, this.boundPipeline.uniforms());
+            BBSUniforms.apply((RenderPass) (Object) this, this.boundPipeline);
         }
     }
 }

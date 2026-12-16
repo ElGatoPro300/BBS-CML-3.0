@@ -282,7 +282,7 @@ public class BakedBlockGrid
 
         MeshData.DrawState params = built.drawState();
         int count = params.vertexCount();
-        VertexFormat format = params.format();
+        VertexFormat format = BakedStructure.BAKED_FORMAT;
         int stride = format.getVertexSize();
         ByteBuffer source = built.vertexBuffer();
         int base = source.position();

@@ -4,14 +4,17 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
@@ -25,13 +28,16 @@ import java.util.WeakHashMap;
  * Bridges a BBS raw-GL Texture into the vanilla two-phase GUI so
  * GuiGraphicsExtractor.drawTexture can sample it. Zero-copy: adopts the GL id.
  */
-public final class AdoptedTexture extends AbstractTexture
+public final class AdoptedTexture
 {
     private static final int USAGE = GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT;
 
     private static final Map<Texture, Cached> REGISTRY = new WeakHashMap<>();
     private static final Map<Integer, Cached> GLID_REGISTRY = new HashMap<>();
     private static int counter;
+
+    private AdoptedTexture()
+    {}
 
     private static final class Cached
     {
@@ -59,9 +65,9 @@ public final class AdoptedTexture extends AbstractTexture
         }
 
         Identifier id = identifier(texture);
-        AbstractTexture tex = Minecraft.getInstance().getTextureManager().getTexture(id);
+        TextureHandle handle = Minecraft.getInstance().getTextureManager().getTexture(id);
 
-        return tex != null ? tex.getTextureView() : null;
+        return handle != null ? handle.textureView() : null;
     }
 
     public static Identifier identifier(Texture texture)
@@ -84,8 +90,7 @@ public final class AdoptedTexture extends AbstractTexture
 
         Identifier id = cached != null ? cached.id : Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "adopted/" + (counter++));
 
-        Minecraft.getInstance().getTextureManager().register(id,
-            new AdoptedTexture(texture.id, "bbs_adopted_" + texture.id, width, height, linear, mipmap));
+        register(id, texture.id, "bbs_adopted_" + texture.id, width, height, linear, mipmap);
         REGISTRY.put(texture, new Cached(id, width, height, linear, mipmap));
 
         return id;
@@ -114,43 +119,47 @@ public final class AdoptedTexture extends AbstractTexture
 
         Identifier id = cached != null ? cached.id : Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "adopted/glid_" + glId + (linear ? "_lin" : "_nea") + (mipmap ? "_mip" : ""));
 
-        Minecraft.getInstance().getTextureManager().register(id,
-            new AdoptedTexture(glId, "bbs_adopted_glid_" + glId, safeW, safeH, linear, mipmap));
+        register(id, glId, "bbs_adopted_glid_" + glId, safeW, safeH, linear, mipmap);
         GLID_REGISTRY.put(glId, new Cached(id, safeW, safeH, linear, mipmap));
 
         return id;
     }
 
-    public static AbstractTexture borrow(int glId, int width, int height)
+  /** Non-owning handle for Iris and other callers that need a {@link TextureHandle} view of a GL id. */
+    public static TextureHandle borrow(int glId, int width, int height)
     {
-        return new AdoptedTexture(glId, "bbs_borrowed_" + glId, width, height, false, false);
+        return createResources(glId, "bbs_borrowed_" + glId, width, height, false, false);
     }
 
-    private AdoptedTexture(int glId, String label, int width, int height, boolean linear, boolean mipmap)
+    private static void register(Identifier id, int glId, String label, int width, int height, boolean linear, boolean mipmap)
+    {
+        TextureResources resources = createResources(glId, label, width, height, linear, mipmap);
+
+        Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
+    }
+
+    private static GlDevice glDevice()
+    {
+        return (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
+    }
+
+    private static TextureResources createResources(int glId, String label, int width, int height, boolean linear, boolean mipmap)
     {
         AdoptedGlTexture glTexture = new AdoptedGlTexture(glId, label, width, height);
-
-        this.texture = glTexture;
-        this.textureView = new AdoptedGlTextureView(glTexture);
-
+        GpuTextureView textureView = new AdoptedGlTextureView(glTexture);
         FilterMode filter = linear ? FilterMode.LINEAR : FilterMode.NEAREST;
-
-        this.sampler = RenderSystem.getSamplerCache().getSampler(
+        GpuSampler sampler = RenderSystem.getSamplerCache().getSampler(
             AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, filter, filter, mipmap);
-    }
 
-    @Override
-    public void close()
-    {
+        return new TextureResources(glTexture, textureView, sampler);
     }
 
     private static final class AdoptedGlTexture extends GlTexture
     {
         private AdoptedGlTexture(int glId, String label, int width, int height)
         {
-            super(USAGE, label, GpuFormat.RGBA8_UNORM,
-                Math.max(1, width), Math.max(1, height), 1, 1, glId,
-                ((GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend()).frameBufferCache());
+            super(glDevice(), glId, label, GpuFormat.RGBA8_UNORM,
+                Math.max(1, width), Math.max(1, height), 1, 1, USAGE, glDevice().frameBufferCache());
         }
 
         @Override
@@ -163,8 +172,7 @@ public final class AdoptedTexture extends AbstractTexture
     {
         private AdoptedGlTextureView(AdoptedGlTexture texture)
         {
-            super(texture, 0, 1,
-                ((GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend()).frameBufferCache());
+            super(glDevice(), texture, 0, 1, glDevice().frameBufferCache());
         }
 
         @Override

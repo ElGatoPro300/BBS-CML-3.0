@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -355,7 +357,7 @@ public final class MobEffectDraw
             }
 
             /* The program the layer ended up with takes the intensity of the form */
-            intensity.apply(effect[0] != null ? effect[0] : BBSRendering.getImmediateProgram(layer.pipeline()));
+            intensity.apply(effect[0] != null ? effect[0] : BBSRendering.getImmediateProgram(RenderPipelineUtils.pipeline(layer)));
 
             if (translucent)
             {

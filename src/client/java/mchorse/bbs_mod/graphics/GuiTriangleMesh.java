@@ -7,8 +7,9 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 
+import net.minecraft.client.gui.GuiPipeline;
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import org.jspecify.annotations.Nullable;
 
@@ -157,7 +158,7 @@ public class GuiTriangleMesh implements VertexConsumer
     }
 
     public record State(
-        RenderPipeline pipeline,
+        GuiPipeline pipeline,
         TextureSetup textureSetup,
         Matrix4f matrix,
         float[] xs,

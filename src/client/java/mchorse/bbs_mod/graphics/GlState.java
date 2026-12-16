@@ -79,21 +79,31 @@ public final class GlState
 
     public static void _enableBlend()
     {
-        GlStateManager state = current();
-
-        if (state != null)
-        {
-            state._enableBlend(0);
-        }
+        _enableBlend(0);
     }
 
-    public static void _disableBlend()
+    public static void _enableBlend(int index)
     {
         GlStateManager state = current();
 
         if (state != null)
         {
-            state._disableBlend(0);
+            state._enableBlend(index);
+        }
+    }
+
+    public static void _disableBlend()
+    {
+        _disableBlend(0);
+    }
+
+    public static void _disableBlend(int index)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._disableBlend(index);
         }
     }
 
@@ -109,13 +119,28 @@ public final class GlState
 
     public static void _colorMask(boolean red, boolean green, boolean blue, boolean alpha)
     {
+        int mask = (red ? 1 : 0) | (green ? 2 : 0) | (blue ? 4 : 0) | (alpha ? 8 : 0);
+
+        _colorMask(mask);
+    }
+
+    public static void _colorMask(int mask)
+    {
         GlStateManager state = current();
 
         if (state != null)
         {
-            int mask = (red ? 1 : 0) | (green ? 2 : 0) | (blue ? 4 : 0) | (alpha ? 8 : 0);
-
             state._colorMask(mask);
+        }
+    }
+
+    public static void _colorMask(int index, int mask)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._colorMask(index, mask);
         }
     }
 

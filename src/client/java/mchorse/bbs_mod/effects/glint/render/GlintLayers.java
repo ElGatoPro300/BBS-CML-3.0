@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -186,9 +188,9 @@ public final class GlintLayers
 
     private static RenderType buildSoftItem(Identifier mask, int texture)
     {
-        RenderPipeline pipeline = RenderPipelines.register(PipelineVariants.copy(BBSShaders.getSoftArmorGlintPipeline(), Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/bbs_soft_item_glint_" + texture))
+        RenderPipeline pipeline = BbsRenderPipelines.register(PipelineVariants.copy(BBSShaders.getSoftArmorGlintPipeline(), Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/bbs_soft_item_glint_" + texture))
             .withCull(true).build());
-        RenderType layer = RenderType.create("bbs_soft_item_glint_" + texture, RenderSetup.builder(pipeline)
+        RenderType layer = RenderType.create("bbs_soft_item_glint_" + texture, RenderSetup.nonOitBuilder(pipeline)
             .withTexture("Sampler0", ItemFeatureRenderer.ENCHANTED_GLINT_ITEM)
             .withTexture("Sampler1", mask)
             .setTextureTransform(new TextureTransform("bbs_soft_item_glint", () -> GlintContext.textureMatrix(GlintFamily.ITEM)))
@@ -205,7 +207,7 @@ public final class GlintLayers
         return PIPELINES.computeIfAbsent(key, (k) ->
         {
             String suffix = (soft ? "_soft" : "_equal") + (cull ? "_cull" : "_nocull");
-            RenderPipeline pipeline = RenderPipelines.register(PipelineVariants.copy(RenderPipelines.GLINT, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/bbs_glint" + suffix))
+            RenderPipeline pipeline = BbsRenderPipelines.register(PipelineVariants.copy(RenderPipelines.GLINT, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/bbs_glint" + suffix))
                 .withCull(cull)
                 .withDepthStencilState(new DepthStencilState(soft ? DepthConvention.CLOSER_OR_EQUAL_OP : CompareOp.EQUAL, false))
                 .build());
@@ -224,7 +226,7 @@ public final class GlintLayers
     {
         boolean item = family == GlintFamily.ITEM;
         String name = (item ? "bbs_enchant_item" : "bbs_enchant_entity") + (soft ? "_soft" : "") + (maskTexture == 0 ? "" : "_masked_" + maskTexture);
-        RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(glintPipeline(soft, maskTexture != 0))
+        RenderSetup.RenderSetupBuilder builder = RenderSetup.nonOitBuilder(glintPipeline(soft, maskTexture != 0))
             .withTexture("Sampler0", item ? ItemFeatureRenderer.ENCHANTED_GLINT_ITEM : ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR)
             .setTextureTransform(new TextureTransform(name + "_texturing", () -> GlintContext.textureMatrix(family)))
             ;

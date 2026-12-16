@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.pov.gui;
 
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -27,10 +29,10 @@ public final class PovGuiModeScreen extends Screen
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta)
+    public void extractRenderState(GuiGraphicsExtractor context)
     {
         GameModeSwitcherScreen.GameModeIcon[] modes = GameModeSwitcherScreen.GameModeIcon.values();
-        context.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, this.width / 2 - 62, this.height / 2 - 58, 0F, 0F, 125, 75, 128, 128);
+        context.blit(BbsRenderPipelines.GUI_TEXTURED, BACKGROUND, this.width / 2 - 62, this.height / 2 - 58, 0F, 0F, 125, 75, 128, 128);
         context.centeredText(this.font, modes[this.selected].name, this.width / 2, this.height / 2 - 51, 0xFFFFFF);
         Component footer = Component.translatable("debug.gamemodes.select_next", Component.translatable("debug.gamemodes.press_f4").withStyle(ChatFormatting.AQUA));
         context.centeredText(this.font, footer, this.width / 2, this.height / 2 + 5, 0xFFFFFF);
@@ -38,11 +40,11 @@ public final class PovGuiModeScreen extends Screen
         {
             int x = this.width / 2 - 59 + i * 31;
             int y = this.height / 2 - 31;
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, x, y, 26, 26);
+            context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, SLOT, x, y, 26, 26);
             modes[i].extractIcon(context, x + 5, y + 5);
             if (i == this.selected)
             {
-                context.blitSprite(RenderPipelines.GUI_TEXTURED, SELECTION, x, y, 26, 26);
+                context.blitSprite(BbsRenderPipelines.GUI_TEXTURED, SELECTION, x, y, 26, 26);
             }
         }
     }

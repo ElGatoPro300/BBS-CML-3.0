@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
+
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -73,7 +77,7 @@ import java.util.function.Supplier;
 
 public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 {
-    private static final RenderPipeline PICK_COMPOSITE = RenderPipelines.register(
+    private static final RenderPipeline PICK_COMPOSITE = BbsRenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer_pick"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard"))
@@ -84,7 +88,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
 
-    private static final RenderPipeline COMPOSITE = RenderPipelines.register(
+    private static final RenderPipeline COMPOSITE = BbsRenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_FOG_LIGHT_DIR)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
@@ -104,8 +108,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
     /* The quad already emits opposite normals for its two sides. Vanilla's PER_FACE_LIGHTING would invert the back side a second time. */
-    private static final RenderPipeline LIT_COMPOSITE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+    private static final RenderPipeline LIT_COMPOSITE = BbsRenderPipelines.register(
+        RenderPipeline.builder(BbsRenderPipelines.ENTITY_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer_lit"))
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
@@ -114,7 +118,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
 
-    private static final RenderPipeline UNLIT_COMPOSITE = RenderPipelines.register(
+    private static final RenderPipeline UNLIT_COMPOSITE = BbsRenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer_unlit"))
             .withVertexShader("core/position_tex_color")
@@ -559,7 +563,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             framebuffer.apply();
             GlState._disableScissorTest();
-            RenderSystem.disableScissorForRenderTypeDraws();
+            RenderTypeDrawScissor.disable();
             GlState._colorMask(15);
             /* Clear uses the indexed mask even if Minecraft cached the scalar mask as open. */
             GL11.glColorMask(true, true, true, true);

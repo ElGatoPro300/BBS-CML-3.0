@@ -5,7 +5,10 @@ import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
 import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
 import com.mojang.blaze3d.ProjectionType;
+import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
+
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.util.ScissorState;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
 import mchorse.bbs_mod.graphics.GlState;
@@ -43,12 +46,13 @@ public final class RenderPassState implements AutoCloseable
     private final Depth depth = new Depth();
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-    private final boolean layerScissor = RenderSystem.getScissorStateForRenderTypeDraws().enabled();
+    private final ScissorState layerScissorState = new ScissorState(RenderTypeDrawScissor.get());
+    private final boolean layerScissor = this.layerScissorState.enabled();
     private final int[] layerScissorBox = {
-        RenderSystem.getScissorStateForRenderTypeDraws().x(),
-        RenderSystem.getScissorStateForRenderTypeDraws().y(),
-        RenderSystem.getScissorStateForRenderTypeDraws().width(),
-        RenderSystem.getScissorStateForRenderTypeDraws().height()
+        this.layerScissorState.x(),
+        this.layerScissorState.y(),
+        this.layerScissorState.width(),
+        this.layerScissorState.height()
     };
     private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
     private final boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
@@ -147,11 +151,11 @@ public final class RenderPassState implements AutoCloseable
     {
         if (this.layerScissor)
         {
-            RenderSystem.enableScissorForRenderTypeDraws(this.layerScissorBox[0], this.layerScissorBox[1], this.layerScissorBox[2], this.layerScissorBox[3]);
+            RenderTypeDrawScissor.enable(this.layerScissorBox[0], this.layerScissorBox[1], this.layerScissorBox[2], this.layerScissorBox[3]);
         }
         else
         {
-            RenderSystem.disableScissorForRenderTypeDraws();
+            RenderTypeDrawScissor.disable();
         }
         this.restore();
     }

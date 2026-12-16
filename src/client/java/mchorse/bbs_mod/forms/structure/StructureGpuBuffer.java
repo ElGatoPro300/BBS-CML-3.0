@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -59,7 +60,7 @@ public class StructureGpuBuffer
         {
             for (GpuLayer gpuLayer : this.layers)
             {
-                GlProgram shader = BBSRendering.getImmediateProgram(gpuLayer.target().pipeline());
+                GlProgram shader = BBSRendering.getImmediateProgram(RenderPipelineUtils.pipeline(gpuLayer.target()));
                 if (shader == null || shader.getProgramId() <= 0)
                 {
                     return false;
@@ -71,7 +72,7 @@ public class StructureGpuBuffer
                     GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
                     GlState._depthMask(true);
                     GlState._disableBlend(0);
-                    if (gpuLayer.target().pipeline().isCull())
+                    if (RenderPipelineUtils.pipeline(gpuLayer.target()).isCull())
                     {
                         GlState._enableCull();
                     }
@@ -80,7 +81,7 @@ public class StructureGpuBuffer
                         GlState._disableCull();
                     }
                     ShaderDrawScope.setColor(shade.r, shade.g, shade.b, shade.a);
-                    ImmediateDraw.draw(gpuLayer.vbo(), gpuLayer.target().pipeline(), shader, modelView, gpuLayer.target());
+                    ImmediateDraw.draw(gpuLayer.vbo(), RenderPipelineUtils.pipeline(gpuLayer.target()), shader, modelView, gpuLayer.target());
                 }
                 finally
                 {
