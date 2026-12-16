@@ -223,7 +223,11 @@ final class BBSRenderingWorldPass
         {
             boolean recordingLabel = BBSSettings.recordingOverlays.get() && (BBSModClient.isVideoExportDelayPending() || videoRecorder.isRecording());
 
-            ReplayHudRenderer.render(drawContext, batcher2D, recordingLabel ? 20 : 0);
+            ReplayHudRenderer.queue(drawContext, recordingLabel ? 20 : 0);
+        }
+        else
+        {
+            ReplayHudRenderer.clearPending();
         }
     }
 

@@ -5,15 +5,27 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.fog.FogRenderer;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * The small card of the replay that is selected in the film editor, drawn over the
@@ -37,8 +49,61 @@ public final class ReplayHudRenderer
     /** Only there to give the form preview a UI context to draw with. */
     private static final UIBaseMenu CONTEXT_MENU = new UIBaseMenu() {};
 
+    private record PendingDraw(GuiGraphicsExtractor drawContext, int yOffset)
+    {}
+
+    private static PendingDraw pending;
+
     private ReplayHudRenderer()
     {}
+
+    /** Defers the replay HUD card past {@code GuiRenderer#render} so its 3D form preview never flushes the main HUD during extract. */
+    public static void queue(GuiGraphicsExtractor drawContext, int yOffset)
+    {
+        pending = drawContext == null ? null : new PendingDraw(drawContext, yOffset);
+    }
+
+    public static void clearPending()
+    {
+        pending = null;
+    }
+
+    public static void renderPending()
+    {
+        PendingDraw current = pending;
+        pending = null;
+
+        Minecraft client = Minecraft.getInstance();
+
+        if (current == null || UIScreen.getCurrentMenu() != null || client.gui.screen() != null || client.gui.overlay() != null)
+        {
+            return;
+        }
+
+        int width = client.getWindow().getGuiScaledWidth();
+        int height = client.getWindow().getGuiScaledHeight();
+
+        try (RenderPassState state = new RenderPassState())
+        {
+            MatrixStackUtils.cacheMatrices();
+
+            try
+            {
+                Framebuffer.bindMinecraft(client.gameRenderer.mainRenderTarget());
+                BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+                RenderSystem.setShaderFog(((GameRendererAccessor) client.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
+
+                Batcher2D batcher = new Batcher2D(current.drawContext);
+
+                render(current.drawContext, batcher, current.yOffset);
+                batcher.flush();
+            }
+            finally
+            {
+                MatrixStackUtils.restoreMatrices();
+            }
+        }
+    }
 
     public static void render(GuiGraphicsExtractor drawContext, Batcher2D batcher2D, int yOffset)
     {
@@ -104,7 +169,7 @@ public final class ReplayHudRenderer
         CONTEXT_MENU.context.setup(new UIRenderingContext(drawContext));
 
         /* Plain: the name has its own card next to the form */
-        FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size);
+        BBSRendering.renderOffscreen(() -> FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size));
     }
 
     /** The replay that is open in the film editor, if a film is. */
