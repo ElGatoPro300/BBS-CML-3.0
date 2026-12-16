@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.sections.UserFormSection;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -39,8 +40,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 

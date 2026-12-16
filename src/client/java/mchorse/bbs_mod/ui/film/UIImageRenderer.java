@@ -9,6 +9,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -23,7 +24,6 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 

@@ -7,7 +7,6 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL30;
 

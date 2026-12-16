@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -23,7 +24,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

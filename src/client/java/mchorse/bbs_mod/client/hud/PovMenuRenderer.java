@@ -10,7 +10,6 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.util.Mth;
 
 /** Saved menu painting only: no real screens, button callbacks, respawns or disconnections. */
 public final class PovMenuRenderer

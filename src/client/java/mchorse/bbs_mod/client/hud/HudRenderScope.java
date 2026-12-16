@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
 import org.joml.Matrix4f;
@@ -9,7 +10,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;

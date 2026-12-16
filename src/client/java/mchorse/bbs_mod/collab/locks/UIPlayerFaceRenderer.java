@@ -1,16 +1,14 @@
 package mchorse.bbs_mod.collab.locks;
 
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
-
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;

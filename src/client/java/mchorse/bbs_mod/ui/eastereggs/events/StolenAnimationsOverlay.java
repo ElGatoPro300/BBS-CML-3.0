@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.eastereggs.events;
 
 import mchorse.bbs_mod.eastereggs.events.StolenAnimationsState;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -16,8 +17,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 
 import org.joml.Matrix3x2fStack;
-
-import mchorse.bbs_mod.graphics.GlState;
 
 /**
  * Ominous emerald-green cinematic easter egg overlay triggered when importing a project:

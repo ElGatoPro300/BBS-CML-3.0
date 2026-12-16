@@ -6,14 +6,13 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 
 import net.minecraft.client.Minecraft;
-
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;

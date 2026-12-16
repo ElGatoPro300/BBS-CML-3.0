@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneMeshCompiler;
@@ -22,7 +23,6 @@ import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 

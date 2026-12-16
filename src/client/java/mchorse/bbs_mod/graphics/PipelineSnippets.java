@@ -2,8 +2,8 @@ package mchorse.bbs_mod.graphics;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
 
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 
 /**

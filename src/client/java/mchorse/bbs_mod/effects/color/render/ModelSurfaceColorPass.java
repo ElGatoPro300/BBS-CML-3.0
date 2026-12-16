@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -18,7 +19,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 

@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.graphics.BbsRenderPipelines;
-
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -12,6 +10,8 @@ import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -21,12 +21,9 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
-
 import org.joml.Matrix4f;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

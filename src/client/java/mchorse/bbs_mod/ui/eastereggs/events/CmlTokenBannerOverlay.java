@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.eastereggs.events;
 
 import mchorse.bbs_mod.eastereggs.events.CmlTokenEventState;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GuiTriangleMesh;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -17,8 +18,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 
 import org.joml.Matrix3x2fStack;
-
-import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.Locale;
 

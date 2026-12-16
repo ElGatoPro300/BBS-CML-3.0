@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.MeshMode;
 
@@ -15,7 +16,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import mchorse.bbs_mod.graphics.GlState;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL13;

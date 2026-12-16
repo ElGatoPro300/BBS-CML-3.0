@@ -4,8 +4,7 @@ import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -37,7 +36,7 @@ public final class ItemInventoryPreview
 
         Inventory inventory = client.player.getInventory();
 
-        /* Inventory doll extract API changed in 26.4 deferred GUI */
+        EntityPortraitWidget.extractEntityInInventoryFollowsMouse(draw, 26, 8, 75, 78, 30F, 0.0625F, client.player);
 
         for (int slot = 0; slot < 36; slot++)
         {

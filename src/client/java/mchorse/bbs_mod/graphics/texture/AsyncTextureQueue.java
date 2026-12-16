@@ -1,9 +1,8 @@
 package mchorse.bbs_mod.graphics.texture;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.Pixels;
-
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 

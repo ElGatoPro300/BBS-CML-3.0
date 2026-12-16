@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.film.pov;
 
-import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.data.DataToString;
@@ -9,6 +8,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.mixin.client.PovHeldItemAccessor;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;

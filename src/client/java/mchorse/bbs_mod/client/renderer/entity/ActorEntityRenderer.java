@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 
 import net.minecraft.client.Minecraft;
@@ -30,7 +31,6 @@ import net.minecraft.world.entity.Pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import mchorse.bbs_mod.graphics.GlState;
 
 public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntityRenderer.ActorEntityRenderState>
 {

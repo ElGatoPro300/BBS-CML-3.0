@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.effects.glint.render;
 
-import mchorse.bbs_mod.modifiers.glint.GlintStyle;
-
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 
 import org.lwjgl.opengl.GL11;
 

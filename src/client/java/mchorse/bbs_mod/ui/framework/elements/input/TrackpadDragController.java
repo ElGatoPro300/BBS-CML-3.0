@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
-import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.colors.Colors;

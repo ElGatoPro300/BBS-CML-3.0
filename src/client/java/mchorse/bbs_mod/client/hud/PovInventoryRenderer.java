@@ -1,16 +1,14 @@
 package mchorse.bbs_mod.client.hud;
 
-import mchorse.bbs_mod.graphics.BbsRenderPipelines;
-
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 

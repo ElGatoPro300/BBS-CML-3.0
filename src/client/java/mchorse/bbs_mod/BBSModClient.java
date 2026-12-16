@@ -22,8 +22,6 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.font.BBSFontManager;
 import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.render.SolidFeaturesStage;
-import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
-import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
@@ -45,7 +43,6 @@ import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.l10n.L10n;
-import mchorse.bbs_mod.mixin.client.SpecialModelTypesAccessor;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.particles.ParticleManager;
 import mchorse.bbs_mod.resources.AssetProvider;
@@ -530,9 +527,6 @@ public class BBSModClient implements ClientModInitializer
         BBSRendering.setup();
         softTransparency.getScheduler().register();
         ClientNetwork.setup();
-
-        SpecialModelTypesAccessor.bbs$getIdMapper().put(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "gun"), GunItemRenderer.Unbaked.CODEC);
-        SpecialModelTypesAccessor.bbs$getIdMapper().put(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "model_block"), ModelBlockItemRenderer.Unbaked.CODEC);
 
         ClientSettingsBootstrap.ensureDefaultAssetFolders();
 

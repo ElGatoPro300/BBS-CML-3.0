@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.client.render;
 
-import mchorse.bbs_mod.graphics.RenderPipelineUtils;
-
 import mchorse.bbs_mod.graphics.ImmediateDraw;
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 

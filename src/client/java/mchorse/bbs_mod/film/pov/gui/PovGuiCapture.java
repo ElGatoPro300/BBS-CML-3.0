@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.film.pov.gui;
 
-import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.mixin.client.PovGameModeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovScreenHandlerAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;

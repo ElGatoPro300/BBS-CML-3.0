@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTarget;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
@@ -31,7 +32,6 @@ import net.minecraft.world.entity.LivingEntity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import mchorse.bbs_mod.graphics.GlState;
 
 public class MorphRenderer
 {

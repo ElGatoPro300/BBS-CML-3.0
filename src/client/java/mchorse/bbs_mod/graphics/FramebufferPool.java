@@ -3,8 +3,6 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 
-import mchorse.bbs_mod.graphics.GlState;
-
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;

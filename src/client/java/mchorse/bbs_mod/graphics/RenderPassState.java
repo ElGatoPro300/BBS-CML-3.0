@@ -5,13 +5,10 @@ import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
 import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
 import com.mojang.blaze3d.ProjectionType;
-import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
-
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.util.ScissorState;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
-import mchorse.bbs_mod.graphics.GlState;
+import com.mojang.renderpearl.util.ScissorState;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBDrawBuffersBlend;

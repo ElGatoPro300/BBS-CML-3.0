@@ -1,10 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 
 import org.joml.Matrix4f;
-
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 

@@ -7,14 +7,12 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
 import com.mojang.serialization.JsonOps;
 
 import com.google.gson.JsonParser;
 
-import java.util.Optional;
 import java.util.stream.Stream;
 
 /** One adapter for safe rich text capture and presentation; never dispatches component actions. */

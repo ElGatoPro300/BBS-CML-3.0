@@ -6,9 +6,9 @@ import net.minecraft.client.renderer.rendertype.RenderSetup;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-import java.util.function.Function;
-
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+
+import java.util.function.Function;
 
 @Mixin(RenderSetup.class)
 public interface RenderSetupPipelineAccessor

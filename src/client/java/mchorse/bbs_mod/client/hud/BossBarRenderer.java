@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -12,7 +13,6 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fStack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import net.irisshaders.iris.gl.buffer.ShaderStorageBuffer;
@@ -10,7 +11,6 @@ import net.irisshaders.iris.samplers.PackSamplers;
 import net.irisshaders.iris.samplers.ProgramSamplers;
 
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;

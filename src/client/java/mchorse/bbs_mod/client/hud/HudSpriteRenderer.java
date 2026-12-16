@@ -3,7 +3,6 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /** Cropped, tinted vanilla GUI sprites use the deferred GUI render pipeline. */

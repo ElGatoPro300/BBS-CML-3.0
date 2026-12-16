@@ -1,24 +1,21 @@
 package mchorse.bbs_mod.ui.utils;
 
-import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
-
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;

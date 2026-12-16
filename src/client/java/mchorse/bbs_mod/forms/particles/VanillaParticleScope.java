@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.particles;
 
-import net.minecraft.client.Minecraft;
-
 import mchorse.bbs_mod.graphics.GlState;
+
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl.opengl.GL11;
 

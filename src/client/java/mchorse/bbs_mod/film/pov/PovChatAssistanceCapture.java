@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.film.pov;
 
-import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatSuggestions;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.mixin.client.PovChatInputAccessor;
 import mchorse.bbs_mod.mixin.client.PovChatSuggestionsAccessor;
 import mchorse.bbs_mod.mixin.client.PovChatSuggestorAccessor;

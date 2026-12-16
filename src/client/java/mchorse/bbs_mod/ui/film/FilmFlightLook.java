@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.ui.film;
 
-import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;

@@ -1,9 +1,8 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.graphics.texture.Texture;
-
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.texture.Texture;
 
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;

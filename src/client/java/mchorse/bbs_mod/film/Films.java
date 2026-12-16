@@ -15,6 +15,7 @@ import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.capture.ProjectileCapture;
 import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.ContentType;
@@ -35,8 +36,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderCont
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-
-import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.Collections;

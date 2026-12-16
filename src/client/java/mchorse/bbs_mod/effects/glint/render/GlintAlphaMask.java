@@ -2,6 +2,7 @@ package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
@@ -9,7 +10,6 @@ import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import org.joml.Matrix4f;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;

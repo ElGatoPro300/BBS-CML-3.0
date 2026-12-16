@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.film.pov;
 
-import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuButton;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.mixin.client.PovDeathScreenAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 
