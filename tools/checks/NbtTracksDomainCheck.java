@@ -37,8 +37,6 @@ public final class NbtTracksDomainCheck
     {
         flatten();
         sizeRule();
-        roundTrip();
-        overlay();
         diff();
         valueKinds();
         rules();
@@ -144,62 +142,6 @@ public final class NbtTracksDomainCheck
         expect("a list is one value", !FlatNbt.isFlattenable(withList) && FlatNbt.isFlattenable(leaves(1)));
     }
 
-    private static void roundTrip()
-    {
-        MapType root = new MapType();
-        MapType data = new MapType();
-        ListType items = new ListType();
-        MapType item = new MapType();
-
-        data.putString("profession", "minecraft:farmer");
-        data.putInt("level", 2);
-        root.put("VillagerData", data);
-        root.putByte("Sheared", (byte) 0);
-        root.put("Big", leaves(12));
-        root.put("Empty", new MapType());
-        item.putString("id", "minecraft:chest");
-        item.putByte("Slot", (byte) 3);
-        items.add(item);
-        root.put("Items", items);
-        root.put("UUID", new IntArrayType(new int[] {5, 6, 7, 8}));
-
-        MapType back = FlatNbt.unflatten(FlatNbt.flatten(root));
-
-        expect("flatten then unflatten gives the same compound", back.equals(root));
-        expect("the byte of a flattened key stays a byte", back.get("Sheared") instanceof ByteType && ((MapType) back.get("VillagerData")).get("level") instanceof IntType);
-    }
-
-    private static void overlay()
-    {
-        MapType base = new MapType();
-        MapType data = new MapType();
-
-        data.putString("profession", "minecraft:farmer");
-        data.putInt("level", 2);
-        base.put("VillagerData", data);
-        base.putByte("Sheared", (byte) 0);
-
-        Map<String, BaseType> values = new LinkedHashMap<>();
-
-        values.put("VillagerData/level", new IntType(5));
-        values.put("Sheared", new ByteType((byte) 1));
-        values.put("CustomKey", new FloatType(0.5F));
-
-        MapType result = FlatNbt.overlay(base, values);
-        MapType resultData = (MapType) result.get("VillagerData");
-
-        expect("an overlay changes only the keys it names", resultData.getInt("level") == 5 && resultData.getString("profession").equals("minecraft:farmer"));
-        expect("an overlay adds a key the base does not have", result.get("CustomKey") instanceof FloatType && result.getByte("Sheared") == 1);
-        expect("the base is not changed", ((MapType) base.get("VillagerData")).getInt("level") == 2 && base.getByte("Sheared") == 0 && !base.has("CustomKey"));
-        expect("a null base is an empty compound", FlatNbt.overlay(null, values).has("CustomKey") && FlatNbt.overlay(base, null).equals(base));
-
-        Map<String, BaseType> deeper = new LinkedHashMap<>();
-
-        deeper.put("Sheared/inner", new IntType(1));
-
-        expect("a longer path replaces a value that is not a compound", FlatNbt.overlay(base, deeper).get("Sheared") instanceof MapType);
-    }
-
     private static void diff()
     {
         Map<String, BaseType> before = new LinkedHashMap<>();
@@ -279,7 +221,7 @@ public final class NbtTracksDomainCheck
 
         for (String key : defaults)
         {
-            expect("a default key is neither hard nor an alias: " + key, !NbtKeyRules.isHard(key) && NbtKeyRules.aliasOf("minecraft:sheep", key) == null && NbtKeyRules.aliasOf("minecraft:wolf", key) == null && NbtKeyRules.aliasOf("minecraft:zombie", key) == null);
+            expect("a default key is neither hard nor an alias: " + key, !NbtKeyRules.isHard(key) && NbtKeyRules.classify("minecraft:sheep", key, Set.of()).property().isEmpty() && NbtKeyRules.classify("minecraft:wolf", key, Set.of()).property().isEmpty() && NbtKeyRules.classify("minecraft:zombie", key, Set.of()).property().isEmpty());
         }
 
         expect("the position is hard", kind("minecraft:cow", "Pos", defaults) == Kind.HARD && kind("minecraft:cow", "Pos", Set.of()) == Kind.HARD);
@@ -287,8 +229,8 @@ public final class NbtTracksDomainCheck
         expect("the UUID and the custom name are tracks", kind("minecraft:cow", "UUID", defaults) == Kind.TRACK && kind("minecraft:cow", "CustomName", defaults) == Kind.TRACK);
 
         expect("sheared, sitting and the baby of a zombie are tracks: their property needs the manual animation", kind("minecraft:sheep", "Sheared", defaults) == Kind.TRACK && kind("minecraft:wolf", "Sitting", defaults) == Kind.TRACK && kind("minecraft:zombie", "IsBaby", defaults) == Kind.TRACK);
-        expect("the frozen ticks and the hurt time are properties that the capture does not write yet", NbtKeyRules.classify("minecraft:cow", "TicksFrozen", defaults).property().equals("mob_frozen") && !NbtKeyRules.classify("minecraft:cow", "TicksFrozen", defaults).recordedElsewhere() && NbtKeyRules.aliasOf("minecraft:cow", "HurtTime").equals("mob_hurt"));
-        expect("color is the dye of a sheep only", NbtKeyRules.aliasOf("minecraft:sheep", "Color").equals("mob_dye_color") && NbtKeyRules.aliasOf("minecraft:shulker", "Color") == null && NbtKeyRules.aliasOf("minecraft:wolf", "CollarColor").equals("mob_dye_color"));
+        expect("the frozen ticks and the hurt time are properties that the capture does not write yet", NbtKeyRules.classify("minecraft:cow", "TicksFrozen", defaults).property().equals("mob_frozen") && !NbtKeyRules.classify("minecraft:cow", "TicksFrozen", defaults).recordedElsewhere() && NbtKeyRules.classify("minecraft:cow", "HurtTime", Set.of()).property().equals("mob_hurt"));
+        expect("color is the dye of a sheep only", NbtKeyRules.classify("minecraft:sheep", "Color", Set.of()).property().equals("mob_dye_color") && NbtKeyRules.classify("minecraft:shulker", "Color", Set.of()).property().isEmpty() && NbtKeyRules.classify("minecraft:wolf", "CollarColor", Set.of()).property().equals("mob_dye_color"));
 
         Verdict fire = NbtKeyRules.classify("minecraft:cow", "Fire", defaults);
 
@@ -307,9 +249,6 @@ public final class NbtTracksDomainCheck
 
     private static void trackIds()
     {
-        expect("an id has the prefix and the path", NbtTrackId.of("Sheared", NbtValueKind.INT).equals("mob_nbt/Sheared"));
-        expect("byte, short and complex are marked", NbtTrackId.of("Sheared", NbtValueKind.BYTE).equals("mob_nbt/Sheared@b") && NbtTrackId.of("a/b", NbtValueKind.SHORT).equals("mob_nbt/a/b@s") && NbtTrackId.of("Items", NbtValueKind.COMPLEX).equals("mob_nbt/Items@c"));
-        expect("the other kinds have no mark", NbtTrackId.of("k", NbtValueKind.LONG).equals("mob_nbt/k") && NbtTrackId.of("k", NbtValueKind.STRING).equals("mob_nbt/k") && NbtTrackId.of("k", NbtValueKind.DOUBLE).equals("mob_nbt/k"));
         expect("the path is read back", NbtTrackId.flatKey("mob_nbt/VillagerData/level").equals("VillagerData/level") && NbtTrackId.flatKey("mob_nbt/Sheared@b").equals("Sheared") && NbtTrackId.flatKey("mob_nbt/Items@c").equals("Items"));
         expect("the mark is read back", NbtTrackId.markedKind("mob_nbt/Sheared@b") == NbtValueKind.BYTE && NbtTrackId.markedKind("mob_nbt/x@s") == NbtValueKind.SHORT && NbtTrackId.markedKind("mob_nbt/x@c") == NbtValueKind.COMPLEX && NbtTrackId.markedKind("mob_nbt/x") == null);
         expect("an id with no mark is the prefix and the path", NbtTrackId.of("Sheared").equals("mob_nbt/Sheared") && NbtTrackId.flatKey("mob_nbt/Sheared").equals("Sheared") && NbtTrackId.markedKind("mob_nbt/Sheared") == null);

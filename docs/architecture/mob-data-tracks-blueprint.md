@@ -1,8 +1,7 @@
 # Mob data tracks (TrackedData) and look NBT on change — blueprint
 
-Status: **closed and signed off by the developer; no code written.** The phases are in section 13 (the
-earlier phase lists and questions are history). Next step: MD0.
-Extends Block N (`mob-capture-blueprint.md`). Phases are marked ✅ here as they land, one per request.
+Status: **all phases implemented (MD0 to MD9, MD2b, MD2c, MD4b, MD8b and TP); in-game verification pending.**
+The phases are in section 13 (the earlier phase lists and questions are history); what to test is section 34.
 
 ## 1. Problem statement
 
@@ -687,7 +686,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD8 ✅** | **Add NBT key** (overlay with the source selector NBT / TrackedData, key listing from a fresh entity, type picker), **NBT → keyframes** (clipboard SNBT or the base `mobNbt`, flat diff at the playhead, new tracks for new keys), (the conversions with the legacy single track are MD8b, section 15) | Add or remove keys by hand; paste an NBT and get its keyframes | **Medium-high** · reasoning medium-high. **Reuse:** `createEntity`/`lookNbt` for the listing, the picker overlays, the diff and flatten of MD1, `registerChannel`. **New:** the overlay and the type handling (byte, short, SNBT for lists). The biggest UI piece of the series. |
 | **MD8b ✅** | The two conversions with the legacy single track (section 15): **To a single NBT channel** and **To multiple NBT tracks**, shown only when they apply; no automatic migration of old films | Right click on the NBT group: switch a replay between the old single `mobNbt` track and the per-key tracks, both ways | **Low-medium** · reasoning medium. **Reuse:** flatten, flat diff and unflatten of MD1, the legacy `mobNbt` `ValueString` channel and its constant keyframes, the menu pattern of MD7, the undo of track edits. **New:** the sampling of ticks (every tick where some key changes) and the rules for what cannot be converted (data tracks, excluded keys). |
 | **TP ✅** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
-| **MD9** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
+| **MD9 ✅** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
 
 Dependencies: MD1 → MD2 → MD2b → MD2c and MD3; MD2 and MD3 → MD4; MD4 → MD4b → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
 MD2–MD4 give a working feature (the tracks are recorded and played); MD5–MD8 make it editable; TP is
@@ -1730,3 +1729,36 @@ pass; **not tried in game**):
 `assets/minecraft/optifine/random/entity/cow/cow.properties` holding `textures.1=2` and `nbt.1.MyKey=1`, and a
 different texture `cow2.png` next to it. A cow form with the key `MyKey` (int) added in the replay shows `cow2` while the
 track says 1 and the normal cow while it says 0, during playback; switching the setting off shows the normal cow.
+
+## 34. MD9 — closing ✅
+
+**Checks at closing.** `compileClientJava` and `remapJar` pass; the 101 scripts of `tools/check_*.py` that run without
+the game pass (`check_pov_ui` and `check_pov_world` start a game fixture, `check_java_fixture` needs an argument and
+`check_model_fog_textures` needs the `PIL` module: not run). The 26 strings the series added are in the 22 languages,
+with the same placeholders as English and none left in English. `organize_lang.py --parity` still lists 20 files with
+missing keys; none is of this series. **Code removed as unused** (only the checks called it): `NbtKeyRules.aliasOf`,
+`FlatNbt.unflatten` / `overlay`, the `NbtTrackId.of` that wrote a kind mark and the getter of the extra NBT.
+
+**In-game checklist** (in the order of what is most likely to fail first; nothing of this series has been seen in game).
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Play a film made before the series, and record a take where no mob changes | Both as before; a captured wolf, cat and player keep their look (the UUID is now kept) |
+| 2 | Record: shear a sheep in the middle; move the timeline back and forth | Sheared from that tick, wool before it; `mob_nbt/Sheared` in the `NBT` group (folded at first) |
+| 3 | A baby animal that grows up in the take | Grows at that tick (`mob_nbt/Age`) |
+| 4 | A villager that goes to sleep and wakes up; a mob whose name is removed | Asleep and awake at the right ticks, going back too; no jump of position |
+| 5 | A donkey or mule that gets a chest; a villager that changes profession | Both change at their tick |
+| 6 | The war turtle (1.21.1 mod): one with a chest before the take, one that gets it during it | Both show the chests; `mob_data/HAS_TIER_n_CHEST` in `Synced data` |
+| 7 | A keyframe of an NBT track; the toggle "Key is in the NBT" and the value | The mob follows the edit; the key goes away when the toggle is off |
+| 8 | NBT menu: add a key (NBT and tracked data), paste an NBT, base NBT to keyframes, copy the NBT, remove with "also exclude", the excluded list in the replay and in the capture window | Each does what it says; undo takes it back |
+| 9 | "To a single NBT track" and back, with undo | The mob looks the same after each, and the data tracks stay |
+| 10 | A take with about ten mobs, save and reload the film | No stutter at capture, tracks survive the reload |
+| 11 | ETF with a rule `nbt.1.MyKey=1` (section 33) and the setting on and off | The custom key changes the texture during playback |
+| 12 | EMF with Fresh Animations on a mob that is made again (a villager that wakes) | No snap of the legs or body |
+| 13 | Switch the language and open the NBT menu, the lists and the setting | Every label is translated and reads well |
+
+**Left as known limits** (not blocking): data tracks only for the entries that a mod's class declares; ETF shows no
+variant in previews at the origin; OptiFine not verified; the translations of the series are not reviewed by native
+speakers; `MobFormRenderer` (about 930 lines) and `MobCaptureRecorder` (about 990, about 985 before the series) are
+over the soft limit of 600 to 800 lines per class — the part of the renderer that follows the tracks could move to its
+own class after the game test.

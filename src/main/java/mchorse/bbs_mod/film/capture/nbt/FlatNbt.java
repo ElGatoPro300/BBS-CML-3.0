@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Turns an NBT compound into flat keys, one per value, and back. A key is the path of the value, its
+ * Turns an NBT compound into flat keys, one per value. A key is the path of the value, its
  * segments joined with {@link #SEPARATOR}. A compound is flattened only when it is small: it has at most
  * {@link #LEAF_LIMIT} numbers or strings in it, no list or array, no empty compound and no key that has the
  * separator in it. Anything else (a list, an array, a big compound such as the brain of a villager) stays
@@ -42,28 +42,6 @@ public final class FlatNbt
         }
 
         return flat;
-    }
-
-    /** A new compound with the flat values put back where their paths say. */
-    public static MapType unflatten(Map<String, BaseType> flat)
-    {
-        return overlay(null, flat);
-    }
-
-    /** A copy of {@code base} with the flat values put over it; {@code base} may be {@code null}. */
-    public static MapType overlay(MapType base, Map<String, BaseType> values)
-    {
-        MapType result = base == null ? new MapType() : (MapType) base.copy();
-
-        if (values != null)
-        {
-            for (Map.Entry<String, BaseType> entry : values.entrySet())
-            {
-                put(result, entry.getKey(), entry.getValue());
-            }
-        }
-
-        return result;
     }
 
     /** Whether the compound is turned into one flat key per value, and not kept whole. */
@@ -130,27 +108,5 @@ public final class FlatNbt
         }
 
         return count;
-    }
-
-    private static void put(MapType root, String path, BaseType value)
-    {
-        String[] segments = path.split(SEPARATOR);
-        MapType current = root;
-
-        for (int i = 0; i < segments.length - 1; i++)
-        {
-            BaseType next = current.get(segments[i]);
-
-            /* A value that is not a compound is replaced by one when a longer path goes through it */
-            if (!(next instanceof MapType))
-            {
-                next = new MapType();
-                current.put(segments[i], next);
-            }
-
-            current = (MapType) next;
-        }
-
-        current.put(segments[segments.length - 1], value.copy());
     }
 }

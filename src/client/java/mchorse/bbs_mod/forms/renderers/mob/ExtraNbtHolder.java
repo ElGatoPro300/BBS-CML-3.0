@@ -9,6 +9,4 @@ import net.minecraft.nbt.NbtCompound;
 public interface ExtraNbtHolder
 {
     void bbs$setExtraNbt(NbtCompound extra);
-
-    NbtCompound bbs$getExtraNbt();
 }

@@ -29,12 +29,6 @@ public abstract class EntityExtraNbtMixin implements ExtraNbtHolder
         this.bbs$extraNbt = extra;
     }
 
-    @Override
-    public NbtCompound bbs$getExtraNbt()
-    {
-        return this.bbs$extraNbt;
-    }
-
     @Inject(method = "writeNbt", at = @At("RETURN"))
     private void bbs$appendExtraNbt(NbtCompound nbt, CallbackInfoReturnable<NbtCompound> info)
     {

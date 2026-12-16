@@ -24,12 +24,6 @@ public final class NbtTrackId
         return PREFIX + flatKey;
     }
 
-    /** The id that the first tracks used: a mark for the kinds that their keyframes could not say. Only to read what they wrote. */
-    public static String of(String flatKey, NbtValueKind kind)
-    {
-        return PREFIX + flatKey + markOf(kind);
-    }
-
     /** The id of the track of an entry of the data tracker. */
     public static String ofData(String name)
     {
@@ -93,20 +87,5 @@ public final class NbtTrackId
         }
 
         return null;
-    }
-
-    private static String markOf(NbtValueKind kind)
-    {
-        switch (kind)
-        {
-            case BYTE:
-                return BYTE_MARK;
-            case SHORT:
-                return SHORT_MARK;
-            case COMPLEX:
-                return COMPLEX_MARK;
-            default:
-                return "";
-        }
     }
 }

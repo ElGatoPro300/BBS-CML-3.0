@@ -116,14 +116,6 @@ public final class NbtKeyRules
         return key.isEmpty() || isHard(key) ? null : key;
     }
 
-    /** The {@code mob_*} property that covers the top-level key for that mob, or {@code null}. */
-    public static String aliasOf(String mobId, String key)
-    {
-        Alias alias = findAlias(mobId, key);
-
-        return alias == null ? null : alias.property();
-    }
-
     /**
      * Whether the flat key is on the list: the list has the key or any key above it, so excluding
      * {@code Brain} also leaves out {@code Brain/memories}.
