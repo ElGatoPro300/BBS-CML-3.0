@@ -11,14 +11,16 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.storage.WorldData;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 
@@ -44,10 +46,10 @@ public final class SystemCommands
     private static LiteralArgumentBuilder<CommandSourceStack> buildConfigNode()
     {
         return Commands.literal("config")
-            .requires((source) -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
+            .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_OWNER)))
             .then(Commands.literal("set")
-                .then(Commands.argument("option", StringArgumentType.word())
-                    .suggests((ctx, builder) ->
+                .then(Commands.argument("option", StringArgument.word())
+                    .suggests(SuggestionProviders.serverOnly((server, ctx, builder) ->
                     {
                         Settings settings = BBSMod.getSettings().modules.get("bbs");
 
@@ -63,15 +65,15 @@ public final class SystemCommands
                         }
 
                         return builder.buildFuture();
-                    })
-                    .then(Commands.argument("value", StringArgumentType.greedyString())
+                    }))
+                    .then(Commands.argument("value", StringArgument.greedyString())
                         .executes(SystemCommands::setConfigOption))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> buildCheatsNode()
     {
         return Commands.literal("cheats")
-            .then(Commands.argument("enabled", BoolArgumentType.bool())
+            .then(Commands.argument("enabled", BooleanArgument.bool())
                 .executes(SystemCommands::setCheats));
     }
 
@@ -81,8 +83,8 @@ public final class SystemCommands
 
         if (settings != null)
         {
-            String option = StringArgumentType.getString(ctx, "option");
-            String value = StringArgumentType.getString(ctx, "value");
+            String option = StringArgument.getString(ctx, "option");
+            String value = StringArgument.getString(ctx, "value");
             BaseType valueType = DataToString.fromString(value);
             String[] split = option.split("\\.");
 
@@ -104,7 +106,7 @@ public final class SystemCommands
     private static int setCheats(CommandContext<CommandSourceStack> ctx)
     {
         MinecraftServer server = ctx.getSource().getServer();
-        boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
+        boolean enabled = BooleanArgument.getBool(ctx, "enabled");
         WorldData saveProperties = server.getWorldData();
 
         if (saveProperties instanceof LevelPropertiesAccessor accessor)

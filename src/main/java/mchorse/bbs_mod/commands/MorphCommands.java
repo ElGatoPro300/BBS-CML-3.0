@@ -9,6 +9,7 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -36,7 +36,7 @@ public final class MorphCommands
             .requires(hasPermissions);
 
         RequiredArgumentBuilder<CommandSourceStack, EntitySelector> target = Commands.argument("target", EntityArgument.players());
-        RequiredArgumentBuilder<CommandSourceStack, String> form = Commands.argument("form", StringArgumentType.greedyString());
+        RequiredArgumentBuilder<CommandSourceStack, String> form = Commands.argument("form", StringArgument.greedyString());
 
         morph.then(target
             .executes(MorphCommands::demorphPlayers)
@@ -67,7 +67,7 @@ public final class MorphCommands
     private static int morphPlayers(CommandContext<CommandSourceStack> source) throws CommandSyntaxException
     {
         Collection<ServerPlayer> players = EntityArgument.getPlayers(source, "target");
-        String formData = StringArgumentType.getString(source, "form");
+        String formData = StringArgument.getString(source, "form");
 
         try
         {

@@ -5,12 +5,13 @@ import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.server.level.ServerPlayer;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -25,7 +26,7 @@ import java.util.function.Predicate;
  */
 public final class FilmCommands
 {
-    private static final SuggestionProvider<CommandSourceStack> FILM_SUGGESTIONS = (ctx, builder) ->
+    private static final SuggestionProvider<CommandSourceStack> FILM_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) ->
     {
         for (String key : BBSMod.getFilms().getKeys())
         {
@@ -37,7 +38,7 @@ public final class FilmCommands
         }
 
         return builder.buildFuture();
-    };
+    });
 
     public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Predicate<CommandSourceStack> hasPermissions)
     {
@@ -47,16 +48,16 @@ public final class FilmCommands
         LiteralArgumentBuilder<CommandSourceStack> play = Commands.literal("play");
         LiteralArgumentBuilder<CommandSourceStack> stop = Commands.literal("stop");
         RequiredArgumentBuilder<CommandSourceStack, EntitySelector> target = Commands.argument("target", EntityArgument.players());
-        RequiredArgumentBuilder<CommandSourceStack, String> playFilm = Commands.argument("film", StringArgumentType.string())
+        RequiredArgumentBuilder<CommandSourceStack, String> playFilm = Commands.argument("film", StringArgument.string())
             .suggests(FILM_SUGGESTIONS);
-        RequiredArgumentBuilder<CommandSourceStack, String> stopFilm = Commands.argument("film", StringArgumentType.string())
+        RequiredArgumentBuilder<CommandSourceStack, String> stopFilm = Commands.argument("film", StringArgument.string())
             .suggests(FILM_SUGGESTIONS);
-        RequiredArgumentBuilder<CommandSourceStack, Boolean> camera = Commands.argument("camera", BoolArgumentType.bool());
+        RequiredArgumentBuilder<CommandSourceStack, Boolean> camera = Commands.argument("camera", BooleanArgument.bool());
 
         film.then(target
             .then(play.then(playFilm
                 .executes((source) -> playFilm(source, true))
-                .then(camera.executes((source) -> playFilm(source, BoolArgumentType.getBool(source, "camera"))))))
+                .then(camera.executes((source) -> playFilm(source, BooleanArgument.getBool(source, "camera"))))))
             .then(stop.then(stopFilm
                 .executes(FilmCommands::stopFilm))));
 
@@ -71,7 +72,7 @@ public final class FilmCommands
     private static int playFilm(CommandContext<CommandSourceStack> source, boolean withCamera) throws CommandSyntaxException
     {
         Collection<ServerPlayer> players = EntityArgument.getPlayers(source, "target");
-        String filmId = StringArgumentType.getString(source, "film");
+        String filmId = StringArgument.getString(source, "film");
 
         for (ServerPlayer player : players)
         {
@@ -84,7 +85,7 @@ public final class FilmCommands
     private static int stopFilm(CommandContext<CommandSourceStack> source) throws CommandSyntaxException
     {
         Collection<ServerPlayer> players = EntityArgument.getPlayers(source, "target");
-        String filmId = StringArgumentType.getString(source, "film");
+        String filmId = StringArgument.getString(source, "film");
 
         /* The playback runs on the server, so stopping only the clients would leave it driving
          * the bound player and the actors: sprint, item use, sounds and so on. */

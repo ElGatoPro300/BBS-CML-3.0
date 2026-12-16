@@ -9,9 +9,14 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import net.minecraft.IdentifierException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.Coordinates;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -23,10 +28,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.phys.Vec3;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -56,35 +57,40 @@ public final class WorldCommands
     {
         LiteralArgumentBuilder<CommandSourceStack> modelBlock = Commands.literal("model_block");
         RequiredArgumentBuilder<CommandSourceStack, Coordinates> coords = Commands.argument("coords", BlockPosArgument.blockPos());
-        RequiredArgumentBuilder<CommandSourceStack, String> state = Commands.argument("state", StringArgumentType.string())
-            .suggests((ctx, builder) ->
+        RequiredArgumentBuilder<CommandSourceStack, String> state = Commands.argument("state", StringArgument.string())
+            .suggests(SuggestionProviders.serverOnly((server, ctx, builder) ->
             {
-                BlockPos pos = BlockPosArgument.getBlockPos(ctx, "coords");
-                BlockEntity blockEntity = ctx.getSource().getLevel().getBlockEntity(pos);
-
-                if (blockEntity instanceof ModelBlockEntity block)
+                if (ctx.getSource() instanceof CommandSourceStack source)
                 {
-                    Form form = block.getProperties().getForm();
+                    @SuppressWarnings("unchecked")
+                    CommandContext<CommandSourceStack> stackCtx = (CommandContext<CommandSourceStack>) (CommandContext<?>) ctx;
+                    BlockPos pos = BlockPosArgument.getBlockPos(stackCtx, "coords");
+                    BlockEntity blockEntity = source.getLevel().getBlockEntity(pos);
 
-                    if (form != null)
+                    if (blockEntity instanceof ModelBlockEntity block)
                     {
-                        for (AnimationState animationState : form.states.getAllTyped())
-                        {
-                            String customId = animationState.customId.get();
+                        Form form = block.getProperties().getForm();
 
-                            builder.suggest(customId.trim().isEmpty() ? animationState.id.get() : customId);
+                        if (form != null)
+                        {
+                            for (AnimationState animationState : form.states.getAllTyped())
+                            {
+                                String customId = animationState.customId.get();
+
+                                builder.suggest(customId.trim().isEmpty() ? animationState.id.get() : customId);
+                            }
                         }
                     }
                 }
 
                 return builder.buildFuture();
-            });
+            }));
 
         modelBlock.then(Commands.literal("play_state")
             .then(coords.then(state.executes(WorldCommands::playModelBlockState))));
 
         modelBlock.then(Commands.literal("refresh")
-            .then(Commands.argument("random_range", IntegerArgumentType.integer())
+            .then(Commands.argument("random_range", IntegerArgument.integer())
                 .executes(WorldCommands::refreshModelBlocks)));
 
         return modelBlock;
@@ -94,7 +100,7 @@ public final class WorldCommands
     {
         return Commands.literal("structures")
             .then(Commands.literal("save")
-                .then(Commands.argument("name", StringArgumentType.word())
+                .then(Commands.argument("name", StringArgument.word())
                     .then(Commands.argument("from", BlockPosArgument.blockPos())
                         .then(Commands.argument("to", BlockPosArgument.blockPos())
                             .executes(WorldCommands::saveStructure)))));
@@ -104,15 +110,15 @@ public final class WorldCommands
     {
         return Commands.literal("boom")
             .then(Commands.argument("pos", Vec3Argument.vec3())
-                .then(Commands.argument("radius", FloatArgumentType.floatArg(1F))
-                    .then(Commands.argument("fire", BoolArgumentType.bool())
+                .then(Commands.argument("radius", FloatArgument.floatArg(1F))
+                    .then(Commands.argument("fire", BooleanArgument.bool())
                         .executes(WorldCommands::createExplosion))));
     }
 
     private static int playModelBlockState(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException
     {
         BlockPos pos = BlockPosArgument.getBlockPos(ctx, "coords");
-        String animationState = StringArgumentType.getString(ctx, "state");
+        String animationState = StringArgument.getString(ctx, "state");
         BlockEntity blockEntity = ctx.getSource().getLevel().getBlockEntity(pos);
 
         if (blockEntity instanceof ModelBlockEntity)
@@ -133,7 +139,7 @@ public final class WorldCommands
 
     private static int refreshModelBlocks(CommandContext<CommandSourceStack> ctx)
     {
-        int range = IntegerArgumentType.getInteger(ctx, "random_range");
+        int range = IntegerArgument.getInteger(ctx, "random_range");
 
         for (ServerPlayer player : ctx.getSource().getServer().getPlayerList().getPlayers())
         {
@@ -145,7 +151,7 @@ public final class WorldCommands
 
     private static int saveStructure(CommandContext<CommandSourceStack> source) throws CommandSyntaxException
     {
-        String name = StringArgumentType.getString(source, "name");
+        String name = StringArgument.getString(source, "name");
         BlockPos from = BlockPosArgument.getBlockPos(source, "from");
         BlockPos to = BlockPosArgument.getBlockPos(source, "to");
 
@@ -176,8 +182,8 @@ public final class WorldCommands
     {
         CommandSourceStack source = ctx.getSource();
         Vec3 pos = Vec3Argument.getVec3(ctx, "pos");
-        float radius = FloatArgumentType.getFloat(ctx, "radius");
-        boolean fire = BoolArgumentType.getBool(ctx, "fire");
+        float radius = FloatArgument.getFloat(ctx, "radius");
+        boolean fire = BooleanArgument.getBool(ctx, "fire");
 
         source.getLevel().explode(null, pos.x, pos.y, pos.z, radius, fire, Level.ExplosionInteraction.BLOCK);
 

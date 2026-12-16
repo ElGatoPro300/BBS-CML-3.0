@@ -5,10 +5,10 @@ import mchorse.bbs_mod.collab.utils.AssetPaths;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.Permissions;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
 /**
@@ -23,10 +23,9 @@ public final class CollabModelCommands
     public static LiteralArgumentBuilder<CommandSourceStack> buildNode()
     {
         return Commands.literal("assets")
-            .requires(CollabModelCommands::canRestore)
             .then(Commands.literal("restore")
-                .then(Commands.argument("model", StringArgumentType.greedyString())
-                    .executes((context) -> restore(context.getSource(), StringArgumentType.getString(context, "model")))));
+                .then(Commands.argument("model", StringArgument.greedyString())
+                    .executes((context) -> restore(context.getSource(), StringArgument.getString(context, "model")))));
     }
 
     public static boolean canRestore(CommandSourceStack source)
@@ -37,6 +36,11 @@ public final class CollabModelCommands
 
     private static int restore(CommandSourceStack source, String modelId)
     {
+        if (!canRestore(source))
+        {
+            return 0;
+        }
+
         if (!AssetPaths.isSafeRelative(modelId))
         {
             source.sendFailure(Component.translatable(INVALID_KEY, modelId));

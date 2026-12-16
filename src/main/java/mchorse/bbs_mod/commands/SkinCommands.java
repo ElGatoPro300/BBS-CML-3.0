@@ -7,9 +7,9 @@ import mchorse.bbs_mod.utils.skin.SkinManager;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -40,9 +40,9 @@ public final class SkinCommands
     public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Predicate<CommandSourceStack> hasPermissions)
     {
         LiteralArgumentBuilder<CommandSourceStack> getSkin = Commands.literal("getskin").requires(hasPermissions);
-        RequiredArgumentBuilder<CommandSourceStack, String> player = Commands.argument("player", StringArgumentType.word());
-        RequiredArgumentBuilder<CommandSourceStack, String> link = Commands.argument("link", StringArgumentType.string());
-        RequiredArgumentBuilder<CommandSourceStack, String> saveName = Commands.argument("name", StringArgumentType.word());
+        RequiredArgumentBuilder<CommandSourceStack, String> player = Commands.argument("player", StringArgument.word());
+        RequiredArgumentBuilder<CommandSourceStack, String> link = Commands.argument("link", StringArgument.string());
+        RequiredArgumentBuilder<CommandSourceStack, String> saveName = Commands.argument("name", StringArgument.word());
 
         player.executes(SkinCommands::executeByName);
         saveName.executes(SkinCommands::executeByUrl);
@@ -55,7 +55,7 @@ public final class SkinCommands
 
     private static int executeByName(CommandContext<CommandSourceStack> context)
     {
-        String playerName = StringArgumentType.getString(context, "player");
+        String playerName = StringArgument.getString(context, "player");
 
         run(context.getSource(), () -> MOJANG_API.getSkinUrlFromName(playerName), playerName);
 
@@ -64,9 +64,9 @@ public final class SkinCommands
 
     private static int executeByUrl(CommandContext<CommandSourceStack> context)
     {
-        String link = StringArgumentType.getString(context, "link");
+        String link = StringArgument.getString(context, "link");
 
-        run(context.getSource(), () -> link, StringArgumentType.getString(context, "name"));
+        run(context.getSource(), () -> link, StringArgument.getString(context, "name"));
 
         return 1;
     }

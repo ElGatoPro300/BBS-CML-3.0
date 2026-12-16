@@ -11,6 +11,7 @@ import mchorse.bbs_mod.commands.WorldCommands;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -25,9 +26,8 @@ public final class BBSCommands
 {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext registryAccess, Commands.CommandSelection environment)
     {
-        Predicate<CommandSourceStack> hasPermissions = (source) -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
-        LiteralArgumentBuilder<CommandSourceStack> bbs = Commands.literal("bbs")
-            .requires((source) -> true);
+        Predicate<CommandSourceStack> hasPermissions = Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER));
+        LiteralArgumentBuilder<CommandSourceStack> bbs = Commands.literal("bbs");
 
         bbs.then(MorphCommands.buildNode(hasPermissions));
         bbs.then(FilmCommands.buildNode(hasPermissions));
