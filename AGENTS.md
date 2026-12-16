@@ -61,6 +61,12 @@ There is no automated test suite yet — testing is done by running the mod in-g
 
 Verify with code checks only: compile and the `tools/check_*.py` scripts without `--client`. Do not run `runClient`, `runServer` or a check with `--client` (they are slow and take the cursor focus) unless the user asks for it. If a case can only be verified in game, say so, recommend it and ask before running it.
 
+### Removed checks
+
+Checks are pruned so they do not pile up: keep one only when a silent break would be costly (saved data, migrations, sync, a core system). A removed check and its sources can be recovered from the history of the commit that removed it. List each pruning commit here (`git log --grep="<subject>"` finds it):
+
+- 2026-12-16, `Chore(Tools): Prune the check scripts from 106 to 30`
+
 **Do not modify gradle configuration** — this is an explicit rule from CONTRIBUTING.md.
 
 ## Code Style (from CONTRIBUTING.md — strictly enforced)
