@@ -65,6 +65,7 @@ def verify_editor_export(folder):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--client", action="store_true", help="Run the check in Minecraft instead of only compiling it")
     parser.add_argument("--encode", action="store_true", help="Exercise the native video shortcut and verify the encoded stream with ffprobe")
     parser.add_argument("--game-audio", action="store_true", help="Include native loopback audio and verify its signal and film-time duration (implies --encode)")
     parser.add_argument("--editor-export", action="store_true", help="Exercise the actual Film editor video button and verify overlapping audio-clip mixing")

@@ -57,6 +57,10 @@ For **terminal-primary** `agy` (Gemini implements one plan phase in a console, r
 
 There is no automated test suite yet — testing is done by running the mod in-game via `./gradlew runClient`. Domain modules should still be designed so they *can* be unit-tested as pure Java later (see FEATURE-RULES Part 2).
 
+### Checks must not open the game
+
+Verify with code checks only: compile and the `tools/check_*.py` scripts without `--client`. Do not run `runClient`, `runServer` or a check with `--client` (they are slow and take the cursor focus) unless the user asks for it. If a case can only be verified in game, say so, recommend it and ask before running it.
+
 **Do not modify gradle configuration** — this is an explicit rule from CONTRIBUTING.md.
 
 ## Code Style (from CONTRIBUTING.md — strictly enforced)

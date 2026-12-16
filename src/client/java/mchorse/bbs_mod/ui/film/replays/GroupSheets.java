@@ -14,15 +14,12 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
-import mchorse.bbs_mod.settings.values.misc.ValueVector2f;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-
-import org.joml.Vector2f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,6 +89,7 @@ final class GroupSheets
                     switch (shadowKey)
                     {
                         case "shadow_size" -> UIKeys.FILM_REPLAY_SHADOW_SIZE;
+                        case "shadow_size_z" -> UIKeys.FILM_REPLAY_SHADOW_SIZE_Z;
                         case "shadow_offset_x" -> UIKeys.FILM_REPLAY_SHADOW_OFFSET_X;
                         case "shadow_offset_y" -> UIKeys.FILM_REPLAY_SHADOW_OFFSET_Y;
                         case "shadow_offset_z" -> UIKeys.FILM_REPLAY_SHADOW_OFFSET_Z;
@@ -113,7 +111,8 @@ final class GroupSheets
     {
         return switch (key)
         {
-            case "shadow_size" -> new ValueVector2f(key, new Vector2f(replay.shadowSize.get(), replay.shadowSizeZ.get()));
+            case "shadow_size" -> new ValueFloat(key, replay.shadowSize.get());
+            case "shadow_size_z" -> new ValueFloat(key, replay.shadowSizeZ.get());
             case "shadow_offset_x" -> new ValueFloat(key, replay.shadowOffsetX.get());
             case "shadow_offset_y" -> new ValueFloat(key, replay.shadowOffsetY.get());
             case "shadow_offset_z" -> new ValueFloat(key, replay.shadowOffsetZ.get());

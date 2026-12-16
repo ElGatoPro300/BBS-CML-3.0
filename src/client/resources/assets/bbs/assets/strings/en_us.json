@@ -2063,7 +2063,6 @@
     "bbs.ui.film.replay.shadow_offset_z": "Shadow offset Z",
     "bbs.ui.film.replay.shadow_opacity": "Shadow opacity",
     "bbs.ui.film.replay.shadow_size": "Shadow radius",
-    "bbs.ui.film.replay.shadow_size_link": "Link the radii",
     "bbs.ui.film.replay.shadow_size_z": "Shadow radius Z",
     "bbs.ui.film.replay.tab.1": "Switch to All tab",
     "bbs.ui.film.replay.tab.2": "Switch to Player tab",

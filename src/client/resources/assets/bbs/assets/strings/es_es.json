@@ -2063,7 +2063,6 @@
     "bbs.ui.film.replay.shadow_offset_z": "Desplazamiento de la sombra en Z",
     "bbs.ui.film.replay.shadow_opacity": "Opacidad de sombra",
     "bbs.ui.film.replay.shadow_size": "Radio de la sombra",
-    "bbs.ui.film.replay.shadow_size_link": "Enlazar los radios",
     "bbs.ui.film.replay.shadow_size_z": "Radio de la sombra en Z",
     "bbs.ui.film.replay.tab.1": "Cambiar a la pestaña Todas",
     "bbs.ui.film.replay.tab.2": "Cambiar a la pestaña Jugador",
