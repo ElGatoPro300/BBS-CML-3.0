@@ -3,7 +3,24 @@ package mchorse.bbs_mod.graphics.texture;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
+import net.minecraft.client.renderer.texture.TextureHandle;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.GpuFence;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
+
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
@@ -11,39 +28,86 @@ import org.lwjgl.system.MemoryUtil;
 import java.nio.ByteBuffer;
 
 /**
- * Texture class
- * 
- * This class is responsible for managing a state of a texture
+ * RenderPearl-backed texture managing a {@link GpuTexture}, {@link GpuTextureView}, and {@link GpuSampler}.
+ * Works identically on Vulkan and OpenGL; keeps {@link #id} synchronized with the GL handle when OpenGL is active.
  */
-public class Texture
+public class Texture implements TextureHandle
 {
+    private static final int DEFAULT_USAGE = GpuTexture.USAGE_TEXTURE_BINDING
+        | GpuTexture.USAGE_COPY_DST
+        | GpuTexture.USAGE_COPY_SRC
+        | GpuTexture.USAGE_RENDER_ATTACHMENT;
+
     public int id;
-    public int target;
+    public int target = GL11.GL_TEXTURE_2D;
 
     public int width;
     public int height;
 
     private boolean mipmap;
+    private int maxMipLevel;
     private boolean clearable;
 
     private AnimatedTexture parent;
     private TextureFormat format = TextureFormat.RGBA_U8;
-    private int filter;
+    private int filter = GL11.GL_NEAREST;
+    private int wrap = GL11.GL_REPEAT;
+    private AddressMode wrapMode = AddressMode.REPEAT;
+
+    private GpuTexture gpuTexture;
+    private GpuTextureView gpuTextureView;
+    private int allocatedWidth;
+    private int allocatedHeight;
+    private GpuFormat allocatedFormat;
+    private int allocatedMipLevels;
+    private boolean deleted;
 
     public static Pixels pixelsFromTexture(Texture texture)
     {
-        if (!texture.isValid())
+        if (texture == null || !texture.isValid() || texture.width <= 0 || texture.height <= 0)
         {
             return null;
         }
 
-        ByteBuffer buffer = MemoryUtil.memAlloc(texture.width * texture.height * 4);
+        GpuTexture gpu = texture.getGpuTexture();
 
-        texture.bind();
-        GL11.glGetTexImage(texture.target, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-        texture.unbind();
+        if (gpu == null || gpu.isClosed())
+        {
+            return null;
+        }
 
-        return new Pixels(buffer, texture.width, texture.height);
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (device == null)
+        {
+            return null;
+        }
+
+        int byteSize = texture.width * texture.height * 4;
+
+        try (GpuBuffer staging = device.createBuffer(() -> "bbs_texture_readback", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, byteSize))
+        {
+            CommandEncoder encoder = device.createCommandEncoder();
+
+            encoder.copyTextureToBuffer(gpu, staging, 0L, 0);
+
+            try (GpuFence fence = encoder.createFence())
+            {
+                encoder.submit();
+                fence.awaitCompletion(GpuFence.NO_TIMEOUT);
+            }
+
+            try (GpuBufferSlice.MappedView mapped = staging.map(true, false))
+            {
+                ByteBuffer out = MemoryUtil.memAlloc(byteSize);
+                ByteBuffer src = mapped.data().slice(0, byteSize);
+
+                out.put(src);
+                out.flip();
+
+                return new Pixels(out, texture.width, texture.height);
+            }
+        }
     }
 
     public static Texture textureFromPixels(Pixels pixels, int filter)
@@ -59,12 +123,37 @@ public class Texture
 
     public Texture()
     {
-        this.id = GlState._genTexture();
-        this.target = GL11.GL_TEXTURE_2D;
+        if (!GlState.isOpenGl())
+        {
+            this.id = GpuTextureRegistry.allocateSyntheticId();
+            GpuTextureRegistry.register(this.id, this);
+        }
+    }
 
-        /* Bypass any stale GlStateManager cache entry when GL recycles a recently deleted texture ID. */
-        GlState._bindTexture(0);
-        this.bind();
+    public GpuTexture getGpuTexture()
+    {
+        if (!this.deleted && (this.gpuTexture == null || this.gpuTexture.isClosed()))
+        {
+            this.ensureAllocated(Math.max(1, this.width), Math.max(1, this.height), 1);
+        }
+
+        return this.gpuTexture;
+    }
+
+    @Override
+    public GpuTextureView textureView()
+    {
+        this.getGpuTexture();
+
+        return this.gpuTextureView;
+    }
+
+    @Override
+    public GpuSampler sampler()
+    {
+        FilterMode mode = this.isLinear() ? FilterMode.LINEAR : FilterMode.NEAREST;
+
+        return RenderSystem.getSamplerCache().getSampler(this.wrapMode, this.wrapMode, mode, mode, this.isReallyMipmap());
     }
 
     public void setParent(AnimatedTexture parent)
@@ -99,34 +188,48 @@ public class Texture
 
     public boolean isReallyMipmap()
     {
-        return this.mipmap && this.getParameter(GL30.GL_TEXTURE_MAX_LEVEL) > 0;
+        return this.mipmap && this.maxMipLevel > 0;
     }
 
     public boolean isValid()
     {
-        return this.id >= 0;
+        return !this.deleted && this.id >= 0;
     }
 
     public void bind()
     {
-        GlState._bindTexture(this.id);
+        if (GlState.isOpenGl())
+        {
+            this.getGpuTexture();
+            GlState._bindTexture(this.id);
+        }
     }
 
     public void bind(int unit)
     {
-        GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
-        GlState._bindTexture(this.id);
+        if (GlState.isOpenGl())
+        {
+            this.getGpuTexture();
+            GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
+            GlState._bindTexture(this.id);
+        }
     }
 
     public void unbind()
     {
-        GlState._bindTexture(0);
+        if (GlState.isOpenGl())
+        {
+            GlState._bindTexture(0);
+        }
     }
 
     public void unbind(int unit)
     {
-        GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
-        GlState._bindTexture(0);
+        if (GlState.isOpenGl())
+        {
+            GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
+            GlState._bindTexture(0);
+        }
     }
 
     public void setFormat(TextureFormat format)
@@ -141,12 +244,34 @@ public class Texture
 
     public boolean isLinear()
     {
-        return this.filter == GL30.GL_LINEAR || this.filter == GL30.GL_LINEAR_MIPMAP_NEAREST;
+        return this.filter == GL11.GL_LINEAR || this.filter == GL11.GL_LINEAR_MIPMAP_NEAREST || this.filter == GL11.GL_LINEAR_MIPMAP_LINEAR;
     }
 
     public int getParameter(int parameter)
     {
-        return GL11.glGetTexParameteri(this.target, parameter);
+        if (parameter == GL30.GL_TEXTURE_MAX_LEVEL)
+        {
+            return this.maxMipLevel;
+        }
+
+        if (parameter == GL11.GL_TEXTURE_MIN_FILTER || parameter == GL11.GL_TEXTURE_MAG_FILTER)
+        {
+            return this.filter;
+        }
+
+        if (parameter == GL11.GL_TEXTURE_WRAP_S || parameter == GL11.GL_TEXTURE_WRAP_T)
+        {
+            return this.wrap;
+        }
+
+        if (GlState.isOpenGl() && this.id > 0)
+        {
+            this.bind();
+
+            return GL11.glGetTexParameteri(this.target, parameter);
+        }
+
+        return 0;
     }
 
     public void setFilterMipmap(boolean linear, boolean mipmap)
@@ -155,7 +280,7 @@ public class Texture
 
         this.setFilter(filter);
 
-        if (!this.isMipmap())
+        if (!this.isMipmap() && mipmap)
         {
             this.generateMipmap();
         }
@@ -167,28 +292,61 @@ public class Texture
     {
         this.filter = filter;
 
-        this.setParameter(GL11.GL_TEXTURE_MAG_FILTER, filter);
-        this.setParameter(GL11.GL_TEXTURE_MIN_FILTER, filter);
+        if (GlState.isOpenGl() && this.id > 0)
+        {
+            this.bind();
+            GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_MAG_FILTER, filter);
+            GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_MIN_FILTER, filter);
+        }
     }
 
     public void setWrap(int mode)
     {
-        this.setParameter(GL11.GL_TEXTURE_WRAP_S, mode);
-        this.setParameter(GL11.GL_TEXTURE_WRAP_T, mode);
+        this.wrap = mode;
+        this.wrapMode = mode == GL12.GL_CLAMP_TO_EDGE ? AddressMode.CLAMP_TO_EDGE : AddressMode.REPEAT;
+
+        if (GlState.isOpenGl() && this.id > 0)
+        {
+            this.bind();
+            GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_WRAP_S, mode);
+            GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_WRAP_T, mode);
+        }
     }
 
     public void setParameter(int param, int value)
     {
-        GL11.glTexParameteri(this.target, param, value);
+        if (param == GL30.GL_TEXTURE_MAX_LEVEL)
+        {
+            this.maxMipLevel = value;
+        }
+        else if (param == GL11.GL_TEXTURE_MIN_FILTER || param == GL11.GL_TEXTURE_MAG_FILTER)
+        {
+            this.filter = value;
+        }
+        else if (param == GL11.GL_TEXTURE_WRAP_S || param == GL11.GL_TEXTURE_WRAP_T)
+        {
+            this.wrap = value;
+            this.wrapMode = value == GL12.GL_CLAMP_TO_EDGE ? AddressMode.CLAMP_TO_EDGE : AddressMode.REPEAT;
+        }
+
+        if (GlState.isOpenGl() && this.id > 0)
+        {
+            this.bind();
+            GL11.glTexParameteri(this.target, param, value);
+        }
     }
 
     public void delete()
     {
-        if (this.id >= 0)
+        this.deleted = true;
+
+        if (this.id > 0)
         {
-            GlState._deleteTexture(this.id);
-            this.id = -1;
+            GpuTextureRegistry.unregister(this.id, this);
         }
+
+        this.releaseGpuResources();
+        this.id = -1;
     }
 
     public void setSize(int width, int height)
@@ -196,7 +354,7 @@ public class Texture
         this.width = Math.max(1, width);
         this.height = Math.max(1, height);
 
-        GL11.glTexImage2D(this.target, 0, this.format.internal, this.width, this.height, 0, this.format.format, this.format.type, 0);
+        this.ensureAllocated(this.width, this.height, 1);
     }
 
     public void updateTexture(Pixels pixels)
@@ -221,13 +379,6 @@ public class Texture
 
     public void uploadTexture(int target, int level, Pixels pixels)
     {
-        /* Some textures might not be pixel aligned. For example FunkyFight's 398x444 avatar
-         * wasn't aligned, and it caused some interesting visual issues when loading
-         * the texture. This fixes it.
-         *
-         * https://www.khronos.org/opengl/wiki/Pixel_Transfer#Pixel_layout */
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-
         this.setFormat(pixels.bits == 4 ? TextureFormat.RGBA_U8 : TextureFormat.RGB_U8);
         this.uploadTexture(target, level, pixels.width, pixels.height, pixels.getBuffer());
 
@@ -236,30 +387,203 @@ public class Texture
 
     public void uploadTexture(int target, int level, int w, int h, ByteBuffer buffer)
     {
-        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, w);
-        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-
-        GL11.glTexImage2D(target, level, this.format.internal, w, h, 0, this.format.format, this.format.type, buffer);
+        int safeW = Math.max(1, w);
+        int safeH = Math.max(1, h);
 
         if (level == 0)
         {
-            this.width = w;
-            this.height = h;
+            this.width = safeW;
+            this.height = safeH;
 
             if (!this.mipmap)
             {
-                /* Prevent non-mipmapped BBS textures from sampling black under any mipmap sampler. */
-                GL11.glTexParameteri(target, GL30.GL_TEXTURE_MAX_LEVEL, 0);
+                this.maxMipLevel = 0;
             }
+
+            this.ensureAllocated(safeW, safeH, 1);
+        }
+        else if (this.gpuTexture == null || this.gpuTexture.isClosed())
+        {
+            this.ensureAllocated(Math.max(1, this.width), Math.max(1, this.height), level + 1);
+        }
+
+        if (buffer == null || this.gpuTexture == null || this.gpuTexture.isClosed())
+        {
+            return;
+        }
+
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (device == null)
+        {
+            return;
+        }
+
+        if (level >= this.gpuTexture.getMipLevels())
+        {
+            return;
+        }
+
+        if (this.format == TextureFormat.RGB_U8)
+        {
+            ByteBuffer rgba = expandRgbToRgba(buffer, safeW, safeH);
+
+            try
+            {
+                device.createCommandEncoder().writeToTexture(this.gpuTexture, rgba, level, 0, 0, 0, safeW, safeH);
+            }
+            finally
+            {
+                MemoryUtil.memFree(rgba);
+            }
+        }
+        else if (!buffer.isDirect())
+        {
+            ByteBuffer direct = MemoryUtil.memAlloc(buffer.remaining());
+
+            try
+            {
+                direct.put(buffer.slice());
+                direct.flip();
+                device.createCommandEncoder().writeToTexture(this.gpuTexture, direct, level, 0, 0, 0, safeW, safeH);
+            }
+            finally
+            {
+                MemoryUtil.memFree(direct);
+            }
+        }
+        else
+        {
+            device.createCommandEncoder().writeToTexture(this.gpuTexture, buffer.slice(), level, 0, 0, 0, safeW, safeH);
         }
     }
 
     public void generateMipmap()
     {
         this.mipmap = true;
+        this.maxMipLevel = 4;
 
-        GL11.glTexParameteri(this.target, GL30.GL_TEXTURE_MAX_LEVEL, 1000);
-        GL30.glGenerateMipmap(this.target);
+        if (GlState.isOpenGl() && this.id > 0)
+        {
+            this.bind();
+            GL11.glTexParameteri(this.target, GL30.GL_TEXTURE_MAX_LEVEL, this.allocatedMipLevels > 1 ? this.allocatedMipLevels - 1 : 0);
+
+            if (this.allocatedMipLevels > 1)
+            {
+                GL30.glGenerateMipmap(this.target);
+            }
+        }
+    }
+
+    private void ensureAllocated(int w, int h, int mipLevels)
+    {
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (device == null || this.deleted)
+        {
+            return;
+        }
+
+        int safeW = Math.max(1, w);
+        int safeH = Math.max(1, h);
+        int safeMips = Math.max(1, mipLevels);
+        GpuFormat gpuFormat = this.format.gpuFormat;
+
+        if (this.gpuTexture != null && !this.gpuTexture.isClosed()
+            && this.allocatedWidth == safeW
+            && this.allocatedHeight == safeH
+            && this.allocatedFormat == gpuFormat
+            && this.allocatedMipLevels == safeMips)
+        {
+            return;
+        }
+
+        if (this.id > 0 && GlState.isOpenGl())
+        {
+            GpuTextureRegistry.unregister(this.id, this);
+        }
+
+        this.releaseGpuResources();
+
+        this.gpuTexture = device.createTexture("bbs_texture", DEFAULT_USAGE, gpuFormat, safeW, safeH, 1, safeMips);
+        this.gpuTextureView = device.createTextureView(this.gpuTexture);
+        this.allocatedWidth = safeW;
+        this.allocatedHeight = safeH;
+        this.allocatedFormat = gpuFormat;
+        this.allocatedMipLevels = safeMips;
+
+        if (this.gpuTexture instanceof GlTexture gl)
+        {
+            this.id = gl.glId();
+            this.syncLegacyGlParameters();
+        }
+        else if (this.id <= 0)
+        {
+            this.id = GpuTextureRegistry.allocateSyntheticId();
+        }
+
+        GpuTextureRegistry.register(this.id, this);
+    }
+
+    private void syncLegacyGlParameters()
+    {
+        if (!GlState.isOpenGl() || this.id <= 0)
+        {
+            return;
+        }
+
+        GlState._bindTexture(this.id);
+        GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_MAG_FILTER, this.filter);
+        GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_MIN_FILTER, this.filter);
+        GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_WRAP_S, this.wrap);
+        GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_WRAP_T, this.wrap);
+        GL11.glTexParameteri(this.target, GL30.GL_TEXTURE_MAX_LEVEL, this.allocatedMipLevels > 1 ? this.maxMipLevel : 0);
+    }
+
+    private void releaseGpuResources()
+    {
+        if (this.gpuTextureView != null)
+        {
+            if (!this.gpuTextureView.isClosed())
+            {
+                this.gpuTextureView.close();
+            }
+
+            this.gpuTextureView = null;
+        }
+
+        if (this.gpuTexture != null)
+        {
+            if (!this.gpuTexture.isClosed())
+            {
+                this.gpuTexture.close();
+            }
+
+            this.gpuTexture = null;
+        }
+
+        this.allocatedWidth = 0;
+        this.allocatedHeight = 0;
+        this.allocatedFormat = null;
+        this.allocatedMipLevels = 0;
+    }
+
+    private static ByteBuffer expandRgbToRgba(ByteBuffer rgb, int width, int height)
+    {
+        int pixels = width * height;
+        ByteBuffer rgba = MemoryUtil.memAlloc(pixels * 4);
+        ByteBuffer src = rgb.slice();
+
+        for (int i = 0; i < pixels; i++)
+        {
+            rgba.put(src.get());
+            rgba.put(src.get());
+            rgba.put(src.get());
+            rgba.put((byte) 0xFF);
+        }
+
+        rgba.flip();
+
+        return rgba;
     }
 }

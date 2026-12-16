@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics.texture;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
 import net.minecraft.client.Minecraft;
@@ -25,14 +26,14 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Bridges a BBS raw-GL Texture into the vanilla two-phase GUI so
- * GuiGraphicsExtractor.drawTexture can sample it. Zero-copy: adopts the GL id.
+ * Bridges BBS {@link Texture} instances (backed by RenderPearl {@link GpuTexture}) into Minecraft's
+ * {@code TextureManager} so {@code GuiGraphicsExtractor} can sample them on both Vulkan and OpenGL.
  */
 public final class AdoptedTexture
 {
     private static final int USAGE = GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT;
 
-    private static final Map<Texture, Cached> REGISTRY = new WeakHashMap<>();
+    private static final Map<Texture, Identifier> REGISTRY = new WeakHashMap<>();
     private static final Map<Integer, Cached> GLID_REGISTRY = new HashMap<>();
     private static int counter;
 
@@ -64,10 +65,7 @@ public final class AdoptedTexture
             return null;
         }
 
-        Identifier id = identifier(texture);
-        TextureHandle handle = Minecraft.getInstance().getTextureManager().getTexture(id);
-
-        return handle != null ? handle.textureView() : null;
+        return texture.textureView();
     }
 
     public static Identifier identifier(Texture texture)
@@ -77,21 +75,16 @@ public final class AdoptedTexture
             return null;
         }
 
-        int width = Math.max(1, texture.width);
-        int height = Math.max(1, texture.height);
-        boolean linear = texture.isLinear();
-        boolean mipmap = texture.isReallyMipmap();
-        Cached cached = REGISTRY.get(texture);
+        Identifier id = REGISTRY.get(texture);
 
-        if (cached != null && cached.width == width && cached.height == height && cached.linear == linear && cached.mipmap == mipmap)
+        if (id != null)
         {
-            return cached.id;
+            return id;
         }
 
-        Identifier id = cached != null ? cached.id : Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "adopted/" + (counter++));
-
-        register(id, texture.id, "bbs_adopted_" + texture.id, width, height, linear, mipmap);
-        REGISTRY.put(texture, new Cached(id, width, height, linear, mipmap));
+        id = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "adopted/" + (counter++));
+        Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture, (loc, path) -> {}));
+        REGISTRY.put(texture, id);
 
         return id;
     }
@@ -108,6 +101,18 @@ public final class AdoptedTexture
             return null;
         }
 
+        Texture registered = GpuTextureRegistry.get(glId);
+
+        if (registered != null)
+        {
+            return identifier(registered);
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            return null;
+        }
+
         int safeW = Math.max(1, width);
         int safeH = Math.max(1, height);
         Cached cached = GLID_REGISTRY.get(glId);
@@ -119,21 +124,33 @@ public final class AdoptedTexture
 
         Identifier id = cached != null ? cached.id : Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "adopted/glid_" + glId + (linear ? "_lin" : "_nea") + (mipmap ? "_mip" : ""));
 
-        register(id, glId, "bbs_adopted_glid_" + glId, safeW, safeH, linear, mipmap);
+        registerLegacyGl(id, glId, "bbs_adopted_glid_" + glId, safeW, safeH, linear, mipmap);
         GLID_REGISTRY.put(glId, new Cached(id, safeW, safeH, linear, mipmap));
 
         return id;
     }
 
-  /** Non-owning handle for Iris and other callers that need a {@link TextureHandle} view of a GL id. */
+    /** Non-owning handle for Iris and other callers that need a {@link TextureHandle} view of a texture handle. */
     public static TextureHandle borrow(int glId, int width, int height)
     {
-        return createResources(glId, "bbs_borrowed_" + glId, width, height, false, false);
+        Texture registered = GpuTextureRegistry.get(glId);
+
+        if (registered != null)
+        {
+            return registered;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            return null;
+        }
+
+        return createLegacyGlResources(glId, "bbs_borrowed_" + glId, width, height, false, false);
     }
 
-    private static void register(Identifier id, int glId, String label, int width, int height, boolean linear, boolean mipmap)
+    private static void registerLegacyGl(Identifier id, int glId, String label, int width, int height, boolean linear, boolean mipmap)
     {
-        TextureResources resources = createResources(glId, label, width, height, linear, mipmap);
+        TextureResources resources = createLegacyGlResources(glId, label, width, height, linear, mipmap);
 
         Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
     }
@@ -143,7 +160,7 @@ public final class AdoptedTexture
         return (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
     }
 
-    private static TextureResources createResources(int glId, String label, int width, int height, boolean linear, boolean mipmap)
+    private static TextureResources createLegacyGlResources(int glId, String label, int width, int height, boolean linear, boolean mipmap)
     {
         AdoptedGlTexture glTexture = new AdoptedGlTexture(glId, label, width, height);
         GpuTextureView textureView = new AdoptedGlTextureView(glTexture);
@@ -164,8 +181,7 @@ public final class AdoptedTexture
 
         @Override
         public void close()
-        {
-        }
+        {}
     }
 
     private static final class AdoptedGlTextureView extends GlTextureView
@@ -177,7 +193,6 @@ public final class AdoptedTexture
 
         @Override
         public void close()
-        {
-        }
+        {}
     }
 }

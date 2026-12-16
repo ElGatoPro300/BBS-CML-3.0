@@ -43,6 +43,11 @@ public record OffscreenTarget(GpuTexture color, GpuTextureView colorView, GpuTex
 
     public void bind()
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
         int fbo = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) this.color), (FrameBufferAttachment) this.depth);
 

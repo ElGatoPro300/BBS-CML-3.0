@@ -105,6 +105,15 @@ public class BOBJModelVAO
      */
     private void initBuffers()
     {
+        this.count = this.data.normData.length / 3;
+        this.tmpVertices = new float[this.data.posData.length];
+        this.tmpNormals = new float[this.data.normData.length];
+
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         int previousVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         this.vao = GL30.glGenVertexArrays();
@@ -116,10 +125,6 @@ public class BOBJModelVAO
         this.lightBuffer = GL30.glGenBuffers();
         this.texCoordBuffer = GL30.glGenBuffers();
         this.tangentBuffer = GL30.glGenBuffers();
-
-        this.count = this.data.normData.length / 3;
-        this.tmpVertices = new float[this.data.posData.length];
-        this.tmpNormals = new float[this.data.normData.length];
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.vertexBuffer);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.data.posData, GL30.GL_DYNAMIC_DRAW);
@@ -177,6 +182,11 @@ public class BOBJModelVAO
 
     public void delete()
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         if (this.formUvBuffer != 0)
         {
             GL15.glDeleteBuffers(this.formUvBuffer);

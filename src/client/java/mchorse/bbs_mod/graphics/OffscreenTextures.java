@@ -3,6 +3,10 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
@@ -23,6 +27,11 @@ public final class OffscreenTextures
 
     public static void check()
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
         if (status != GL30.GL_FRAMEBUFFER_COMPLETE)
         {
@@ -32,11 +41,35 @@ public final class OffscreenTextures
 
     public static void copyDepth(Texture target, int framebuffer, int x, int y)
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
         GlState._activeTexture(GL13.GL_TEXTURE0);
         GlState._bindTexture(target.id);
         /* Copying avoids the identical-format restriction of depth blits in Iris / UI. */
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, x, y, target.width, target.height);
+    }
+
+    public static void copyDepth(Texture target, GpuTexture sourceDepth, int x, int y)
+    {
+        GpuDevice device = RenderSystem.tryGetDevice();
+        GpuTexture dst = target == null ? null : target.getGpuTexture();
+
+        if (device == null || sourceDepth == null || sourceDepth.isClosed() || dst == null || dst.isClosed())
+        {
+            return;
+        }
+
+        int width = Math.min(target.width, sourceDepth.getWidth(0) - x);
+        int height = Math.min(target.height, sourceDepth.getHeight(0) - y);
+
+        if (width > 0 && height > 0)
+        {
+            device.createCommandEncoder().copyTextureToTexture(sourceDepth, dst, 0, 0, x, y, 0, width, height);
+        }
     }
 
     private OffscreenTextures()

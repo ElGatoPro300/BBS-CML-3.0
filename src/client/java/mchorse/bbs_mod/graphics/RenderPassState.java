@@ -8,6 +8,7 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
+import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.util.ScissorState;
 
 import org.lwjgl.BufferUtils;
@@ -25,24 +26,25 @@ import org.lwjgl.opengl.GL40;
 
 import java.nio.ByteBuffer;
 
-/** Restores Minecraft's cached state and GL bindings after a scoped offscreen pass. */
+/** Restores Minecraft's cached state and OpenGL bindings (when on OpenGL) after a scoped offscreen pass. */
 public final class RenderPassState implements AutoCloseable
 {
+    private final boolean openGl = GlState.isOpenGl();
     private final GpuBufferSlice projection = RenderSystem.getProjectionMatrixBuffer();
     private final ProjectionType projectionType = RenderSystem.getProjectionType();
     private final GpuBufferSlice lights = RenderSystem.getShaderLights();
     private final GpuBufferSlice fog = RenderSystem.getShaderFog();
-    public final int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-    public final int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+    public final int draw = this.openGl ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
+    public final int read = this.openGl ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
     public final int[] viewport = new int[4];
     private final int[] scissorBox = new int[4];
-    private final int activeTexture = Math.max(GL13.GL_TEXTURE0, GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE));
+    private final int activeTexture = this.openGl ? Math.max(GL13.GL_TEXTURE0, GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE)) : GL13.GL_TEXTURE0;
     private final int[] textures;
     private final int[] samplers;
 
     private final Depth depth = new Depth();
-    private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-    private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+    private final boolean blend = this.openGl && GL11.glIsEnabled(GL11.GL_BLEND);
+    private final boolean cull = this.openGl && GL11.glIsEnabled(GL11.GL_CULL_FACE);
     private final ScissorState layerScissorState = new ScissorState(RenderTypeDrawScissor.get());
     private final boolean layerScissor = this.layerScissorState.enabled();
     private final int[] layerScissorBox = {
@@ -51,33 +53,42 @@ public final class RenderPassState implements AutoCloseable
         this.layerScissorState.width(),
         this.layerScissorState.height()
     };
-    private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-    private final boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
-    private final boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
-    private final boolean srgb = GL11.glIsEnabled(GL30.GL_FRAMEBUFFER_SRGB);
-    private final boolean dither = GL11.glIsEnabled(GL11.GL_DITHER);
-    private final int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
-    private final int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
-    private final int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
-    private final int dstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-    private final int equationRgb = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
-    private final int equationAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
-    private final int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-    private final int arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-    private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+    private final boolean scissor = this.openGl && GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+    private final boolean stencil = this.openGl && GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
+    private final boolean polygonOffset = this.openGl && GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
+    private final boolean srgb = this.openGl && GL11.glIsEnabled(GL30.GL_FRAMEBUFFER_SRGB);
+    private final boolean dither = this.openGl && GL11.glIsEnabled(GL11.GL_DITHER);
+    private final int srcRgb = this.openGl ? GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) : 0;
+    private final int dstRgb = this.openGl ? GL11.glGetInteger(GL14.GL_BLEND_DST_RGB) : 0;
+    private final int srcAlpha = this.openGl ? GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA) : 0;
+    private final int dstAlpha = this.openGl ? GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA) : 0;
+    private final int equationRgb = this.openGl ? GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB) : 0;
+    private final int equationAlpha = this.openGl ? GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA) : 0;
+    private final int vao = this.openGl ? GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) : 0;
+    private final int arrayBuffer = this.openGl ? GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING) : 0;
+    private final int program = this.openGl ? GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) : 0;
     private final boolean[] colorMask = new boolean[4];
     private final ColorBuffers colorBuffers;
 
     /**
-     * The command encoder caches the last program and pipeline independently of GlStateManager,
+     * The OpenGL command encoder caches the last pipeline independently of GlStateManager,
      * and skips re-applying depth, blend and bias state when the next draw uses the same pipeline.
      */
     public static void invalidateEncoderState()
     {
-        GpuDeviceBackend backend = ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
-        GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) backend.createCommandEncoder();
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
 
-        encoder.bbs$setCurrentPipeline(null);
+        GpuDeviceBackend backend = ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
+
+        if (backend instanceof GlDevice)
+        {
+            GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) backend.createCommandEncoder();
+
+            encoder.bbs$setCurrentPipeline(null);
+        }
     }
 
     private static void setCapability(int capability, boolean enabled)
@@ -100,6 +111,15 @@ public final class RenderPassState implements AutoCloseable
     /** @param shaderPack whether to preserve the pack's texture units and per-buffer color state */
     public RenderPassState(boolean shaderPack)
     {
+        if (!this.openGl)
+        {
+            this.textures = new int[0];
+            this.samplers = new int[0];
+            this.colorBuffers = null;
+
+            return;
+        }
+
         int units = shaderPack ? GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS) : 7;
         this.textures = new int[units];
         this.samplers = new int[units];
@@ -126,6 +146,11 @@ public final class RenderPassState implements AutoCloseable
 
     public void prepareMask(int width, int height)
     {
+        if (!this.openGl)
+        {
+            return;
+        }
+
         GlState._viewport(0, 0, width, height);
         GlState._enableDepthTest();
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
@@ -161,6 +186,12 @@ public final class RenderPassState implements AutoCloseable
         RenderSystem.setProjectionMatrix(this.projection, this.projectionType);
         RenderSystem.setShaderLights(this.lights);
         RenderSystem.setShaderFog(this.fog);
+
+        if (!this.openGl)
+        {
+            return;
+        }
+
         GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
         GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
         invalidateEncoderState();
@@ -213,6 +244,11 @@ public final class RenderPassState implements AutoCloseable
 
     public void restoreViewport()
     {
+        if (!this.openGl)
+        {
+            return;
+        }
+
         GlState._viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
 
         if (this.scissor)
@@ -321,12 +357,18 @@ public final class RenderPassState implements AutoCloseable
     /** Lightweight depth scope for on-screen previews, without texture or buffer queries. */
     public static final class Depth implements AutoCloseable
     {
-        private final boolean enabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        private final boolean writable = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        private final int function = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        private final boolean openGl = GlState.isOpenGl();
+        private final boolean enabled = this.openGl && GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        private final boolean writable = this.openGl && GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        private final int function = this.openGl ? GL11.glGetInteger(GL11.GL_DEPTH_FUNC) : GL11.GL_LEQUAL;
 
         public void prepare()
         {
+            if (!this.openGl)
+            {
+                return;
+            }
+
             GlState._enableDepthTest();
             GlState._depthMask(true);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
@@ -335,6 +377,11 @@ public final class RenderPassState implements AutoCloseable
         @Override
         public void close()
         {
+            if (!this.openGl)
+            {
+                return;
+            }
+
             GlState._depthMask(this.writable);
             GlState._depthFunc(this.function);
             if (this.enabled)
@@ -347,5 +394,4 @@ public final class RenderPassState implements AutoCloseable
             }
         }
     }
-
 }

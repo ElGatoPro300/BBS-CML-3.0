@@ -40,19 +40,19 @@
 ## 3. Migration Waves & Status Tracker
 
 ### Wave V0 — Branch, Plan, Vulkan Diagnostics & Safe Guards
-**Status:** `IN PROGRESS`
+**Status:** `DONE`
 
 - [x] Create `26.4-vulkan` branch from clean `26.4` (`6ac9db4b8`).
 - [x] Document architecture plan in `docs/architecture/vulkan-renderpearl-migration-plan.md`.
 - [x] Guard `NativeWindowFactory.create(...)` on non-OpenGL backends so detached windows fail gracefully via existing localized `UIMessageOverlayPanel` until Wave V5 restores them.
 - [x] Add throttled once-per-callsite diagnostic logging in `GlState` when legacy GL state methods are invoked under Vulkan (`!isOpenGl()`).
 - [x] Switch local `run/options.txt` back to `preferredGraphicsBackend:"default"` (Vulkan) for testing.
-- [ ] Verify `./gradlew runClient` launches in Vulkan and capture the first Vulkan startup / world-entry failure point to seed Wave V1.
+- [x] Verify `./gradlew runClient` launches in Vulkan and reaches the Main Menu cleanly with all BBS models loading (`VulkanDevice`).
 
 ---
 
 ### Wave V1 — Textures, Framebuffers & Pixel Readback on RenderPearl
-**Status:** `PENDING`
+**Status:** `IN PROGRESS` (Part 1 landed: `Texture`, `TextureFormat`, `GpuTextureRegistry`, `AdoptedTexture`, `TextureUploadState`, `Framebuffer`, `Renderbuffer`, `OffscreenTarget`, `OffscreenTextures`, `PixelReadScope`, `RenderPassState`, plus Vulkan-safe startup in `BOBJModelVAO`/`ModelVAO`)
 
 **Goal:** Eliminate `glGenTextures`, `glTexImage2D`, `glTexSubImage2D`, `glDeleteTextures`, `glGenFramebuffers`, `glBindFramebuffer`, `glReadPixels`, and `AdoptedGlTexture` casting to `GlDevice`/`GlTexture`.
 

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
 import org.joml.Matrix4f;
@@ -47,13 +48,23 @@ public class ModelVAO implements IModelVAO
     private int uvBuffer;
     private float[] uvKey;
 
+    private ModelVAOData cpuData;
+
     public ModelVAO(ModelVAOData data)
     {
-        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int currentVAO = GlState.isOpenGl() ? GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) : 0;
 
         this.upload(data);
 
-        GL30.glBindVertexArray(currentVAO);
+        if (GlState.isOpenGl())
+        {
+            GL30.glBindVertexArray(currentVAO);
+        }
+    }
+
+    public ModelVAOData getCpuData()
+    {
+        return this.cpuData;
     }
 
     public void delete()
@@ -62,6 +73,19 @@ public class ModelVAO implements IModelVAO
         {
             this.walls.delete();
             this.walls = null;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            this.count = 0;
+
+            if (this.formUv != null)
+            {
+                this.formUv.delete();
+                this.formUv = null;
+            }
+
+            return;
         }
 
         if (this.vao != 0)
@@ -122,6 +146,7 @@ public class ModelVAO implements IModelVAO
     public void upload(ModelVAOData data)
     {
         this.delete();
+        this.cpuData = data;
         this.minimum.set(Float.POSITIVE_INFINITY);
         this.maximum.set(Float.NEGATIVE_INFINITY);
         Vector3f point = new Vector3f();
@@ -131,6 +156,13 @@ public class ModelVAO implements IModelVAO
             this.minimum.min(point);
             this.maximum.max(point);
         }
+        this.count = data.vertices().length / 3;
+
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         this.vao = GL30.glGenVertexArrays();
         this.vao2 = GL30.glGenVertexArrays();
 
