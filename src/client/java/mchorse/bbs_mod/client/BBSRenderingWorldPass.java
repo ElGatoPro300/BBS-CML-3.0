@@ -236,7 +236,11 @@ final class BBSRenderingWorldPass
 
         if (BBSSettings.replayHud.get() && UIScreen.getCurrentMenu() == null)
         {
-            ReplayHudRenderer.render(drawContext, batcher2D, 0);
+            ReplayHudRenderer.queue(drawContext, 0);
+        }
+        else
+        {
+            ReplayHudRenderer.clearPending();
         }
     }
 

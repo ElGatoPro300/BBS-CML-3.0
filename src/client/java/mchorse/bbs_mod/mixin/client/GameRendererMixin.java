@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.ReplayHudRenderer;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.Films;
@@ -380,7 +381,12 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     {
         if (Minecraft.getInstance().screen instanceof UIScreen screen)
         {
+            ReplayHudRenderer.clearPending();
             screen.renderPendingMenu();
+        }
+        else
+        {
+            ReplayHudRenderer.renderPending();
         }
     }
 }
