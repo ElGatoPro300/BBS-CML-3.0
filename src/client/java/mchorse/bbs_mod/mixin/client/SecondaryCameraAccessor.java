@@ -4,6 +4,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FogType;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -38,4 +39,10 @@ public interface SecondaryCameraAccessor
 
     @Invoker("prepareCullFrustum")
     void bbs$prepareCullFrustum();
+
+    @Accessor("fogType")
+    void bbs$setFogType(FogType fogType);
+
+    @Invoker("calculateFogType")
+    FogType bbs$calculateFogType();
 }

@@ -34,5 +34,6 @@ final class SceneViewCamera extends Camera
         access.bbs$setDepthFar(far);
         access.bbs$setupPerspective(0.05F, far, pose.angle.fov, width, height);
         access.bbs$prepareCullFrustum();
+        access.bbs$setFogType(access.bbs$calculateFogType());
     }
 }
