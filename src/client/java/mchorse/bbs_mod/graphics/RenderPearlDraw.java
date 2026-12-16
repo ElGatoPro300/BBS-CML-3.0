@@ -183,7 +183,14 @@ public final class RenderPearlDraw
 
         boolean hasDepth = target.depth != null && !target.depth.isClosed();
         RenderPassLayout layout = hasDepth ? RenderPassLayouts.COLOR_DEPTH : RenderPassLayouts.COLOR_ONLY;
-        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(pipeline, layout.subpass(0));
+        RenderPipeline resolved = hasDepth ? pipeline : PipelineVariants.colorOnly(pipeline);
+
+        if (!GlState.isCullEnabled() && resolved.isCull())
+        {
+            resolved = PipelineVariants.doubleSided(resolved);
+        }
+
+        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(resolved, layout.subpass(0));
 
         if (compiled == null)
         {
@@ -210,7 +217,7 @@ public final class RenderPearlDraw
         {
             RenderSystem.bindDefaultUniforms(pass);
             pass.setPipeline(compiled);
-            bindPipelineUniforms(pass, pipeline, dynamicTransforms, layerTextures);
+            bindPipelineUniforms(pass, resolved, dynamicTransforms, layerTextures);
             pass.setVertexBuffer(0, vertices);
 
             if (indexBuffer != null && indexType != null)

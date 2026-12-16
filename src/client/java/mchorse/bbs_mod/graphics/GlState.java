@@ -26,6 +26,7 @@ public final class GlState
     private static final Logger LOGGER = LoggerFactory.getLogger("BBS/Vulkan");
     private static final boolean TRACE_NON_GL = Boolean.getBoolean("bbs.vulkan.traceGl");
     private static final Set<String> LOGGED_CALLS = ConcurrentHashMap.newKeySet();
+    private static final ThreadLocal<Boolean> CULL_ENABLED = ThreadLocal.withInitial(() -> Boolean.TRUE);
     private static volatile boolean loggedNonGlBackend;
 
     private GlState()
@@ -198,8 +199,15 @@ public final class GlState
         }
     }
 
+    public static boolean isCullEnabled()
+    {
+        return CULL_ENABLED.get();
+    }
+
     public static void _enableCull()
     {
+        CULL_ENABLED.set(Boolean.TRUE);
+
         GlStateManager state = current();
 
         if (state != null)
@@ -210,6 +218,8 @@ public final class GlState
 
     public static void _disableCull()
     {
+        CULL_ENABLED.set(Boolean.FALSE);
+
         GlStateManager state = current();
 
         if (state != null)

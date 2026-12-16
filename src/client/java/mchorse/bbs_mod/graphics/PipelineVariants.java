@@ -24,6 +24,7 @@ public final class PipelineVariants
     private static final Map<Key, RenderPipeline> CACHE = new HashMap<>();
     private static final Map<RenderPipeline, RenderPipeline> DOUBLE_SIDED = new HashMap<>();
     private static final Map<RenderPipeline, RenderPipeline> TRIANGLES = new HashMap<>();
+    private static final Map<RenderPipeline, RenderPipeline> COLOR_ONLY = new HashMap<>();
 
     private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
     {}
@@ -51,6 +52,30 @@ public final class PipelineVariants
                 boolean depthWrite = src.getDepthStencilState() != null && src.getDepthStencilState().writeDepth();
 
                 IrisFormPipelines.register(pipeline, src, depthWrite);
+            }
+
+            return pipeline;
+        });
+    }
+
+    public static RenderPipeline colorOnly(RenderPipeline source)
+    {
+        if (source == null || source.getDepthStencilState() == null)
+        {
+            return source;
+        }
+
+        return COLOR_ONLY.computeIfAbsent(source, (src) ->
+        {
+            RenderPipeline pipeline = BbsRenderPipelines.register(
+                copy(src, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/color_only_" + COLOR_ONLY.size()))
+                    .withDepthStencilState(Optional.empty())
+                    .build()
+            );
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                IrisFormPipelines.register(pipeline, src, false);
             }
 
             return pipeline;
@@ -100,13 +125,13 @@ public final class PipelineVariants
                 : new DepthStencilState(depthTest == null ? depth == null ? CompareOp.ALWAYS_PASS : depth.depthTest()
                     : depthTest ? DepthConvention.CLOSER_OR_EQUAL_OP : CompareOp.ALWAYS_PASS, depthWrite,
                     depth == null ? 0F : depth.depthBiasScaleFactor(), depth == null ? 0F : depth.depthBiasConstant());
-            ColorTargetState color = contract.getColorTargetStates().get(0);
+            ColorTargetState color = primaryColorTarget(contract);
             RenderPipeline.Builder builder = copy(contract, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/scoped_" + CACHE.size()))
                 .withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())
                 .withDepthStencilState(Optional.ofNullable(scopedDepth))
                 .withCull(source.isCull())
                 .withColorTargetState(new ColorTargetState(blend
-                    ? Optional.of(source.getColorTargetStates().get(0).blendFunction().orElse(BlendFunction.TRANSLUCENT))
+                    ? Optional.of(primaryColorTarget(source).blendFunction().orElse(BlendFunction.TRANSLUCENT))
                     : color.blendFunction(), colorWrite ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_NONE));
 
             RenderPipeline pipeline = BbsRenderPipelines.register(builder.build());
@@ -126,7 +151,7 @@ public final class PipelineVariants
             .withVertexShader(source.getShaders().get(ShaderType.VERTEX)).withFragmentShader(source.getShaders().get(ShaderType.FRAGMENT))
             .withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())
             .withDepthStencilState(Optional.ofNullable(source.getDepthStencilState()))
-            .withColorTargetState(source.getColorTargetStates().get(0)).withCull(source.isCull())
+            .withColorTargetState(primaryColorTarget(source)).withCull(source.isCull())
             .withPolygonMode(source.getPolygonMode());
 
         source.getShaderDefines().flags().forEach(builder::withShaderDefine);
@@ -143,5 +168,10 @@ public final class PipelineVariants
         });
 
         return builder;
+    }
+
+    private static ColorTargetState primaryColorTarget(RenderPipeline pipeline)
+    {
+        return pipeline.getColorTargetStates().isEmpty() ? ColorTargetState.DEFAULT : pipeline.getColorTargetStates().get(0);
     }
 }
