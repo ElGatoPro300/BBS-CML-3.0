@@ -129,7 +129,7 @@ public class UIImageRenderer
 
                 GlProgram program = BBSShaders.getImageOverlay();
 
-                if (program != null)
+                if (program != null || !GlState.isOpenGl())
                 {
                     BBSUniforms.IMAGE_OVERLAY.set("BlendMode", overlay.blendMode);
                     BBSUniforms.IMAGE_OVERLAY.set("Premultiplied", overlay.premultipliedTexture ? 1 : 0);
@@ -175,6 +175,11 @@ public class UIImageRenderer
 
     private static void configureBlendMode(int mode)
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         switch (mode)
         {
             case 1: /* Multiply */

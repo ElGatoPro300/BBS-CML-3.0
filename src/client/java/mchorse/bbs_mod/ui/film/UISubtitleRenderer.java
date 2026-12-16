@@ -115,7 +115,7 @@ public final class UISubtitleRenderer
             float unitsH = measured.height() + measured.padding() * 2F;
             subtitle.surfaceWidth = Math.max(legacy ? 0F : (float) subtitle.clip.nativeWidth(), unitsW * subtitle.size);
             subtitle.surfaceHeight = Math.max(legacy ? 0F : (float) subtitle.clip.nativeHeight(), unitsH * subtitle.size);
-            int limit = Math.min(4096, GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE));
+            int limit = GlState.isOpenGl() ? Math.min(4096, GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE)) : 4096;
             float rasterScale = resolveRasterScale(smooth, subtitle.size, unitsW, unitsH, limit);
             /* Reserve the maximum shadow radius on a fixed texel grid, outside the placement frame. */
             float rasterW = rasterUnits(unitsW, rasterScale);
@@ -135,7 +135,10 @@ public final class UISubtitleRenderer
             GlState._disableCull();
             GlState._depthMask(false);
             BBSRendering.colorMask(true, true, true, true);
-            GL11.glClearColor(0F, 0F, 0F, 0F);
+            if (GlState.isOpenGl())
+            {
+                GL11.glClearColor(0F, 0F, 0F, 0F);
+            }
             framebuffer.applyClear();
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, rasterW, 0F, rasterH, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
             blend();

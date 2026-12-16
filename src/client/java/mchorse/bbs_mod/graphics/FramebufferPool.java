@@ -3,6 +3,8 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
@@ -53,6 +55,7 @@ public class FramebufferPool
         int previousDraw = openGl ? GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
         int previousRead = openGl ? GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
         Framebuffer previousFb = Framebuffer.current();
+        RenderTarget previousMc = Framebuffer.currentMinecraft();
         Framebuffer framebuffer = new Framebuffer();
 
         try (TextureUploadState textures = new TextureUploadState())
@@ -89,13 +92,9 @@ public class FramebufferPool
                 GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
                 GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
             }
-            else if (previousFb != null)
-            {
-                previousFb.bind();
-            }
             else
             {
-                Framebuffer.unbindCurrent();
+                Framebuffer.restoreBinding(previousFb, previousMc);
             }
         }
     }

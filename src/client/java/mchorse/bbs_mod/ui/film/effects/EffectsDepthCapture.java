@@ -28,6 +28,11 @@ final class EffectsDepthCapture
 
     boolean capture()
     {
+        if (!GlState.isOpenGl())
+        {
+            return false;
+        }
+
         RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         int depth = main.getDepthTexture() instanceof GlTexture nativeDepth ? nativeDepth.glId() : 0;
         int width = main.width;

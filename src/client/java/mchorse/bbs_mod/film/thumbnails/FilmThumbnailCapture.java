@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.film.thumbnails;
 
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.utils.resources.Pixels;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -25,6 +27,10 @@ public final class FilmThumbnailCapture
         float scale = Math.min(1F, FilmThumbnailCodec.MAX_EDGE / (float) Math.max(source.width, source.height));
         int width = Math.max(1, Math.round(source.width * scale));
         int height = Math.max(1, Math.round(source.height * scale));
+        if (!GlState.isOpenGl())
+        {
+            return readRenderPearl(source, width, height);
+        }
         int packBuffer = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
         int alignment = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
         int rowLength = GL11.glGetInteger(GL11.GL_PACK_ROW_LENGTH);
@@ -70,6 +76,47 @@ public final class FilmThumbnailCapture
             GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, rowLength);
             GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, skipPixels);
             GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, skipRows);
+        }
+    }
+
+    private static FilmThumbnailCodec.ImageData readRenderPearl(Texture source, int width, int height)
+    {
+        Pixels pixels = Texture.pixelsFromTexture(source);
+
+        if (pixels == null)
+        {
+            throw new IllegalArgumentException("Scene texture readback failed");
+        }
+
+        try
+        {
+            ByteBuffer src = pixels.getBuffer();
+            int srcW = pixels.width;
+            int srcH = pixels.height;
+            byte[] out = new byte[width * height * 4];
+
+            for (int y = 0; y < height; y++)
+            {
+                int sy = Math.min(srcH - 1, (int) ((y + 0.5F) * srcH / height));
+
+                for (int x = 0; x < width; x++)
+                {
+                    int sx = Math.min(srcW - 1, (int) ((x + 0.5F) * srcW / width));
+                    int srcOffset = (sy * srcW + sx) * 4;
+                    int dstOffset = (y * width + x) * 4;
+
+                    out[dstOffset] = src.get(srcOffset);
+                    out[dstOffset + 1] = src.get(srcOffset + 1);
+                    out[dstOffset + 2] = src.get(srcOffset + 2);
+                    out[dstOffset + 3] = src.get(srcOffset + 3);
+                }
+            }
+
+            return new FilmThumbnailCodec.ImageData(width, height, out);
+        }
+        finally
+        {
+            pixels.delete();
         }
     }
 

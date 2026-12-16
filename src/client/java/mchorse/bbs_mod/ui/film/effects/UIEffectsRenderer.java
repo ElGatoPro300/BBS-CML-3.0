@@ -178,13 +178,16 @@ public class UIEffectsRenderer
         try (HudRenderScope scope = new HudRenderScope(stack))
         {
             /* 1. GPU Post-processing shader passes (all sharing one scratch texture) */
-            this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
-            this.screenBlurShader.apply(values, screenCapture);
-            this.bloomShader.apply(values, screenCapture);
-            this.opticalDistortionShader.apply(values, screenCapture);
-            this.colorGradeShader.apply(values, colorValues, screenCapture);
-            this.stylizedShader.apply(values, colorValues, sceneDepthId, screenCapture);
-            this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId, screenCapture);
+            if (GlState.isOpenGl())
+            {
+                this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
+                this.screenBlurShader.apply(values, screenCapture);
+                this.bloomShader.apply(values, screenCapture);
+                this.opticalDistortionShader.apply(values, screenCapture);
+                this.colorGradeShader.apply(values, colorValues, screenCapture);
+                this.stylizedShader.apply(values, colorValues, sceneDepthId, screenCapture);
+                this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId, screenCapture);
+            }
 
             /* 2. 2D geometric and color overlay passes */
             RenderTarget fb = Minecraft.getInstance().gameRenderer.mainRenderTarget();
