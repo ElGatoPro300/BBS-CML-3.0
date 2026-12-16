@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.graphics.texture;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -19,8 +19,8 @@ public final class TextureUploadState implements AutoCloseable
     public void close()
     {
         /* Raw GL restores leave Minecraft's binding cache pointing at the upload. */
-        GlStateManager._activeTexture(this.activeTexture);
-        GlStateManager._bindTexture(this.binding == 0 || GL11.glIsTexture(this.binding) ? this.binding : 0);
+        GlState._activeTexture(this.activeTexture);
+        GlState._bindTexture(this.binding == 0 || GL11.glIsTexture(this.binding) ? this.binding : 0);
         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, this.rowLength);
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, this.skipPixels);
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, this.skipRows);

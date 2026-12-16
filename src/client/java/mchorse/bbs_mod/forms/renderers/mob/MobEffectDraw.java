@@ -49,9 +49,9 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -124,8 +124,8 @@ public final class MobEffectDraw
     {
         try (RenderStateGuard guard = new RenderStateGuard())
         {
-            GlStateManager._colorMask(0);
-            GlStateManager._depthMask(false);
+            GlState._colorMask(0);
+            GlState._depthMask(false);
 
             ModelOutlineRenderer.get().opacity(1F, () -> this.drawMob(draw));
         }
@@ -148,8 +148,8 @@ public final class MobEffectDraw
 
         try (RenderStateGuard guard = new RenderStateGuard())
         {
-            GlStateManager._colorMask(0);
-            GlStateManager._depthMask(false);
+            GlState._colorMask(0);
+            GlState._depthMask(false);
 
             outline.opacity(opacity, () -> this.drawMob(silhouette));
         }
@@ -302,18 +302,18 @@ public final class MobEffectDraw
 
             if (translucent)
             {
-                GlStateManager._colorMask(15);
+                GlState._colorMask(15);
             }
 
             if (translucent && !draw.depthWrite())
             {
-                GlStateManager._depthMask(true);
+                GlState._depthMask(true);
             }
 
             CustomVertexConsumerProvider.clearRunnables();
         }
 
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
     }
 
     private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, GlProgram[] effect, MobPbrIntensity intensity)
@@ -351,7 +351,7 @@ public final class MobEffectDraw
 
             if (effect[0] != null)
             {
-                GlStateManager._enableBlend(0);
+                GlState._enableBlend(0);
             }
 
             /* The program the layer ended up with takes the intensity of the form */
@@ -359,21 +359,21 @@ public final class MobEffectDraw
 
             if (translucent)
             {
-                GlStateManager._enableBlend(0);
+                GlState._enableBlend(0);
 
                 if (effect[0] == null && (this.packColors == null || !this.packColors.isRedraw()))
                 {
-                    GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 }
 
                 if (depthOnly[0])
                 {
-                    GlStateManager._colorMask(0);
-                    GlStateManager._depthMask(true);
+                    GlState._colorMask(0);
+                    GlState._depthMask(true);
                 }
                 else if (!draw.depthWrite())
                 {
-                    GlStateManager._depthMask(false);
+                    GlState._depthMask(false);
                 }
             }
         });
@@ -407,8 +407,8 @@ public final class MobEffectDraw
             }
 
             depthOnly[0] = false;
-            GlStateManager._colorMask(15);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._colorMask(15);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             bound[0] = false;
 
             if (this.isPlain(draw))

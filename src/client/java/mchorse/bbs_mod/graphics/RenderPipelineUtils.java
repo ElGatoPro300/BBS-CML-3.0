@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 public final class RenderPipelineUtils
 {

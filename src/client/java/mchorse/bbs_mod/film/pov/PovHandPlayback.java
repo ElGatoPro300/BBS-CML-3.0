@@ -130,8 +130,8 @@ public final class PovHandPlayback
         {
             return;
         }
-        float swing = Mth.clamp(swing(right ? tracks.rightSwingProgress : tracks.leftSwingProgress, tick), 0F, 1F);
-        float equip = Mth.clamp((main ? tracks.mainEquipProgress : tracks.offEquipProgress).interpolate(tick, 0F), 0F, 1F);
+        float swing = Math.clamp(swing(right ? tracks.rightSwingProgress : tracks.leftSwingProgress, tick), 0F, 1F);
+        float equip = Math.clamp((main ? tracks.mainEquipProgress : tracks.offEquipProgress).interpolate(tick, 0F), 0F, 1F);
         Pose pose = tracks.itemPose.interpolate(tick);
         PoseTransform transform = pose == null ? null : pose.transforms.get(main ? "main" : "off");
 

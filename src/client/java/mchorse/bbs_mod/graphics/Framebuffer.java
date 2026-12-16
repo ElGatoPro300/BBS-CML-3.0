@@ -7,7 +7,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -29,8 +29,8 @@ public class Framebuffer
     public static void bindMinecraft(RenderTarget framebuffer)
     {
         int target = getMinecraftId(framebuffer);
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
-        GlStateManager._viewport(0, 0, framebuffer.width, framebuffer.height);
+        GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
+        GlState._viewport(0, 0, framebuffer.width, framebuffer.height);
     }
 
     /** Scales the color of one engine render target into another. */
@@ -40,8 +40,8 @@ public class Framebuffer
         int read = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) source.getColorTexture()), null);
         int draw = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) target.getColorTexture()), null);
 
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         GL30.glBlitFramebuffer(0, 0, source.width, source.height, 0, 0, target.width, target.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
     }
 
@@ -132,7 +132,7 @@ public class Framebuffer
     {
         Texture texture = this.getMainTexture();
 
-        GlStateManager._viewport(0, 0, texture.width, texture.height);
+        GlState._viewport(0, 0, texture.width, texture.height);
         this.bind();
     }
 
@@ -167,12 +167,12 @@ public class Framebuffer
 
     public void bind()
     {
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.id);
+        GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.id);
     }
 
     public void unbind()
     {
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
+        GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
     }
 
     public void resize(int w, int h)
@@ -193,7 +193,7 @@ public class Framebuffer
 
     public void delete()
     {
-        GlStateManager._glDeleteFramebuffers(this.id);
+        GlState._glDeleteFramebuffers(this.id);
 
         if (this.deleteTextures)
         {

@@ -38,7 +38,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -84,11 +84,11 @@ public final class ModelFormDrawPipeline
         {
             if (model.culling)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
 
             /* The gradients a body part gets from the modifier of its owner are laid along the height of the owner (see OutlineGradientAnchor) */
@@ -100,11 +100,11 @@ public final class ModelFormDrawPipeline
         {
             if (previousCulling)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
         }
     }
@@ -116,7 +116,7 @@ public final class ModelFormDrawPipeline
 
     private void renderGeometry(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
     {
-        GlStateManager._enableBlend(0);
+        GlState._enableBlend(0);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
         PoseStack newStack = new PoseStack();
@@ -224,7 +224,7 @@ public final class ModelFormDrawPipeline
             ModelPhysicsDebug.render(newStack, model.model, this.form, target == null ? 0 : target.getAge(), "");
         }
 
-        GlStateManager._disableBlend(0);
+        GlState._disableBlend(0);
 
         this.captureMatrices(model);
 

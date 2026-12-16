@@ -22,13 +22,13 @@ import org.joml.Vector4fc;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlSampler;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL11;
@@ -114,9 +114,9 @@ public final class ShaderDrawScope implements AutoCloseable
     {
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
+        GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
         int id = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._activeTexture(active);
+        GlState._activeTexture(active);
 
         return id;
     }
@@ -125,9 +125,9 @@ public final class ShaderDrawScope implements AutoCloseable
     {
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
-        GlStateManager._bindTexture(textureId);
-        GlStateManager._activeTexture(active);
+        GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
+        GlState._bindTexture(textureId);
+        GlState._activeTexture(active);
 
         if (unit == 0)
         {
@@ -262,7 +262,7 @@ public final class ShaderDrawScope implements AutoCloseable
     {
         this.shader = shader;
         this.bindings = ProgramBindings.get(shader);
-        GlStateManager._glUseProgram(shader.getProgramId());
+        GlState._glUseProgram(shader.getProgramId());
         boolean isIris = BBSRendering.isIrisLoaded() && IrisUtils.isIrisProgram(shader);
         Matrix4f effectiveTextureMatrix = new Matrix4f(textureMatrix).mul(TEXTURE_MATRIX.get());
         GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), effectiveTextureMatrix);
@@ -309,7 +309,7 @@ public final class ShaderDrawScope implements AutoCloseable
             }
             this.bindTexture(this.bindings.sampler(2), client.gameRenderer.lightmap());
         }
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
         BBSUniforms.MODEL.set("ViewRotationMat", InverseView.get());
         this.irisProgram = isIris && IrisUtils.setupProgram(shader, modelView, dynamicTransforms, preserveUnit0Sampler);
         FramebufferEmission.onProgram(shader);
@@ -319,8 +319,8 @@ public final class ShaderDrawScope implements AutoCloseable
     {
         if (unit >= 0 && view != null && view.texture() instanceof GlTexture texture)
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
-            GlStateManager._bindTexture(texture.glId());
+            GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
+            GlState._bindTexture(texture.glId());
             GlSampler sampler = (GlSampler) RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
             GL33.glBindSampler(unit, sampler.getId());
         }

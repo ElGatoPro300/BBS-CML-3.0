@@ -31,7 +31,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -109,12 +109,12 @@ public final class ModelFormUiPreview
             stack.scale(scale, scale, scale);
 
             FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._enableDepthTest();
+            GlState._depthMask(true);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._enableDepthTest();
+            GlState._depthMask(true);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
             Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
@@ -136,7 +136,7 @@ public final class ModelFormUiPreview
             }
             stack.popPose();
 
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(GL11.GL_ALWAYS);
         }
     }
 }

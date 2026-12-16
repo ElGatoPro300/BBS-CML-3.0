@@ -39,10 +39,9 @@ public class StructureSaver
 
         try
         {
-            StructureTemplate template = new StructureTemplate();
+            StructureTemplate template = StructureTemplate.createFromWorld(world, min(from, to), size(from, to), "", true, List.of(Blocks.STRUCTURE_VOID));
             CompoundTag nbt = new CompoundTag();
 
-            template.fillFromWorld(world, min(from, to), size(from, to), true, List.of(Blocks.STRUCTURE_VOID));
             template.save(nbt);
 
             NbtUtils.addCurrentDataVersion(nbt);

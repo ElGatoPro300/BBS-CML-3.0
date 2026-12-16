@@ -8,7 +8,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -47,8 +47,8 @@ public final class PovToastRenderer
             case "recipe", "tutorial", "system" -> clip.type.get();
             default -> "advancement";
         };
-        float enter = Mth.clamp(tick / 12F, 0F, 1F);
-        float exit = Mth.clamp((clip.sourceOffset.get() + clip.duration.get() - tick) / 12F, 0F, 1F);
+        float enter = Math.clamp(tick / 12F, 0F, 1F);
+        float exit = Math.clamp((clip.sourceOffset.get() + clip.duration.get() - tick) / 12F, 0F, 1F);
         float slide = Math.min(enter * enter, exit * exit);
         context.pose().pushMatrix();
         try
@@ -90,7 +90,7 @@ public final class PovToastRenderer
             if (clip.progressVisible.interpolate(tick, false))
             {
                 context.fill(3, card.height() - 4, card.width() - 3, card.height() - 3, 0xFFFFFFFF);
-                context.fill(3, card.height() - 4, 3 + (int) ((card.width() - 6) * Mth.clamp(clip.progress.interpolate(tick, 0F), 0F, 1F)), card.height() - 3, 0xFF00AA00);
+                context.fill(3, card.height() - 4, 3 + (int) ((card.width() - 6) * Math.clamp(clip.progress.interpolate(tick, 0F), 0F, 1F)), card.height() - 3, 0xFF00AA00);
             }
         }
         finally

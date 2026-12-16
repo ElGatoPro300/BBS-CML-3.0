@@ -16,7 +16,7 @@ import net.minecraft.sounds.SoundEvents;
 
 import org.joml.Matrix3x2fStack;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 /**
  * Ominous emerald-green cinematic easter egg overlay triggered when importing a project:
@@ -61,8 +61,8 @@ public class StolenAnimationsOverlay implements IEasterEggOverlay
         Matrix3x2fStack matrices = batcher.getContext().pose();
         float alpha = snapshot.masterAlpha();
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(770, 771, 1, 0);
 
         /* Ominous dark emerald vignette across top & bottom */
         batcher.gradientVBox(0, 0, width, height * 0.45F, Colors.setA(VEIL_DARK, alpha * 0.72F), Colors.setA(VEIL_DARK, alpha * 0.18F));

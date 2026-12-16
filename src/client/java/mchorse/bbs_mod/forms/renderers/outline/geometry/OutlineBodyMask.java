@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.fog.FogRenderer;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -121,7 +121,7 @@ public final class OutlineBodyMask
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer[slot]);
             GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            GlStateManager._colorMask(15);
+            GlState._colorMask(15);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
 
@@ -129,9 +129,9 @@ public final class OutlineBodyMask
             GL11.glColorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
-            GlStateManager._depthMask(false);
-            GlStateManager._disableDepthTest();
-            GlStateManager._disableBlend(0);
+            GlState._depthMask(false);
+            GlState._disableDepthTest();
+            GlState._disableBlend(0);
             GL11.glClearColor(0F, 0F, 0F, 0F);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
 

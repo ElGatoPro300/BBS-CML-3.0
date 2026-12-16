@@ -11,7 +11,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -185,11 +185,11 @@ public final class SoftFlatDraw
     {
         if (enabled)
         {
-            GlStateManager._enableCull();
+            GlState._enableCull();
         }
         else
         {
-            GlStateManager._disableCull();
+            GlState._disableCull();
         }
     }
 }

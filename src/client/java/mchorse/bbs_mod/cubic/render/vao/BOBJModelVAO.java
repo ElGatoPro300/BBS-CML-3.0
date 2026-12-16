@@ -28,7 +28,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -584,10 +584,10 @@ public class BOBJModelVAO
         {
             ModelVAORenderer.setupUniforms(stack, shader);
 
-            GlStateManager._glUseProgram(shader.getProgramId());
+            GlState._glUseProgram(shader.getProgramId());
 
-            GlStateManager._activeTexture(GL30.GL_TEXTURE0);
-            GlStateManager._bindTexture(GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D));
+            GlState._activeTexture(GL30.GL_TEXTURE0);
+            GlState._bindTexture(GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D));
 
             GL30.glBindVertexArray(this.vao);
 
@@ -730,8 +730,8 @@ public class BOBJModelVAO
         /* The face culling of the Material modifier holds only for the draw of this run of bones */
         if (culling != MaterialCulling.MODEL)
         {
-            if (culling.resolve(previousCulling)) GlStateManager._enableCull();
-            else GlStateManager._disableCull();
+            if (culling.resolve(previousCulling)) GlState._enableCull();
+            else GlState._disableCull();
         }
 
         GlintModelPass.fadedByLimb(alpha, () ->
@@ -754,8 +754,8 @@ public class BOBJModelVAO
 
         if (culling != MaterialCulling.MODEL)
         {
-            if (previousCulling) GlStateManager._enableCull();
-            else GlStateManager._disableCull();
+            if (previousCulling) GlState._enableCull();
+            else GlState._disableCull();
         }
 
         FramebufferEmission.afterDraw();

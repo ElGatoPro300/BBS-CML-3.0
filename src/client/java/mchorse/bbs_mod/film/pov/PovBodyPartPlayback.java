@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -45,9 +45,9 @@ public final class PovBodyPartPlayback
                 return;
             }
 
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            GlState._enableDepthTest();
+            GlState._depthMask(true);
+            GlState._depthFunc(GL11.GL_LEQUAL);
             for (BodyPart part : form.parts.getAllTyped())
             {
                 if (!part.bone.get().isBlank() || part.getForm() == null)

@@ -24,7 +24,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 public class UIParticleSchemeRenderer extends UIModelRenderer
 {
@@ -79,11 +79,11 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         stack.setIdentity();
         stack.mulPose(new Matrix4f(InverseView.get()).invert());
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._enableDepthTest();
+        GlState._enableBlend(0);
+        GlState._enableDepthTest();
         this.emitter.render(DefaultVertexFormat.PARTICLE, BBSShaders.vanilla(ParticleFormRenderer.PARTICLE_PIPELINE), stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableBlend(0);
+        GlState._disableDepthTest();
+        GlState._disableBlend(0);
 
         stack.popPose();
 
@@ -122,9 +122,9 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         this.calculate(1, 1, a, b, c, d);
         builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);
 
-        GlStateManager._disableCull();
+        GlState._disableCull();
         Draw.flush(builder);
-        GlStateManager._enableCull();
+        GlState._enableCull();
     }
 
     private void calculate(float i, float j, float a, float b, float c, float d)

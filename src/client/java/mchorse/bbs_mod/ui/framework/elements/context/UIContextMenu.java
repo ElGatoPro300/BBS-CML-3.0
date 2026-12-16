@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 public abstract class UIContextMenu extends UIElement
 {
@@ -146,7 +146,7 @@ public abstract class UIContextMenu extends UIElement
     private void clearDepth(UIContext context)
     {
         context.batcher.flush();
-        GlStateManager._depthMask(true);
+        GlState._depthMask(true);
         DepthConvention.clearDepth();
     }
 

@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 
@@ -20,7 +20,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -75,10 +75,10 @@ public final class ModelBlockLockRenderer
             Matrix4f matrix = matrices.last().pose();
             BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
-            GlStateManager._disableCull();
-            GlStateManager._disableDepthTest();
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(770, 771, 1, 0);
+            GlState._disableCull();
+            GlState._disableDepthTest();
             BBSModClient.getTextures().bindTexture(texture);
 
             builder.addVertex(matrix, -QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).setUv(u0, v1).setColor(1F, 1F, 1F, 1F);

@@ -2,7 +2,7 @@ package mchorse.bbs_mod.graphics.texture;
 
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -60,11 +60,11 @@ public class Texture
 
     public Texture()
     {
-        this.id = GlStateManager._genTexture();
+        this.id = GlState._genTexture();
         this.target = GL11.GL_TEXTURE_2D;
 
         /* Bypass any stale GlStateManager cache entry when GL recycles a recently deleted texture ID. */
-        GlStateManager._bindTexture(0);
+        GlState._bindTexture(0);
         this.bind();
     }
 
@@ -110,24 +110,24 @@ public class Texture
 
     public void bind()
     {
-        GlStateManager._bindTexture(this.id);
+        GlState._bindTexture(this.id);
     }
 
     public void bind(int unit)
     {
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
-        GlStateManager._bindTexture(this.id);
+        GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
+        GlState._bindTexture(this.id);
     }
 
     public void unbind()
     {
-        GlStateManager._bindTexture(0);
+        GlState._bindTexture(0);
     }
 
     public void unbind(int unit)
     {
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
-        GlStateManager._bindTexture(0);
+        GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
+        GlState._bindTexture(0);
     }
 
     public void setFormat(TextureFormat format)
@@ -187,7 +187,7 @@ public class Texture
     {
         if (this.id >= 0)
         {
-            GlStateManager._deleteTexture(this.id);
+            GlState._deleteTexture(this.id);
             this.id = -1;
         }
     }

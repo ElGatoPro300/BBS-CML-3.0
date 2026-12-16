@@ -12,7 +12,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -43,8 +43,8 @@ public final class ModelColorEffectsPass
         {
             int source = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(source);
+            GlState._activeTexture(GL13.GL_TEXTURE0);
+            GlState._bindTexture(source);
             ColorTextureSampling sampling = new ColorTextureSampling();
 
             if (sampling.width <= 0 || sampling.height <= 0)
@@ -60,7 +60,7 @@ public final class ModelColorEffectsPass
 
             BBSRendering.renderOffscreen(() -> grade(source, output, sampling, effects, surface, mode));
             state.restore();
-            GlStateManager._bindTexture(target.getMainTexture().id);
+            GlState._bindTexture(target.getMainTexture().id);
             geometry.run();
         }
         finally
@@ -78,24 +78,24 @@ public final class ModelColorEffectsPass
         GlProgram shader = BBSShaders.getColorEffects();
 
         target.apply();
-        GlStateManager._disableScissorTest();
-        GlStateManager._disableDepthTest();
-        GlStateManager._depthMask(false);
-        GlStateManager._disableBlend(0);
-        GlStateManager._disableCull();
+        GlState._disableScissorTest();
+        GlState._disableDepthTest();
+        GlState._depthMask(false);
+        GlState._disableBlend(0);
+        GlState._disableCull();
         BBSRendering.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
         GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);
         GL11.glDisable(GL11.GL_DITHER);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(source);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
+        GlState._bindTexture(source);
         SurfaceColor tint = mode == 0 ? effects.paint() : surface;
         BBSUniforms.COLOR_EFFECTS.set("Adjustments", effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
         BBSUniforms.COLOR_EFFECTS.set("SurfaceTint", tint.red(), tint.green(), tint.blue(), tint.intensity());
         BBSUniforms.COLOR_EFFECTS.set("SurfaceMode", mode);
         FullscreenPass.draw(BBSShaders.getColorEffectsLayer());
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
         sampling.apply(target.getMainTexture());
     }
 

@@ -23,7 +23,7 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
@@ -39,8 +39,8 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -174,9 +174,9 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         Draw.fillBox(builder, stack, -outlineOffset, -outlineSize, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0F, 0F, 0F);
         Draw.fillBox(builder, stack, -axisOffset, -axisSize, -axisOffset, axisOffset, axisSize, axisOffset, 0F, 1F, 0F);
 
-        GlStateManager._disableDepthTest();
+        GlState._disableDepthTest();
         Draw.flush(builder);
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
     }
 
     private Trail sampleTrail(PoseStack stack, Matrix4f camInverse, double baseX, double baseY, double baseZ, float current)
@@ -350,16 +350,16 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         {
             try (RenderPassState state = new RenderPassState())
             {
-                GlStateManager._enableBlend(0);
-                GlStateManager._enableDepthTest();
-                GlStateManager._depthMask(!this.form.additive.get());
+                GlState._enableBlend(0);
+                GlState._enableDepthTest();
+                GlState._depthMask(!this.form.additive.get());
                 if (this.form.additive.get())
                 {
-                    GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_SRC_ALPHA, GL11.GL_ONE);
                 }
                 else
                 {
-                    GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                    GlState._blendFuncSeparate(770, 771, 1, 0);
                 }
                 ImmediateDraw.draw(built, TRAIL_PIPELINE, BBSRendering.getImmediateProgram(TRAIL_PIPELINE), true);
             }

@@ -26,7 +26,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -307,7 +307,7 @@ public final class OutlineRecordedHulls
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         ShaderDrawScope.setShaderTexture(0, layer.style().alphaMask() ? atlas() : ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE));
-        GlStateManager._enableCull();
+        GlState._enableCull();
         GL11.glCullFace(GL11.GL_FRONT);
 
         try
@@ -320,7 +320,7 @@ public final class OutlineRecordedHulls
 
             if (!culling)
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
 
             ShaderDrawScope.setShaderTexture(0, bound);

@@ -29,7 +29,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL13;
 
@@ -304,9 +304,9 @@ public class UIMultiLinkEditor extends UICanvasEditor
                         BBSUniforms.MULTI_LINK.set("Filters", (float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
                     }
 
-                    GlStateManager._activeTexture(GL13.GL_TEXTURE3);
-                    GlStateManager._bindTexture(context.render.getTextures().getTexture(Icons.ATLAS).id);
-                    GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                    GlState._activeTexture(GL13.GL_TEXTURE3);
+                    GlState._bindTexture(context.render.getTextures().getTexture(Icons.ATLAS).id);
+                    GlState._activeTexture(GL13.GL_TEXTURE0);
 
                     context.batcher.texturedBox(() -> BBSShaders.multiLinkPipeline, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
                 }

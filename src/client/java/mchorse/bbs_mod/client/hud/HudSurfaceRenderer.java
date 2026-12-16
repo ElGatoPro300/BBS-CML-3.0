@@ -18,7 +18,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -64,15 +64,15 @@ public final class HudSurfaceRenderer
             {
                 framebuffer.resize(width * HudDrawContext.SCALE, height * HudDrawContext.SCALE);
             }
-            GlStateManager._disableScissorTest();
-            GlStateManager._depthMask(true);
+            GlState._disableScissorTest();
+            GlState._depthMask(true);
             BBSRendering.colorMask(true, true, true, true);
             GL11.glClearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             scope.bindSurface(framebuffer);
             FormRenderCommands.get().getHudGui().render(framebuffer, width, height, local -> painter.accept(local.getContext()));
             scope.restoreTarget();

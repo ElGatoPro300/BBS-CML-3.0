@@ -9,6 +9,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface MouseAccessor
 {
     @Accessor("xpos")
+    public double bbs$getX();
+
+    @Accessor("ypos")
+    public double bbs$getY();
+
+    @Accessor("xpos")
     public void bbs$setX(double x);
 
     @Accessor("ypos")
@@ -19,4 +25,14 @@ public interface MouseAccessor
 
     @Accessor("accumulatedDY")
     public void bbs$setCursorDeltaY(double cursorDeltaY);
+
+    public static double getX(MouseHandler mouse)
+    {
+        return ((MouseAccessor) (Object) mouse).bbs$getX();
+    }
+
+    public static double getY(MouseHandler mouse)
+    {
+        return ((MouseAccessor) (Object) mouse).bbs$getY();
+    }
 }

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -174,7 +175,7 @@ public class FilmFlightLook
 
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
 
-        if (!this.look.sample(mouse.xpos(), mouse.ypos()))
+        if (!this.look.sample(MouseAccessor.getX(mouse), MouseAccessor.getY(mouse)))
         {
             return;
         }

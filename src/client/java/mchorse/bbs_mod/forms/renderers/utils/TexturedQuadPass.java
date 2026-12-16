@@ -50,9 +50,9 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -156,8 +156,8 @@ public final class TexturedQuadPass
             /* Depth stamp before post-composite draws (e.g. label glint) so a soft quad still occludes what is behind it. */
             SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
             {
-                GlStateManager._colorMask(0);
-                GlStateManager._depthMask(true);
+                GlState._colorMask(0);
+                GlState._depthMask(true);
 
                 try
                 {
@@ -166,8 +166,8 @@ public final class TexturedQuadPass
                 }
                 finally
                 {
-                    GlStateManager._colorMask(15);
-                    GlStateManager._depthMask(false);
+                    GlState._colorMask(15);
+                    GlState._depthMask(false);
                 }
             }));
         }
@@ -319,20 +319,20 @@ public final class TexturedQuadPass
 
         emission.setFilter(GL11.GL_NEAREST);
         emission.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(emission.id);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
+        GlState._bindTexture(emission.id);
         ShaderDrawScope.setShaderTexture(0, emission.id);
 
         try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(program, 1F) : null)
         {
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlStateManager._depthMask(false);
-            GlStateManager._enableCull();
-            GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(1F, 1F);
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+            GlState._enableDepthTest();
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthMask(false);
+            GlState._enableCull();
+            GlState._enablePolygonOffset();
+            GlState._polygonOffset(1F, 1F);
 
             ImmediateDraw.draw(buildQuad(DefaultVertexFormat.ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), quadXY, uvXY, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), BBSShaders.pipelineOf(program), program, true);
         }
@@ -356,8 +356,8 @@ public final class TexturedQuadPass
     {
         Texture texture = spec.texture();
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture.id);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
+        GlState._bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
 
         if (spec.framebufferMode())
@@ -394,8 +394,8 @@ public final class TexturedQuadPass
 
         if (!spec.framebufferMode())
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(texture.id);
+            GlState._activeTexture(GL13.GL_TEXTURE0);
+            GlState._bindTexture(texture.id);
             texture.setFilterMipmap(spec.linear(), spec.mipmap());
         }
 
@@ -426,11 +426,11 @@ public final class TexturedQuadPass
         {
             if (spec.cullFaces() || glow || color.a < SoftOpacityPolicy.LIVE_DEPTH_WRITE)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
         }
 
@@ -446,12 +446,12 @@ public final class TexturedQuadPass
 
                 if (!glow)
                 {
-                    GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                    GlState._blendFuncSeparate(770, 771, 1, 0);
                 }
 
                 if (!capture)
                 {
-                    GlStateManager._enableBlend(0);
+                    GlState._enableBlend(0);
                 }
 
             FramebufferEmission.onProgram(program);
@@ -470,16 +470,16 @@ public final class TexturedQuadPass
             {
                 if (previousCull)
                 {
-                    GlStateManager._enableCull();
+                    GlState._enableCull();
                 }
                 else
                 {
-                    GlStateManager._disableCull();
+                    GlState._disableCull();
                 }
             }
             else
             {
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlState._activeTexture(GL13.GL_TEXTURE0);
                 texture.setFilterMipmap(false, false);
             }
         }

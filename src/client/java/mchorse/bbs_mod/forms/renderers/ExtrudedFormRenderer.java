@@ -40,7 +40,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -76,8 +76,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         /* The matrix of the card mirrors Y, which turns the winding of the faces: with the culling on only the back ones would show */
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        GlStateManager._disableCull();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._disableCull();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         try
         {
             this.renderModel(BBSShaders::getModel,
@@ -88,11 +88,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
         finally
         {
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(GL11.GL_ALWAYS);
 
             if (cull)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
         }
 
@@ -224,8 +224,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
              * first, so what stands behind them is hidden (the colors are not touched) */
                 SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
                 {
-                    GlStateManager._colorMask(0);
-                    GlStateManager._depthMask(true);
+                    GlState._colorMask(0);
+                    GlState._depthMask(true);
 
                     try
                     {
@@ -234,8 +234,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                     }
                     finally
                     {
-                        GlStateManager._colorMask(15);
-                        GlStateManager._depthMask(false);
+                        GlState._colorMask(15);
+                        GlState._depthMask(false);
                     }
                 }));
             }
@@ -288,11 +288,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         /* A redraw of an effect (a glow adds, a darkening one multiplies) brings its own blend, which this must not put the default one over */
         boolean redrawing = ModelSurfaceColorPass.isRedrawing();
 
-        GlStateManager._enableBlend(0);
+        GlState._enableBlend(0);
 
         if (!redrawing)
         {
-            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+            GlState._blendFuncSeparate(770, 771, 1, 0);
         }
 
         GlProgram program = shader.get();
@@ -305,7 +305,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
         if (!redrawing)
         {
-            GlStateManager._disableBlend(0);
+            GlState._disableBlend(0);
         }
     }
 }

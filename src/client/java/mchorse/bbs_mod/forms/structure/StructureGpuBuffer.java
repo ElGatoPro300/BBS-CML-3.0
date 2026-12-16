@@ -18,7 +18,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -67,17 +67,17 @@ public class StructureGpuBuffer
 
                 try (RenderPassState state = new RenderPassState())
                 {
-                    GlStateManager._enableDepthTest();
-                    GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-                    GlStateManager._depthMask(true);
-                    GlStateManager._disableBlend(0);
+                    GlState._enableDepthTest();
+                    GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+                    GlState._depthMask(true);
+                    GlState._disableBlend(0);
                     if (gpuLayer.target().pipeline().isCull())
                     {
-                        GlStateManager._enableCull();
+                        GlState._enableCull();
                     }
                     else
                     {
-                        GlStateManager._disableCull();
+                        GlState._disableCull();
                     }
                     ShaderDrawScope.setColor(shade.r, shade.g, shade.b, shade.a);
                     ImmediateDraw.draw(gpuLayer.vbo(), gpuLayer.target().pipeline(), shader, modelView, gpuLayer.target());

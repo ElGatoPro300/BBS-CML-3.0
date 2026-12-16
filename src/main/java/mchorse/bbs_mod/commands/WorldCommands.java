@@ -151,11 +151,11 @@ public final class WorldCommands
 
         ServerLevel world = source.getSource().getLevel();
         StructureTemplateManager structureTemplateManager = world.getStructureTemplateManager();
-        StructureTemplate structureTemplate;
+        Identifier id;
 
         try
         {
-            structureTemplate = structureTemplateManager.getOrCreate(Identifier.parse(name));
+            id = Identifier.parse(name);
         }
         catch (IdentifierException e)
         {
@@ -165,20 +165,11 @@ public final class WorldCommands
         BlockPos min = new BlockPos(Math.min(from.getX(), to.getX()), Math.min(from.getY(), to.getY()), Math.min(from.getZ(), to.getZ()));
         BlockPos max = new BlockPos(Math.max(from.getX(), to.getX()), Math.max(from.getY(), to.getY()), Math.max(from.getZ(), to.getZ()));
         BlockPos size = max.subtract(min).offset(1, 1, 1);
+        StructureTemplate structureTemplate = StructureTemplate.createFromWorld(world, min, size, "", true, List.of(Blocks.STRUCTURE_VOID));
 
-        structureTemplate.fillFromWorld(world, min, size, true, List.of(Blocks.STRUCTURE_VOID));
+        structureTemplateManager.store(id, structureTemplate);
 
-        try
-        {
-            if (structureTemplateManager.save(Identifier.parse(name)))
-            {
-                return 1;
-            }
-        }
-        catch (IdentifierException e)
-        {}
-
-        return 0;
+        return structureTemplateManager.save(id) ? 1 : 0;
     }
 
     private static int createExplosion(CommandContext<CommandSourceStack> ctx)

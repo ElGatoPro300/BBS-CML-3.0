@@ -20,9 +20,9 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -122,14 +122,14 @@ public final class VanillaMeshPass
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
                 FramebufferEmission.coverOpacity(color.a);
-                GlStateManager._enableBlend(0);
+                GlState._enableBlend(0);
 
                 if (mode.queued())
                 {
                     /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
-                    GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                    GlState._blendFuncSeparate(770, 771, 1, 0);
                     ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
-                    GlStateManager._depthMask(true);
+                    GlState._depthMask(true);
                 }
 
                 /* The effects of a pass of a shader pack go into the program the layer chose, after the state of the draw. */

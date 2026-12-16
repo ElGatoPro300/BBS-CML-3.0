@@ -7,7 +7,7 @@ import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.PoseStack;

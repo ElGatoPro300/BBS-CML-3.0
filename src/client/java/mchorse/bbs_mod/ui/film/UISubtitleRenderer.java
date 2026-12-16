@@ -30,7 +30,7 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -130,10 +130,10 @@ public final class UISubtitleRenderer
             }
             texture.bind();
             texture.setFilter(smooth ? GL11.GL_LINEAR : GL11.GL_NEAREST);
-            GlStateManager._disableScissorTest();
-            GlStateManager._disableDepthTest();
-            GlStateManager._disableCull();
-            GlStateManager._depthMask(false);
+            GlState._disableScissorTest();
+            GlState._disableDepthTest();
+            GlState._disableCull();
+            GlState._depthMask(false);
             BBSRendering.colorMask(true, true, true, true);
             GL11.glClearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
@@ -241,8 +241,8 @@ public final class UISubtitleRenderer
         GlProgram program = BBSShaders.getSubtitles();
         BBSUniforms.SUBTITLE.set("Blur", Math.min(MAX_BLUR, subtitle.shadow * rasterScale / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);
         BBSUniforms.SUBTITLE.set("TextureSize", texture.width, texture.height);
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA,
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA,
             GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         stack.pushPose();
         try
@@ -280,8 +280,8 @@ public final class UISubtitleRenderer
 
     private static void blend()
     {
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
             GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
     }
 }

@@ -12,7 +12,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -72,10 +72,10 @@ public final class OutlineTextGlint
         OutlineGlState saved = OutlineGlState.capture();
 
         /* A glyph is seen from both sides; the glint stays on its opaque texels by the coverage of the slot 1, so the depth test only has to keep what is in front of the text out */
-        GlStateManager._disableCull();
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._enablePolygonOffset();
+        GlState._disableCull();
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._enablePolygonOffset();
         DepthConvention.pullTowardCamera(PULL_SLOPE, PULL_UNITS);
 
         try
@@ -111,8 +111,8 @@ public final class OutlineTextGlint
         }
         finally
         {
-            GlStateManager._disablePolygonOffset();
-            GlStateManager._polygonOffset(0F, 0F);
+            GlState._disablePolygonOffset();
+            GlState._polygonOffset(0F, 0F);
             saved.restore();
         }
     }

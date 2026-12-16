@@ -23,7 +23,7 @@ import net.minecraft.util.Mth;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEntity, GunProjectileEntityRenderer.GunProjectileRenderState>
 {
@@ -99,13 +99,13 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
 
     private static void renderForm(GunProjectileRenderState state, PoseStack matrices, int light)
     {
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
 
         FormUtilsClient.render(state.form, new FormRenderingContext()
             .set(FormRenderType.ENTITY, state.entity, matrices, light, OverlayTexture.NO_OVERLAY, state.tickDelta)
             .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
 
-        GlStateManager._disableDepthTest();
+        GlState._disableDepthTest();
     }
 
     public static class GunProjectileRenderState extends EntityRenderState

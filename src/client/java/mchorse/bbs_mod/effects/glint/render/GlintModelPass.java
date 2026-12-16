@@ -26,7 +26,7 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.resources.Identifier;
 
@@ -35,7 +35,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -564,8 +564,8 @@ public final class GlintModelPass
         {
             facing();
             bindGlintTexture(style, family);
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            GlStateManager._depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? DepthConvention.CLOSER_OR_EQUAL : GL11.GL_EQUAL);
+            GlState._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState._depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? DepthConvention.CLOSER_OR_EQUAL : GL11.GL_EQUAL);
             ShaderDrawScope.setTextureMatrix(GlintUniforms.matrix(sized, family, mirroringFormUv && !form && !explicitUv && style.mapping() == GlintMapping.FORM));
 
             formUv = form && !(mask != null && mask.makesFormMapping());
@@ -628,7 +628,7 @@ public final class GlintModelPass
     {
         if (modelRoute)
         {
-            GlStateManager._enableCull();
+            GlState._enableCull();
         }
     }
 
@@ -641,7 +641,7 @@ public final class GlintModelPass
             bindGlintTexture(style, family);
             ShaderDrawScope.setShaderTexture(1, modelTexture);
             blend(style.blend(), true);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             ShaderDrawScope.setTextureMatrix(GlintUniforms.matrix(style, family));
 
             Matrix4f viewToForm = viewToFormOverride != null ? viewToFormOverride : new Matrix4f(BBSRendering.getModelViewMatrix()).mul(root.last().pose()).invert();
@@ -677,7 +677,7 @@ public final class GlintModelPass
 
             /* The glint tests less or equal against the depth the body wrote with another program, which rounds a vertex differently: on a flat bone (two coplanar faces) that left the glint at
              * random pixels, as a z-fighting. A little pull toward the viewer, as the glint of a label has, makes it pass where the body is */
-            GlStateManager._enablePolygonOffset();
+            GlState._enablePolygonOffset();
             DepthConvention.pullTowardCamera(OWN_PULL_SLOPE, OWN_PULL_UNITS);
 
             try
@@ -686,8 +686,8 @@ public final class GlintModelPass
             }
             finally
             {
-                GlStateManager._disablePolygonOffset();
-                GlStateManager._polygonOffset(0F, 0F);
+                GlState._disablePolygonOffset();
+                GlState._polygonOffset(0F, 0F);
                 ownExplicitUv = false;
 
                 set(program, "ExplicitUv", 0);
@@ -724,26 +724,26 @@ public final class GlintModelPass
 
         switch (blend)
         {
-            case ALPHA -> GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-            case MULTIPLY -> GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+            case ALPHA -> GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+            case MULTIPLY -> GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
             case SUBTRACT ->
             {
                 GL20.glBlendEquationSeparate(GL14.GL_FUNC_REVERSE_SUBTRACT, GL14.GL_FUNC_ADD);
-                GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             case MAXIMUM ->
             {
                 GL20.glBlendEquationSeparate(GL14.GL_MAX, GL14.GL_FUNC_ADD);
-                GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             case MINIMUM ->
             {
                 GL20.glBlendEquationSeparate(GL14.GL_MIN, GL14.GL_FUNC_ADD);
-                GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
-            case ADDITIVE -> GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            case SCREEN -> GlStateManager._blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            default -> GlStateManager._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            case ADDITIVE -> GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            case SCREEN -> GlState._blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            default -> GlState._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
         }
     }
 
@@ -755,7 +755,7 @@ public final class GlintModelPass
             Texture texture = BBSModClient.getTextures().getTexture(style.texture());
 
             BBSModClient.getTextures().bindTexture(texture);
-            GlStateManager._bindTexture(texture.id);
+            GlState._bindTexture(texture.id);
             texture.setWrap(GL11.GL_REPEAT);
 
             return;
@@ -800,9 +800,9 @@ public final class GlintModelPass
             int tint = GlintUniforms.tint(style);
             float scale = GlintContext.strengthScale(style);
 
-            GlStateManager._enableBlend(0);
-            GlStateManager._depthMask(false);
-            GlStateManager._disableCull();
+            GlState._enableBlend(0);
+            GlState._depthMask(false);
+            GlState._disableCull();
             ShaderDrawScope.setColor(
                 (tint >> 16 & 255) / 255F * scale,
                 (tint >> 8 & 255) / 255F * scale,

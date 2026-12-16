@@ -15,7 +15,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL13;
@@ -36,8 +36,8 @@ public record PovVanillaArmMesh(Part arm, ModelPart sleeve, Identifier skin, boo
             this.drawArm(stack, buffer, light, -1, this.sleeveVisible);
 
             /* Draw into the framebuffer already bound by the viewport. */
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(texture.glId());
+            GlState._activeTexture(GL13.GL_TEXTURE0);
+            GlState._bindTexture(texture.glId());
             Draw.flush(buffer, RenderTypes.entityTranslucent(this.skin));
         }
     }

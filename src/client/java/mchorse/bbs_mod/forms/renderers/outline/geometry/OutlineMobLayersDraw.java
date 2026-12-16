@@ -16,7 +16,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -24,7 +24,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -64,7 +64,7 @@ final class OutlineMobLayersDraw
         int white = ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        GlStateManager._enableCull();
+        GlState._enableCull();
 
         try
         {
@@ -83,18 +83,18 @@ final class OutlineMobLayersDraw
                 }
             }
 
-            GlStateManager._disableCull();
+            GlState._disableCull();
             drawFlatMask(scope, contour, flats, layer.inflate() / 16F);
         }
         finally
         {
             if (culling)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
 
             ShaderDrawScope.setShaderTexture(0, bound);

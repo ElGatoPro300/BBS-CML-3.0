@@ -30,7 +30,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.resources.Identifier;
@@ -49,11 +49,11 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -975,7 +975,7 @@ public class Batcher2D
         ScreenRectangle clip = this.context.scissorStack.peek();
         if (clip == null)
         {
-            GlStateManager._disableScissorTest();
+            GlState._disableScissorTest();
             RenderSystem.disableScissorForRenderTypeDraws();
         }
         else
@@ -985,8 +985,8 @@ public class Batcher2D
             int y = client.getWindow().getHeight() - (int) (clip.bottom() * scale);
             int width = (int) (clip.width() * scale);
             int height = (int) (clip.height() * scale);
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(x, y, width, height);
+            GlState._enableScissorTest();
+            GlState._scissorBox(x, y, width, height);
             RenderSystem.enableScissorForRenderTypeDraws(x, y, width, height);
         }
     }

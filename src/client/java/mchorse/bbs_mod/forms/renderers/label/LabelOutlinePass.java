@@ -44,7 +44,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -105,8 +105,8 @@ public class LabelOutlinePass
                 {
                     try (RenderStateGuard guard = new RenderStateGuard())
                     {
-                        GlStateManager._colorMask(0);
-                        GlStateManager._depthMask(false);
+                        GlState._colorMask(0);
+                        GlState._depthMask(false);
 
                         contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(form, context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint()));
                     }
@@ -191,7 +191,7 @@ public class LabelOutlinePass
                 TextHelper.drawInBatch(renderer, line.text(), line.x(), line.y(), 0xFFFFFFFF, false, context.stack.last().pose(), consumers, Font.DisplayMode.NORMAL, 0, light);
             }
 
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
             consumers.endBatch();
         });
     }
@@ -317,8 +317,8 @@ public class LabelOutlinePass
     {
         return (emission, depth) ->
         {
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(DepthConvention.CLOSER);
+            GlState._enableDepthTest();
+            GlState._depthFunc(DepthConvention.CLOSER);
 
             Consumer<RenderType> previous = CustomVertexConsumerProvider.getHijack();
 
@@ -349,8 +349,8 @@ public class LabelOutlinePass
             {
                 ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
                 LabelGlowPass.setOffsetUnits(0F);
-                GlStateManager._disablePolygonOffset();
-                GlStateManager._polygonOffset(0F, 0F);
+                GlState._disablePolygonOffset();
+                GlState._polygonOffset(0F, 0F);
 
                 if (previous == null)
                 {
@@ -362,7 +362,7 @@ public class LabelOutlinePass
                 }
             }
 
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         };
     }
 

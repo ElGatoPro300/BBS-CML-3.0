@@ -27,7 +27,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL11;
@@ -51,9 +51,9 @@ public final class EmoticonArmor
     {
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
-            GlStateManager._depthMask(alpha >= 0.99F);
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(770, 771, 1, 0);
+            GlState._depthMask(alpha >= 0.99F);
             this.bindTexture(texture.textureLocation());
             IrisArmorHooks.beginTrim(trim);
             try
@@ -170,7 +170,7 @@ public final class EmoticonArmor
         finally
         {
             stack.popPose();
-            GlStateManager._bindTexture(original);
+            GlState._bindTexture(original);
         }
     }
 
@@ -188,7 +188,7 @@ public final class EmoticonArmor
     {
         if (Minecraft.getInstance().getTextureManager().getTexture(texture).getTextureView().texture() instanceof GlTexture glTexture)
         {
-            GlStateManager._bindTexture(glTexture.glId());
+            GlState._bindTexture(glTexture.glId());
         }
     }
 }

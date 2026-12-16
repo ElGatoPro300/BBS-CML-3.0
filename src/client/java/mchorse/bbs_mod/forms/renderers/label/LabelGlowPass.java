@@ -32,9 +32,9 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -62,8 +62,8 @@ public final class LabelGlowPass
 
         if (units > 0F)
         {
-            GlStateManager._polygonOffset(1F, units);
-            GlStateManager._enablePolygonOffset();
+            GlState._polygonOffset(1F, units);
+            GlState._enablePolygonOffset();
         }
     }
 
@@ -137,12 +137,12 @@ public final class LabelGlowPass
 
             if (once && !capture)
             {
-                GlStateManager._depthMask(true);
-                GlStateManager._depthFunc(DepthConvention.CLOSER);
+                GlState._depthMask(true);
+                GlState._depthFunc(DepthConvention.CLOSER);
 
                 if (additive)
                 {
-                    GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 }
             }
         });

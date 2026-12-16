@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix3x2fStack;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -135,9 +135,9 @@ public class UIItemEditorPreview extends UIElement
             ItemInventoryPreview.background(draw);
             /* UI layers use GL_ALWAYS. Keep real depth throughout the model and its attachments. */
             consumers.setUI(false);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlStateManager._depthMask(true);
+            GlState._enableDepthTest();
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthMask(true);
             DepthConvention.clearDepth();
             ItemInventoryPreview.items(draw, this.stack);
         }
@@ -146,16 +146,16 @@ public class UIItemEditorPreview extends UIElement
             consumers.setUI(previousUI);
             matrices.popMatrix();
             context.batcher.unclip(context);
-            GlStateManager._depthMask(previousDepthMask);
-            GlStateManager._depthFunc(previousDepthFunction);
+            GlState._depthMask(previousDepthMask);
+            GlState._depthFunc(previousDepthFunction);
 
             if (previousDepthTest)
             {
-                GlStateManager._enableDepthTest();
+                GlState._enableDepthTest();
             }
             else
             {
-                GlStateManager._disableDepthTest();
+                GlState._disableDepthTest();
             }
         }
     }

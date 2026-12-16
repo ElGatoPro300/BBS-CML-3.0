@@ -14,7 +14,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -50,7 +50,7 @@ final class GlowView implements AutoCloseable
                 this.populated = true;
                 this.targets.buffer.bind();
                 state.prepareMask(width, height);
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlState._activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, sourceTexture);
                 GlProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(root.last().pose());

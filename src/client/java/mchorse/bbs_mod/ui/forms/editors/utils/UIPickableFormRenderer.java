@@ -34,7 +34,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -341,7 +341,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         {
             try (RenderPassState state = new RenderPassState())
             {
-                GlStateManager._disableScissorTest();
+                GlState._disableScissorTest();
                 this.stencilMap.setup();
                 this.stencil.apply();
                 this.stencil.bindForPick();
@@ -388,9 +388,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         if (UIBaseMenu.shouldRenderAxes())
         {
-            GlStateManager._disableDepthTest();
+            GlState._disableDepthTest();
             Gizmo.INSTANCE.render(stack);
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
         }
 
         stack.popPose();

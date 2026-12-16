@@ -28,7 +28,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -443,9 +443,9 @@ public class Gizmo
         PoseStack stack = new PoseStack();
         MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
 
-        GlStateManager._disableDepthTest();
+        GlState._disableDepthTest();
         this.drawGizmo(stack);
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
 
         GL11.glViewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
         MatrixStackUtils.restoreMatrices();

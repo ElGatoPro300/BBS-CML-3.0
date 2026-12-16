@@ -31,7 +31,7 @@ public final class PovMenuRenderer
         Minecraft client = Minecraft.getInstance();
         int width = source.canvasWidth.get();
         int height = source.canvasHeight.get();
-        float shade = Mth.clamp(clip.shade.interpolate(tick, 1F), 0F, 1F);
+        float shade = Math.clamp(clip.shade.interpolate(tick, 1F), 0F, 1F);
         String type = clip.type.get();
         if (type.equals("sleep"))
         {

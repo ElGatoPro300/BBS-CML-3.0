@@ -23,7 +23,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -208,13 +208,13 @@ public final class ModelPreviewCache
             try (RenderPassState state = new RenderPassState())
             {
                 framebuffer.apply();
-                GlStateManager._disableScissorTest();
+                GlState._disableScissorTest();
                 GL11.glClearColor(0F, 0F, 0F, 0F);
-                GlStateManager._depthMask(true);
+                GlState._depthMask(true);
                 GL11.glColorMask(true, true, true, true);
                 framebuffer.clear();
                 /* Keep the existing UI projection and model matrices, cropping this card at pixelScale. */
-                GlStateManager._viewport(
+                GlState._viewport(
                     -context.globalX(x1) * pixelScale,
                     -(context.menu.height - context.globalY(y2)) * pixelScale,
                     context.menu.width * pixelScale,
@@ -329,10 +329,10 @@ public final class ModelPreviewCache
 
     private void draw(UIContext context, Texture texture, int x, int y, int width, int height)
     {
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         context.batcher.texturedBox(texture, Colors.WHITE, x, y, width, height, 0, texture.height, texture.width, 0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
     }
 
     private void storePersistent(String key, Framebuffer framebuffer)

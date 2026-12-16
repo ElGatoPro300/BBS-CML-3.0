@@ -26,7 +26,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.function.DoubleSupplier;
 
@@ -135,7 +135,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         finally
         {
             context.stack.popPose();
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
         }
     }
 

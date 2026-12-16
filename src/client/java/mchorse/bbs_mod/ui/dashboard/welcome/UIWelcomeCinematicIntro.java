@@ -10,7 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.Random;
 
@@ -277,7 +277,7 @@ public class UIWelcomeCinematicIntro extends UIElement
         int cx = this.area.mx();
         int cy = this.area.my();
 
-        GlStateManager._enableBlend(0);
+        GlState._enableBlend(0);
         int mainColor = (alpha << 24) | 0xf8fafc;
         context.batcher.text(quote, cx - textW / 2, cy - textH / 2, mainColor, false);
     }

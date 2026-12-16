@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.pov;
 
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.data.DataToString;
@@ -102,8 +103,8 @@ public final class PovCapture
         this.writeHud(this.data.hud.inventoryVisible, tick, client.gui.screen() instanceof InventoryScreen
             || client.gui.screen() instanceof CreativeModeInventoryScreen);
         this.writeHud(this.data.hud.cursorVisible, tick, cursor);
-        this.writeHud(this.data.hud.cursorX, tick, client.mouseHandler.xpos() / Math.max(1, client.getWindow().getWidth()));
-        this.writeHud(this.data.hud.cursorY, tick, client.mouseHandler.ypos() / Math.max(1, client.getWindow().getHeight()));
+        this.writeHud(this.data.hud.cursorX, tick, MouseAccessor.getX(client.mouseHandler) / Math.max(1, client.getWindow().getWidth()));
+        this.writeHud(this.data.hud.cursorY, tick, MouseAccessor.getY(client.mouseHandler) / Math.max(1, client.getWindow().getHeight()));
         this.writeHud(this.data.hud.cursorItem, tick, HotbarClientItems.encode(client.gui.screen() instanceof AbstractContainerScreen<?>
             ? player.containerMenu.getCarried() : ItemStack.EMPTY));
 

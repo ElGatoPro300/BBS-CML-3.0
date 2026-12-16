@@ -20,7 +20,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.function.Supplier;
 
@@ -59,26 +59,26 @@ public final class FluidMeshRenderer
             FormLighting.get().entity();
 
             GlProgram program = shader.get();
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
+            GlState._enableDepthTest();
+            GlState._depthMask(true);
 
             if (sphere)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
 
             if (picking)
             {
-                GlStateManager._disableBlend(0);
+                GlState._disableBlend(0);
             }
             else
             {
-                GlStateManager._enableBlend(0);
-                GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                GlState._enableBlend(0);
+                GlState._blendFuncSeparate(770, 771, 1, 0);
             }
 
             float red = FluidParameters.finite(color.r, 1F, 0F, 1F);

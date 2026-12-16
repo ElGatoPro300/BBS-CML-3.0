@@ -23,7 +23,7 @@ import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Pair;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
@@ -640,16 +640,16 @@ public abstract class BaseFilmController
         return i != this.exception && replay != null && replay.enabled.get();
     }
 
-    public void render(LevelRenderContext context)
+    public void render(AbstractLevelRenderContext context)
     {
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
         Gizmo.INSTANCE.forgetPlacement();
 
         this.renderShadowCasters(context);
         FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
     }
 
-    public void renderShadowCasters(LevelRenderContext context)
+    public void renderShadowCasters(AbstractLevelRenderContext context)
     {
 
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
@@ -668,7 +668,7 @@ public abstract class BaseFilmController
 
     }
 
-    protected void renderEntity(LevelRenderContext context, Replay replay, IEntity entity)
+    protected void renderEntity(AbstractLevelRenderContext context, Replay replay, IEntity entity)
     {
         PovPlaybackFrame pov = PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
@@ -694,7 +694,7 @@ public abstract class BaseFilmController
     }
 
     /** The replay whose eyes the film is seen with is not drawn, its ropes are. */
-    protected void renderFirstPersonRopes(LevelRenderContext context, Replay replay, IEntity entity)
+    protected void renderFirstPersonRopes(AbstractLevelRenderContext context, Replay replay, IEntity entity)
     {
         float transition = getTransition(entity, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
@@ -702,7 +702,7 @@ public abstract class BaseFilmController
             replay.getTick(this.getTick()) + transition, Minecraft.getInstance().gameRenderer.mainCamera(), transition);
     }
 
-    protected FilmControllerContext getFilmControllerContext(LevelRenderContext context, Replay replay, IEntity entity)
+    protected FilmControllerContext getFilmControllerContext(AbstractLevelRenderContext context, Replay replay, IEntity entity)
     {
         return FilmControllerContext.instance
             .setup(this.entities, entity, replay, context)

@@ -42,7 +42,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.CardinalLighting;
@@ -58,10 +58,10 @@ import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -258,7 +258,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             PoseStack stack = new PoseStack();
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             stack.pushPose();
 
             this.applyTransforms(uiMatrix, context.getTransition());
@@ -272,7 +272,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 .inUI());
 
             stack.popPose();
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(GL11.GL_ALWAYS);
         }
     }
 
@@ -355,11 +355,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             if (savedCullEnabled)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
 
             GL11.glCullFace(savedCullFace);
@@ -558,12 +558,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             RenderSystem.getModelViewStack().identity();
 
             framebuffer.apply();
-            GlStateManager._disableScissorTest();
+            GlState._disableScissorTest();
             RenderSystem.disableScissorForRenderTypeDraws();
-            GlStateManager._colorMask(15);
+            GlState._colorMask(15);
             /* Clear uses the indexed mask even if Minecraft cached the scalar mask as open. */
             GL11.glColorMask(true, true, true, true);
-            GlStateManager._depthMask(true);
+            GlState._depthMask(true);
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
             DepthConvention.clearDepthAttachment();
 
@@ -581,9 +581,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 context.light = LightTexture.FULL_BRIGHT;
             }
 
-            GlStateManager._enableBlend(0);
+            GlState._enableBlend(0);
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
             DepthConvention.depthCloserOrEqual();
         }
 

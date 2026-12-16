@@ -17,7 +17,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -51,7 +51,7 @@ public class AnchorFormRenderer extends FormRenderer<AnchorForm>
             PoseStack stack = new PoseStack();
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             stack.pushPose();
 
             this.applyTransforms(uiMatrix, context.getTransition());
@@ -66,7 +66,7 @@ public class AnchorFormRenderer extends FormRenderer<AnchorForm>
                 .inUI());
 
             stack.popPose();
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(GL11.GL_ALWAYS);
         }
     }
 }

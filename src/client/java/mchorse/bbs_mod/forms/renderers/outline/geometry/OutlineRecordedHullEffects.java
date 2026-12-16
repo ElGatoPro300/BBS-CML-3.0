@@ -20,13 +20,13 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -155,14 +155,14 @@ final class OutlineRecordedHullEffects
                 : null;
             int previousMask = ShaderDrawScope.getShaderTexture(3);
 
-            GlStateManager._enableCull();
+            GlState._enableCull();
             GL11.glCullFace(GL11.GL_FRONT);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._enableDepthTest();
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
             boolean offset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
 
-            GlStateManager._enablePolygonOffset();
+            GlState._enablePolygonOffset();
             DepthConvention.pullTowardCamera(1F, 128F);
 
             if (hiddenUniform != null)
@@ -194,10 +194,10 @@ final class OutlineRecordedHullEffects
 
                 if (!offset)
                 {
-                    GlStateManager._disablePolygonOffset();
+                    GlState._disablePolygonOffset();
                 }
 
-                GlStateManager._polygonOffset(0F, 0F);
+                GlState._polygonOffset(0F, 0F);
                 GL11.glCullFace(cull);
                 ShaderDrawScope.setShaderTexture(0, bound);
                 saved.restore();
@@ -237,11 +237,11 @@ final class OutlineRecordedHullEffects
             OutlineGlState saved = OutlineGlState.capture();
             int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
-            GlStateManager._enableCull();
+            GlState._enableCull();
             GL11.glCullFace(GL11.GL_FRONT);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlStateManager._depthMask(false);
+            GlState._enableDepthTest();
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthMask(false);
 
             boolean own = program == BBSShaders.getEnchantGlint();
 

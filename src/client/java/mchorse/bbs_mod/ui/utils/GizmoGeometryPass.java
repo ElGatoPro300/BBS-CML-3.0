@@ -17,7 +17,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -39,7 +39,7 @@ final class GizmoGeometryPass
         Runnable drawTrackball
     )
     {
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
         GL11.glDepthMask(true);
 
         GL11.glDepthRange(DepthConvention.FARTHEST, DepthConvention.FARTHEST);
@@ -51,7 +51,7 @@ final class GizmoGeometryPass
         GL11.glColorMask(true, true, true, true);
         GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
-        GlStateManager._enableBlend(0);
+        GlState._enableBlend(0);
         drawAxes(stack, layout, currentGesture, rings);
 
         drawTrackball.run();
@@ -148,7 +148,7 @@ final class GizmoGeometryPass
 
     static void drawStencilHandles(PoseStack stack, GizmoHandleLayout.Layout layout, GizmoRings rings)
     {
-        GlStateManager._disableDepthTest();
+        GlState._disableDepthTest();
 
         if (layout.showRotate)
         {
@@ -193,7 +193,7 @@ final class GizmoGeometryPass
             Draw.flush(builder, Draw.getPositionColorLayer());
         }
 
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
     }
 
     static void drawInfiniteLine(

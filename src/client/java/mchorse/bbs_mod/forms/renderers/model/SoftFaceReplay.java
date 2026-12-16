@@ -4,7 +4,7 @@ import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 
 import org.joml.Matrix4f;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -32,11 +32,11 @@ final class SoftFaceReplay
 
         if (culling)
         {
-            GlStateManager._enableCull();
+            GlState._enableCull();
         }
         else
         {
-            GlStateManager._disableCull();
+            GlState._disableCull();
         }
 
         try
@@ -47,11 +47,11 @@ final class SoftFaceReplay
         {
             if (cullWasEnabled)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
         }
     }
@@ -79,7 +79,7 @@ final class SoftFaceReplay
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         int savedFrontFace = GL11.glGetInteger(GL11.GL_FRONT_FACE);
 
-        GlStateManager._enableCull();
+        GlState._enableCull();
         GL11.glFrontFace(flipWinding ? GL11.GL_CW : GL11.GL_CCW);
 
         try
@@ -103,11 +103,11 @@ final class SoftFaceReplay
 
             if (cullWasEnabled)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
         }
     }

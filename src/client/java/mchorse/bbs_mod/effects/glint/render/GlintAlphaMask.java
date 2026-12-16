@@ -4,12 +4,12 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -143,10 +143,10 @@ public final class GlintAlphaMask implements AutoCloseable
             return;
         }
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + this.unit);
+        GlState._activeTexture(GL13.GL_TEXTURE0 + this.unit);
         this.previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._bindTexture(texture);
-        GlStateManager._activeTexture(this.previousUnit);
+        GlState._bindTexture(texture);
+        GlState._activeTexture(this.previousUnit);
         this.set(1, toForm);
         scoped = this;
     }
@@ -192,8 +192,8 @@ public final class GlintAlphaMask implements AutoCloseable
 
         this.set(0, null);
         scoped = this.outer;
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + this.unit);
-        GlStateManager._bindTexture(this.previousBinding);
-        GlStateManager._activeTexture(this.previousUnit);
+        GlState._activeTexture(GL13.GL_TEXTURE0 + this.unit);
+        GlState._bindTexture(this.previousBinding);
+        GlState._activeTexture(this.previousUnit);
     }
 }

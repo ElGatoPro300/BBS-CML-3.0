@@ -24,12 +24,12 @@ import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.utils.shaders.ShaderMenu;
 import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
@@ -44,9 +44,9 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -301,12 +301,12 @@ public class BBSRendering
 
     public static void restoreGuiRenderState()
     {
-        GlStateManager._colorMask(15);
-        GlStateManager._depthMask(true);
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlStateManager._disableCull();
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+        GlState._colorMask(15);
+        GlState._depthMask(true);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._disableCull();
+        GlState._depthFunc(GL11.GL_ALWAYS);
         GL11.glPolygonOffset(0F, 0F);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
     }
@@ -316,7 +316,7 @@ public class BBSRendering
         BBSRenderingWorldPass.renderRecordingTimerOverlay(batcher2D, label, x, y);
     }
 
-    public static void renderCoolStuff(LevelRenderContext worldRenderContext)
+    public static void renderCoolStuff(AbstractLevelRenderContext worldRenderContext)
     {
         BBSRenderingWorldPass.renderCoolStuff(worldRenderContext, effectsRenderer);
     }
@@ -599,8 +599,8 @@ public class BBSRendering
 
     public static void clearTextureUnit0()
     {
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
+        GlState._bindTexture(0);
     }
 
     public static void setupGuiEntityDiffuseLighting()
@@ -750,6 +750,6 @@ public class BBSRendering
     public static void colorMask(boolean red, boolean green, boolean blue, boolean alpha)
     {
         int mask = (red ? 1 : 0) | (green ? 2 : 0) | (blue ? 4 : 0) | (alpha ? 8 : 0);
-        GlStateManager._colorMask(mask);
+        GlState._colorMask(mask);
     }
 }

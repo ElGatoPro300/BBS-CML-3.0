@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.model_blocks;
 
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
@@ -21,7 +23,7 @@ import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -35,7 +37,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 /**
  * Manages 3D world-space model-block ray picking, bounding-box overlays,
@@ -56,7 +58,7 @@ final class ModelBlockWorldOverlay
 
     private final Vector3f mouseDirection = new Vector3f();
     private ModelBlockEntity hovered;
-    private LevelRenderContext worldRenderContext;
+    private AbstractLevelRenderContext worldRenderContext;
 
     ModelBlockWorldOverlay(UIModelBlockPanel panel)
     {
@@ -155,7 +157,7 @@ final class ModelBlockWorldOverlay
         }
     }
 
-    void renderInWorld(LevelRenderContext context)
+    void renderInWorld(AbstractLevelRenderContext context)
     {
         if (BBSRendering.isIrisShadowPass())
         {
@@ -165,16 +167,16 @@ final class ModelBlockWorldOverlay
         this.worldRenderContext = context;
         this.lastProjection.set(BBSRendering.getProjectionMatrix());
         this.lastView.set(BBSRendering.getModelViewMatrix());
-        if (context.poseStack() != null)
+        if (LevelRenderContexts.poseStack(context) != null)
         {
-            this.lastView.mul(context.poseStack().last().pose());
+            this.lastView.mul(LevelRenderContexts.poseStack(context).last().pose());
         }
 
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         Vec3 pos = camera.position();
         Minecraft mc = Minecraft.getInstance();
-        double x = mc.mouseHandler.xpos();
-        double y = mc.mouseHandler.ypos();
+        double x = MouseAccessor.getX(mc.mouseHandler);
+        double y = MouseAccessor.getY(mc.mouseHandler);
 
         this.mouseDirection.set(CameraUtils.getMouseDirection(
             this.lastProjection,
@@ -183,7 +185,7 @@ final class ModelBlockWorldOverlay
         ));
         this.hovered = this.getClosestObject(new Vector3d(pos.x, pos.y, pos.z), this.mouseDirection);
 
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
 
         ModelBlockEntity selected = this.panel.getModelBlock();
 
@@ -193,24 +195,24 @@ final class ModelBlockWorldOverlay
 
             if (!this.panel.isEditing(entity))
             {
-                context.poseStack().pushPose();
-                context.poseStack().translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
+                LevelRenderContexts.poseStack(context).pushPose();
+                LevelRenderContexts.poseStack(context).translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
 
                 if (this.hovered == entity || entity == selected)
                 {
-                    Draw.renderBox(context.poseStack(), 0D, 0D, 0D, 1D, 1D, 1D, 0, 0.5F, 1F);
+                    Draw.renderBox(LevelRenderContexts.poseStack(context), 0D, 0D, 0D, 1D, 1D, 1D, 0, 0.5F, 1F);
                 }
                 else
                 {
-                    Draw.renderBox(context.poseStack(), 0D, 0D, 0D, 1D, 1D, 1D);
+                    Draw.renderBox(LevelRenderContexts.poseStack(context), 0D, 0D, 0D, 1D, 1D, 1D);
                 }
 
                 if (entity == selected)
                 {
-                    this.renderFormHitbox(context.poseStack(), entity);
+                    this.renderFormHitbox(LevelRenderContexts.poseStack(context), entity);
                 }
 
-                context.poseStack().popPose();
+                LevelRenderContexts.poseStack(context).popPose();
             }
         }
 
@@ -225,7 +227,7 @@ final class ModelBlockWorldOverlay
             Gizmo.INSTANCE.forgetPlacement();
         }
 
-        GlStateManager._disableDepthTest();
+        GlState._disableDepthTest();
     }
 
     private void renderStencil(UIContext context)

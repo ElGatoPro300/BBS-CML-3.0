@@ -23,7 +23,7 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -52,10 +52,10 @@ public class UIImageRenderer
             Matrix4f ortho = DepthConvention.ortho(new Matrix4f(), 0, width, height, 0, -zExtent, zExtent);
 
             BBSRendering.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
-            GlStateManager._disableCull();
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState._depthFunc(GL11.GL_ALWAYS);
+            GlState._disableCull();
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             BBSModClient.getVideos().startFrame();
 
@@ -149,7 +149,7 @@ public class UIImageRenderer
                 if (overlay.blendMode != 0)
                 {
                     batcher.flush();
-                    GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 }
 
                 batcher.flush();

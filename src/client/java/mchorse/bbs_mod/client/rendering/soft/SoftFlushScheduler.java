@@ -14,7 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.List;
 
@@ -102,8 +102,8 @@ public class SoftFlushScheduler
 
         try
         {
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(770, 771, 1, 0);
 
             for (SoftBatch.Entry<SoftDrawEntry> entry : entries)
             {
@@ -121,9 +121,9 @@ public class SoftFlushScheduler
         {
             this.postComposite.endFlush();
             this.releaseLightmap();
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._colorMask(15);
+            GlState._enableDepthTest();
+            GlState._depthMask(true);
+            GlState._colorMask(15);
             ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
         }
     }
@@ -156,10 +156,10 @@ public class SoftFlushScheduler
 
         try
         {
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+            GlState._enableDepthTest();
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(770, 771, 1, 0);
 
             for (SoftBatch.Entry<SoftDrawEntry> entry : entries)
             {
@@ -171,8 +171,8 @@ public class SoftFlushScheduler
             this.queue.endFlush();
             this.releaseLightmap();
             /* A soft flush must not leave depth writes or colour masks dirty for later world draws. */
-            GlStateManager._depthMask(true);
-            GlStateManager._colorMask(15);
+            GlState._depthMask(true);
+            GlState._colorMask(15);
             ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
         }
     }

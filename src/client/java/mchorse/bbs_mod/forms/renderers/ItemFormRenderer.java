@@ -33,7 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.function.DoubleSupplier;
 
@@ -145,7 +145,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         finally
         {
             context.stack.popPose();
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
         }
     }
 

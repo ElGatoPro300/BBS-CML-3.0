@@ -42,7 +42,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -92,7 +92,7 @@ public final class HeadSlotRenderer
 
         SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
 
             try
             {
@@ -117,7 +117,7 @@ public final class HeadSlotRenderer
         });
 
         stack.popPose();
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
     }
 
     /**
@@ -160,7 +160,7 @@ public final class HeadSlotRenderer
 
         SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
 
             try
             {
@@ -176,7 +176,7 @@ public final class HeadSlotRenderer
         });
 
         stack.popPose();
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
 
         return true;
     }

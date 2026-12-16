@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
@@ -624,8 +625,8 @@ public class TransformGesture implements DragContext
 
     private void updateDrag(UIContext context)
     {
-        CURSOR_X[0] = Minecraft.getInstance().mouseHandler.xpos();
-        CURSOR_Y[0] = Minecraft.getInstance().mouseHandler.ypos();
+        CURSOR_X[0] = MouseAccessor.getX(Minecraft.getInstance().mouseHandler);
+        CURSOR_Y[0] = MouseAccessor.getY(Minecraft.getInstance().mouseHandler);
         /* Convert to global screen coordinates to avoid scroll-view shift corruption */
         int mx = context.globalX(context.mouseX);
         int my = context.globalY(context.mouseY);
@@ -649,12 +650,12 @@ public class TransformGesture implements DragContext
 
                 if (rawX <= border)
                 {
-                    Window.moveCursor(w - borderPadding, (int) mc.mouseHandler.ypos());
+                    Window.moveCursor(w - borderPadding, (int) MouseAccessor.getY(mc.mouseHandler));
                     wrapX = context.menu.width - (int) (borderPadding / fx);
                 }
                 else
                 {
-                    Window.moveCursor(borderPadding, (int) mc.mouseHandler.ypos());
+                    Window.moveCursor(borderPadding, (int) MouseAccessor.getY(mc.mouseHandler));
                     wrapX = (int) (borderPadding / fx);
                 }
 

@@ -30,7 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -160,7 +160,7 @@ public class StructureBlockEntities
                 {
                     if (layer.format() == DefaultVertexFormat.ENTITY)
                     {
-                        GlStateManager._enableBlend(0);
+                        GlState._enableBlend(0);
                     }
                 });
             }

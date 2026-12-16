@@ -17,11 +17,11 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.backend.opengl.GlConst;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -208,7 +208,7 @@ final class OutlineMobMask
         OutlineGeometryPaint.lit(program, false);
         OutlineGeometryPaint.mask(program, false);
 
-        GlStateManager._disableCull();
+        GlState._disableCull();
     }
 
     private static void finish(GlProgram program)
@@ -271,7 +271,7 @@ final class OutlineMobMask
         }
 
         FramebufferEmission.afterDraw();
-        GlStateManager._colorMask(15);
+        GlState._colorMask(15);
 
         try (ShaderDrawScope scope = new ShaderDrawScope(program, modelView, false))
         {

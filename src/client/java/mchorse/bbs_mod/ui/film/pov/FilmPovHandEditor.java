@@ -48,7 +48,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.Map;
 import java.util.function.Function;
@@ -222,10 +222,10 @@ public final class FilmPovHandEditor
         try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.setProjectionMatrix(this.projection(scene, camera), ProjectionType.PERSPECTIVE);
-            GlStateManager._disableScissorTest();
-            GlStateManager._enableDepthTest();
+            GlState._disableScissorTest();
+            GlState._enableDepthTest();
             DepthConvention.depthCloserOrEqual();
-            GlStateManager._depthMask(true);
+            GlState._depthMask(true);
             map.setup();
             map.setIncrement(true);
             stencil.apply();

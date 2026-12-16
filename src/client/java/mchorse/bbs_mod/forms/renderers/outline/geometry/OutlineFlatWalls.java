@@ -23,7 +23,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.List;
 
@@ -198,8 +198,8 @@ final class OutlineFlatWalls
         int bound = ShaderDrawScope.getShaderTexture(0);
 
         ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-        GlStateManager._enablePolygonOffset();
-        GlStateManager._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        GlState._enablePolygonOffset();
+        GlState._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -208,8 +208,8 @@ final class OutlineFlatWalls
         }
         finally
         {
-            GlStateManager._disablePolygonOffset();
-            GlStateManager._polygonOffset(0F, 0F);
+            GlState._disablePolygonOffset();
+            GlState._polygonOffset(0F, 0F);
             ShaderDrawScope.setShaderTexture(0, bound);
         }
     }
@@ -292,11 +292,11 @@ final class OutlineFlatWalls
         OutlineGlState saved = OutlineGlState.capture();
         int white = ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE);
 
-        GlStateManager._disableCull();
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._enablePolygonOffset();
-        GlStateManager._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        GlState._disableCull();
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._enablePolygonOffset();
+        GlState._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -321,9 +321,9 @@ final class OutlineFlatWalls
 
                     toStack(sheet[1], toStack);
                     ShaderDrawScope.setShaderTexture(1, white);
-                    GlStateManager._enableCull();
+                    GlState._enableCull();
                     mesh(program, sheet, r, g, b, flat[3], light);
-                    GlStateManager._disableCull();
+                    GlState._disableCull();
 
                     /* The walls are the ones of the option "Walls in flat parts": with it off the exact shape is made for the sheet alone (the sprites of the items) and there is no glint over them */
                     if (style.walls())
@@ -342,7 +342,7 @@ final class OutlineFlatWalls
                     ShaderDrawScope.setShaderTexture(1, sheet.texture());
 
                     /* The shell is an inverted box: with the culling on, only its far face is drawn (as the color of the layer is), not the near one that would stand in front of the image */
-                    GlStateManager._enableCull();
+                    GlState._enableCull();
 
                     /* Under a shader pack the program of the pack cuts the glint by this silhouette too (the own program reads it from the slot 1): the shell is the whole rectangle where the image has no
                      * texel, and the glint showed over the transparent ones */
@@ -351,14 +351,14 @@ final class OutlineFlatWalls
                         OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count()), r, g, b, flat[3], light);
                     }
 
-                    GlStateManager._disableCull();
+                    GlState._disableCull();
                 }
             }
         }
         finally
         {
-            GlStateManager._disablePolygonOffset();
-            GlStateManager._polygonOffset(0F, 0F);
+            GlState._disablePolygonOffset();
+            GlState._polygonOffset(0F, 0F);
             saved.restore();
         }
     }

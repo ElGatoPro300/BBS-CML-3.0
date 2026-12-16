@@ -22,14 +22,14 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -313,7 +313,7 @@ public final class OutlineTextGeometry
 
         try
         {
-            GlStateManager._enableCull();
+            GlState._enableCull();
 
             for (List<Object> key : keys)
             {
@@ -390,14 +390,14 @@ public final class OutlineTextGeometry
     /** Pulls what is drawn next a little toward the viewer: the depth of a wall is the one of the wall under it (they share the plane, so no shift of the geometry separates them). */
     private static void pull()
     {
-        GlStateManager._enablePolygonOffset();
-        GlStateManager._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        GlState._enablePolygonOffset();
+        GlState._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
     }
 
     private static void unpull()
     {
-        GlStateManager._disablePolygonOffset();
-        GlStateManager._polygonOffset(0F, 0F);
+        GlState._disablePolygonOffset();
+        GlState._polygonOffset(0F, 0F);
     }
 
     /** One layer of a redraw: its sheet and walls in the color of the layer times the tint and the brightness of the pass, at full light. */
@@ -490,8 +490,8 @@ public final class OutlineTextGeometry
 
         /* The glint of a mob tests the depth the color wrote for an equal one; another program rounds the position of a vertex differently, and the layers of the sheet are a
          * sixteenth of a pixel apart, so an exact test shows the glint at random pixels and of both layers. It tests less or equal, pulled a little toward the viewer */
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         pull();
 
         try
@@ -514,7 +514,7 @@ public final class OutlineTextGeometry
                 int count = sheet[0].length / 3;
 
                 /* The glint stays inside the outline by the coverage of the slot 1: a white texture, which covers all of it */
-                GlStateManager._disableCull();
+                GlState._disableCull();
                 ShaderDrawScope.setShaderTexture(1, white);
                 OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet[0], sheet[2], sheet[1], new int[count], null, count), r, g, b, flat[3], light);
 

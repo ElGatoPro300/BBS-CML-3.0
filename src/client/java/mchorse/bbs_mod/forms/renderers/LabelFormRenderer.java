@@ -39,7 +39,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -278,7 +278,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         MatrixStackUtils.scaleStack(context.stack, LabelGlowPass.SCALE, -LabelGlowPass.SCALE, LabelGlowPass.SCALE);
 
-        GlStateManager._disableCull();
+        GlState._disableCull();
 
         try
         {
@@ -300,8 +300,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         finally
         {
             CustomVertexConsumerProvider.clearRunnables();
-            GlStateManager._enableDepthTest();
-            GlStateManager._enableCull();
+            GlState._enableDepthTest();
+            GlState._enableCull();
         }
     }
 
@@ -359,7 +359,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             }
 
             this.drawPositionedLines(context, consumers, renderer, layoutLines, 0F, 0F, argb, light);
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
             consumers.endBatch();
         });
 

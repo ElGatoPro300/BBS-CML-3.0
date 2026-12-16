@@ -31,7 +31,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 public class MorphRenderer
 {
@@ -85,7 +85,7 @@ public class MorphRenderer
     {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
 
             int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(player.hurtTime > 0 || player.deathTime > 0));
 
@@ -177,7 +177,7 @@ public class MorphRenderer
             /* Forms draw immediately, which must happen inside the main pass since 26.2. */
             DeferredWorldDraws.run(matrixStack, (stack) ->
             {
-                GlStateManager._enableDepthTest();
+                GlState._enableDepthTest();
 
                 float bodyYaw = f;
 
@@ -227,7 +227,7 @@ public class MorphRenderer
                     }
                 }
 
-                GlStateManager._disableDepthTest();
+                GlState._disableDepthTest();
             });
 
             return true;

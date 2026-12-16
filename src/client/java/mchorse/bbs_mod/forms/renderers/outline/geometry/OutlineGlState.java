@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -25,44 +25,44 @@ record OutlineGlState(boolean cull, boolean blend, boolean depthTest, int depthF
     {
         if (this.cull)
         {
-            GlStateManager._enableCull();
+            GlState._enableCull();
         }
         else
         {
-            GlStateManager._disableCull();
+            GlState._disableCull();
         }
 
         if (this.blend)
         {
-            GlStateManager._enableBlend(0);
+            GlState._enableBlend(0);
         }
         else
         {
-            GlStateManager._disableBlend(0);
+            GlState._disableBlend(0);
         }
 
         if (this.depthTest)
         {
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
         }
         else
         {
-            GlStateManager._disableDepthTest();
+            GlState._disableDepthTest();
         }
 
-        GlStateManager._depthFunc(this.depthFunc);
-        GlStateManager._depthMask(this.depthMask);
+        GlState._depthFunc(this.depthFunc);
+        GlState._depthMask(this.depthMask);
 
         /* The draws that run in between (the forms drawn into a mask) switch the push of the outline behind its image off when they finish: without it the shell comes out over the image */
         if (this.polygonOffset)
         {
-            GlStateManager._enablePolygonOffset();
+            GlState._enablePolygonOffset();
         }
         else
         {
-            GlStateManager._disablePolygonOffset();
+            GlState._disablePolygonOffset();
         }
 
-        GlStateManager._polygonOffset(this.offsetFactor, this.offsetUnits);
+        GlState._polygonOffset(this.offsetFactor, this.offsetUnits);
     }
 }

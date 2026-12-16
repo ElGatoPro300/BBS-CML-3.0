@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
@@ -45,7 +46,7 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -55,7 +56,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -98,7 +99,7 @@ public class FilmPickingController implements GizmoViewport
     private final StencilFormFramebuffer stencil = new StencilFormFramebuffer();
     private final StencilMap stencilMap = new StencilMap();
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
-    private LevelRenderContext worldRenderContext;
+    private AbstractLevelRenderContext worldRenderContext;
     private ReplayGizmoTransform replayTransform;
     private final Map<IEntity, Integer> altPickingColors = new IdentityHashMap<>();
     /** Armed by a widget that wants a replay: the view then highlights replays as with Alt, and a click gives the one under the mouse. */
@@ -136,7 +137,7 @@ public class FilmPickingController implements GizmoViewport
         return this.stencil;
     }
 
-    public void setLevelRenderContext(LevelRenderContext context)
+    public void setLevelRenderContext(AbstractLevelRenderContext context)
     {
         this.worldRenderContext = context;
     }
@@ -474,10 +475,10 @@ public class FilmPickingController implements GizmoViewport
             this.altPickingColors.clear();
         }
 
-        GlStateManager._depthFunc(DepthConvention.CLOSER);
+        GlState._depthFunc(DepthConvention.CLOSER);
 
         this.renderPickingPass(context, area, altPressed);
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(GL11.GL_ALWAYS);
 
         return true;
     }
@@ -610,7 +611,7 @@ public class FilmPickingController implements GizmoViewport
 
     private void renderPickingPass(UIContext context, Area area, boolean actors)
     {
-        PoseStack worldStack = this.worldRenderContext.poseStack();
+        PoseStack worldStack = LevelRenderContexts.poseStack(this.worldRenderContext);
         MatrixStackUtils.cacheMatrices();
         worldStack.pushPose();
 
@@ -631,7 +632,7 @@ public class FilmPickingController implements GizmoViewport
         }
     }
 
-    private void renderStencil(LevelRenderContext renderContext, UIContext context, boolean altPressed)
+    private void renderStencil(AbstractLevelRenderContext renderContext, UIContext context, boolean altPressed)
     {
         Area viewport = this.getGizmoArea();
 

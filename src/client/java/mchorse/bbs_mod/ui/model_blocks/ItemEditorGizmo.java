@@ -31,7 +31,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -173,7 +173,7 @@ public final class ItemEditorGizmo implements GizmoViewport
             try
             {
                 UIUtils.viewportArea(area);
-                GlStateManager._disableDepthTest();
+                GlState._disableDepthTest();
                 Gizmo.INSTANCE.render(matrices);
             }
             finally

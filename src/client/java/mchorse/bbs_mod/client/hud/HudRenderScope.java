@@ -9,7 +9,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -47,8 +47,8 @@ public final class HudRenderScope implements AutoCloseable
 
     public void restoreTarget()
     {
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
+        GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
+        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
         this.state.restoreViewport();
         BBSRendering.setProjectionMatrix(this.projection, this.projectionType);
     }

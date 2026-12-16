@@ -22,7 +22,7 @@ import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -220,11 +220,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             if (model.culling)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
             model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials, materials);
         };
@@ -409,11 +409,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
 
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE3);
+        GlState._activeTexture(GL13.GL_TEXTURE3);
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
-        GlStateManager._bindTexture(silhouette);
-        GlStateManager._activeTexture(active);
+        GlState._bindTexture(silhouette);
+        GlState._activeTexture(active);
         BBSShaders.uniformInt(mask, "UseMask", 1);
 
         try
@@ -424,9 +424,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             BBSShaders.uniformInt(mask, "UseMask", 0);
             int cur = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE3);
-            GlStateManager._bindTexture(previous);
-            GlStateManager._activeTexture(cur);
+            GlState._activeTexture(GL13.GL_TEXTURE3);
+            GlState._bindTexture(previous);
+            GlState._activeTexture(cur);
         }
     }
 

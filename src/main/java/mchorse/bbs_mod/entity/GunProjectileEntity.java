@@ -325,7 +325,7 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
 
         Entity entity = entityHitResult.getEntity();
         float length = (float)this.getDeltaMovement().length();
-        int damage = Mth.ceil(Mth.clamp(length * this.properties.damage, 0, Integer.MAX_VALUE));
+        int damage = Mth.ceil(Math.clamp(length * this.properties.damage, 0F, (float) Integer.MAX_VALUE));
 
         Entity owner = this.getOwner();
         DamageSource source = this.damageSources().indirectMagic(this, owner);

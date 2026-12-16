@@ -2,7 +2,6 @@ package mchorse.bbs_mod.collab.permissions;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.network.chat.Component;
@@ -33,7 +32,14 @@ public final class BbsOpCommand
     };
 
     private static final SuggestionProvider<CommandSourceStack> MODE_SUGGESTIONS = (ctx, builder) ->
-        SharedSuggestionProvider.suggest(new String[]{"allow", "deny", "reset"}, builder);
+    {
+        for (String mode : new String[]{"allow", "deny", "reset"})
+        {
+            builder.suggest(mode);
+        }
+
+        return builder.buildFuture();
+    };
 
     public static LiteralArgumentBuilder<CommandSourceStack> buildNode()
     {

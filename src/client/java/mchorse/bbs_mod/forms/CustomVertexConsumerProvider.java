@@ -25,8 +25,8 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -131,7 +131,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     {
         if (this.drawState != null && (!BBSRendering.isIrisWorldShadersEnabled() || BBSRendering.isRenderingIsolatedContent()))
         {
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawState.draw);
+            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawState.draw);
             this.drawState.restoreViewport();
         }
     }
@@ -308,7 +308,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
                     this.restoreDrawTarget();
                     RenderPipeline pipeline = this.resolvePipeline(layer.pipeline());
-                    GlStateManager._colorMask(pipeline.getColorTargetStates().get(0).writeMask());
+                    GlState._colorMask(pipeline.getColorTargetStates().get(0).writeMask());
                     ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
                 }
                 finally
@@ -334,7 +334,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             /* Force back the depth func because it seems like stuff rendered by a vertex
              * consumer is resetting the depth func to GL_LESS, and since this vertex consumer
              * is designed  */
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(GL11.GL_ALWAYS);
         }
     }
 }

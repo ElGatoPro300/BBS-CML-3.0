@@ -33,13 +33,13 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -297,8 +297,8 @@ public final class ModelFormWorldDraw
                     Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                         ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
                     Supplier<GlProgram> shader = this.host.resolveWorldShader(context, mainShader);
-                    GlStateManager._enableDepthTest();
-                    GlStateManager._enableBlend(0);
+                    GlState._enableDepthTest();
+                    GlState._enableBlend(0);
                     this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,
                         context.overlay, color, color.a, null, context.ui, context.stencilMap, context.getTransition(), context.renderEquipment);
                     if (context.isPicking()) model.fillStencilMap(context.stencilMap, form);

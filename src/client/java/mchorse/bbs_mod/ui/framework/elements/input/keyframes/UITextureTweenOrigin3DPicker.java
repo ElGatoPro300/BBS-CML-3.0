@@ -26,7 +26,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -36,7 +36,7 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -402,9 +402,9 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             try
             {
                 BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
-                GlStateManager._disableCull();
-                GlStateManager._enableBlend(0);
-                GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                GlState._disableCull();
+                GlState._enableBlend(0);
+                GlState._blendFuncSeparate(770, 771, 1, 0);
 
                 this.renderGrid(view, bounds);
                 this.renderModelMesh(view, extracted);
@@ -417,7 +417,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             }
             finally
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
                 MatrixStackUtils.restoreMatrices();
             }
         }
@@ -444,7 +444,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         int vw = Math.max(1, (int) (this.area.w * rx));
         int vh = Math.max(1, (int) (this.area.h * ry));
 
-        GlStateManager._viewport((int) (vx * scale), (int) (vy * scale), (int) (vw * scale), (int) (vh * scale));
+        GlState._viewport((int) (vx * scale), (int) (vy * scale), (int) (vw * scale), (int) (vh * scale));
     }
 
     private void renderGrid(Matrix4f view, ModelBindingGeometry.Bounds bounds)

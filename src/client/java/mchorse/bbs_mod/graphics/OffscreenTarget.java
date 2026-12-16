@@ -7,7 +7,7 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL30;
 
@@ -47,7 +47,7 @@ public record OffscreenTarget(GpuTexture color, GpuTextureView colorView, GpuTex
         GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
         int fbo = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) this.color), (FrameBufferAttachment) this.depth);
 
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
-        GlStateManager._viewport(0, 0, this.color.getWidth(0), this.color.getHeight(0));
+        GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
+        GlState._viewport(0, 0, this.color.getWidth(0), this.color.getHeight(0));
     }
 }

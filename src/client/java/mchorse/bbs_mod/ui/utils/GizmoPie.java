@@ -18,7 +18,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -124,10 +124,10 @@ public class GizmoPie
 
         Matrix4f mat = stack.last().pose();
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
-        GlStateManager._disableCull();
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._disableCull();
 
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
@@ -191,9 +191,9 @@ public class GizmoPie
 
         Draw.flush(builder, Draw.getPositionColorNoDepthLayer());
 
-        GlStateManager._enableCull();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._disableBlend(0);
+        GlState._enableCull();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._disableBlend(0);
 
         stack.popPose();
     }

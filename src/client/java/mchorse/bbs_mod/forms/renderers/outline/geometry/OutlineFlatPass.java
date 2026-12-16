@@ -25,7 +25,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -37,7 +37,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -114,8 +114,8 @@ public final class OutlineFlatPass
 
         try
         {
-            GlStateManager._disableBlend(0);
-            GlStateManager._colorMask(15);
+            GlState._disableBlend(0);
+            GlState._colorMask(15);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
             prepared = prepare(null, true, false, hollow, null, quadXY, uvXY, image, still, grow, 1, rim, null);
@@ -123,7 +123,7 @@ public final class OutlineFlatPass
         finally
         {
             saved.restore();
-            GlStateManager._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
         }
 
 
@@ -310,8 +310,8 @@ public final class OutlineFlatPass
         }
 
         /* The outline is in the plane of the image: the depth test pushes it behind the image (it is not moved), so it starts where the image does */
-        GlStateManager._enablePolygonOffset();
-        GlStateManager._polygonOffset(PUSH_SLOPE, PUSH_UNITS);
+        GlState._enablePolygonOffset();
+        GlState._polygonOffset(PUSH_SLOPE, PUSH_UNITS);
 
 
         try
@@ -327,8 +327,8 @@ public final class OutlineFlatPass
         }
         finally
         {
-            GlStateManager._disablePolygonOffset();
-            GlStateManager._polygonOffset(0F, 0F);
+            GlState._disablePolygonOffset();
+            GlState._polygonOffset(0F, 0F);
         }
 
 
@@ -944,8 +944,8 @@ public final class OutlineFlatPass
                      * the forms that were drawn before it and are in front of its own */
                     if (FramebufferEmission.filling())
                     {
-                        GlStateManager._enablePolygonOffset();
-                        GlStateManager._polygonOffset(PUSH_SLOPE, -FramebufferEmission.pull(PUSH_UNITS));
+                        GlState._enablePolygonOffset();
+                        GlState._polygonOffset(PUSH_SLOPE, -FramebufferEmission.pull(PUSH_UNITS));
                     }
 
                     emit(program, drawStack, matrix, mesh, null, color, LightTexture.FULL_BRIGHT, true);
@@ -956,8 +956,8 @@ public final class OutlineFlatPass
         {
             if (FramebufferEmission.filling())
             {
-                GlStateManager._disablePolygonOffset();
-                GlStateManager._polygonOffset(0F, 0F);
+                GlState._disablePolygonOffset();
+                GlState._polygonOffset(0F, 0F);
             }
 
             if (modulator > 1F)

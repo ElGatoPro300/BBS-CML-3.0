@@ -12,7 +12,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -195,7 +195,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     {
         this.prepare();
 
-        GlStateManager._colorMask(0);
+        GlState._colorMask(0);
 
         try
         {
@@ -203,7 +203,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
         }
         finally
         {
-            GlStateManager._colorMask(15);
+            GlState._colorMask(15);
         }
     }
 
@@ -220,19 +220,19 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
         {
             RenderSystem.getModelViewStack().set(this.modelView);
             BBSRendering.setProjectionMatrix(this.projection, this.projectionType);
-            GlStateManager._depthMask(this.depthMask);
-            GlStateManager._depthFunc(this.depthFunc);
+            GlState._depthMask(this.depthMask);
+            GlState._depthFunc(this.depthFunc);
 
             if (this.blend)
             {
-                GlStateManager._enableBlend(0);
+                GlState._enableBlend(0);
             }
             else
             {
-                GlStateManager._disableBlend(0);
+                GlState._disableBlend(0);
             }
 
-            GlStateManager._blendFuncSeparate(this.blendFunc[0], this.blendFunc[1], this.blendFunc[2], this.blendFunc[3]);
+            GlState._blendFuncSeparate(this.blendFunc[0], this.blendFunc[1], this.blendFunc[2], this.blendFunc[3]);
         }
     }
 

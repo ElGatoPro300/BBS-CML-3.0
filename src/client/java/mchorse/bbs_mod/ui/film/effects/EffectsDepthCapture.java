@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL11;
@@ -57,7 +57,7 @@ final class EffectsDepthCapture
             GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, depth, 0);
             GL11.glDrawBuffer(GL11.GL_NONE);
             GL11.glReadBuffer(GL11.GL_NONE);
-            GlStateManager._viewport(0, 0, width, height);
+            GlState._viewport(0, 0, width, height);
             this.texture = PostProcessShaderHelper.captureCurrentDepth(this.texture);
 
             return this.texture != null;

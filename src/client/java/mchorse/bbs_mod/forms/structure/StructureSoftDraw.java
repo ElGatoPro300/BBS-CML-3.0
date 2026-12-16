@@ -14,7 +14,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 /**
  * The replay of a soft (translucent) structure, run by the soft draw queue.
@@ -107,11 +107,11 @@ public final class StructureSoftDraw
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
                 try (CustomVertexConsumerProvider.LayerScope stamp = consumers.withLayerState(null, true, false, true))
                 {
-                    GlStateManager._colorMask(0);
+                    GlState._colorMask(0);
                     baked.renderSoft(stack.last(), consumers, light, tint, view, true, true, filter);
                     consumers.endBatch();
                 }
-                GlStateManager._colorMask(15);
+                GlState._colorMask(15);
                 CustomVertexConsumerProvider.clearRunnables();
                 glint.run();
             }
@@ -119,14 +119,14 @@ public final class StructureSoftDraw
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
             try (CustomVertexConsumerProvider.LayerScope stamp = consumers.withLayerState(null, true, false, true))
             {
-                GlStateManager._colorMask(0);
+                GlState._colorMask(0);
                 baked.renderSoft(stack.last(), consumers, light, tint, view, true, noshading || color.active(), filter);
                 consumers.endBatch();
             }
         }
         finally
         {
-            GlStateManager._colorMask(15);
+            GlState._colorMask(15);
             consumers.setSubstitute(null);
             CustomVertexConsumerProvider.clearRunnables();
         }
@@ -134,9 +134,9 @@ public final class StructureSoftDraw
 
     private void prepareLayer(boolean depthWrite, boolean noshading, GlProgram effect)
     {
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(770, 771, 1, 0);
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
-        GlStateManager._depthMask(depthWrite);
+        GlState._depthMask(depthWrite);
     }
 }

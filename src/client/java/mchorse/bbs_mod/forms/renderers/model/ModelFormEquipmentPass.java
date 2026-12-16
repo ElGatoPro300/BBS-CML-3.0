@@ -44,7 +44,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.List;
 import java.util.Map;
@@ -287,7 +287,7 @@ final class ModelFormEquipmentPass
             MatrixStackUtils.applyTransform(stack, armorSlot.transform);
             stack.rotate(Axis.XP.rotationDegrees(180F));
 
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
 
             try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
             {
@@ -311,8 +311,8 @@ final class ModelFormEquipmentPass
 
             stack.popPose();
 
-            GlStateManager._enableBlend(0);
-            GlStateManager._enableDepthTest();
+            GlState._enableBlend(0);
+            GlState._enableDepthTest();
         }
     }
 
@@ -363,7 +363,7 @@ final class ModelFormEquipmentPass
 
                 SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
                 {
-                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
+                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
 
                     long heldTint = HeldItemTint.begin(color);
 
@@ -395,7 +395,7 @@ final class ModelFormEquipmentPass
 
                 stack.popPose();
 
-                GlStateManager._enableDepthTest();
+                GlState._enableDepthTest();
             }
         }
     }

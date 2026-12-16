@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -52,7 +52,7 @@ final class SoftArmorPass
         }
 
         /* The culled layers keep the culling state, they do not switch it on (see SoftArmorDeferred#replay). */
-        GlStateManager._enableCull();
+        GlState._enableCull();
 
         try
         {
@@ -62,7 +62,7 @@ final class SoftArmorPass
         {
             if (!cull)
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
         }
     }

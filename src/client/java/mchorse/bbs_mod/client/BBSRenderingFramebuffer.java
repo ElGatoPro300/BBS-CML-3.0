@@ -24,7 +24,7 @@ import com.mojang.blaze3d.pipeline.MainTarget;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.logging.LogUtils;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -234,12 +234,12 @@ final class BBSRenderingFramebuffer
                     try
                     {
                         /* Render passes may leave another target bound for reading, including the previous GUI frame. */
-                        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(source));
+                        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(source));
                         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, textureWidth, textureHeight);
                     }
                     finally
                     {
-                        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+                        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
                     }
                 }
 

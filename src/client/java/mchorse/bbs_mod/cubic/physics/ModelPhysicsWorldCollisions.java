@@ -41,7 +41,7 @@ public final class ModelPhysicsWorldCollisions
             return;
         }
 
-        float f = Mth.clamp(friction, 0F, 1F);
+        float f = Math.clamp(friction, 0F, 1F);
         Vector3f normal = new Vector3f();
         Vector3f sample = new Vector3f();
 

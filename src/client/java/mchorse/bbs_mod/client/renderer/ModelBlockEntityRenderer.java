@@ -50,7 +50,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockEntity, ModelBlockEntityRenderState>
 {
@@ -224,14 +224,14 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
                 int lightAbove = BBSRendering.resolveModelBlockLight(entity);
                 Camera camera = mc.gameRenderer.mainCamera();
 
-                GlStateManager._enableDepthTest();
+                GlState._enableDepthTest();
                 BBSRendering.setupMatchingWorldDiffuseLighting();
                 FormRenderingContext formContext = new FormRenderingContext()
                     .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, OverlayTexture.NO_OVERLAY, tickDelta)
                     .camera(camera);
                 MatrixStackUtils.applyTransform(formContext.world, applied);
                 FormUtilsClient.render(properties.getForm(), formContext);
-                GlStateManager._disableDepthTest();
+                GlState._disableDepthTest();
 
                 if (this.canRenderAxes(entity) && UIBaseMenu.renderAxes && !BBSSettings.gizmos.get())
                 {
@@ -244,7 +244,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
                 matrices.popPose();
             }
 
-            GlStateManager._disableDepthTest();
+            GlState._disableDepthTest();
 
             if (mc.getDebugOverlay().showDebugScreen())
             {

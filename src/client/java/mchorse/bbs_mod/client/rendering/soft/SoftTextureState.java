@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -21,11 +21,11 @@ public record SoftTextureState(int[] ids)
 
         for (int i = 0; i < SLOTS; i++)
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+            GlState._activeTexture(GL13.GL_TEXTURE0 + i);
             ids[i] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         }
 
-        GlStateManager._activeTexture(active);
+        GlState._activeTexture(active);
 
         return new SoftTextureState(ids);
     }
@@ -36,10 +36,10 @@ public record SoftTextureState(int[] ids)
 
         for (int i = 0; i < this.ids.length; i++)
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
-            GlStateManager._bindTexture(this.ids[i]);
+            GlState._activeTexture(GL13.GL_TEXTURE0 + i);
+            GlState._bindTexture(this.ids[i]);
         }
 
-        GlStateManager._activeTexture(active);
+        GlState._activeTexture(active);
     }
 }

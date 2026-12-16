@@ -18,7 +18,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -148,10 +148,10 @@ final class GizmoSphereHighlight
 
             try (RenderPassState state = new RenderPassState())
             {
-                GlStateManager._disableScissorTest();
+                GlState._disableScissorTest();
                 RenderSystem.disableScissorForRenderTypeDraws();
                 this.sphereHighlight.getFramebuffer().apply();
-                GlStateManager._colorMask(15);
+                GlState._colorMask(15);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
 
                 GL11.glViewport(
@@ -161,7 +161,7 @@ final class GizmoSphereHighlight
                     Math.round(area.h * scaleY)
                 );
 
-                GlStateManager._disableDepthTest();
+                GlState._disableDepthTest();
 
                 float baseRing = 0.22F * BBSSettings.axesScale.get();
                 float radiusScale = baseRing > 1.0E-6F ? lastSphereLocalRadius / baseRing : 1F;
@@ -201,8 +201,8 @@ final class GizmoSphereHighlight
         float alpha = lit ? 0.48F : 0.14F;
         float shade = lit ? 1.0F : 0.92F;
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glDepthMask(false);
         rings.drawSphere(
             stack.last().pose(),

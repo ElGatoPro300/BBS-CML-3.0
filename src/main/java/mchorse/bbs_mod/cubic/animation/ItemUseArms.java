@@ -10,7 +10,6 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CrossbowItem;
@@ -120,7 +119,7 @@ public final class ItemUseArms
             pullTime = Math.max(1F, CrossbowItem.getChargeDuration(stack, living));
         }
 
-        return Mth.clamp((state.useTicks() + transition) / pullTime, 0F, 1F);
+        return Math.clamp((state.useTicks() + transition) / pullTime, 0F, 1F);
     }
 
     /** Model arms keep degrees on the transform of the group. */

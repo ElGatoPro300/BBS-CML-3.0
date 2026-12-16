@@ -3,7 +3,7 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
@@ -133,9 +133,9 @@ public class OpticalDistortionShader
 
         Texture screenTex = screenCapture.get();
 
-        GlStateManager._glUseProgram(this.program);
+        GlState._glUseProgram(this.program);
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
         screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
         GL20.glUniform1f(this.uTime, values.getOrDefault("effects.time", 0D).floatValue());

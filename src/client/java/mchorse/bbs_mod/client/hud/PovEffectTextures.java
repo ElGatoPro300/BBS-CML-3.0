@@ -8,14 +8,14 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL13;
 
@@ -35,14 +35,14 @@ public final class PovEffectTextures
     public static void quad(Matrix4f matrix, Texture texture, float x, float y, float width, float height, float z,
         float u, float v, float uw, float vh, Color color)
     {
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture.id);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
+        GlState._bindTexture(texture.id);
         /* Apply opacity after vanilla's vertex-alpha cutout test, including the faint water overlay. */
         ShaderDrawScope.setColor(color.r, color.g, color.b, color.a);
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(770, 771, 1, 771);
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableCull();
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(770, 771, 1, 771);
+        GlState._disableDepthTest();
+        GlState._disableCull();
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         builder.addVertex(matrix, x, y + height, z).setUv(u, v + vh).setColor(1F, 1F, 1F, 1F);
         builder.addVertex(matrix, x + width, y + height, z).setUv(u + uw, v + vh).setColor(1F, 1F, 1F, 1F);

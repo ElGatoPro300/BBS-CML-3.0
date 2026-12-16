@@ -57,7 +57,7 @@ public final class PlayerItemPose
 
         boolean left = state.has(PlayerAnimationState.LEFT_HANDED) != state.has(PlayerAnimationState.USING_OFFHAND);
         ModelPart arm = left ? biped.leftArm : biped.rightArm;
-        float progress = Mth.clamp((state.useTicks() + transition) / 4F, 0F, 1F);
+        float progress = Math.clamp((state.useTicks() + transition) / 4F, 0F, 1F);
         float bob = Mth.sin((state.useTicks() + transition) * 1.7F) * 0.08F;
 
         arm.xRot = Mth.lerp(progress, arm.xRot, -1.6F + biped.head.xRot * 0.5F + bob);

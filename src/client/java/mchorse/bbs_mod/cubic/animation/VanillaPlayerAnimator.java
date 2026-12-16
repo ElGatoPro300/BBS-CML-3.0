@@ -174,7 +174,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         {
             float ticks = state.flightTicks() + transition;
 
-            transform.rotate.x += Mth.clamp(ticks * ticks / 100F, 0F, 1F) * (-90F - pitch) * degrees;
+            transform.rotate.x += Math.clamp(ticks * ticks / 100F, 0F, 1F) * (-90F - pitch) * degrees;
             Vec3 look = target.getRotationVec(transition);
             Vec3 velocity = target.lerpVelocity(transition);
             double length = look.horizontalDistanceSqr() * velocity.horizontalDistanceSqr();
@@ -184,7 +184,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
                 double dot = (velocity.x * look.x + velocity.z * look.z) / Math.sqrt(length);
                 double cross = velocity.x * look.z - velocity.z * look.x;
 
-                transform.rotate.y += (float) Math.toDegrees(Math.signum(cross) * Math.acos(Mth.clamp(dot, -1D, 1D))) * degrees;
+                transform.rotate.y += (float) Math.toDegrees(Math.signum(cross) * Math.acos(Math.clamp(dot, -1D, 1D))) * degrees;
             }
         }
         else if (target.getLeaningPitch(transition) > 0F)

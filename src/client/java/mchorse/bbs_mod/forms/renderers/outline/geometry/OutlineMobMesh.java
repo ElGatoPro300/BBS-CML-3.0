@@ -20,7 +20,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -169,8 +169,8 @@ final class OutlineMobMesh
                 submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, light);
 
                 ShaderDrawScope.setShaderTexture(0, OutlineGradientTexture.of(spread));
-                GlStateManager._depthMask(false);
-                GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._depthMask(false);
+                GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
                 submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT);
 
                 return;
@@ -187,20 +187,20 @@ final class OutlineMobMesh
                 submit(program, true, drawn, imageUv, faceOf, at, sides, solid, normals, light);
             }
 
-            GlStateManager._depthMask(false);
+            GlState._depthMask(false);
 
             if (mode == OutlineTextureMode.ADD)
             {
-                GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             else if (mode == OutlineTextureMode.SCREEN)
             {
-                GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
             }
             else
             {
                 GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-                GlStateManager._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
             }
 
             ShaderDrawScope.setShaderTexture(0, image);
@@ -208,9 +208,9 @@ final class OutlineMobMesh
         }
         finally
         {
-            GlStateManager._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
             GL14.glBlendColor(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
-            GlStateManager._depthMask(mask);
+            GlState._depthMask(mask);
         }
     }
 

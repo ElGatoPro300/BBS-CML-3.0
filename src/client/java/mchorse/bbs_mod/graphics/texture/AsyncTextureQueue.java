@@ -3,7 +3,7 @@ package mchorse.bbs_mod.graphics.texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -233,7 +233,7 @@ final class AsyncTextureQueue
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
-            GlStateManager._bindTexture(previousBinding == 0 || GL11.glIsTexture(previousBinding) ? previousBinding : 0);
+            GlState._bindTexture(previousBinding == 0 || GL11.glIsTexture(previousBinding) ? previousBinding : 0);
         }
     }
 

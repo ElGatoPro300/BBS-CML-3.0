@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client;
 
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
@@ -42,7 +43,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 import net.fabricmc.fabric.impl.client.rendering.level.LevelRenderContextImpl;
 
 import net.minecraft.client.Minecraft;
@@ -57,7 +58,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -237,7 +238,7 @@ final class BBSRenderingWorldPass
         batcher2D.textCard(label, iconX + 3, y + 4, Colors.WHITE, Colors.A50);
     }
 
-    static void renderCoolStuff(LevelRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
+    static void renderCoolStuff(AbstractLevelRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
     {
         if (BBSRendering.isIrisShadowPass())
         {
@@ -269,12 +270,12 @@ final class BBSRenderingWorldPass
 
     static void restoreWorldRenderState()
     {
-        GlStateManager._depthMask(true);
-        GlStateManager._colorMask(15);
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._depthMask(true);
+        GlState._colorMask(15);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
         DepthConvention.depthCloserOrEqual();
         GL11.glPolygonOffset(0F, 0F);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
@@ -331,15 +332,15 @@ final class BBSRenderingWorldPass
         return LightCoordsUtil.getLightCoords(entity.getLevel(), pos);
     }
 
-    private static void renderCoolStuffBody(LevelRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
+    private static void renderCoolStuffBody(AbstractLevelRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
     {
         /* Depth state is whatever the last engine pass left (with chroma terrain hidden, possibly
          * the previous frame's UI at GL_ALWAYS); replays must depth test against each other. */
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthMask(true);
+        GlState._enableDepthTest();
+        GlState._depthMask(true);
         DepthConvention.depthCloserOrEqual();
 
-        if (worldRenderContext.poseStack() == null && worldRenderContext instanceof LevelRenderContextImpl impl)
+        if (LevelRenderContexts.poseStack(worldRenderContext) == null && worldRenderContext instanceof LevelRenderContextImpl impl)
         {
             impl.setPoseStack(new PoseStack());
         }

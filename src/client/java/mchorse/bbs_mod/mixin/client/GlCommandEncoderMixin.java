@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mojang.renderpearl.backend.opengl.GlCommandEncoder;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 /** Applies scoped form culling after the command encoder has installed its pipeline. */
 @Mixin(GlCommandEncoder.class)
@@ -19,7 +19,7 @@ public class GlCommandEncoderMixin
     {
         if (FormUtilsClient.getProvider().isDrawingDoubleSided())
         {
-            GlStateManager._disableCull();
+            GlState._disableCull();
         }
     }
 }

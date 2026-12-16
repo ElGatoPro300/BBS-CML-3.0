@@ -40,7 +40,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -422,7 +422,7 @@ public class UIFormCategory extends UIElement
                         String badgeStr = "+" + overflow;
 
                         DepthConvention.clearDepth();
-                        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+                        GlState._depthFunc(GL11.GL_ALWAYS);
                         context.batcher.box(cx, cy, cx + cellW, cy + cellH, 0xbb0f1016);
                         context.batcher.textCard(badgeStr, cx + cellW / 2 - font.getWidth(badgeStr) / 2, cy + cellH / 2 - font.getHeight() / 2, Colors.WHITE, 0);
                     }

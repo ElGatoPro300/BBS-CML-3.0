@@ -1,0 +1,288 @@
+package mchorse.bbs_mod.graphics;
+
+import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.backend.opengl.GlDevice;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL20C;
+import org.lwjgl.opengl.GL30C;
+
+/**
+ * Centralized adapter over Minecraft 26.4's instance-based {@link GlStateManager}.
+ * Safely no-ops when the active RenderPearl backend is not OpenGL (e.g. Vulkan).
+ */
+public final class GlState
+{
+    private GlState()
+    {}
+
+    public static GlStateManager current()
+    {
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (device instanceof GpuDeviceAccessor accessor && accessor.bbs$getBackend() instanceof GlDevice gl)
+        {
+            return gl.stateManager();
+        }
+
+        return null;
+    }
+
+    public static boolean isOpenGl()
+    {
+        return current() != null;
+    }
+
+    public static void _enableDepthTest()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._enableDepthTest();
+        }
+    }
+
+    public static void _disableDepthTest()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._disableDepthTest();
+        }
+    }
+
+    public static void _depthFunc(int func)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._depthFunc(func);
+        }
+    }
+
+    public static void _depthMask(boolean flag)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._depthMask(flag);
+        }
+    }
+
+    public static void _enableBlend()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._enableBlend(0);
+        }
+    }
+
+    public static void _disableBlend()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._disableBlend(0);
+        }
+    }
+
+    public static void _blendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+        }
+    }
+
+    public static void _colorMask(boolean red, boolean green, boolean blue, boolean alpha)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            int mask = (red ? 1 : 0) | (green ? 2 : 0) | (blue ? 4 : 0) | (alpha ? 8 : 0);
+
+            state._colorMask(mask);
+        }
+    }
+
+    public static void _enableCull()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._enableCull();
+        }
+    }
+
+    public static void _disableCull()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._disableCull();
+        }
+    }
+
+    public static void _enablePolygonOffset()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._enablePolygonOffset();
+        }
+    }
+
+    public static void _disablePolygonOffset()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._disablePolygonOffset();
+        }
+    }
+
+    public static void _polygonOffset(float factor, float units)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._polygonOffset(factor, units);
+        }
+    }
+
+    public static void _enableScissorTest()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._enableScissorTest();
+        }
+    }
+
+    public static void _disableScissorTest()
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._disableScissorTest();
+        }
+    }
+
+    public static void _scissorBox(int x, int y, int width, int height)
+    {
+        if (isOpenGl())
+        {
+            GL11C.glScissor(x, y, width, height);
+        }
+    }
+
+    public static void _viewport(int x, int y, int width, int height)
+    {
+        if (isOpenGl())
+        {
+            GL11C.glViewport(x, y, width, height);
+        }
+    }
+
+    public static void _activeTexture(int texture)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._activeTexture(texture);
+        }
+    }
+
+    public static int _genTexture()
+    {
+        GlStateManager state = current();
+
+        return state != null ? state._genTexture() : 0;
+    }
+
+    public static void _deleteTexture(int texture)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._deleteTexture(texture);
+        }
+    }
+
+    public static void _bindTexture(int texture)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._bindTexture(texture);
+        }
+    }
+
+    public static void _glBindFramebuffer(int target, int framebuffer)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._glBindFramebuffer(target, framebuffer);
+        }
+    }
+
+    public static void _glDeleteFramebuffers(int framebuffer)
+    {
+        GlStateManager state = current();
+
+        if (state != null)
+        {
+            state._glDeleteFramebuffers(framebuffer);
+        }
+    }
+
+    public static void _glBindVertexArray(int array)
+    {
+        if (isOpenGl())
+        {
+            GL30C.glBindVertexArray(array);
+        }
+    }
+
+    public static void _glUseProgram(int program)
+    {
+        if (isOpenGl())
+        {
+            GL20C.glUseProgram(program);
+        }
+    }
+
+    public static void _glUniform1i(int location, int value)
+    {
+        if (isOpenGl())
+        {
+            GL20C.glUniform1i(location, value);
+        }
+    }
+}

@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -30,14 +30,14 @@ final class PovHandDepthPass
         PovDepthTarget world, PovDepthTarget replays, PovDepthTarget scene, PovDepthTarget hands, PovDepthTarget observed)
     {
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target);
-        GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-        GlStateManager._disableScissorTest();
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
-        GlStateManager._depthMask(true);
+        GlState._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        GlState._disableScissorTest();
+        GlState._enableDepthTest();
+        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthMask(true);
         BBSRendering.colorMask(false, false, false, false);
-        GlStateManager._disableBlend(0);
-        GlStateManager._disableCull();
+        GlState._disableBlend(0);
+        GlState._disableCull();
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
         GlProgram shader = BBSShaders.getPovHandDepth();
@@ -45,17 +45,17 @@ final class PovHandDepthPass
         {
             return;
         }
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(world.texture().id);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
-        GlStateManager._bindTexture(replays.texture().id);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE2);
-        GlStateManager._bindTexture(scene.texture().id);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE3);
-        GlStateManager._bindTexture(hands.texture().id);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE4);
-        GlStateManager._bindTexture(observed.texture().id);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
+        GlState._bindTexture(world.texture().id);
+        GlState._activeTexture(GL13.GL_TEXTURE1);
+        GlState._bindTexture(replays.texture().id);
+        GlState._activeTexture(GL13.GL_TEXTURE2);
+        GlState._bindTexture(scene.texture().id);
+        GlState._activeTexture(GL13.GL_TEXTURE3);
+        GlState._bindTexture(hands.texture().id);
+        GlState._activeTexture(GL13.GL_TEXTURE4);
+        GlState._bindTexture(observed.texture().id);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
         BBSUniforms.POV_HAND_DEPTH.set("Stage", stage);
         BBSUniforms.POV_HAND_DEPTH.set("Mode", mode);
         BBSUniforms.POV_HAND_DEPTH.set("ClipScale", iris ? 0.125F : 1F);

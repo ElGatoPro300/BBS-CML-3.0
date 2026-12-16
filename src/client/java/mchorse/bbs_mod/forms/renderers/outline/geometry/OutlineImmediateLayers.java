@@ -10,13 +10,13 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -127,12 +127,12 @@ public final class OutlineImmediateLayers
 
         OutlineGlState saved = OutlineGlState.capture();
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._depthMask(writeDepth);
-        GlStateManager._enableCull();
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthMask(writeDepth);
+        GlState._enableCull();
 
         if (pack)
         {
@@ -194,12 +194,12 @@ public final class OutlineImmediateLayers
         int bound = ShaderDrawScope.getShaderTexture(0);
         OutlineGlState saved = OutlineGlState.capture();
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._depthMask(writeDepth);
-        GlStateManager._enableCull();
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthMask(writeDepth);
+        GlState._enableCull();
 
         try
         {

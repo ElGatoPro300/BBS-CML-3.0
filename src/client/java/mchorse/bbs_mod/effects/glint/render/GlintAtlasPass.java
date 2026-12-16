@@ -19,7 +19,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -200,8 +200,8 @@ public final class GlintAtlasPass
     /** Puts back what {@link #setup} changed, once the form is drawn. */
     public static void finish()
     {
-        GlStateManager._polygonOffset(0F, 0F);
-        GlStateManager._disablePolygonOffset();
+        GlState._polygonOffset(0F, 0F);
+        GlState._disablePolygonOffset();
     }
 
     /**
@@ -211,16 +211,16 @@ public final class GlintAtlasPass
     public static void setup(GlProgram program, GlintStyle style, int glint, int mask)
     {
         /* The layer set its own state when it started (no blend, depth written): the glint is added over the blocks, not drawn over them */
-        GlStateManager._enableBlend(0);
+        GlState._enableBlend(0);
         GlintModelPass.blend(style.blend(), false);
-        GlStateManager._depthMask(false);
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthMask(false);
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         /* Back faces are culled as in the first draw: the glint layer draws both faces, and the far face of a block (a leaf cube, seen through the texels its near face leaves
          * transparent) is no face the blocks show, so the glint came out on it. The blocks and the structure have no flat part that is drawn from one side only (a cross of a plant
          * is two quads), so nothing is lost */
-        GlStateManager._enableCull();
+        GlState._enableCull();
         /* The own program does not give the exact depth of the first draw: pulled toward the camera, so the glint of a face does not fight with the one of a face under it */
-        GlStateManager._enablePolygonOffset();
+        GlState._enablePolygonOffset();
         DepthConvention.pullTowardCamera(1F, 5F);
         ShaderDrawScope.setShaderTexture(0, glint);
         ShaderDrawScope.setShaderTexture(1, mask);

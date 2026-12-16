@@ -22,7 +22,7 @@ import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -263,14 +263,14 @@ public final class SceneModel extends BOBJModel
                 }
                 else
                 {
-                    GlStateManager._bindTexture(texture);
+                    GlState._bindTexture(texture);
                 }
 
                 boolean modelCulls = !(material >= 0 && this.scene.materials().get(material).doubleSided() || !culling);
                 MaterialCulling override = settings.table() == null ? MaterialCulling.MODEL : settings.table().resolveCulling(materialName, boneName);
 
-                if (override.resolve(modelCulls)) GlStateManager._enableCull();
-                else GlStateManager._disableCull();
+                if (override.resolve(modelCulls)) GlState._enableCull();
+                else GlState._disableCull();
 
                 GlProgram program = shader.get();
                 try (MaterialUniformScope uniforms = new MaterialUniformScope(program, entry.normal(), entry.specular()))
@@ -292,9 +292,9 @@ public final class SceneModel extends BOBJModel
         finally
         {
             stack.popPose();
-            GlStateManager._bindTexture(texture);
-            if (culling) GlStateManager._enableCull();
-            else GlStateManager._disableCull();
+            GlState._bindTexture(texture);
+            if (culling) GlState._enableCull();
+            else GlState._disableCull();
         }
     }
 

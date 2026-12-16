@@ -4,7 +4,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -34,13 +34,13 @@ public final class DepthConvention
 
     public static void depthCloserOrEqual()
     {
-        GlStateManager._depthFunc(CLOSER_OR_EQUAL);
+        GlState._depthFunc(CLOSER_OR_EQUAL);
     }
 
     /** Pulls coplanar decals (glints, overlays) slightly toward the camera under reverse-Z. */
     public static void pullTowardCamera(float slope, float units)
     {
-        GlStateManager._polygonOffset(slope, units);
+        GlState._polygonOffset(slope, units);
     }
 
     /** Clears the bound depth buffer to the farthest depth. */

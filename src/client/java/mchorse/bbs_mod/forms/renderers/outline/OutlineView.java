@@ -8,7 +8,7 @@ import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -86,7 +86,7 @@ final class OutlineView implements AutoCloseable
         {
             try (RenderPassState state = new RenderPassState())
             {
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlState._activeTexture(GL13.GL_TEXTURE0);
                 int sourceTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
                 if (state.viewport[2] <= 0 || state.viewport[3] <= 0)
@@ -109,9 +109,9 @@ final class OutlineView implements AutoCloseable
 
                 this.targets.mask.bind();
                 state.prepareMask(this.targets.width, this.targets.height);
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlState._activeTexture(GL13.GL_TEXTURE0);
                 /* Target allocation binds its own textures; the mask needs the source alpha. */
-                GlStateManager._bindTexture(sourceTexture);
+                GlState._bindTexture(sourceTexture);
                 geometry.run();
             }
         });
@@ -141,12 +141,12 @@ final class OutlineView implements AutoCloseable
         try (RenderPassState state = new RenderPassState())
         {
             this.targets.copySceneDepth(state.draw, state.viewport[0], state.viewport[1]);
-            GlStateManager._disableScissorTest();
-            GlStateManager._disableDepthTest();
-            GlStateManager._depthMask(false);
-            GlStateManager._disableBlend(0);
-            GlStateManager._disableCull();
-            GlStateManager._colorMask(15);
+            GlState._disableScissorTest();
+            GlState._disableDepthTest();
+            GlState._depthMask(false);
+            GlState._disableBlend(0);
+            GlState._disableCull();
+            GlState._colorMask(15);
             GL11.glDisable(GL11.GL_STENCIL_TEST);
 
             /* The film preview of a shader pack shows the target squeezed on one axis, and the outline is longer there by what the squeeze takes */
@@ -165,10 +165,10 @@ final class OutlineView implements AutoCloseable
             BBSShaders.uniform(horizontal, "Stretch", stretch[0], stretch[1]);
             FullscreenPass.draw(BBSShaders.outlineHorizontalPipeline, horizontal);
 
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             GlProgram composite = BBSShaders.getOutlineComposite();
             ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(0).id);
@@ -206,8 +206,8 @@ final class OutlineView implements AutoCloseable
         FullscreenPass.draw(BBSShaders.outlineTilesPipeline, tiles);
 
         this.targets.tilesNear.apply();
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(this.targets.tiles.getMainTexture().id);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
+        GlState._bindTexture(this.targets.tiles.getMainTexture().id);
         BBSShaders.uniformInt(tiles, "Pass", 1);
         FullscreenPass.draw(BBSShaders.outlineTilesPipeline, tiles);
     }

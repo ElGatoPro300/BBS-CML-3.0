@@ -17,7 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 
 import org.joml.Matrix3x2fStack;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.Locale;
 
@@ -75,9 +75,9 @@ public class CmlTokenBannerOverlay implements IEasterEggOverlay
         float tokenY = Math.round(baseY + snapshot.tokenYOffsetFactor() * height + snapshot.bannerLiftPx() + bobPx);
         float bannerY = Math.round(tokenY + tokenHalf + 6F);
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
-        GlStateManager._disableCull();
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(770, 771, 1, 0);
+        GlState._disableCull();
 
         this.drawScreenAtmosphere(batcher, width, height, snapshot);
         this.drawSunburstRays(batcher, matrices, cx, tokenY, snapshot);
@@ -87,7 +87,7 @@ public class CmlTokenBannerOverlay implements IEasterEggOverlay
         this.drawToken(context, batcher, cx, tokenY, tokenSize, snapshot);
         this.drawPixelSparks(batcher, cx, tokenY, snapshot);
 
-        GlStateManager._enableCull();
+        GlState._enableCull();
         batcher.setOpacity(previousOpacity);
     }
 
@@ -157,8 +157,8 @@ public class CmlTokenBannerOverlay implements IEasterEggOverlay
             builder.addVertex(x2, y2, 0F).setColor(outerColor);
         }
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(770, 771, 1, 0);
         batcher.drawTriangleMesh(builder);
 
         matrices.popMatrix();

@@ -10,7 +10,7 @@ import net.irisshaders.iris.samplers.PackSamplers;
 import net.irisshaders.iris.samplers.ProgramSamplers;
 
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;
@@ -586,17 +586,17 @@ public final class IrisExternalResources
                 if (previousProgram < 0)
                 {
                     previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-                    GlStateManager._glUseProgram(program);
+                    GlState._glUseProgram(program);
                 }
 
-                GlStateManager._glUniform1i(location, parked);
+                GlState._glUniform1i(location, parked);
             }
         }
         finally
         {
             if (previousProgram >= 0)
             {
-                GlStateManager._glUseProgram(previousProgram);
+                GlState._glUseProgram(previousProgram);
             }
         }
     }

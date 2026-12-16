@@ -99,10 +99,9 @@ public final class StructurePickerExporter
             max = max == null ? pos : new BlockPos(Math.max(max.getX(), pos.getX()), Math.max(max.getY(), pos.getY()), Math.max(max.getZ(), pos.getZ()));
         }
 
-        StructureTemplate template = new StructureTemplate();
+        StructureTemplate template = StructureTemplate.createFromWorld(world, min, max.subtract(min).offset(1, 1, 1), "", false, List.of(Blocks.STRUCTURE_VOID));
         CompoundTag nbt = new CompoundTag();
 
-        template.fillFromWorld(world, min, max.subtract(min).offset(1, 1, 1), false, List.of(Blocks.STRUCTURE_VOID));
         template.save(nbt);
         keepBlocks(nbt, min, new HashSet<>(blocks));
 

@@ -30,7 +30,7 @@ import net.minecraft.world.entity.Pose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntityRenderer.ActorEntityRenderState>
 {
@@ -119,8 +119,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
 
             this.setupTransforms(state, matrices);
 
-            GlStateManager._enableBlend(0);
-            GlStateManager._enableDepthTest();
+            GlState._enableBlend(0);
+            GlState._enableDepthTest();
 
             if (state.form != null)
             {
@@ -140,8 +140,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
                 }
             }
 
-            GlStateManager._disableDepthTest();
-            GlStateManager._disableBlend(0);
+            GlState._disableDepthTest();
+            GlState._disableBlend(0);
 
             matrices.popPose();
         }

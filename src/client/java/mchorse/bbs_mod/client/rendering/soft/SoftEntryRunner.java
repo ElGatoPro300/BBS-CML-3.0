@@ -16,7 +16,7 @@ import org.joml.Matrix4fStack;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -61,17 +61,17 @@ public class SoftEntryRunner
             entry.fog().apply();
             if (depthTest && spec.depthTest())
             {
-                GlStateManager._enableDepthTest();
+                GlState._enableDepthTest();
             }
             else
             {
-                GlStateManager._disableDepthTest();
+                GlState._disableDepthTest();
             }
 
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlStateManager._depthMask(spec.depthWrite());
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthMask(spec.depthWrite());
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(770, 771, 1, 0);
 
             SoftTransparencyEvents.ENTRY_DRAW.invoker().beforeEntryDraw(spec);
             entry.draw().run();
@@ -86,22 +86,22 @@ public class SoftEntryRunner
 
             if (savedDepthTest)
             {
-                GlStateManager._enableDepthTest();
+                GlState._enableDepthTest();
             }
             else
             {
-                GlStateManager._disableDepthTest();
+                GlState._disableDepthTest();
             }
         }
     }
 
     private void restore(Matrix4f projection, ProjectionType projectionType, Matrix4fStack modelViewStack, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
     {
-        GlStateManager._colorMask(15);
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+        GlState._colorMask(15);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(770, 771, 1, 0);
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
-        GlStateManager._depthMask(depthMask);
+        GlState._depthMask(depthMask);
         fog.apply();
 
         Minecraft mc = Minecraft.getInstance();

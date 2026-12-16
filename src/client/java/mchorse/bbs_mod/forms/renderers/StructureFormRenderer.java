@@ -47,7 +47,7 @@ import org.joml.Vector3fc;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -277,7 +277,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                GlStateManager._enableBlend(0);
+                GlState._enableBlend(0);
                 FramebufferEmission.coverOpacity(shade.a);
                 MobPackColorPass.applyGain(effectGain);
             });
@@ -567,7 +567,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
 
             context.stack.popPose();
-            GlStateManager._enableDepthTest();
+            GlState._enableDepthTest();
         }
     }
 }

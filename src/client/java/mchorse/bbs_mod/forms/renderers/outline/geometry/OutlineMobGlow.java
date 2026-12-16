@@ -19,12 +19,12 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix4f;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -72,7 +72,7 @@ final class OutlineMobGlow
 
         try
         {
-            GlStateManager._enableCull();
+            GlState._enableCull();
 
             for (List<Object> key : keys)
             {
@@ -135,7 +135,7 @@ final class OutlineMobGlow
 
             saved = saved == null ? OutlineGlState.capture() : saved;
 
-            GlStateManager._enableCull();
+            GlState._enableCull();
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), scope.mobBounds, scope.root, program, new Color().set(1F, 1F, 1F, scope.opacity), (selected, shade, light) ->
             {
                 GlProgram shader = selected.get();

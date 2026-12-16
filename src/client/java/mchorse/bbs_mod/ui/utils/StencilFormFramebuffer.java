@@ -16,7 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -182,14 +182,14 @@ public class StencilFormFramebuffer
             this.previousState = new RenderPassState();
         }
         activePickTarget = this.framebuffer;
-        GlStateManager._disableBlend(0);
-        GlStateManager._disableScissorTest();
+        GlState._disableBlend(0);
+        GlState._disableScissorTest();
         RenderSystem.disableScissorForRenderTypeDraws();
         BBSRendering.colorMask(true, true, true, true);
         /* Picking must resolve the nearest surface even when entered from the GUI. */
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._depthMask(true);
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthMask(true);
         this.framebuffer.apply();
         GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
         DepthConvention.clearDepthAttachment();

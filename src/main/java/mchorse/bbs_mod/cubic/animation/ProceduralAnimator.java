@@ -146,7 +146,7 @@ public class ProceduralAnimator implements IAnimator
                     if (target.isFallFlying())
                     {
                         float roll = target.getRoll() + transition;
-                        float riptide = Mth.clamp(roll * roll / 100F, 0F, 1F);
+                        float riptide = Math.clamp(roll * roll / 100F, 0F, 1F);
 
                         if (!target.isUsingRiptide())
                         {
@@ -289,7 +289,7 @@ public class ProceduralAnimator implements IAnimator
                     if (target.isFallFlying())
                     {
                         float roll = target.getRoll() + transition;
-                        float riptide = Mth.clamp(roll * roll / 100F, 0F, 1F);
+                        float riptide = Math.clamp(roll * roll / 100F, 0F, 1F);
 
                         if (!target.isUsingRiptide())
                         {

@@ -2,7 +2,7 @@ package mchorse.bbs_mod.forms.particles;
 
 import net.minecraft.client.Minecraft;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -79,10 +79,10 @@ public final class VanillaParticleScope implements AutoCloseable
     {
         if (translucent())
         {
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
                 GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            GlStateManager._depthMask(false);
+            GlState._depthMask(false);
         }
     }
 

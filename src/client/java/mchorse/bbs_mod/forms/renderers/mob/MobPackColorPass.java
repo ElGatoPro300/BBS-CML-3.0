@@ -23,7 +23,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -135,10 +135,10 @@ public final class MobPackColorPass implements AutoCloseable
         if (this.redraw)
         {
             /* The layer set its own state when it started: the redraw is added over the mob, not drawn into it */
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(this.blendSource, this.blendDestination, GL11.GL_ONE, GL11.GL_ZERO);
-            GlStateManager._depthMask(false);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(this.blendSource, this.blendDestination, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState._depthMask(false);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         }
 
         if (this.plan.isEmpty() && !this.redraw)

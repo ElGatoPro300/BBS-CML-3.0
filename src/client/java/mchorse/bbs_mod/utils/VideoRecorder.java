@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 
 import net.minecraft.client.Minecraft;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;
@@ -503,7 +503,7 @@ public class VideoRecorder implements AutoCloseable
 
         try
         {
-            GlStateManager._bindTexture(this.textureId);
+            GlState._bindTexture(this.textureId);
 
             if (GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_2D, 0, GL30.GL_TEXTURE_WIDTH) != this.textureWidth
                 || GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_2D, 0, GL30.GL_TEXTURE_HEIGHT) != this.textureHeight)
@@ -520,7 +520,7 @@ public class VideoRecorder implements AutoCloseable
         }
         finally
         {
-            GlStateManager._bindTexture(texture);
+            GlState._bindTexture(texture);
             GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
             GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, alignment);
             GL30.glPixelStorei(GL30.GL_PACK_ROW_LENGTH, rowLength);

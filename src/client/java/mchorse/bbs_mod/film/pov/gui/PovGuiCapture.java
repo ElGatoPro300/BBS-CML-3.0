@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.pov.gui;
 
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
@@ -111,8 +112,8 @@ public final class PovGuiCapture
         this.clip.layer.set(this.data.findFreeLayer(this.clip));
         PovRecording.write(this.clip.heading, local, PovClientText.capture(screen.getTitle()));
         PovRecording.write(this.clip.cursorVisible, local, true);
-        PovRecording.write(this.clip.cursorX, local, client.mouseHandler.xpos() / Math.max(1D, client.getWindow().getWidth()));
-        PovRecording.write(this.clip.cursorY, local, client.mouseHandler.ypos() / Math.max(1D, client.getWindow().getHeight()));
+        PovRecording.write(this.clip.cursorX, local, MouseAccessor.getX(client.mouseHandler) / Math.max(1D, client.getWindow().getWidth()));
+        PovRecording.write(this.clip.cursorY, local, MouseAccessor.getY(client.mouseHandler) / Math.max(1D, client.getWindow().getHeight()));
         PovRecording.write(this.clip.level, local, client.player.experienceLevel);
         PovRecording.write(this.clip.operator, local, client.player.canUseGameMasterBlocks());
         PovRecording.write(this.clip.creative, local, client.player.getAbilities().instabuild);

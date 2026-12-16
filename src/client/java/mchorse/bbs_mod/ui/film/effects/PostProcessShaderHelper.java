@@ -5,7 +5,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -165,10 +165,10 @@ public final class PostProcessShaderHelper
             tempTex.setWrap(GL12.GL_CLAMP_TO_EDGE);
         }
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
         int target = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target);
+        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target);
         tempTex.bind();
 
         if (tempTex.width != fbW || tempTex.height != fbH)
@@ -178,7 +178,7 @@ public final class PostProcessShaderHelper
 
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, fbW, fbH);
         tempTex.unbind();
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
 
         return tempTex;
     }
@@ -196,11 +196,11 @@ public final class PostProcessShaderHelper
         int w = viewport[2];
         int h = viewport[3];
 
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, drawFbo);
+        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, drawFbo);
         boolean hasDepth = drawFbo != 0
             && GL30.glGetFramebufferAttachmentParameteri(GL30.GL_READ_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) != GL11.GL_NONE
             && GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
 
         if (w <= 0 || h <= 0 || !hasDepth)
         {
@@ -212,7 +212,7 @@ public final class PostProcessShaderHelper
             return null;
         }
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
         int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
         if (depthTex == null || depthTex.width != w || depthTex.height != h)
@@ -227,8 +227,8 @@ public final class PostProcessShaderHelper
 
         OffscreenTextures.copyDepth(depthTex, drawFbo, viewport[0], viewport[1]);
 
-        GlStateManager._bindTexture(prevTex0);
-        GlStateManager._activeTexture(activeTex);
+        GlState._bindTexture(prevTex0);
+        GlState._activeTexture(activeTex);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
 
@@ -237,16 +237,16 @@ public final class PostProcessShaderHelper
 
     public static void drawFullscreenQuad(int vao, Texture boundTexture)
     {
-        GlStateManager._disableScissorTest();
-        GlStateManager._depthMask(false);
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableCull();
-        GlStateManager._disableBlend(0);
+        GlState._disableScissorTest();
+        GlState._depthMask(false);
+        GlState._disableDepthTest();
+        GlState._disableCull();
+        GlState._disableBlend(0);
 
         drawQuad(vao);
-        GlStateManager._glUseProgram(0);
+        GlState._glUseProgram(0);
         boundTexture.unbind();
-        GlStateManager._enableBlend(0);
+        GlState._enableBlend(0);
     }
 
     static void drawQuad(int vao)

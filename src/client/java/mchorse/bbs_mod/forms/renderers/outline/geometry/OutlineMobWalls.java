@@ -17,7 +17,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
@@ -412,11 +412,11 @@ final class OutlineMobWalls
 
         if (faces)
         {
-            GlStateManager._enableCull();
+            GlState._enableCull();
         }
         else
         {
-            GlStateManager._disableCull();
+            GlState._disableCull();
         }
 
 
@@ -449,7 +449,7 @@ final class OutlineMobWalls
             }
 
 
-            GlStateManager._enableCull();
+            GlState._enableCull();
         }
     }
 
@@ -758,7 +758,7 @@ final class OutlineMobWalls
         }
 
 
-        GlStateManager._enableCull();
+        GlState._enableCull();
 
 
         

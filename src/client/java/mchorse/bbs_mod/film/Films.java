@@ -31,12 +31,12 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -417,9 +417,9 @@ public class Films
         }
     }
 
-    public void render(LevelRenderContext context)
+    public void render(AbstractLevelRenderContext context)
     {
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
 
         for (BaseFilmController controller : this.controllers)
         {
@@ -431,7 +431,7 @@ public class Films
             this.recorder.render(context);
         }
 
-        GlStateManager._disableDepthTest();
+        GlState._disableDepthTest();
     }
 
     public void collectPovParticles(List<Particle> particles, float transition)

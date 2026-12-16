@@ -20,7 +20,7 @@ import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -353,16 +353,16 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
         this.depth = new RenderPassState.Depth();
 
-        GlStateManager._depthMask(false);
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthMask(false);
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
         if (step.kind() == ColorPassPlan.Kind.GLOW)
         {
-            GlStateManager._blendFuncSeparate(step.d() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, step.d() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState._blendFuncSeparate(step.d() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, step.d() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         }
         else
         {
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         }
 
         if (this.shader && hasVertexMask(step))
@@ -473,7 +473,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
             this.depth = null;
         }
 
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
     }
 
     private float weightOf(ColorPassPlan.Step step)

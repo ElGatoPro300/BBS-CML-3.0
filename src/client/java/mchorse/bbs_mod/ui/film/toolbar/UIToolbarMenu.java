@@ -14,7 +14,7 @@ import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.List;
 
@@ -319,7 +319,7 @@ class UIToolbarMenu extends UIElement
 
         /* Text drawn below writes depth, which would eat pixels of the text of the popup */
         context.batcher.flush();
-        GlStateManager._depthMask(true);
+        GlState._depthMask(true);
         DepthConvention.clearDepth();
 
         this.renderBackground(context);

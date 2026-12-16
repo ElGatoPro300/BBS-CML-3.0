@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.backend.opengl.GlSampler;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL13;
@@ -56,8 +56,8 @@ public final class LayerTextures
                 continue;
             }
 
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
-            GlStateManager._bindTexture(glTexture.glId());
+            GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
+            GlState._bindTexture(glTexture.glId());
 
             if (samplers && texture.sampler() instanceof GlSampler sampler)
             {
@@ -65,7 +65,7 @@ public final class LayerTextures
             }
         }
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
     }
 
     /** Binds only the layer's Sampler0 texture, leaving sampler objects to the caller's draw scope. */

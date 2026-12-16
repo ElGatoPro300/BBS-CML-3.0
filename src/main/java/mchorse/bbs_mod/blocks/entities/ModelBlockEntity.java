@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.forms.utils.FormLightLevel;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -148,7 +149,7 @@ public class ModelBlockEntity extends BlockEntity
     }
 
     @Override
-    public CompoundTag getUpdateTag(Provider registryLookup)
+    public CompoundTag getUpdateTag(HolderGetter.Provider registryLookup)
     {
         return this.saveWithoutMetadata(registryLookup);
     }
@@ -183,7 +184,11 @@ public class ModelBlockEntity extends BlockEntity
 
         if (baseType instanceof MapType mapType)
         {
-            BBSMod.runWithRegistryManager(view.lookup(), () -> this.properties.fromData(mapType, view.lookup()));
+            Provider registries = view.lookup() instanceof Provider lookup
+                ? lookup
+                : (this.level != null ? this.level.registryAccess() : BBSMod.getRegistryManager());
+
+            BBSMod.runWithRegistryManager(registries, () -> this.properties.fromData(mapType, registries));
             ModelBlockSolidCollisions.updateRegistration(this);
         }
     }

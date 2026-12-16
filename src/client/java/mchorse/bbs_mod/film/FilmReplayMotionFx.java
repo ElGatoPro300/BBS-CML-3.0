@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -203,9 +203,11 @@ final class FilmReplayMotionFx
 
         if (!this.mobSteps.computeIfAbsent(id, (key) -> new MobStepSounds()).play(world, form, x, y, z, pos, state))
         {
-            SoundType group = state.getSoundType();
+            BlockSoundSet group = state.getSounds(world);
 
-            world.playLocalSound(x, y, z, group.getStepSound(), SoundSource.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
+            group.stepSound().ifPresent((sound) ->
+                world.playLocalSound(x, y, z, sound.value(), SoundSource.PLAYERS, group.volume() * 0.15F, group.pitch(), false)
+            );
         }
     }
 }

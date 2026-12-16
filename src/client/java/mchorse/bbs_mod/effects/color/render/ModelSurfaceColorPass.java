@@ -18,7 +18,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -120,9 +120,9 @@ public final class ModelSurfaceColorPass
 
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._enableBlend(0);
-            GlStateManager._depthMask(false);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._enableBlend(0);
+            GlState._depthMask(false);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             GL11.glBlendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
             redrawingIntensity = glow.intensity();
@@ -176,12 +176,12 @@ public final class ModelSurfaceColorPass
 
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._enableBlend(0);
-            GlStateManager._depthMask(false);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            GlState._enableBlend(0);
+            GlState._depthMask(false);
+            GlState._depthFunc(GL11.GL_LEQUAL);
             /* The program writes the flat color with the opacity of the intensity as its alpha (it does not premultiply it): blended as ONE it added the whole color whatever the intensity, and a
              * paint of 0.01 turned the form white */
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             try (PackEmission boost = boosted ? new PackEmission(emitting, 1F) : null)
             {
@@ -242,8 +242,8 @@ public final class ModelSurfaceColorPass
 
         if (pull)
         {
-            GlStateManager._polygonOffset(-1F, -1F);
-            GlStateManager._enablePolygonOffset();
+            GlState._polygonOffset(-1F, -1F);
+            GlState._enablePolygonOffset();
         }
 
         try
@@ -254,7 +254,7 @@ public final class ModelSurfaceColorPass
         {
             if (pull)
             {
-                GlStateManager._disablePolygonOffset();
+                GlState._disablePolygonOffset();
             }
 
             RenderSystem.setShaderFog(savedFog);

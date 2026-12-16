@@ -8,7 +8,7 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
@@ -116,29 +116,29 @@ public final class RenderPassState implements AutoCloseable
 
         for (int i = 0; i < this.textures.length; i++)
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+            GlState._activeTexture(GL13.GL_TEXTURE0 + i);
             this.textures[i] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
             this.samplers[i] = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, i);
         }
 
-        GlStateManager._activeTexture(this.activeTexture);
+        GlState._activeTexture(this.activeTexture);
     }
 
     public void prepareMask(int width, int height)
     {
-        GlStateManager._viewport(0, 0, width, height);
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._depthMask(true);
-        GlStateManager._disableBlend(0);
+        GlState._viewport(0, 0, width, height);
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthMask(true);
+        GlState._disableBlend(0);
         BBSRendering.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 
         if (this.scissor)
         {
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(this.scissorBox[0] - this.viewport[0], this.scissorBox[1] - this.viewport[1], this.scissorBox[2], this.scissorBox[3]);
+            GlState._enableScissorTest();
+            GlState._scissorBox(this.scissorBox[0] - this.viewport[0], this.scissorBox[1] - this.viewport[1], this.scissorBox[2], this.scissorBox[3]);
         }
     }
 
@@ -161,33 +161,33 @@ public final class RenderPassState implements AutoCloseable
         RenderSystem.setProjectionMatrix(this.projection, this.projectionType);
         RenderSystem.setShaderLights(this.lights);
         RenderSystem.setShaderFog(this.fog);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
+        GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
         invalidateEncoderState();
         this.restoreViewport();
         this.depth.close();
         if (this.blend)
         {
-            GlStateManager._enableBlend(0);
+            GlState._enableBlend(0);
         }
         else
         {
-            GlStateManager._disableBlend(0);
+            GlState._disableBlend(0);
         }
         if (this.cull)
         {
-            GlStateManager._enableCull();
+            GlState._enableCull();
         }
         else
         {
-            GlStateManager._disableCull();
+            GlState._disableCull();
         }
         setCapability(GL11.GL_STENCIL_TEST, this.stencil);
         setCapability(GL11.GL_POLYGON_OFFSET_FILL, this.polygonOffset);
         setCapability(GL30.GL_FRAMEBUFFER_SRGB, this.srgb);
         setCapability(GL11.GL_DITHER, this.dither);
         BBSRendering.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
-        GlStateManager._blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
+        GlState._blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
         GL20.glBlendEquationSeparate(this.equationRgb, this.equationAlpha);
         if (this.colorBuffers != null)
         {
@@ -196,16 +196,16 @@ public final class RenderPassState implements AutoCloseable
 
         for (int i = 0; i < this.textures.length; i++)
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+            GlState._activeTexture(GL13.GL_TEXTURE0 + i);
             int texture = this.textures[i];
             int sampler = this.samplers[i];
 
-            GlStateManager._bindTexture(texture == 0 || GL11.glIsTexture(texture) ? texture : 0);
+            GlState._bindTexture(texture == 0 || GL11.glIsTexture(texture) ? texture : 0);
             BBSRendering.bindSampler(i, sampler == 0 || GL33.glIsSampler(sampler) ? sampler : 0);
         }
 
-        GlStateManager._activeTexture(this.activeTexture);
-        GlStateManager._glUseProgram(this.program);
+        GlState._activeTexture(this.activeTexture);
+        GlState._glUseProgram(this.program);
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
         /* Element-buffer bindings belong to their VAO and the engine index-buffer cache. */
@@ -213,16 +213,16 @@ public final class RenderPassState implements AutoCloseable
 
     public void restoreViewport()
     {
-        GlStateManager._viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
+        GlState._viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
 
         if (this.scissor)
         {
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
+            GlState._enableScissorTest();
+            GlState._scissorBox(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
         }
         else
         {
-            GlStateManager._disableScissorTest();
+            GlState._disableScissorTest();
         }
     }
 
@@ -276,14 +276,14 @@ public final class RenderPassState implements AutoCloseable
                 {
                     if (this.enabled[i])
                     {
-                        GlStateManager._enableBlend(i);
+                        GlState._enableBlend(i);
                     }
                     else
                     {
-                        GlStateManager._disableBlend(i);
+                        GlState._disableBlend(i);
                     }
 
-                    GlStateManager._colorMask(i, bits);
+                    GlState._colorMask(i, bits);
                 }
                 else
                 {
@@ -327,23 +327,23 @@ public final class RenderPassState implements AutoCloseable
 
         public void prepare()
         {
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._enableDepthTest();
+            GlState._depthMask(true);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         }
 
         @Override
         public void close()
         {
-            GlStateManager._depthMask(this.writable);
-            GlStateManager._depthFunc(this.function);
+            GlState._depthMask(this.writable);
+            GlState._depthFunc(this.function);
             if (this.enabled)
             {
-                GlStateManager._enableDepthTest();
+                GlState._enableDepthTest();
             }
             else
             {
-                GlStateManager._disableDepthTest();
+                GlState._disableDepthTest();
             }
         }
     }

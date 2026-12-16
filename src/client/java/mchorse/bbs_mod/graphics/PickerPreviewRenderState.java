@@ -10,7 +10,7 @@ import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import org.jspecify.annotations.Nullable;
 

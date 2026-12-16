@@ -25,7 +25,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -226,14 +226,14 @@ final class SoftArmorDeferred
 
             /* The culled layers (RenderPhase.ENABLE_CULLING) do not switch culling on, they only keep it: with the model
              * culling off the far and the near layer would each draw both faces, doubling every face. */
-            GlStateManager._enableCull();
+            GlState._enableCull();
 
             if (!piece.ui())
             {
                 BBSRendering.setupMatchingWorldDiffuseLighting();
             }
 
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
 
             if (layer.isTrim())
             {

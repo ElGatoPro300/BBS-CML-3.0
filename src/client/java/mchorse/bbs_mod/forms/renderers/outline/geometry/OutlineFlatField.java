@@ -11,7 +11,7 @@ import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -180,12 +180,12 @@ public final class OutlineFlatField
          * rest of the frame drawing into the wrong buffer */
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._disableScissorTest();
-            GlStateManager._disableDepthTest();
-            GlStateManager._depthMask(false);
-            GlStateManager._disableBlend(0);
-            GlStateManager._disableCull();
-            GlStateManager._colorMask(15);
+            GlState._disableScissorTest();
+            GlState._disableDepthTest();
+            GlState._depthMask(false);
+            GlState._disableBlend(0);
+            GlState._disableCull();
+            GlState._colorMask(15);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
             GL11.glDisable(GL11.GL_STENCIL_TEST);

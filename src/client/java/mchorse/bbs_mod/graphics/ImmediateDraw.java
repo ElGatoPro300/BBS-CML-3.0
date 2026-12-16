@@ -32,13 +32,13 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.backend.opengl.GlConst;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlRenderPipeline;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 import com.mojang.renderpearl.backend.opengl.VertexArray;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 
@@ -100,11 +100,11 @@ public final class ImmediateDraw
 
             if (pipeline.isCull() && !doubleSided)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
 
             RenderSetupAccessor setup = (RenderSetupAccessor) (Object) ((RenderLayerAccessor) (Object) layer).bbs$getRenderSetup();
@@ -124,22 +124,22 @@ public final class ImmediateDraw
         {
             if (cull)
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState._disableCull();
             }
 
-            GlStateManager._polygonOffset(offsetFactor, offsetUnits);
+            GlState._polygonOffset(offsetFactor, offsetUnits);
 
             if (polygonOffset)
             {
-                GlStateManager._enablePolygonOffset();
+                GlState._enablePolygonOffset();
             }
             else
             {
-                GlStateManager._disablePolygonOffset();
+                GlState._disablePolygonOffset();
             }
         }
     }
@@ -169,24 +169,24 @@ public final class ImmediateDraw
     {
         if (state == null)
         {
-            GlStateManager._disableDepthTest();
+            GlState._disableDepthTest();
 
             return;
         }
 
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(GlConst.toGl(state.depthTest()));
-        GlStateManager._depthMask(state.writeDepth());
+        GlState._enableDepthTest();
+        GlState._depthFunc(GlConst.toGl(state.depthTest()));
+        GlState._depthMask(state.writeDepth());
 
         /* Decals such as shadows rely on the pipeline's depth bias to avoid z-fighting. */
         if (state.depthBiasScaleFactor() != 0F || state.depthBiasConstant() != 0F)
         {
-            GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(state.depthBiasScaleFactor(), state.depthBiasConstant());
+            GlState._enablePolygonOffset();
+            GlState._polygonOffset(state.depthBiasScaleFactor(), state.depthBiasConstant());
         }
         else
         {
-            GlStateManager._disablePolygonOffset();
+            GlState._disablePolygonOffset();
         }
     }
 
@@ -231,7 +231,7 @@ public final class ImmediateDraw
                     VertexFormat format = parameters.format();
                     VertexArray engineArray = engineVertexArray(pipeline, shader);
                     /* Compiling a cold pipeline unbinds the active program; retain the explicit pass shader. */
-                    GlStateManager._glUseProgram(shader.getProgramId());
+                    GlState._glUseProgram(shader.getProgramId());
 
                     if (engineArray != null)
                     {
@@ -243,7 +243,7 @@ public final class ImmediateDraw
                         }
                         finally
                         {
-                            GlStateManager._glBindVertexArray(0);
+                            GlState._glBindVertexArray(0);
                         }
 
                         return;
@@ -271,13 +271,13 @@ public final class ImmediateDraw
                 {
                     if (blendEnabled)
                     {
-                        GlStateManager._enableBlend(0);
+                        GlState._enableBlend(0);
                     }
                     else
                     {
-                        GlStateManager._disableBlend(0);
+                        GlState._disableBlend(0);
                     }
-                    GlStateManager._blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+                    GlState._blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
                 }
             }
         }
@@ -289,14 +289,14 @@ public final class ImmediateDraw
         if (targetState != null && targetState.blendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
         {
             BlendFunction blend = targetState.blendFunction().get();
-            GlStateManager._enableBlend(0);
-            GlStateManager._blendFuncSeparate(
+            GlState._enableBlend(0);
+            GlState._blendFuncSeparate(
                 GlConst.toGl(blend.color().sourceFactor()), GlConst.toGl(blend.color().destFactor()),
                 GlConst.toGl(blend.alpha().sourceFactor()), GlConst.toGl(blend.alpha().destFactor()));
         }
         else
         {
-            GlStateManager._disableBlend(0);
+            GlState._disableBlend(0);
         }
     }
 
@@ -418,7 +418,7 @@ public final class ImmediateDraw
             }
 
             VertexArray engineArray = engineVertexArray(pipeline, shader);
-            GlStateManager._glUseProgram(shader.getProgramId());
+            GlState._glUseProgram(shader.getProgramId());
             if (engineArray != null)
             {
                 try
@@ -429,7 +429,7 @@ public final class ImmediateDraw
                 }
                 finally
                 {
-                    GlStateManager._glBindVertexArray(0);
+                    GlState._glBindVertexArray(0);
                 }
                 return;
             }

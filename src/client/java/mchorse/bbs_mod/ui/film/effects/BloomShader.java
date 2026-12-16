@@ -7,7 +7,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -71,14 +71,14 @@ public class BloomShader
 
     private void drawQuad(int tex0, int tex1, int mode, float strength, float threshold, float radius)
     {
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex0);
         GL20.glUniform1i(this.uSampler0, 0);
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GlState._activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex1 > 0 ? tex1 : tex0);
         GL20.glUniform1i(this.uSampler1, 1);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform1i(this.uMode, mode);
         GL20.glUniform3f(this.uParams, strength, threshold, radius);
@@ -118,12 +118,12 @@ public class BloomShader
         this.pyramid.ensure(fbW, fbH);
         Texture screenTex = screenCapture.get();
 
-        GlStateManager._disableScissorTest();
-        GlStateManager._depthMask(false);
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableCull();
-        GlStateManager._disableBlend(0);
-        GlStateManager._glUseProgram(this.program);
+        GlState._disableScissorTest();
+        GlState._depthMask(false);
+        GlState._disableDepthTest();
+        GlState._disableCull();
+        GlState._disableBlend(0);
+        GlState._glUseProgram(this.program);
 
         /* 1. Downsample chain (mip 0 uses Karis prefilter, mips 1..4 use 13-tap downsample) */
         int sourceTex = screenTex.id;
@@ -149,12 +149,12 @@ public class BloomShader
         RenderBackend.bindFramebuffer(fb);
         this.drawQuad(screenTex.id, currentUp, 3, strength, threshold, radius);
 
-        GlStateManager._glUseProgram(0);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GlState._glUseProgram(0);
+        GlState._activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState._activeTexture(GL13.GL_TEXTURE0);
         screenTex.unbind();
-        GlStateManager._enableBlend(0);
+        GlState._enableBlend(0);
 
         return true;
     }

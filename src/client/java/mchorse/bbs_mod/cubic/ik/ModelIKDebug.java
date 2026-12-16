@@ -23,7 +23,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -61,11 +61,11 @@ public final class ModelIKDebug
 
         if (config.xray.get())
         {
-            GlStateManager._disableDepthTest();
+            GlState._disableDepthTest();
         }
 
-        GlStateManager._disableCull();
-        GlStateManager._enableBlend(0);
+        GlState._disableCull();
+        GlState._enableBlend(0);
 
         stack.pushPose();
 
@@ -90,8 +90,8 @@ public final class ModelIKDebug
 
         stack.popPose();
 
-        GlStateManager._enableCull();
-        GlStateManager._enableDepthTest();
+        GlState._enableCull();
+        GlState._enableDepthTest();
     }
 
     private static Map<String, PivotFrame> collectFrames(IModel model, ModelIKCache.Compiled compiled)
@@ -140,10 +140,10 @@ public final class ModelIKDebug
 
         if (config.xray.get())
         {
-            GlStateManager._disableDepthTest();
+            GlState._disableDepthTest();
         }
 
-        GlStateManager._disableCull();
+        GlState._disableCull();
 
         stack.pushPose();
 
@@ -189,8 +189,8 @@ public final class ModelIKDebug
 
         stack.popPose();
 
-        GlStateManager._enableCull();
-        GlStateManager._enableDepthTest();
+        GlState._enableCull();
+        GlState._enableDepthTest();
     }
 
     private static void pickMarker(BufferBuilder builder, PoseStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)

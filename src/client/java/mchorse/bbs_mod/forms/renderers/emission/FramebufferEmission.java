@@ -20,7 +20,7 @@ import mchorse.bbs_mod.utils.resources.PbrLinks;
 import org.joml.Matrix3f;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
 import org.lwjgl.opengl.GL;
@@ -311,8 +311,8 @@ public final class FramebufferEmission
                 }
             }
 
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
 
             /* The pack reads the roughness and the reflectance of the quad from the third attachment and its normal from the fourth (see FramebufferSpecularTexture) */
             IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id, framebuffer.textures.get(3).id);
@@ -339,9 +339,9 @@ public final class FramebufferEmission
         active = false;
 
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0);
-        GlStateManager._colorMask(1, 15);
-        GlStateManager._colorMask(2, 15);
-        GlStateManager._colorMask(3, 15);
+        GlState._colorMask(1, 15);
+        GlState._colorMask(2, 15);
+        GlState._colorMask(3, 15);
         setStrength(0F);
         setSpecularFormat(false);
         ShaderDrawScope.setShaderTexture(SLOT, 0);
@@ -390,15 +390,15 @@ public final class FramebufferEmission
             ShaderDrawScope.setShaderTexture(SLOT, specular == null ? 0 : specular);
             ShaderDrawScope.setShaderTexture(NORMAL_SLOT, normal == null ? 0 : normal);
 
-            GlStateManager._colorMask(1, writes || covers ? 15 : 0);
-            GlStateManager._colorMask(2, body ? 15 : 0);
-            GlStateManager._colorMask(3, body ? 15 : 0);
+            GlState._colorMask(1, writes || covers ? 15 : 0);
+            GlState._colorMask(2, body ? 15 : 0);
+            GlState._colorMask(3, body ? 15 : 0);
 
             if (body)
             {
                 /* The specular channels and the normal are data: the body replaces what is there, with no blend */
-                GlStateManager._disableBlend(2);
-                GlStateManager._disableBlend(3);
+                GlState._disableBlend(2);
+                GlState._disableBlend(3);
 
         boolean hasNormal = BBSShaders.hasUniform(shader, "HasNormal");
 
@@ -415,7 +415,7 @@ public final class FramebufferEmission
             else if (covers)
             {
                 /* The program writes nothing to this attachment: the blend takes the source out of it, so what is left is zero where the draw paints */
-                GlStateManager._enableBlend(1);
+                GlState._enableBlend(1);
 
                 if (coverOpacity >= 0.999F)
                 {
@@ -433,7 +433,7 @@ public final class FramebufferEmission
             if (effect && emissionOnly)
             {
                 colorClosed = true;
-                GlStateManager._colorMask(0, 0);
+                GlState._colorMask(0, 0);
             }
 
             /* A luminous paint or a glow is emission with no specular texture: the form has something to show */
@@ -528,7 +528,7 @@ public final class FramebufferEmission
 
         if (darken)
         {
-            GlStateManager._enableBlend(1);
+            GlState._enableBlend(1);
             blendFunc(1, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             return;
@@ -536,11 +536,11 @@ public final class FramebufferEmission
 
         if (body)
         {
-            GlStateManager._disableBlend(1);
+            GlState._disableBlend(1);
         }
         else
         {
-            GlStateManager._enableBlend(1);
+            GlState._enableBlend(1);
             blendFunc(1, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         }
     }
@@ -553,7 +553,7 @@ public final class FramebufferEmission
         if (colorClosed)
         {
             colorClosed = false;
-            GlStateManager._colorMask(0, alphaProtected ? 7 : 15);
+            GlState._colorMask(0, alphaProtected ? 7 : 15);
         }
 
         if (fills > 0)
@@ -563,9 +563,9 @@ public final class FramebufferEmission
 
         if (active)
         {
-            GlStateManager._colorMask(1, 0);
-            GlStateManager._colorMask(2, 0);
-            GlStateManager._colorMask(3, 0);
+            GlState._colorMask(1, 0);
+            GlState._colorMask(2, 0);
+            GlState._colorMask(3, 0);
         }
     }
 
@@ -634,7 +634,7 @@ public final class FramebufferEmission
         {
             alphaProtected = protect;
 
-            GlStateManager._colorMask(0, protect ? 7 : 15);
+            GlState._colorMask(0, protect ? 7 : 15);
         }
     }
 
@@ -665,7 +665,7 @@ public final class FramebufferEmission
 
         framebuffer.bind();
         framebuffer.attachments(attachments);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
     }
 }

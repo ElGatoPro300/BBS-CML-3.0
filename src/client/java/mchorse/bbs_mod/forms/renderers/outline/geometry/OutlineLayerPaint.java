@@ -28,7 +28,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -244,20 +244,20 @@ final class OutlineLayerPaint
         float[] color = new float[4];
 
         GL11.glGetFloatv(0x8005, color);
-        GlStateManager._enableBlend(0);
+        GlState._enableBlend(0);
 
         if (style.textureMode() == OutlineTextureMode.ADD)
         {
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
         }
         else if (style.textureMode() == OutlineTextureMode.SCREEN)
         {
-            GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
         }
         else
         {
             GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-            GlStateManager._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         }
 
         this.multiplying = true;
@@ -270,7 +270,7 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-            GlStateManager._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
             GL14.glBlendColor(color[0], color[1], color[2], color[3]);
         }
     }
@@ -286,8 +286,8 @@ final class OutlineLayerPaint
         OutlineGlState saved = OutlineGlState.capture();
         int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
         this.multiplying = true;
 
         try
@@ -298,7 +298,7 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-            GlStateManager._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
         }
     }
 

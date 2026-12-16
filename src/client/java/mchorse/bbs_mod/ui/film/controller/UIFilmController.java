@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.mixin.client.MouseAccessor;
+import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.api.client.events.EditorViewportEvents;
@@ -44,7 +46,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.RayTracing;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -53,7 +55,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
@@ -672,7 +674,7 @@ public class UIFilmController extends UIElement
         }
     }
 
-    public void renderFrame(LevelRenderContext context)
+    public void renderFrame(AbstractLevelRenderContext context)
     {
         if (BBSRendering.isIrisShadowPass())
         {
@@ -685,7 +687,7 @@ public class UIFilmController extends UIElement
 
         this.picking.setLevelRenderContext(context);
 
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
 
         if (this.editorController != null)
         {
@@ -698,17 +700,17 @@ public class UIFilmController extends UIElement
                 RunnerCameraController runner = this.panel.getRunner();
                 int duration = runner.getContext().clips == null ? 0 : runner.getContext().clips.calculateDuration();
 
-                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true), duration, runner.getPosition(), Minecraft.getInstance().gameRenderer.mainCamera(), context.poseStack());
+                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true), duration, runner.getPosition(), Minecraft.getInstance().gameRenderer.mainCamera(), LevelRenderContexts.poseStack(context));
             }
         }
 
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
-        int x = (int) mouse.xpos();
-        int y = (int) mouse.ypos();
+        int x = (int) MouseAccessor.getX(mouse);
+        int y = (int) MouseAccessor.getY(mouse);
 
         this.actorControl.handleControlMouse(x, y);
 
-        GlStateManager._disableDepthTest();
+        GlState._disableDepthTest();
     }
 
     public boolean isReplayGizmoActive()

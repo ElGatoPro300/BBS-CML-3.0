@@ -44,7 +44,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -233,7 +233,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         {
             BBSModClient.getTextures().bindTexture(texture);
         }
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
         DepthConvention.depthCloserOrEqual();
         stack.pushPose();
         stack.rotate(Axis.YP.rotationDegrees(180F));
@@ -243,8 +243,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             {
                 if (this.mode == Mode.XRAY)
                 {
-                    GlStateManager._enableBlend(0);
-                    GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+                    GlState._enableBlend(0);
+                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
                 }
 
                 this.instance.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, this.mode == Mode.XRAY ? XRAY_ALPHA : 1F), LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, null, null);
@@ -254,7 +254,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         {
             if (this.mode == Mode.XRAY)
             {
-                GlStateManager._disableBlend(0);
+                GlState._disableBlend(0);
             }
 
             stack.popPose();
@@ -269,7 +269,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         stack.pushPose();
         stack.mulPose(this.placement());
         Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
-        GlStateManager._disableDepthTest();
+        GlState._disableDepthTest();
         Gizmo.INSTANCE.render(stack);
         if (this.getGizmoArea().isInside(context))
         {
@@ -292,7 +292,7 @@ final class UIModelGeometryViewport implements GizmoViewport
             this.stencil.clearPicking();
         }
         stack.popPose();
-        GlStateManager._enableDepthTest();
+        GlState._enableDepthTest();
         this.interaction.update(context);
     }
 

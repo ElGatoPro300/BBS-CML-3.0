@@ -14,11 +14,11 @@ import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.renderers.InputRenderer;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -303,7 +303,7 @@ public abstract class UIBaseMenu
             mouseX = mouseY = -1;
         }
 
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(GL11.GL_ALWAYS);
 
         this.context.runDeferred();
         this.context.resetMatrix();
@@ -339,7 +339,7 @@ public abstract class UIBaseMenu
 
         this.postRenderMenu(context);
 
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
     }
 
     protected void preRenderMenu(UIRenderingContext context)
@@ -351,7 +351,7 @@ public abstract class UIBaseMenu
     public void startRenderFrame(float tickDelta)
     {}
 
-    public void renderInWorld(LevelRenderContext context)
+    public void renderInWorld(AbstractLevelRenderContext context)
     {}
 
     public static class UIRootElement extends UIElement implements IViewport

@@ -2,7 +2,7 @@ package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -51,7 +51,7 @@ public final class GlintUvScale
             return cached;
         }
 
-        GlStateManager._bindTexture(texture);
+        GlState._bindTexture(texture);
 
         float factor = Math.max(1F, GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) / 8F);
 

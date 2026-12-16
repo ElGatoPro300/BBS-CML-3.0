@@ -29,7 +29,7 @@ import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -166,18 +166,18 @@ public final class FormRenderCommands implements AutoCloseable
         }
         else
         {
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
-            GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
+            GlState._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         }
 
         if (scissor.enabled())
         {
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(scissor.x(), scissor.y(), scissor.width(), scissor.height());
+            GlState._enableScissorTest();
+            GlState._scissorBox(scissor.x(), scissor.y(), scissor.width(), scissor.height());
         }
         else
         {
-            GlStateManager._disableScissorTest();
+            GlState._disableScissorTest();
         }
     }
 

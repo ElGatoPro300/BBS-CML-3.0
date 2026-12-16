@@ -23,7 +23,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -133,7 +133,7 @@ final class OutlineMobGlint
         OutlineGlState saved = OutlineGlState.capture();
 
         /* The shells are seen from inside: the faces that look at the camera are left out */
-        GlStateManager._enableCull();
+        GlState._enableCull();
 
         try
         {
@@ -222,7 +222,7 @@ final class OutlineMobGlint
             }
 
             /* The sheet is seen from both sides */
-            GlStateManager._disableCull();
+            GlState._disableCull();
 
             try
             {
@@ -241,10 +241,10 @@ final class OutlineMobGlint
 
                         /* Each layer of the sheet is seen from its inside only, as the color is: with culling on, so the glint shows on both sides without the layers
                          * fighting each other */
-                        GlStateManager._enableCull();
+                        GlState._enableCull();
                         ShaderDrawScope.setShaderTexture(1, white);
                         draw(program, new OutlineMobShells.Scope.Mesh(mesh[0], mesh[2], mesh[1], new int[count], null, count), r, g, b, flat[3], light);
-                        GlStateManager._disableCull();
+                        GlState._disableCull();
 
                         /* The walls along the boundary (the option of the modifier): they are the large faces of the outline, and the glint covers them too */
                         if (style.walls())
@@ -261,7 +261,7 @@ final class OutlineMobGlint
             }
             finally
             {
-                GlStateManager._enableCull();
+                GlState._enableCull();
             }
         }
     }

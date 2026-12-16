@@ -30,7 +30,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -40,7 +40,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -138,12 +138,12 @@ public final class OutlineGeometryRenderer
 
         OutlineGlState saved = OutlineGlState.capture();
 
-        GlStateManager._enableBlend(0);
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._depthMask(false);
-        GlStateManager._enableCull();
+        GlState._enableBlend(0);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthMask(false);
+        GlState._enableCull();
 
         try
         {
@@ -173,12 +173,12 @@ public final class OutlineGeometryRenderer
 
         OutlineGlState saved = OutlineGlState.capture();
 
-        GlStateManager._disableBlend(0);
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlStateManager._depthMask(true);
-        GlStateManager._colorMask(0);
-        GlStateManager._enableCull();
+        GlState._disableBlend(0);
+        GlState._enableDepthTest();
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthMask(true);
+        GlState._colorMask(0);
+        GlState._enableCull();
 
         try
         {
@@ -186,7 +186,7 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
-            GlStateManager._colorMask(15);
+            GlState._colorMask(15);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
             saved.restore();
@@ -402,7 +402,7 @@ public final class OutlineGeometryRenderer
         OutlineGlState saved = OutlineGlState.capture();
         int bound = ShaderDrawScope.getShaderTexture(0);
 
-        GlStateManager._enableCull();
+        GlState._enableCull();
 
         /* The shells of the cubes are inverted boxes: the faces that show are the far ones, with the culling of a draw (the back faces). A redraw inside the passes of the faces of a soft form (the far
          * faces first) came with the culling of the front faces and drew the near side of the shell: the glint over the outline was on other faces, in another place. The hull of a BOBJ mesh sets its own */
@@ -416,9 +416,9 @@ public final class OutlineGeometryRenderer
         if (redraw == Redraw.FIRST)
         {
             /* Like the own pass of the color: it does not write depth (the depth pass does), and the body in front of it hides it */
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlStateManager._depthMask(false);
+            GlState._enableDepthTest();
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlState._depthMask(false);
         }
 
         /* The silhouette of a translucent body, for a program of ours (the model, the capture of the halo, the emission): it discards where the body is, as the body does where it is opaque and is

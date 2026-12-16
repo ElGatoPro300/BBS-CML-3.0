@@ -34,7 +34,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
@@ -52,10 +52,10 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import mchorse.bbs_mod.graphics.GlState;
 
 import java.util.function.Supplier;
 
@@ -390,8 +390,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.cZ = eye.z;
 
             /* The quads are the ones the pack drew, so the depth test is pulled toward the camera a little, or it would stipple */
-            GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            GlState._enablePolygonOffset();
+            GlState._polygonOffset(-1F, -1F);
 
             this.colorPass.set(colors, bounds);
             this.colorPass.suppressRedraws(false);
@@ -426,8 +426,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 this.colorPass.setPost(0);
                 this.colorPass.clearShader();
 
-                GlStateManager._polygonOffset(0F, 0F);
-                GlStateManager._disablePolygonOffset();
+                GlState._polygonOffset(0F, 0F);
+                GlState._disablePolygonOffset();
             }
         });
     }
@@ -466,8 +466,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.colorAdjust = null;
             emitter.glintPass = true;
 
-            GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            GlState._enablePolygonOffset();
+            GlState._polygonOffset(-1F, -1F);
 
             try
             {
@@ -479,8 +479,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 emitter.glintPass = false;
                 emitter.hold = null;
 
-                GlStateManager._polygonOffset(0F, 0F);
-                GlStateManager._disablePolygonOffset();
+                GlState._polygonOffset(0F, 0F);
+                GlState._disablePolygonOffset();
             }
         });
     }
@@ -508,8 +508,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         if (offset)
         {
-            GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            GlState._enablePolygonOffset();
+            GlState._polygonOffset(-1F, -1F);
         }
 
         try
@@ -523,8 +523,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             if (offset)
             {
-                GlStateManager._polygonOffset(0F, 0F);
-                GlStateManager._disablePolygonOffset();
+                GlState._polygonOffset(0F, 0F);
+                GlState._disablePolygonOffset();
             }
         }
     }
