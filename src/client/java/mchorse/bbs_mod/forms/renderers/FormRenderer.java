@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FormLightingRender;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
@@ -448,7 +449,7 @@ public abstract class FormRenderer <T extends Form>
     {
         if (context.isPicking())
         {
-            if (pickingProgram != null)
+            if (pickingProgram != null || !GlState.isOpenGl())
             {
                 this.setupTarget(context, pickingProgram);
             }
@@ -465,7 +466,7 @@ public abstract class FormRenderer <T extends Form>
         {
             GlProgram program = picking.get();
 
-            if (program != null)
+            if (program != null || !GlState.isOpenGl())
             {
                 this.setupTarget(context, program);
             }
@@ -478,7 +479,7 @@ public abstract class FormRenderer <T extends Form>
 
     protected void setupTarget(FormRenderingContext context, GlProgram program)
     {
-        if (program != null && program.getProgramId() > 0)
+        if (!GlState.isOpenGl() || (program != null && program.getProgramId() > 0))
         {
             BBSUniforms.PICKER.set("Target", context.getPickingIndex());
         }

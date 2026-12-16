@@ -405,9 +405,10 @@ public final class OutlineGeometryRenderer
 
         /* The shells of the cubes are inverted boxes: the faces that show are the far ones, with the culling of a draw (the back faces). A redraw inside the passes of the faces of a soft form (the far
          * faces first) came with the culling of the front faces and drew the near side of the shell: the glint over the outline was on other faces, in another place. The hull of a BOBJ mesh sets its own */
-        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean openGl = GlState.isOpenGl();
+        int cullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
-        if (instance.model instanceof Model)
+        if (openGl && instance.model instanceof Model)
         {
             GL11.glCullFace(GL11.GL_BACK);
         }
@@ -437,7 +438,7 @@ public final class OutlineGeometryRenderer
          * in the vertices, so they go on the whole color while bbsFxLate is on, as the outline of the other forms (see ColorMaskShaderTransformer) */
         boolean late = redraw == Redraw.FIRST || redraw == Redraw.PAINT;
 
-        if (late)
+        if (late && shader != null)
         {
             OutlineMobEffects.late(shader.getProgramId(), 1);
         }
@@ -482,12 +483,15 @@ public final class OutlineGeometryRenderer
                 ShaderDrawScope.setShaderTexture(3, previousMask);
             }
 
-            if (late)
+            if (late && shader != null)
             {
                 OutlineMobEffects.late(shader.getProgramId(), 0);
             }
 
-            GL11.glCullFace(cullFace);
+            if (openGl)
+            {
+                GL11.glCullFace(cullFace);
+            }
             ShaderDrawScope.setShaderTexture(0, bound);
             saved.restore();
         }

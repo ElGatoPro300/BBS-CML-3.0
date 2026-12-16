@@ -61,7 +61,7 @@ public class StructureGpuBuffer
             for (GpuLayer gpuLayer : this.layers)
             {
                 GlProgram shader = BBSRendering.getImmediateProgram(RenderPipelineUtils.pipeline(gpuLayer.target()));
-                if (shader == null || shader.getProgramId() <= 0)
+                if (GlState.isOpenGl() && (shader == null || shader.getProgramId() <= 0))
                 {
                     return false;
                 }

@@ -111,6 +111,37 @@ public final class RenderPearlDraw
         }
     }
 
+    public static void drawRetained(GpuBufferSlice vertices, MeshData.DrawState state, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures, Matrix4f modelView, Matrix4f textureMatrix)
+    {
+        if (vertices == null || state == null || state.vertexCount() <= 0 || pipeline == null)
+        {
+            return;
+        }
+
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (device == null)
+        {
+            return;
+        }
+
+        if (state.primitiveTopology() == PrimitiveTopology.QUADS)
+        {
+            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+            GpuBuffer indices = sequential.getBuffer(state.indexCount());
+
+            executePass(device, vertices, indices, sequential.type(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix);
+        }
+        else
+        {
+            RenderPipeline effective = state.primitiveTopology() == PrimitiveTopology.TRIANGLES
+                ? PipelineVariants.asTriangles(pipeline)
+                : pipeline;
+
+            executePass(device, vertices, null, null, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix);
+        }
+    }
+
     public static void drawVertices(GpuBufferSlice vertices, int firstVertex, int vertexCount, RenderPipeline pipeline, Matrix4f modelView, Matrix4f textureMatrix)
     {
         if (vertices == null || vertexCount <= 0 || pipeline == null)

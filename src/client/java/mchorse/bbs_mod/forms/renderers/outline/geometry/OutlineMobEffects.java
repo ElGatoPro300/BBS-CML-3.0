@@ -6,6 +6,7 @@ import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorWorldView;
 import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -67,6 +68,11 @@ final class OutlineMobEffects
     /** Sets {@code bbsFxLate} of a program of a pack (the effects run on the whole color, after the color of the vertices) and puts it back; a program of ours has no such uniform. */
     static void late(int program, int value)
     {
+        if (!GlState.isOpenGl() || program <= 0)
+        {
+            return;
+        }
+
         int location = GL20.glGetUniformLocation(program, "bbsFxLate");
 
         if (location < 0)

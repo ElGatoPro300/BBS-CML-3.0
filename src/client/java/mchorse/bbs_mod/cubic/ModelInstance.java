@@ -35,6 +35,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -51,6 +52,7 @@ import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -562,13 +564,13 @@ public class ModelInstance implements IModelInstance
     {
         GlProgram program = programSupplier != null ? programSupplier.get() : BBSShaders.getModel();
 
-        if (program == null || program.getProgramId() <= 0)
+        if (GlState.isOpenGl() && (program == null || program.getProgramId() <= 0))
         {
             return;
         }
 
-        boolean surfacePass = program == BBSShaders.getGlowCapture()
-            || program == BBSShaders.getSurfaceEmission(false) || program == BBSShaders.getSurfaceEmission(true);
+        boolean surfacePass = program != null && (program == BBSShaders.getGlowCapture()
+            || program == BBSShaders.getSurfaceEmission(false) || program == BBSShaders.getSurfaceEmission(true));
 
         if (this.model instanceof SceneModel scene)
         {
@@ -611,7 +613,9 @@ public class ModelInstance implements IModelInstance
             {
                 if (GlintModelPass.isDrawingLayer())
                 {
-                    CubicRenderer.processRenderModel(new CubicGlintFadeRenderer(renderProcessor, () -> program, BBSShaders.pipelineOf(program).getVertexFormatBinding(0)), null, stack, model);
+                    RenderPipeline p = program != null ? BBSShaders.pipelineOf(program) : BBSShaders.modelPipeline;
+
+                    CubicRenderer.processRenderModel(new CubicGlintFadeRenderer(renderProcessor, () -> program, p.getVertexFormatBinding(0)), null, stack, model);
 
                     return;
                 }
@@ -622,9 +626,9 @@ public class ModelInstance implements IModelInstance
                 if (built != null)
                 {
                     /* Offscreen captures select their own shader; world draws retain Iris routing. */
-                    if (BBSRendering.isRenderingOffscreen() || surfacePass || program != BBSShaders.getModel())
+                    if (BBSRendering.isRenderingOffscreen() || surfacePass || (program != null && program != BBSShaders.getModel()))
                     {
-                        ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, surfacePass);
+                        ImmediateDraw.draw(built, program != null ? BBSShaders.pipelineOf(program) : BBSShaders.modelPipeline, program, surfacePass);
                     }
                     else
                     {

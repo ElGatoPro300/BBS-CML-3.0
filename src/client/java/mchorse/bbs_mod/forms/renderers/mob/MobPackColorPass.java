@@ -147,7 +147,7 @@ public final class MobPackColorPass implements AutoCloseable
             return;
         }
 
-        int program = shader.getProgramId();
+        int program = shader != null ? shader.getProgramId() : 0;
 
         if (!this.programs.add(program) || !ColorMaskUniformScope.supports(shader)
             || (!this.plan.isEmpty() && !ColorLayerUniformScope.supports(shader))

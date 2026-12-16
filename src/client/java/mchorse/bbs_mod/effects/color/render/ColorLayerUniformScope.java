@@ -43,6 +43,11 @@ public final class ColorLayerUniformScope implements AutoCloseable
 
     public static boolean supports(GlProgram program)
     {
+        if (!GlState.isOpenGl())
+        {
+            return true;
+        }
+
         return program != null && program.getProgramId() > 0
             && ProgramBindings.get(program).block(BBSUniforms.colorFx().getName()) >= 0;
     }

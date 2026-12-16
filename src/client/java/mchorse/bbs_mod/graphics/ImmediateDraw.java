@@ -434,6 +434,20 @@ public final class ImmediateDraw
     /** Retained layer geometry keeps the layer's atlas sampler as well as its texture. */
     public static void draw(Mesh mesh, RenderPipeline pipeline, GlProgram shader, Matrix4f modelView, RenderType layer)
     {
+        if (!GlState.isOpenGl())
+        {
+            if (mesh.buffer == null || pipeline == null)
+            {
+                return;
+            }
+
+            List<PreparedRenderType.Texture> layerTextures = layer != null ? LayerTextures.of(layer) : List.of();
+
+            RenderPearlDraw.drawRetained(mesh.buffer.slice(), mesh.parameters, pipeline, layerTextures, modelView, null);
+
+            return;
+        }
+
         if (mesh.buffer == null || shader == null || shader.getProgramId() <= 0)
         {
             return;

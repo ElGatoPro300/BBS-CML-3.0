@@ -25,9 +25,6 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -409,12 +406,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
-        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GlState._activeTexture(GL13.GL_TEXTURE3);
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int previous = ShaderDrawScope.getShaderTexture(3);
 
-        GlState._bindTexture(silhouette);
-        GlState._activeTexture(active);
+        ShaderDrawScope.setShaderTexture(3, silhouette);
         BBSShaders.uniformInt(mask, "UseMask", 1);
 
         try
@@ -424,10 +418,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         finally
         {
             BBSShaders.uniformInt(mask, "UseMask", 0);
-            int cur = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-            GlState._activeTexture(GL13.GL_TEXTURE3);
-            GlState._bindTexture(previous);
-            GlState._activeTexture(cur);
+            ShaderDrawScope.setShaderTexture(3, previous);
         }
     }
 

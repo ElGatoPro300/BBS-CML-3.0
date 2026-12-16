@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
@@ -19,7 +20,7 @@ public final class MaterialUniformScope implements AutoCloseable
 
     public MaterialUniformScope(GlProgram shader, float normal, float specular)
     {
-        this(shader.getProgramId(), BBSUniforms.hasField(shader, "bbsMaterialActive"), normal, specular);
+        this(shader == null ? 0 : shader.getProgramId(), BBSUniforms.hasField(shader, "bbsMaterialActive"), normal, specular);
     }
 
     public MaterialUniformScope(int program, float normal, float specular)
@@ -29,17 +30,19 @@ public final class MaterialUniformScope implements AutoCloseable
 
     private MaterialUniformScope(int program, boolean block, float normal, float specular)
     {
+        boolean openGl = GlState.isOpenGl() && program > 0;
+
         this.program = program;
         this.block = block;
-        this.active = GL20.glGetUniformLocation(this.program, "bbsMaterialActive");
-        this.intensity = GL20.glGetUniformLocation(this.program, "bbsMaterialIntensity");
+        this.active = openGl ? GL20.glGetUniformLocation(this.program, "bbsMaterialActive") : -1;
+        this.intensity = openGl ? GL20.glGetUniformLocation(this.program, "bbsMaterialIntensity") : -1;
         this.previousActive = block ? BBSUniforms.MODEL.getInt("bbsMaterialActive") : this.active < 0 ? 0 : GL20.glGetUniformi(this.program, this.active);
         if (block)
         {
             this.previousIntensity[0] = BBSUniforms.MODEL.getFloat("bbsMaterialIntensity", 0);
             this.previousIntensity[1] = BBSUniforms.MODEL.getFloat("bbsMaterialIntensity", 1);
         }
-        else if (this.intensity >= 0)
+        else if (openGl && this.intensity >= 0)
         {
             GL20.glGetUniformfv(this.program, this.intensity, this.previousIntensity);
         }
@@ -54,7 +57,7 @@ public final class MaterialUniformScope implements AutoCloseable
             BBSUniforms.MODEL.set("bbsMaterialIntensity", normal, specular);
             return;
         }
-        if (this.active < 0 || this.intensity < 0)
+        if (!GlState.isOpenGl() || this.active < 0 || this.intensity < 0)
         {
             return;
         }
