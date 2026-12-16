@@ -18,6 +18,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
@@ -38,8 +39,10 @@ import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Backend-agnostic RenderPearl {@link RenderPass} executor shared by {@link ImmediateDraw},
@@ -47,6 +50,7 @@ import java.util.OptionalDouble;
  */
 public final class RenderPearlDraw
 {
+    private static final Map<LayoutKey, RenderPassLayout> CUSTOM_LAYOUTS = new ConcurrentHashMap<>();
     private static Texture whitePixel;
 
     private RenderPearlDraw()
@@ -205,7 +209,7 @@ public final class RenderPearlDraw
         }
 
         boolean hasDepth = target.depth != null && !target.depth.isClosed();
-        RenderPassLayout layout = hasDepth ? RenderPassLayouts.COLOR_DEPTH : RenderPassLayouts.COLOR_ONLY;
+        RenderPassLayout layout = resolveLayout(target.color.texture().getFormat(), hasDepth ? target.depth.texture().getFormat() : null);
         RenderPipeline resolved = hasDepth ? pipeline : PipelineVariants.colorOnly(pipeline);
 
         if (!GlState.isCullEnabled() && resolved.isCull())
@@ -472,6 +476,30 @@ public final class RenderPearlDraw
 
         return null;
     }
+
+    private static RenderPassLayout resolveLayout(GpuFormat colorFormat, GpuFormat depthFormat)
+    {
+        if (colorFormat == GpuFormat.RGBA8_UNORM)
+        {
+            if (depthFormat == null)
+            {
+                return RenderPassLayouts.COLOR_ONLY;
+            }
+
+            if (depthFormat == GpuFormat.D32_FLOAT)
+            {
+                return RenderPassLayouts.COLOR_DEPTH;
+            }
+        }
+
+        return CUSTOM_LAYOUTS.computeIfAbsent(new LayoutKey(colorFormat, depthFormat), (key) ->
+            key.depth() != null
+                ? RenderPassLayout.simple("BBS " + key.color().name() + "+" + key.depth().name(), key.color(), key.depth())
+                : RenderPassLayout.simple("BBS " + key.color().name(), key.color()));
+    }
+
+    private record LayoutKey(GpuFormat color, GpuFormat depth)
+    {}
 
     private record TargetViews(GpuTextureView color, GpuTextureView depth)
     {}

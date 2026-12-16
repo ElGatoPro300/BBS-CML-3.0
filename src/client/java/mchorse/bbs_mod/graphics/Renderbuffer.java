@@ -125,7 +125,8 @@ public class Renderbuffer
             return;
         }
 
-        GpuFormat format = this.target == GL30.GL_DEPTH_STENCIL_ATTACHMENT ? GpuFormat.D24_UNORM_S8_UINT : GpuFormat.D32_FLOAT;
+        /* RenderPearl depth passes use D32_FLOAT for reverse-Z precision and universal Vulkan driver support. */
+        GpuFormat format = GpuFormat.D32_FLOAT;
 
         this.gpuTexture = device.createTexture("bbs_renderbuffer", DEPTH_USAGE, format, safeW, safeH, 1, 1);
         this.gpuTextureView = device.createTextureView(this.gpuTexture);
