@@ -498,8 +498,8 @@ public class UIReplaysEditor extends UIElement {
                 ReplayKeyframeContextAndBg.populateContextMenu(this, this.filmPanel, menu, this.keys, this.filterLabels)
             );
 
-            Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.getOrDefault(
-                this.trackGroupStateKey(this.replay, this.category.isPov()), this.trackGroupDefaults());
+            Map<String, Boolean> collapsed = NbtTrackRow.folds(this.collapsedTrackGroupsByReplay.getOrDefault(
+                this.trackGroupStateKey(this.replay, this.category.isPov()), this.trackGroupDefaults()), this.trackGroupDefaults(), this.replay);
             this.trackElements = this.category == ReplayCategory.ACTIONS
                 ? ReplayActionTrackLayout.arrange(sheets, poseTabs, poseTabMetas,
                     collapsed)
@@ -633,6 +633,14 @@ public class UIReplaysEditor extends UIElement {
 
         folds.keySet().removeIf((id) -> id.contains("/") || id.length() == 36 && id.indexOf('-') == 8);
         folds.values().removeIf((folded) -> !folded);
+
+        /* The NBT group folds by itself in some replays: only a fold the user chose goes into a preset */
+        folds.remove(UIKeyframeTrackLayout.NBT_GROUP);
+
+        if (Boolean.TRUE.equals(this.trackGroupDefaults().get(UIKeyframeTrackLayout.NBT_GROUP)))
+        {
+            folds.put(UIKeyframeTrackLayout.NBT_GROUP, true);
+        }
 
         return folds;
     }

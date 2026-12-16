@@ -50,6 +50,9 @@ public final class UIKeyframeTrackLayout
         }
     }
 
+    /** The id of the group of the NBT tracks of a mob. */
+    public static final String NBT_GROUP = ":" + KeyframeTrackCatalog.Family.NBT.id();
+
     private final Map<String, Boolean> collapsed = new HashMap<>();
     private List<UIKeyframeElement> elements = List.of();
 
@@ -213,7 +216,7 @@ public final class UIKeyframeTrackLayout
      */
     public static TrackGroup nbtGroup(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed)
     {
-        String id = ":" + KeyframeTrackCatalog.Family.NBT.id();
+        String id = NBT_GROUP;
 
         TrackGroup group = findGroup(elements, id);
 
