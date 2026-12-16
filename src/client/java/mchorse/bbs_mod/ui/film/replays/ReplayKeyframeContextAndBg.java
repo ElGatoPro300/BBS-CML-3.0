@@ -8,10 +8,12 @@ import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -20,10 +22,13 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClipsPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.pov.PovOverlayMenus;
+import mchorse.bbs_mod.ui.film.replays.capture.UIExcludedKeysOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -174,10 +179,40 @@ final class ReplayKeyframeContextAndBg
             addModelFormActions(editor, filmPanel, menu, replay, category, clicked, sheetForm, modelForm);
         }
 
+        if (replay != null && replay.form.get() instanceof MobForm && isOverNbtTracks(editor, clicked))
+        {
+            menu.action(Icons.FILTER, UIKeys.FILM_MOB_CAPTURE_EXCLUDED_KEYS, () -> openExcludedKeys(editor, replay));
+        }
+
         if (editor.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet)
         {
             menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () -> openTrackFilter(editor, keys, filterLabels));
         }
+    }
+
+    /** Whether the click is on the group of the NBT tracks, on its data group, or on one of the tracks. */
+    private static boolean isOverNbtTracks(UIReplaysEditor editor, UIKeyframeSheet clicked)
+    {
+        if (clicked != null)
+        {
+            return NbtTrackId.isAnyTrack(clicked.id);
+        }
+
+        if (!(editor.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet dopeSheet))
+        {
+            return false;
+        }
+
+        UIKeyframeGroup group = dopeSheet.getGroup(editor.getContext().mouseY);
+
+        return group instanceof UIKeyframeTrackLayout.TrackGroup track && (track.id.endsWith(":nbt") || track.id.endsWith(":nbt:data"));
+    }
+
+    private static void openExcludedKeys(UIReplaysEditor editor, Replay replay)
+    {
+        UIExcludedKeysOverlayPanel panel = new UIExcludedKeysOverlayPanel(replay.excludedNbtKeys.get(), replay.excludedNbtKeys::set);
+
+        UIOverlay.addOverlay(editor.getContext(), panel, 260, 300);
     }
 
     static void openTrackFilter(UIReplaysEditor editor, Set<String> keys, Map<String, IKey> filterLabels)

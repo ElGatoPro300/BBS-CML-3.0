@@ -7,7 +7,6 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -60,8 +59,8 @@ public final class MobCaptureRecorder
 
     private final CaptureSessions sessions = new CaptureSessions();
     private final MobNbtCapture nbtTracks = new MobNbtCapture();
-    /** The NBT keys that do not become tracks in this take, set by the overlay at the start of the take. */
-    private Set<String> excludedNbtKeys = NbtKeyRules.defaultExcluded();
+    /** The NBT keys that do not become tracks in this take; {@code null} until the overlay says, which leaves the saved choice. */
+    private Set<String> excludedNbtKeys;
     private final ConversionTracker conversions = new ConversionTracker();
     /** The mobs the server said are turning into another one: their removal is not a plain vanish. */
     private final Set<Integer> converting = new HashSet<>();
@@ -227,6 +226,11 @@ public final class MobCaptureRecorder
 
             replay.form.set(form);
             replay.label.set(label(target));
+
+            if (form instanceof MobForm)
+            {
+                replay.excludedNbtKeys.set(new HashSet<>(this.takeExcludedKeys()));
+            }
 
             if (target instanceof PlayerEntity player && this.playerNametags)
             {
@@ -416,7 +420,7 @@ public final class MobCaptureRecorder
 
                     if (!session.playerEntity)
                     {
-                        this.nbtTracks.record(replay, session, entity, tick, this.excludedNbtKeys);
+                        this.nbtTracks.record(replay, session, entity, tick, replay.excludedNbtKeys.get());
                     }
 
                     if (entity instanceof LivingEntity living)
@@ -642,6 +646,12 @@ public final class MobCaptureRecorder
         return this.recordRopes != null ? this.recordRopes : BBSSettings.recordingMobCaptureConditions.recordRopes.get();
     }
 
+    /** The excluded keys of the take: what the overlay chose, else the saved choice. */
+    private Set<String> takeExcludedKeys()
+    {
+        return this.excludedNbtKeys != null ? this.excludedNbtKeys : BBSSettings.recordingMobCaptureConditions.excludedNbtKeys.get();
+    }
+
     /** Whether the take records its experience orbs, as {@link #recordsRopes}. */
     public boolean recordsOrbs()
     {
@@ -830,7 +840,7 @@ public final class MobCaptureRecorder
     {
         this.sessions.clear();
         this.nbtTracks.clear();
-        this.excludedNbtKeys = NbtKeyRules.defaultExcluded();
+        this.excludedNbtKeys = null;
         this.capturedReplays.clear();
         this.conversions.clear();
         this.converting.clear();

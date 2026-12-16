@@ -105,6 +105,17 @@ public final class NbtKeyRules
         return HEAVY.contains(topKey(key));
     }
 
+    /**
+     * What a user typed as a key of an excluded list, without the spaces around it, or {@code null} when it cannot be on one:
+     * it is empty, or it is one of the keys that are never tracks anyway.
+     */
+    public static String listKey(String typed)
+    {
+        String key = typed == null ? "" : typed.trim();
+
+        return key.isEmpty() || isHard(key) ? null : key;
+    }
+
     /** The {@code mob_*} property that covers the top-level key for that mob, or {@code null}. */
     public static String aliasOf(String mobId, String key)
     {

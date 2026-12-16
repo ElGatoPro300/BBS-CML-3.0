@@ -107,6 +107,8 @@ public class Replay extends ValueGroup
     public final ValueString axesPreviewBone = new ValueString("axes_preview_bone", "");
     /** Ids of the pose tracks (a pose or a layer of overlay of a form) whose tracks list the bones the form hides, saved with the film. */
     public final ValueStringKeys shownHiddenBones = new ValueStringKeys("shown_hidden_bones");
+    /** The NBT keys the capture leaves out of this replay's tracks: the list of the take, copied when it was made, and editable. */
+    public final ValueStringKeys excludedNbtKeys = new ValueStringKeys("excluded_nbt_keys");
     /* The ids are the ones 2.2 saves, so its names and colors load */
     public final ValueTrackTitles trackTitles = new ValueTrackTitles("custom_sheet_titles");
     public final ValueTrackColors trackColors = new ValueTrackColors("sheet_colors");
@@ -200,6 +202,7 @@ public class Replay extends ValueGroup
         this.add(this.axesPreview);
         this.add(this.axesPreviewBone);
         this.add(this.shownHiddenBones);
+        this.add(this.excludedNbtKeys);
         this.add(this.trackTitles);
         this.add(this.trackColors);
         this.actions.postCallback((value, flag) -> this.actionRevision++);

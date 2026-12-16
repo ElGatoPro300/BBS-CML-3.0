@@ -1031,6 +1031,10 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES = L10n.lang("bbs.ui.film.mob_capture.record_ropes");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ORBS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_orbs-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ORBS = L10n.lang("bbs.ui.film.mob_capture.record_orbs");
+    public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS = L10n.lang("bbs.ui.film.mob_capture.excluded_keys");
+    public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.excluded_keys-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_RESTORE = L10n.lang("bbs.ui.film.mob_capture.excluded_keys_restore");
+    public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_HEAVY = L10n.lang("bbs.ui.film.mob_capture.excluded_keys_heavy");
     public static final IKey FILM_MOB_CAPTURE_PLAYERS = L10n.lang("bbs.ui.film.mob_capture.players");
     public static final IKey FILM_MOB_CAPTURE_PLAYERS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.players-tooltip");
     public static final IKey FILM_MOB_CAPTURE_PLAYER_NAMETAGS = L10n.lang("bbs.ui.film.mob_capture.player_nametags");

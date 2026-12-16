@@ -30,7 +30,7 @@ public class MobCaptureSetup
     public double originY;
     public double originZ;
 
-    /** The NBT keys that do not become tracks in this take; the list of the overlay will fill it (it holds the defaults for now). */
+    /** The NBT keys that do not become tracks in this take (the list of the overlay). */
     public final Set<String> excludedNbtKeys = NbtKeyRules.defaultExcluded();
     public final Set<Integer> selectedEntityIds = new HashSet<>();
     /** The picked entities whose replay gets the vanilla mob playback. */
@@ -70,6 +70,8 @@ public class MobCaptureSetup
         this.originX = prefs.originX.get();
         this.originY = prefs.originY.get();
         this.originZ = prefs.originZ.get();
+        this.excludedNbtKeys.clear();
+        this.excludedNbtKeys.addAll(prefs.excludedNbtKeys.get());
     }
 
     public void saveToPreferences()
@@ -99,5 +101,6 @@ public class MobCaptureSetup
             prefs.originY.set(this.originY);
             prefs.originZ.set(this.originZ);
         }
+        prefs.excludedNbtKeys.set(new HashSet<>(this.excludedNbtKeys));
     }
 }

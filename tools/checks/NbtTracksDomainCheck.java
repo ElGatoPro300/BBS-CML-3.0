@@ -299,6 +299,7 @@ public final class NbtTracksDomainCheck
         expect("a key above the path is on the list", kind("minecraft:villager", "Brain/memories", defaults) == Kind.EXCLUDED && NbtKeyRules.isExcluded("a/b/c", Set.of("a/b")) && !NbtKeyRules.isExcluded("a/bc", Set.of("a/b")));
         expect("the user list takes any key", kind("minecraft:cow", "MyKey", Set.of("MyKey")) == Kind.EXCLUDED && kind("minecraft:cow", "MyKey", Set.of()) == Kind.TRACK);
         expect("a null list excludes nothing", !NbtKeyRules.isExcluded("Health", null));
+        expect("a typed key is trimmed and a hard or empty one is refused", "Age".equals(NbtKeyRules.listKey("  Age ")) && NbtKeyRules.listKey("   ") == null && NbtKeyRules.listKey(null) == null && NbtKeyRules.listKey("Pos") == null && NbtKeyRules.listKey("ArmorItems/x") == null && "mob_data/HAS_TIER_1_CHEST".equals(NbtKeyRules.listKey("mob_data/HAS_TIER_1_CHEST")));
         expect("the heavy keys are Brain and attributes", NbtKeyRules.isHeavy("Brain") && NbtKeyRules.isHeavy("Brain/memories") && NbtKeyRules.isHeavy("attributes") && !NbtKeyRules.isHeavy("Sheared"));
     }
 
