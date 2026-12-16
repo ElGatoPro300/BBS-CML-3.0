@@ -27,6 +27,10 @@ public final class GlState
     private static final boolean TRACE_NON_GL = Boolean.getBoolean("bbs.vulkan.traceGl");
     private static final Set<String> LOGGED_CALLS = ConcurrentHashMap.newKeySet();
     private static final ThreadLocal<Boolean> CULL_ENABLED = ThreadLocal.withInitial(() -> Boolean.TRUE);
+    private static final ThreadLocal<Boolean> SCISSOR_ENABLED = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocal<int[]> SCISSOR_BOX = ThreadLocal.withInitial(() -> new int[4]);
+    private static final ThreadLocal<Boolean> VIEWPORT_SET = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocal<int[]> VIEWPORT = ThreadLocal.withInitial(() -> new int[4]);
     private static volatile boolean loggedNonGlBackend;
 
     private GlState()
@@ -258,8 +262,35 @@ public final class GlState
         }
     }
 
+    public static boolean isScissorEnabled()
+    {
+        return SCISSOR_ENABLED.get();
+    }
+
+    public static int[] getScissorBox()
+    {
+        return SCISSOR_BOX.get().clone();
+    }
+
+    public static boolean hasViewport()
+    {
+        return VIEWPORT_SET.get();
+    }
+
+    public static int[] getViewport()
+    {
+        return VIEWPORT.get().clone();
+    }
+
+    public static void resetViewport()
+    {
+        VIEWPORT_SET.set(Boolean.FALSE);
+    }
+
     public static void _enableScissorTest()
     {
+        SCISSOR_ENABLED.set(Boolean.TRUE);
+
         GlStateManager state = current();
 
         if (state != null)
@@ -270,6 +301,8 @@ public final class GlState
 
     public static void _disableScissorTest()
     {
+        SCISSOR_ENABLED.set(Boolean.FALSE);
+
         GlStateManager state = current();
 
         if (state != null)
@@ -280,6 +313,13 @@ public final class GlState
 
     public static void _scissorBox(int x, int y, int width, int height)
     {
+        int[] box = SCISSOR_BOX.get();
+
+        box[0] = x;
+        box[1] = y;
+        box[2] = width;
+        box[3] = height;
+
         if (isOpenGl())
         {
             GL11C.glScissor(x, y, width, height);
@@ -288,6 +328,14 @@ public final class GlState
 
     public static void _viewport(int x, int y, int width, int height)
     {
+        int[] vp = VIEWPORT.get();
+
+        vp[0] = x;
+        vp[1] = y;
+        vp[2] = width;
+        vp[3] = height;
+        VIEWPORT_SET.set(Boolean.TRUE);
+
         if (isOpenGl())
         {
             GL11C.glViewport(x, y, width, height);

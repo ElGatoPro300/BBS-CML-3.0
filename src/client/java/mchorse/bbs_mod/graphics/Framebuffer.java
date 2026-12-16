@@ -41,6 +41,27 @@ public class Framebuffer
     {
         BOUND.remove();
         BOUND_MINECRAFT.remove();
+        GlState.resetViewport();
+    }
+
+    /** Restores tracked framebuffer bindings after a scoped offscreen pass on non-OpenGL backends. */
+    public static void restoreBinding(Framebuffer framebuffer, RenderTarget minecraftTarget)
+    {
+        if (framebuffer != null)
+        {
+            BOUND_MINECRAFT.remove();
+            BOUND.set(framebuffer);
+        }
+        else if (minecraftTarget != null)
+        {
+            BOUND.remove();
+            BOUND_MINECRAFT.set(minecraftTarget);
+        }
+        else
+        {
+            BOUND.remove();
+            BOUND_MINECRAFT.remove();
+        }
     }
 
     public int id;
@@ -58,10 +79,12 @@ public class Framebuffer
         if (framebuffer == null)
         {
             BOUND_MINECRAFT.remove();
+            GlState.resetViewport();
         }
         else
         {
             BOUND_MINECRAFT.set(framebuffer);
+            GlState._viewport(0, 0, framebuffer.width, framebuffer.height);
         }
 
         if (!GlState.isOpenGl() || framebuffer == null)
@@ -71,7 +94,6 @@ public class Framebuffer
 
         int target = getMinecraftId(framebuffer);
         GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
-        GlState._viewport(0, 0, framebuffer.width, framebuffer.height);
     }
 
     /** Copies or scales the color of one engine render target into another. */
@@ -275,11 +297,8 @@ public class Framebuffer
     {
         Texture texture = this.getMainTexture();
 
-        if (GlState.isOpenGl())
-        {
-            GlState._viewport(0, 0, texture.width, texture.height);
-            this.bind();
-        }
+        this.bind();
+        GlState._viewport(0, 0, texture.width, texture.height);
     }
 
     public void clear()
@@ -315,7 +334,7 @@ public class Framebuffer
                 }
                 else
                 {
-                    encoder.clearDepthTexture(gpu, 1D);
+                    encoder.clearDepthTexture(gpu, DepthConvention.FARTHEST);
                 }
             }
 
@@ -327,7 +346,7 @@ public class Framebuffer
 
                     if (depth != null && !depth.isClosed())
                     {
-                        encoder.clearDepthTexture(depth, 1D);
+                        encoder.clearDepthTexture(depth, DepthConvention.FARTHEST);
                     }
                 }
             }

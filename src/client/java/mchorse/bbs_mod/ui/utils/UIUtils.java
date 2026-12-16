@@ -105,6 +105,10 @@ public class UIUtils
         {
             GL30.glGetIntegerv(GL30.GL_VIEWPORT, viewport);
         }
+        else if (GlState.hasViewport())
+        {
+            return GlState.getViewport();
+        }
         else
         {
             Minecraft mc = Minecraft.getInstance();

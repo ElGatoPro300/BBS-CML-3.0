@@ -32,6 +32,7 @@ import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.util.ScissorState;
 
 import org.lwjgl.opengl.GL11;
 
@@ -181,6 +182,28 @@ public final class RenderPearlDraw
             return;
         }
 
+        int targetWidth = target.color.getWidth(0);
+        int targetHeight = target.color.getHeight(0);
+
+        if (targetWidth <= 0 || targetHeight <= 0)
+        {
+            return;
+        }
+
+        int[] scissor = resolveClampedScissor(targetWidth, targetHeight);
+
+        if (scissor != null && (scissor[2] <= 0 || scissor[3] <= 0))
+        {
+            return;
+        }
+
+        int[] viewport = resolveClampedViewport(targetWidth, targetHeight);
+
+        if (viewport != null && (viewport[2] <= 0 || viewport[3] <= 0))
+        {
+            return;
+        }
+
         boolean hasDepth = target.depth != null && !target.depth.isClosed();
         RenderPassLayout layout = hasDepth ? RenderPassLayouts.COLOR_DEPTH : RenderPassLayouts.COLOR_ONLY;
         RenderPipeline resolved = hasDepth ? pipeline : PipelineVariants.colorOnly(pipeline);
@@ -217,6 +240,16 @@ public final class RenderPearlDraw
             ? encoder.createRenderPass(() -> "BBS draw", layout, target.color, Optional.empty(), target.depth, OptionalDouble.empty())
             : encoder.createRenderPass(() -> "BBS draw", layout, target.color, Optional.empty()))
         {
+            if (viewport != null)
+            {
+                pass.setViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            }
+
+            if (scissor != null)
+            {
+                pass.enableScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+            }
+
             RenderSystem.bindDefaultUniforms(pass);
             pass.setPipeline(compiled);
             bindPipelineUniforms(pass, resolved, dynamicTransforms, layerTextures);
@@ -358,6 +391,52 @@ public final class RenderPearlDraw
         }
 
         return whitePixel;
+    }
+
+    private static int[] resolveClampedViewport(int targetWidth, int targetHeight)
+    {
+        if (!GlState.hasViewport())
+        {
+            return null;
+        }
+
+        int[] vp = GlState.getViewport();
+
+        if (vp[0] == 0 && vp[1] == 0 && vp[2] == targetWidth && vp[3] == targetHeight)
+        {
+            return null;
+        }
+
+        return clampRect(vp[0], vp[1], vp[2], vp[3], targetWidth, targetHeight);
+    }
+
+    private static int[] resolveClampedScissor(int targetWidth, int targetHeight)
+    {
+        ScissorState layer = RenderTypeDrawScissor.get();
+
+        if (layer.enabled())
+        {
+            return clampRect(layer.x(), layer.y(), layer.width(), layer.height(), targetWidth, targetHeight);
+        }
+
+        if (GlState.isScissorEnabled())
+        {
+            int[] box = GlState.getScissorBox();
+
+            return clampRect(box[0], box[1], box[2], box[3], targetWidth, targetHeight);
+        }
+
+        return null;
+    }
+
+    private static int[] clampRect(int x, int y, int width, int height, int maxWidth, int maxHeight)
+    {
+        int x1 = Math.max(0, Math.min(maxWidth, x));
+        int y1 = Math.max(0, Math.min(maxHeight, y));
+        int x2 = Math.max(x1, Math.min(maxWidth, x + Math.max(0, width)));
+        int y2 = Math.max(y1, Math.min(maxHeight, y + Math.max(0, height)));
+
+        return new int[] {x1, y1, x2 - x1, y2 - y1};
     }
 
     private static TargetViews resolveTarget()

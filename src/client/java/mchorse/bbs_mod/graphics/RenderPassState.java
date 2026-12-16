@@ -1,10 +1,15 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
 import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureHandle;
+
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
@@ -34,6 +39,12 @@ public final class RenderPassState implements AutoCloseable
     private final ProjectionType projectionType = RenderSystem.getProjectionType();
     private final GpuBufferSlice lights = RenderSystem.getShaderLights();
     private final GpuBufferSlice fog = RenderSystem.getShaderFog();
+    private final Framebuffer savedFramebuffer = Framebuffer.current();
+    private final RenderTarget savedMinecraftTarget = Framebuffer.currentMinecraft();
+    private final boolean savedCull = GlState.isCullEnabled();
+    private final boolean savedScissor = GlState.isScissorEnabled();
+    private final boolean hasSavedViewport = GlState.hasViewport();
+    private final TextureHandle[] savedBoundTextures = new TextureHandle[8];
     public final int draw = this.openGl ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
     public final int read = this.openGl ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
     public final int[] viewport = new int[4];
@@ -111,11 +122,17 @@ public final class RenderPassState implements AutoCloseable
     /** @param shaderPack whether to preserve the pack's texture units and per-buffer color state */
     public RenderPassState(boolean shaderPack)
     {
+        for (int i = 0; i < this.savedBoundTextures.length; i++)
+        {
+            this.savedBoundTextures[i] = ShaderDrawScope.getBoundTexture(i);
+        }
+
         if (!this.openGl)
         {
             this.textures = new int[0];
             this.samplers = new int[0];
             this.colorBuffers = null;
+            this.captureTrackedViewportAndScissor();
 
             return;
         }
@@ -148,6 +165,14 @@ public final class RenderPassState implements AutoCloseable
     {
         if (!this.openGl)
         {
+            GlState._viewport(0, 0, width, height);
+
+            if (this.savedScissor)
+            {
+                GlState._enableScissorTest();
+                GlState._scissorBox(this.scissorBox[0] - this.viewport[0], this.scissorBox[1] - this.viewport[1], this.scissorBox[2], this.scissorBox[3]);
+            }
+
             return;
         }
 
@@ -186,9 +211,26 @@ public final class RenderPassState implements AutoCloseable
         RenderSystem.setProjectionMatrix(this.projection, this.projectionType);
         RenderSystem.setShaderLights(this.lights);
         RenderSystem.setShaderFog(this.fog);
+        Framebuffer.restoreBinding(this.savedFramebuffer, this.savedMinecraftTarget);
 
         if (!this.openGl)
         {
+            this.restoreViewport();
+
+            if (this.savedCull)
+            {
+                GlState._enableCull();
+            }
+            else
+            {
+                GlState._disableCull();
+            }
+
+            for (int i = 0; i < this.savedBoundTextures.length; i++)
+            {
+                ShaderDrawScope.setBoundTexture(i, this.savedBoundTextures[i]);
+            }
+
             return;
         }
 
@@ -246,6 +288,25 @@ public final class RenderPassState implements AutoCloseable
     {
         if (!this.openGl)
         {
+            if (this.hasSavedViewport)
+            {
+                GlState._viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
+            }
+            else
+            {
+                GlState.resetViewport();
+            }
+
+            if (this.savedScissor)
+            {
+                GlState._enableScissorTest();
+                GlState._scissorBox(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
+            }
+            else
+            {
+                GlState._disableScissorTest();
+            }
+
             return;
         }
 
@@ -259,6 +320,55 @@ public final class RenderPassState implements AutoCloseable
         else
         {
             GlState._disableScissorTest();
+        }
+    }
+
+    private void captureTrackedViewportAndScissor()
+    {
+        int[] scissor = GlState.getScissorBox();
+
+        System.arraycopy(scissor, 0, this.scissorBox, 0, 4);
+
+        if (this.hasSavedViewport)
+        {
+            int[] tracked = GlState.getViewport();
+
+            System.arraycopy(tracked, 0, this.viewport, 0, 4);
+
+            return;
+        }
+
+        OffscreenTarget offscreen = OffscreenTarget.current();
+
+        if (offscreen != null && offscreen.color() != null)
+        {
+            this.viewport[2] = offscreen.color().getWidth(0);
+            this.viewport[3] = offscreen.color().getHeight(0);
+
+            return;
+        }
+
+        if (this.savedFramebuffer != null && !this.savedFramebuffer.textures.isEmpty())
+        {
+            Texture main = this.savedFramebuffer.getMainTexture();
+
+            this.viewport[2] = main.width;
+            this.viewport[3] = main.height;
+
+            return;
+        }
+
+        RenderTarget mcTarget = this.savedMinecraftTarget;
+
+        if (mcTarget == null && Minecraft.getInstance().gameRenderer != null)
+        {
+            mcTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        }
+
+        if (mcTarget != null)
+        {
+            this.viewport[2] = mcTarget.width;
+            this.viewport[3] = mcTarget.height;
         }
     }
 
