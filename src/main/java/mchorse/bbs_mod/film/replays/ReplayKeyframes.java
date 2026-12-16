@@ -22,6 +22,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 
 import org.joml.Vector2d;
+import org.joml.Vector2f;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -85,9 +86,8 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<ItemStack> armorLegs = new KeyframeChannel<>("item_legs", KeyframeFactories.ITEM_STACK);
     public final KeyframeChannel<ItemStack> armorFeet = new KeyframeChannel<>("item_feet", KeyframeFactories.ITEM_STACK);
     public final KeyframeChannel<Integer> selectedSlot = new KeyframeChannel<>("selected_slot", KeyframeFactories.INTEGER);
-    public final KeyframeChannel<Float> shadowSize = new KeyframeChannel<>("shadow_size", KeyframeFactories.FLOAT);
+    public final KeyframeChannel<Vector2f> shadowSize = new KeyframeChannel<>("shadow_size", KeyframeFactories.VECTOR2F);
     public final KeyframeChannel<Float> shadowOpacity = new KeyframeChannel<>("shadow_opacity", KeyframeFactories.FLOAT);
-    public final KeyframeChannel<Float> shadowSizeZ = new KeyframeChannel<>("shadow_size_z", KeyframeFactories.FLOAT);
     public final KeyframeChannel<Float> shadowOffsetX = new KeyframeChannel<>("shadow_offset_x", KeyframeFactories.FLOAT);
     public final KeyframeChannel<Float> shadowOffsetY = new KeyframeChannel<>("shadow_offset_y", KeyframeFactories.FLOAT);
     public final KeyframeChannel<Float> shadowOffsetZ = new KeyframeChannel<>("shadow_offset_z", KeyframeFactories.FLOAT);
@@ -150,7 +150,6 @@ public class ReplayKeyframes extends ValueGroup
         this.add(this.selectedSlot);
         this.add(this.shadowSize);
         this.add(this.shadowOpacity);
-        this.add(this.shadowSizeZ);
         this.add(this.shadowOffsetX);
         this.add(this.shadowOffsetY);
         this.add(this.shadowOffsetZ);
@@ -969,7 +968,7 @@ public class ReplayKeyframes extends ValueGroup
     /** Whether any track of the shadow carries keyframes. */
     public boolean hasShadowKeyframes()
     {
-        return !this.shadowSize.isEmpty() || !this.shadowSizeZ.isEmpty() || !this.shadowOpacity.isEmpty()
+        return !this.shadowSize.isEmpty() || !this.shadowOpacity.isEmpty()
             || !this.shadowOffsetX.isEmpty() || !this.shadowOffsetY.isEmpty() || !this.shadowOffsetZ.isEmpty();
     }
 }

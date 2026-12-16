@@ -15,10 +15,13 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Vector2f;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -117,19 +120,19 @@ public final class GroupApplication
     /** Combines ancestor group {@code shadow_size} keyframes onto a member's shadow radius along X. */
     public static float shadowRadius(Replay replay, float tick, float baseRadius)
     {
-        return shadowTrack(replay, tick, baseRadius, (source) -> source.keyframes.shadowSize, true);
+        return shadowTrack(replay, tick, baseRadius, (source) -> source.keyframes.shadowSize, (channel, time) -> ((Vector2f) channel.interpolate(time)).x, true);
     }
 
-    /** The same for the radius along Z ({@code shadow_size_z}). */
+    /** The same for the radius along Z, the other number of the same track. */
     public static float shadowRadiusZ(Replay replay, float tick, float baseRadius)
     {
-        return shadowTrack(replay, tick, baseRadius, (source) -> source.keyframes.shadowSizeZ, true);
+        return shadowTrack(replay, tick, baseRadius, (source) -> source.keyframes.shadowSize, (channel, time) -> ((Vector2f) channel.interpolate(time)).y, true);
     }
 
     /** The offset of the shadow ({@code shadow_offset_x}, {@code _y} or {@code _z}); axis 0 is X, 1 is Y and 2 is Z. */
     public static float shadowOffset(Replay replay, float tick, int axis, float baseOffset)
     {
-        return shadowTrack(replay, tick, baseOffset, (source) -> axis == 0 ? source.keyframes.shadowOffsetX : axis == 1 ? source.keyframes.shadowOffsetY : source.keyframes.shadowOffsetZ, false);
+        return shadowTrack(replay, tick, baseOffset, (source) -> axis == 0 ? source.keyframes.shadowOffsetX : axis == 1 ? source.keyframes.shadowOffsetY : source.keyframes.shadowOffsetZ, (channel, time) -> (Float) channel.interpolate(time), false);
     }
 
     /**
@@ -137,23 +140,23 @@ public final class GroupApplication
      *
      * @param size whether the value is a size: it cannot go under 0, and the own track only sizes a shadow that is on
      */
-    private static float shadowTrack(Replay replay, float tick, float base, Function<Replay, KeyframeChannel<Float>> track, boolean size)
+    private static float shadowTrack(Replay replay, float tick, float base, Function<Replay, KeyframeChannel<?>> track, BiFunction<KeyframeChannel<?>, Float, Float> read, boolean size)
     {
         float value = base;
 
         /* The own track of the replay only sizes a shadow that is on; the ones of its groups go over it */
         if ((!size || base > 0F) && !track.apply(replay).isEmpty())
         {
-            value = track.apply(replay).interpolate(tick);
+            value = read.apply(track.apply(replay), tick);
         }
 
         for (Replay group : ancestors(replay))
         {
-            KeyframeChannel<Float> channel = track.apply(group);
+            KeyframeChannel<?> channel = track.apply(group);
 
             if (!channel.isEmpty())
             {
-                value = channel.interpolate(GroupCombine.groupTime(group.looping.get(), tick));
+                value = read.apply(channel, GroupCombine.groupTime(group.looping.get(), tick));
             }
         }
 

@@ -14,7 +14,7 @@ public final class KeyframeTrackCatalog
     {
         POSITION(0xe77d73), ROTATION(0xe4c65b), VELOCITY(0x63b4e7), EQUIPMENT(0xe8a563),
         CONTROLS(0xc8a1e5), TRANSFORMS(0x64c78b), POSE(0xd786b9), APPEARANCE(0x7ccac7),
-        OUTLINE(0xffab55), LIGHTING(0xe0d48b), ANIMATION(0xb190e5), PARTICLES(0xeab879),
+        OUTLINE(0xffab55), LIGHTING(0xe0d48b), SHADOW(0x9d9fc4), ANIMATION(0xb190e5), PARTICLES(0xeab879),
         TEXT(0x93cda6), AUDIO(0xb5ce77), PLAYBACK(0x89a7dd), LAYOUT(0x75bfb0),
         SAMPLING(0x95b9cc), PHYSICS(0xd49d82), ACTIONS(0xb58be5), NBT(0x7fc4a0), CUSTOM(0xa9b5cf);
 
@@ -121,7 +121,11 @@ public final class KeyframeTrackCatalog
         {
             return Family.PHYSICS;
         }
-        if (key.startsWith("light") || key.equals("emitlight") || key.startsWith("shadow") || key.equals("shading"))
+        if (key.startsWith("shadow"))
+        {
+            return Family.SHADOW;
+        }
+        if (key.startsWith("light") || key.equals("emitlight") || key.equals("shading"))
         {
             return Family.LIGHTING;
         }

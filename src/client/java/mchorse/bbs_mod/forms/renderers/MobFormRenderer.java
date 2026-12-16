@@ -36,6 +36,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
+import mchorse.bbs_mod.forms.renderers.mob.MobTextureRefresh;
 import mchorse.bbs_mod.forms.renderers.mob.MobVisualStateApplier;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -323,6 +324,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         this.appliedAbsent.addAll(this.form.trackValues.absent());
         this.appliedData.clear();
         this.applyData();
+        MobTextureRefresh.refresh(next);
     }
 
     /**
@@ -411,6 +413,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         target.setYaw(yaw);
         target.setPitch(pitch);
         MobExtraNbt.expose(target, compound);
+        MobTextureRefresh.refresh(target);
     }
 
     private void applyData()
@@ -432,6 +435,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             if (!MobDataEntries.same(entry.read(this.entity.getDataTracker()), value))
             {
                 entry.write(this.entity.getDataTracker(), value);
+                MobTextureRefresh.refresh(this.entity);
             }
 
             this.appliedData.add(entry.name());

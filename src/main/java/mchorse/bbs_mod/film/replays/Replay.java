@@ -124,7 +124,7 @@ public class Replay extends ValueGroup
         this.localVariables.clearIfAbsent(data);
         this.contextFolders.clearIfAbsent(data);
 
-        super.fromData(data);
+        super.fromData(ShadowRadiusMigration.migrate(data));
 
         if (data instanceof MapType map && !map.has(this.shadowSizeZ.getId()))
         {

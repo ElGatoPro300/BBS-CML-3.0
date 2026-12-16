@@ -976,6 +976,7 @@ public class UIKeys
     public static final IKey FILM_REPLAY_AGE_OFFSET = L10n.lang("bbs.ui.film.replay.age_offset");
     public static final IKey FILM_REPLAY_SHADOW_OPACITY = L10n.lang("bbs.ui.film.replay.shadow_opacity");
     public static final IKey FILM_REPLAY_SHADOW_SIZE_Z = L10n.lang("bbs.ui.film.replay.shadow_size_z");
+    public static final IKey FILM_REPLAY_SHADOW_SIZE_LINK = L10n.lang("bbs.ui.film.replay.shadow_size_link");
     public static final IKey FILM_REPLAY_SHADOW_OFFSET_X = L10n.lang("bbs.ui.film.replay.shadow_offset_x");
     public static final IKey FILM_REPLAY_SHADOW_OFFSET_Y = L10n.lang("bbs.ui.film.replay.shadow_offset_y");
     public static final IKey FILM_REPLAY_SHADOW_OFFSET_Z = L10n.lang("bbs.ui.film.replay.shadow_offset_z");

@@ -208,13 +208,32 @@ public final class UIKeyframeTrackLayout
     }
 
     /**
-     * The group of the NBT tracks of a mob among the arranged elements; when no track made one, an empty group is
-     * added at the end.
+     * The group of the NBT tracks of a mob among the arranged elements, moved right over the appearance one, where the
+     * single NBT track is; when no track made the group, an empty one is made.
      */
     public static TrackGroup nbtGroup(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed)
     {
         String id = ":" + KeyframeTrackCatalog.Family.NBT.id();
 
+        TrackGroup group = findGroup(elements, id);
+
+        if (group == null)
+        {
+            group = new TrackGroup(id, L10n.lang("bbs.ui.keyframes.track_group." + KeyframeTrackCatalog.Family.NBT.id()),
+                KeyframeTrackCatalog.Family.NBT.color, collapsed.getOrDefault(id, true));
+        }
+
+        elements.remove(group);
+
+        TrackGroup appearance = findGroup(elements, ":" + KeyframeTrackCatalog.Family.APPEARANCE.id());
+
+        elements.add(Math.max(0, elements.indexOf(appearance)), group);
+
+        return group;
+    }
+
+    private static TrackGroup findGroup(List<UIKeyframeElement> elements, String id)
+    {
         for (UIKeyframeElement element : elements)
         {
             if (element instanceof TrackGroup group && group.id.equals(id))
@@ -223,12 +242,7 @@ public final class UIKeyframeTrackLayout
             }
         }
 
-        TrackGroup group = new TrackGroup(id, L10n.lang("bbs.ui.keyframes.track_group." + KeyframeTrackCatalog.Family.NBT.id()),
-            KeyframeTrackCatalog.Family.NBT.color, collapsed.getOrDefault(id, true));
-
-        elements.add(group);
-
-        return group;
+        return null;
     }
 
     private static TrackGroup repeatGroup(Map<String, TrackGroup> groups, TrackGroup parent, Map<String, Boolean> collapsed)
