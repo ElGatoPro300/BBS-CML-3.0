@@ -3,7 +3,6 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.data.types.NumericType;
 import mchorse.bbs_mod.film.capture.nbt.FlatNbt;
 import mchorse.bbs_mod.film.capture.nbt.FlatNbtDiff;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
@@ -16,7 +15,6 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.mixin.client.DataTrackerEntriesAccessor;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
-import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -230,7 +228,7 @@ final class MobNbtCapture
         for (Map.Entry<String, BaseType> entry : covered.entrySet())
         {
             String property = names.get(entry.getKey());
-            Object value = propertyValue(property, entry.getValue(), entity);
+            Object value = MobNbtAliases.value(property, entry.getValue(), entity.getMinFreezeDamageTicks());
 
             if (value == null)
             {
@@ -242,7 +240,7 @@ final class MobNbtCapture
             if (before == null)
             {
                 /* The first reading says nothing when the property already has that value */
-                if (!value.equals(propertyDefault(property)))
+                if (!value.equals(MobNbtAliases.defaultValue(property)))
                 {
                     ReplayPropertyWriter.insert(replay, property, tick, value);
                 }
@@ -252,42 +250,6 @@ final class MobNbtCapture
                 ReplayPropertyWriter.insertBaseline(replay, property, tick, before);
                 ReplayPropertyWriter.insert(replay, property, tick, value);
             }
-        }
-    }
-
-    /** The value of a {@code mob_*} property for the NBT value of the key that covers it, or {@code null}. */
-    private static Object propertyValue(String property, BaseType value, Entity entity)
-    {
-        if (!(value instanceof NumericType number))
-        {
-            return null;
-        }
-
-        switch (property)
-        {
-            case "mob_charged":
-                return number.boolValue();
-            case "mob_hurt":
-                return number.intValue() > 0;
-            case "mob_frozen":
-                return MathUtils.clamp(number.floatValue() / Math.max(1, entity.getMinFreezeDamageTicks()), 0F, 1F);
-            case "mob_dye_color":
-                return number.intValue() >= 0 && number.intValue() <= 15 ? number.intValue() : -1;
-            default:
-                return null;
-        }
-    }
-
-    private static Object propertyDefault(String property)
-    {
-        switch (property)
-        {
-            case "mob_frozen":
-                return 0F;
-            case "mob_dye_color":
-                return -1;
-            default:
-                return Boolean.FALSE;
         }
     }
 }

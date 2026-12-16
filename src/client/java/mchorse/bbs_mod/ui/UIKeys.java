@@ -1037,6 +1037,14 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_REMOVE_KEY_EXCLUDE = L10n.lang("bbs.ui.film.mob_capture.remove_key_exclude");
     public static final IKey FILM_MOB_CAPTURE_COPY_NBT = L10n.lang("bbs.ui.film.mob_capture.copy_nbt");
     public static final IKey FILM_MOB_CAPTURE_NBT_COPIED = L10n.lang("bbs.ui.film.mob_capture.nbt_copied");
+    public static final IKey FILM_MOB_CAPTURE_ADD_KEY = L10n.lang("bbs.ui.film.mob_capture.add_key");
+    public static final IKey FILM_MOB_CAPTURE_PASTE_NBT = L10n.lang("bbs.ui.film.mob_capture.paste_nbt");
+    public static final IKey FILM_MOB_CAPTURE_BASE_NBT = L10n.lang("bbs.ui.film.mob_capture.base_nbt");
+    public static final IKey FILM_MOB_CAPTURE_PASTE_INVALID = L10n.lang("bbs.ui.film.mob_capture.paste_invalid");
+    public static final IKey FILM_MOB_CAPTURE_PASTE_RESULT = L10n.lang("bbs.ui.film.mob_capture.paste_result");
+    public static final IKey FILM_MOB_CAPTURE_SOURCE_NBT = L10n.lang("bbs.ui.film.mob_capture.source_nbt");
+    public static final IKey FILM_MOB_CAPTURE_SOURCE_DATA = L10n.lang("bbs.ui.film.mob_capture.source_data");
+    public static final IKey FILM_MOB_CAPTURE_KEY_INVALID = L10n.lang("bbs.ui.film.mob_capture.key_invalid");
     public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.excluded_keys-tooltip");
     public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_RESTORE = L10n.lang("bbs.ui.film.mob_capture.excluded_keys_restore");
     public static final IKey FILM_MOB_CAPTURE_EXCLUDED_KEYS_HEAVY = L10n.lang("bbs.ui.film.mob_capture.excluded_keys_heavy");

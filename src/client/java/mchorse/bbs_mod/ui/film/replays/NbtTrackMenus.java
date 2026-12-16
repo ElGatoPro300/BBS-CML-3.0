@@ -17,11 +17,13 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDo
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -35,7 +37,24 @@ final class NbtTrackMenus
 
     static void add(ContextMenuManager menu, UIReplaysEditor editor, UIFilmPanel filmPanel, Replay replay, UIKeyframeSheet clicked)
     {
-        if (replay == null || !(replay.form.get() instanceof MobForm) || !isOverNbtTracks(editor, clicked))
+        if (replay == null || !(replay.form.get() instanceof MobForm form))
+        {
+            return;
+        }
+
+        boolean over = isOverNbtTracks(editor, clicked);
+
+        /* A replay with no NBT track has no group to click on: the ways of making the first one are offered anyway */
+        if (over || !hasNbtTracks(replay))
+        {
+            NbtKeyEntry entry = new NbtKeyEntry(editor, filmPanel, replay, form);
+
+            menu.action(Icons.ADD, UIKeys.FILM_MOB_CAPTURE_ADD_KEY, entry::openAddKey);
+            menu.action(Icons.PASTE, UIKeys.FILM_MOB_CAPTURE_PASTE_NBT, entry::pasteClipboard);
+            menu.action(Icons.CONVERT, UIKeys.FILM_MOB_CAPTURE_BASE_NBT, entry::baseToKeyframes);
+        }
+
+        if (!over)
         {
             return;
         }
@@ -49,6 +68,19 @@ final class NbtTrackMenus
         {
             menu.action(Icons.REMOVE, UIKeys.FILM_MOB_CAPTURE_REMOVE_KEY, () -> remove(editor, filmPanel, replay, targets));
         }
+    }
+
+    private static boolean hasNbtTracks(Replay replay)
+    {
+        for (Map.Entry<String, KeyframeChannel> entry : replay.properties.properties.entrySet())
+        {
+            if (NbtTrackId.isAnyTrack(entry.getKey()) && !entry.getValue().isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Whether the click is on the group of the NBT tracks, on its data group, or on one of the tracks. */

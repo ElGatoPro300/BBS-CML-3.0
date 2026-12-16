@@ -18,6 +18,7 @@ import mchorse.bbs_mod.film.capture.nbt.MobTrackValues;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Kind;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Verdict;
+import mchorse.bbs_mod.film.capture.nbt.NbtPaste;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
 
@@ -43,6 +44,7 @@ public final class NbtTracksDomainCheck
         rules();
         trackIds();
         trackValues();
+        paste();
 
         if (failures > 0)
         {
@@ -389,6 +391,34 @@ public final class NbtTracksDomainCheck
         values.clear();
 
         expect("clearing an empty one keeps the revision", values.nbtRevision() == cleared);
+    }
+
+    private static void paste()
+    {
+        Map<String, BaseType> current = new LinkedHashMap<>();
+        Map<String, BaseType> source = new LinkedHashMap<>();
+
+        current.put("Sheared", new ByteType((byte) 0));
+        current.put("CustomName", new StringType("a"));
+        current.put("Color", new ByteType((byte) 0));
+        source.put("Sheared", new ByteType((byte) 1));
+        source.put("CustomName", new StringType("a"));
+        source.put("Color", new ByteType((byte) 14));
+        source.put("Pos", new IntType(1));
+        source.put("Health", new FloatType(3F));
+        source.put("Fire", new ShortType((short) 5));
+        source.put("MyKey", new IntType(3));
+
+        NbtPaste plan = NbtPaste.plan("minecraft:sheep", current, source, NbtKeyRules.defaultExcluded(), false);
+
+        expect("a paste writes the keys that differ, also new ones", plan.tracks().size() == 2 && plan.tracks().containsKey("Sheared") && plan.tracks().containsKey("MyKey"));
+        expect("a key of a property goes to it", "mob_dye_color".equals(plan.properties().get("Color")) && !plan.tracks().containsKey("Color"));
+        expect("a key with the same value is not written", !plan.tracks().containsKey("CustomName"));
+        expect("the hard, the excluded and the ones the capture writes are left (" + plan.left() + ")", plan.left() == 3);
+
+        NbtPaste every = NbtPaste.plan("minecraft:sheep", current, source, NbtKeyRules.defaultExcluded(), true);
+
+        expect("writing every key takes the equal ones too", every.tracks().containsKey("CustomName") && every.tracks().size() == 3);
     }
 
     private static Kind kind(String mob, String key, Set<String> excluded)

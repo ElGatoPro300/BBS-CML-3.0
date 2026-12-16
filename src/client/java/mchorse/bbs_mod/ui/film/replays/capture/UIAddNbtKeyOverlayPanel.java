@@ -1,0 +1,137 @@
+package mchorse.bbs_mod.ui.film.replays.capture;
+
+import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
+import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
+import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
+import mchorse.bbs_mod.ui.utils.UI;
+
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Adds a track: an NBT key (picked from the keys the mob writes, or typed, with its type) or an entry of the data tracker
+ * that the mob of a mod declares. The key names are data, shown as they are.
+ */
+public class UIAddNbtKeyOverlayPanel extends UIOverlayPanel
+{
+    private final Map<String, NbtValueKind> keys;
+    private final Map<String, String> entries;
+    private final Listener listener;
+
+    private boolean data;
+    private NbtValueKind kind = NbtValueKind.INT;
+
+    private final UIButton source;
+    private final UIButton type;
+    private final UISearchList<String> list;
+    private final UITextbox name;
+
+    /** What was chosen: an NBT key with its kind, or a data entry by its name. */
+    public interface Listener
+    {
+        void add(boolean data, String name, NbtValueKind kind);
+    }
+
+    /**
+     * @param keys    the NBT keys known for the mob, with their kinds
+     * @param entries the entries of the data tracker that can be tracks
+     */
+    public UIAddNbtKeyOverlayPanel(Map<String, NbtValueKind> keys, Map<String, String> entries, Listener listener)
+    {
+        super(UIKeys.FILM_MOB_CAPTURE_ADD_KEY);
+
+        this.resizable(260, 260);
+        this.keys = keys;
+        this.entries = entries;
+        this.listener = listener;
+
+        this.source = new UIButton(UIKeys.FILM_MOB_CAPTURE_SOURCE_NBT, (b) -> this.switchSource());
+        this.type = new UIButton(typeLabel(this.kind), (b) -> this.cycleType());
+        this.list = new UISearchList<>(new UIStringList((picked) -> this.pick(picked.get(0))));
+        this.name = new UITextbox(256, null);
+
+        UIButton add = new UIButton(UIKeys.GENERAL_ADD, (b) -> this.add());
+
+        this.list.label(UIKeys.GENERAL_SEARCH);
+        this.source.relative(this.content).x(6).y(6).w(1F, -12).h(20);
+        this.list.relative(this.content).x(6).y(30).w(1F, -12).h(1F, -88);
+
+        add.w(60).h(20);
+        this.name.w(1F, -66).h(20);
+
+        UIElement row = UI.row(6, 0, 20, this.name, add);
+
+        row.relative(this.content).x(6).y(1F, -52).w(1F, -12).h(20);
+        this.type.relative(this.content).x(6).y(1F, -28).w(1F, -12).h(20);
+
+        this.content.add(this.source, this.list, row, this.type);
+        this.fill();
+    }
+
+    private void switchSource()
+    {
+        this.data = !this.data;
+        this.source.label = this.data ? UIKeys.FILM_MOB_CAPTURE_SOURCE_DATA : UIKeys.FILM_MOB_CAPTURE_SOURCE_NBT;
+        this.type.setVisible(!this.data);
+        this.name.setText("");
+        this.fill();
+    }
+
+    private void cycleType()
+    {
+        NbtValueKind[] kinds = NbtValueKind.values();
+
+        this.kind = kinds[(this.kind.ordinal() + 1) % kinds.length];
+        this.type.label = typeLabel(this.kind);
+    }
+
+    /** The type names are NBT terms, the same in every language. */
+    private static IKey typeLabel(NbtValueKind kind)
+    {
+        return IKey.raw(kind == NbtValueKind.COMPLEX ? "SNBT" : kind.name().toLowerCase(Locale.ROOT));
+    }
+
+    private void fill()
+    {
+        this.list.list.clear();
+        this.list.list.add(this.data ? this.entries.keySet() : this.keys.keySet());
+        this.list.list.sort();
+        this.list.filter("", true);
+    }
+
+    private void pick(String picked)
+    {
+        this.name.setText(picked);
+
+        NbtValueKind known = this.data ? null : this.keys.get(picked);
+
+        if (known != null)
+        {
+            this.kind = known;
+            this.type.label = typeLabel(known);
+        }
+    }
+
+    private void add()
+    {
+        String typed = this.name.getText().trim();
+        boolean valid = this.data ? this.entries.containsKey(typed) : NbtKeyRules.listKey(typed) != null;
+
+        if (!valid)
+        {
+            this.getContext().notifyError(UIKeys.FILM_MOB_CAPTURE_KEY_INVALID);
+
+            return;
+        }
+
+        this.listener.add(this.data, typed, this.kind);
+        this.close();
+    }
+}
