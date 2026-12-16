@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Keyframes stapeln",
     "bbs.ui.keyframes.keys.toggle_interp": "Interpolations-Selektion umschalten",
     "bbs.ui.keyframes.left_handle": "Linker Griff",
+    "bbs.ui.keyframes.nbt_hint": "Rechtsklick für NBT-Optionen",
+    "bbs.ui.keyframes.nbt_options": "NBT-Optionen",
     "bbs.ui.keyframes.nbt_present": "Schlüssel ist im NBT",
     "bbs.ui.keyframes.pose_eye.hide": "Spuren ausgeblendeter Knochen verbergen",
     "bbs.ui.keyframes.pose_eye.show": "Spuren ausgeblendeter Knochen anzeigen",

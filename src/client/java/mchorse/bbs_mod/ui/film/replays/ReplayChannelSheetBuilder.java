@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
+import mchorse.bbs_mod.film.replays.MobNbtConversion;
 import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -195,6 +196,13 @@ public final class ReplayChannelSheetBuilder
                 || name.startsWith("pose")
                 || name.startsWith("pose_overlay")
                 || name.startsWith("shape_keys");
+
+            /* The single NBT track is the one of older films: a mob replay shows it only when it is used */
+            if (property != null && property.isEmpty() && key.equals(MobNbtConversion.SINGLE)
+                && replay.form.get() instanceof MobForm)
+            {
+                continue;
+            }
 
             if (property != null
                 && (all

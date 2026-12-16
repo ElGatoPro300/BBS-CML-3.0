@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Keyframe'leri üst üste yığ",
     "bbs.ui.keyframes.keys.toggle_interp": "İnterpolasyon seçmeyi aç/kapat",
     "bbs.ui.keyframes.left_handle": "Sol kulp",
+    "bbs.ui.keyframes.nbt_hint": "NBT seçenekleri için sağ tıklayın",
+    "bbs.ui.keyframes.nbt_options": "NBT seçenekleri",
     "bbs.ui.keyframes.nbt_present": "Anahtar NBT içinde",
     "bbs.ui.keyframes.pose_eye.hide": "Gizli kemiklerin kanallarını gizle",
     "bbs.ui.keyframes.pose_eye.show": "Gizli kemiklerin kanallarını göster",

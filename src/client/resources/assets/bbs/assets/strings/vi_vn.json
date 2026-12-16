@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "chồng keyframes",
     "bbs.ui.keyframes.keys.toggle_interp": "Chuyển đổi lựa chọn nội suy",
     "bbs.ui.keyframes.left_handle": "Tay cầm trái",
+    "bbs.ui.keyframes.nbt_hint": "Nhấp chuột phải để xem tùy chọn NBT",
+    "bbs.ui.keyframes.nbt_options": "Tùy chọn NBT",
     "bbs.ui.keyframes.nbt_present": "Khóa có trong NBT",
     "bbs.ui.keyframes.pose_eye.hide": "Ẩn các kênh xương ẩn",
     "bbs.ui.keyframes.pose_eye.show": "Hiện các kênh xương ẩn",

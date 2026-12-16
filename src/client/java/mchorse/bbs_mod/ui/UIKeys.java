@@ -1062,6 +1062,8 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_ORIGIN = L10n.lang("bbs.ui.film.mob_capture.summary_origin");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_HEIGHT = L10n.lang("bbs.ui.film.mob_capture.summary_height");
     public static final IKey FILM_MOB_CAPTURE_VALUE_YES = L10n.lang("bbs.ui.film.mob_capture.value_yes");
+    public static final IKey KEYFRAMES_NBT_HINT = L10n.lang("bbs.ui.keyframes.nbt_hint");
+    public static final IKey KEYFRAMES_NBT_OPTIONS = L10n.lang("bbs.ui.keyframes.nbt_options");
     public static final IKey FILM_MOB_CAPTURE_VALUE_NO = L10n.lang("bbs.ui.film.mob_capture.value_no");
     public static final IKey FILM_RESET_REPLAYS = L10n.lang("bbs.ui.film.reset_replays");
     public static final IKey FILM_SCREENSHOT = L10n.lang("bbs.ui.film.screenshot");

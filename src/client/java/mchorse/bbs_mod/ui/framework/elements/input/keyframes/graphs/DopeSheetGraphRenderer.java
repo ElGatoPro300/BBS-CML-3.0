@@ -334,6 +334,14 @@ final class DopeSheetGraphRenderer
             RenderSystem.setShader(GameRenderer::getPositionColorProgram);
             BufferRenderer.drawWithGlobalProgram(built);
         }
+
+        if (group.emptyHint != null && group.children.isEmpty())
+        {
+            int x = area.x + this.owner.getKeyframes().getLabelWidth() + 6;
+            int textY = y + (th - context.batcher.getFont().getHeight()) / 2;
+
+            context.batcher.textShadow(group.emptyHint.get(), x, textY, Colors.setA(Colors.WHITE, 0.45F));
+        }
     }
 
     @SuppressWarnings("rawtypes")

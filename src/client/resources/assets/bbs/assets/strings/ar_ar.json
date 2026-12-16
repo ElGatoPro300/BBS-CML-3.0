@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "تراص الإطارات الرئيسية",
     "bbs.ui.keyframes.keys.toggle_interp": "تبديل اختيار الاستيفاء",
     "bbs.ui.keyframes.left_handle": "المقبض الأيسر",
+    "bbs.ui.keyframes.nbt_hint": "انقر بزر الفأرة الأيمن لعرض خيارات NBT",
+    "bbs.ui.keyframes.nbt_options": "خيارات NBT",
     "bbs.ui.keyframes.nbt_present": "المفتاح موجود في NBT",
     "bbs.ui.keyframes.pose_eye.hide": "إخفاء مسارات العظام المخفية",
     "bbs.ui.keyframes.pose_eye.show": "إظهار مسارات العظام المخفية",

@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Продублювати ключові кадри",
     "bbs.ui.keyframes.keys.toggle_interp": "Увімкнути вибір інтерполяції",
     "bbs.ui.keyframes.left_handle": "Ліва контрольна точка",
+    "bbs.ui.keyframes.nbt_hint": "Клацніть правою кнопкою, щоб відкрити параметри NBT",
+    "bbs.ui.keyframes.nbt_options": "Параметри NBT",
     "bbs.ui.keyframes.nbt_present": "Ключ є в NBT",
     "bbs.ui.keyframes.pose_eye.hide": "Сховати доріжки прихованих кісток",
     "bbs.ui.keyframes.pose_eye.show": "Показати доріжки прихованих кісток",

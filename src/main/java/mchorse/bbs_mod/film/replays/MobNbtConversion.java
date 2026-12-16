@@ -75,6 +75,13 @@ public final class MobNbtConversion
         }
 
         SortedSet<Float> ticks = NbtSampleTicks.of(sampled);
+
+        /* With no track at all the single one starts with the base NBT */
+        if (ticks.isEmpty())
+        {
+            ticks.add(0F);
+        }
+
         Map<Float, String> listings = new LinkedHashMap<>();
         String previous = null;
 

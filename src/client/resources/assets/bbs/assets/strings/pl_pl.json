@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Stackuj klatki",
     "bbs.ui.keyframes.keys.toggle_interp": "Przełącz wybur interpolacji",
     "bbs.ui.keyframes.left_handle": "Lewy uchwyt",
+    "bbs.ui.keyframes.nbt_hint": "Kliknij prawym przyciskiem, aby zobaczyć opcje NBT",
+    "bbs.ui.keyframes.nbt_options": "Opcje NBT",
     "bbs.ui.keyframes.nbt_present": "Klucz jest w NBT",
     "bbs.ui.keyframes.pose_eye.hide": "Ukryj ścieżki ukrytych kości",
     "bbs.ui.keyframes.pose_eye.show": "Pokaż ścieżki ukrytych kości",

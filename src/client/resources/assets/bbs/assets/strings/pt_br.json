@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Empilhar quadros-chaves",
     "bbs.ui.keyframes.keys.toggle_interp": "Alternar seleção de interpolação",
     "bbs.ui.keyframes.left_handle": "Handle esquerdo",
+    "bbs.ui.keyframes.nbt_hint": "Clique com o botão direito para ver as opções NBT",
+    "bbs.ui.keyframes.nbt_options": "Opções NBT",
     "bbs.ui.keyframes.nbt_present": "A chave está no NBT",
     "bbs.ui.keyframes.pose_eye.hide": "Ocultar canais de ossos ocultos",
     "bbs.ui.keyframes.pose_eye.show": "Mostrar canais de ossos ocultos",

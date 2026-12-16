@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Képkockák halmozása",
     "bbs.ui.keyframes.keys.toggle_interp": "Interpoláció kiválasztásának váltása",
     "bbs.ui.keyframes.left_handle": "Bal markolat",
+    "bbs.ui.keyframes.nbt_hint": "Jobb kattintás az NBT-beállításokhoz",
+    "bbs.ui.keyframes.nbt_options": "NBT-beállítások",
     "bbs.ui.keyframes.nbt_present": "A kulcs benne van az NBT-ben",
     "bbs.ui.keyframes.pose_eye.hide": "Rejtett csontok sávjainak elrejtése",
     "bbs.ui.keyframes.pose_eye.show": "Rejtett csontok sávjainak megjelenítése",

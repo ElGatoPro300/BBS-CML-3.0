@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Dupliquer les keyframes",
     "bbs.ui.keyframes.keys.toggle_interp": "Sélection d'interpolation",
     "bbs.ui.keyframes.left_handle": "Main gauche",
+    "bbs.ui.keyframes.nbt_hint": "Clic droit pour les options NBT",
+    "bbs.ui.keyframes.nbt_options": "Options NBT",
     "bbs.ui.keyframes.nbt_present": "La clé est dans le NBT",
     "bbs.ui.keyframes.pose_eye.hide": "Masquer les pistes des os masqués",
     "bbs.ui.keyframes.pose_eye.show": "Afficher les pistes des os masqués",

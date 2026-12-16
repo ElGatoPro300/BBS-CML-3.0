@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "ערימת מסגרות מפתח",
     "bbs.ui.keyframes.keys.toggle_interp": "החלף את בחירת האינטרפולציה",
     "bbs.ui.keyframes.left_handle": "ידית שמאל",
+    "bbs.ui.keyframes.nbt_hint": "לחיצה ימנית להצגת אפשרויות NBT",
+    "bbs.ui.keyframes.nbt_options": "אפשרויות NBT",
     "bbs.ui.keyframes.nbt_present": "המפתח קיים ב-NBT",
     "bbs.ui.keyframes.pose_eye.hide": "הסתר רצועות של עצמות מוסתרות",
     "bbs.ui.keyframes.pose_eye.show": "הצג רצועות של עצמות מוסתרות",

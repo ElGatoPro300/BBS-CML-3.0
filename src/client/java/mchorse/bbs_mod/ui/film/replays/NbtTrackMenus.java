@@ -20,18 +20,17 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.nbt.NbtCompound;
 
 import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.Map;
 import java.util.Set;
 
 /**
- * What the right click over the NBT group of a mob replay offers: the excluded keys of the replay, the removal of tracks
- * and a copy of the whole NBT at the playhead. It shows only over that group, its data group or one of its tracks.
+ * The NBT options of a mob replay: keys added by hand, the conversions between the single track and the tracks per key,
+ * the excluded keys, a copy of the whole NBT at the playhead and the removal of tracks. They show on the right click over
+ * the NBT group, its data group or one of its tracks, and from the button of the group.
  */
 final class NbtTrackMenus
 {
@@ -40,15 +39,18 @@ final class NbtTrackMenus
 
     static void add(ContextMenuManager menu, UIReplaysEditor editor, UIFilmPanel filmPanel, Replay replay, UIKeyframeSheet clicked)
     {
+        add(menu, editor, filmPanel, replay, clicked, isOverNbtTracks(editor, clicked));
+    }
+
+    /** @param over whether the options of the NBT group are asked for, as on a click over it or on its button */
+    static void add(ContextMenuManager menu, UIReplaysEditor editor, UIFilmPanel filmPanel, Replay replay, UIKeyframeSheet clicked, boolean over)
+    {
         if (replay == null || !(replay.form.get() instanceof MobForm form))
         {
             return;
         }
 
-        boolean over = isOverNbtTracks(editor, clicked);
-
-        /* A replay with no NBT track has no group to click on: the ways of making the first one are offered anyway */
-        if (over || !hasNbtTracks(replay))
+        if (over)
         {
             NbtKeyEntry entry = new NbtKeyEntry(editor, filmPanel, replay, form);
 
@@ -59,7 +61,7 @@ final class NbtTrackMenus
 
         boolean onSingle = clicked != null && MobNbtConversion.SINGLE.equals(clicked.id);
 
-        if (MobNbtConversion.hasSingleTrack(replay) && (over || onSingle || !hasNbtTracks(replay)))
+        if (MobNbtConversion.hasSingleTrack(replay) && (over || onSingle))
         {
             menu.action(Icons.CONVERT, UIKeys.FILM_MOB_CAPTURE_TO_MULTIPLE, () -> convert(editor, filmPanel, UIKeys.FILM_MOB_CAPTURE_TO_MULTIPLE, UIKeys.FILM_MOB_CAPTURE_TO_MULTIPLE_MESSAGE, () -> MobNbtConversion.toMultiple(replay)));
         }
@@ -69,7 +71,8 @@ final class NbtTrackMenus
             return;
         }
 
-        if (MobNbtConversion.countKeyTracks(replay) >= 2)
+        /* With no track of either kind this is how the single track is started */
+        if (MobNbtConversion.countKeyTracks(replay) >= 1 || !MobNbtConversion.hasSingleTrack(replay))
         {
             menu.action(Icons.CONVERT, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE, () -> convert(editor, filmPanel, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE_MESSAGE, () -> MobNbtConversion.toSingle(replay)));
         }
@@ -99,19 +102,6 @@ final class NbtTrackMenus
         });
 
         UIOverlay.addOverlay(editor.getContext(), panel, 260, 170);
-    }
-
-    private static boolean hasNbtTracks(Replay replay)
-    {
-        for (Map.Entry<String, KeyframeChannel> entry : replay.properties.properties.entrySet())
-        {
-            if (NbtTrackId.isAnyTrack(entry.getKey()) && !entry.getValue().isEmpty())
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** Whether the click is on the group of the NBT tracks, on its data group, or on one of the tracks. */

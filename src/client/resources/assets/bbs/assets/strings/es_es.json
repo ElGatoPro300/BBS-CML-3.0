@@ -4184,6 +4184,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Apilar fotogramas clave",
     "bbs.ui.keyframes.keys.toggle_interp": "Alternar selección de interpolación",
     "bbs.ui.keyframes.left_handle": "Controlador izquierdo",
+    "bbs.ui.keyframes.nbt_hint": "Clic derecho para mostrar opciones NBT",
+    "bbs.ui.keyframes.nbt_options": "Opciones NBT",
     "bbs.ui.keyframes.nbt_present": "La clave está en el NBT",
     "bbs.ui.keyframes.paste_no_target": "Ninguna pista admite lo que se ha pegado",
     "bbs.ui.keyframes.pose_eye.hide": "Ocultar canales de huesos ocultos",

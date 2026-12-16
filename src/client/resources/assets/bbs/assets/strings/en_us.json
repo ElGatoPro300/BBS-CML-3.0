@@ -4184,6 +4184,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Stack keyframes",
     "bbs.ui.keyframes.keys.toggle_interp": "Toggle interpolation selection",
     "bbs.ui.keyframes.left_handle": "Left handle",
+    "bbs.ui.keyframes.nbt_hint": "Right click for NBT options",
+    "bbs.ui.keyframes.nbt_options": "NBT options",
     "bbs.ui.keyframes.nbt_present": "Key is in the NBT",
     "bbs.ui.keyframes.paste_no_target": "No track here takes what was pasted",
     "bbs.ui.keyframes.pose_eye.hide": "Hide hidden bone tracks",

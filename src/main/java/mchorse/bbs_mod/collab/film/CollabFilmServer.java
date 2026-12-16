@@ -374,6 +374,16 @@ public final class CollabFilmServer
         broadcastFilmDataDelta(server, filmId, branch, path, bytes, player.getUuid());
     }
 
+    /**
+     * Whether nobody but the host of a world that is not a dedicated server can be editing films. The host loads them
+     * from that server and saves them to it, so what it has open is never older than the copies the server keeps in
+     * memory; those only follow full saves, and pushing one back would undo the edits made since.
+     */
+    public static boolean isSoloHost(MinecraftServer server)
+    {
+        return server != null && !server.isDedicated() && server.getPlayerManager().getPlayerList().size() <= 1;
+    }
+
     public static void handleJoinRequest(MinecraftServer server, ServerPlayerEntity player, String filmId)
     {
         if (player == null || filmId == null || filmId.isEmpty())
@@ -385,6 +395,12 @@ public final class CollabFilmServer
 
         CollabPresenceServer.recordEditorEntry(filmId, player.getUuid(), branch);
         CollabCommitNetwork.syncFilmBranchState(server, player, filmId);
+
+        /* Sending a copy here would put an older film over the one the only editor has open */
+        if (isSoloHost(server))
+        {
+            return;
+        }
 
         UUID sourceId = CollabPresenceServer.findFilmSnapshotSource(filmId, player.getUuid(), branch);
 

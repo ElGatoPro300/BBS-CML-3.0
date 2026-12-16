@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "کی فریمز اسٹیک کریں",
     "bbs.ui.keyframes.keys.toggle_interp": "انٹرپولیشن انتخاب ٹوگل کریں",
     "bbs.ui.keyframes.left_handle": "بائیں ہینڈل",
+    "bbs.ui.keyframes.nbt_hint": "NBT کے اختیارات کے لیے دایاں کلک کریں",
+    "bbs.ui.keyframes.nbt_options": "NBT کے اختیارات",
     "bbs.ui.keyframes.nbt_present": "کلید NBT میں موجود ہے",
     "bbs.ui.keyframes.pose_eye.hide": "چھپی ہوئی ہڈیوں کے ٹریک چھپائیں",
     "bbs.ui.keyframes.pose_eye.show": "چھپی ہوئی ہڈیوں کے ٹریک دکھائیں",

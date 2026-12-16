@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "堆疊關鍵幀",
     "bbs.ui.keyframes.keys.toggle_interp": "切換插值選擇",
     "bbs.ui.keyframes.left_handle": "左手柄",
+    "bbs.ui.keyframes.nbt_hint": "按右鍵查看 NBT 選項",
+    "bbs.ui.keyframes.nbt_options": "NBT 選項",
     "bbs.ui.keyframes.nbt_present": "鍵存在於 NBT 中",
     "bbs.ui.keyframes.pose_eye.hide": "隱藏隱藏骨骼的軌道",
     "bbs.ui.keyframes.pose_eye.show": "顯示隱藏骨骼的軌道",

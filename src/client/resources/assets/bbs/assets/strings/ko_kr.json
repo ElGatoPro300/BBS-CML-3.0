@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "키프레임 쌓기",
     "bbs.ui.keyframes.keys.toggle_interp": "보간 선택 전환",
     "bbs.ui.keyframes.left_handle": "왼쪽 핸들",
+    "bbs.ui.keyframes.nbt_hint": "우클릭하여 NBT 옵션 보기",
+    "bbs.ui.keyframes.nbt_options": "NBT 옵션",
     "bbs.ui.keyframes.nbt_present": "키가 NBT에 있음",
     "bbs.ui.keyframes.pose_eye.hide": "숨겨진 본 트랙 숨기기",
     "bbs.ui.keyframes.pose_eye.show": "숨겨진 본 트랙 표시",

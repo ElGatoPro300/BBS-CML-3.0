@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "Продублировать ключевые кадры",
     "bbs.ui.keyframes.keys.toggle_interp": "Включить выбор интерполяции",
     "bbs.ui.keyframes.left_handle": "Левая контрольная точка",
+    "bbs.ui.keyframes.nbt_hint": "Щёлкните правой кнопкой, чтобы открыть параметры NBT",
+    "bbs.ui.keyframes.nbt_options": "Параметры NBT",
     "bbs.ui.keyframes.nbt_present": "Ключ есть в NBT",
     "bbs.ui.keyframes.pose_eye.hide": "Скрыть дорожки скрытых костей",
     "bbs.ui.keyframes.pose_eye.show": "Показать дорожки скрытых костей",

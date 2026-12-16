@@ -4164,6 +4164,8 @@
     "bbs.ui.keyframes.keys.stack_keyframes": "สแต็คคีย์เฟรม",
     "bbs.ui.keyframes.keys.toggle_interp": "สลับการเลือกการเชื่อมต่อข้อมูลแบบอนุกรม",
     "bbs.ui.keyframes.left_handle": "มือซ้าย",
+    "bbs.ui.keyframes.nbt_hint": "คลิกขวาเพื่อดูตัวเลือก NBT",
+    "bbs.ui.keyframes.nbt_options": "ตัวเลือก NBT",
     "bbs.ui.keyframes.nbt_present": "คีย์อยู่ใน NBT",
     "bbs.ui.keyframes.pose_eye.hide": "ซ่อนแทร็กของกระดูกที่ซ่อน",
     "bbs.ui.keyframes.pose_eye.show": "แสดงแทร็กของกระดูกที่ซ่อน",
