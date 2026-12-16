@@ -7,6 +7,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
 import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
+import mchorse.bbs_mod.film.capture.nbt.PoseStart;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
@@ -347,6 +348,11 @@ public class FormProperties extends ValueGroup
         String key = nbt ? NbtTrackId.flatKey(id) : NbtTrackId.dataName(id);
         KeyframeSegment segment = value.find(tick);
 
+        if (nbt && PoseStart.KEY.equals(key))
+        {
+            mob.trackValues.setPoseElapsed(segment == null ? -1L : poseElapsed(value, tick));
+        }
+
         if (segment == null)
         {
             if (nbt) mob.trackValues.removeNbt(key);
@@ -395,6 +401,22 @@ public class FormProperties extends ValueGroup
         {
             mob.trackValues.putNbt(key, type);
         }
+    }
+
+    private static long poseElapsed(KeyframeChannel<?> channel, float tick)
+    {
+        List<Float> ticks = new ArrayList<>();
+        List<Boolean> sitting = new ArrayList<>();
+
+        for (Keyframe<?> keyframe : channel.getKeyframes())
+        {
+            Object held = keyframe.getValue() instanceof NbtTrackValue track ? track.payload() : keyframe.getValue();
+
+            ticks.add(keyframe.getTick());
+            sitting.add(held instanceof Number number && number.longValue() < 0L);
+        }
+
+        return PoseStart.elapsed(ticks, sitting, tick);
     }
 
     /** The NBT kind a track holds: the mark of its id (byte, short, complex), else what its keyframes are. */

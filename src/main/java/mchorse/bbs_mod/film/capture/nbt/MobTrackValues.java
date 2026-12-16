@@ -22,6 +22,7 @@ public final class MobTrackValues
     private final Set<String> absent = new HashSet<>();
     private final Map<String, Object> data = new HashMap<>();
     private int nbtRevision;
+    private long poseElapsed = -1L;
 
     /** Sets the value of an NBT key; the revision changes only when the value is another one. */
     public void putNbt(String key, BaseType value)
@@ -78,6 +79,18 @@ public final class MobTrackValues
         }
 
         this.data.clear();
+        this.poseElapsed = -1L;
+    }
+
+    /** The ticks since the mob changed its pose in the film (see {@link PoseStart}), or -1 when no track says it. */
+    public void setPoseElapsed(long elapsed)
+    {
+        this.poseElapsed = elapsed;
+    }
+
+    public long poseElapsed()
+    {
+        return this.poseElapsed;
     }
 
     public Map<String, BaseType> nbt()
