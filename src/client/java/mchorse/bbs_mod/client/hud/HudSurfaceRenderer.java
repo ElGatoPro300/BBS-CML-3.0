@@ -67,7 +67,10 @@ public final class HudSurfaceRenderer
             GlState._disableScissorTest();
             GlState._depthMask(true);
             BBSRendering.colorMask(true, true, true, true);
-            GL11.glClearColor(0F, 0F, 0F, 0F);
+            if (GlState.isOpenGl())
+            {
+                GL11.glClearColor(0F, 0F, 0F, 0F);
+            }
             framebuffer.applyClear();
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
             GlState._enableBlend(0);

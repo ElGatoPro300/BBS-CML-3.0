@@ -2,10 +2,12 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
@@ -13,7 +15,6 @@ import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 
@@ -71,31 +72,39 @@ final class GlowCompositePass implements AutoCloseable
                 GlState._disableBlend(0);
                 GlState._disableCull();
                 BBSRendering.colorMask(true, true, true, true);
-                GL11.glDisable(GL11.GL_STENCIL_TEST);
+                if (GlState.isOpenGl())
+                {
+                    GL11.glDisable(GL11.GL_STENCIL_TEST);
+                }
                 this.visible.buffer.apply();
                 GlProgram visibility = BBSShaders.getGlowVisibility();
-                GlState._activeTexture(GL13.GL_TEXTURE0 + 0);
-                GlState._bindTexture(view.targets.buffer.getMainTexture().id);
-                GlState._activeTexture(GL13.GL_TEXTURE0 + 1);
-                GlState._bindTexture(view.targets.buffer.textures.get(1).id);
-                GlState._activeTexture(GL13.GL_TEXTURE0 + 2);
-                GlState._bindTexture(this.sceneDepth.id);
+                ShaderDrawScope.setShaderTexture(0, view.targets.buffer.getMainTexture().id);
+                ShaderDrawScope.setShaderTexture(1, view.targets.buffer.textures.get(1).id);
+                ShaderDrawScope.setShaderTexture(2, this.sceneDepth.id);
                 BBSUniforms.SCREEN_PASS.set("SceneSampleRadius", jittered ? 1 : 0);
                 FullscreenPass.draw(BBSShaders.glowVisibilityPipeline, visibility);
                 this.horizontal.buffer.apply();
                 GlProgram blur = BBSShaders.getGlowBlur();
-                GlState._activeTexture(GL13.GL_TEXTURE0 + 0);
-                GlState._bindTexture(this.visible.buffer.getMainTexture().id);
+                ShaderDrawScope.setShaderTexture(0, this.visible.buffer.getMainTexture().id);
                 BBSUniforms.SCREEN_PASS.set("Direction", radius / width, 0F);
                 FullscreenPass.draw(BBSShaders.glowBlurPipeline, blur);
-                GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+                if (GlState.isOpenGl())
+                {
+                    GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+                }
+                else
+                {
+                    Framebuffer.unbindCurrent();
+                }
                 state.restoreViewport();
                 GlState._enableBlend(0);
-                GL14.glBlendEquation(GL14.GL_FUNC_ADD);
+                if (GlState.isOpenGl())
+                {
+                    GL14.glBlendEquation(GL14.GL_FUNC_ADD);
+                }
                 GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
                 GlProgram composite = BBSShaders.getGlowComposite();
-                GlState._activeTexture(GL13.GL_TEXTURE0 + 0);
-                GlState._bindTexture(this.horizontal.buffer.getMainTexture().id);
+                ShaderDrawScope.setShaderTexture(0, this.horizontal.buffer.getMainTexture().id);
                 BBSUniforms.SCREEN_PASS.set("Direction", 0F, radius / height);
                 BBSUniforms.SCREEN_PASS.set("Fade", fade(radius));
                 FullscreenPass.draw(BBSShaders.glowCompositePipeline, composite);

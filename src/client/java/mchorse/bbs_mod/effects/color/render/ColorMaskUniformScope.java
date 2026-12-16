@@ -3,6 +3,7 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
@@ -20,6 +21,11 @@ public final class ColorMaskUniformScope implements AutoCloseable
 
     public static boolean supports(GlProgram program)
     {
+        if (!GlState.isOpenGl())
+        {
+            return true;
+        }
+
         return program != null && program.getProgramId() > 0
             && (ProgramBindings.get(program).block(BBSUniforms.COLOR_MASK.getName()) >= 0
                 || GL20.glGetUniformLocation(program.getProgramId(), "bbsColorMaskEnabled") >= 0);

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
@@ -152,9 +153,16 @@ final class GizmoSphereHighlight
                 RenderTypeDrawScissor.disable();
                 this.sphereHighlight.getFramebuffer().apply();
                 GlState._colorMask(15);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+                if (GlState.isOpenGl())
+                {
+                    GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+                }
+                else
+                {
+                    DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT);
+                }
 
-                GL11.glViewport(
+                GlState._viewport(
                     Math.round(-(rectX - area.x) * scaleX),
                     Math.round(-(area.ey() - rectY - rh) * scaleY),
                     Math.round(area.w * scaleX),
@@ -203,14 +211,14 @@ final class GizmoSphereHighlight
 
         GlState._enableBlend(0);
         GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glDepthMask(false);
+        GlState._depthMask(false);
         rings.drawSphere(
             stack.last().pose(),
             BBSRendering.getProjectionMatrix(),
             shade, shade, shade, alpha * opacity,
             lastSphereLocalRadius / baseRing
         );
-        GL11.glDepthMask(true);
+        GlState._depthMask(true);
     }
 
     private boolean projectSpherePoint(

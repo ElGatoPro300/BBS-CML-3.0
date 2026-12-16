@@ -44,6 +44,12 @@ final class GlowTargets implements AutoCloseable
     void clear()
     {
         this.buffer.bind();
+        if (!GlState.isOpenGl())
+        {
+            DepthConvention.clear(this.depth ? GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT : GL11.GL_COLOR_BUFFER_BIT);
+
+            return;
+        }
         GlState._disableScissorTest();
         BBSRendering.colorMask(true, true, true, true);
         GlState._depthMask(true);

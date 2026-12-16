@@ -593,7 +593,7 @@ public final class GlintModelPass
      */
     public static int[] beforeDraw()
     {
-        if (!layerOfGame && !GlintContext.isDrawing())
+        if (!GlState.isOpenGl() || (!layerOfGame && !GlintContext.isDrawing()))
         {
             return null;
         }
@@ -608,7 +608,7 @@ public final class GlintModelPass
 
     public static void afterDraw(int[] saved)
     {
-        if (saved != null)
+        if (saved != null && GlState.isOpenGl())
         {
             GL14.glBlendFuncSeparate(saved[0], saved[1], saved[2], saved[3]);
 
@@ -699,7 +699,10 @@ public final class GlintModelPass
     /** Puts the blend equation back to the addition, which the rest of the game expects. */
     static void resetBlendEquation()
     {
-        GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
+        if (GlState.isOpenGl())
+        {
+            GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
+        }
     }
 
     /**
@@ -728,17 +731,26 @@ public final class GlintModelPass
             case MULTIPLY -> GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
             case SUBTRACT ->
             {
-                GL20.glBlendEquationSeparate(GL14.GL_FUNC_REVERSE_SUBTRACT, GL14.GL_FUNC_ADD);
+                if (GlState.isOpenGl())
+                {
+                    GL20.glBlendEquationSeparate(GL14.GL_FUNC_REVERSE_SUBTRACT, GL14.GL_FUNC_ADD);
+                }
                 GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             case MAXIMUM ->
             {
-                GL20.glBlendEquationSeparate(GL14.GL_MAX, GL14.GL_FUNC_ADD);
+                if (GlState.isOpenGl())
+                {
+                    GL20.glBlendEquationSeparate(GL14.GL_MAX, GL14.GL_FUNC_ADD);
+                }
                 GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             case MINIMUM ->
             {
-                GL20.glBlendEquationSeparate(GL14.GL_MIN, GL14.GL_FUNC_ADD);
+                if (GlState.isOpenGl())
+                {
+                    GL20.glBlendEquationSeparate(GL14.GL_MIN, GL14.GL_FUNC_ADD);
+                }
                 GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             case ADDITIVE -> GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);

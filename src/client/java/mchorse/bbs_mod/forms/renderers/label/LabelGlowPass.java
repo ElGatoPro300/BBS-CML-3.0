@@ -105,7 +105,7 @@ public final class LabelGlowPass
                 return;
             }
 
-            if (VanillaFormColorPass.usesPack() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO && !FlatQuadGlow.isCapturing())
+            if (VanillaFormColorPass.usesPack() && GlState.isOpenGl() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO && !FlatQuadGlow.isCapturing())
             {
                 return;
             }
@@ -120,7 +120,7 @@ public final class LabelGlowPass
     {
         Runnable state = TextPassState.capture();
         boolean capture = FlatQuadGlow.isCapturing();
-        boolean additive = !capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO;
+        boolean additive = !capture && (!GlState.isOpenGl() || GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO);
 
         boolean masked = !capture && ModelSurfaceColorPass.redrawingMasked() && VanillaFormColorPass.usesPack() && MaskedModelColorPass.supportsRedraw(effect);
         GlProgram pack = masked

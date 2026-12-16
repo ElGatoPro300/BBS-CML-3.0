@@ -17,12 +17,21 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.GpuFence;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.HashMap;
 import java.util.Map;
@@ -190,8 +199,15 @@ public class StencilFormFramebuffer
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         GlState._depthMask(true);
         this.framebuffer.apply();
-        GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-        DepthConvention.clearDepthAttachment();
+        if (GlState.isOpenGl())
+        {
+            GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+            DepthConvention.clearDepthAttachment();
+        }
+        else
+        {
+            DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        }
     }
 
     public void bindForPick()
@@ -234,7 +250,16 @@ public class StencilFormFramebuffer
         {
             FloatBuffer floats = stack.mallocFloat(4);
 
-            GL11.glReadPixels(x, y, 1, 1, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
+            if (GlState.isOpenGl())
+            {
+                GL11.glReadPixels(x, y, 1, 1, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
+            }
+            else if (!this.readRenderPearlRegion(x, y, 1, 1, floats))
+            {
+                this.index = 0;
+
+                return;
+            }
 
             /* TODO: make other channels work */
             int r = (int) (floats.get() * 255F);
@@ -294,7 +319,16 @@ public class StencilFormFramebuffer
         floats.clear();
         try (PixelReadScope scope = new PixelReadScope())
         {
-            GL11.glReadPixels(x0, y0, w, h, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
+            if (GlState.isOpenGl())
+            {
+                GL11.glReadPixels(x0, y0, w, h, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
+            }
+            else if (!this.readRenderPearlRegion(x0, y0, w, h, floats))
+            {
+                this.index = 0;
+
+                return;
+            }
         }
 
         {
@@ -377,5 +411,67 @@ public class StencilFormFramebuffer
     public boolean hasPicked()
     {
         return this.index > 0;
+    }
+
+    private boolean readRenderPearlRegion(int x0, int y0, int w, int h, FloatBuffer out)
+    {
+        if (this.framebuffer == null)
+        {
+            return false;
+        }
+
+        Texture texture = this.framebuffer.getMainTexture();
+
+        if (texture == null || !texture.isValid() || x0 < 0 || y0 < 0 || x0 + w > texture.width || y0 + h > texture.height)
+        {
+            return false;
+        }
+
+        GpuDevice device = RenderSystem.tryGetDevice();
+        GpuTexture gpuTexture = texture.getGpuTexture();
+
+        if (device == null || gpuTexture == null || gpuTexture.isClosed())
+        {
+            return false;
+        }
+
+        int srcY = Math.max(0, Math.min(texture.height - h, texture.height - y0 - h));
+        long byteSize = (long) w * h * 4L;
+
+        try (GpuBuffer staging = device.createBuffer(() -> "bbs:stencil_pick_readback", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, byteSize))
+        {
+            CommandEncoder encoder = device.createCommandEncoder();
+
+            encoder.copyTextureToBuffer(gpuTexture, staging, 0L, 0, x0, srcY, w, h);
+
+            try (GpuFence fence = encoder.createFence())
+            {
+                encoder.submit();
+                fence.awaitCompletion(Long.MAX_VALUE);
+            }
+
+            try (GpuBufferSlice.MappedView mapped = staging.map(true, false))
+            {
+                ByteBuffer bytes = mapped.data();
+
+                for (int py = 0; py < h; py++)
+                {
+                    int srcRow = h - 1 - py;
+
+                    for (int px = 0; px < w; px++)
+                    {
+                        int srcIdx = (srcRow * w + px) * 4;
+                        int dstIdx = (py * w + px) * 4;
+
+                        out.put(dstIdx, (bytes.get(srcIdx) & 0xFF) / 255F);
+                        out.put(dstIdx + 1, (bytes.get(srcIdx + 1) & 0xFF) / 255F);
+                        out.put(dstIdx + 2, (bytes.get(srcIdx + 2) & 0xFF) / 255F);
+                        out.put(dstIdx + 3, (bytes.get(srcIdx + 3) & 0xFF) / 255F);
+                    }
+                }
+            }
+
+            return true;
+        }
     }
 }

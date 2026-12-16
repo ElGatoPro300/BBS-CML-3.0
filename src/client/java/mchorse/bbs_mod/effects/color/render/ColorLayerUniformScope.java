@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.graphics.uniform.UniformBlock;
@@ -77,7 +78,7 @@ public final class ColorLayerUniformScope implements AutoCloseable
 
         this.sourceNames = bindings == null || bindings.hasSourceNames();
 
-        boolean hasMaskSampler = program != null && program.getProgramId() > 0 && (this.sourceNames
+        boolean hasMaskSampler = GlState.isOpenGl() && program != null && program.getProgramId() > 0 && (this.sourceNames
             ? GL20.glGetUniformLocation(program.getProgramId(), "bbsMaskTexture") >= 0
             : bindings.sampler("bbsMaskTexture") >= 0);
 
@@ -143,7 +144,7 @@ public final class ColorLayerUniformScope implements AutoCloseable
 
         this.block.set("bbsFxCount", steps);
 
-        if (this.texture != 0 && program != null)
+        if (this.texture != 0 && program != null && GlState.isOpenGl())
         {
             this.bindTexture(bindings);
         }
@@ -201,7 +202,7 @@ public final class ColorLayerUniformScope implements AutoCloseable
     {
         this.block.restore(this.previous);
 
-        if (this.texture != 0 && this.unit >= 0)
+        if (this.texture != 0 && this.unit >= 0 && GlState.isOpenGl())
         {
             GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.previousBinding);

@@ -420,7 +420,7 @@ public final class TexturedQuadPass
         }
 
         boolean manageCull = spec.framebufferMode();
-        boolean previousCull = manageCull && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCull = manageCull && GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         if (manageCull)
         {

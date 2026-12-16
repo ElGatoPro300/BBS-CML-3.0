@@ -221,7 +221,8 @@ final class SoftArmorDeferred
         {
             if (SoftArmorDebug.ON)
             {
-                SoftArmorDebug.log("replay layer={} cube={} item={} alpha={} cull(before)={} depthMask={}", layer, cube.id(), piece.stack().getItem(), piece.alpha(), GL11.glIsEnabled(GL11.GL_CULL_FACE), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK));
+                SoftArmorDebug.log("replay layer={} cube={} item={} alpha={} cull(before)={} depthMask={}", layer, cube.id(), piece.stack().getItem(), piece.alpha(),
+                    GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE), !GlState.isOpenGl() || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK));
             }
 
             /* The culled layers (RenderPhase.ENABLE_CULLING) do not switch culling on, they only keep it: with the model

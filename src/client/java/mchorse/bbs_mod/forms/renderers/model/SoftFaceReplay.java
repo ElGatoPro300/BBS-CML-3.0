@@ -27,7 +27,7 @@ final class SoftFaceReplay
     /** One draw with the culling of the model, as the live path does it. */
     static void runPlain(boolean culling, Runnable draw)
     {
-        boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cullWasEnabled = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         if (culling)
         {
@@ -74,6 +74,16 @@ final class SoftFaceReplay
 
     private static void cull(boolean back, boolean front, boolean flipWinding, Runnable draw)
     {
+        if (!GlState.isOpenGl())
+        {
+            if (front || back)
+            {
+                draw.run();
+            }
+
+            return;
+        }
+
         boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         int savedFrontFace = GL11.glGetInteger(GL11.GL_FRONT_FACE);

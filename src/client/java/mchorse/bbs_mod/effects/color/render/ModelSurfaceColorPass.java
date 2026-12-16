@@ -123,8 +123,8 @@ public final class ModelSurfaceColorPass
             GlState._enableBlend(0);
             GlState._depthMask(false);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GL11.glBlendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
-                glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState._blendFuncSeparate(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
+                glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             redrawingIntensity = glow.intensity();
             redrawingMasked = layers.steps().stream().anyMatch((step) -> !step.masks().isEmpty());
 

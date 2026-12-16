@@ -45,7 +45,7 @@ public final class GlintAlphaMask implements AutoCloseable
     /** @return whether the program takes the mask (the setting is on and the patch reached the program) */
     public static boolean supports(GlProgram shader)
     {
-        return (BBSSettings.glintAlphaMaskWithPack == null || BBSSettings.glintAlphaMaskWithPack.get()) && shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsMaskOn") >= 0 && GL20.glGetUniformLocation(shader.getProgramId(), "bbsMask") >= 0;
+        return GlState.isOpenGl() && (BBSSettings.glintAlphaMaskWithPack == null || BBSSettings.glintAlphaMaskWithPack.get()) && shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsMaskOn") >= 0 && GL20.glGetUniformLocation(shader.getProgramId(), "bbsMask") >= 0;
     }
 
     /** @return the program of the pack that draws the glint of a family (the one of Iris with a pack) */
@@ -127,12 +127,12 @@ public final class GlintAlphaMask implements AutoCloseable
      */
     public GlintAlphaMask(GlProgram shader, int texture, Matrix4f toForm)
     {
-        this.active = texture > 0 && supports(shader);
+        this.active = GlState.isOpenGl() && texture > 0 && supports(shader);
         this.program = this.active ? shader.getProgramId() : 0;
         this.form = this.active && toForm != null && GL20.glGetUniformLocation(this.program, "bbsFormOn") >= 0;
         /* The highest unit the fragment stage has: the packs use the lowest ones for their own samplers */
-        this.unit = Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1);
-        this.previousUnit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        this.unit = this.active ? Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1) : 1;
+        this.previousUnit = this.active ? GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE) : GL13.GL_TEXTURE0;
         this.toFormMatrix = toForm;
         this.outer = scoped;
 

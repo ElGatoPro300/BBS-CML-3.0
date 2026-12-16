@@ -200,17 +200,24 @@ public final class ModelPreviewCache
 
             context.batcher.flush();
 
+            boolean openGl = GlState.isOpenGl();
             float[] clearColor = new float[4];
 
-            GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, clearColor);
+            if (openGl)
+            {
+                GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, clearColor);
+            }
 
             try (RenderPassState state = new RenderPassState())
             {
                 framebuffer.apply();
                 GlState._disableScissorTest();
-                GL11.glClearColor(0F, 0F, 0F, 0F);
-                GlState._depthMask(true);
-                GL11.glColorMask(true, true, true, true);
+                if (openGl)
+                {
+                    GL11.glClearColor(0F, 0F, 0F, 0F);
+                    GlState._depthMask(true);
+                    GL11.glColorMask(true, true, true, true);
+                }
                 framebuffer.clear();
                 /* Keep the existing UI projection and model matrices, cropping this card at pixelScale. */
                 GlState._viewport(
@@ -243,7 +250,10 @@ public final class ModelPreviewCache
             }
             finally
             {
-                GL11.glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+                if (openGl)
+                {
+                    GL11.glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+                }
             }
 
             this.trim();

@@ -96,7 +96,7 @@
 ---
 
 ### Wave V3 — Consumer Subsystems Cleanup (Zero Direct GL)
-**Status:** `PENDING`
+**Status:** `IN PROGRESS` *(Part 1 landed: `client/rendering/*` (`ShadowCasters`, `SoftEntryRunner`, `SoftFlatDraw`, `SoftTextureState`), `effects/color/*` (`ColorLayerUniformScope`, `ColorMaskImage`, `ColorMaskTextures`, `ColorMaskUniformScope`, `ColorTextureSampling`, `GlowCompositePass`, `GlowTargets`, `GlowView`, `ModelColorEffectsPass`, `ModelSurfaceColorPass`, `PackBodyMask`, `PackEmission`, `ParticleColorPass`, `TextPassState`), `effects/glint/*` (`GlintAlphaMask`, `GlintModelPass`, `GlintUvScale`), `forms/renderers/*` (`FramebufferEmission`, `LabelGlowPass`, `ModelPreviewCache`, `PersistentModelPreviewCache`, `SoftFaceReplay`, `SoftReplay`, `RopeMesh`, `TexturedQuadPass`, `OutlineTargets`), `cubic/render/*` (`CubicTextureRenderer`, `SoftArmorDeferred`, `SoftArmorPass`), `client/hud/*` (`HudRenderScope`, `HudSurfaceRenderer`), `film/pov/depth/*` (`PovDepthTarget`, `PovHandDepthPass`), `ui/utils/*` (`Gizmo`, `GizmoGeometryPass`, `GizmoSphereHighlight`, `StencilFormFramebuffer` with RenderPearl region readback, `UIUtils`). Remaining: `forms/renderers/outline/*` deep passes, `ui/film/effects/*` post-process shaders, `VideoRecorder`/`ScreenshotRecorder`/`FilmThumbnailCapture`, `AsyncTextureQueue`/`TextureRuntimeSlots`/`RtlAwtTextRenderer`)*
 
 **Goal:** Remove all remaining `org.lwjgl.opengl.*` and `GlState.*` calls from render consumers so they talk exclusively through the Wave V1–V2 Adapter facade.
 

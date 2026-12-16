@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.resources.Pixels;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -80,6 +82,38 @@ public final class ColorMaskImage implements ColorMaskVolume.TextureWeight
         if (width <= 0 || height <= 0 || (long) width * height > MAX_TEXELS)
         {
             return null;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            Pixels pixels = Texture.pixelsFromTexture(texture);
+
+            if (pixels == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                ByteBuffer data = pixels.getBuffer();
+                byte[] weights = new byte[width * height];
+
+                for (int i = 0; i < weights.length; i++)
+                {
+                    float red = (data.get(i * 4) & 0xFF) / 255F;
+                    float green = (data.get(i * 4 + 1) & 0xFF) / 255F;
+                    float blue = (data.get(i * 4 + 2) & 0xFF) / 255F;
+                    float alpha = (data.get(i * 4 + 3) & 0xFF) / 255F;
+
+                    weights[i] = (byte) Math.round(Math.min(1F, (red * 0.2126F + green * 0.7152F + blue * 0.0722F) * alpha) * 255F);
+                }
+
+                return new ColorMaskImage(width, height, weights);
+            }
+            finally
+            {
+                pixels.delete();
+            }
         }
 
         ByteBuffer buffer = MemoryUtil.memAlloc(width * height * 4);

@@ -43,7 +43,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
         SoftDrawSpec spec = new SoftDrawSpec(
             SoftSortKey.of(0D, distanceSq.getAsDouble()),
             depthWrite && SoftOpacityPolicy.writesDepth(alpha)
@@ -65,7 +65,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)), () -> replay(textures, cull, draw));
 
@@ -96,7 +96,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
         SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest, opaqueDepth);
 
         soft.getPostComposite().submit(spec, () -> replay(textures, cull, draw));
@@ -121,7 +121,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         soft.getPostComposite().submit(new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), false, depthTest), () -> replay(textures, cull, draw));
 
@@ -166,7 +166,7 @@ public final class SoftFlatDraw
 
     private static void replay(SoftTextureState textures, boolean cull, Runnable draw)
     {
-        boolean previousCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCull = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         textures.apply();
         setCull(cull);

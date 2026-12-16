@@ -37,6 +37,12 @@ public class Framebuffer
         return BOUND_MINECRAFT.get();
     }
 
+    public static void unbindCurrent()
+    {
+        BOUND.remove();
+        BOUND_MINECRAFT.remove();
+    }
+
     public int id;
     public List<Texture> textures = new ArrayList<>();
     public final List<Renderbuffer> renderbuffers = new ArrayList<>();
