@@ -54,4 +54,7 @@ def run_fixture(name, client=False, game_dir=None):
 
 if __name__ == "__main__":
     import sys
-    run_fixture(sys.argv[1], "--client" in sys.argv)
+    if len(sys.argv) < 2:
+        print("Fixture launcher, nothing to check on its own. Usage: check_java_fixture.py <FixtureName> [--client]")
+    else:
+        run_fixture(sys.argv[1], "--client" in sys.argv)

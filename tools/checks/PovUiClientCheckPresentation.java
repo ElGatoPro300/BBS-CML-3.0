@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -20,6 +21,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,7 +36,6 @@ public final class PovUiClientCheckPresentation
         replay.form.set(new ModelForm());
         replay.pov.enabled.set(true);
         panel.replayEditor.setFilm(panel.getData());
-        UIReplaysEditor editor = panel.replayEditor;
         List<KeyCombo> combos = List.of(Keys.REPLAYS_TAB_1, Keys.REPLAYS_TAB_2, Keys.REPLAYS_TAB_3,
             Keys.REPLAYS_TAB_4, Keys.REPLAYS_TAB_5, Keys.REPLAYS_CYCLE_TAB);
         List<List<Integer>> original = combos.stream().map(combo -> List.copyOf(combo.keys)).toList();
@@ -49,6 +50,7 @@ public final class PovUiClientCheckPresentation
             Keys.REPLAYS_CYCLE_TAB.keys.add(GLFW.GLFW_KEY_TAB);
             for (ReplayCategory scope : List.of(ReplayCategory.POV_HAND, ReplayCategory.PLAYER))
             {
+                UIReplaysEditor editor = scope.isPov() ? panel.povEditor : panel.replayEditor;
                 editor.setCategory(scope);
                 List<ReplayCategory> categories = UIReplayCategoryBar.categories(scope);
                 for (int i = 0; i < 5; i++)
@@ -61,6 +63,8 @@ public final class PovUiClientCheckPresentation
                 press(editor, context, GLFW.GLFW_KEY_TAB);
                 require(editor.getCategory() == categories.getFirst(), "Tab did not wrap inside its active category scope");
             }
+            UIReplaysEditor editor = panel.povEditor;
+            showTimeline(panel, UIFilmPanel.PANEL_POV_TIMELINE_ID);
             editor.setCategory(ReplayCategory.POV_ACTIONS);
             require(panel.actionEditor.clips.getFactory() == BBSMod.getFactoryPovClips(), "POV Actions did not activate its native clip factory");
             Keys.REPLAYS_TAB_2.keys.set(0, GLFW.GLFW_KEY_F8);
@@ -75,10 +79,26 @@ public final class PovUiClientCheckPresentation
                 combos.get(i).keys.clear();
                 combos.get(i).keys.addAll(original.get(i));
             }
-            editor.setCategory(ReplayCategory.ALL);
+            panel.povEditor.setCategory(ReplayCategory.POV);
+            panel.replayEditor.setCategory(ReplayCategory.ALL);
             context.setKeyEvent(0, 0, GLFW.GLFW_RELEASE);
         }
         System.out.println("PASS: native Replay/POV category keys, scoped Tab, remapping and action-dock factory restoration");
+    }
+
+    /** Brings a timeline tab of the film dock to the front, which the panel only does from the mouse. */
+    private static void showTimeline(UIFilmPanel panel, String id)
+    {
+        try
+        {
+            Field field = UIFilmPanel.class.getDeclaredField("dock");
+            field.setAccessible(true);
+            require(((FilmDockLayout) field.get(panel)).activatePanelInDock(id), "The film dock has no timeline tab: " + id);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
     }
 
     private static void press(UIReplaysEditor editor, UIContext context, int key)

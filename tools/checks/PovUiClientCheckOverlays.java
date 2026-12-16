@@ -1,3 +1,5 @@
+import mchorse.bbs_mod.ui.film.pov.UIStatusEffectOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
@@ -14,7 +16,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIBossBarChoiceKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 
@@ -24,6 +25,15 @@ import java.util.List;
 /** Exercises the actual native menu/picker and dynamic ValueList undo rather than direct row construction. */
 public final class PovUiClientCheckOverlays
 {
+    /** The picker's rows are private records, found by the id they print; picking one closes the picker. */
+    @SuppressWarnings("unchecked")
+    private static void pickStatusEffect(UIBaseMenu menu, String id)
+    {
+        UIList<Object> list = menu.getRoot().getChildren(UIStatusEffectOverlayPanel.class).getFirst().getChildren(UIList.class).getFirst();
+        Object row = list.getList().stream().filter(entry -> entry.toString().contains("[id=" + id + ",")).findFirst().orElseThrow();
+        list.callback.accept(List.of(row));
+    }
+
     public static UIElement prepare(UIBaseMenu menu)
     {
         require(BossBarTracks.optionLabel("palette", 99).get().equals(UIKeys.BOSS_BAR.get("palette_6").get())
@@ -42,9 +52,7 @@ public final class PovUiClientCheckOverlays
         undo.getUndoManager().redo(replay);
         require(replay.pov.overlays.bosses.getList().size() == 1, "Native boss row creation redo failed");
         action(actions, "add_status_effect").run();
-        UIListOverlayPanel picker = menu.getRoot().getChildren(UIListOverlayPanel.class).getFirst();
-        picker.list.list.callback.accept(List.of("minecraft:speed"));
-        picker.close();
+        pickStatusEffect(menu, "minecraft:speed");
         PovOverlayTracks.Effect effect = replay.pov.overlays.effects.getList().getFirst();
         require(effect.source.get().equals("minecraft:speed") && !effect.active(24F) && !effect.expired(25F)
             && !effect.expired(224F) && effect.expired(225F), "Authored status row lost source-local activation/expiry");

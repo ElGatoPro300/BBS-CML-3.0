@@ -1,6 +1,6 @@
 """Check actual model fog shaders and supported image decoders after compileClientJava.
 
-Requires Pillow to generate test images; no game world is opened.
+The Java check writes its own test images; no game world is opened.
 """
 import os
 import platform
@@ -8,8 +8,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-
-from PIL import Image
 
 
 def main():
@@ -31,14 +29,6 @@ def main():
     with tempfile.TemporaryDirectory(prefix="bbs-fog-images-") as directory:
         folder = Path(directory) / "images"
         folder.mkdir()
-        for suffix, format_name in [("png", "PNG"), ("jpg", "JPEG"), ("jpeg", "JPEG"),
-                                    ("bmp", "BMP"), ("tga", "TGA"), ("gif", "GIF"),
-                                    ("pnm", "PPM"), ("ppm", "PPM")]:
-            Image.new("RGB", (5, 3), (255, 20, 30)).save(folder / ("rgb." + suffix), format=format_name)
-        Image.new("L", (5, 3), 240).save(folder / "gray.pgm", format="PPM")
-        Image.new("L", (5, 3), 240).save(folder / "gray.png")
-        Image.new("LA", (5, 3), (240, 255)).save(folder / "gray_alpha.png")
-        Image.new("RGBA", (5, 3), (255, 20, 30, 255)).save(folder / "rgba.png")
         args = Path(directory) / "java.args"
         args.write_text('-cp\n"' + os.pathsep.join(map(str, classpath)).replace("\\", "/")
                         + '"\n"tools/checks/ModelFogTextureCheck.java"\n"'

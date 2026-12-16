@@ -42,16 +42,16 @@ public final class PovWorldClientCheckCollab
             ServerPlayerEntity player = new ServerPlayerEntity(server, server.getOverworld(), new GameProfile(id, "CollabFixture"), SyncedClientOptions.createDefault());
             ServerCommandSource source = player.getCommandSource().withLevel(0).withOutput(CommandOutput.DUMMY).withSilent();
             require(!CollabModelCommands.canRestore(source), "An ordinary player can restore model tombstones");
-            require(server.getCommandManager().getDispatcher().parse("bbstogether restore test", source).getContext().getNodes().stream()
+            require(server.getCommandManager().getDispatcher().parse("bbs collab assets restore test", source).getContext().getNodes().stream()
                 .noneMatch(node -> node.getNode().getName().equals("restore")), "Brigadier exposed restore to a non-administrator");
             String model = "collab-command-fixture-" + id;
             AssetTombstones.markDeleted(model);
             require(AssetTombstones.isTombstoned(model), "The fixture model was not marked deleted");
             BbsOpManager.setLevel(server, id, 2);
             require(CollabModelCommands.canRestore(source), "A BBS administrator could not restore a tombstone");
-            int restored = server.getCommandManager().getDispatcher().execute("bbstogether restore " + model, source);
+            int restored = server.getCommandManager().getDispatcher().execute("bbs collab assets restore " + model, source);
             require(restored == 1 && !AssetTombstones.isTombstoned(model), "The registered restore command did not clear the persistent deletion mark");
-            require(server.getCommandManager().getDispatcher().execute("bbstogether restore ../escape", source) == 0,
+            require(server.getCommandManager().getDispatcher().execute("bbs collab assets restore ../escape", source) == 0,
                 "The restore command accepted a traversal path");
             require(CollabModelCommands.canRestore(source.withLevel(2)), "Vanilla operator permissions were rejected");
             BbsOpManager.setLevel(server, id, 0);

@@ -46,28 +46,28 @@ public final class PovClientCheckBonusCache
                 "A later tween changed a pending actor's albedo/PBR textures");
             for (int i = 1; i < 240; i++) tween(manager, a, b, i / 240F, 0.5F);
             require(firstPixel == pixel(first), "Working-set overflow evicted a texture still used by this frame");
-            require(((Map<?, ?>) field(manager, "slots")).size() > 64, "The overflow case did not exceed the ordinary cache target");
+            require(runtimeMap(manager, "slots").size() > 64, "The overflow case did not exceed the ordinary cache target");
             manager.beginFrame();
-            require(((Map<?, ?>) field(manager, "slots")).size() <= 64, "Unpinned frame textures were not reclaimed");
+            require(runtimeMap(manager, "slots").size() <= 64, "Unpinned frame textures were not reclaimed");
             require(manager.recoverPersistentSource(first, a, b).equals(a), "Recent eviction lost source recovery");
             for (int frame = 0; frame < 5; frame++)
             {
                 manager.beginFrame();
                 for (int i = 1; i < 240; i++) tween(manager, a, b, i / 240F, frame / 10F);
             }
-            Map<?, ?> slots = (Map<?, ?>) field(manager, "slots");
-            require(((Map<?, ?>) field(manager, "sourcesByRuntimeLink")).size() == slots.size() * 3,
+            Map<?, ?> slots = runtimeMap(manager, "slots");
+            require(runtimeMap(manager, "byLink").size() == slots.size() * 3,
                 "Active provenance retained disposed runtime links");
-            require(((Map<?, ?>) field(manager, "retiredSources")).size() <= 384, "Retired runtime provenance grew without a bound");
+            require(runtimeMap(manager, "retiredSources").size() <= 384, "Retired runtime provenance grew without a bound");
             require(manager.recoverPersistentSource(first, a, b).equals(a), "Old eviction did not use its persistent fallback");
             manager.invalidateLink(a);
-            require(((Map<?, ?>) field(manager, "slots")).isEmpty(), "Source invalidation retained tween textures");
+            require(runtimeMap(manager, "slots").isEmpty(), "Source invalidation retained tween textures");
         }
         finally
         {
             manager.invalidateAll();
         }
-        require(((Map<?, ?>) field(manager, "retiredSources")).isEmpty(), "Full reload retained retired provenance");
+        require(runtimeMap(manager, "retiredSources").isEmpty(), "Full reload retained retired provenance");
         System.out.println("PASS: immutable per-progress GPU tweens, albedo/PBR isolation, frame pinning beyond 64 results, bounded eviction provenance");
     }
 
@@ -78,6 +78,12 @@ public final class PovClientCheckBonusCache
         TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, true, 1F, 1F, 1F, false, originX, 0.5F, 0.5F, 0F, 0F, 1F, null, null);
         generate.setAccessible(true);
         return (Link) generate.invoke(manager, a, b, TextureTransition.stepOf(progress), style, null);
+    }
+
+    /** The maps of the manager's runtime texture slots. */
+    private static Map<?, ?> runtimeMap(TextureTweenManager manager, String name) throws Exception
+    {
+        return (Map<?, ?>) field(field(manager, "slots"), name);
     }
 
     private static Object field(Object owner, String name) throws Exception

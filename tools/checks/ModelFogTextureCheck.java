@@ -1,6 +1,15 @@
 import mchorse.bbs_mod.utils.resources.ImageFormats;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
+import java.awt.Transparency;
+import java.awt.color.ColorSpace;
+import java.awt.image.BufferedImage;
+import java.awt.image.ColorModel;
+import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
+import java.io.OutputStream;
+import javax.imageio.ImageIO;
+
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -31,6 +40,8 @@ public class ModelFogTextureCheck
 {
     public static void main(String[] args) throws Exception
     {
+        System.setProperty("java.awt.headless", "true");
+        writeImages(Path.of(args[0]));
         checkImages(Path.of(args[0]));
         require(GLFW.glfwInit(), "GLFW initialization");
         GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
@@ -56,6 +67,72 @@ public class ModelFogTextureCheck
         }
 
         System.out.println("PASS: scaled/translated models, both fog shapes, camera rotation, emission/darkening/glow shader linkage and texture decoding");
+    }
+
+    /** Solid 5x3 images in every supported format; TGA and PNM have no ImageIO writer. */
+    private static void writeImages(Path folder) throws Exception
+    {
+        for (String suffix : new String[] {"png", "jpg", "jpeg", "bmp", "gif"})
+        {
+            writeImage(folder.resolve("rgb." + suffix), suffix, solid(BufferedImage.TYPE_INT_RGB, 0xff141e));
+        }
+
+        writeImage(folder.resolve("rgba.png"), "png", solid(BufferedImage.TYPE_INT_ARGB, 0xffff141e));
+
+        BufferedImage gray = new BufferedImage(5, 3, BufferedImage.TYPE_BYTE_GRAY);
+        ColorModel model = new ComponentColorModel(ColorSpace.getInstance(ColorSpace.CS_GRAY), true, false, Transparency.TRANSLUCENT, DataBuffer.TYPE_BYTE);
+        BufferedImage grayAlpha = new BufferedImage(model, model.createCompatibleWritableRaster(5, 3), false, null);
+
+        for (int i = 0; i < 15; i++)
+        {
+            gray.getRaster().setSample(i % 5, i / 5, 0, 240);
+            grayAlpha.getRaster().setPixel(i % 5, i / 5, new int[] {240, 255});
+        }
+
+        writeImage(folder.resolve("gray.png"), "png", gray);
+        writeImage(folder.resolve("gray_alpha.png"), "png", grayAlpha);
+
+        /* Uncompressed true color TGA, top-left origin, pixels stored as BGR */
+        byte[] header = {0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 3, 0, 24, 32};
+
+        writeRaw(folder.resolve("rgb.tga"), header, new byte[] {30, 20, (byte) 255});
+
+        for (String suffix : new String[] {"pnm", "ppm"})
+        {
+            writeRaw(folder.resolve("rgb." + suffix), "P6\n5 3\n255\n".getBytes(StandardCharsets.US_ASCII), new byte[] {(byte) 255, 20, 30});
+        }
+
+        writeRaw(folder.resolve("gray.pgm"), "P5\n5 3\n255\n".getBytes(StandardCharsets.US_ASCII), new byte[] {(byte) 240});
+    }
+
+    private static BufferedImage solid(int type, int color)
+    {
+        BufferedImage image = new BufferedImage(5, 3, type);
+
+        for (int i = 0; i < 15; i++)
+        {
+            image.setRGB(i % 5, i / 5, color);
+        }
+
+        return image;
+    }
+
+    private static void writeImage(Path file, String suffix, BufferedImage image) throws Exception
+    {
+        require(ImageIO.write(image, suffix, file.toFile()), "No image writer: " + file);
+    }
+
+    private static void writeRaw(Path file, byte[] header, byte[] pixel) throws Exception
+    {
+        try (OutputStream stream = Files.newOutputStream(file))
+        {
+            stream.write(header);
+
+            for (int i = 0; i < 15; i++)
+            {
+                stream.write(pixel);
+            }
+        }
     }
 
     private static void checkImages(Path folder) throws Exception

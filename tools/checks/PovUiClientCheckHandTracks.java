@@ -2,6 +2,8 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIModelOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
 import mchorse.bbs_mod.ui.film.replays.ReplayChannelSheetBuilder;
 import mchorse.bbs_mod.ui.film.replays.UIReplayCategoryBar;
@@ -19,7 +21,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyfram
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIModelKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovActiveHandKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPovItemPoseKeyframeFactory;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -138,8 +139,8 @@ public final class PovUiClientCheckHandTracks
         menu.main.add(model);
         UIButton picker = model.getChildren(UIButton.class).stream().filter(button -> button.label.get().equals(UIKeys.FORMS_EDITOR_MODEL_PICK_MODEL.get())).findFirst().orElseThrow();
         picker.callback.accept(picker);
-        UIListOverlayPanel overlay = menu.getRoot().getChildren(UIListOverlayPanel.class).getFirst();
-        overlay.list.list.callback.accept(List.of("emoticons/steve"));
+        UIModelOverlayPanel overlay = menu.getRoot().getChildren(UIModelOverlayPanel.class).getFirst();
+        overlay.getChildren(UIStringList.class).getFirst().callback.accept(List.of("emoticons/steve"));
         if (!replay.pov.hand.model.get(0).getValue().equals("emoticons/steve") || !source.model.get().equals("player/steve"))
         {
             throw new AssertionError("Picking a keyframed hand model changed the shared source form");

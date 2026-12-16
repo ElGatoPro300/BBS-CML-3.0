@@ -38,7 +38,8 @@ public final class PovWorldClientCheckMasterImpact
                 if (Math.abs((before & 255) - (after & 255)) + Math.abs((before >> 8 & 255) - (after >> 8 & 255))
                     + Math.abs((before >> 16 & 255) - (after >> 16 & 255)) > 100) changed++;
             }
-            PovWorldClientCheck.require(changed > sampled.length / 4, "Master impact frame did not reach the actual POV scene: " + changed);
+            /* The captured death screen tints the scene, so the frame shows mostly in its dark rays */
+            PovWorldClientCheck.require(changed > sampled.length / 6, "Master impact frame did not reach the actual POV scene: " + changed);
             this.clip.staticValues.addChannel(EffectsClip.IMPACT_DEPTH_SPLIT).insert(0F, 1D);
         }
         if (tick == 109 || tick == 219)

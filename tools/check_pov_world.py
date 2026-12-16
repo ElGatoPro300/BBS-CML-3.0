@@ -5,11 +5,24 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 
 from check_java_fixture import run_fixture
+
+
+def installed_shader_pack(folder):
+    """Newest stock Complementary Reimagined zip in the folder, for when no pack was named."""
+    packs = []
+    for path in folder.glob("*.zip"):
+        match = re.fullmatch(r"ComplementaryReimagined_r([0-9.]+)\.zip", path.name)
+        if match:
+            packs.append((tuple(map(int, match[1].split("."))), path.name))
+    if not packs:
+        raise SystemExit(f"No Complementary Reimagined zip in {folder}; name a pack in BBS_POV_SHADER_PACK")
+    return max(packs)[1]
 
 
 def verify_editor_export(folder):
@@ -70,7 +83,8 @@ if __name__ == "__main__":
     if args.encode:
         for name in ("encoded-video.txt", "encoded-frames.txt", "encoded-encoder.txt"):
             (result.parent / name).unlink(missing_ok=True)
-    os.environ.setdefault("BBS_POV_SHADER_PACK", "ComplementaryReimagined_r5.9.3_IRLights")
+    if not os.environ.get("BBS_POV_SHADER_PACK"):
+        os.environ["BBS_POV_SHADER_PACK"] = installed_shader_pack(result.parents[2] / "run/shaderpacks")
     run_fixture("PovWorldClientCheck", True)
     if not result.is_file() or result.read_text(encoding="utf-8") != "PASS":
         raise SystemExit("POV world fixture failed or did not finish; inspect the client log")
