@@ -208,6 +208,8 @@ public final class RenderPearlDraw
         );
 
         BBSUniforms.MODEL.set("ViewRotationMat", InverseView.get());
+        /* Ensure fallback 1x1 texture is uploaded before opening a RenderPass (RenderPearl forbids writeToTexture mid-pass). */
+        getWhitePixel();
 
         CommandEncoder encoder = device.createCommandEncoder();
 
