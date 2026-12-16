@@ -40,8 +40,6 @@ public final class ProgramBindings
 
     /* Keyed by program identity; entries are dropped once reloaded programs are collected. */
     private static final Map<GlProgram, ProgramBindings> CACHE = new WeakHashMap<>();
-    /* BBS block name to a binding point from the top of the range, away from engine and Iris blocks. */
-    private static final Map<String, Integer> RESERVED = new HashMap<>();
 
     private final int programId;
     private final Map<String, Integer> blocks = new HashMap<>();
@@ -238,11 +236,6 @@ public final class ProgramBindings
             || (type >= 0x9108 && type <= 0x910D);
     }
 
-    private static int reservedBinding(String block)
-    {
-        return RESERVED.computeIfAbsent(block, (key) -> GL11.glGetInteger(GL31.GL_MAX_UNIFORM_BUFFER_BINDINGS) - 1 - RESERVED.size());
-    }
-
     /** Binding point of a uniform block, or -1 when the program doesn't use it. */
     public int block(String name)
     {
@@ -266,16 +259,7 @@ public final class ProgramBindings
                 return -1;
             }
 
-            /* Blocks BBS injects into shader pack programs default to binding 0; give them reserved ones. */
-            if (key.startsWith(BBS_BLOCK_PREFIX))
-            {
-                int binding = reservedBinding(key);
-
-                GL31.glUniformBlockBinding(this.programId, index, binding);
-
-                return binding;
-            }
-
+            /* Iris 1.12 assigns unique UBO binding points in GlShaderBindings.assignBindings(); preserve them. */
             return GL31.glGetActiveUniformBlocki(this.programId, index, GL31.GL_UNIFORM_BLOCK_BINDING);
         });
     }

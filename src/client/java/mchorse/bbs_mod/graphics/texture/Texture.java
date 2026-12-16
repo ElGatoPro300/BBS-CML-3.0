@@ -245,6 +245,12 @@ public class Texture
         {
             this.width = w;
             this.height = h;
+
+            if (!this.mipmap)
+            {
+                /* Prevent non-mipmapped BBS textures from sampling black under any mipmap sampler. */
+                GL11.glTexParameteri(target, GL30.GL_TEXTURE_MAX_LEVEL, 0);
+            }
         }
     }
 

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.render.SolidFeaturesStage;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -135,8 +136,8 @@ public class WorldRendererMixin
         pass.close();
         SolidFeaturesStage.run();
 
-        /* Iris splits the same pass: when its wrapper runs inside this one it reopens the pass itself. */
-        if (BBSRendering.isIrisLoaded() && pass == mainPass)
+        /* Iris splits the same pass: when its wrapper runs inside this one it reopens the pass itself, but only with a shader pack active. */
+        if (BBSRendering.isIrisLoaded() && pass == mainPass && IrisUtils.reopensTranslucentPass())
         {
             original.call(renderer, sections, frame, pass);
 

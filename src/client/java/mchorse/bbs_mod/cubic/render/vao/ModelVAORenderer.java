@@ -68,6 +68,7 @@ public class ModelVAORenderer
     {
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(texture);
+        BBSRendering.syncIrisAlbedo(texture);
     }
 
     /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */

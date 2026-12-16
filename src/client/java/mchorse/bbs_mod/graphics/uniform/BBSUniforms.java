@@ -361,6 +361,41 @@ public final class BBSUniforms
         }
     }
 
+    /** Returns the BBS uniform block registered under {@code name}, or {@code null}. */
+    public static UniformBlock getBlock(String name)
+    {
+        return BLOCKS.get(name);
+    }
+
+    /** Supplies slices for any requested BBS uniform block names into {@code target}, retrying if the uniform ring grows. */
+    public static void collectSlices(List<String> names, Map<String, Object> target)
+    {
+        if (names.isEmpty())
+        {
+            return;
+        }
+
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            int generation = UniformRing.generation();
+
+            for (String name : names)
+            {
+                UniformBlock block = BLOCKS.get(name);
+
+                if (block != null)
+                {
+                    target.put(name, block.getSlice());
+                }
+            }
+
+            if (UniformRing.generation() == generation)
+            {
+                return;
+            }
+        }
+    }
+
     private BBSUniforms()
     {}
 }

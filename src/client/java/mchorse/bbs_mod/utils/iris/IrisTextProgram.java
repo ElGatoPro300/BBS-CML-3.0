@@ -28,7 +28,7 @@ public final class IrisTextProgram
                 return null;
             }
 
-            return irisPipeline.getShaderMap().getShader(ShaderKey.TEXT);
+            return IrisShaderBridge.resolve(irisPipeline.getShaderMap().getShader(ShaderKey.TEXT));
         }
         catch (Throwable ignored)
         {

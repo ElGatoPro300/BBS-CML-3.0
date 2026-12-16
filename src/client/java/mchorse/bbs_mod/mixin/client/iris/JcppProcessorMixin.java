@@ -12,7 +12,12 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(JcppProcessor.class)
 public class JcppProcessorMixin
 {
-    @ModifyVariable(method = "glslPreprocessSource", at = @At("HEAD"), ordinal = 0, remap = false)
+    @ModifyVariable(
+        method = "glslPreprocessSource(Ljava/lang/String;Ljava/lang/Iterable;Lnet/irisshaders/iris/shaderpack/option/RealtimeSettings;)Ljava/lang/String;",
+        at = @At("HEAD"),
+        ordinal = 0,
+        remap = false
+    )
     private static String returnClean(String source)
     {
         return ShadowDitherProcessor.process(ShaderCurves.processSource(source));

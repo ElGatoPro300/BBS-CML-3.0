@@ -220,9 +220,9 @@ public final class ImmediateDraw
                 {
                     LayerTextures.bind(textures, IntUnaryOperator.identity());
                 }
-                try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, buffer.drawState().format().contains("UV2"), textureMatrix))
+                try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, buffer.drawState().format().contains("UV2"), textureMatrix, !textures.isEmpty()))
                 {
-                    if (!textures.isEmpty())
+                    if (!textures.isEmpty() && !scope.isIrisProgram())
                     {
                         LayerTextures.bind(textures, scope::samplerUnit);
                     }
@@ -410,9 +410,9 @@ public final class ImmediateDraw
             LayerTextures.bindSampler0(layer);
         }
 
-        try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView))
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, true, new Matrix4f(), layer != null))
         {
-            if (layer != null)
+            if (layer != null && !scope.isIrisProgram())
             {
                 scope.bindLayerTexture(layer);
             }

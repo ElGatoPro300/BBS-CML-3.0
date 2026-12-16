@@ -198,7 +198,7 @@ public final class RenderPassState implements AutoCloseable
         {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
             GlStateManager._bindTexture(this.textures[i]);
-            GL33.glBindSampler(i, this.samplers[i]);
+            BBSRendering.bindSampler(i, this.samplers[i]);
         }
 
         GlStateManager._activeTexture(this.activeTexture);
@@ -266,17 +266,35 @@ public final class RenderPassState implements AutoCloseable
 
             for (int i = 0; i < this.enabled.length; i++)
             {
-                if (this.enabled[i])
+                boolean[] mask = this.masks[i];
+                int bits = (mask[0] ? 1 : 0) | (mask[1] ? 2 : 0) | (mask[2] ? 4 : 0) | (mask[3] ? 8 : 0);
+
+                if (i < 8)
                 {
-                    GL30.glEnablei(GL11.GL_BLEND, i);
+                    if (this.enabled[i])
+                    {
+                        GlStateManager._enableBlend(i);
+                    }
+                    else
+                    {
+                        GlStateManager._disableBlend(i);
+                    }
+
+                    GlStateManager._colorMask(i, bits);
                 }
                 else
                 {
-                    GL30.glDisablei(GL11.GL_BLEND, i);
-                }
+                    if (this.enabled[i])
+                    {
+                        GL30.glEnablei(GL11.GL_BLEND, i);
+                    }
+                    else
+                    {
+                        GL30.glDisablei(GL11.GL_BLEND, i);
+                    }
 
-                boolean[] mask = this.masks[i];
-                GL30.glColorMaski(i, mask[0], mask[1], mask[2], mask[3]);
+                    GL30.glColorMaski(i, mask[0], mask[1], mask[2], mask[3]);
+                }
 
                 if (this.separateBlend)
                 {

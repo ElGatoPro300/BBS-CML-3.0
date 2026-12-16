@@ -128,6 +128,11 @@ public final class ShaderDrawScope implements AutoCloseable
         GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
         GlStateManager._bindTexture(textureId);
         GlStateManager._activeTexture(active);
+
+        if (unit == 0)
+        {
+            BBSRendering.syncIrisAlbedo(textureId);
+        }
     }
 
     public static void setShaderTexture(int unit, Identifier id)
@@ -188,18 +193,25 @@ public final class ShaderDrawScope implements AutoCloseable
 
         if (texture != null && texture.textureView() != null)
         {
-            this.bindTexture(0, texture.textureView());
-
             if (this.irisProgram)
             {
-                IrisUtils.updateAlbedo(texture.textureView());
+                IrisUtils.rebindAlbedo(this.shader, texture.textureView(), texture.sampler());
+
+                return;
             }
+
+            this.bindTexture(0, texture.textureView());
 
             if (texture.sampler() instanceof GlSampler sampler)
             {
                 GL33.glBindSampler(0, sampler.getId());
             }
         }
+    }
+
+    public boolean isIrisProgram()
+    {
+        return this.irisProgram;
     }
 
     public static Matrix4f readProjection()
@@ -242,34 +254,49 @@ public final class ShaderDrawScope implements AutoCloseable
     /** @param textureMatrix UV transform of the drawn layer (e.g. scrolling glint), identity otherwise */
     public ShaderDrawScope(GlProgram shader, Matrix4f modelView, boolean lightingTextures, Matrix4f textureMatrix)
     {
+        this(shader, modelView, lightingTextures, textureMatrix, false);
+    }
+
+    /** @param preserveUnit0Sampler true only when the caller explicitly bound a RenderType GlSampler on unit 0 */
+    public ShaderDrawScope(GlProgram shader, Matrix4f modelView, boolean lightingTextures, Matrix4f textureMatrix, boolean preserveUnit0Sampler)
+    {
         this.shader = shader;
         this.bindings = ProgramBindings.get(shader);
         GlStateManager._glUseProgram(shader.getProgramId());
-        this.bind(shader, "Projection", RenderSystem.getProjectionMatrixBuffer());
-        this.bind(shader, "Fog", RenderSystem.getShaderFog());
-        this.bind(shader, "Lighting", RenderSystem.getShaderLights());
-        if (RenderSystem.getGlobalSettingsUniform() != null)
-        {
-            this.bind(shader, "Globals", RenderSystem.getGlobalSettingsUniform().slice());
-        }
+        boolean isIris = BBSRendering.isIrisLoaded() && IrisUtils.isIrisProgram(shader);
         Matrix4f effectiveTextureMatrix = new Matrix4f(textureMatrix).mul(TEXTURE_MATRIX.get());
-        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), effectiveTextureMatrix));
+        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), effectiveTextureMatrix);
+
+        if (!isIris)
+        {
+            this.bind(shader, "Projection", RenderSystem.getProjectionMatrixBuffer());
+            this.bind(shader, "Fog", RenderSystem.getShaderFog());
+            this.bind(shader, "Lighting", RenderSystem.getShaderLights());
+            if (RenderSystem.getGlobalSettingsUniform() != null)
+            {
+                this.bind(shader, "Globals", RenderSystem.getGlobalSettingsUniform().slice());
+            }
+            this.bind(shader, "DynamicTransforms", dynamicTransforms);
+        }
 
         for (int i = 0; i < this.samplers.length; i++)
         {
             this.samplers[i] = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, i);
-            GL33.glBindSampler(i, 0);
-            if (this.bindings.hasSourceNames())
+            if (!isIris)
             {
-                int location = GL20.glGetUniformLocation(shader.getProgramId(), "Sampler" + i);
-
-                if (location >= 0)
+                BBSRendering.bindSampler(i, 0);
+                if (this.bindings.hasSourceNames())
                 {
-                    GL20.glUniform1i(location, i);
+                    int location = GL20.glGetUniformLocation(shader.getProgramId(), "Sampler" + i);
+
+                    if (location >= 0)
+                    {
+                        GL20.glUniform1i(location, i);
+                    }
                 }
             }
         }
-        if (lightingTextures)
+        if (lightingTextures && !isIris)
         {
             Minecraft client = Minecraft.getInstance();
             /* The own glint program uses this slot for the skin alpha mask, not the vanilla overlay. */
@@ -284,7 +311,7 @@ public final class ShaderDrawScope implements AutoCloseable
         }
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         BBSUniforms.MODEL.set("ViewRotationMat", InverseView.get());
-        this.irisProgram = BBSRendering.isIrisLoaded() && IrisUtils.setupProgram(shader, modelView);
+        this.irisProgram = isIris && IrisUtils.setupProgram(shader, modelView, dynamicTransforms, preserveUnit0Sampler);
         FramebufferEmission.onProgram(shader);
     }
 
@@ -393,7 +420,7 @@ public final class ShaderDrawScope implements AutoCloseable
         GL15.glBindBuffer(GL31.GL_UNIFORM_BUFFER, this.uniformBuffer);
         for (int i = 0; i < this.samplers.length; i++)
         {
-            GL33.glBindSampler(i, this.samplers[i]);
+            BBSRendering.bindSampler(i, this.samplers[i]);
         }
         this.state.close();
     }

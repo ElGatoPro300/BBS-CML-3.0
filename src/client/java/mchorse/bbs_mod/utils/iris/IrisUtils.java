@@ -17,7 +17,6 @@ import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.api.v0.IrisApiConfig;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
-import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.pbr.loader.PBRTextureLoaderRegistry;
 import net.irisshaders.iris.pbr.texture.PBRAtlasTexture;
 import net.irisshaders.iris.pbr.texture.PBRTextureHolder;
@@ -26,7 +25,6 @@ import net.irisshaders.iris.pipeline.IrisPipelines;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
-import net.irisshaders.iris.pipeline.programs.IrisProgram;
 import net.irisshaders.iris.pipeline.programs.ShaderKey;
 import net.irisshaders.iris.shaderpack.LanguageMap;
 import net.irisshaders.iris.shaderpack.ShaderPack;
@@ -54,8 +52,10 @@ import net.irisshaders.iris.vertices.views.TriView;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
@@ -322,7 +322,14 @@ public class IrisUtils
      */
     public static int[] atlasCompanions(int albedoId)
     {
-        PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedoId);
+        GpuTexture gpuTexture = IrisTextureBridge.resolveGpuTexture(albedoId);
+
+        if (gpuTexture == null)
+        {
+            return null;
+        }
+
+        PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(gpuTexture);
         AbstractTexture specular = holder.specularTexture();
         AbstractTexture normal = holder.normalTexture();
         boolean hasSpecular = specular instanceof PBRAtlasTexture || specular != null && !(specular instanceof NativeImageBackedSingleColorTexture);
@@ -342,11 +349,11 @@ public class IrisUtils
         FramebufferSpecularTexture texture = new FramebufferSpecularTexture(colorId, specularId, normalId);
 
         FRAMEBUFFER_SPECULARS.put(colorId, texture);
-        TextureTracker.INSTANCE.trackTexture(colorId, texture);
+        IrisTextureBridge.track(colorId, texture);
         /* Iris keeps the holder of a texture once it asked for it: the quad of the buffer may have been drawn before (a fill without the attachments, the first frames, the probe), and then it got the
          * default holder, which it kept, so the pack never read the specular attachment (seen in game: the metal of a form worked in one world and not in another). The holder is made again from the
          * tracker the next time the pack asks */
-        PBRTextureManager.INSTANCE.onDeleteTexture(colorId);
+        IrisTextureBridge.invalidatePbr(colorId);
     }
 
     /** Says whether the specular attachment of the buffer holds what the last fill wrote (otherwise the pack gets the default specular texture). */
@@ -383,7 +390,7 @@ public class IrisUtils
                     index = texture.getParent().textures.indexOf(texture);
                 }
 
-                TextureTracker.INSTANCE.trackTexture(texture.id, new IrisTextureWrapper(key, index));
+                IrisTextureBridge.track(texture.id, new IrisTextureWrapper(key, index));
             }
 
             textureSet.add(texture);
@@ -398,35 +405,45 @@ public class IrisUtils
     public static GlProgram getProgram(RenderPipeline renderPipeline)
     {
         WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+
         if (pipeline instanceof IrisRenderingPipeline shaders)
         {
             ShaderKey key = IrisPipelines.getPipeline(shaders, renderPipeline);
-            return key == null ? null : shaders.getShaderMap().getShader(key);
+
+            return key == null ? null : IrisShaderBridge.resolve(shaders.getShaderMap().getShader(key));
         }
+
         return null;
     }
 
     public static boolean setupProgram(GlProgram shader, Matrix4f modelView)
     {
-        if (!(shader instanceof IrisProgram program))
-        {
-            return false;
-        }
-        RenderSystem.getModelViewStack().pushMatrix();
-        try
-        {
-            RenderSystem.getModelViewStack().set(modelView);
-            AbstractTexture texture = TextureTracker.INSTANCE.getTexture(ShaderDrawScope.getShaderTexture(0));
-            GpuTextureView albedo = texture == null ? null : texture.getTextureView();
+        return IrisShaderBridge.setupProgram(shader, modelView, null);
+    }
 
-            updateAlbedo(albedo);
-            program.iris$setupState(Collections.emptyList());
-        }
-        finally
-        {
-            RenderSystem.getModelViewStack().popMatrix();
-        }
-        return true;
+    public static boolean setupProgram(GlProgram shader, Matrix4f modelView, GpuBufferSlice dynamicTransforms)
+    {
+        return IrisShaderBridge.setupProgram(shader, modelView, dynamicTransforms, false);
+    }
+
+    public static boolean setupProgram(GlProgram shader, Matrix4f modelView, GpuBufferSlice dynamicTransforms, boolean preserveUnit0Sampler)
+    {
+        return IrisShaderBridge.setupProgram(shader, modelView, dynamicTransforms, preserveUnit0Sampler);
+    }
+
+    public static void syncAlbedo(int glId)
+    {
+        IrisShaderBridge.syncAlbedo(glId);
+    }
+
+    public static void bindSampler(int unit, int sampler)
+    {
+        IrisShaderBridge.bindSampler(unit, sampler);
+    }
+
+    public static void rebindAlbedo(GlProgram shader, GpuTextureView albedo, GpuSampler sampler)
+    {
+        IrisShaderBridge.rebindAlbedo(shader, albedo, sampler);
     }
 
     /** Raw BBS draws bypass the command encoder that normally selects Iris's PBR companions. */
@@ -442,12 +459,13 @@ public class IrisUtils
     public static GlProgram getTexturedProgram()
     {
         WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
-        return pipeline instanceof IrisRenderingPipeline shaders ? shaders.getShaderMap().getShader(ShaderKey.TEXTURED) : null;
+
+        return pipeline instanceof IrisRenderingPipeline shaders ? IrisShaderBridge.resolve(shaders.getShaderMap().getShader(ShaderKey.TEXTURED)) : null;
     }
 
     public static boolean isIrisProgram(GlProgram shader)
     {
-        return shader instanceof IrisProgram;
+        return IrisShaderBridge.isIrisProgram(shader);
     }
 
     /** Whether the format is one Iris extends vanilla formats into while a shader pack is active. */
@@ -478,10 +496,7 @@ public class IrisUtils
 
     public static void clearProgram(GlProgram shader)
     {
-        if (shader instanceof IrisProgram program)
-        {
-            program.iris$clearState();
-        }
+        IrisShaderBridge.clearProgram(shader);
     }
 
     public static void trackPbrVariant(Texture variant, Link albedo, PbrValues values)
@@ -497,11 +512,11 @@ public class IrisUtils
         if (!snapshot.equals(last))
         {
             textureSet.add(variant);
-            TextureTracker.INSTANCE.trackTexture(variant.id, new IrisPbrConstWrapper(albedo, variant.id, values));
+            IrisTextureBridge.track(variant.id, new IrisPbrConstWrapper(albedo, variant.id, values));
 
             if (last != null)
             {
-                PBRTextureManager.INSTANCE.onDeleteTexture(variant.id);
+                IrisTextureBridge.invalidatePbr(variant.id);
                 PBRTextureManager.notifyPBRTexturesChanged();
             }
         }
@@ -513,12 +528,7 @@ public class IrisUtils
         {
             textureSet.remove(texture);
             TRACKED_PBR_VARIANTS.remove(texture.id);
-
-            if (texture.id >= 0)
-            {
-                PBRTextureManager.INSTANCE.onDeleteTexture(texture.id);
-                TextureTracker.INSTANCE.onDeleteTexture(texture.id);
-            }
+            IrisTextureBridge.untrack(texture.id);
         }
     }
 
@@ -526,12 +536,22 @@ public class IrisUtils
     {
         textureSet.clear();
         TRACKED_PBR_VARIANTS.clear();
+        IrisTextureBridge.clear();
 
         if (pbrConstLoader != null)
         {
             pbrConstLoader.clearCache();
         }
     }
+    /**
+     * Whether Iris closes the main pass and reopens its own one for translucent terrain. Since Iris 1.12 it does so only while a shader pack
+     * pipeline is active; without one it forwards the pass it was given unchanged.
+     */
+    public static boolean reopensTranslucentPass()
+    {
+        return Iris.getPipelineManager().getPipelineNullable() instanceof IrisRenderingPipeline;
+    }
+
     public static boolean isShaderPackEnabled()
     {
         return IrisApi.getInstance().isShaderPackInUse();

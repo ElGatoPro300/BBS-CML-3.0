@@ -138,6 +138,11 @@ public class TextureManager implements IWatchDogListener
         BBSRendering.trackTexture(texture);
 
         texture.bind(unit);
+
+        if (unit == 0)
+        {
+            BBSRendering.syncIrisAlbedo(texture.id);
+        }
     }
 
     public void bind(Link texture)

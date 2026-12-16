@@ -339,9 +339,9 @@ public final class FramebufferEmission
         active = false;
 
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0);
-        GL30.glColorMaski(1, true, true, true, true);
-        GL30.glColorMaski(2, true, true, true, true);
-        GL30.glColorMaski(3, true, true, true, true);
+        GlStateManager._colorMask(1, 15);
+        GlStateManager._colorMask(2, 15);
+        GlStateManager._colorMask(3, 15);
         setStrength(0F);
         setSpecularFormat(false);
         ShaderDrawScope.setShaderTexture(SLOT, 0);
@@ -390,15 +390,15 @@ public final class FramebufferEmission
             ShaderDrawScope.setShaderTexture(SLOT, specular == null ? 0 : specular);
             ShaderDrawScope.setShaderTexture(NORMAL_SLOT, normal == null ? 0 : normal);
 
-            GL30.glColorMaski(1, writes || covers, writes || covers, writes || covers, writes || covers);
-            GL30.glColorMaski(2, body, body, body, body);
-            GL30.glColorMaski(3, body, body, body, body);
+            GlStateManager._colorMask(1, writes || covers ? 15 : 0);
+            GlStateManager._colorMask(2, body ? 15 : 0);
+            GlStateManager._colorMask(3, body ? 15 : 0);
 
             if (body)
             {
                 /* The specular channels and the normal are data: the body replaces what is there, with no blend */
-                GL30.glDisablei(GL11.GL_BLEND, 2);
-                GL30.glDisablei(GL11.GL_BLEND, 3);
+                GlStateManager._disableBlend(2);
+                GlStateManager._disableBlend(3);
 
         boolean hasNormal = BBSShaders.hasUniform(shader, "HasNormal");
 
@@ -415,7 +415,7 @@ public final class FramebufferEmission
             else if (covers)
             {
                 /* The program writes nothing to this attachment: the blend takes the source out of it, so what is left is zero where the draw paints */
-                GL30.glEnablei(GL11.GL_BLEND, 1);
+                GlStateManager._enableBlend(1);
 
                 if (coverOpacity >= 0.999F)
                 {
@@ -433,7 +433,7 @@ public final class FramebufferEmission
             if (effect && emissionOnly)
             {
                 colorClosed = true;
-                GL30.glColorMaski(0, false, false, false, false);
+                GlStateManager._colorMask(0, 0);
             }
 
             /* A luminous paint or a glow is emission with no specular texture: the form has something to show */
@@ -528,7 +528,7 @@ public final class FramebufferEmission
 
         if (darken)
         {
-            GL30.glEnablei(GL11.GL_BLEND, 1);
+            GlStateManager._enableBlend(1);
             blendFunc(1, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             return;
@@ -536,11 +536,11 @@ public final class FramebufferEmission
 
         if (body)
         {
-            GL30.glDisablei(GL11.GL_BLEND, 1);
+            GlStateManager._disableBlend(1);
         }
         else
         {
-            GL30.glEnablei(GL11.GL_BLEND, 1);
+            GlStateManager._enableBlend(1);
             blendFunc(1, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         }
     }
@@ -553,7 +553,7 @@ public final class FramebufferEmission
         if (colorClosed)
         {
             colorClosed = false;
-            GL30.glColorMaski(0, true, true, true, !alphaProtected);
+            GlStateManager._colorMask(0, alphaProtected ? 7 : 15);
         }
 
         if (fills > 0)
@@ -563,9 +563,9 @@ public final class FramebufferEmission
 
         if (active)
         {
-            GL30.glColorMaski(1, false, false, false, false);
-            GL30.glColorMaski(2, false, false, false, false);
-            GL30.glColorMaski(3, false, false, false, false);
+            GlStateManager._colorMask(1, 0);
+            GlStateManager._colorMask(2, 0);
+            GlStateManager._colorMask(3, 0);
         }
     }
 
@@ -634,7 +634,7 @@ public final class FramebufferEmission
         {
             alphaProtected = protect;
 
-            GL30.glColorMaski(0, true, true, true, !protect);
+            GlStateManager._colorMask(0, protect ? 7 : 15);
         }
     }
 

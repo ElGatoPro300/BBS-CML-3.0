@@ -3,13 +3,15 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.mixin.client.iris.IrisRenderingPipelineAccessor;
 
 import net.irisshaders.iris.Iris;
-import net.irisshaders.iris.gl.texture.DepthCopyStrategy;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.targets.RenderTargets;
 
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL43;
 
 /**
  * Reads the scene depth the active shader pack rendered, so draws made after
@@ -90,6 +92,9 @@ public final class IrisDepthBridge
 
     public static void copyDepth(int sourceTexture, int targetTexture, int width, int height)
     {
-        DepthCopyStrategy.fastest(false).copy(null, sourceTexture, null, targetTexture, width, height);
+        if (sourceTexture > 0 && targetTexture > 0 && width > 0 && height > 0)
+        {
+            GL43.glCopyImageSubData(sourceTexture, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, targetTexture, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
+        }
     }
 }

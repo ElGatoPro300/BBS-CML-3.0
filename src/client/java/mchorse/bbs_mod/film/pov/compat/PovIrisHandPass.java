@@ -18,7 +18,7 @@ public final class PovIrisHandPass
 
     public static boolean accepts(ItemStack item)
     {
-        return HandRenderer.INSTANCE.isRenderingSolid() != translucent(item);
+        return HandRenderer.getInstance().isRenderingSolid() != translucent(item);
     }
 
     private PovIrisHandPass()

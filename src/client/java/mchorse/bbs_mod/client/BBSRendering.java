@@ -50,6 +50,7 @@ import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL33;
 
 import java.io.File;
 import java.util.Collections;
@@ -674,6 +675,26 @@ public class BBSRendering
     public static boolean isIrisWorldShadersEnabled()
     {
         return iris && renderingWorld && IrisUtils.shouldOverrideShaders();
+    }
+
+    public static void bindSampler(int unit, int sampler)
+    {
+        if (iris)
+        {
+            IrisUtils.bindSampler(unit, sampler);
+        }
+        else
+        {
+            GL33.glBindSampler(unit, sampler);
+        }
+    }
+
+    public static void syncIrisAlbedo(int glId)
+    {
+        if (iris)
+        {
+            IrisUtils.syncAlbedo(glId);
+        }
     }
 
     public static void renderOffscreen(Runnable render)
