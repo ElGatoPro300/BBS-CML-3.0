@@ -68,6 +68,7 @@ Do not add a check that would rarely run or would protect little. A check writte
 Checks are pruned so they do not pile up: keep one only when a silent break would be costly (saved data, migrations, sync, a core system). A removed check and its sources can be recovered from the history of the commit that removed it. List each pruning commit here, with its hash once it exists:
 
 - 2026-12-16, `307e3f296` `Chore(Tools): Prune the check scripts from 106 to 30`
+- 2026-12-16, `Chore(Tools): Remove the unused check sources`
 
 **Do not modify gradle configuration** — this is an explicit rule from CONTRIBUTING.md.
 
