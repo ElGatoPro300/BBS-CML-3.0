@@ -63,9 +63,11 @@ Verify with code checks only: compile and the `tools/check_*.py` scripts without
 
 ### Removed checks
 
-Checks are pruned so they do not pile up: keep one only when a silent break would be costly (saved data, migrations, sync, a core system). A removed check and its sources can be recovered from the history of the commit that removed it. List each pruning commit here (`git log --grep="<subject>"` finds it):
+Do not add a check that would rarely run or would protect little. A check written to verify something once is deleted as soon as it has served: keep it out of the commit (the scratch folder is the place for it).
 
-- 2026-12-16, `Chore(Tools): Prune the check scripts from 106 to 30`
+Checks are pruned so they do not pile up: keep one only when a silent break would be costly (saved data, migrations, sync, a core system). A removed check and its sources can be recovered from the history of the commit that removed it. List each pruning commit here, with its hash once it exists:
+
+- 2026-12-16, `307e3f296` `Chore(Tools): Prune the check scripts from 106 to 30`
 
 **Do not modify gradle configuration** — this is an explicit rule from CONTRIBUTING.md.
 
