@@ -67,6 +67,7 @@ public class BBSShaders
         .build());
 
     private static final Map<GlProgram, RenderPipeline> PIPELINES = new IdentityHashMap<>();
+    private static final ThreadLocal<RenderPipeline> LAST_REQUESTED_PIPELINE = new ThreadLocal<>();
 
     public static final List<Runnable> LOADERS = new ArrayList<>();
 
@@ -525,6 +526,13 @@ public class BBSShaders
             return null;
         }
 
+        if (!GlState.isOpenGl())
+        {
+            LAST_REQUESTED_PIPELINE.set(pipeline);
+
+            return null;
+        }
+
         CompiledRenderPipeline compiled = getCompiledPipeline(pipeline);
 
         if (compiled instanceof FrontendRenderPipeline frontendPipeline
@@ -547,6 +555,16 @@ public class BBSShaders
     /** Resolves a vanilla or custom pipeline through BBSRendering (respecting Iris immediate overrides). */
     public static GlProgram program(RenderPipeline pipeline)
     {
+        if (!GlState.isOpenGl())
+        {
+            if (pipeline != null)
+            {
+                LAST_REQUESTED_PIPELINE.set(pipeline);
+            }
+
+            return null;
+        }
+
         GlProgram program = BBSRendering.getImmediateProgram(pipeline);
 
         if (program != null && pipeline != null)
@@ -566,6 +584,13 @@ public class BBSShaders
     {
         if (program == null)
         {
+            if (!GlState.isOpenGl())
+            {
+                RenderPipeline last = LAST_REQUESTED_PIPELINE.get();
+
+                return last != null ? last : modelPipeline;
+            }
+
             return null;
         }
 
@@ -576,7 +601,9 @@ public class BBSShaders
 
     public static VertexFormat formatOf(GlProgram program)
     {
-        RenderPipeline pipeline = program == null ? null : PIPELINES.get(program);
+        RenderPipeline pipeline = program == null
+            ? (!GlState.isOpenGl() ? LAST_REQUESTED_PIPELINE.get() : null)
+            : PIPELINES.get(program);
 
         return pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
     }

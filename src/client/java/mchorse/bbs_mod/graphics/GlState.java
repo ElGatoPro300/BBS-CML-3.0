@@ -27,6 +27,7 @@ public final class GlState
     private static final boolean TRACE_NON_GL = Boolean.getBoolean("bbs.vulkan.traceGl");
     private static final Set<String> LOGGED_CALLS = ConcurrentHashMap.newKeySet();
     private static final ThreadLocal<Boolean> CULL_ENABLED = ThreadLocal.withInitial(() -> Boolean.TRUE);
+    private static final ThreadLocal<Boolean> FORCE_DOUBLE_SIDED = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ThreadLocal<Boolean> SCISSOR_ENABLED = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ThreadLocal<int[]> SCISSOR_BOX = ThreadLocal.withInitial(() -> new int[4]);
     private static final ThreadLocal<Boolean> VIEWPORT_SET = ThreadLocal.withInitial(() -> Boolean.FALSE);
@@ -206,6 +207,16 @@ public final class GlState
     public static boolean isCullEnabled()
     {
         return CULL_ENABLED.get();
+    }
+
+    public static boolean isForceDoubleSided()
+    {
+        return FORCE_DOUBLE_SIDED.get();
+    }
+
+    public static void setForceDoubleSided(boolean forceDoubleSided)
+    {
+        FORCE_DOUBLE_SIDED.set(forceDoubleSided);
     }
 
     public static void _enableCull()

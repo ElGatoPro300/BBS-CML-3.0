@@ -212,7 +212,7 @@ public final class RenderPearlDraw
         RenderPassLayout layout = resolveLayout(target.color.texture().getFormat(), hasDepth ? target.depth.texture().getFormat() : null);
         RenderPipeline resolved = hasDepth ? pipeline : PipelineVariants.colorOnly(pipeline);
 
-        if (!GlState.isCullEnabled() && resolved.isCull())
+        if ((!GlState.isCullEnabled() || GlState.isForceDoubleSided()) && resolved.isCull())
         {
             resolved = PipelineVariants.doubleSided(resolved);
         }

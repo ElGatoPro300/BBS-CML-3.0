@@ -61,6 +61,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
@@ -80,6 +81,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard"))
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withShaderDefine("BBS_PICK_TEXTURE")
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withCull(false)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
@@ -100,6 +103,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withShaderDefine("BBS_FX_DEF", BBSShaders.getColorLimits().shaderEffects())
             .withShaderDefine("BBS_FX_MASKS_DEF", BBSShaders.getColorLimits().masksPerEffect())
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withCull(false)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
@@ -110,6 +114,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withCull(false)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
@@ -121,6 +126,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withFragmentShader("core/position_tex_color")
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withCull(false)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
@@ -297,7 +303,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
         boolean openGl = GlState.isOpenGl();
-        boolean savedCullEnabled = openGl && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean savedCullEnabled = openGl ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : GlState.isCullEnabled();
         int savedCullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */
@@ -546,6 +552,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         private final RenderPassState state;
         private final boolean openGl;
         private final int cullFace;
+        private final boolean prevForceDoubleSided;
 
         private OffscreenScope(FormRenderingContext context, Framebuffer framebuffer, float halfX, float halfY, boolean bakeWorldLighting, FramebufferLookAtState lookAt)
         {
@@ -554,10 +561,16 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.state = new RenderPassState();
             this.openGl = GlState.isOpenGl();
             this.cullFace = this.openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+            this.prevForceDoubleSided = GlState.isForceDoubleSided();
 
             if (this.openGl)
             {
                 GL30.glCullFace(GL30.GL_FRONT);
+            }
+            else
+            {
+                /* Flipped ortho Y reverses triangle winding; RenderPearl pipelines use back-face culling so disable culling for the fill. */
+                GlState.setForceDoubleSided(true);
             }
 
             prepareContentLighting(bakeWorldLighting, lookAt);
@@ -612,6 +625,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             if (this.openGl)
             {
                 GL11.glCullFace(this.cullFace);
+            }
+            else
+            {
+                GlState.setForceDoubleSided(this.prevForceDoubleSided);
             }
             this.state.close();
         }
