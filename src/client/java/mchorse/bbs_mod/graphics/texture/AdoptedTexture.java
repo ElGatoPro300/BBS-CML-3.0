@@ -158,8 +158,8 @@ public final class AdoptedTexture
     {
         private AdoptedGlTexture(int glId, String label, int width, int height)
         {
-            super(glDevice(), glId, label, GpuFormat.RGBA8_UNORM,
-                Math.max(1, width), Math.max(1, height), 1, 1, USAGE, glDevice().frameBufferCache());
+            super(glDevice(), USAGE, label, GpuFormat.RGBA8_UNORM,
+                Math.max(1, width), Math.max(1, height), 1, 1, glId, glDevice().frameBufferCache());
         }
 
         @Override

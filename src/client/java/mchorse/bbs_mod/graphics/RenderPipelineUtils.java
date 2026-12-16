@@ -3,7 +3,6 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
 import mchorse.bbs_mod.mixin.client.RenderSetupPipelineAccessor;
 
-import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -38,12 +37,12 @@ public final class RenderPipelineUtils
     {
         RenderSetup setup = ((RenderLayerAccessor) layer).bbs$getRenderSetup();
 
-        return ((RenderSetupPipelineAccessor) (Object) setup).bbs$getPipelineProvider().apply(OitStage.DEPTH_BOUNDS);
+        return ((RenderSetupPipelineAccessor) (Object) setup).bbs$getPipelineProvider().apply(null);
     }
 
     public static RenderPipeline pipeline(PreparedRenderType target)
     {
-        return target.pipelineProvider().apply(OitStage.DEPTH_BOUNDS);
+        return target.pipelineProvider().apply(null);
     }
 
     public static RenderType sortedLayer(String name, RenderPipeline pipeline)

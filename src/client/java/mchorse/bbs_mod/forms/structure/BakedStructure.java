@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -242,7 +241,7 @@ public class BakedStructure
                 forceOpaque(copy, vertexCount);
             }
 
-            result.groups.addAll(groupByBlock(result.layers.size(), copy, vertexCount, layer.pipeline(false, false, false, false, OitStage.DEPTH_BOUNDS, false).getPrimitiveTopology(), layer.translucent()));
+            result.groups.addAll(groupByBlock(result.layers.size(), copy, vertexCount, layer.pipeline(false, false, false, false, null, false).getPrimitiveTopology(), layer.translucent()));
             result.layers.add(new BakedLayer(layer, copy, vertexCount));
         }
 
