@@ -29,11 +29,15 @@ public final class RecordingMobs
     private RecordingMobs()
     {}
 
-    /** The captured replays of the film, each with the position it has in it, the first in the list first. */
+    /**
+     * The captured replays of the film and the group folders they are in (the take made those too), each with the position
+     * it has in it, the first in the list first.
+     */
     public static ListType pack(Film film, Replay target, List<Replay> captured)
     {
         List<Replay> list = new ArrayList<>(captured);
 
+        addGroups(film, list);
         list.sort(Comparator.comparingInt((replay) -> film.replays.getList().indexOf(replay)));
 
         ListType packed = new ListType();
@@ -57,6 +61,28 @@ public final class RecordingMobs
         }
 
         return packed;
+    }
+
+    /** Adds the groups of the replays of the list, and the groups those are in. */
+    private static void addGroups(Film film, List<Replay> list)
+    {
+        for (int i = 0; i < list.size(); i++)
+        {
+            String group = list.get(i).group.get();
+
+            if (group.isEmpty())
+            {
+                continue;
+            }
+
+            for (Replay replay : film.replays.getList())
+            {
+                if (replay.uid.get().equals(group) && !list.contains(replay))
+                {
+                    list.add(replay);
+                }
+            }
+        }
     }
 
     /**

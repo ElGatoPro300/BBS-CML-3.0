@@ -519,7 +519,8 @@ public final class CollabFilmServer
 
         CollabFilmBranchBridge.setWorking(filmId, branch, savedData);
         saveNow(filmId, branch, savedData);
-        broadcastFilmSaved(server, filmId, branch, savedData, null);
+        /* The only editor recorded the take: its film is the whole one, and this merge must not go over it */
+        broadcastFilmSaved(server, filmId, branch, savedData, isSoloHost(server) ? player.getUuid() : null);
     }
 
     public static void handleFilmInventory(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
