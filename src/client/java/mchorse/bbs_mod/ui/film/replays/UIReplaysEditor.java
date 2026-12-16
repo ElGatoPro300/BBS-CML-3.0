@@ -26,6 +26,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -492,6 +493,7 @@ public class UIReplaysEditor extends UIElement {
                 this.filmPanel.modifierTrackPick.isActive()
             );
             this.keyframeEditor.view.trackPickCancel(this.filmPanel.modifierTrackPick::cancel);
+            this.keyframeEditor.view.groupCollapseListener(this::keepGroupFold);
             this.keyframeEditor.view.context(menu ->
                 ReplayKeyframeContextAndBg.populateContextMenu(this, this.filmPanel, menu, this.keys, this.filterLabels)
             );
@@ -597,6 +599,15 @@ public class UIReplaysEditor extends UIElement {
             {
                 collapsed.put(group.id, group.collapsed);
             }
+        }
+    }
+
+    /** Keeps the fold of a group across films and worlds; the group of a body part is of one form only, so it is left out. */
+    private void keepGroupFold(UIKeyframeGroup group)
+    {
+        if (group instanceof UIKeyframeTrackLayout.TrackGroup track && !track.id.startsWith("body:") && BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setTrackGroupFolded(track.id, track.collapsed);
         }
     }
 
