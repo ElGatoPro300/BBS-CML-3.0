@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "عند تمكينه، يكون نصف قطر الالتقاط عبارة عن كرة ثلاثية الأبعاد باستخدام X وY وZ. عند التعطيل، يتم استخدام المسافة الأفقية فقط (X/Z)",
     "bbs.ui.film.mob_capture.key_invalid": "لا يمكن أن يكون هذا المفتاح مسارًا.",
     "bbs.ui.film.mob_capture.nbt_copied": "تم نسخ NBT إلى الحافظة.",
+    "bbs.ui.film.mob_capture.no_data_entries": "لا يملك هذا الكائن بيانات متزامنة يمكن تحريكها. تظهر هنا فقط البيانات التي تعلنها التعديلات.",
     "bbs.ui.film.mob_capture.origin": "منطقة نصف قطرها الأصل",
     "bbs.ui.film.mob_capture.origin-tooltip": "اختر ما إذا كانت منطقة الالتقاط متمركزة على المشغل أم على إحداثيات عالمية ثابتة",
     "bbs.ui.film.mob_capture.origin_coords": "بناء على الإحداثيات",

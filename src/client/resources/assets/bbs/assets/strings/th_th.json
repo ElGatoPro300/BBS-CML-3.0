@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "เมื่อเปิดใช้งาน รัศมีการจับจะเป็นทรงกลม 3 มิติโดยใช้ X, Y และ Z เมื่อปิดใช้งาน จะใช้เฉพาะระยะห่างแนวนอน (X/Z)",
     "bbs.ui.film.mob_capture.key_invalid": "คีย์นี้เป็นแทร็กไม่ได้",
     "bbs.ui.film.mob_capture.nbt_copied": "คัดลอก NBT ไปยังคลิปบอร์ดแล้ว",
+    "bbs.ui.film.mob_capture.no_data_entries": "ม็อบนี้ไม่มีข้อมูลที่ซิงก์ให้ทำแอนิเมชัน ที่นี่จะแสดงเฉพาะข้อมูลที่ม็อดประกาศไว้",
     "bbs.ui.film.mob_capture.origin": "แหล่งกำเนิดรัศมีพื้นที่",
     "bbs.ui.film.mob_capture.origin-tooltip": "เลือกว่าพื้นที่ยึดจะศูนย์กลางอยู่ที่ผู้เล่นหรือบนพิกัดโลกคงที่",
     "bbs.ui.film.mob_capture.origin_coords": "ตามพิกัด",

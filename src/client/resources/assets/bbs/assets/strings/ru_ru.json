@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "При включении радиус захвата представляет собой 3D-сферу с использованием X, Y и Z. При отключении учитывается только горизонтальное расстояние (X/Z)",
     "bbs.ui.film.mob_capture.key_invalid": "Этот ключ не может быть дорожкой.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT скопирован в буфер обмена.",
+    "bbs.ui.film.mob_capture.no_data_entries": "У этого моба нет синхронизируемых данных для анимации. Здесь отображаются только данные, объявленные модами.",
     "bbs.ui.film.mob_capture.origin": "Центр радиуса области",
     "bbs.ui.film.mob_capture.origin-tooltip": "Выберите, будет ли область захвата центрироваться на игроке или на фиксированных координатах мира",
     "bbs.ui.film.mob_capture.origin_coords": "По координатам",

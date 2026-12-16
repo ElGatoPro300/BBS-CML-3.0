@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "כשהאפשרות פעילה, רדיוס הלכידה הוא כדור תלת־ממדי לפי X, Y ו־Z. כשהיא כבויה, נעשה שימוש במרחק האופקי בלבד (X/Z)",
     "bbs.ui.film.mob_capture.key_invalid": "המפתח הזה אינו יכול להיות רצועה.",
     "bbs.ui.film.mob_capture.nbt_copied": "ה-NBT הועתק ללוח.",
+    "bbs.ui.film.mob_capture.no_data_entries": "ליצור הזה אין נתונים מסונכרנים להנפשה. כאן מופיעים רק נתונים שמודים מגדירים.",
     "bbs.ui.film.mob_capture.origin": "מקור רדיוס האזור",
     "bbs.ui.film.mob_capture.origin-tooltip": "בחר אם אזור הלכידה ממורכז סביב השחקן או סביב קואורדינטות קבועות בעולם",
     "bbs.ui.film.mob_capture.origin_coords": "לפי קואורדינטות",

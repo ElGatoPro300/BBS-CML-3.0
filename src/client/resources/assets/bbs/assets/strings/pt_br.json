@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Quando ativado, o raio de captura é uma esfera 3D usando X, Y e Z. Quando desativado, apenas a distância horizontal (X/Z) é usada",
     "bbs.ui.film.mob_capture.key_invalid": "Esta chave não pode ser uma trilha.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT copiado para a área de transferência.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Este mob não tem dados sincronizados para animar. Só aparecem aqui os dados declarados por mods.",
     "bbs.ui.film.mob_capture.origin": "Origem do raio da área",
     "bbs.ui.film.mob_capture.origin-tooltip": "Escolha se a área de captura está centrada no jogador ou em coordenadas mundiais fixas",
     "bbs.ui.film.mob_capture.origin_coords": "Com base em coordenadas",

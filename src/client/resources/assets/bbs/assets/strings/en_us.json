@@ -1928,6 +1928,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "When enabled, the capture radius is a 3D sphere using X, Y and Z. When disabled, only horizontal distance (X/Z) is used",
     "bbs.ui.film.mob_capture.key_invalid": "This key cannot be a track.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT copied to the clipboard.",
+    "bbs.ui.film.mob_capture.no_data_entries": "This mob has no synced data to animate. Only the data that mods declare shows up here.",
     "bbs.ui.film.mob_capture.origin": "Area radius origin",
     "bbs.ui.film.mob_capture.origin-tooltip": "Choose whether the capture area is centered on the player or on fixed world coordinates",
     "bbs.ui.film.mob_capture.origin_coords": "Based on coordinates",

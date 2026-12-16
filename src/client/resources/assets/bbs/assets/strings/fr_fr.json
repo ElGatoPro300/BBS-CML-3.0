@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Lorsqu'il est activé, le rayon de capture est une sphère 3D utilisant X, Y et Z. Lorsqu'il est désactivé, seule la distance horizontale (X/Z) est utilisée",
     "bbs.ui.film.mob_capture.key_invalid": "Cette clé ne peut pas être une piste.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT copié dans le presse-papiers.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Cette créature n'a aucune donnée synchronisée à animer. Seules les données déclarées par des mods apparaissent ici.",
     "bbs.ui.film.mob_capture.origin": "Origine du rayon de la zone",
     "bbs.ui.film.mob_capture.origin-tooltip": "Choisissez si la zone de capture est centrée sur le joueur ou sur des coordonnées mondiales fixes",
     "bbs.ui.film.mob_capture.origin_coords": "Basé sur les coordonnées",

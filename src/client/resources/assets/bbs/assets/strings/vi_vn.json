@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Khi được bật, bán kính chụp là hình cầu 3D sử dụng X, Y và Z. Khi bị tắt, chỉ khoảng cách ngang (X/Z) được sử dụng",
     "bbs.ui.film.mob_capture.key_invalid": "Khóa này không thể là rãnh.",
     "bbs.ui.film.mob_capture.nbt_copied": "Đã sao chép NBT vào bảng nhớ tạm.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Sinh vật này không có dữ liệu đồng bộ nào để tạo hoạt ảnh. Ở đây chỉ hiện dữ liệu do các mod khai báo.",
     "bbs.ui.film.mob_capture.origin": "Gốc bán kính diện tích",
     "bbs.ui.film.mob_capture.origin-tooltip": "Chọn xem khu vực chụp được tập trung vào người chơi hay tọa độ thế giới cố định",
     "bbs.ui.film.mob_capture.origin_coords": "Dựa vào tọa độ",

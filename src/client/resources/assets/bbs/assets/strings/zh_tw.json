@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "啟用時，捕獲半徑是使用 X、Y 和 Z 的 3D 球體。停用時，僅使用水平距離 (X/Z)",
     "bbs.ui.film.mob_capture.key_invalid": "此鍵無法作為軌道。",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT 已複製到剪貼簿。",
+    "bbs.ui.film.mob_capture.no_data_entries": "此生物沒有可製作動畫的同步資料。這裡只顯示模組宣告的資料。",
     "bbs.ui.film.mob_capture.origin": "面積半徑原點",
     "bbs.ui.film.mob_capture.origin-tooltip": "選擇捕獲區域是以玩家為中心還是以固定世界座標為中心",
     "bbs.ui.film.mob_capture.origin_coords": "基於座標",

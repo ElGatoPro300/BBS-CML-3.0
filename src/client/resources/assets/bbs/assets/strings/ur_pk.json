@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "فعال ہونے پر، کیپچر کا رداس ایک 3D دائرہ ہے جو X، Y اور Z کا استعمال کرتا ہے۔ غیر فعال ہونے پر، صرف افقی فاصلہ (X/Z) استعمال کیا جاتا ہے۔",
     "bbs.ui.film.mob_capture.key_invalid": "یہ کلید ٹریک نہیں بن سکتی۔",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT کلپ بورڈ پر کاپی ہو گیا۔",
+    "bbs.ui.film.mob_capture.no_data_entries": "اس موب کے پاس اینیمیٹ کرنے کے لیے کوئی ہم وقت ساز ڈیٹا نہیں ہے۔ یہاں صرف وہی ڈیٹا دکھائی دیتا ہے جو موڈز ظاہر کرتے ہیں۔",
     "bbs.ui.film.mob_capture.origin": "علاقے کے رداس کی اصل",
     "bbs.ui.film.mob_capture.origin-tooltip": "منتخب کریں کہ کیپچر کا علاقہ پلیئر پر مرکوز ہے یا فکسڈ ورلڈ کوآرڈینیٹ پر",
     "bbs.ui.film.mob_capture.origin_coords": "نقاط کی بنیاد پر",

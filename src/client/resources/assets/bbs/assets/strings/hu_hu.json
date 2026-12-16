@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Ha engedélyezve van, a rögzítési sugár egy 3D-s gömb X, Y és Z használatával. Ha le van tiltva, csak vízszintes távolság (X/Z) kerül felhasználásra.",
     "bbs.ui.film.mob_capture.key_invalid": "Ez a kulcs nem lehet sáv.",
     "bbs.ui.film.mob_capture.nbt_copied": "Az NBT a vágólapra másolva.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Ennek a lénynek nincs animálható szinkronizált adata. Itt csak a modok által deklarált adatok jelennek meg.",
     "bbs.ui.film.mob_capture.origin": "Terület sugarú eredete",
     "bbs.ui.film.mob_capture.origin-tooltip": "Válassza ki, hogy a rögzítési terület középpontjában a lejátszó vagy a rögzített világkoordináták álljanak",
     "bbs.ui.film.mob_capture.origin_coords": "Koordináták alapján",

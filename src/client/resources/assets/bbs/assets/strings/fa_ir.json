@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "در صورت فعال بودن، شعاع عکسبرداری یک کره سه بعدی با استفاده از X، Y و Z است. وقتی غیرفعال است، فقط فاصله افقی (X/Z) استفاده می‌شود.",
     "bbs.ui.film.mob_capture.key_invalid": "این کلید نمی‌تواند ترک باشد.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT در کلیپ‌بورد کپی شد.",
+    "bbs.ui.film.mob_capture.no_data_entries": "این موجود دادهٔ همگام‌شده‌ای برای متحرک‌سازی ندارد. فقط داده‌هایی که مادها تعریف می‌کنند اینجا نشان داده می‌شوند.",
     "bbs.ui.film.mob_capture.origin": "مبدا شعاع منطقه",
     "bbs.ui.film.mob_capture.origin-tooltip": "انتخاب کنید که ناحیه عکسبرداری روی بازیکن متمرکز باشد یا روی مختصات ثابت جهان",
     "bbs.ui.film.mob_capture.origin_coords": "بر اساس مختصات",

@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Jika diaktifkan, radius pengambilan adalah bola 3D menggunakan X, Y, dan Z. Jika dinonaktifkan, hanya jarak horizontal (X/Z) yang digunakan",
     "bbs.ui.film.mob_capture.key_invalid": "Kunci ini tidak bisa menjadi trek.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT disalin ke papan klip.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Mob ini tidak memiliki data tersinkron untuk dianimasikan. Hanya data yang dideklarasikan mod yang muncul di sini.",
     "bbs.ui.film.mob_capture.origin": "Asal radius daerah",
     "bbs.ui.film.mob_capture.origin-tooltip": "Pilih apakah area pengambilan dipusatkan pada pemain atau pada koordinat dunia tetap",
     "bbs.ui.film.mob_capture.origin_coords": "Berdasarkan koordinat",

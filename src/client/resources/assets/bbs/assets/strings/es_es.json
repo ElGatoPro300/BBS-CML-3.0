@@ -1928,6 +1928,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Si está activado, el radio de captura es una esfera 3D usando X, Y y Z. Si está desactivado, solo se usa la distancia horizontal (X/Z)",
     "bbs.ui.film.mob_capture.key_invalid": "Esta clave no puede ser una pista.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT copiado al portapapeles.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Este mob no tiene datos sincronizados que animar. Aquí solo aparecen los datos que declaran los mods.",
     "bbs.ui.film.mob_capture.origin": "Origen del radio del área",
     "bbs.ui.film.mob_capture.origin-tooltip": "Elige si el área de captura se centra en el jugador o en coordenadas fijas del mundo",
     "bbs.ui.film.mob_capture.origin_coords": "Basado en coordenadas",

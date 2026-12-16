@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Wenn aktiviert, ist der Erfassungsradius eine 3D-Kugel mit X, Y und Z. Wenn deaktiviert, wird nur der horizontale Abstand (X/Z) verwendet",
     "bbs.ui.film.mob_capture.key_invalid": "Dieser Schlüssel kann keine Spur sein.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT in die Zwischenablage kopiert.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Dieser Mob hat keine synchronisierten Daten zum Animieren. Hier erscheinen nur Daten, die von Mods deklariert werden.",
     "bbs.ui.film.mob_capture.origin": "Ursprung des Flächenradius",
     "bbs.ui.film.mob_capture.origin-tooltip": "Wählen Sie, ob der Erfassungsbereich auf den Spieler oder auf feste Weltkoordinaten zentriert ist",
     "bbs.ui.film.mob_capture.origin_coords": "Basierend auf Koordinaten",

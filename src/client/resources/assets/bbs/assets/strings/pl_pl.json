@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Po włączeniu promień przechwytywania to kula 3D przy użyciu X, Y i Z. Po wyłączeniu używana jest tylko odległość pozioma (X/Z)",
     "bbs.ui.film.mob_capture.key_invalid": "Ten klucz nie może być ścieżką.",
     "bbs.ui.film.mob_capture.nbt_copied": "Skopiowano NBT do schowka.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Ten mob nie ma zsynchronizowanych danych do animowania. Pojawiają się tu tylko dane zadeklarowane przez mody.",
     "bbs.ui.film.mob_capture.origin": "Początek promienia obszaru",
     "bbs.ui.film.mob_capture.origin-tooltip": "Wybierz, czy obszar przechwytywania ma być wyśrodkowany na graczu, czy na stałych współrzędnych świata",
     "bbs.ui.film.mob_capture.origin_coords": "Na podstawie współrzędnych",

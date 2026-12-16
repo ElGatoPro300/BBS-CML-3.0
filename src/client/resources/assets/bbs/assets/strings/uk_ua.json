@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Якщо ввімкнено, радіус захоплення є тривимірною сферою з X, Y і Z. Якщо вимкнено, використовується лише горизонтальна відстань (X/Z).",
     "bbs.ui.film.mob_capture.key_invalid": "Цей ключ не може бути доріжкою.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT скопійовано в буфер обміну.",
+    "bbs.ui.film.mob_capture.no_data_entries": "У цього моба немає синхронізованих даних для анімації. Тут з’являються лише дані, оголошені модами.",
     "bbs.ui.film.mob_capture.origin": "Початок радіуса області",
     "bbs.ui.film.mob_capture.origin-tooltip": "Виберіть, чи буде зона захоплення центрована на гравцеві чи на фіксованих світових координатах",
     "bbs.ui.film.mob_capture.origin_coords": "За координатами",

@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "Etkinleştirildiğinde, yakalama yarıçapı X, Y ve Z'yi kullanan 3 boyutlu bir küredir. Devre dışı bırakıldığında yalnızca yatay mesafe (X/Z) kullanılır",
     "bbs.ui.film.mob_capture.key_invalid": "Bu anahtar bir iz olamaz.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT panoya kopyalandı.",
+    "bbs.ui.film.mob_capture.no_data_entries": "Bu yaratığın canlandırılabilecek senkronize verisi yok. Burada yalnızca modların tanımladığı veriler görünür.",
     "bbs.ui.film.mob_capture.origin": "Alan yarıçapı kökeni",
     "bbs.ui.film.mob_capture.origin-tooltip": "Yakalama alanının oyuncuya mı yoksa sabit dünya koordinatlarına mı odaklanacağını seçin",
     "bbs.ui.film.mob_capture.origin_coords": "Koordinatlara dayalı",

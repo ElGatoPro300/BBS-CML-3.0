@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.Locale;
 import java.util.Map;
@@ -62,7 +64,7 @@ public class UIAddNbtKeyOverlayPanel extends UIOverlayPanel
         }
 
         this.type.setValue(this.kind.ordinal());
-        this.list = new UISearchList<>(new UIStringList((picked) -> this.pick(picked.get(0))));
+        this.list = new UISearchList<>(this.createList());
         this.name = new UITextbox(256, null);
 
         UIButton add = new UIButton(UIKeys.GENERAL_ADD, (b) -> this.add());
@@ -81,6 +83,33 @@ public class UIAddNbtKeyOverlayPanel extends UIOverlayPanel
 
         this.content.add(this.source, this.list, row, this.type);
         this.fill();
+    }
+
+    /** The keys or entries: an entry is shown with its type, and no entry at all is explained. */
+    private UIStringList createList()
+    {
+        return new UIStringList((picked) -> this.pick(picked.get(0)))
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                super.render(context);
+
+                if (UIAddNbtKeyOverlayPanel.this.data && UIAddNbtKeyOverlayPanel.this.entries.isEmpty())
+                {
+                    context.batcher.wallText(UIKeys.FILM_MOB_CAPTURE_NO_DATA_ENTRIES.get(), this.area.x + 4, this.area.y + 4, Colors.LIGHTEST_GRAY, Math.max(1, this.area.w - 8));
+                }
+            }
+
+            @Override
+            protected String elementToString(UIContext context, int i, String element)
+            {
+                String type = UIAddNbtKeyOverlayPanel.this.data ? UIAddNbtKeyOverlayPanel.this.entries.get(element) : null;
+
+                /* The type names are NBT terms, the same in every language */
+                return type == null ? element : element + " (" + type.toLowerCase(Locale.ROOT) + ")";
+            }
+        };
     }
 
     private void switchSource()

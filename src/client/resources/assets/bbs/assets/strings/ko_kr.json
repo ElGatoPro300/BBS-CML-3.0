@@ -1919,6 +1919,7 @@
     "bbs.ui.film.mob_capture.include_height-tooltip": "활성화되면 캡처 반경은 X, Y 및 Z를 사용하는 3D 구형입니다. 비활성화되면 수평 거리(X/Z)만 사용됩니다.",
     "bbs.ui.film.mob_capture.key_invalid": "이 키는 트랙이 될 수 없습니다.",
     "bbs.ui.film.mob_capture.nbt_copied": "NBT가 클립보드에 복사되었습니다.",
+    "bbs.ui.film.mob_capture.no_data_entries": "이 몹에는 애니메이션할 동기화된 데이터가 없습니다. 모드가 선언한 데이터만 여기에 표시됩니다.",
     "bbs.ui.film.mob_capture.origin": "지역 반경 원점",
     "bbs.ui.film.mob_capture.origin-tooltip": "캡처 영역이 플레이어 중심에 있는지 아니면 고정된 세계 좌표에 있는지 선택하세요.",
     "bbs.ui.film.mob_capture.origin_coords": "좌표 기준",
