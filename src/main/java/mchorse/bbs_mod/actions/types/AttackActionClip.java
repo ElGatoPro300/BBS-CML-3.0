@@ -43,7 +43,7 @@ public class AttackActionClip extends ActionClip
 
         if (this.target.isSet())
         {
-            Entity victim = this.target.find(player, value -> true);
+            Entity victim = this.target.find(player, film, value -> true);
 
             if (victim != null)
             {

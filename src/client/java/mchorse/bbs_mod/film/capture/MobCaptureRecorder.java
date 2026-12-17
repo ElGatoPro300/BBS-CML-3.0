@@ -17,7 +17,6 @@ import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.client.MinecraftClient;
@@ -56,10 +55,11 @@ import java.util.UUID;
 public final class MobCaptureRecorder
 {
     static final List<String> MOB_GROUPS = List.of(ReplayKeyframes.GROUP_POSITION, ReplayKeyframes.GROUP_ROTATION, ReplayKeyframes.GROUP_ACTIONS);
-    /** How many ticks pass between two readings of the look (NBT) of a captured mob. */
-    private static final int LOOK_INTERVAL = 20;
 
     private final CaptureSessions sessions = new CaptureSessions();
+    private final MobNbtCapture nbtTracks = new MobNbtCapture();
+    /** The NBT keys that do not become tracks in this take; {@code null} until the overlay says, which leaves the saved choice. */
+    private Set<String> excludedNbtKeys;
     private final ConversionTracker conversions = new ConversionTracker();
     /** The mobs the server said are turning into another one: their removal is not a plain vanish. */
     private final Set<Integer> converting = new HashSet<>();
@@ -226,6 +226,11 @@ public final class MobCaptureRecorder
             replay.form.set(form);
             replay.label.set(label(target));
 
+            if (form instanceof MobForm)
+            {
+                replay.excludedNbtKeys.set(new HashSet<>(this.takeExcludedKeys()));
+            }
+
             if (target instanceof PlayerEntity player && this.playerNametags)
             {
                 replay.nameTag.set(player.getGameProfile().getName());
@@ -305,6 +310,7 @@ public final class MobCaptureRecorder
         this.playerNametags = setup.playerNametags;
         this.playerModelForms = setup.playerModelForms;
         this.recordSounds = setup.recordSounds;
+        this.excludedNbtKeys = new HashSet<>(setup.excludedNbtKeys);
         this.recordRopes = setup.recordRopes;
         this.recordOrbs = setup.recordOrbs;
 
@@ -410,6 +416,11 @@ public final class MobCaptureRecorder
                 {
                     MobDeathCapture.samplePose(session.last, entity);
                     this.record(replay, entity, tick);
+
+                    if (!session.playerEntity)
+                    {
+                        this.nbtTracks.record(replay, session, entity, tick, replay.excludedNbtKeys.get());
+                    }
 
                     if (entity instanceof LivingEntity living)
                     {
@@ -634,6 +645,12 @@ public final class MobCaptureRecorder
         return this.recordRopes != null ? this.recordRopes : BBSSettings.recordingMobCaptureConditions.recordRopes.get();
     }
 
+    /** The excluded keys of the take: what the overlay chose, else the saved choice. */
+    private Set<String> takeExcludedKeys()
+    {
+        return this.excludedNbtKeys != null ? this.excludedNbtKeys : BBSSettings.recordingMobCaptureConditions.excludedNbtKeys.get();
+    }
+
     /** Whether the take records its experience orbs, as {@link #recordsRopes}. */
     public boolean recordsOrbs()
     {
@@ -821,6 +838,8 @@ public final class MobCaptureRecorder
     public void clear()
     {
         this.sessions.clear();
+        this.nbtTracks.clear();
+        this.excludedNbtKeys = null;
         this.capturedReplays.clear();
         this.conversions.clear();
         this.converting.clear();
@@ -914,17 +933,6 @@ public final class MobCaptureRecorder
             recordEquipment(replay, living, tick);
             MobPoseCapture.record(replay, living, tick);
         }
-
-        /* The look of the mob can change while it is recorded (a sheep is sheared): the form follows it, looked at once a second because reading it is the costly part */
-        if (tick % LOOK_INTERVAL == 0 && !(entity instanceof PlayerEntity) && replay.form.get() instanceof MobForm form)
-        {
-            String nbt = EntityFormCapture.lookNbt(entity);
-
-            if (!nbt.equals(form.mobNBT.get()))
-            {
-                form.mobNBT.set(nbt);
-            }
-        }
     }
 
     /** What the mob wears and holds, written only when it is not what the tracks already say. */
@@ -972,14 +980,10 @@ public final class MobCaptureRecorder
             UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
             UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
 
-            if (panel == null || panel.getData() != film || !(UIScreen.getCurrentMenu() instanceof UIDashboard))
+            if (panel != null && panel.getData() == film)
             {
-                return;
+                panel.showRecordedReplays();
             }
-
-            panel.replayEditor.replaysList.replays.refreshReplayList();
-            panel.replayEditor.updateChannelsList();
-            panel.getController().createEntities();
         });
     }
 }

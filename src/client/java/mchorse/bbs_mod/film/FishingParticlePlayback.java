@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -118,7 +119,7 @@ final class FishingParticlePlayback
             Replay replay = replays.get(i);
             IEntity entity = entities.get(i);
 
-            if (entity == null || !replay.enabled.get() || i == controller.exception
+            if (entity == null || !ReplayGroups.isEnabled(replay) || i == controller.exception
                 || !GroupApplication.isVisible(replay, replay.getTick(controller.getTick())))
             {
                 continue;

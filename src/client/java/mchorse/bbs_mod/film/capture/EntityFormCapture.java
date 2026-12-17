@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NbtCompound;
@@ -12,13 +13,15 @@ import java.util.List;
 /** Turns a world entity into the mob form that shows it in a film. */
 public final class EntityFormCapture
 {
-    /** State that belongs to the moment, not to the look of the mob: it never goes into the form. */
+    /**
+     * State that belongs to the moment, not to the look of the mob: it never goes into the form. The UUID is not on
+     * the list: it picks the variant of the mods that choose one by it, so the render entity keeps the one captured.
+     */
     private static final List<String> STRIPPED_KEYS = List.of(
         "Pos", "Motion", "Rotation", "FallDistance", "Fire", "Air", "OnGround",
-        "Invulnerable", "PortalCooldown", "UUID",
+        "Invulnerable", "PortalCooldown",
         "HurtTime", "HurtByTimestamp", "DeathTime", "AbsorptionAmount",
-        "FallFlying", "Brain", "Attributes", "ActiveEffects", "Passengers",
-        "SleepingX", "SleepingY", "SleepingZ"
+        "Brain", "Attributes", "ActiveEffects", "Passengers"
     );
 
     private EntityFormCapture()
@@ -44,6 +47,8 @@ public final class EntityFormCapture
     public static String lookNbt(Entity target)
     {
         NbtCompound compound = target.writeNbt(new NbtCompound());
+
+        MobSaddle.write(target, compound);
 
         for (String key : STRIPPED_KEYS)
         {

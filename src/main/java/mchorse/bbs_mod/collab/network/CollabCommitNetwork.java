@@ -231,7 +231,8 @@ public final class CollabCommitNetwork
             && at != null
             && System.currentTimeMillis() - at.longValue() <= BRANCH_DATA_FRESH_MS;
 
-        if (fresh)
+        /* The only editor already has the film it loaded: see CollabFilmServer#isSoloHost */
+        if (fresh || CollabFilmServer.isSoloHost(server))
         {
             sendFilmBranchMeta(server, player, filmId, branch);
         }

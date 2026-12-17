@@ -199,11 +199,15 @@ final class BBSRenderingWorldPass
 
         if (BBSSettings.recordingOverlays.get() && UIScreen.getCurrentMenu() == null)
         {
+            int screenW = drawContext.getScaledWindowWidth();
+            boolean hasReplayRecorder = BBSModClient.getFilms().getRecorder() != null;
+            int videoY = hasReplayRecorder ? 28 : 6;
+
             if (BBSModClient.isVideoExportDelayPending())
             {
                 int countdown = Math.max(0, (int) Math.ceil(BBSModClient.getVideoExportDelayRemainingMs() / 50D));
 
-                renderRecordingTimerOverlay(batcher2D, TimeUtilsClient.formatTime(countdown), 5, 5);
+                renderRecordingTimerOverlayCentered(batcher2D, TimeUtilsClient.formatTime(countdown), screenW, videoY, true);
             }
             else if (videoRecorder.isRecording())
             {
@@ -213,24 +217,53 @@ final class BBSRenderingWorldPass
                     BBSModClient.getKeyRecordVideo().getBoundKeyLocalizedText().getString()
                 ).get();
 
-                renderRecordingTimerOverlay(batcher2D, label, 5, 5);
+                renderRecordingTimerOverlayCentered(batcher2D, label, screenW, videoY, false);
             }
         }
 
         if (BBSSettings.replayHud.get() && UIScreen.getCurrentMenu() == null)
         {
-            boolean recordingLabel = BBSSettings.recordingOverlays.get() && (BBSModClient.isVideoExportDelayPending() || videoRecorder.isRecording());
-
-            ReplayHudRenderer.render(drawContext, batcher2D, recordingLabel ? 20 : 0);
+            ReplayHudRenderer.render(drawContext, batcher2D, 0);
         }
+    }
+
+    static void renderRecordingTimerOverlayCentered(Batcher2D batcher2D, String label, int screenWidth, int y, boolean countdown)
+    {
+        int cardW = measureRecordingTimerWidth(batcher2D, label);
+        int x = Math.max(6, (screenWidth - cardW) / 2);
+
+        renderRecordingTimerOverlay(batcher2D, label, x, y, countdown);
     }
 
     static void renderRecordingTimerOverlay(Batcher2D batcher2D, String label, int x, int y)
     {
-        int iconX = x + 16;
+        renderRecordingTimerOverlay(batcher2D, label, x, y, false);
+    }
 
-        batcher2D.icon(Icons.SPHERE, Colors.RED | Colors.A100, iconX, y, 1F, 0F);
-        batcher2D.textCard(label, iconX + 3, y + 4, Colors.WHITE, Colors.A50);
+    static void renderRecordingTimerOverlay(Batcher2D batcher2D, String label, int x, int y, boolean countdown)
+    {
+        int cardW = measureRecordingTimerWidth(batcher2D, label);
+        int cardH = 18;
+        int accentRgb = countdown ? 0x00F0A830 : 0x00E84040;
+        int accent = Colors.A100 | accentRgb;
+
+        /* Subtle breathing pulse on the recording dot */
+        float pulse = countdown ? 1F : (0.55F + 0.45F * (float) Math.sin(System.currentTimeMillis() / 220D));
+        int dotAlpha = Math.round(pulse * 255F) << 24;
+
+        batcher2D.dropShadow(x, y, x + cardW, y + cardH, 5, 0x55000000, 0x00000000);
+        batcher2D.gradientVBox(x, y, x + cardW, y + cardH, 0xD8151924, 0xE60B0E15);
+        batcher2D.outline(x, y, x + cardW, y + cardH, 0x3AFFFFFF);
+        batcher2D.box(x, y, x + 2, y + cardH, accent);
+
+        /* Crisp circular indicator dot + centered label */
+        batcher2D.icon(Icons.SPHERE, dotAlpha | accentRgb, x + 11, y + cardH / 2, 0.5F, 0.5F);
+        batcher2D.textShadow(label, x + 21, y + (cardH - batcher2D.getFont().getHeight()) / 2 + 1, Colors.WHITE);
+    }
+
+    private static int measureRecordingTimerWidth(Batcher2D batcher2D, String label)
+    {
+        return 21 + batcher2D.getFont().getWidth(label) + 8;
     }
 
     static void renderCoolStuff(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)

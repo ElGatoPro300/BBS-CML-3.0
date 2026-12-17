@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import zipfile
 
@@ -35,6 +36,11 @@ def run_fixture(name, client=False, game_dir=None):
                "-d", str(classes), *map(str, sources)]
     args.write_text("\n".join('"' + item.replace("\\", "/") + '"' for item in command), encoding="utf-8")
     subprocess.run([shutil.which("javac") or "javac", "@" + str(args)], cwd=root, check=True)
+    # Starting Minecraft takes the focus and a long while: a script alone only compiles its fixture
+    if "--client" not in sys.argv:
+        print(name + " compiled; not run in Minecraft (pass --client to run it).")
+        # Exit: the callers would look for the result of a run that did not happen
+        sys.exit(0)
     jar_path = output / "fixture-client-dev.jar"
     manifest = {"schemaVersion": 1, "id": "bbs_" + name.lower(), "version": "1.0.0+" + hashlib.sha256(b"".join(file.read_bytes() for file in sources)).hexdigest()[:12],
                 "environment": "client", "entrypoints": {"bbs-client-addon": [name]},
@@ -55,5 +61,7 @@ def run_fixture(name, client=False, game_dir=None):
 
 
 if __name__ == "__main__":
-    import sys
-    run_fixture(sys.argv[1], "--client" in sys.argv)
+    if len(sys.argv) < 2:
+        print("Fixture launcher, nothing to check on its own. Usage: check_java_fixture.py <FixtureName> [--client]")
+    else:
+        run_fixture(sys.argv[1], "--client" in sys.argv)
