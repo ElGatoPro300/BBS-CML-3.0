@@ -14,6 +14,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
@@ -46,6 +47,7 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
     private final UITrackpad velocityZ;
     private final UITrackpad scatter;
     private final UITrackpad seed;
+    private final UIToggle freeze;
 
     private ParticleEffectsModifier effects;
 
@@ -114,6 +116,14 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         this.scatter.limit(0D, 4D);
         this.seed = this.number("seed", (modifier) -> modifier.seed, "seed");
         this.seed.limit(0D, 1000000D).integer();
+        this.freeze = new UIToggle(ParticleEffectsLabels.own("freeze"), true, (b) ->
+        {
+            if (this.effects != null)
+            {
+                this.effects.freezeAtBirth.set(b.getValue());
+            }
+        });
+        this.freeze.tooltip(ParticleEffectsLabels.tip("freeze"));
         ModifierAxisFields.tint(this.areaX, this.areaY, this.areaZ);
         ModifierAxisFields.tint(this.offsetX, this.offsetY, this.offsetZ);
         ModifierAxisFields.tint(this.velocityX, this.velocityY, this.velocityZ);
@@ -144,6 +154,10 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
             UI.labelRow(L10n.lang("bbs.ui.forms.editors.vanilla_particle.shape.radius"), this.radius),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.areaX, this.areaY, this.areaZ),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.offsetX, this.offsetY, this.offsetZ)
+        ));
+        this.addTypeControl(UIModifierSections.section(
+            "particle_effects.colors", L10n.lang("bbs.ui.camera.panels.effects.subgroup.colors"), true,
+            this.freeze
         ));
         this.addTypeControl(UIModifierSections.section(
             "particle_effects.velocity", L10n.lang("bbs.ui.forms.editors.vanilla_particle.velocity"), true,
@@ -193,6 +207,7 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         this.velocityZ.setValue(this.read("velocity_z", modifier.velocityZ));
         this.scatter.setValue(this.read("scatter", modifier.scatter));
         this.seed.setValue(this.read("seed", modifier.seed));
+        this.freeze.setValue(modifier.freezeAtBirth.get());
 
         /* The frequency is for the continuous mode, the shape and the size for the own area */
         this.frequency.setEnabled(this.mode.getValue() == 0);

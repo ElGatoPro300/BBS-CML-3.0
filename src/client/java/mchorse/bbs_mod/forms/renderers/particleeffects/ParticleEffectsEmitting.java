@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSpecs;
 import mchorse.bbs_mod.particles.emission.ParticleEmission;
 import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 
+import net.minecraft.client.particle.Particle;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.util.Identifier;
 
@@ -24,6 +25,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** What the film and the editor preview share to give particles off: the particle of the game, the places and the spawning. */
 public final class ParticleEffectsEmitting
@@ -89,9 +91,10 @@ public final class ParticleEffectsEmitting
      * @param places   where each emitter stands, in the space the particles are made in; one for a form with no bones
      * @param atBones  whether the places are bones
      * @param burstNow whether a burst happens at this tick
+     * @param born     told of each particle that was made
      */
     public static void emit(SeededParticleSet set, ParticleEffectsSettings settings, String instanceId, Form form, int tick,
-        List<Vector3d> places, boolean atBones, boolean burstNow)
+        List<Vector3d> places, boolean atBones, boolean burstNow, Consumer<Particle> born)
     {
         ParticleEffect effect = resolve(settings);
 
@@ -108,7 +111,12 @@ public final class ParticleEffectsEmitting
 
             for (ParticleEmission.Spawn spawn : ParticleEmission.spawns(emitter.spec().withSeed(ParticleSeeds.scramble(emitter.spec().seed() + i)), tick))
             {
-                set.spawn(effect, spawn, place.x + emitter.x(), place.y + emitter.y(), place.z + emitter.z());
+                Particle particle = set.spawn(effect, spawn, place.x + emitter.x(), place.y + emitter.y(), place.z + emitter.z());
+
+                if (particle != null)
+                {
+                    born.accept(particle);
+                }
             }
         }
     }

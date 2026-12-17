@@ -6,11 +6,12 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
 import mchorse.bbs_mod.forms.particles.SeededParticleSet;
+import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsColoring;
 import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsEmitting;
+import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsRun;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSettings;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSpecs;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsTable;
-import mchorse.bbs_mod.particles.emission.ParticleBudget;
 import mchorse.bbs_mod.particles.emission.ParticleTimeline;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -42,14 +43,14 @@ final class ParticleEffectsPlayback
     /** The ticks made again behind a playhead that jumps. */
     private static final int HISTORY = 100;
 
-    private final Map<String, SeededParticleSet> sets = new HashMap<>();
+    private final Map<String, ParticleEffectsRun> sets = new HashMap<>();
     /** The replays whose changes make the particles again: what they gave off before may not be so any more. */
     private final Map<Replay, IValueListener> watched = new IdentityHashMap<>();
     private boolean changed;
 
     void clear()
     {
-        this.sets.values().forEach(SeededParticleSet::clear);
+        this.sets.values().forEach(ParticleEffectsRun::clear);
         this.sets.clear();
         this.watched.forEach((replay, listener) -> replay.removePostCallback(listener));
         this.watched.clear();
@@ -69,7 +70,7 @@ final class ParticleEffectsPlayback
 
         if (this.changed)
         {
-            this.sets.values().forEach(SeededParticleSet::clear);
+            this.sets.values().forEach(ParticleEffectsRun::clear);
             this.changed = false;
         }
 
@@ -98,7 +99,8 @@ final class ParticleEffectsPlayback
                 }
 
                 String key = replay.getId() + "/" + entry.instanceId();
-                SeededParticleSet set = this.sets.computeIfAbsent(key, (id) -> new SeededParticleSet(new ParticleBudget(ParticleBudget.DEFAULT_LIMIT)));
+                ParticleEffectsRun run = this.sets.computeIfAbsent(key, (id) -> new ParticleEffectsRun());
+                SeededParticleSet set = run.set;
                 int target = (int) Math.floor(entry.tick());
 
                 /* Where the bones are is read once for the frame, and only when the particles move on */
@@ -107,7 +109,9 @@ final class ParticleEffectsPlayback
 
                 this.watch(replay);
                 shown.add(key);
-                set.advance(ParticleTimeline.Mode.REBUILD, target, HISTORY, (particles, tick) -> this.step(particles, controller, replay, form, holder, entry, bones, target, tick));
+                run.coloring.prepare(form, entry, this.placeAt(controller, replay, holder, 0));
+                set.advance(ParticleTimeline.Mode.REBUILD, target, HISTORY, (particles, tick) -> this.step(particles, run.coloring, controller, replay, form, holder, entry, bones, target, tick));
+                run.coloring.paint(set.getParticles());
                 drawn.addAll(set.getParticles());
                 transition[0] = controller.getTransition(entity, delta);
             });
@@ -145,7 +149,7 @@ final class ParticleEffectsPlayback
     }
 
     /** What one emitter gives off at one tick, from where its form is then. */
-    private void step(SeededParticleSet set, BaseFilmController controller, Replay replay, Form form, IEntity holder,
+    private void step(SeededParticleSet set, ParticleEffectsColoring coloring, BaseFilmController controller, Replay replay, Form form, IEntity holder,
         ParticleEffectsTable.Entry entry, List<Vector3f> bones, int target, int tick)
     {
         ParticleEffectsSettings settings = entry.at().apply((float) tick);
@@ -169,7 +173,7 @@ final class ParticleEffectsPlayback
 
         boolean burstNow = settings.burst() && ParticleEffectsSpecs.burstStarts(settings, entry.at().apply((float) (tick - 1)));
 
-        ParticleEffectsEmitting.emit(set, settings, entry.instanceId(), form, tick, places, !entry.bones().isEmpty(), burstNow);
+        ParticleEffectsEmitting.emit(set, settings, entry.instanceId(), form, tick, places, !entry.bones().isEmpty(), burstNow, coloring::born);
     }
 
     /** Where the foot of the entity was some ticks before or after now: its place, and how far its keys walked in between. */

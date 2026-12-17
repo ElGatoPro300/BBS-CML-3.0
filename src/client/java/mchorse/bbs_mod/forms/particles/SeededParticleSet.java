@@ -85,8 +85,8 @@ public final class SeededParticleSet
         this.tick = Math.max(0, target);
     }
 
-    /** Makes one particle of an emission, relative to the origin; a particle the budget refuses is counted. */
-    public void spawn(ParticleEffect effect, ParticleEmission.Spawn spawn, double x, double y, double z)
+    /** Makes one particle of an emission, relative to the origin; a particle the budget refuses is counted. @return it, or {@code null} when none was made */
+    public Particle spawn(ParticleEffect effect, ParticleEmission.Spawn spawn, double x, double y, double z)
     {
         if (!this.budget.allows(this.particles.size()))
         {
@@ -95,7 +95,7 @@ public final class SeededParticleSet
                 LOGGER.warn("A particle set is full ({} particles): the next ones are not made", this.budget.getLimit());
             }
 
-            return;
+            return null;
         }
 
         VanillaParticleFactory factory = (VanillaParticleFactory) MinecraftClient.getInstance().particleManager;
@@ -108,9 +108,13 @@ public final class SeededParticleSet
 
         if (particle != null)
         {
+            /* What the game gave it is its colour before any effect of ours */
+            ((ManagedVanillaParticle) particle).bbs$saveColor();
             this.particles.add(particle);
             this.seeds.put(particle, spawn.seed());
         }
+
+        return particle;
     }
 
     public void clear()
@@ -126,10 +130,17 @@ public final class SeededParticleSet
     {
         for (Particle particle : this.particles)
         {
+            ManagedVanillaParticle managed = (ManagedVanillaParticle) particle;
+
+            /* The colour an effect gave it is put away while the game moves it: the game may change its own (a fade) */
+            managed.bbs$restoreColor();
+
             try (VanillaParticleScope scope = VanillaParticleScope.seeded(ParticleSeeds.tick(this.seeds.get(particle), tick)))
             {
                 particle.tick();
             }
+
+            managed.bbs$saveColor();
         }
 
         this.particles.removeIf((particle) ->

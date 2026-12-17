@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 /**
@@ -50,6 +51,9 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
     /** The particles start their random from it: another one, another look. */
     public final ValueFloat seed = new ValueFloat("seed", 0F, 0F, 1000000F);
 
+    /** Whether a particle keeps the colour effects it was born with, as the particles of the game keep their colour. Not animatable. */
+    public final ValueBoolean freezeAtBirth = new ValueBoolean("freeze_at_birth", true);
+
     public ParticleEffectsModifier()
     {
         this.renderLayers.included.redefineDefault(DEFAULT_LAYERS);
@@ -74,6 +78,7 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
         this.add(this.velocityZ);
         this.add(this.scatter);
         this.add(this.seed);
+        this.add(this.freezeAtBirth);
     }
 
     @Override
@@ -92,7 +97,7 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
             return;
         }
 
-        target.table().contribute(this.settings(env), reach.places(this), this.disableOnActors.get(), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
+        target.table().contribute(this.settings(env), reach.places(this), this.disableOnActors.get(), this.freezeAtBirth.get(), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
             (tick) -> this.isOn(env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
     }
 

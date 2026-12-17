@@ -37,6 +37,7 @@ public final class ParticleEmissionCheck
         containers();
         effects();
         actorGate();
+        freeze();
 
         if (failures > 0)
         {
@@ -210,6 +211,22 @@ public final class ParticleEmissionCheck
             expect("the preset " + preset.id() + " names a particle and gives some", !preset.particle().isEmpty() && preset.count() > 0
                 && preset.frequency() >= 1 && preset.chance() > 0F);
         }
+    }
+
+    private static void freeze()
+    {
+        ParticleEffectsModifier modifier = new ParticleEffectsModifier();
+
+        expect("the freeze at birth is on by default", modifier.freezeAtBirth.get());
+
+        modifier.freezeAtBirth.set(false);
+
+        ParticleEffectsModifier copy = new ParticleEffectsModifier();
+
+        copy.fromData(modifier.toData());
+
+        expect("the freeze that was switched off is read back off", !copy.freezeAtBirth.get());
+        expect("the freeze is not animatable", !new ParticleEffectsModifierType().getAnimatableParams().contains("freeze_at_birth"));
     }
 
     private static void actorGate()

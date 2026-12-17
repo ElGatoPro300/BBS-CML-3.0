@@ -8,7 +8,6 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSettings;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsTable;
-import mchorse.bbs_mod.particles.emission.ParticleBudget;
 import mchorse.bbs_mod.particles.emission.ParticleTimeline;
 
 import net.minecraft.client.particle.Particle;
@@ -35,7 +34,7 @@ public final class ParticleEffectsPreview
 {
     private static final int BURST_TICKS = 40;
 
-    private final Map<String, SeededParticleSet> sets = new HashMap<>();
+    private final Map<String, ParticleEffectsRun> sets = new HashMap<>();
     private final VanillaParticlePreviewRenderer renderer = new VanillaParticlePreviewRenderer();
 
     /** @param formSpace the stack of the form, with its transform, taken before its parts are drawn */
@@ -61,11 +60,14 @@ public final class ParticleEffectsPreview
 
         for (ParticleEffectsTable.Entry entry : table.entries())
         {
-            SeededParticleSet set = this.sets.computeIfAbsent(entry.instanceId(), (id) -> new SeededParticleSet(new ParticleBudget(ParticleBudget.DEFAULT_LIMIT)));
+            ParticleEffectsRun run = this.sets.computeIfAbsent(entry.instanceId(), (id) -> new ParticleEffectsRun());
+            SeededParticleSet set = run.set;
             int target = (int) Math.floor(entry.tick());
 
             shown.add(entry.instanceId());
-            set.advance(ParticleTimeline.Mode.FOLLOW, target, 0, (particles, tick) -> this.step(particles, form, context, matrix, feet, entry, tick));
+            run.coloring.prepare(form, entry, feet);
+            set.advance(ParticleTimeline.Mode.FOLLOW, target, 0, (particles, tick) -> this.step(particles, run.coloring, form, context, feet, entry, tick));
+            run.coloring.paint(set.getParticles());
             drawn.addAll(set.getParticles());
         }
 
@@ -85,11 +87,12 @@ public final class ParticleEffectsPreview
 
     public void clear()
     {
-        this.sets.values().forEach(SeededParticleSet::clear);
+        this.sets.values().forEach(ParticleEffectsRun::clear);
         this.sets.clear();
     }
 
-    private void step(SeededParticleSet set, Form form, FormRenderingContext context, Matrix4f matrix, Vector3d feet, ParticleEffectsTable.Entry entry, int tick)
+    private void step(SeededParticleSet set, ParticleEffectsColoring coloring, Form form, FormRenderingContext context, Vector3d feet,
+        ParticleEffectsTable.Entry entry, int tick)
     {
         ParticleEffectsSettings settings = entry.at().apply((float) tick);
 
@@ -112,6 +115,6 @@ public final class ParticleEffectsPreview
             }
         }
 
-        ParticleEffectsEmitting.emit(set, settings, entry.instanceId(), form, tick, places, !entry.bones().isEmpty(), tick % BURST_TICKS == 0);
+        ParticleEffectsEmitting.emit(set, settings, entry.instanceId(), form, tick, places, !entry.bones().isEmpty(), tick % BURST_TICKS == 0, coloring::born);
     }
 }

@@ -86,6 +86,39 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
         this.alpha = this.bbs$alpha * alpha;
     }
 
+    @Override
+    public float bbs$baseRed()
+    {
+        return this.bbs$red;
+    }
+
+    @Override
+    public float bbs$baseGreen()
+    {
+        return this.bbs$green;
+    }
+
+    @Override
+    public float bbs$baseBlue()
+    {
+        return this.bbs$blue;
+    }
+
+    @Override
+    public float bbs$baseAlpha()
+    {
+        return this.bbs$alpha;
+    }
+
+    @Override
+    public void bbs$setColor(float red, float green, float blue, float alpha)
+    {
+        this.red = red;
+        this.green = green;
+        this.blue = blue;
+        this.alpha = alpha;
+    }
+
     @Inject(method = "getBrightness", at = @At("HEAD"), cancellable = true)
     private void bbs$viewLight(float transition, CallbackInfoReturnable<Integer> info)
     {

@@ -19,4 +19,16 @@ public interface ManagedVanillaParticle
     void bbs$freeFromWater();
 
     void bbs$tint(float red, float green, float blue, float alpha);
+
+    /** The colour the particle has before any effect of ours: what the game gave it, as it changes while it lives. */
+    float bbs$baseRed();
+
+    float bbs$baseGreen();
+
+    float bbs$baseBlue();
+
+    float bbs$baseAlpha();
+
+    /** Sets the colour the particle is drawn with, which {@link #bbs$restoreColor()} puts back to the base one. */
+    void bbs$setColor(float red, float green, float blue, float alpha);
 }

@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14); PE4–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15); PE5–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -153,7 +153,7 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE2** ✅ | **High** | high | Modifier: type, table capability, playback in film, continuous and burst modes, **Form scope**, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages. | A Poison swirl appears around a replay in film. |
 | **PE2b** ✅ | **Medium-High** | high | **Split off PE2 (decided while building it):** the Limb scope (origin of a bone plus the own area; needs the bone matrices of the renderer, as `RopeAnchors`) and the editor preview (particles advancing every tick in the form editor). | Particles appear around a chosen bone, and in the form editor preview. |
 | **PE3** ✅ | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
-| **PE4** | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
+| **PE4** ✅ | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
 | **PE5** | **Medium-High** | high | Capture of potion state and entity routes, origin scope at the entry points, POV de-duplication, capture option. | A captured poisoned mob shows swirls in film; no doubled particles. |
 | **PE6** | **High** | very high | Gradient by age and `var.particle.age`; baked ramp for the `time` rule. | A particle darkens with its own age; the ramp matches a direct evaluation. |
 | **PE7** | **High** | high | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
@@ -268,4 +268,27 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 **Checked.** `compileClientJava` passes; `check_particle_emission.py` (the flag: off by default, not stored while off, stored and read back while on, not animatable, only this type declares it), `check_modifier_type_contract.py`, `check_modifier_preset.py`, `check_modifier_capability.py`, `check_ropes.py` and `check_modifier_folders.py` pass. Not run in game.
 
 **Pending in game.** The new icon in the header of the Particle effects modifier (and not in the others), lit when on; an actor replay with the option on shows no particles and turns them back on when it is switched off; a replay that is not an actor is unaffected; undo and redo of the switch; saving and loading a film keeps it; the position of the icons with and without render layers.
+
+## 15. PE4 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The colour modifiers that reach the render layers of a Particle effects modifier (layer 1 by default) now colour its particles, on the CPU per particle, with the **Freeze at birth** switch (D-PE9, D-PE10).
+
+| Piece | Where | Role |
+|---|---|---|
+| `VanillaParticleColor` | `client`, `effects/color/render` | Tint, Paint, Grade and Alpha from the plan of the layers (`ColorStepMath`, the same maths as the Particle form), masks **by particle centre** (`ColorMaskComposer`, Form space from the hitbox box, World space, Texture masks with their image). A `Snapshot` is the plan plus the weight of each mask at a place. Glow, luminous paints and glints do not apply. |
+| `ColorReplayPoints` | same | The "point in the space of the replay a mask follows" that `ParticleColorPass` had inside; extracted so both passes share it (`ParticleColorPass` now uses it, same behaviour). |
+| `ParticleEffectsColoring`, `ParticleEffectsRun` | `client`, `forms/renderers/particleeffects` | Per emitter: reads the plan of its layers once a frame, takes a snapshot of each new particle (freeze on) or of every particle every frame (freeze off), and paints before the draw. Used by the film and by the editor preview. |
+| `ManagedVanillaParticle` (+ the mixin) | `client` | Gets the colour the game gave the particle (`bbs$baseRed..Alpha`) and `bbs$setColor`; `SeededParticleSet` puts the base colour back before the game moves a particle and saves it after, so a fade of the game keeps working under the effect. |
+| `freeze_at_birth` | `main`, `ParticleEffectsModifier` | Boolean, **on by default**, not animatable; reaches the playback through the table entry. A toggle in a new Colours section of the panel, with its tip. |
+
+**Choices and limits.**
+- Freeze **on**: the particle keeps the parameters of the effects **and the weight of each mask at its birth place**, and the effects are applied to its own colour each frame. Freeze **off**: each frame a new snapshot, so a particle that leaves a mask loses the effect and one that enters gains it. This is the single switch of D-PE10.
+- The plan is the one of the frame being drawn: a particle born in the ticks made again behind a jump of the playhead takes the **colour of the frame**, not the one of its birth tick. The colour at the birth tick, and the age ramp, are PE6.
+- A mask in the Form space is measured from the feet of the form without its rotation, as the area is.
+- The colour modifiers must include the layer of the particles (layer 1) to reach them; with the default layer 0 they do not, as decided.
+- Strings: two new keys in the 22 languages (the switch and its tip), the section title reuses the existing "Colors". Least verified: ar, fa, he, th and ur.
+
+**Checked.** `compileClientJava` passes (the compiled panel has the switch); `check_particle_emission.py` (the freeze: on by default, read back off, not animatable), `check_modifier_type_contract.py`, `check_modifier_preset.py`, `check_modifier_capability.py`, `check_color_modifiers.py`, `check_color_effects.py` and `check_ropes.py` pass; the language parity reports nothing of this phase. The client colour classes have no pure check (they need the client classes). Not run in game.
+
+**Pending in game.** A Tint (multiply, add, replace), a Paint (positive and negative), a Grade and an Alpha on layer 1 change the colour and opacity of the particles; the same on layer 0 changes nothing; a Colour Mask in the Form space and in the World space with the freeze on and off (a particle that leaves the zone keeps the effect with it on and loses it with it off); an animated Tint with the freeze on gives particles born at different moments different colours; a particle that fades by itself (smoke) still fades; the editor preview; the `ParticleForm` masks still behave as before (the extraction of `ColorReplayPoints`).
 
