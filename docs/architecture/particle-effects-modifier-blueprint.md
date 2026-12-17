@@ -1,0 +1,171 @@
+# Particle effects modifier and Particle group form — blueprint (PE0)
+
+> **Status:** PE0 written, no code yet. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
+> **[not verified]** is a guess to confirm in its phase.
+> Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
+> template: Fishing line particles), [render-layers-blueprint.md](render-layers-blueprint.md),
+> [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the `time` target),
+> [mob-capture-blueprint.md](mob-capture-blueprint.md), [mob-data-tracks-blueprint.md](mob-data-tracks-blueprint.md),
+> [color-modifiers-blueprint.md](color-modifiers-blueprint.md).
+> **Not to be confused with** [particle-modifiers-blueprint.md](particle-modifiers-blueprint.md), which is about modifiers
+> acting *on* the BBS `ParticleForm`.
+
+## 1. Problem and goal
+
+A replay of a captured mob or player does not show the particles the game shows around the real one (poison swirls,
+regeneration, hearts of a bred animal, angry-villager hearts, smoke). And particles that nobody owns (`/particle`, command
+blocks, plugins) are not recorded at all (the POV capture only keeps an aggregated burst of what is near the recording player).
+
+Goal, two deliverables over **one shared engine**:
+
+1. **Modifier "Particle effects"** (`bbs:particle_effects`, name "Partículas de efectos" in Spanish): a parametric emitter
+   that makes vanilla particles around the hitbox (or an own area) of a form, animatable, with render layers, colour
+   effects, Variables and capture from mob capture. Particles do not copy the motion of the recorded ones: they are emitted
+   as the original emitter would.
+2. **Form "Particle group"**: a form that holds a variable number of particle emitters, each with its own tracks, to record
+   world particles that have no owner (commands) and to author animated particles in the world.
+
+## 2. What exists (reuse, do not duplicate)
+
+| Piece | Where | Use |
+|---|---|---|
+| Film-level seeded playback of vanilla particles | `FishingParticlePlayback`, `FishingEmission` (`film`) | **The template.** Per replay and modifier, made, ticked and drawn apart from the world; history made again after a jump (100 ticks); cap 2048; drawn from `renderPovParticles`. |
+| Isolated seeded engine | `VanillaParticleScope.seeded`, `IsolatedParticleHost#bbs$renderIsolated`, `VanillaParticleFactory`, `ManagedVanillaParticle` (`bbs$tint`, `bbs$saveColor`) | The engine. Drawn by the game's own `renderParticles`, so Iris/Sodium treat them as the game's. |
+| Emitter with shapes | `VanillaParticleEmitter`, `VanillaParticleForm` (point, box, sphere, ring, cone, burst, count, frequency, velocity) | The parameters of one emitter; timeline mode with history and a live mode without. |
+| POV capture | `PovParticleCapture`, `PovParticleManagerMixin` | Hooks `ParticleManager#addParticle`, keeps only an aggregated burst within 4.5 blocks. Must not duplicate what this series captures (section 9). |
+| Particle packet hook | `FishingParticlePacketMixin`, `MobCaptureHooks#onParticlePacket` | Already marks the packet route. |
+| Effect to text | `PovClientParticles#capture`, `VanillaParticleEffects#resolve` | Serialises any `ParticleEffect` (colour included) to the `ParticleSettings` string and back. |
+| Per-replay particle precedent for actors | `FilmReplayMotionFx`, `ActorEntity#setSuppressSprintParticles` | Actor/non-actor rule for particles. |
+| Render layers | `RenderLayerRole.SOURCE`, `RopeModifier.DEFAULT_LAYERS = of(1)` | Same default and role. |
+| Colour on the CPU per particle | `ColorStepMath`, `ParticleColorPass`, `ColorMaskComposer#weight` (Particle form P4/P5) | Tint, Paint, Grade, Alpha and masks by particle centre. |
+| Dynamic children as tracks | `ValueMaterials` (`materials/<key>/<prop>`), `FormUtils#collectPropertyPaths/getProperty` | The pattern for a variable number of tracks. Hardcoded to `ValueMaterials` and `ModelForm` today (lines 312, 365). |
+| Own-time rule | `time` target, `var.copy.life`, `ModifierOwnTime` | The base for `var.particle.age`. |
+| Gradient by age | `particles/components/appearance/colors/Gradient`, `UIGradientBar` | Stops plus an interpolant evaluated per particle each frame. |
+| Header icons | `UIModifierInspectorFrame` (help + render layers, `icons` count) | Room for a third icon. |
+
+## 3. What the game does (read from the 1.21.1 jar) [bytecode]
+
+- **Potion swirls are not packets.** They come from two synced tracked data of `LivingEntity`: `POTION_SWIRLS`
+  (`List<ParticleEffect>`) and `POTION_SWIRLS_AMBIENT`. `tickStatusEffects` on the client: `i = invisible ? 15 : 4`,
+  `j = ambient ? 5 : 1`; if `random.nextInt(i * j) == 0`, `world.addParticle(randomOf(list), getParticleX(0.5),
+  getRandomBodyY(), getParticleZ(0.5), 1, 1, 1)`. So the original emitter is a chance per tick (1/4, 1/20 ambient, 1/15
+  invisible, 1/75 both) at a random point of the hitbox. The state (list, ambient, invisible) is what has to be recorded.
+- **Hearts and villagers are entity routes.** `AnimalEntity#tickMovement` makes `HEART` on the client while in love and
+  `handleStatus(18)` a burst; `VillagerEntity#handleStatus` 12, 13, 14 give `HEART`, `ANGRY_VILLAGER`, `HAPPY_VILLAGER`;
+  `PassiveEntity#tickMovement` gives `HAPPY_VILLAGER` while growing.
+- **Server particles are one packet** `ParticleS2CPacket(effect, longDistance, x, y, z, offset xyz, speed, count)`.
+  `ClientPlayNetworkHandler#onParticle`: `count == 0` makes one particle with velocity `speed * offset`; `count > 0` loops
+  `count` times with gaussians on position (times offset) and on velocity (times speed). The packet carries **no sender**:
+  `/particle`, command blocks, plugins and some vanilla server mechanisms are identical. It reaches clients within 32 blocks
+  (256 with long distance).
+- **Particle routes into `ParticleManager#addParticle`:** (a) the packet, (b) the client tick of an entity, (c) entity status
+  packets, (d) world events and block display ticks (torches, campfires).
+
+## 4. Decisions
+
+| # | Decision |
+|---|---|
+| D-PE1 | Id `bbs:particle_effects`, display name "Partículas de efectos" (English name to settle in PE2 strings). The blueprint file has its own name to avoid the existing Particle form blueprint. |
+| D-PE2 | **One shared emitter specification** (`ParticleEmitterSpec`, pure Java: effect settings, shape, count or chance per tick, burst or continuous, velocity, area, seed, start tick) used by the modifier (one spec on a form), by the Particle group (N specs) and by capture. One shared engine (seeded, isolated, history, budget, draw hook); Fishing is migrated later, not forced. |
+| D-PE3 | **Origin is a scope set at the entry points**, not a guess: packet, entity client tick, entity status, other. Capture takes a whitelist: packets, and entity routes of captured entities. Block display ticks and world events are ignored by default. `/particle` cannot be told from vanilla server particles; filters are the particle types chosen in the capture overlay, distance and area. |
+| D-PE4 | **Entity routes go to the modifier; ownerless packets go to the Particle group.** The modifier has two modes: *continuous* (chance or count per tick) and *burst* (count keyed at a tick, hold). Capture infers the parameters from what it saw per entity and per effect. |
+| D-PE5 | Potion effects are captured as **state** (tracked data `POTION_SWIRLS`, ambient, invisible) through a small accessor mixin, not as particles. |
+| D-PE6 | **Scopes:** Form (default) and Limb. Area **Auto** = the hitbox (`Form.hitboxWidth/Height`, set by `MobSizes` for mob forms; invisible, default 0.5 x 1.8), or **Own area** (box or shape, offset). Limb uses the origin of the bone plus the own area; the bone's geometry box is a follow-up (needs `LIMB_WITH_GEOMETRY`). Capture writes Form scope. |
+| D-PE7 | **Disable on actors**: a non-animatable boolean in the base `Modifier` (like `renderLayers`) plus a per-type flag that decides who shows it, as a third header icon next to Render layers. Off by default; **capture turns it on** when the recorded replay is an actor (or `fp`, since `ActionPlayer` treats `actor || firstPerson` as real) and the real entity receives the effect. Decided at playback with `replay.actor.get()`; `ActorEntity` is a real `LivingEntity`, so it ticks its own swirls. |
+| D-PE8 | **Render layers:** `RenderLayerRole.SOURCE`, default included layers `{1}` (`redefineDefault`), as `RopeModifier`. |
+| D-PE9 | **Colour on the CPU per particle** through `bbs$tint`: Tint, Paint, Grade, Alpha and Colour Mask **by particle centre only** (no by-vertex). Glow, glint and per-fragment masks are out (vanilla particle program). |
+| D-PE10 | **Freeze at birth: one switch, on by default**, as vanilla particles keep their colour. On: the particle keeps the effect parameters **and the mask weight** it had at birth. Off: everything is live, parameters are read every frame and masks follow the position (a particle that leaves a zone loses the effect, one that enters gains it). |
+| D-PE11 | **Time per particle.** `var.particle.age` (ticks since the particle was born; context variable of the modifier) is what a `time` rule on a colour modifier reads. Two ways, complementary: a **gradient by age** built into the modifier panel (stops plus interpolant, `UIGradientBar`, evaluated per particle each frame, no stack walk), and a **baked ramp** for the Variables `time` rule (D-PE12). |
+| D-PE12 | **Baked ramp.** The whole stack (Variables, colour, masks combined) is walked once per age and stored as a gradient; each particle interpolates between two stops every frame (continuous, like the BBS particle editor). Sampled **every tick up to the maximum age, no cap**, and at the ticks of the keys of the tracks involved, so hold keys stay sharp. Recomputed on a change of the stack and, with freeze on, only on ticks where particles are born; with freeze off and rules that read `var.tick`, when that tick changes. A warning shows when the estimated cost is high; the user owns the cost. |
+| D-PE13 | **Hosts.** Film replays and animation states (where rules have keyframe maps, D-T7 of the rule-time blueprint) **and the form editor preview**. In the preview the particles simply advance every tick, with no rewind support; rules and the baked ramp do not apply there (no maps). |
+| D-PE14 | **History is rebuilt only in film** (a jump makes the particles again from the ticks before, reusing the shared engine); the editor preview and live forms do not rebuild. |
+| D-PE15 | **No silent drops.** The playback caps (2048 per line in Fishing, 8192 in POV) are replaced by a high, configurable budget for this series, with a warning when it is reached. Capture merging of identical events never lowers a particle count; it only merges stored entries that repeat identically (a looped command becomes one continuous emitter). When in doubt, no merge. To investigate in PE9. |
+| D-PE16 | **Presets** to start: Potion, Smoke, Hearts. Others (portal, villager) later. A preset knows whether the mob already emits it itself (blaze smoke, enderman portal: the mob form render entity ticks and emits); capture does not record those, to avoid doubling. |
+| D-PE17 | **Particle group** is a form with a container of emitter entries (`ValueParticleEmitters`, children `emitters/<id>/<prop>`), not a camera clip and not a modifier. A camera clip was rejected: it has no transform, no modifiers, no render layers and floods the clip track; it stays possible later as an adapter over the same spec. The container needs `FormUtils` generalised with a small dynamic-container interface instead of the hardcoded `ValueMaterials` case. |
+| D-PE18 | One phase per request, each marked ✅ here when it lands. Every new UI string in the 22 languages in the same change (the localization rule in force). Compile with `compileClientJava`; no game launch. |
+
+## 5. The modifier
+
+**Capability:** a new `IParticleEffectsModifier` that collects into a per-form table (as `IRopeModifier` and `RopeTable`), no
+`instanceof` in walks or renderers. Playback hooked in `BaseFilmController` beside `fishingParticles` and `povParticles`;
+the editor preview through the form renderer.
+
+**Authoring contract**
+
+- **Ids / category:** `bbs:particle_effects`; UI category Generate.
+- **Scopes:** FORM (default) and LIMB. No REPLAY or CLIP at first. `supportsClipModifiers()` false.
+- **Compatible forms:** all.
+- **Keyed:** enabled, mode (continuous / burst), particle id and arguments (held text), chance or count per tick, burst count,
+  area size and offset, velocity and spread, seed, preset-derived values, gradient stops (not keyed). Non-animatable: disable
+  on actors, freeze at birth.
+- **Variables:** every keyed numeric parameter is a rule target. Context variable `var.particle.age`. Colour is four float
+  channels; a packed colour needs a declared variable.
+- **Panel sections:** Source (preset, particle, arguments), Emission (mode, rate, count), Area (Auto / Own, shape, offset,
+  Limb), Motion (velocity, spread), Colour (gradient by age, freeze), Render layers (the section of the inspector).
+  A tip on every option, foldable sections, one action one undo step.
+- **Compatibility:** a film without it does not change.
+- **Order and generators:** each copy of an Array or Trail makes its own emitter (to confirm in PE3; the budget applies).
+
+## 6. The Particle group form
+
+- A form (`bbs:particle_group`) whose container holds N entries. An entry is a `ParticleEmitterSpec` with its own tracks:
+  start tick, effect, shape, count, burst, velocity, offset, enabled. World position is relative to the form, so the user can
+  move the whole group with its replay.
+- Placed by a replay, so colour modifiers, render layers, Step, Shake, Variables and the particle gate reach it as any form.
+- Renderer: reuses `VanillaParticleFormRenderer` ideas (position and rotation from the matrix, timeline mode, preview) for N
+  emitters over the shared engine and budget.
+- UI: a list of entries (folded), add, duplicate, delete, and the tracks of the selected entry in the timeline. Entries from
+  capture are grouped and folded so hundreds do not flood the panel and the timeline.
+- Risks: generalising `FormUtils` touches a central point (materials must not break); entry count in the timeline; renderer
+  cost with many emitters.
+
+## 7. Capture
+
+- **Entity routes (modifier).** Per tick, for every captured living entity: read `POTION_SWIRLS`, ambient and invisible
+  (accessor mixin, as `FishingBobberEntityAccessor`); key the modifier on change only. Entity-attributed particles from the
+  tick and status routes become inferred continuous or burst entries (effect, region as a fraction of the hitbox, rate, one-shot
+  counts). Option in the Conditions tab, on by default, as "Record ropes". Not recorded in co-op takes, as ropes.
+- **Packet route (group).** The hook is `onParticle`: it stores the exact event (effect, position, offset, speed, count,
+  long distance) and the take writes one entry per event with `burst`, a seed and a start tick. Filtered by the particle types
+  chosen in the capture overlay, distance and area; fishing particles stay with the fishing line (`isRopeParticle`).
+- **Duplicates.** `PovParticleCaptureHooks` skips what this capture takes (the same pattern as `isRopeParticle()`), using the
+  origin scope.
+
+## 8. Variables, colour and time
+
+| Level | What | Cost |
+|---|---|---|
+| 0 | Rules drive the modifier's own keyed parameters; colour modifiers of layer 1 change all live particles together. | Free |
+| 1 | Freeze at birth: the particle keeps parameters and mask weight from its birth. | One evaluation per birth |
+| 2 | Gradient by age in the modifier. | Per particle, cheap (an expression and a lerp) |
+| 3 | `time` rule on a colour modifier reading `var.particle.age`: baked ramp. | One stack walk per tick of age, once, not per particle |
+| 4 | Non-spatial per-particle conditions. | Not planned (thousands of instances); spatial ones are the Colour Mask by centre. |
+
+## 9. Phases
+
+One phase per request. Difficulty tiers from [how-to-modifier.md](how-to-modifier.md).
+
+| Phase | Level | Content | Done when |
+|---|---|---|---|
+| **PE0** ✅ | Low | This blueprint. | Signed off. |
+| **PE1** | **High** | Shared engine and spec: `ParticleEmitterSpec` (pure), the seeded isolated playback with history in film only, a high configurable budget with a warning; the dynamic-container interface for `FormUtils` (no new form yet, materials checked). Check script for the pure part. | Fishing and POV unchanged; materials tracks unchanged. |
+| **PE2** | **High** | Modifier: type, table capability, playback in film, continuous and burst modes, Form and Limb scope, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages, editor preview (advance only). | A Poison swirl appears around a replay in film and in the preview. |
+| **PE3** | **Low** | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
+| **PE4** | **Medium** | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
+| **PE5** | **Medium-High** | Capture of potion state and entity routes, origin scope at the entry points, POV de-duplication, capture option. | A captured poisoned mob shows swirls in film; no doubled particles. |
+| **PE6** | **High** | Gradient by age and `var.particle.age`; baked ramp for the `time` rule. | A particle darkens with its own age; the ramp matches a direct evaluation. |
+| **PE7** | **High** | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
+| **PE8** | **High** | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
+| **PE9** | **Low** | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
+
+## 10. Risks and open points
+
+- Iris/Sodium with the isolated draw: seen to work for Fishing; test each phase with and without a shader pack.
+- Entity-route inference (rate, region) is an approximation; some emitters (portal, witch) are per-entity code and need presets.
+- Mob forms that already emit (blaze, enderman): [not verified] whether the render entity ticks in every host; test before PE5.
+- A `FormUtils` generalisation can break material tracks (PE1 check).
+- Baked ramp: when rules read `var.tick` it is recomputed per tick change; measure in PE6.
+- The packet carries no sender; command particles and vanilla server particles are told apart only by filters.
+- Translations of ar, fa, he, th and ur are the least verified, as in the other series.
+- Not compared with BBS CML 2.2 (this is not a port).
