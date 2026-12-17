@@ -69,6 +69,7 @@ public class Framebuffer
     public final List<Renderbuffer> renderbuffers = new ArrayList<>();
 
     private final List<Integer> attachments = new ArrayList<>();
+    private int[] activeDrawBuffers;
     private boolean deleteTextures;
     private boolean advancedClearing;
 
@@ -191,7 +192,7 @@ public class Framebuffer
 
     public List<GpuTextureView> getColorTextureViews()
     {
-        List<GpuTextureView> views = new ArrayList<>();
+        List<GpuTextureView> all = new ArrayList<>();
 
         for (Texture texture : this.textures)
         {
@@ -201,12 +202,29 @@ public class Framebuffer
 
                 if (view != null && !view.isClosed())
                 {
-                    views.add(view);
+                    all.add(view);
                 }
             }
         }
 
-        return views;
+        if (this.activeDrawBuffers == null || this.activeDrawBuffers.length == 0)
+        {
+            return all;
+        }
+
+        List<GpuTextureView> selected = new ArrayList<>(this.activeDrawBuffers.length);
+
+        for (int attachment : this.activeDrawBuffers)
+        {
+            int index = attachment - GL30.GL_COLOR_ATTACHMENT0;
+
+            if (index >= 0 && index < all.size())
+            {
+                selected.add(all.get(index));
+            }
+        }
+
+        return selected.isEmpty() ? all : selected;
     }
 
     public GpuTexture getDepthTexture()
@@ -301,6 +319,8 @@ public class Framebuffer
 
     public void attachments(int... attachments)
     {
+        this.activeDrawBuffers = attachments == null || attachments.length == 0 ? null : attachments.clone();
+
         if (GlState.isOpenGl())
         {
             GL30.glDrawBuffers(attachments);

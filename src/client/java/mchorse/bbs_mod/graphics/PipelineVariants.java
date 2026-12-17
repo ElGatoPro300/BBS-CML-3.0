@@ -31,6 +31,7 @@ public final class PipelineVariants
     private static final Map<BlendKey, RenderPipeline> BLEND = new HashMap<>();
     private static final Map<RenderPipeline, RenderPipeline> NO_BLEND = new HashMap<>();
     private static final Map<DepthStencilKey, RenderPipeline> DEPTH_STENCIL = new HashMap<>();
+    private static final Map<ColorTargetsKey, RenderPipeline> COLOR_TARGETS = new HashMap<>();
 
     private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
     {}
@@ -39,6 +40,9 @@ public final class PipelineVariants
     {}
 
     private record DepthStencilKey(RenderPipeline source, CompareOp depthTest, boolean writeDepth, float biasScale, float biasConstant)
+    {}
+
+    private record ColorTargetsKey(RenderPipeline source, List<ColorTargetState> targets)
     {}
 
     private PipelineVariants()
@@ -157,6 +161,37 @@ public final class PipelineVariants
             if (BBSRendering.isIrisLoaded())
             {
                 IrisFormPipelines.register(pipeline, entry.source(), entry.writeDepth());
+            }
+
+            return pipeline;
+        });
+    }
+
+    public static RenderPipeline withColorTargets(RenderPipeline source, List<ColorTargetState> targets)
+    {
+        if (source == null || targets == null || targets.isEmpty() || source.getColorTargetStates().equals(targets))
+        {
+            return source;
+        }
+
+        ColorTargetsKey key = new ColorTargetsKey(source, List.copyOf(targets));
+
+        return COLOR_TARGETS.computeIfAbsent(key, (entry) ->
+        {
+            RenderPipeline.Builder builder = copy(entry.source(), Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/mrt_" + COLOR_TARGETS.size()));
+
+            for (int i = 0; i < entry.targets().size(); i++)
+            {
+                builder.withColorTargetState(i, entry.targets().get(i));
+            }
+
+            RenderPipeline pipeline = BbsRenderPipelines.register(builder.build());
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                boolean depthWrite = entry.source().getDepthStencilState() != null && entry.source().getDepthStencilState().writeDepth();
+
+                IrisFormPipelines.register(pipeline, entry.source(), depthWrite);
             }
 
             return pipeline;

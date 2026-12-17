@@ -12,6 +12,7 @@ import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.graphics.texture.TextureUploadState;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
@@ -19,7 +20,16 @@ import mchorse.bbs_mod.utils.iris.PackPbrFormat;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import org.joml.Matrix3f;
+import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
@@ -33,8 +43,12 @@ import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The emission of what a framebuffer form holds, under a shader pack (see docs/architecture/framebuffer-pbr-blueprint.md, FP1m). The buffer of the form is filled once with two color
@@ -68,6 +82,19 @@ public final class FramebufferEmission
 
     /** The default normal in the LabPBR format (no change), what the fourth attachment is cleared to. */
     private static final float[] DEFAULT_NORMAL = {0.5F, 0.5F, 1F, 1F};
+    private static final Vector4f DEFAULT_NORMAL_VEC = new Vector4f(0.5F, 0.5F, 1F, 1F);
+    private static final BlendFunction EMISSION_OVER_BLEND = new BlendFunction(
+        BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA,
+        BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA
+    );
+    private static final BlendFunction EMISSION_DARKEN_BLEND = new BlendFunction(
+        BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_ALPHA,
+        BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_ALPHA
+    );
+    private static final BlendFunction EMISSION_CLEAR_BLEND = new BlendFunction(
+        BlendFactor.ZERO, BlendFactor.ZERO,
+        BlendFactor.ZERO, BlendFactor.ZERO
+    );
 
     private static float coverOpacity = 1F;
     private static boolean emissionOnly;
@@ -84,7 +111,7 @@ public final class FramebufferEmission
     /** @return whether the setting lets framebuffer forms bloom the emission of what they hold */
     public static boolean enabled()
     {
-        return GlState.isOpenGl() && (BBSSettings.framebufferEmission == null || BBSSettings.framebufferEmission.get());
+        return BBSSettings.framebufferEmission == null || BBSSettings.framebufferEmission.get();
     }
 
     /** @return whether the last fill met a texture with a specular texture: when none did nothing was written and the second attachment is not worth drawing */
@@ -283,17 +310,13 @@ public final class FramebufferEmission
      */
     public static void begin(Framebuffer framebuffer)
     {
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
         Texture main = framebuffer.getMainTexture();
 
         if (framebuffer.textures.size() < ATTACHMENTS)
         {
-            int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-            int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+            boolean openGl = GlState.isOpenGl();
+            int draw = openGl ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
+            int read = openGl ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
 
             try (TextureUploadState textures = new TextureUploadState())
             {
@@ -316,8 +339,11 @@ public final class FramebufferEmission
                 }
             }
 
-            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-            GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            if (openGl)
+            {
+                GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+                GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            }
 
             /* The pack reads the roughness and the reflectance of the quad from the third attachment and its normal from the fourth (see FramebufferSpecularTexture) */
             IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id, framebuffer.textures.get(3).id);
@@ -340,18 +366,18 @@ public final class FramebufferEmission
     /** Called after the fill: one attachment again and the second one open, as any other draw to the buffer expects. */
     public static void end(Framebuffer framebuffer)
     {
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
         outlineEmits = false;
         active = false;
 
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0);
-        GlState._colorMask(1, 15);
-        GlState._colorMask(2, 15);
-        GlState._colorMask(3, 15);
+
+        if (GlState.isOpenGl())
+        {
+            GlState._colorMask(1, 15);
+            GlState._colorMask(2, 15);
+            GlState._colorMask(3, 15);
+        }
+
         setStrength(0F);
         setSpecularFormat(false);
         ShaderDrawScope.setShaderTexture(SLOT, 0);
@@ -592,6 +618,24 @@ public final class FramebufferEmission
     {
         if (!GlState.isOpenGl())
         {
+            if (active)
+            {
+                Framebuffer fb = Framebuffer.current();
+                GpuDevice device = RenderSystem.tryGetDevice();
+
+                if (fb != null && device != null && fb.textures.size() > 3)
+                {
+                    GpuTexture normalTex = fb.textures.get(3).getGpuTexture();
+
+                    if (normalTex != null && !normalTex.isClosed())
+                    {
+                        device.createCommandEncoder().clearColorTexture(normalTex, DEFAULT_NORMAL_VEC);
+                    }
+                }
+            }
+
+            coverOpacity = 1F;
+
             return;
         }
 
@@ -601,6 +645,120 @@ public final class FramebufferEmission
         }
 
         afterDraw();
+    }
+
+    /**
+     * Resolves per-attachment {@link ColorTargetState}s and binds PBR companion samplers for a
+     * RenderPearl draw inside a framebuffer fill (Vulkan MRT parity with {@link #onProgram}).
+     */
+    public static List<ColorTargetState> prepareVulkanDraw(RenderPipeline pipeline, int attachmentCount)
+    {
+        if (pipeline == null || attachmentCount <= 0 || (!active && fills <= 0))
+        {
+            return null;
+        }
+
+        Object fragment = pipeline.getShaders().get(ShaderType.FRAGMENT);
+        boolean isModel = Objects.equals(fragment, BBSShaders.modelPipeline.getShaders().get(ShaderType.FRAGMENT));
+        boolean isSurfaceEmission = Objects.equals(fragment, BBSShaders.surfaceEmissionPipeline.getShaders().get(ShaderType.FRAGMENT));
+        boolean isSurfaceDarkening = Objects.equals(fragment, BBSShaders.surfaceDarkeningPipeline.getShaders().get(ShaderType.FRAGMENT));
+        boolean isTextEmission = Objects.equals(fragment, BBSShaders.textEmissionPipeline.getShaders().get(ShaderType.FRAGMENT));
+        boolean isOutline = Objects.equals(fragment, BBSShaders.outlineGeometryPipeline.getShaders().get(ShaderType.FRAGMENT));
+
+        ColorTargetState primary = pipeline.getColorTargetStates().isEmpty()
+            ? ColorTargetState.DEFAULT
+            : pipeline.getColorTargetStates().get(0);
+        boolean blendDarkening = primary.blendFunction().isPresent()
+            && primary.blendFunction().get().color().sourceFactor() == BlendFactor.ZERO;
+        boolean primaryColorOpen = (primary.writeMask() & ColorTargetState.WRITE_COLOR) != 0;
+
+        boolean body = isModel;
+        boolean effect = isSurfaceEmission || (isTextEmission && !blendDarkening) || (isOutline && outlineEmits && primaryColorOpen);
+        boolean darken = isSurfaceDarkening || (isTextEmission && !effect);
+        boolean writes = body || effect || darken;
+        boolean covers = !writes && primaryColorOpen;
+
+        if (active)
+        {
+            int albedo = ShaderDrawScope.getShaderTexture(0);
+            Integer specular = BY_ALBEDO.get(albedo);
+            Integer normal = NORMAL_BY_ALBEDO.get(albedo);
+
+            ShaderDrawScope.setShaderTexture(SLOT, specular == null ? 0 : specular);
+            ShaderDrawScope.setShaderTexture(NORMAL_SLOT, normal == null ? 0 : normal);
+
+            if (body)
+            {
+                BBSUniforms.MODEL.set("HasNormal", normal == null ? 0 : 1);
+            }
+
+            if (effect)
+            {
+                found = true;
+            }
+        }
+
+        int mask0 = primary.writeMask();
+
+        if (active && effect && emissionOnly)
+        {
+            mask0 = ColorTargetState.WRITE_NONE;
+        }
+        else if (fills > 0 && ((isOutline && blendDarkening) || isSurfaceEmission || isSurfaceDarkening || isTextEmission))
+        {
+            mask0 &= ColorTargetState.WRITE_COLOR;
+        }
+
+        ColorTargetState target0 = new ColorTargetState(primary.blendFunction(), mask0);
+        List<ColorTargetState> targets = new ArrayList<>(attachmentCount);
+
+        targets.add(target0);
+
+        if (attachmentCount > 1)
+        {
+            if (!active)
+            {
+                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE));
+            }
+            else if (darken)
+            {
+                targets.add(new ColorTargetState(Optional.of(EMISSION_DARKEN_BLEND), ColorTargetState.WRITE_ALL));
+            }
+            else if (body)
+            {
+                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL));
+            }
+            else if (effect)
+            {
+                targets.add(new ColorTargetState(Optional.of(EMISSION_OVER_BLEND), ColorTargetState.WRITE_ALL));
+            }
+            else if (covers)
+            {
+                BlendFunction coverBlend = coverOpacity >= 0.999F ? EMISSION_CLEAR_BLEND : EMISSION_DARKEN_BLEND;
+
+                targets.add(new ColorTargetState(Optional.of(coverBlend), ColorTargetState.WRITE_ALL));
+            }
+            else
+            {
+                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE));
+            }
+        }
+
+        for (int i = 2; i < attachmentCount; i++)
+        {
+            if (active && body)
+            {
+                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL));
+            }
+            else
+            {
+                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE));
+            }
+        }
+
+        coverOpacity = 1F;
+
+        return targets;
     }
 
     /** The signs of the normal in the space of the quad: the orientation that was verified in game (none flipped). */
@@ -682,6 +840,8 @@ public final class FramebufferEmission
     {
         if (!GlState.isOpenGl())
         {
+            framebuffer.attachments(attachments);
+
             return;
         }
 

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -30,6 +31,7 @@ import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
@@ -274,6 +276,16 @@ public final class RenderPearlDraw
         if (preserveBlend)
         {
             resolved = applyBlendOverrides(resolved);
+        }
+
+        if (FramebufferEmission.inFill() || FramebufferEmission.filling())
+        {
+            List<ColorTargetState> mrtTargets = FramebufferEmission.prepareVulkanDraw(resolved, target.colors.size());
+
+            if (mrtTargets != null)
+            {
+                resolved = PipelineVariants.withColorTargets(resolved, mrtTargets);
+            }
         }
 
         boolean irisLoaded = BBSRendering.isIrisLoaded();
