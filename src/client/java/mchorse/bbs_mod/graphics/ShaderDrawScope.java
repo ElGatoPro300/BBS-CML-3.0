@@ -55,6 +55,8 @@ public final class ShaderDrawScope implements AutoCloseable
     private static final ThreadLocal<Matrix4f> TEXTURE_MATRIX = ThreadLocal.withInitial(Matrix4f::new);
     private static final ThreadLocal<TextureHandle[]> BOUND_TEXTURES = ThreadLocal.withInitial(() -> new TextureHandle[8]);
     private static final ThreadLocal<TextureHandle> MASK_TEXTURE = new ThreadLocal<>();
+    private static final ThreadLocal<TextureHandle> BODY_MASK_TEXTURE = new ThreadLocal<>();
+    private static final ThreadLocal<TextureHandle> GLINT_MASK_TEXTURE = new ThreadLocal<>();
     private static final ThreadLocal<Matrix4f> CURRENT_MODEL_VIEW = new ThreadLocal<>();
     private static final ThreadLocal<RenderPipeline> CURRENT_PIPELINE = new ThreadLocal<>();
 
@@ -151,6 +153,40 @@ public final class ShaderDrawScope implements AutoCloseable
         else
         {
             MASK_TEXTURE.set(texture);
+        }
+    }
+
+    public static TextureHandle getBodyMaskTexture()
+    {
+        return BODY_MASK_TEXTURE.get();
+    }
+
+    public static void setBodyMaskTexture(TextureHandle texture)
+    {
+        if (texture == null)
+        {
+            BODY_MASK_TEXTURE.remove();
+        }
+        else
+        {
+            BODY_MASK_TEXTURE.set(texture);
+        }
+    }
+
+    public static TextureHandle getGlintMaskTexture()
+    {
+        return GLINT_MASK_TEXTURE.get();
+    }
+
+    public static void setGlintMaskTexture(TextureHandle texture)
+    {
+        if (texture == null)
+        {
+            GLINT_MASK_TEXTURE.remove();
+        }
+        else
+        {
+            GLINT_MASK_TEXTURE.set(texture);
         }
     }
 

@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.mixin.client.GlProgramAccessor;
 import mchorse.bbs_mod.mixin.client.iris.ExtendedShaderAccessor;
@@ -10,6 +12,7 @@ import mchorse.bbs_mod.mixin.client.iris.GlGraphicsShaderAccessor;
 import mchorse.bbs_mod.mixin.client.iris.GlShaderBindingsAccessor;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import net.irisshaders.iris.backend.PipelineState;
 import net.irisshaders.iris.gl.IrisRenderSystem;
@@ -349,42 +352,100 @@ public final class IrisShaderBridge
         }
     }
 
-    /** Supplies BBS uniform blocks declared in {@code layout} to {@code drawResources} if missing. */
+    /** Supplies BBS uniform blocks and custom samplers declared in {@code layout} to {@code drawResources} if missing. */
     public static Map<String, Object> supplyBbsUniformBlocks(Map<String, Object> drawResources, ShaderResourceLayout layout)
     {
-        List<String> missing = null;
+        List<String> missingBlocks = null;
+        List<String> missingSamplers = null;
 
         for (ShaderResourceLayout.Descriptor descriptor : layout.descriptors())
         {
-            if (descriptor.kind() != ShaderResourceLayout.Kind.UNIFORM_BUFFER)
-            {
-                continue;
-            }
-
             String name = descriptor.name();
 
-            if (name.startsWith("BBS") && BBSUniforms.getBlock(name) != null
-                && (drawResources == null || !(drawResources.get(name) instanceof GpuBufferSlice)))
+            if (descriptor.kind() == ShaderResourceLayout.Kind.UNIFORM_BUFFER)
             {
-                if (missing == null)
+                if (name.startsWith("BBS") && BBSUniforms.getBlock(name) != null
+                    && (drawResources == null || !(drawResources.get(name) instanceof GpuBufferSlice)))
                 {
-                    missing = new ArrayList<>(4);
+                    if (missingBlocks == null)
+                    {
+                        missingBlocks = new ArrayList<>(4);
+                    }
+
+                    missingBlocks.add(name);
+                }
+            }
+            else if (descriptor.kind() == ShaderResourceLayout.Kind.SAMPLER
+                && isBbsCustomSampler(name)
+                && (drawResources == null || !(drawResources.get(name) instanceof TextureViewAndSampler)))
+            {
+                if (missingSamplers == null)
+                {
+                    missingSamplers = new ArrayList<>(3);
                 }
 
-                missing.add(name);
+                missingSamplers.add(name);
             }
         }
 
-        if (missing == null)
+        if (missingBlocks == null && missingSamplers == null)
         {
             return drawResources;
         }
 
         Map<String, Object> result = drawResources == null ? new HashMap<>() : new HashMap<>(drawResources);
 
-        BBSUniforms.collectSlices(missing, result);
+        if (missingBlocks != null)
+        {
+            BBSUniforms.collectSlices(missingBlocks, result);
+        }
+
+        if (missingSamplers != null)
+        {
+            GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+            GpuSampler linear = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+
+            for (String samplerName : missingSamplers)
+            {
+                TextureHandle handle = resolveBbsSamplerHandle(samplerName);
+                GpuSampler fallbackSampler = "bbsMaskTexture".equals(samplerName) ? linear : nearest;
+
+                if (handle != null && handle.textureView() != null && !handle.textureView().isClosed())
+                {
+                    result.put(samplerName, new TextureViewAndSampler(
+                        handle.textureView(),
+                        handle.sampler() != null ? handle.sampler() : fallbackSampler
+                    ));
+                }
+                else
+                {
+                    Texture fallback = RenderPearlDraw.getWhitePixel();
+
+                    if (fallback != null && fallback.textureView() != null && !fallback.textureView().isClosed())
+                    {
+                        result.put(samplerName, new TextureViewAndSampler(fallback.textureView(), nearest));
+                    }
+                }
+            }
+        }
 
         return result;
+    }
+
+    private static boolean isBbsCustomSampler(String name)
+    {
+        return "bbsMaskTexture".equals(name) || "bbsBodyMask".equals(name) || "bbsMask".equals(name);
+    }
+
+    private static TextureHandle resolveBbsSamplerHandle(String name)
+    {
+        return switch (name)
+        {
+            case "bbsMaskTexture" -> ShaderDrawScope.getMaskTexture();
+            case "bbsBodyMask" -> ShaderDrawScope.getBodyMaskTexture();
+            case "bbsMask" -> ShaderDrawScope.getGlintMaskTexture();
+            default -> null;
+        };
     }
 
     private static WorldRenderTargets.Phase selectPhase(Map<WorldRenderTargets.Phase, ExtendedShader.Variant> variants, WorldRenderTargets.Phase preferred)

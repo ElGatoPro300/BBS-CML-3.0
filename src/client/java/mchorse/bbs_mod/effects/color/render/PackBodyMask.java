@@ -1,6 +1,12 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.ProgramBindings;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
@@ -11,11 +17,11 @@ import org.lwjgl.opengl.GL20;
 /**
  * Gives a program of a shader pack the silhouette of the body for a draw, so it leaves out the fragments that the body covers (the program was patched to
  * read {@code bbsBodyMask} by the screen coordinate when {@code bbsUseMask} is on, see
- * {@link mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer}). The mask goes in a texture unit the pack does not use, and everything the
- * scope changes is put back when it closes. A program that was not patched has no such uniform and the scope does nothing.
+ * {@link mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer}).
  */
 public final class PackBodyMask implements AutoCloseable
 {
+    private final GlProgram shader;
     private final int program;
     private final int useLocation;
     private final int samplerLocation;
@@ -23,11 +29,27 @@ public final class PackBodyMask implements AutoCloseable
     private final int previousActive;
     private final int previousBinding;
     private final int previousSampler;
+    private final int previousUseBlock;
+    private final TextureHandle previousBodyMask;
 
     /** @return whether the program reads the silhouette of the body */
     public static boolean supports(GlProgram shader)
     {
-        return GlState.isOpenGl() && shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsUseMask") >= 0 && GL20.glGetUniformLocation(shader.getProgramId(), "bbsBodyMask") >= 0;
+        if (!GlState.isOpenGl())
+        {
+            return true;
+        }
+
+        if (shader == null)
+        {
+            return false;
+        }
+
+        int id = shader.getProgramId();
+
+        return GL20.glGetUniformLocation(id, "bbsBodyMask") >= 0
+            && (ProgramBindings.get(shader).block(BBSUniforms.PACK_EFFECTS.getName()) >= 0
+                || GL20.glGetUniformLocation(id, "bbsUseMask") >= 0);
     }
 
     /** The texture unit of the mask: one of the last, which the units a pack hands out one after another do not reach. */
@@ -52,6 +74,13 @@ public final class PackBodyMask implements AutoCloseable
      */
     public PackBodyMask(GlProgram shader, int texture, int below)
     {
+        this.shader = shader;
+        this.previousUseBlock = BBSUniforms.PACK_EFFECTS.getInt("bbsUseMask");
+        this.previousBodyMask = ShaderDrawScope.getBodyMaskTexture();
+
+        BBSUniforms.PACK_EFFECTS.set("bbsUseMask", 1);
+        ShaderDrawScope.setBodyMaskTexture(GpuTextureRegistry.getHandle(texture));
+
         if (!GlState.isOpenGl() || shader == null)
         {
             this.program = 0;
@@ -79,11 +108,12 @@ public final class PackBodyMask implements AutoCloseable
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
         GL13.glActiveTexture(this.previousActive);
         this.set(this.unit, 1);
+        BBSUniforms.bind(shader);
     }
 
     private void set(int sampler, int use)
     {
-        if (this.useLocation < 0 || this.samplerLocation < 0)
+        if (this.samplerLocation < 0 && this.useLocation < 0)
         {
             return;
         }
@@ -93,8 +123,16 @@ public final class PackBodyMask implements AutoCloseable
         try
         {
             GL20.glUseProgram(this.program);
-            GL20.glUniform1i(this.samplerLocation, sampler);
-            GL20.glUniform1i(this.useLocation, use);
+
+            if (this.samplerLocation >= 0)
+            {
+                GL20.glUniform1i(this.samplerLocation, sampler);
+            }
+
+            if (this.useLocation >= 0)
+            {
+                GL20.glUniform1i(this.useLocation, use);
+            }
         }
         finally
         {
@@ -105,12 +143,16 @@ public final class PackBodyMask implements AutoCloseable
     @Override
     public void close()
     {
+        BBSUniforms.PACK_EFFECTS.set("bbsUseMask", this.previousUseBlock);
+        ShaderDrawScope.setBodyMaskTexture(this.previousBodyMask);
+
         if (!GlState.isOpenGl() || this.program == 0)
         {
             return;
         }
 
         this.set(this.previousSampler, 0);
+        BBSUniforms.bind(this.shader);
         GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.previousBinding);
         GL13.glActiveTexture(this.previousActive);

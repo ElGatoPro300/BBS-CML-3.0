@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
 import org.slf4j.LoggerFactory;
@@ -41,7 +43,7 @@ public final class MaterialShaderTransformer
         SingleASTTransformer<?> parser = new SingleASTTransformer<>();
         parser.setTransformation((unit, root) ->
         {
-            if (root.identifierIndex.has("bbsMaterialActive")) return;
+            if (root.identifierIndex.has("bbsMaterialNormal")) return;
             List<FunctionCallExpression> calls = root.nodeIndex.getStream(FunctionCallExpression.class).filter(MaterialShaderTransformer::supported).toList();
             if (calls.isEmpty()) return;
 
@@ -51,15 +53,14 @@ public final class MaterialShaderTransformer
                 root.replaceExpressions(parser, Stream.of(call), (sampler.equals("normals") ? "bbsMaterialNormal(" : "bbsMaterialSpecular(") + ASTPrinter.printSimple(call) + ")");
             }
 
-            String helpers = """
-                uniform bool bbsMaterialActive;
-                uniform vec2 bbsMaterialIntensity;
+            String packBlock = root.identifierIndex.has("BBSPackEffects") ? "" : BBSUniforms.PACK_EFFECTS_GLSL;
+            String helpers = packBlock + """
                 vec4 bbsMaterialNormal(vec4 value) {
-                    if (bbsMaterialActive) value.xy = mix(vec2(0.5), value.xy, bbsMaterialIntensity.x);
+                    if (bbsMaterialActive != 0) value.xy = mix(vec2(0.5), value.xy, bbsMaterialIntensity.x);
                     return value;
                 }
                 vec4 bbsMaterialSpecular(vec4 value) {
-                    if (bbsMaterialActive) value.rg = clamp(value.rg * bbsMaterialIntensity.y, 0.0, 1.0);
+                    if (bbsMaterialActive != 0) value.rg = clamp(value.rg * bbsMaterialIntensity.y, 0.0, 1.0);
                     return value;
                 }
                 """;

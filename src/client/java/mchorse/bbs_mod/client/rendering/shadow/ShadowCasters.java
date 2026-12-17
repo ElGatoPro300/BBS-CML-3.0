@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.shadow;
 
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
 import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
 
@@ -20,11 +21,13 @@ public class ShadowCasters
     public void enter()
     {
         this.depth += 1;
+        BBSUniforms.PACK_EFFECTS.set(ShadowDitherSource.UNIFORM, 1F);
     }
 
     public void exit()
     {
         this.depth = Math.max(0, this.depth - 1);
+        BBSUniforms.PACK_EFFECTS.set(ShadowDitherSource.UNIFORM, this.isActive() ? 1F : 0F);
     }
 
     public boolean isActive()

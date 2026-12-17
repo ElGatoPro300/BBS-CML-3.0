@@ -68,6 +68,8 @@ final class OutlineMobEffects
     /** Sets {@code bbsFxLate} of a program of a pack (the effects run on the whole color, after the color of the vertices) and puts it back; a program of ours has no such uniform. */
     static void late(int program, int value)
     {
+        BBSUniforms.PACK_EFFECTS.set("bbsFxLate", value);
+
         if (!GlState.isOpenGl() || program <= 0)
         {
             return;

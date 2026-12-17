@@ -45,15 +45,25 @@ public final class ShadowDitherSource
             + indent + "}\n";
     }
 
-    /** Declares the uniform right after the {@code #version} line (or at the top when there is none). */
+    /** Declares the {@code BBSPackEffects} std140 UBO right after the {@code #version} line (matches {@code BBSUniforms.PACK_EFFECTS}). */
     public static String withUniform(String source)
     {
-        if (source.contains(UNIFORM))
+        if (source.contains(UNIFORM) || source.contains("BBSPackEffects"))
         {
             return source;
         }
 
-        String declaration = "uniform float " + UNIFORM + ";\n";
+        String declaration = "layout(std140) uniform BBSPackEffects {\n"
+            + "    mat4 bbsToForm;\n"
+            + "    vec2 bbsMaterialIntensity;\n"
+            + "    float bbsEmission;\n"
+            + "    float " + UNIFORM + ";\n"
+            + "    int bbsMaterialActive;\n"
+            + "    int bbsUseMask;\n"
+            + "    int bbsFxLate;\n"
+            + "    int bbsMaskOn;\n"
+            + "    int bbsFormOn;\n"
+            + "};\n";
         int version = source.indexOf("#version");
 
         if (version < 0)

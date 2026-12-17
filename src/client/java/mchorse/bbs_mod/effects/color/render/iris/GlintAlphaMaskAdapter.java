@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
 import org.slf4j.LoggerFactory;
@@ -73,8 +75,10 @@ public final class GlintAlphaMaskAdapter
          * for the Form mapping made by the fragment shader (see below): the matrix is the one that takes the position the draw writes back to the form */
         StringBuilder patched = new StringBuilder(source);
 
+        String packBlock = source.contains("BBSPackEffects") ? "" : BBSUniforms.PACK_EFFECTS_GLSL;
+
         patched.insert(line.end(), "\nbbsTexel = iris_UV0;\nbbsFormPos = (bbsToForm * vec4(iris_Position, 1.0)).xyz;");
-        patched.insert(main.start(), "out vec2 bbsTexel;\nout vec3 bbsFormPos;\nuniform mat4 bbsToForm;\n");
+        patched.insert(main.start(), "out vec2 bbsTexel;\nout vec3 bbsFormPos;\n" + packBlock);
 
         return patched.toString();
     }
@@ -109,7 +113,8 @@ public final class GlintAlphaMaskAdapter
          * have no glint either); the same uniforms the entity programs have, so one scope (PackBodyMask) sets them */
         boolean transformsBlock = source.contains("iris_transforms");
         String textureMatrix = transformsBlock ? "iris_transforms.TextureMat" : "iris_TextureMat";
-        String declarations = "in vec2 bbsTexel;\nin vec3 bbsFormPos;\nuniform sampler2D bbsMask;\nuniform int bbsMaskOn;\nuniform int bbsFormOn;\nuniform sampler2D bbsBodyMask;\nuniform int bbsUseMask;\n"
+        String packBlock = source.contains("BBSPackEffects") ? "" : BBSUniforms.PACK_EFFECTS_GLSL;
+        String declarations = "in vec2 bbsTexel;\nin vec3 bbsFormPos;\n" + packBlock + "uniform sampler2D bbsMask;\nuniform sampler2D bbsBodyMask;\n"
             + (transformsBlock || source.contains("uniform mat4 iris_TextureMat") ? "" : "uniform mat4 iris_TextureMat;\n")
             + "vec2 bbsGlintCoord(vec2 coord)\n{\nif (bbsFormOn == 0) { return coord; }\n"
             + "vec3 n = abs(cross(dFdx(bbsFormPos), dFdy(bbsFormPos)));\n"

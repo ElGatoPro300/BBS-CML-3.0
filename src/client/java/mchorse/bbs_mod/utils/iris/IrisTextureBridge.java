@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.mixin.client.iris.TextureTrackerAccessor;
 
 import net.minecraft.client.renderer.texture.TextureHandle;
@@ -112,6 +113,13 @@ final class IrisTextureBridge
             }
         }
 
+        GpuTexture registered = GpuTextureRegistry.resolveTexture(glId);
+
+        if (registered != null)
+        {
+            return registered;
+        }
+
         return findTrackedGpuTexture(glId);
     }
 
@@ -154,6 +162,13 @@ final class IrisTextureBridge
         if (tracked != null)
         {
             return tracked.textureView();
+        }
+
+        GpuTextureView registered = GpuTextureRegistry.resolveView(glId);
+
+        if (registered != null && !registered.isClosed())
+        {
+            return registered;
         }
 
         TextureHandle borrowed = BORROWED_VIEWS.computeIfAbsent(glId, (id) -> AdoptedTexture.borrow(id, 1, 1));

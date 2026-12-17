@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.ProgramBindings;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
@@ -8,24 +10,36 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
 /**
- * Sets the uniform {@code bbsEmission} of a program of a shader pack for a draw and puts it back: the pack adds it to the emission of its
- * lighting, so what is drawn blooms in its own color (see {@link mchorse.bbs_mod.effects.color.render.iris.PackEmissionAdapter}). A program
- * the adapters did not patch has no such uniform and the scope does nothing.
+ * Sets {@code bbsEmission} in {@code BBSPackEffects} (and legacy loose uniform if present) for a draw
+ * and restores it on close so shader packs bloom what is drawn in its own color.
  */
 public final class PackEmission implements AutoCloseable
 {
+    private final GlProgram shader;
     private final int program;
     private final int location;
     private final float previous;
+    private final float previousBlock;
 
     /** @return whether the program takes the emission boost */
     public static boolean supports(GlProgram shader)
     {
-        return GlState.isOpenGl() && shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsEmission") >= 0;
+        if (!GlState.isOpenGl())
+        {
+            return true;
+        }
+
+        return shader != null
+            && (ProgramBindings.get(shader).block(BBSUniforms.PACK_EFFECTS.getName()) >= 0
+                || GL20.glGetUniformLocation(shader.getProgramId(), "bbsEmission") >= 0);
     }
 
     public PackEmission(GlProgram shader, float value)
     {
+        this.shader = shader;
+        this.previousBlock = BBSUniforms.PACK_EFFECTS.getFloat("bbsEmission", 0);
+        BBSUniforms.PACK_EFFECTS.set("bbsEmission", value);
+
         if (!GlState.isOpenGl() || shader == null)
         {
             this.program = 0;
@@ -40,6 +54,7 @@ public final class PackEmission implements AutoCloseable
         this.previous = this.location < 0 ? 0F : GL20.glGetUniformf(this.program, this.location);
 
         this.set(value);
+        BBSUniforms.bind(shader);
     }
 
     private void set(float value)
@@ -65,6 +80,12 @@ public final class PackEmission implements AutoCloseable
     @Override
     public void close()
     {
+        BBSUniforms.PACK_EFFECTS.set("bbsEmission", this.previousBlock);
         this.set(this.previous);
+
+        if (GlState.isOpenGl() && this.shader != null)
+        {
+            BBSUniforms.bind(this.shader);
+        }
     }
 }

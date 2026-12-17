@@ -17,6 +17,8 @@ public final class MaterialUniformScope implements AutoCloseable
     private final int intensity;
     private final int previousActive;
     private final float[] previousIntensity = new float[2];
+    private final int previousPackActive;
+    private final float[] previousPackIntensity = new float[2];
 
     public MaterialUniformScope(GlProgram shader, float normal, float specular)
     {
@@ -37,6 +39,10 @@ public final class MaterialUniformScope implements AutoCloseable
         this.active = openGl ? GL20.glGetUniformLocation(this.program, "bbsMaterialActive") : -1;
         this.intensity = openGl ? GL20.glGetUniformLocation(this.program, "bbsMaterialIntensity") : -1;
         this.previousActive = block ? BBSUniforms.MODEL.getInt("bbsMaterialActive") : this.active < 0 ? 0 : GL20.glGetUniformi(this.program, this.active);
+        this.previousPackActive = BBSUniforms.PACK_EFFECTS.getInt("bbsMaterialActive");
+        this.previousPackIntensity[0] = BBSUniforms.PACK_EFFECTS.getFloat("bbsMaterialIntensity", 0);
+        this.previousPackIntensity[1] = BBSUniforms.PACK_EFFECTS.getFloat("bbsMaterialIntensity", 1);
+
         if (block)
         {
             this.previousIntensity[0] = BBSUniforms.MODEL.getFloat("bbsMaterialIntensity", 0);
@@ -46,7 +52,13 @@ public final class MaterialUniformScope implements AutoCloseable
         {
             GL20.glGetUniformfv(this.program, this.intensity, this.previousIntensity);
         }
-        this.apply(1, Math.max(0F, normal), Math.max(0F, specular));
+
+        float clampedNormal = Math.max(0F, normal);
+        float clampedSpecular = Math.max(0F, specular);
+
+        BBSUniforms.PACK_EFFECTS.set("bbsMaterialActive", 1);
+        BBSUniforms.PACK_EFFECTS.set("bbsMaterialIntensity", clampedNormal, clampedSpecular);
+        this.apply(1, clampedNormal, clampedSpecular);
     }
 
     private void apply(int active, float normal, float specular)
@@ -77,6 +89,8 @@ public final class MaterialUniformScope implements AutoCloseable
     @Override
     public void close()
     {
+        BBSUniforms.PACK_EFFECTS.set("bbsMaterialActive", this.previousPackActive);
+        BBSUniforms.PACK_EFFECTS.set("bbsMaterialIntensity", this.previousPackIntensity[0], this.previousPackIntensity[1]);
         this.apply(this.previousActive, this.previousIntensity[0], this.previousIntensity[1]);
     }
 }

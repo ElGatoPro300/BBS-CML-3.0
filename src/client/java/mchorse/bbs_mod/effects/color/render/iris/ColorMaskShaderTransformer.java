@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import org.slf4j.LoggerFactory;
@@ -54,7 +55,11 @@ public final class ColorMaskShaderTransformer
                 {
                     applied[0] = true;
                     LoggerFactory.getLogger("BBS/ColorMask").info("Emission boost applied to the text program ({})", adapter.name());
-                    unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS, new ArrayList<>(parser.parseTranslationUnit(root, "\nuniform float bbsEmission;\n").getChildren()));
+
+                    if (!root.identifierIndex.has("BBSPackEffects"))
+                    {
+                        unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS, new ArrayList<>(parser.parseTranslationUnit(root, "\n" + BBSUniforms.PACK_EFFECTS_GLSL).getChildren()));
+                    }
 
                     break;
                 }
@@ -155,13 +160,10 @@ public final class ColorMaskShaderTransformer
             }
 
             /* The emission of the lighting is raised by a uniform of ours, which the draw of the outline sets: the pack blooms it */
-            String emission = "";
-
             for (PackEmissionAdapter adapter : PackEmissionAdapter.ALL)
             {
                 if (adapter.apply(fragmentParser, root))
                 {
-                    emission = "\nuniform float bbsEmission;\n";
                     LoggerFactory.getLogger("BBS/ColorMask").info("Emission boost applied to an entity program ({})", adapter.name());
 
                     break;
@@ -170,10 +172,11 @@ public final class ColorMaskShaderTransformer
 
             /* The silhouette of the body, which a draw of ours turns on (a translucent form that leaves its outline hidden where the body is): the
              * fragments it covers are left out. Off (0) it does nothing */
-            String mask = "\nuniform sampler2D bbsBodyMask;\nuniform int bbsUseMask;\nuniform int bbsFxLate;\n";
+            String packBlock = root.identifierIndex.has("BBSPackEffects") ? "" : "\n" + BBSUniforms.PACK_EFFECTS_GLSL;
+            String mask = packBlock + "\nuniform sampler2D bbsBodyMask;\n";
 
             unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS,
-                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + emission + mask).getChildren()));
+                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + mask).getChildren()));
             unit.prependMainFunctionBody(fragmentParser, "if (bbsUseMask != 0 && texelFetch(bbsBodyMask, ivec2(gl_FragCoord.xy), 0).a > 0.01) { discard; }");
         });
 

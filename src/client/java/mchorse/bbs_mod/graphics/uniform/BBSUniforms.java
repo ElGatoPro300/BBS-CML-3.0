@@ -194,13 +194,42 @@ public final class BBSUniforms
         .intField("PriorHands")
         .build();
 
+    /** Per-draw uniforms injected into Iris shader pack programs (Vulkan & OpenGL). */
+    public static final UniformBlock PACK_EFFECTS = UniformBlock.builder("BBSPackEffects")
+        .mat4("bbsToForm")
+        .vec2("bbsMaterialIntensity")
+        .floatField("bbsEmission")
+        .floatField("bbs_is_shadow_form")
+        .intField("bbsMaterialActive")
+        .intField("bbsUseMask")
+        .intField("bbsFxLate")
+        .intField("bbsMaskOn")
+        .intField("bbsFormOn")
+        .build();
+
+    /** Canonical GLSL std140 declaration matching {@link #PACK_EFFECTS}. */
+    public static final String PACK_EFFECTS_GLSL = """
+        layout(std140) uniform BBSPackEffects {
+            mat4 bbsToForm;
+            vec2 bbsMaterialIntensity;
+            float bbsEmission;
+            float bbs_is_shadow_form;
+            int bbsMaterialActive;
+            int bbsUseMask;
+            int bbsFxLate;
+            int bbsMaskOn;
+            int bbsFormOn;
+        };
+        """;
+
     private static final Map<String, UniformBlock> BLOCKS = new HashMap<>();
 
     static
     {
         for (UniformBlock block : List.of(
             MODEL, COLOR_MASK, PAINT, colorFx, ENCHANT_GLINT, OUTLINE_GEOMETRY, OUTLINE_FLAT_PASS, PARTICLE_MASK,
-            COLOR_EFFECTS, SCREEN_PASS, OUTLINE_MASK, IMAGE_OVERLAY, MULTI_LINK, PICKER, SUBTITLE, POV_HAND_DEPTH))
+            COLOR_EFFECTS, SCREEN_PASS, OUTLINE_MASK, IMAGE_OVERLAY, MULTI_LINK, PICKER, SUBTITLE, POV_HAND_DEPTH,
+            PACK_EFFECTS))
         {
             BLOCKS.put(block.getName(), block);
         }

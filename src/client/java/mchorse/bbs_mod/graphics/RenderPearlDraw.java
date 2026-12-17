@@ -541,7 +541,7 @@ public final class RenderPearlDraw
         return -1;
     }
 
-    private static Texture getWhitePixel()
+    public static Texture getWhitePixel()
     {
         if (whitePixel == null || !whitePixel.isValid())
         {
