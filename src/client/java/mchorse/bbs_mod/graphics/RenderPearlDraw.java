@@ -102,24 +102,35 @@ public final class RenderPearlDraw
             }
 
             ByteBuffer indexBytes = buffer.indexBuffer();
+            GpuBufferSlice vertexSlice = TransientBufferRing.uploadVertices(device, vertexBytes);
+            GpuBuffer fallbackVertices = vertexSlice == null
+                ? device.createBuffer(() -> "bbs:immediate_vb", GpuBuffer.USAGE_VERTEX, vertexBytes)
+                : null;
+            boolean hasCustomIndices = indexBytes != null && indexBytes.remaining() > 0;
+            GpuBufferSlice indexSlice = hasCustomIndices ? TransientBufferRing.uploadIndices(device, indexBytes) : null;
+            GpuBuffer fallbackIndices = hasCustomIndices && indexSlice == null
+                ? device.createBuffer(() -> "bbs:immediate_ib", GpuBuffer.USAGE_INDEX, indexBytes)
+                : null;
 
-            try (GpuBuffer vertices = device.createBuffer(() -> "bbs:immediate_vb", GpuBuffer.USAGE_VERTEX, vertexBytes);
-                 GpuBuffer customIndices = indexBytes != null && indexBytes.remaining() > 0
-                     ? device.createBuffer(() -> "bbs:immediate_ib", GpuBuffer.USAGE_INDEX, indexBytes)
-                     : null)
+            try (GpuBuffer ownedVertices = fallbackVertices; GpuBuffer ownedIndices = fallbackIndices)
             {
+                GpuBufferSlice activeVertices = vertexSlice != null ? vertexSlice : ownedVertices.slice();
                 PrimitiveTopology topology = state.primitiveTopology();
 
-                if (customIndices != null)
+                if (indexSlice != null || ownedIndices != null)
                 {
-                    executePass(device, vertices.slice(), customIndices, state.indexType(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
+                    GpuBuffer indexBuffer = indexSlice != null ? indexSlice.buffer() : ownedIndices;
+                    int bytesPerIndex = state.indexType() == IndexType.SHORT ? 2 : 4;
+                    int firstIndex = indexSlice != null ? (int) (indexSlice.offset() / bytesPerIndex) : 0;
+
+                    executePass(device, activeVertices, indexBuffer, state.indexType(), firstIndex, state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
                 }
                 else if (topology == PrimitiveTopology.QUADS || topology == PrimitiveTopology.LINES)
                 {
                     RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(topology);
                     GpuBuffer indices = sequential.getBuffer(state.indexCount());
 
-                    executePass(device, vertices.slice(), indices, sequential.type(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
+                    executePass(device, activeVertices, indices, sequential.type(), 0, state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
                 }
                 else
                 {
@@ -127,7 +138,7 @@ public final class RenderPearlDraw
                         ? PipelineVariants.asTriangles(pipeline)
                         : pipeline;
 
-                    executePass(device, vertices.slice(), null, null, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix, preserveBlend);
+                    executePass(device, activeVertices, null, null, 0, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix, preserveBlend);
                 }
             }
         }
@@ -154,7 +165,7 @@ public final class RenderPearlDraw
             RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(topology);
             GpuBuffer indices = sequential.getBuffer(state.indexCount());
 
-            executePass(device, vertices, indices, sequential.type(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, false);
+            executePass(device, vertices, indices, sequential.type(), 0, state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, false);
         }
         else
         {
@@ -162,7 +173,7 @@ public final class RenderPearlDraw
                 ? PipelineVariants.asTriangles(pipeline)
                 : pipeline;
 
-            executePass(device, vertices, null, null, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix, false);
+            executePass(device, vertices, null, null, 0, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix, false);
         }
     }
 
@@ -186,16 +197,16 @@ public final class RenderPearlDraw
             RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
             GpuBuffer indices = sequential.getBuffer(indexCount);
 
-            executePass(device, vertices, indices, sequential.type(), indexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
+            executePass(device, vertices, indices, sequential.type(), 0, indexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
         }
         else
         {
-            executePass(device, vertices, null, null, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
+            executePass(device, vertices, null, null, 0, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
         }
     }
 
     private static void executePass(GpuDevice device, GpuBufferSlice vertices, GpuBuffer indexBuffer, IndexType indexType,
-        int count, int firstVertex, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures,
+        int firstIndex, int count, int firstVertex, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures,
         Matrix4f modelView, Matrix4f textureMatrix, boolean preserveBlend)
     {
         pipeline = BBSRendering.resolveImmediatePipeline(pipeline);
@@ -356,7 +367,7 @@ public final class RenderPearlDraw
             if (indexBuffer != null && indexType != null)
             {
                 pass.setIndexBuffer(indexBuffer, indexType);
-                pass.drawIndexed(count, 1, 0, firstVertex, 0);
+                pass.drawIndexed(count, 1, firstIndex, firstVertex, 0);
             }
             else
             {

@@ -7,6 +7,8 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
+import java.lang.ref.Reference;
+import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Map;
@@ -23,13 +25,49 @@ public final class GpuTextureRegistry
     private static final AtomicInteger NEXT_SYNTHETIC_ID = new AtomicInteger(1_000_000);
     private static final Map<Integer, Texture> TEXTURES = new ConcurrentHashMap<>();
     private static final Map<Integer, TextureHandle> HANDLES = new ConcurrentHashMap<>();
-    private static final Map<Integer, WeakReference<TextureHandle>> VIEW_HANDLES = new ConcurrentHashMap<>();
+    private static final Map<Integer, WeakViewRef> VIEW_HANDLES = new ConcurrentHashMap<>();
+    private static final ReferenceQueue<TextureHandle> VIEW_QUEUE = new ReferenceQueue<>();
     private static final Map<Integer, Identifier> HANDLE_IDENTIFIERS = new ConcurrentHashMap<>();
     private static final Map<TextureHandle, Integer> HANDLE_IDS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<GpuTextureView, ViewEntry> VIEW_ENTRIES = Collections.synchronizedMap(new WeakHashMap<>());
 
     private record ViewEntry(int id, TextureHandle handle)
     {}
+
+    private static final class WeakViewRef extends WeakReference<TextureHandle>
+    {
+        private final int id;
+
+        private WeakViewRef(int id, TextureHandle referent, ReferenceQueue<TextureHandle> queue)
+        {
+            super(referent, queue);
+            this.id = id;
+        }
+    }
+
+    private static final class ViewTextureHandle implements TextureHandle
+    {
+        private final WeakReference<GpuTextureView> view;
+        private final GpuSampler sampler;
+
+        private ViewTextureHandle(GpuTextureView view, GpuSampler sampler)
+        {
+            this.view = new WeakReference<>(view);
+            this.sampler = sampler;
+        }
+
+        @Override
+        public GpuTextureView textureView()
+        {
+            return this.view.get();
+        }
+
+        @Override
+        public GpuSampler sampler()
+        {
+            return this.sampler;
+        }
+    }
 
     private GpuTextureRegistry()
     {}
@@ -84,6 +122,16 @@ public final class GpuTextureRegistry
             return existing;
         }
 
+        if (identifier == null)
+        {
+            GpuTextureView view = handle.textureView();
+
+            if (view != null && !view.isClosed())
+            {
+                return idForView(view, handle.sampler());
+            }
+        }
+
         int id = allocateSyntheticId();
 
         HANDLE_IDS.put(handle, id);
@@ -105,33 +153,38 @@ public final class GpuTextureRegistry
             return 0;
         }
 
-        ViewEntry existing = VIEW_ENTRIES.get(view);
+        purgeStaleViews();
 
-        if (existing != null)
+        synchronized (VIEW_ENTRIES)
         {
-            return existing.id();
+            ViewEntry existing = VIEW_ENTRIES.get(view);
+
+            if (existing != null)
+            {
+                return existing.id();
+            }
+
+            int id = allocateSyntheticId();
+            TextureHandle handle = new ViewTextureHandle(view, sampler);
+
+            VIEW_ENTRIES.put(view, new ViewEntry(id, handle));
+            VIEW_HANDLES.put(id, new WeakViewRef(id, handle, VIEW_QUEUE));
+
+            return id;
         }
+    }
 
-        int id = allocateSyntheticId();
-        TextureHandle handle = new TextureHandle()
+    private static void purgeStaleViews()
+    {
+        Reference<? extends TextureHandle> ref;
+
+        while ((ref = VIEW_QUEUE.poll()) != null)
         {
-            @Override
-            public GpuTextureView textureView()
+            if (ref instanceof WeakViewRef weakRef)
             {
-                return view;
+                VIEW_HANDLES.remove(weakRef.id, weakRef);
             }
-
-            @Override
-            public GpuSampler sampler()
-            {
-                return sampler;
-            }
-        };
-
-        VIEW_ENTRIES.put(view, new ViewEntry(id, handle));
-        VIEW_HANDLES.put(id, new WeakReference<>(handle));
-
-        return id;
+        }
     }
 
     public static Texture get(int id)
@@ -160,9 +213,21 @@ public final class GpuTextureRegistry
             return strong;
         }
 
-        WeakReference<TextureHandle> weak = VIEW_HANDLES.get(id);
+        WeakViewRef weak = VIEW_HANDLES.get(id);
 
-        return weak != null ? weak.get() : null;
+        if (weak == null)
+        {
+            return null;
+        }
+
+        TextureHandle handle = weak.get();
+
+        if (handle == null)
+        {
+            VIEW_HANDLES.remove(id, weak);
+        }
+
+        return handle;
     }
 
     public static Identifier getIdentifier(int id)
