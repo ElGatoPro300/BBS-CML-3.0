@@ -107,7 +107,10 @@ public final class OutlineFlatPass
         /* The passes of the field draw into their own buffers with the state they find: the glint that asks for this sheet has set the blend of its own, which keeps the alpha
          * of the buffer (the coverage) at what it was cleared to: the field is made with the plain state, and the one of the caller is put back */
         OutlineGlState saved = OutlineGlState.capture();
-        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+        boolean openGl = GlState.isOpenGl();
+        int[] blend = openGl
+            ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
+            : null;
         Prepared prepared;
 
 
@@ -122,7 +125,11 @@ public final class OutlineFlatPass
         finally
         {
             saved.restore();
-            GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+
+            if (blend != null)
+            {
+                GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            }
         }
 
 

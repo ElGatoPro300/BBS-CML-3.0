@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.GlState;
+
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
@@ -25,12 +27,17 @@ public final class PackBodyMask implements AutoCloseable
     /** @return whether the program reads the silhouette of the body */
     public static boolean supports(GlProgram shader)
     {
-        return shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsUseMask") >= 0 && GL20.glGetUniformLocation(shader.getProgramId(), "bbsBodyMask") >= 0;
+        return GlState.isOpenGl() && shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsUseMask") >= 0 && GL20.glGetUniformLocation(shader.getProgramId(), "bbsBodyMask") >= 0;
     }
 
     /** The texture unit of the mask: one of the last, which the units a pack hands out one after another do not reach. */
     private static int unit(int below)
     {
+        if (!GlState.isOpenGl())
+        {
+            return 1;
+        }
+
         return Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1 - below);
     }
 
@@ -45,6 +52,19 @@ public final class PackBodyMask implements AutoCloseable
      */
     public PackBodyMask(GlProgram shader, int texture, int below)
     {
+        if (!GlState.isOpenGl() || shader == null)
+        {
+            this.program = 0;
+            this.useLocation = -1;
+            this.samplerLocation = -1;
+            this.unit = 1;
+            this.previousActive = GL13.GL_TEXTURE0;
+            this.previousBinding = 0;
+            this.previousSampler = 0;
+
+            return;
+        }
+
         this.program = shader.getProgramId();
         this.useLocation = GL20.glGetUniformLocation(this.program, "bbsUseMask");
         this.samplerLocation = GL20.glGetUniformLocation(this.program, "bbsBodyMask");
@@ -85,6 +105,11 @@ public final class PackBodyMask implements AutoCloseable
     @Override
     public void close()
     {
+        if (!GlState.isOpenGl() || this.program == 0)
+        {
+            return;
+        }
+
         this.set(this.previousSampler, 0);
         GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.previousBinding);

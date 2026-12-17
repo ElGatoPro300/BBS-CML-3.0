@@ -308,8 +308,8 @@ public class BBSRendering
         GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GlState._disableCull();
         GlState._depthFunc(GL11.GL_ALWAYS);
-        GL11.glPolygonOffset(0F, 0F);
-        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        GlState._polygonOffset(0F, 0F);
+        GlState._disablePolygonOffset();
     }
 
     public static void renderRecordingTimerOverlay(Batcher2D batcher2D, String label, int x, int y)
@@ -618,6 +618,13 @@ public class BBSRendering
     {
         if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingIsolatedContent())
         {
+            if (!GlState.isOpenGl())
+            {
+                BBSShaders.recordPipeline(BbsRenderPipelines.ENTITY_TRANSLUCENT);
+
+                return null;
+            }
+
             GlProgram shader = IrisUtils.getEntityProgram();
 
             if (shader != null)
@@ -627,6 +634,30 @@ public class BBSRendering
         }
 
         return BBSShaders.getModel();
+    }
+
+    /** Maps BBS world entity/billboard/framebuffer/particle pipelines onto Iris-mapped vanilla pipelines when shaders are active. */
+    public static RenderPipeline resolveImmediatePipeline(RenderPipeline pipeline)
+    {
+        if (pipeline != null && isIrisWorldShadersEnabled() && !isRenderingIsolatedContent())
+        {
+            String path = pipeline.getLocation().getPath();
+
+            if (pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL)
+            {
+                return BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL;
+            }
+
+            if (pipeline == BBSShaders.modelPipeline
+                || pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT
+                || path.equals("pipeline/particle_shaders")
+                || path.equals("pipeline/framebuffer"))
+            {
+                return BbsRenderPipelines.ENTITY_TRANSLUCENT;
+            }
+        }
+
+        return pipeline;
     }
 
     public static GlProgram getImmediateProgram(RenderPipeline pipeline)
@@ -685,6 +716,11 @@ public class BBSRendering
 
     public static void bindSampler(int unit, int sampler)
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         if (iris)
         {
             IrisUtils.bindSampler(unit, sampler);

@@ -1,10 +1,17 @@
 package mchorse.bbs_mod.utils;
 
+import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.OffscreenTarget;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.Minecraft;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -72,6 +79,11 @@ public class ScreenshotRecorder
             throw new IllegalArgumentException("Screenshot dimensions must be positive");
         }
 
+        if (!GlState.isOpenGl())
+        {
+            return this.readPixelsRenderPearl(texture, width, height);
+        }
+
         ByteBuffer pixels = BufferUtils.createByteBuffer(Math.multiplyExact(Math.multiplyExact(width, height), 4));
         int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int packBuffer = GL11.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
@@ -118,6 +130,71 @@ public class ScreenshotRecorder
                 GL11.glPixelStorei(parameters[i], saved[i]);
             }
         }
+    }
+
+    private ByteBuffer readPixelsRenderPearl(int texture, int width, int height)
+    {
+        GpuTexture source = texture == -1 ? resolveCurrentColor() : GpuTextureRegistry.resolveTexture(texture);
+
+        if (source == null || source.isClosed())
+        {
+            throw new IllegalStateException("Screenshot source texture is unavailable");
+        }
+
+        if (source.getWidth(0) != width || source.getHeight(0) != height)
+        {
+            throw new IllegalArgumentException("Screenshot dimensions do not match the source texture");
+        }
+
+        Pixels read = Texture.pixelsFromGpuTexture(source);
+
+        if (read == null)
+        {
+            throw new IllegalStateException("Cannot read screenshot pixels from GPU texture");
+        }
+
+        try
+        {
+            ByteBuffer copy = BufferUtils.createByteBuffer(Math.multiplyExact(Math.multiplyExact(width, height), 4));
+
+            copy.put(read.getBuffer());
+            copy.flip();
+
+            return copy;
+        }
+        finally
+        {
+            read.delete();
+        }
+    }
+
+    private static GpuTexture resolveCurrentColor()
+    {
+        OffscreenTarget offscreen = OffscreenTarget.current();
+
+        if (offscreen != null && offscreen.colorView() != null && !offscreen.colorView().isClosed())
+        {
+            return offscreen.colorView().texture();
+        }
+
+        Framebuffer fb = Framebuffer.current();
+
+        if (fb != null && !fb.textures.isEmpty())
+        {
+            return fb.getMainTexture().getGpuTexture();
+        }
+
+        RenderTarget mcBound = Framebuffer.currentMinecraft();
+
+        if (mcBound != null && mcBound.getColorTexture() != null && !mcBound.getColorTexture().isClosed())
+        {
+            return mcBound.getColorTexture();
+        }
+
+        Minecraft client = Minecraft.getInstance();
+        RenderTarget main = client.gameRenderer != null ? client.gameRenderer.mainRenderTarget() : null;
+
+        return main != null ? main.getColorTexture() : null;
     }
 
     private void saveScreenshot(ByteBuffer pixelData, File output, int width, int height)

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneMeshCompiler;
@@ -221,8 +222,8 @@ public final class SceneModel extends BOBJModel
                        Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
     {
         if (this.vaos.isEmpty()) return;
-        int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        int texture = ShaderDrawScope.getShaderTexture(0);
+        boolean culling = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
         stack.pushPose();
 
         try
@@ -263,7 +264,7 @@ public final class SceneModel extends BOBJModel
                 }
                 else
                 {
-                    GlState._bindTexture(texture);
+                    ShaderDrawScope.setShaderTexture(0, texture);
                 }
 
                 boolean modelCulls = !(material >= 0 && this.scene.materials().get(material).doubleSided() || !culling);
@@ -292,7 +293,7 @@ public final class SceneModel extends BOBJModel
         finally
         {
             stack.popPose();
-            GlState._bindTexture(texture);
+            ShaderDrawScope.setShaderTexture(0, texture);
             if (culling) GlState._enableCull();
             else GlState._disableCull();
         }

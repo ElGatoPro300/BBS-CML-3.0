@@ -87,7 +87,7 @@ public final class OutlineGeometryRenderer
      */
     public static boolean packEmission()
     {
-        return VanillaFormColorPass.usesPack() && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        return GlState.isOpenGl() && VanillaFormColorPass.usesPack() && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
     }
 
     /** The boost of a layer: its luminous base and the intensity of its glow, when it is positive. */
@@ -108,7 +108,9 @@ public final class OutlineGeometryRenderer
     /** @return whether the model has a shell: the cubes of a cubic model and the mesh of a BOBJ one get one */
     public static boolean supports(ModelInstance instance)
     {
-        return instance != null && (instance.model instanceof Model || instance.model instanceof BOBJModel bobj && bobj.getVao() != null) && !BBSRendering.isIrisShadowPass() && BBSShaders.getOutlineGeometry() != null;
+        boolean hasShader = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() != null : BBSShaders.outlineGeometryPipeline != null;
+
+        return instance != null && (instance.model instanceof Model || instance.model instanceof BOBJModel bobj && bobj.getVao() != null) && !BBSRendering.isIrisShadowPass() && hasShader;
     }
 
     /**
@@ -144,14 +146,14 @@ public final class OutlineGeometryRenderer
         GlState._depthMask(false);
         GlState._enableCull();
 
-        try
+        try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
         {
             draw(instance, stack, table, opacity, light, true, texture, only, mask);
         }
         finally
         {
             /* The emission with the own colors of the layers ends with them: what the program of the outline draws next (the depth pass of the shells) writes none */
-            OutlineGeometryPaint.emissionOff(BBSShaders.getOutlineGeometry());
+            OutlineGeometryPaint.emissionOff(GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() : null);
             saved.restore();
         }
     }
@@ -179,7 +181,7 @@ public final class OutlineGeometryRenderer
         GlState._colorMask(0);
         GlState._enableCull();
 
-        try
+        try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
         {
             draw(instance, stack, table, 1F, LightTexture.FULL_BRIGHT, false, texture, null, mask);
         }
@@ -392,7 +394,7 @@ public final class OutlineGeometryRenderer
 
         GlProgram shader = program.get();
 
-        if (shader == null)
+        if (shader == null && GlState.isOpenGl())
         {
             return;
         }
@@ -405,11 +407,12 @@ public final class OutlineGeometryRenderer
 
         /* The shells of the cubes are inverted boxes: the faces that show are the far ones, with the culling of a draw (the back faces). A redraw inside the passes of the faces of a soft form (the far
          * faces first) came with the culling of the front faces and drew the near side of the shell: the glint over the outline was on other faces, in another place. The hull of a BOBJ mesh sets its own */
-        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean openGl = GlState.isOpenGl();
+        int cullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
 
         if (instance.model instanceof Model)
         {
-            GL11.glCullFace(GL11.GL_BACK);
+            GlState._cullFace(GL11.GL_BACK);
         }
 
         if (redraw == Redraw.FIRST)
@@ -437,12 +440,12 @@ public final class OutlineGeometryRenderer
          * in the vertices, so they go on the whole color while bbsFxLate is on, as the outline of the other forms (see ColorMaskShaderTransformer) */
         boolean late = redraw == Redraw.FIRST || redraw == Redraw.PAINT;
 
-        if (late)
+        if (late && shader != null)
         {
             OutlineMobEffects.late(shader.getProgramId(), 1);
         }
 
-        try
+        try (GlState.WriteScope writes = redraw == Redraw.FIRST ? GlState.overrideWrites(false, null) : null)
         {
             ShellRenderer renderer = new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, mask);
 
@@ -482,12 +485,12 @@ public final class OutlineGeometryRenderer
                 ShaderDrawScope.setShaderTexture(3, previousMask);
             }
 
-            if (late)
+            if (late && shader != null)
             {
                 OutlineMobEffects.late(shader.getProgramId(), 0);
             }
 
-            GL11.glCullFace(cullFace);
+            GlState._cullFace(cullFace);
             ShaderDrawScope.setShaderTexture(0, bound);
             saved.restore();
         }
@@ -502,7 +505,7 @@ public final class OutlineGeometryRenderer
         boolean pack = VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
         GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
-        if (program == null)
+        if (program == null && GlState.isOpenGl())
         {
             return;
         }

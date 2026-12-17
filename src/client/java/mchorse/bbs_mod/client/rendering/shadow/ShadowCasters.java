@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.shadow;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
 import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
 
@@ -35,7 +36,7 @@ public class ShadowCasters
     public void onProgramBound(int program)
     {
         /* The uniform only exists in programs patched by the shadow dither. */
-        if (!ShadowDitherProcessor.isEnabled())
+        if (!GlState.isOpenGl() || !ShadowDitherProcessor.isEnabled())
         {
             return;
         }

@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ProgramBindings;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.graphics.uniform.UniformBlock;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
@@ -10,6 +13,8 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 import mchorse.bbs_mod.resources.Link;
+
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
@@ -39,9 +44,16 @@ public final class ColorLayerUniformScope implements AutoCloseable
     private int unit = -1;
     private int previousActive;
     private int previousBinding;
+    private TextureHandle previousMaskTexture;
+    private boolean maskTextureOverridden;
 
     public static boolean supports(GlProgram program)
     {
+        if (!GlState.isOpenGl())
+        {
+            return true;
+        }
+
         return program != null && program.getProgramId() > 0
             && ProgramBindings.get(program).block(BBSUniforms.colorFx().getName()) >= 0;
     }
@@ -77,9 +89,9 @@ public final class ColorLayerUniformScope implements AutoCloseable
 
         this.sourceNames = bindings == null || bindings.hasSourceNames();
 
-        boolean hasMaskSampler = program != null && program.getProgramId() > 0 && (this.sourceNames
+        boolean hasMaskSampler = !GlState.isOpenGl() || (program != null && program.getProgramId() > 0 && (this.sourceNames
             ? GL20.glGetUniformLocation(program.getProgramId(), "bbsMaskTexture") >= 0
-            : bindings.sampler("bbsMaskTexture") >= 0);
+            : bindings.sampler("bbsMaskTexture") >= 0));
 
         int steps = Math.min(plan.steps().size(), STEPS);
         Matrix4f identity = new Matrix4f();
@@ -143,9 +155,18 @@ public final class ColorLayerUniformScope implements AutoCloseable
 
         this.block.set("bbsFxCount", steps);
 
-        if (this.texture != 0 && program != null)
+        if (this.texture != 0)
         {
-            this.bindTexture(bindings);
+            if (GlState.isOpenGl() && program != null)
+            {
+                this.bindTexture(bindings);
+            }
+            else if (!GlState.isOpenGl())
+            {
+                this.previousMaskTexture = ShaderDrawScope.getMaskTexture();
+                this.maskTextureOverridden = true;
+                ShaderDrawScope.setMaskTexture(GpuTextureRegistry.getHandle(this.texture));
+            }
         }
 
         if (program != null)
@@ -201,7 +222,12 @@ public final class ColorLayerUniformScope implements AutoCloseable
     {
         this.block.restore(this.previous);
 
-        if (this.texture != 0 && this.unit >= 0)
+        if (this.maskTextureOverridden)
+        {
+            ShaderDrawScope.setMaskTexture(this.previousMaskTexture);
+        }
+
+        if (this.texture != 0 && this.unit >= 0 && GlState.isOpenGl())
         {
             GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.previousBinding);

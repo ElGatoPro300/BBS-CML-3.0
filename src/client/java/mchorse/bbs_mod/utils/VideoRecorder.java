@@ -7,12 +7,22 @@ import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 
 import net.minecraft.client.Minecraft;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.GpuFence;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;
@@ -109,6 +119,8 @@ public class VideoRecorder implements AutoCloseable
     }
 
     private int[] pbos;
+    private GpuBuffer[] gpuStaging;
+    private GpuFence[] gpuFences;
     private int pboIndex;
 
     /**
@@ -184,18 +196,37 @@ public class VideoRecorder implements AutoCloseable
 
             System.out.println("Recording video with following arguments: " + args);
 
-            this.pbos = new int[2];
             this.pboIndex = 0;
 
-            for (int i = 0; i < 2; i++)
+            if (GlState.isOpenGl())
             {
-                this.pbos[i] = GL30.glGenBuffers();
+                this.pbos = new int[2];
 
-                GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[i]);
-                GL30.glBufferData(GL30.GL_PIXEL_PACK_BUFFER, size, GL30.GL_STREAM_READ);
+                for (int i = 0; i < 2; i++)
+                {
+                    this.pbos[i] = GL30.glGenBuffers();
+
+                    GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[i]);
+                    GL30.glBufferData(GL30.GL_PIXEL_PACK_BUFFER, size, GL30.GL_STREAM_READ);
+                }
+
+                GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
             }
+            else
+            {
+                GpuDevice device = RenderSystem.getDevice();
+                int rgbaSize = Math.multiplyExact(Math.multiplyExact(width, height), 4);
 
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
+                this.gpuStaging = new GpuBuffer[2];
+                this.gpuFences = new GpuFence[2];
+
+                for (int i = 0; i < 2; i++)
+                {
+                    int slot = i;
+
+                    this.gpuStaging[i] = device.createBuffer(() -> "bbs:video_staging_" + slot, GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, rgbaSize);
+                }
+            }
 
             ProcessBuilder builder = new ProcessBuilder(args);
             File log = path.resolve(movieName.concat(".log")).toFile();
@@ -306,10 +337,15 @@ public class VideoRecorder implements AutoCloseable
 
         try
         {
-            /* The last image is still in the PBO when the timeline stops. */
+            /* The last image is still in the PBO / staging buffer when the timeline stops. */
             if (this.counter > 0)
             {
-                this.writePbo((this.pboIndex + this.pbos.length - 1) % this.pbos.length);
+                int slotCount = this.pbos != null ? this.pbos.length : (this.gpuStaging != null ? this.gpuStaging.length : 0);
+
+                if (slotCount > 0)
+                {
+                    this.writePbo((this.pboIndex + slotCount - 1) % slotCount);
+                }
             }
 
             if (this.gameAudio != null)
@@ -405,13 +441,43 @@ public class VideoRecorder implements AutoCloseable
 
         if (this.pbos != null)
         {
-            for (int pbo : this.pbos)
+            if (GlState.isOpenGl())
             {
-                GL30.glDeleteBuffers(pbo);
+                for (int pbo : this.pbos)
+                {
+                    GL30.glDeleteBuffers(pbo);
+                }
+            }
+        }
+
+        if (this.gpuFences != null)
+        {
+            for (int i = 0; i < this.gpuFences.length; i++)
+            {
+                if (this.gpuFences[i] != null)
+                {
+                    this.gpuFences[i].close();
+                    this.gpuFences[i] = null;
+                }
+            }
+        }
+
+        if (this.gpuStaging != null)
+        {
+            for (int i = 0; i < this.gpuStaging.length; i++)
+            {
+                if (this.gpuStaging[i] != null && !this.gpuStaging[i].isClosed())
+                {
+                    this.gpuStaging[i].close();
+                }
+
+                this.gpuStaging[i] = null;
             }
         }
 
         this.pbos = null;
+        this.gpuStaging = null;
+        this.gpuFences = null;
         this.textureId = -1;
         MemoryUtil.memFree(this.buffer);
         this.buffer = null;
@@ -464,6 +530,13 @@ public class VideoRecorder implements AutoCloseable
 
     private void writePbo(int index) throws IOException
     {
+        if (!GlState.isOpenGl())
+        {
+            this.writeStagingRenderPearl(index);
+
+            return;
+        }
+
         int packBuffer = GL30.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
         GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[index]);
         ByteBuffer mappedBuffer = GL30.glMapBuffer(GL30.GL_PIXEL_PACK_BUFFER, GL30.GL_READ_ONLY);
@@ -491,8 +564,60 @@ public class VideoRecorder implements AutoCloseable
         }
     }
 
+    private void writeStagingRenderPearl(int index) throws IOException
+    {
+        if (this.gpuStaging == null || this.gpuStaging[index] == null || this.gpuStaging[index].isClosed())
+        {
+            throw new IOException("Cannot read video frame staging buffer");
+        }
+
+        GpuFence fence = this.gpuFences != null ? this.gpuFences[index] : null;
+
+        if (fence != null)
+        {
+            try (fence)
+            {
+                fence.awaitCompletion(GpuFence.NO_TIMEOUT);
+            }
+
+            this.gpuFences[index] = null;
+        }
+
+        int pixelCount = this.textureWidth * this.textureHeight;
+
+        try (GpuBufferSlice.MappedView mapped = this.gpuStaging[index].map(true, false))
+        {
+            ByteBuffer src = mapped.data();
+
+            this.buffer.clear();
+
+            for (int i = 0; i < pixelCount; i++)
+            {
+                int base = i * 4;
+
+                this.buffer.put(src.get(base + 2));
+                this.buffer.put(src.get(base + 1));
+                this.buffer.put(src.get(base));
+            }
+
+            this.buffer.flip();
+
+            while (this.buffer.hasRemaining())
+            {
+                this.channel.write(this.buffer);
+            }
+        }
+    }
+
     private void captureTexture(int pbo) throws IOException
     {
+        if (!GlState.isOpenGl())
+        {
+            this.captureTextureRenderPearl(pbo);
+
+            return;
+        }
+
         int texture = GL30.glGetInteger(GL30.GL_TEXTURE_BINDING_2D);
         int packBuffer = GL30.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
         int alignment = GL30.glGetInteger(GL30.GL_PACK_ALIGNMENT);
@@ -528,6 +653,40 @@ public class VideoRecorder implements AutoCloseable
         }
     }
 
+    private void captureTextureRenderPearl(int slot) throws IOException
+    {
+        GpuTexture source = this.textureId > 0 ? GpuTextureRegistry.resolveTexture(this.textureId) : null;
+
+        if (source == null)
+        {
+            RenderTarget main = Minecraft.getInstance().gameRenderer != null ? Minecraft.getInstance().gameRenderer.mainRenderTarget() : null;
+
+            source = main != null ? main.getColorTexture() : null;
+        }
+
+        if (source == null || source.isClosed())
+        {
+            throw new IOException("Video frame source texture is unavailable");
+        }
+
+        if (source.getWidth(0) != this.textureWidth || source.getHeight(0) != this.textureHeight)
+        {
+            throw new IOException("Video frame dimensions do not match the export dimensions");
+        }
+
+        if (this.gpuFences[slot] != null)
+        {
+            this.gpuFences[slot].close();
+            this.gpuFences[slot] = null;
+        }
+
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+
+        encoder.copyTextureToBuffer(source, this.gpuStaging[slot], 0L, 0);
+        this.gpuFences[slot] = encoder.createFence();
+        encoder.submit();
+    }
+
     /**
      * Record a frame
      */
@@ -549,8 +708,9 @@ public class VideoRecorder implements AutoCloseable
 
         try
         {
+            int slotCount = this.pbos != null ? this.pbos.length : this.gpuStaging.length;
             int pbo = this.pboIndex;
-            int nextPbo = (this.pboIndex + 1) % this.pbos.length;
+            int nextPbo = (this.pboIndex + 1) % slotCount;
 
             this.captureTexture(pbo);
 

@@ -162,9 +162,10 @@ final class OutlineGeometryPaint
     {
         float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
         /* Only the program of the outline that paints the buffer emits: the one that captures a halo writes into the target of the glow, and would leave the flag on for the draws after it */
-        boolean emits = FramebufferEmission.filling() && strength > 0F && varies(style, false) && program == BBSShaders.getOutlineGeometry();
+        boolean isOutlineGeometry = BBSShaders.isPipeline(program, BBSShaders.outlineGeometryPipeline);
+        boolean emits = FramebufferEmission.filling() && strength > 0F && varies(style, false) && isOutlineGeometry;
 
-        if (program == BBSShaders.getOutlineGeometry())
+        if (isOutlineGeometry)
         {
             FramebufferEmission.outlineEmits(emits);
         }
@@ -182,7 +183,7 @@ final class OutlineGeometryPaint
     {
         float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
 
-        if (!FramebufferEmission.filling() || strength <= 0F || !varies(style, false) || program != BBSShaders.getModel())
+        if (!FramebufferEmission.filling() || strength <= 0F || !varies(style, false) || !BBSShaders.isPipeline(program, BBSShaders.modelPipeline))
         {
             return false;
         }

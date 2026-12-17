@@ -4,8 +4,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -15,9 +15,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 
 /** Captures a radius group immediately, preserving animated geometry and model-space masks. */
 final class GlowView implements AutoCloseable
@@ -31,7 +28,7 @@ final class GlowView implements AutoCloseable
         {
             try (RenderPassState state = new RenderPassState())
             {
-                int sourceTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                int sourceTexture = ShaderDrawScope.getShaderTexture(0);
                 int width = state.viewport[2];
                 int height = state.viewport[3];
                 if (width <= 0 || height <= 0)
@@ -50,8 +47,7 @@ final class GlowView implements AutoCloseable
                 this.populated = true;
                 this.targets.buffer.bind();
                 state.prepareMask(width, height);
-                GlState._activeTexture(GL13.GL_TEXTURE0);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, sourceTexture);
+                ShaderDrawScope.setShaderTexture(0, sourceTexture);
                 GlProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(root.last().pose());
                 Color radiance = color.copy();
@@ -64,7 +60,7 @@ final class GlowView implements AutoCloseable
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
                     ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader, layers, bounds, rootView, ColorWorldView::current))
                 {
-                    FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightTexture.FULL_BRIGHT));
+                    FlatQuadGlow.capturing(() -> draw.render(shaders::capture, radiance, LightTexture.FULL_BRIGHT));
                 }
             }
         });

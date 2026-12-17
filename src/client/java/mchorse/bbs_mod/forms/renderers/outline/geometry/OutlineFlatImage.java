@@ -1,6 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
+
+import net.minecraft.client.renderer.texture.TextureHandle;
+
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import org.lwjgl.opengl.GL11;
 
@@ -30,6 +36,27 @@ public final class OutlineFlatImage
     {
         if (id <= 0)
         {
+            return null;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            TextureHandle handle = GpuTextureRegistry.getHandle(id);
+
+            if (handle instanceof Texture texture)
+            {
+                return texture.width > 0 && texture.height > 0 ? new OutlineFlatImage(id, texture.width, texture.height) : null;
+            }
+
+            if (handle != null && handle.textureView() != null && !handle.textureView().isClosed())
+            {
+                GpuTextureView view = handle.textureView();
+                int width = view.getWidth(0);
+                int height = view.getHeight(0);
+
+                return width > 0 && height > 0 ? new OutlineFlatImage(id, width, height) : null;
+            }
+
             return null;
         }
 

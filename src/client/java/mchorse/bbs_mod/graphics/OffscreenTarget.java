@@ -43,10 +43,16 @@ public record OffscreenTarget(GpuTexture color, GpuTextureView colorView, GpuTex
 
     public void bind()
     {
+        GlState._viewport(0, 0, this.color.getWidth(0), this.color.getHeight(0));
+
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
         int fbo = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) this.color), (FrameBufferAttachment) this.depth);
 
         GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
-        GlState._viewport(0, 0, this.color.getWidth(0), this.color.getHeight(0));
     }
 }

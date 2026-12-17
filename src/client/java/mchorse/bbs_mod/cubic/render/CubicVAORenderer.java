@@ -17,8 +17,11 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 public class CubicVAORenderer extends CubicCubeRenderer
@@ -70,9 +73,12 @@ public class CubicVAORenderer extends CubicCubeRenderer
             {
                 if (this.drawScope != null)
                 {
+                    RenderPipeline pipeline = this.program != null ? BBSShaders.pipelineOf(this.program) : ShaderDrawScope.getCurrentPipeline();
+                    VertexFormat format = pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
+
                     this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
                     ModelVAORenderer.setupUniforms(stack, this.program);
-                    modelVAO.render(BBSShaders.pipelineOf(this.program).getVertexFormatBinding(0), r, g, b, a, lit, this.overlay, group.piece);
+                    modelVAO.render(format, r, g, b, a, lit, this.overlay, group.piece);
                 }
                 else
                 {

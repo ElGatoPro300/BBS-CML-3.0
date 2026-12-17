@@ -1,28 +1,32 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-in vec2 v_uv;
-out vec4 fragColor;
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 fragColor;
 
-uniform sampler2D u_sampler;
-uniform sampler2D u_depthSampler;
-uniform vec2 u_texelSize;
-uniform float u_aspect;
-uniform float u_time;
-uniform float u_hasDepth;
-uniform float u_depthFar;
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
 
-/* Depth of Field (DoF) */
-uniform float u_dofStrength;
-uniform float u_dofFocusDistance;
-uniform float u_dofFocusRange;
-uniform float u_dofAutofocus;
+layout(std140) uniform BBSPostCinematicDepth
+{
+    vec3 u_underwaterColor;
+    vec2 u_texelSize;
+    float u_aspect;
+    float u_time;
+    float u_hasDepth;
+    float u_depthFar;
+    float u_dofStrength;
+    float u_dofFocusDistance;
+    float u_dofFocusRange;
+    float u_dofAutofocus;
+    float u_underwaterStrength;
+    float u_underwaterDistortion;
+    float u_underwaterCaustics;
+    float u_underwaterFog;
+};
 
-/* Underwater */
-uniform float u_underwaterStrength;
-uniform float u_underwaterDistortion;
-uniform float u_underwaterCaustics;
-uniform float u_underwaterFog;
-uniform vec3 u_underwaterColor;
+#define u_sampler Sampler0
+#define u_depthSampler Sampler1
 
 const float GOLDEN_ANGLE = 2.39996323;
 const float TWO_PI = 6.28318531;

@@ -1,12 +1,20 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-in vec2 v_uv;
-out vec4 fragColor;
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 fragColor;
 
-uniform sampler2D u_sampler0;
-uniform sampler2D u_sampler1;
-uniform int u_mode;
-uniform float u_blend;
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+
+layout(std140) uniform BBSPostScreenBlur
+{
+    int u_mode;
+    float u_blend;
+};
+
+#define u_sampler0 Sampler0
+#define u_sampler1 Sampler1
 
 vec3 toLinear(vec3 color)
 {

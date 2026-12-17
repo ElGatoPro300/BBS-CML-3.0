@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -494,6 +495,37 @@ public class IrisUtils
         }
     }
 
+    /** Reads a pipeline's base vertex format without Iris extending it to {@code IrisVertexFormats.*}. */
+    public static <T> T withoutVertexExtension(Supplier<T> supplier)
+    {
+        boolean previous = ImmediateState.skipExtension.get();
+        ImmediateState.skipExtension.set(true);
+
+        try
+        {
+            return supplier.get();
+        }
+        finally
+        {
+            ImmediateState.skipExtension.set(previous);
+        }
+    }
+
+    /** Whether the active Iris shader pipeline overrides this {@link RenderPipeline} in the current world phase. */
+    public static boolean hasShaderOverride(RenderPipeline renderPipeline)
+    {
+        if (renderPipeline == null)
+        {
+            return false;
+        }
+
+        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+
+        return pipeline instanceof IrisRenderingPipeline shaders
+            && shaders.shouldOverrideShaders()
+            && IrisPipelines.getPipeline(shaders, renderPipeline) != null;
+    }
+
     public static void clearProgram(GlProgram shader)
     {
         IrisShaderBridge.clearProgram(shader);
@@ -695,7 +727,19 @@ public class IrisUtils
             offscreenDepth += 1;
             ShadowRenderer.ACTIVE = false;
 
-            render.run();
+            if (!GlState.isOpenGl())
+            {
+                IrisCustomPass.run(() ->
+                {
+                    render.run();
+
+                    return null;
+                });
+            }
+            else
+            {
+                render.run();
+            }
         }
         finally
         {

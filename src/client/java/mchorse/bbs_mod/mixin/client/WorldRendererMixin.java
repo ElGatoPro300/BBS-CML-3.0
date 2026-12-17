@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.render.SolidFeaturesStage;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
@@ -43,6 +44,7 @@ import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
@@ -132,7 +134,17 @@ public class WorldRendererMixin
 
         /* Vanilla closes its pass again afterwards; closing a render pass is idempotent. */
         pass.close();
-        SolidFeaturesStage.run();
+
+        Framebuffer.bindMinecraft(target);
+
+        try
+        {
+            SolidFeaturesStage.run();
+        }
+        finally
+        {
+            Framebuffer.unbindCurrent();
+        }
 
         /* Iris splits the same pass: when its wrapper runs inside this one it reopens the pass itself, but only with a shader pack active. */
         if (BBSRendering.isIrisLoaded() && pass == mainPass && IrisUtils.reopensTranslucentPass())
@@ -146,15 +158,40 @@ public class WorldRendererMixin
             () -> "BBS translucent terrain", RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
         {
             RenderSystem.bindDefaultUniforms(translucent);
+
+            if (this.targets.waterMask != null)
+            {
+                RenderTarget waterMask = this.targets.waterMask.get();
+
+                if (waterMask != null && waterMask.getColorTextureView() != null)
+                {
+                    translucent.setUniform("WaterMaskSampler", waterMask.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+                }
+            }
+
             original.call(renderer, sections, fogTextures, frame, translucent, flag);
         }
     }
 
     /** With order independent transparency the main pass is closed before translucency. */
     @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeOit(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Z)V"))
-    private void bbs$runSolidFeaturesStageOit(CallbackInfo info)
+    private void bbs$runSolidFeaturesStageOit(CallbackInfo info, @Local RenderTarget target)
     {
-        SolidFeaturesStage.run();
+        if (!SolidFeaturesStage.hasPending())
+        {
+            return;
+        }
+
+        Framebuffer.bindMinecraft(target);
+
+        try
+        {
+            SolidFeaturesStage.run();
+        }
+        finally
+        {
+            Framebuffer.unbindCurrent();
+        }
     }
 
     @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)

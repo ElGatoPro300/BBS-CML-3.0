@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -374,6 +375,18 @@ final class TextureRuntimeSlots
 
     private static void uploadPixels(TextureManager textures, Link link, Pixels pixels)
     {
+        if (!GlState.isOpenGl())
+        {
+            Texture texture = textures.createTexture(link, GL11.GL_NEAREST);
+
+            pixels.rewindBuffer();
+            texture.setFormat(TextureFormat.RGBA_U8);
+            texture.uploadTexture(pixels);
+            pixels.rewindBuffer();
+
+            return;
+        }
+
         int previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         Texture texture = textures.createTexture(link, GL11.GL_NEAREST);
 

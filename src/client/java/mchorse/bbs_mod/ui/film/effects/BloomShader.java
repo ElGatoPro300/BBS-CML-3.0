@@ -1,19 +1,12 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -25,71 +18,19 @@ public class BloomShader
 {
     private static final int MIP_COUNT = 5;
 
-    private boolean initialized;
-    private boolean failed;
-    private int program;
-    private int vao;
-    private int vbo;
-
     private final PostProcessMipPyramid pyramid = new PostProcessMipPyramid(MIP_COUNT);
-
-    private int uSampler0;
-    private int uSampler1;
-    private int uMode;
-    private int uParams;
-    private int uStrength;
-
-    private void init()
-    {
-        if (this.initialized || this.failed)
-        {
-            return;
-        }
-
-        this.program = PostProcessShaderHelper.compileProgram("scene_effects.vsh", "bloom.fsh");
-
-        if (this.program == 0)
-        {
-            this.delete();
-            this.failed = true;
-
-            return;
-        }
-
-        this.uSampler0 = GL20.glGetUniformLocation(this.program, "u_sampler0");
-        this.uSampler1 = GL20.glGetUniformLocation(this.program, "u_sampler1");
-        this.uMode = GL20.glGetUniformLocation(this.program, "u_mode");
-        this.uParams = GL20.glGetUniformLocation(this.program, "u_params");
-        this.uStrength = GL20.glGetUniformLocation(this.program, "u_strength");
-
-        int[] quadHandles = PostProcessShaderHelper.createFullscreenQuad();
-
-        this.vao = quadHandles[0];
-        this.vbo = quadHandles[1];
-        this.initialized = true;
-    }
 
     private void drawQuad(int tex0, int tex1, int mode, float strength, float threshold, float radius)
     {
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex0);
-        GL20.glUniform1i(this.uSampler0, 0);
-
-        GlState._activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex1 > 0 ? tex1 : tex0);
-        GL20.glUniform1i(this.uSampler1, 1);
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-
-        GL20.glUniform1i(this.uMode, mode);
-        GL20.glUniform3f(this.uParams, strength, threshold, radius);
-        GL20.glUniform1f(this.uStrength, 1F);
-
-        PostProcessShaderHelper.drawQuad(this.vao);
+        PostProcessPipelines.BLOOM.set("u_mode", mode);
+        PostProcessPipelines.BLOOM.set("u_params", strength, threshold, radius);
+        PostProcessPipelines.BLOOM.set("u_strength", 1F);
+        PostProcessShaderHelper.drawFullscreenPass(PostProcessPipelines.bloomPipeline, tex0, tex1 > 0 ? tex1 : tex0, 0);
     }
 
     public boolean apply(Map<String, Double> values, Supplier<Texture> screenCapture)
     {
-        if (values == null || values.isEmpty())
+        if (values == null || values.isEmpty() || PostProcessPipelines.bloomPipeline == null)
         {
             return false;
         }
@@ -97,13 +38,6 @@ public class BloomShader
         float strength = values.getOrDefault(EffectsClip.BLOOM_STRENGTH, 0D).floatValue();
 
         if (strength <= 0.0001F)
-        {
-            return false;
-        }
-
-        this.init();
-
-        if (this.failed || this.program == 0)
         {
             return false;
         }
@@ -117,13 +51,6 @@ public class BloomShader
 
         this.pyramid.ensure(fbW, fbH);
         Texture screenTex = screenCapture.get();
-
-        GlState._disableScissorTest();
-        GlState._depthMask(false);
-        GlState._disableDepthTest();
-        GlState._disableCull();
-        GlState._disableBlend(0);
-        GlState._glUseProgram(this.program);
 
         /* 1. Downsample chain (mip 0 uses Karis prefilter, mips 1..4 use 13-tap downsample) */
         int sourceTex = screenTex.id;
@@ -149,34 +76,11 @@ public class BloomShader
         RenderBackend.bindFramebuffer(fb);
         this.drawQuad(screenTex.id, currentUp, 3, strength, threshold, radius);
 
-        GlState._glUseProgram(0);
-        GlState._activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        screenTex.unbind();
-        GlState._enableBlend(0);
-
         return true;
     }
 
     public void delete()
     {
         this.pyramid.delete();
-
-        if (this.program != 0)
-        {
-            GL20.glDeleteProgram(this.program);
-        }
-        if (this.vao != 0)
-        {
-            GL30.glDeleteVertexArrays(this.vao);
-        }
-        if (this.vbo != 0)
-        {
-            GL15.glDeleteBuffers(this.vbo);
-        }
-
-        this.program = this.vao = this.vbo = 0;
-        this.initialized = this.failed = false;
     }
 }

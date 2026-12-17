@@ -2,7 +2,11 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 
@@ -217,6 +221,33 @@ public final class OutlineTextQuads
                 if (image == null)
                 {
                     return new Alpha(0, 0, new byte[0]);
+                }
+
+                if (!GlState.isOpenGl())
+                {
+                    Pixels pixels = Texture.pixelsFromGpuTexture(GpuTextureRegistry.resolveTexture(id));
+
+                    if (pixels == null)
+                    {
+                        return new Alpha(0, 0, new byte[0]);
+                    }
+
+                    try
+                    {
+                        ByteBuffer data = pixels.getBuffer();
+                        byte[] values = new byte[pixels.width * pixels.height];
+
+                        for (int i = 0; i < values.length; i++)
+                        {
+                            values[i] = data.get(i * 4 + 3);
+                        }
+
+                        return new Alpha(pixels.width, pixels.height, values);
+                    }
+                    finally
+                    {
+                        pixels.delete();
+                    }
                 }
 
                 ByteBuffer buffer = MemoryUtil.memAlloc(image.width * image.height * 4);

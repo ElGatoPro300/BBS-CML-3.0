@@ -239,7 +239,9 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         }
         else
         {
-            shader = BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT);
+            shader = BBSShaders.vanilla(this.form.parameters().mode() == 2
+                ? BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL
+                : BbsRenderPipelines.ENTITY_TRANSLUCENT);
         }
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;

@@ -343,7 +343,7 @@ public class FormUtilsClient
             return;
         }
 
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         try (RenderPassState.Depth depth = new RenderPassState.Depth())
         {

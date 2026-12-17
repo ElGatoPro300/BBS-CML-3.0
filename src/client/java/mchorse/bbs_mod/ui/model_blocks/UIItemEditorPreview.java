@@ -119,9 +119,10 @@ public class UIItemEditorPreview extends UIElement
 
         context.batcher.flush();
         context.batcher.clip(this.viewport, context);
-        int previousDepthFunction = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
-        boolean previousDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean previousDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean openGl = GlState.isOpenGl();
+        int previousDepthFunction = openGl ? GL11.glGetInteger(GL11.GL_DEPTH_FUNC) : DepthConvention.CLOSER_OR_EQUAL;
+        boolean previousDepthTest = openGl && GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean previousDepthMask = !openGl || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean previousUI = consumers.isUI();
 
         matrices.pushMatrix();

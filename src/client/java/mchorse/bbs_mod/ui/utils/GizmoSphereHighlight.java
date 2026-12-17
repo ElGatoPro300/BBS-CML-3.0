@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
@@ -152,14 +153,38 @@ final class GizmoSphereHighlight
                 RenderTypeDrawScissor.disable();
                 this.sphereHighlight.getFramebuffer().apply();
                 GlState._colorMask(15);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+                if (GlState.isOpenGl())
+                {
+                    GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+                }
+                else
+                {
+                    DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT);
+                }
 
-                GL11.glViewport(
-                    Math.round(-(rectX - area.x) * scaleX),
-                    Math.round(-(area.ey() - rectY - rh) * scaleY),
-                    Math.round(area.w * scaleX),
-                    Math.round(area.h * scaleY)
-                );
+                Matrix4f drawProjection = projection;
+
+                if (GlState.isOpenGl())
+                {
+                    GlState._viewport(
+                        Math.round(-(rectX - area.x) * scaleX),
+                        Math.round(-(area.ey() - rectY - rh) * scaleY),
+                        Math.round(area.w * scaleX),
+                        Math.round(area.h * scaleY)
+                    );
+                }
+                else
+                {
+                    /* Vulkan viewports cannot use negative offsets; apply the exact NDC sub-rect crop to projection instead. */
+                    GlState._viewport(0, 0, pw, ph);
+
+                    float sx = area.w / (float) rw;
+                    float tx = (area.w - 2F * (rectX - area.x) - rw) / (float) rw;
+                    float sy = area.h / (float) rh;
+                    float ty = (area.h - 2F * (area.ey() - rectY - rh) - rh) / (float) rh;
+
+                    drawProjection = new Matrix4f().translate(tx, ty, 0F).scale(sx, sy, 1F).mul(projection);
+                }
 
                 GlState._disableDepthTest();
 
@@ -167,7 +192,7 @@ final class GizmoSphereHighlight
                 float radiusScale = baseRing > 1.0E-6F ? lastSphereLocalRadius / baseRing : 1F;
 
                 rings.drawSphere(
-                    lastSphereMatrix, projection,
+                    lastSphereMatrix, drawProjection,
                     Gizmo.STENCIL_TRACKBALL / 255F, 0F, 0F, 1F, radiusScale);
                 this.sphereHighlight.unbind();
             }
@@ -203,14 +228,14 @@ final class GizmoSphereHighlight
 
         GlState._enableBlend(0);
         GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glDepthMask(false);
+        GlState._depthMask(false);
         rings.drawSphere(
             stack.last().pose(),
             BBSRendering.getProjectionMatrix(),
             shade, shade, shade, alpha * opacity,
             lastSphereLocalRadius / baseRing
         );
-        GL11.glDepthMask(true);
+        GlState._depthMask(true);
     }
 
     private boolean projectSpherePoint(

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.GlState;
+
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
@@ -19,6 +21,11 @@ public final class ColorMaskTextures
      */
     public static int freeUnit(int program)
     {
+        if (!GlState.isOpenGl())
+        {
+            return 3;
+        }
+
         int unit = 0;
         int count = GL20.glGetProgrami(program, GL20.GL_ACTIVE_UNIFORMS);
 

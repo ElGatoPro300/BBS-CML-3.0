@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.OS;
 
@@ -11,7 +12,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 import java.io.File;
@@ -101,7 +101,21 @@ public class UIUtils
     {
         int[] viewport = new int[4];
 
-        GL30.glGetIntegerv(GL30.GL_VIEWPORT, viewport);
+        if (GlState.isOpenGl())
+        {
+            GL30.glGetIntegerv(GL30.GL_VIEWPORT, viewport);
+        }
+        else if (GlState.hasViewport())
+        {
+            return GlState.getViewport();
+        }
+        else
+        {
+            Minecraft mc = Minecraft.getInstance();
+
+            viewport[2] = mc.getWindow().getWidth();
+            viewport[3] = mc.getWindow().getHeight();
+        }
 
         return viewport;
     }
@@ -113,7 +127,7 @@ public class UIUtils
             return;
         }
 
-        GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        GlState._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     }
 
     public static int[] viewportArea(Area area)
@@ -126,7 +140,7 @@ public class UIUtils
         int vw = Math.round(area.w * scale);
         int vh = Math.round(area.h * scale);
 
-        GL11.glViewport(vx, vy, vw, vh);
+        GlState._viewport(vx, vy, vw, vh);
 
         return new int[] {vx, vy, vw, vh};
     }
@@ -155,7 +169,7 @@ public class UIUtils
         int fbw = (int) (vw * size);
         int fbh = (int) (vh * size);
 
-        GL11.glViewport(fbx, fby, fbw, fbh);
+        GlState._viewport(fbx, fby, fbw, fbh);
 
         return new int[] {fbx, fby, fbw, fbh};
     }

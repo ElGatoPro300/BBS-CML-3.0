@@ -447,10 +447,10 @@ public class Gizmo
         this.drawGizmo(stack);
         GlState._enableDepthTest();
 
-        GL11.glViewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
+        GlState._viewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
         MatrixStackUtils.restoreMatrices();
 
-        GL11.glDepthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(GL11.GL_ALWAYS);
     }
 
     public void updateSpherePlacement()
@@ -651,7 +651,7 @@ public class Gizmo
 
         this.drawStencilAxes(stack);
 
-        GL11.glViewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
+        GlState._viewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
         MatrixStackUtils.restoreMatrices();
     }
 

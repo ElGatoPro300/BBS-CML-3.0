@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
@@ -9,6 +10,11 @@ record OutlineGlState(boolean cull, boolean blend, boolean depthTest, int depthF
 {
     static OutlineGlState capture()
     {
+        if (!GlState.isOpenGl())
+        {
+            return new OutlineGlState(GlState.isCullEnabled(), true, true, DepthConvention.CLOSER_OR_EQUAL, true, false, 0F, 0F);
+        }
+
         return new OutlineGlState(
             GL11.glIsEnabled(GL11.GL_CULL_FACE),
             GL11.glIsEnabled(GL11.GL_BLEND),

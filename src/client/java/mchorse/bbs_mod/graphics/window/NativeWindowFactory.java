@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.utils.keys.SdlInput;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuSurface;
 
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
@@ -26,112 +30,31 @@ public final class NativeWindowFactory
 
     public static NativeWindowSurface create(String title)
     {
-        return new Surface(title);
+        return GlState.isOpenGl() ? new GlSurface(title) : new VulkanSurface(title);
     }
 
-    private static final class Surface implements NativeWindowSurface
+    private abstract static class SdlSurface implements NativeWindowSurface
     {
-        private final long handle;
-        private final long glContext;
-        private final GLCapabilities capabilities;
+        protected final long handle;
         private Listener listener;
         private double cursorX;
         private double cursorY;
-        private boolean closed;
+        protected boolean closed;
 
-        private Surface(String title)
+        protected SdlSurface(long handle)
         {
-            long mainWindow = SDLVideo.SDL_GL_GetCurrentWindow();
-            long mainContext = SDLVideo.SDL_GL_GetCurrentContext();
-            GLCapabilities previous = GL.getCapabilities();
-
-            SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
-            this.handle = SDLVideo.SDL_CreateWindow(title, 800, 500, SDLVideo.SDL_WINDOW_OPENGL | SDLVideo.SDL_WINDOW_RESIZABLE | SDLVideo.SDL_WINDOW_HIDDEN);
-
-            if (this.handle == 0L)
+            if (handle == 0L)
             {
                 throw new IllegalStateException("SDL3 window creation failed");
             }
 
-            long ctx = 0L;
-
-            try
-            {
-                ctx = SDLVideo.SDL_GL_CreateContext(this.handle);
-
-                if (ctx == 0L)
-                {
-                    throw new IllegalStateException("SDL3 GL context creation failed");
-                }
-
-                this.glContext = ctx;
-                SDLVideo.SDL_GL_MakeCurrent(this.handle, this.glContext);
-                this.capabilities = GL.createCapabilities();
-                SDLVideo.SDL_GL_SetSwapInterval(0);
-                NativeWindowIcon.apply(this.handle);
-            }
-            catch (RuntimeException failure)
-            {
-                if (ctx != 0L)
-                {
-                    SDLVideo.SDL_GL_DestroyContext(ctx);
-                }
-
-                SDLVideo.SDL_DestroyWindow(this.handle);
-                throw failure;
-            }
-            finally
-            {
-                if (mainWindow != 0L && mainContext != 0L)
-                {
-                    SDLVideo.SDL_GL_MakeCurrent(mainWindow, mainContext);
-                }
-
-                GL.setCapabilities(previous);
-            }
+            this.handle = handle;
         }
 
         @Override
         public long handle()
         {
             return this.handle;
-        }
-
-        @Override
-        public GLCapabilities capabilities()
-        {
-            return this.capabilities;
-        }
-
-        @Override
-        public Scope activate()
-        {
-            long prevWindow = SDLVideo.SDL_GL_GetCurrentWindow();
-            long prevContext = SDLVideo.SDL_GL_GetCurrentContext();
-            GLCapabilities prevCaps = prevContext == 0L ? null : GL.getCapabilities();
-
-            SDLVideo.SDL_GL_MakeCurrent(this.handle, this.glContext);
-            GL.setCapabilities(this.capabilities);
-
-            return () ->
-            {
-                if (prevWindow != 0L && prevContext != 0L)
-                {
-                    SDLVideo.SDL_GL_MakeCurrent(prevWindow, prevContext);
-                }
-                else
-                {
-                    SDLVideo.SDL_GL_MakeCurrent(0L, 0L);
-                }
-
-                GL.setCapabilities(prevCaps);
-            };
-        }
-
-        @Override
-        public void swap()
-        {
-            SDLVideo.SDL_GL_SwapWindow(this.handle);
         }
 
         @Override
@@ -300,6 +223,170 @@ public final class NativeWindowFactory
                     text.codePoints().forEach(target::text);
                 }
             }
+        }
+    }
+
+    private static final class VulkanSurface extends SdlSurface
+    {
+        private final GpuSurface gpuSurface;
+
+        private VulkanSurface(String title)
+        {
+            super(SDLVideo.SDL_CreateWindow(title, 800, 500,
+                SDLVideo.SDL_WINDOW_VULKAN | SDLVideo.SDL_WINDOW_RESIZABLE | SDLVideo.SDL_WINDOW_HIDDEN));
+
+            try
+            {
+                NativeWindowIcon.apply(this.handle);
+                this.gpuSurface = RenderSystem.getDevice().createSurface(this.handle, () -> this.closed, false);
+            }
+            catch (RuntimeException failure)
+            {
+                SDLVideo.SDL_DestroyWindow(this.handle);
+                throw failure;
+            }
+        }
+
+        @Override
+        public GLCapabilities capabilities()
+        {
+            return null;
+        }
+
+        @Override
+        public GpuSurface gpuSurface()
+        {
+            return this.gpuSurface;
+        }
+
+        @Override
+        public Scope activate()
+        {
+            return () -> {};
+        }
+
+        @Override
+        public void swap()
+        {}
+
+        @Override
+        public void close()
+        {
+            if (this.closed)
+            {
+                return;
+            }
+
+            this.closed = true;
+
+            try
+            {
+                if (this.gpuSurface != null && !this.gpuSurface.isAcquired())
+                {
+                    this.gpuSurface.close();
+                }
+            }
+            catch (RuntimeException ignored)
+            {}
+
+            SDLKeyboard.SDL_StopTextInput(this.handle);
+            SDLVideo.SDL_DestroyWindow(this.handle);
+        }
+    }
+
+    private static final class GlSurface extends SdlSurface
+    {
+        private final long glContext;
+        private final GLCapabilities capabilities;
+
+        private GlSurface(String title)
+        {
+            super(createGlWindow(title));
+
+            long mainWindow = SDLVideo.SDL_GL_GetCurrentWindow();
+            long mainContext = SDLVideo.SDL_GL_GetCurrentContext();
+            GLCapabilities previous = GL.getCapabilities();
+            long ctx = 0L;
+
+            try
+            {
+                ctx = SDLVideo.SDL_GL_CreateContext(this.handle);
+
+                if (ctx == 0L)
+                {
+                    throw new IllegalStateException("SDL3 GL context creation failed");
+                }
+
+                this.glContext = ctx;
+                SDLVideo.SDL_GL_MakeCurrent(this.handle, this.glContext);
+                this.capabilities = GL.createCapabilities();
+                SDLVideo.SDL_GL_SetSwapInterval(0);
+                NativeWindowIcon.apply(this.handle);
+            }
+            catch (RuntimeException failure)
+            {
+                if (ctx != 0L)
+                {
+                    SDLVideo.SDL_GL_DestroyContext(ctx);
+                }
+
+                SDLVideo.SDL_DestroyWindow(this.handle);
+                throw failure;
+            }
+            finally
+            {
+                if (mainWindow != 0L && mainContext != 0L)
+                {
+                    SDLVideo.SDL_GL_MakeCurrent(mainWindow, mainContext);
+                }
+
+                GL.setCapabilities(previous);
+            }
+        }
+
+        private static long createGlWindow(String title)
+        {
+            SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
+
+            return SDLVideo.SDL_CreateWindow(title, 800, 500,
+                SDLVideo.SDL_WINDOW_OPENGL | SDLVideo.SDL_WINDOW_RESIZABLE | SDLVideo.SDL_WINDOW_HIDDEN);
+        }
+
+        @Override
+        public GLCapabilities capabilities()
+        {
+            return this.capabilities;
+        }
+
+        @Override
+        public Scope activate()
+        {
+            long prevWindow = SDLVideo.SDL_GL_GetCurrentWindow();
+            long prevContext = SDLVideo.SDL_GL_GetCurrentContext();
+            GLCapabilities prevCaps = prevContext == 0L ? null : GL.getCapabilities();
+
+            SDLVideo.SDL_GL_MakeCurrent(this.handle, this.glContext);
+            GL.setCapabilities(this.capabilities);
+
+            return () ->
+            {
+                if (prevWindow != 0L && prevContext != 0L)
+                {
+                    SDLVideo.SDL_GL_MakeCurrent(prevWindow, prevContext);
+                }
+                else
+                {
+                    SDLVideo.SDL_GL_MakeCurrent(0L, 0L);
+                }
+
+                GL.setCapabilities(prevCaps);
+            };
+        }
+
+        @Override
+        public void swap()
+        {
+            SDLVideo.SDL_GL_SwapWindow(this.handle);
         }
 
         @Override

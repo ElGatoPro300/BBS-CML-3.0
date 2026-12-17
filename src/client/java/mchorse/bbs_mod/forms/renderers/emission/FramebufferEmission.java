@@ -84,7 +84,7 @@ public final class FramebufferEmission
     /** @return whether the setting lets framebuffer forms bloom the emission of what they hold */
     public static boolean enabled()
     {
-        return BBSSettings.framebufferEmission == null || BBSSettings.framebufferEmission.get();
+        return GlState.isOpenGl() && (BBSSettings.framebufferEmission == null || BBSSettings.framebufferEmission.get());
     }
 
     /** @return whether the last fill met a texture with a specular texture: when none did nothing was written and the second attachment is not worth drawing */
@@ -283,6 +283,11 @@ public final class FramebufferEmission
      */
     public static void begin(Framebuffer framebuffer)
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         Texture main = framebuffer.getMainTexture();
 
         if (framebuffer.textures.size() < ATTACHMENTS)
@@ -335,6 +340,11 @@ public final class FramebufferEmission
     /** Called after the fill: one attachment again and the second one open, as any other draw to the buffer expects. */
     public static void end(Framebuffer framebuffer)
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         outlineEmits = false;
         active = false;
 
@@ -357,6 +367,11 @@ public final class FramebufferEmission
     /** Called before a program draws while the fill runs: only the program of the model may write the second attachment. */
     public static void onProgram(GlProgram shader)
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         /* A color effect (a glow, a luminous paint, the darkening of a negative glow) changes the color of the form, never its coverage: the alpha of the buffer is the transparency of the quad and a
          * blend of the effect (the factors it sets on the way to its program) must not lower it. Whether or not the second attachment is used */
         if (fills > 0)
@@ -575,6 +590,11 @@ public final class FramebufferEmission
      */
     public static void startFill()
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         if (active)
         {
             GL30.glClearBufferfv(GL30.GL_COLOR, 3, DEFAULT_NORMAL);
@@ -660,6 +680,11 @@ public final class FramebufferEmission
     /** Sets the draw buffers of the buffer, leaving the bindings of the draw and the read framebuffer as they were (the scope of the fill records them right after). */
     private static void setDrawBuffers(Framebuffer framebuffer, int... attachments)
     {
+        if (!GlState.isOpenGl())
+        {
+            return;
+        }
+
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 

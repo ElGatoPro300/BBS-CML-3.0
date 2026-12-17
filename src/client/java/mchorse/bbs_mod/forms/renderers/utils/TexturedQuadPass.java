@@ -159,7 +159,7 @@ public final class TexturedQuadPass
                 GlState._colorMask(0);
                 GlState._depthMask(true);
 
-                try
+                try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
                 {
                     OutlineFlatPass.drawDepth(form, drawStack, quadXY, uvXY, texture, still, light, color.a, ui || picking);
                     drawEffects(ColorPassPlan.EMPTY, bounds, DefaultVertexFormat.ENTITY, BBSShaders::getModel, drawStack, color, spec);
@@ -382,12 +382,12 @@ public final class TexturedQuadPass
          * the last model it drew (a preview of the UI turned by the cursor), nor read the Unlit of the last framebuffer it filled */
         GlProgram drawn = shader.get();
 
-        if (drawn != null && BBSShaders.hasUniform(drawn, "NormalMat"))
+        if ((drawn != null || !GlState.isOpenGl()) && BBSShaders.hasUniform(drawn, "NormalMat"))
         {
             BBSShaders.uniformMatrix3(drawn, "NormalMat", new Matrix3f());
         }
 
-        if (drawn != null && BBSShaders.hasUniform(drawn, "Unlit"))
+        if ((drawn != null || !GlState.isOpenGl()) && BBSShaders.hasUniform(drawn, "Unlit"))
         {
             BBSShaders.uniform(drawn, "Unlit", BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
         }
@@ -420,7 +420,7 @@ public final class TexturedQuadPass
         }
 
         boolean manageCull = spec.framebufferMode();
-        boolean previousCull = manageCull && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCull = manageCull && (GlState.isOpenGl() ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : GlState.isCullEnabled());
 
         if (manageCull)
         {

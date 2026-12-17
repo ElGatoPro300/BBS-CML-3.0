@@ -1,18 +1,12 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.uniform.UniformBlock;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -24,71 +18,9 @@ import java.util.function.Supplier;
  */
 public class StylizedShader
 {
-    private boolean initialized;
-    private boolean failed;
-    private int program;
-    private int vao;
-    private int vbo;
-
-    private int uSampler;
-    private int uDepthSampler;
-    private int uHasDepth;
-    private int uTexelSize;
-    private int uAspect;
-    private int uTime;
-    private int uSeed;
-    private int uPixelate;
-    private int uGlitch;
-    private int uSpeedlines;
-    private int uSpeedlinesColor;
-    private int uCrt;
-    private int uHalftone;
-    private int uHalftoneDepth;
-    private int uHalftoneComic;
-
-    private void init()
-    {
-        if (this.initialized || this.failed)
-        {
-            return;
-        }
-
-        this.program = PostProcessShaderHelper.compileProgram("scene_effects.vsh", "stylized.fsh");
-
-        if (this.program == 0)
-        {
-            this.delete();
-            this.failed = true;
-
-            return;
-        }
-
-        this.uSampler = GL20.glGetUniformLocation(this.program, "u_sampler");
-        this.uDepthSampler = GL20.glGetUniformLocation(this.program, "u_depthSampler");
-        this.uHasDepth = GL20.glGetUniformLocation(this.program, "u_hasDepth");
-        this.uTexelSize = GL20.glGetUniformLocation(this.program, "u_texelSize");
-        this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
-        this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
-        this.uSeed = GL20.glGetUniformLocation(this.program, "u_seed");
-        this.uPixelate = GL20.glGetUniformLocation(this.program, "u_pixelate");
-        this.uGlitch = GL20.glGetUniformLocation(this.program, "u_glitch");
-        this.uSpeedlines = GL20.glGetUniformLocation(this.program, "u_speedlines");
-        this.uSpeedlinesColor = GL20.glGetUniformLocation(this.program, "u_speedlinesColor");
-        this.uCrt = GL20.glGetUniformLocation(this.program, "u_crt");
-        this.uHalftone = GL20.glGetUniformLocation(this.program, "u_halftone");
-        this.uHalftoneDepth = GL20.glGetUniformLocation(this.program, "u_halftoneDepth");
-        this.uHalftoneComic = GL20.glGetUniformLocation(this.program, "u_halftoneComic");
-
-        int[] quadHandles = PostProcessShaderHelper.createFullscreenQuad();
-
-        this.vao = quadHandles[0];
-        this.vbo = quadHandles[1];
-        this.initialized = true;
-    }
-
     public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int sceneDepthTexId, Supplier<Texture> screenCapture)
     {
-        if (values == null || values.isEmpty())
+        if (values == null || values.isEmpty() || PostProcessPipelines.stylizedPipeline == null)
         {
             return false;
         }
@@ -105,98 +37,63 @@ public class StylizedShader
             return false;
         }
 
-        this.init();
-
-        if (this.failed || this.program == 0)
-        {
-            return false;
-        }
-
         RenderTarget fb = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         int fbW = Math.max(1, fb.width);
         int fbH = Math.max(1, fb.height);
         Texture screenTex = screenCapture.get();
+        UniformBlock block = PostProcessPipelines.STYLIZED;
 
-        GlState._glUseProgram(this.program);
+        block.set("u_hasDepth", sceneDepthTexId > 0 ? 1F : 0F);
+        block.set("u_texelSize", 1F / fbW, 1F / fbH);
+        block.set("u_aspect", (float) fbW / (float) fbH);
+        block.set("u_time", values.getOrDefault("effects.time", 0D).floatValue());
+        block.set("u_seed", values.getOrDefault("effects.seed", 0D).floatValue());
 
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        screenTex.bind();
-        GL20.glUniform1i(this.uSampler, 0);
-
-        GlState._activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id);
-        GL20.glUniform1i(this.uDepthSampler, 1);
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-
-        GL20.glUniform1f(this.uHasDepth, sceneDepthTexId > 0 ? 1F : 0F);
-        GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
-        GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
-        GL20.glUniform1f(this.uTime, values.getOrDefault("effects.time", 0D).floatValue());
-        GL20.glUniform1f(this.uSeed, values.getOrDefault("effects.seed", 0D).floatValue());
-
-        GL20.glUniform4f(this.uPixelate,
+        block.set("u_pixelate",
             pixelateStr,
             values.getOrDefault(EffectsClip.PIXELATE_SIZE, 6D).floatValue(),
             values.getOrDefault(EffectsClip.PIXELATE_COLORS, 0D).floatValue(),
             values.getOrDefault(EffectsClip.PIXELATE_DITHER, 0D).floatValue());
 
-        GL20.glUniform3f(this.uGlitch,
+        block.set("u_glitch",
             glitchStr,
             values.getOrDefault(EffectsClip.GLITCH_BLOCKS, 16D).floatValue(),
             values.getOrDefault(EffectsClip.GLITCH_SPEED, 8D).floatValue());
 
-        GL20.glUniform4f(this.uSpeedlines,
+        block.set("u_speedlines",
             speedlinesStr,
             values.getOrDefault(EffectsClip.SPEEDLINES_DENSITY, 48D).floatValue(),
             values.getOrDefault(EffectsClip.SPEEDLINES_RADIUS, 0.45D).floatValue(),
             values.getOrDefault(EffectsClip.SPEEDLINES_SPEED, 10D).floatValue());
-        PostProcessShaderHelper.uploadColorUniform(this.uSpeedlinesColor, colorValues, EffectsClip.SPEEDLINES_COLOR, 0xFFFFFFFF);
+        PostProcessShaderHelper.setColorUniform(block, "u_speedlinesColor", colorValues, EffectsClip.SPEEDLINES_COLOR, 0xFFFFFFFF);
 
-        GL20.glUniform3f(this.uCrt,
+        block.set("u_crt",
             crtStr,
             values.getOrDefault(EffectsClip.CRT_CURVATURE, 0.35D).floatValue(),
             values.getOrDefault(EffectsClip.CRT_SCANLINES, 0.5D).floatValue());
 
-        GL20.glUniform3f(this.uHalftone,
+        block.set("u_halftone",
             halftoneStr,
             values.getOrDefault(EffectsClip.HALFTONE_SCALE, 90D).floatValue(),
             values.getOrDefault(EffectsClip.HALFTONE_ANGLE, 45D).floatValue());
 
-        GL20.glUniform4f(this.uHalftoneDepth,
+        block.set("u_halftoneDepth",
             values.getOrDefault(EffectsClip.HALFTONE_DEPTH, 0D).floatValue(),
             values.getOrDefault(EffectsClip.HALFTONE_FOCUS_DISTANCE, 0.15D).floatValue(),
             values.getOrDefault(EffectsClip.HALFTONE_FOCUS_RANGE, 0.08D).floatValue(),
             values.getOrDefault(EffectsClip.HALFTONE_AUTOFOCUS, 0D).floatValue());
 
-        GL20.glUniform2f(this.uHalftoneComic,
+        block.set("u_halftoneComic",
             values.getOrDefault(EffectsClip.HALFTONE_CMYK_SHIFT, 0.4D).floatValue(),
             values.getOrDefault(EffectsClip.HALFTONE_HATCHING, 0.35D).floatValue());
 
-        PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
+        int depthTex = sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id;
 
-        GlState._activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        GlState._activeTexture(GL13.GL_TEXTURE0);
+        PostProcessShaderHelper.drawFullscreenPass(PostProcessPipelines.stylizedPipeline, screenTex.id, depthTex, 0);
 
         return true;
     }
 
     public void delete()
-    {
-        if (this.program != 0)
-        {
-            GL20.glDeleteProgram(this.program);
-        }
-        if (this.vao != 0)
-        {
-            GL30.glDeleteVertexArrays(this.vao);
-        }
-        if (this.vbo != 0)
-        {
-            GL15.glDeleteBuffers(this.vbo);
-        }
-
-        this.program = this.vao = this.vbo = 0;
-        this.initialized = this.failed = false;
-    }
+    {}
 }

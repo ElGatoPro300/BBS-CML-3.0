@@ -6,24 +6,22 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL31;
-
 import java.nio.ByteBuffer;
 
 /**
- * Streams BBS uniform block contents into one shared uniform buffer.
+ * Streams BBS uniform block contents into a rotating ring of host-mapped uniform buffers.
  *
- * <p>Uploads go straight through OpenGL because render passes reject encoder writes
- * while they are open. Wrapping over data a queued draw still reads is safe: OpenGL
- * orders the buffer update after every previously issued command.</p>
+ * <p>Uses {@link GpuBuffer#map(long, long, boolean, boolean)} so uploads work on both
+ * Vulkan and OpenGL without touching a command encoder (safe even while a render pass
+ * is open) and without raw OpenGL buffer calls.</p>
  */
 public final class UniformRing
 {
     private static final long SIZE = 4L * 1024L * 1024L;
+    private static final int RING_SLOTS = 3;
 
-    private static GpuBuffer buffer;
+    private static final GpuBuffer[] BUFFERS = new GpuBuffer[RING_SLOTS];
+    private static int slot;
     private static long cursor;
     private static int alignment;
     private static int generation;
@@ -36,37 +34,52 @@ public final class UniformRing
     public static GpuBufferSlice upload(ByteBuffer data)
     {
         int length = data.remaining();
-
-        if (buffer == null || buffer.isClosed())
-        {
-            buffer = RenderSystem.getDevice().createBuffer(() -> "BBS uniform blocks", GpuBuffer.USAGE_UNIFORM, SIZE);
-            alignment = Math.max(16, RenderSystem.getDevice().getDeviceInfo().limits().minUniformOffsetAlignment());
-            cursor = 0L;
-            generation++;
-        }
-
+        GpuBuffer current = ensureBuffer();
         long offset = (cursor + alignment - 1L) / alignment * alignment;
 
         if (offset + length > SIZE)
         {
+            slot = (slot + 1) % RING_SLOTS;
+            current = ensureBuffer();
             offset = 0L;
             generation++;
         }
 
         cursor = offset + length;
 
-        int previous = GL11.glGetInteger(GL31.GL_UNIFORM_BUFFER_BINDING);
+        try (GpuBufferSlice.MappedView mapped = current.map(offset, length, false, true))
+        {
+            mapped.data().put(data.duplicate());
+        }
 
-        GL15.glBindBuffer(GL31.GL_UNIFORM_BUFFER, id(buffer));
-        GL15.glBufferSubData(GL31.GL_UNIFORM_BUFFER, offset, data);
-        GL15.glBindBuffer(GL31.GL_UNIFORM_BUFFER, previous);
+        return current.slice(offset, length);
+    }
 
-        return buffer.slice(offset, length);
+    private static GpuBuffer ensureBuffer()
+    {
+        GpuBuffer current = BUFFERS[slot];
+
+        if (current == null || current.isClosed())
+        {
+            int index = slot;
+
+            current = RenderSystem.getDevice().createBuffer(
+                () -> "BBS uniform blocks #" + index,
+                GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_HINT_CLIENT_STORAGE,
+                SIZE
+            );
+            BUFFERS[slot] = current;
+            alignment = Math.max(16, RenderSystem.getDevice().getDeviceInfo().limits().minUniformOffsetAlignment());
+            cursor = 0L;
+            generation++;
+        }
+
+        return current;
     }
 
     public static int id(GpuBuffer buffer)
     {
-        return ((GlGpuBufferAccessor) buffer).bbs$getId();
+        return buffer instanceof GlGpuBufferAccessor accessor ? accessor.bbs$getId() : 0;
     }
 
     private UniformRing()

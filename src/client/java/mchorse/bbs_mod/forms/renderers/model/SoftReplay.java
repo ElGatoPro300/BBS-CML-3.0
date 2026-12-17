@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
@@ -212,6 +213,12 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     {
         static PassState capture()
         {
+            if (!GlState.isOpenGl())
+            {
+                return new PassState(new Matrix4f(RenderSystem.getModelViewMatrixCopy()), new Matrix4f(BBSRendering.getProjectionMatrix()), RenderSystem.getProjectionType(),
+                    true, DepthConvention.CLOSER_OR_EQUAL, true, new int[] {GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO});
+            }
+
             return new PassState(new Matrix4f(RenderSystem.getModelViewMatrixCopy()), new Matrix4f(BBSRendering.getProjectionMatrix()), RenderSystem.getProjectionType(), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glGetInteger(GL11.GL_DEPTH_FUNC),
                 GL11.glIsEnabled(GL11.GL_BLEND), new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)});
         }

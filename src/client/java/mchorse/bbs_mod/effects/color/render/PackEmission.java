@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.GlState;
+
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
@@ -19,11 +21,20 @@ public final class PackEmission implements AutoCloseable
     /** @return whether the program takes the emission boost */
     public static boolean supports(GlProgram shader)
     {
-        return shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsEmission") >= 0;
+        return GlState.isOpenGl() && shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsEmission") >= 0;
     }
 
     public PackEmission(GlProgram shader, float value)
     {
+        if (!GlState.isOpenGl() || shader == null)
+        {
+            this.program = 0;
+            this.location = -1;
+            this.previous = 0F;
+
+            return;
+        }
+
         this.program = shader.getProgramId();
         this.location = GL20.glGetUniformLocation(this.program, "bbsEmission");
         this.previous = this.location < 0 ? 0F : GL20.glGetUniformf(this.program, this.location);

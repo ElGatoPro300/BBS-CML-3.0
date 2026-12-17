@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.pov.depth;
 
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
@@ -24,8 +25,11 @@ final class PovDepthTarget implements AutoCloseable
         {
             this.buffer = new Framebuffer().deleteTextures();
             this.buffer.attach(OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST), GL30.GL_DEPTH_ATTACHMENT);
-            GL11.glDrawBuffer(GL11.GL_NONE);
-            GL11.glReadBuffer(GL11.GL_NONE);
+            if (GlState.isOpenGl())
+            {
+                GL11.glDrawBuffer(GL11.GL_NONE);
+                GL11.glReadBuffer(GL11.GL_NONE);
+            }
             OffscreenTextures.check();
         }
         else if (this.texture().width != width || this.texture().height != height)

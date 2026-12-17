@@ -37,7 +37,10 @@ public final class HudRenderScope implements AutoCloseable
             this.matrices.pushPose();
             this.matrices.setIdentity();
         }
-        GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, this.clearColor);
+        if (GlState.isOpenGl())
+        {
+            GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, this.clearColor);
+        }
     }
 
     public void bindSurface(Framebuffer surface)
@@ -47,8 +50,15 @@ public final class HudRenderScope implements AutoCloseable
 
     public void restoreTarget()
     {
-        GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
-        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
+        if (GlState.isOpenGl())
+        {
+            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
+            GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
+        }
+        else
+        {
+            Framebuffer.unbindCurrent();
+        }
         this.state.restoreViewport();
         BBSRendering.setProjectionMatrix(this.projection, this.projectionType);
     }
@@ -63,6 +73,9 @@ public final class HudRenderScope implements AutoCloseable
         RenderSystem.getModelViewStack().popMatrix();
         this.state.close();
         BBSRendering.setProjectionMatrix(this.projection, this.projectionType);
-        GL11.glClearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
+        if (GlState.isOpenGl())
+        {
+            GL11.glClearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
+        }
     }
 }

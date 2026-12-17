@@ -4,6 +4,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 
 import net.minecraft.client.Minecraft;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+
 public final class WorldRenderScope implements AutoCloseable
 {
     private final RenderPassState state = new RenderPassState();
@@ -18,7 +20,12 @@ public final class WorldRenderScope implements AutoCloseable
         }
         else if (!BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingIsolatedContent())
         {
-            Framebuffer.bindMinecraft(Minecraft.getInstance().gameRenderer.mainRenderTarget());
+            RenderTarget active = Framebuffer.currentMinecraft();
+
+            if (active == null)
+            {
+                Framebuffer.bindMinecraft(Minecraft.getInstance().gameRenderer.mainRenderTarget());
+            }
         }
     }
 

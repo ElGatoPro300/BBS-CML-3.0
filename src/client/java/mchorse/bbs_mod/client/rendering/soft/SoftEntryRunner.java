@@ -35,12 +35,13 @@ public class SoftEntryRunner
     /** @param depthTest whether the entry is tested against the depth buffer (off when no scene depth is available) */
     public void run(SoftDrawSpec spec, SoftDrawEntry entry, boolean depthTest)
     {
-        boolean savedDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean openGl = GlState.isOpenGl();
+        boolean savedDepthTest = !openGl || GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         ProjectionType savedProjectionType = RenderSystem.getProjectionType();
         Matrix4f savedProjection = new Matrix4f(BBSRendering.getProjectionMatrix());
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
         Matrix4f savedModelView = new Matrix4f(modelViewStack);
-        boolean savedDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean savedDepthMask = !openGl || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         SoftFogSnapshot savedFog = SoftFogSnapshot.capture();
         GpuBufferSlice savedLights = RenderSystem.getShaderLights();
 

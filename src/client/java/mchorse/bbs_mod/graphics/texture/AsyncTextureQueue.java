@@ -212,6 +212,15 @@ final class AsyncTextureQueue
 
     private static Texture uploadTexture(Link link, int filter, Pixels pixels, TextureManager manager)
     {
+        if (!GlState.isOpenGl())
+        {
+            Texture texture = Texture.textureFromPixels(pixels, filter);
+
+            manager.textures.put(link, texture);
+
+            return texture;
+        }
+
         int previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
         int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);

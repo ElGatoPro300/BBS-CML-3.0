@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.uniform;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
@@ -210,6 +211,15 @@ public final class BBSUniforms
         return colorFx;
     }
 
+    /** Registers a subsystem-owned uniform block so RenderPass and raw GL draws bind it automatically. */
+    public static void register(UniformBlock block)
+    {
+        if (block != null)
+        {
+            BLOCKS.put(block.getName(), block);
+        }
+    }
+
     /** Rebuilds the multi-effect color UBO to match the compiled BBS_FX_DEF / BBS_FX_MASKS_DEF shader defines. */
     public static void rebuildColorFx(int fx, int masks)
     {
@@ -244,7 +254,7 @@ public final class BBSUniforms
     /** Binds every BBS block the program uses at its binding point, for a raw OpenGL draw. */
     public static void bind(GlProgram program)
     {
-        if (program == null)
+        if (program == null || !GlState.isOpenGl())
         {
             return;
         }
@@ -278,6 +288,19 @@ public final class BBSUniforms
     {
         if (program == null)
         {
+            if (GlState.isOpenGl())
+            {
+                return false;
+            }
+
+            for (UniformBlock block : BLOCKS.values())
+            {
+                if (block.hasField(field))
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 
@@ -318,7 +341,23 @@ public final class BBSUniforms
     {
         if (program == null)
         {
-            return false;
+            if (GlState.isOpenGl())
+            {
+                return false;
+            }
+
+            boolean updated = false;
+
+            for (UniformBlock block : BLOCKS.values())
+            {
+                if (block.hasField(field))
+                {
+                    writer.accept(block);
+                    updated = true;
+                }
+            }
+
+            return updated;
         }
 
         ProgramBindings bindings = ProgramBindings.get(program);

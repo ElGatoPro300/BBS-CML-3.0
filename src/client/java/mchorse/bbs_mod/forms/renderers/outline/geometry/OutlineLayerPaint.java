@@ -240,10 +240,16 @@ final class OutlineLayerPaint
         this.paintLayer(stack, shell, meshed, style.withoutTexture(), inflate, opacity);
 
         OutlineGlState saved = OutlineGlState.capture();
-        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+        boolean openGl = GlState.isOpenGl();
+        int[] blend = openGl
+            ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
+            : null;
         float[] color = new float[4];
 
-        GL11.glGetFloatv(0x8005, color);
+        if (openGl)
+        {
+            GL11.glGetFloatv(0x8005, color);
+        }
         GlState._enableBlend(0);
 
         if (style.textureMode() == OutlineTextureMode.ADD)
@@ -256,7 +262,10 @@ final class OutlineLayerPaint
         }
         else
         {
-            GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
+            if (openGl)
+            {
+                GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
+            }
             GlState._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         }
 
@@ -270,8 +279,12 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-            GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
-            GL14.glBlendColor(color[0], color[1], color[2], color[3]);
+
+            if (openGl)
+            {
+                GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+                GL14.glBlendColor(color[0], color[1], color[2], color[3]);
+            }
         }
     }
 
@@ -284,7 +297,10 @@ final class OutlineLayerPaint
         this.paintLayer(stack, shell, meshed, style.withoutColors(), inflate, opacity);
 
         OutlineGlState saved = OutlineGlState.capture();
-        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+        boolean openGl = GlState.isOpenGl();
+        int[] blend = openGl
+            ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
+            : null;
 
         GlState._enableBlend(0);
         GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
@@ -298,7 +314,11 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-            GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+
+            if (blend != null)
+            {
+                GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            }
         }
     }
 
@@ -385,41 +405,52 @@ final class OutlineLayerPaint
             int cut = this.glowSilhouette(style);
 
 
-            GlProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
+            boolean useCapture = BBSShaders.isPipeline(this.program, BBSShaders.glowCapturePipeline) && OutlineGeometryPaint.varies(style, meshed);
+            GlProgram capture = useCapture ? BBSShaders.getOutlineGeometryCapture() : null;
 
             /* The capture of the halo of a layer whose color varies: the own program, so the halo has the color of each fragment */
-            if (capture != null)
+            if (useCapture && (capture != null || !GlState.isOpenGl()))
             {
-                float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), this.bounds);
-
-                if (own != null)
+                try
                 {
-                    OutlineGeometryPaint.noTexture(capture);
+                    float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), this.bounds);
 
-                    if (cut != 0)
+                    if (own != null)
                     {
-                        OutlineGeometryPaint.clip(capture);
-                    }
+                        OutlineGeometryPaint.noTexture(capture);
 
-                    OutlineGeometryPaint.lit(capture, false);
-                    OutlineGeometryPaint.capture(capture, true);
+                        if (cut != 0)
+                        {
+                            OutlineGeometryPaint.clip(capture);
+                        }
 
-                    if (cut != 0)
-                    {
-                        ShaderDrawScope.setShaderTexture(0, cut);
-                    }
-                    else
-                    {
-                        ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-                    }
+                        OutlineGeometryPaint.lit(capture, false);
+                        OutlineGeometryPaint.capture(capture, true);
 
-                    try
-                    {
-                        shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+                        if (cut != 0)
+                        {
+                            ShaderDrawScope.setShaderTexture(0, cut);
+                        }
+                        else
+                        {
+                            ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                        }
+
+                        try
+                        {
+                            shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+                        }
+                        finally
+                        {
+                            OutlineGeometryPaint.capture(capture, false);
+                        }
                     }
-                    finally
+                }
+                finally
+                {
+                    if (!GlState.isOpenGl())
                     {
-                        OutlineGeometryPaint.capture(capture, false);
+                        BBSShaders.recordPipeline(BBSShaders.glowCapturePipeline);
                     }
                 }
 

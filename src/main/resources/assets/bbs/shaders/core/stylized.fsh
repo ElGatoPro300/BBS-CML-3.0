@@ -1,35 +1,31 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-in vec2 v_uv;
-out vec4 fragColor;
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 fragColor;
 
-uniform sampler2D u_sampler;
-uniform sampler2D u_depthSampler;
-uniform float u_hasDepth;
-uniform vec2 u_texelSize;
-uniform float u_aspect;
-uniform float u_time;
-uniform float u_seed;
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
 
-/* Pixelate: x = strength, y = size (px), z = color levels (0 = off), w = dither */
-uniform vec4 u_pixelate;
+layout(std140) uniform BBSPostStylized
+{
+    vec4 u_pixelate;
+    vec4 u_speedlines;
+    vec4 u_halftoneDepth;
+    vec3 u_glitch;
+    vec3 u_speedlinesColor;
+    vec3 u_crt;
+    vec3 u_halftone;
+    vec2 u_texelSize;
+    vec2 u_halftoneComic;
+    float u_hasDepth;
+    float u_aspect;
+    float u_time;
+    float u_seed;
+};
 
-/* Digital Glitch: x = strength, y = blocks, z = speed */
-uniform vec3 u_glitch;
-
-/* Anime Speedlines: x = strength, y = density, z = clear radius, w = speed */
-uniform vec4 u_speedlines;
-uniform vec3 u_speedlinesColor;
-
-/* CRT Monitor: x = strength, y = curvature, z = scanlines */
-uniform vec3 u_crt;
-
-/* Comic Halftone: x = strength, y = scale, z = angle (deg) */
-uniform vec3 u_halftone;
-/* Halftone Depth / Spider-Verse: x = depthMode, y = focusDist, z = focusRange, w = autofocus */
-uniform vec4 u_halftoneDepth;
-/* Halftone Comic extras: x = cmykShift, y = shadowHatching */
-uniform vec2 u_halftoneComic;
+#define u_sampler Sampler0
+#define u_depthSampler Sampler1
 
 float hash12(vec2 p)
 {

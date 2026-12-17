@@ -8,14 +8,16 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.system.MemoryStack;
 
@@ -29,10 +31,19 @@ public class ModelVAORenderer
     /** @param piece the limb piece to draw, or -1 for the entire mesh */
     public static void render(GlProgram shader, IModelVAO modelVAO, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int piece)
     {
-        if (shader == null || shader.getProgramId() <= 0 || modelVAO == null)
+        if (modelVAO == null || (GlState.isOpenGl() && (shader == null || shader.getProgramId() <= 0)))
         {
             return;
         }
+
+        RenderPipeline pipeline = resolveEntityPipeline(shader);
+
+        if (!GlState.isOpenGl())
+        {
+            BBSShaders.recordPipeline(pipeline);
+        }
+
+        VertexFormat format = DefaultVertexFormat.ENTITY;
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader,
             new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
@@ -41,43 +52,76 @@ public class ModelVAORenderer
 
             if (OutlineBodyMask.drawing())
             {
-                GL11.glColorMask(true, true, true, true);
+                GlState._colorMask(15);
             }
 
             if (piece >= 0 && modelVAO instanceof ModelVAO limb)
             {
-                limb.render(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay, piece);
+                limb.render(format, r, g, b, a, light, overlay, piece);
             }
             else
             {
-                modelVAO.render(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay);
+                modelVAO.render(format, r, g, b, a, light, overlay);
             }
         }
     }
 
+    public static boolean isEntityPipeline(RenderPipeline pipeline)
+    {
+        if (pipeline == null)
+        {
+            return false;
+        }
+
+        VertexFormat format = pipeline.getVertexFormatBinding(0);
+
+        return format == DefaultVertexFormat.ENTITY
+            || (BBSRendering.isIrisLoaded() && IrisFormPipelines.isEntityFormat(format));
+    }
+
+    public static RenderPipeline resolveEntityPipeline(GlProgram shader)
+    {
+        RenderPipeline pipeline = BBSShaders.pipelineOf(shader);
+
+        if (!isEntityPipeline(pipeline))
+        {
+            pipeline = ShaderDrawScope.getCurrentPipeline();
+        }
+
+        if (!isEntityPipeline(pipeline))
+        {
+            pipeline = BBSShaders.modelPipeline;
+        }
+
+        return BBSRendering.resolveImmediatePipeline(pipeline);
+    }
+
     public static int getTexture()
     {
-        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlState._activeTexture(active);
-        return texture;
+        return ShaderDrawScope.getShaderTexture(0);
     }
 
     public static void bindTexture(int texture)
     {
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        GlState._bindTexture(texture);
-        BBSRendering.syncIrisAlbedo(texture);
+        ShaderDrawScope.setShaderTexture(0, texture);
     }
 
     /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */
     public static void renderRange(GlProgram shader, ModelVAO limb, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
-        if (shader == null || shader.getProgramId() <= 0 || limb == null)
+        if (limb == null || (GlState.isOpenGl() && (shader == null || shader.getProgramId() <= 0)))
         {
             return;
         }
+
+        RenderPipeline pipeline = resolveEntityPipeline(shader);
+
+        if (!GlState.isOpenGl())
+        {
+            BBSShaders.recordPipeline(pipeline);
+        }
+
+        VertexFormat format = DefaultVertexFormat.ENTITY;
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader,
             new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
@@ -86,24 +130,25 @@ public class ModelVAORenderer
 
             if (OutlineBodyMask.drawing())
             {
-                GL11.glColorMask(true, true, true, true);
+                GlState._colorMask(15);
             }
 
-            limb.renderRange(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay, first, count);
+            limb.renderRange(format, r, g, b, a, light, overlay, first, count);
         }
     }
 
     /** Sets the per-part uniforms and binds the BBS blocks; call right before drawing. */
     public static void setupUniforms(PoseStack stack, GlProgram shader)
     {
-        if (shader == null)
+        BBSUniforms.MODEL.set("NormalMat", stack.last().normal());
+        BBSUniforms.MODEL.set("ViewRotationMat", InverseView.get());
+        BBSUniforms.MODEL.set("Unlit", BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
+
+        if (!GlState.isOpenGl() || shader == null)
         {
             return;
         }
 
-        BBSUniforms.MODEL.set("NormalMat", stack.last().normal());
-        BBSUniforms.MODEL.set("ViewRotationMat", InverseView.get());
-        BBSUniforms.MODEL.set("Unlit", BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
         BBSUniforms.bind(shader);
 
         /* Shader pack programs keep loose engine uniforms; pipeline programs read them from engine blocks. */

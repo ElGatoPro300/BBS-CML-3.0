@@ -3,6 +3,7 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorStepMath;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -436,6 +437,13 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
     private void setUniform(String name, int value)
     {
+        BBSUniforms.PARTICLE_MASK.set(name, value);
+
+        if (!GlState.isOpenGl() || this.maskedProgram == null)
+        {
+            return;
+        }
+
         int program = this.maskedProgram.getProgramId();
         int location = GL20.glGetUniformLocation(program, name);
 

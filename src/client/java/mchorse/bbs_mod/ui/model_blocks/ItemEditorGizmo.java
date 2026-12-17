@@ -33,8 +33,6 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import org.lwjgl.opengl.GL11;
-
 /** Captures the item adapter's placement and hosts the shared gizmo in that coordinate frame. */
 public final class ItemEditorGizmo implements GizmoViewport
 {
@@ -183,7 +181,7 @@ public final class ItemEditorGizmo implements GizmoViewport
 
             if (area.isInside(context))
             {
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                GlState._disableScissorTest();
                 this.stencil.setup(Link.bbs("item_editor_gizmo"));
                 this.stencil.resizeGUI(area.w, area.h);
                 this.stencil.apply();

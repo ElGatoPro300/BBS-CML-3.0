@@ -1,11 +1,19 @@
 package mchorse.bbs_mod.ui.windows;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.NativeWindowSurface;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuSurface;
+import com.mojang.renderpearl.api.device.SurfaceException;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL32;
+
+import java.util.Optional;
 
 /** Owns the presentation context; the client only publishes bounded, fenced texture copies. */
 final class DetachedWindowPresenter implements AutoCloseable
@@ -26,16 +34,28 @@ final class DetachedWindowPresenter implements AutoCloseable
     }
 
     private final NativeWindowSurface surface;
-    private final Frame[] frames = new Frame[BUFFER_COUNT];
+    private final GpuSurface gpuSurface;
+    private final Frame[] frames;
     private final Thread thread;
     private volatile Throwable failure;
     private boolean stopping;
     private boolean started;
+    private boolean reconfigureSurface;
     private long sequence;
 
     DetachedWindowPresenter(NativeWindowSurface surface)
     {
         this.surface = surface;
+        this.gpuSurface = surface.gpuSurface();
+
+        if (this.gpuSurface != null)
+        {
+            this.frames = new Frame[0];
+            this.thread = null;
+            return;
+        }
+
+        this.frames = new Frame[BUFFER_COUNT];
         this.thread = new Thread(this::run, "BBS window presentation " + surface.handle());
         this.thread.setDaemon(true);
 
@@ -47,13 +67,64 @@ final class DetachedWindowPresenter implements AutoCloseable
 
     synchronized boolean canPublish()
     {
+        if (this.gpuSurface != null)
+        {
+            return !this.stopping && !this.surface.minimized() && !this.surface.shouldClose();
+        }
+
         this.checkFailure();
         return !this.stopping && this.available() != null;
+    }
+
+    /** Presents directly onto the secondary window's RenderPearl swapchain on the render thread. */
+    void publish(GpuTextureView source, int width, int height)
+    {
+        if (this.stopping || this.gpuSurface == null || source == null || width <= 0 || height <= 0
+            || this.surface.minimized() || this.surface.shouldClose())
+        {
+            return;
+        }
+
+        try
+        {
+            GpuSurface.PresentMode mode = GpuSurface.PresentMode.getSupportedVsyncMode(
+                this.gpuSurface.supportedPresentModes(), false);
+            GpuSurface.Configuration desired = new GpuSurface.Configuration(width, height, mode);
+            Optional<GpuSurface.Configuration> current = this.gpuSurface.currentConfiguration();
+            boolean needsConfigure = this.reconfigureSurface
+                || current.isEmpty()
+                || !current.get().equals(desired)
+                || this.gpuSurface.isSuboptimal();
+
+            if (needsConfigure && !this.gpuSurface.isAcquired())
+            {
+                this.gpuSurface.configure(desired);
+                this.reconfigureSurface = false;
+            }
+
+            if (!this.gpuSurface.isAcquired())
+            {
+                this.gpuSurface.acquireNextTexture();
+            }
+
+            this.gpuSurface.blitFromTexture(RenderSystem.getDevice().createCommandEncoder(), source);
+            this.gpuSurface.present();
+        }
+        catch (SurfaceException error)
+        {
+            /* Resize or minimize raced with acquire/configure; reconfigure cleanly on the next frame. */
+            this.reconfigureSurface = true;
+        }
     }
 
     /** Called inside the client's graphics scope. Never waits for the presentation thread. */
     synchronized void publish(int source, int width, int height)
     {
+        if (!GlState.isOpenGl() || this.gpuSurface != null)
+        {
+            return;
+        }
+
         this.checkFailure();
         Frame frame = this.available();
 
@@ -250,6 +321,11 @@ final class DetachedWindowPresenter implements AutoCloseable
         {
             this.stopping = true;
             this.notifyAll();
+        }
+
+        if (this.gpuSurface != null || this.thread == null)
+        {
+            return;
         }
 
         boolean interrupted = false;

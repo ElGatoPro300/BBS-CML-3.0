@@ -72,7 +72,9 @@ public final class OutlineImmediateLayers
     /** @return the table of the outline of the form, or {@code null} while the draw is inert (picking, the shadow map) or there is none */
     public static OutlineGeometryTable tableOf(Form form, boolean picking)
     {
-        if (picking || BBSRendering.isIrisShadowPass() || BBSShaders.getOutlineGeometry() == null)
+        boolean missing = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() == null : BBSShaders.outlineGeometryPipeline == null;
+
+        if (picking || BBSRendering.isIrisShadowPass() || missing)
         {
             return null;
         }
@@ -83,7 +85,9 @@ public final class OutlineImmediateLayers
     /** @return the layers of the Form scope of the form from the outermost to the innermost, or none while the draw is inert (picking, the shadow map) */
     public static List<OutlineGeometryLayer> layersOf(Form form, boolean picking)
     {
-        if (picking || BBSRendering.isIrisShadowPass() || BBSShaders.getOutlineGeometry() == null)
+        boolean missing = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() == null : BBSShaders.outlineGeometryPipeline == null;
+
+        if (picking || BBSRendering.isIrisShadowPass() || missing)
         {
             return List.of();
         }
@@ -118,7 +122,7 @@ public final class OutlineImmediateLayers
         boolean pack = OutlineAfterComposite.usesPackProgram();
         GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
-        if (program == null)
+        if (program == null && GlState.isOpenGl())
         {
             return;
         }
@@ -139,7 +143,7 @@ public final class OutlineImmediateLayers
             ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         }
 
-        try
+        try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, null))
         {
             if (!pack)
             {
@@ -186,7 +190,7 @@ public final class OutlineImmediateLayers
         boolean pack = OutlineAfterComposite.usesPackProgram();
         GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
-        if (program == null)
+        if (program == null && GlState.isOpenGl())
         {
             return;
         }
@@ -201,7 +205,7 @@ public final class OutlineImmediateLayers
         GlState._depthMask(writeDepth);
         GlState._enableCull();
 
-        try
+        try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, null))
         {
             if (!pack)
             {

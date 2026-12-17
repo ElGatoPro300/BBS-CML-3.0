@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 
 import org.lwjgl.opengl.GL11;
@@ -50,9 +52,19 @@ public final class GlintUvScale
             return cached;
         }
 
-        GlState._bindTexture(texture);
+        float factor;
 
-        float factor = Math.max(1F, GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) / 8F);
+        if (!GlState.isOpenGl())
+        {
+            Texture resolved = GpuTextureRegistry.get(texture);
+
+            factor = resolved != null && resolved.width > 0 ? Math.max(1F, resolved.width / 8F) : 1F;
+        }
+        else
+        {
+            GlState._bindTexture(texture);
+            factor = Math.max(1F, GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) / 8F);
+        }
 
         if (FACTORS.size() >= MAX_CACHED)
         {

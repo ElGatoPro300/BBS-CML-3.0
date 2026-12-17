@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.render.vao.EmoticonArmorVAO;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
@@ -29,8 +30,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
-
-import org.lwjgl.opengl.GL11;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -131,7 +130,7 @@ public final class EmoticonArmor
     public void render(IEntity target, PoseStack stack, Supplier<GlProgram> shader, Color color, float alpha, int light, int overlay)
     {
         if (target == null || alpha <= 0F) return;
-        int original = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int original = ShaderDrawScope.getShaderTexture(0);
             stack.pushPose();
         try
         {

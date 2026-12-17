@@ -25,7 +25,10 @@ import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.pipeline.MainTarget;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -231,17 +234,31 @@ final class BBSRenderingFramebuffer
 
                 if (copy)
                 {
-                    int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+                    if (!GlState.isOpenGl())
+                    {
+                        GpuDevice device = RenderSystem.tryGetDevice();
+                        GpuTexture srcTex = source.getColorTexture();
+                        GpuTexture dstTex = texture.getGpuTexture();
 
-                    try
-                    {
-                        /* Render passes may leave another target bound for reading, including the previous GUI frame. */
-                        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(source));
-                        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, textureWidth, textureHeight);
+                        if (device != null && srcTex != null && !srcTex.isClosed() && dstTex != null && !dstTex.isClosed())
+                        {
+                            device.createCommandEncoder().copyTextureToTexture(srcTex, dstTex, 0, 0, 0, 0, 0, textureWidth, textureHeight);
+                        }
                     }
-                    finally
+                    else
                     {
-                        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+                        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+
+                        try
+                        {
+                            /* Render passes may leave another target bound for reading, including the previous GUI frame. */
+                            GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(source));
+                            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, textureWidth, textureHeight);
+                        }
+                        finally
+                        {
+                            GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+                        }
                     }
                 }
 

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -395,7 +396,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         try (RenderPassState.Depth depth = new RenderPassState.Depth())
         {
             depth.prepare();
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            DepthConvention.clearDepth();
             this.applyViewport(context);
 
             MatrixStackUtils.cacheMatrices();
@@ -549,17 +550,17 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         
 
         /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
-        GL11.glDepthMask(false);
-        GL11.glDepthFunc(GL11.GL_GREATER);
+        GlState._depthMask(false);
+        GlState._depthFunc(GL11.GL_GREATER);
         drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.32F);
         drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.24F);
 
         /* Pass 2: crisp visible marker in front of model geometry. */
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GlState._depthFunc(GL11.GL_LEQUAL);
         drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.95F);
         drawDiamond(view, wx, wy, wz, coreRadius * 0.55F, 1F, 1F, 1F, 0.95F);
         drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.85F);
-        GL11.glDepthMask(true);
+        GlState._depthMask(true);
     }
 
     private void renderHoverMarker3D(Matrix4f view, ModelBindingGeometry.Bounds bounds, Vector3f hitPoint)
@@ -568,10 +569,10 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float radius = Math.max(0.02F, maxExtent * 0.022F);
 
         
-        GL11.glDepthMask(false);
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GlState._depthMask(false);
+        GlState._depthFunc(GL11.GL_LEQUAL);
         drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);
-        GL11.glDepthMask(true);
+        GlState._depthMask(true);
     }
 
     private void renderOverlayChrome(UIContext context)

@@ -78,7 +78,7 @@ public final class ModelFormDrawPipeline
      */
     public void renderModel(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
     {
-        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCulling = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         try
         {
@@ -117,7 +117,7 @@ public final class ModelFormDrawPipeline
     private void renderGeometry(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
     {
         GlState._enableBlend(0);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 
         PoseStack newStack = new PoseStack();
 

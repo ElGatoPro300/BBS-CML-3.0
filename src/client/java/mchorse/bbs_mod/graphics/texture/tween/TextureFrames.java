@@ -2,6 +2,7 @@ package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.AnimatedTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -10,8 +11,6 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
 import mchorse.bbs_mod.utils.resources.Pixels;
-
-import org.lwjgl.opengl.GL11;
 
 import java.io.InputStream;
 import java.util.HashMap;
@@ -139,10 +138,10 @@ final class TextureFrames
         if (animation == null)
         {
             /* Loading binds textures, and this may happen in the middle of a draw */
-            int bound = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            int bound = ShaderDrawScope.getShaderTexture(0);
 
             textures.getTexture(link);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, bound);
+            ShaderDrawScope.setShaderTexture(0, bound);
             animation = textures.animatedTextures.get(link);
         }
 

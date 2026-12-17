@@ -42,6 +42,9 @@ public final class ProgramBindings
     /* Keyed by program identity; entries are dropped once reloaded programs are collected. */
     private static final Map<GlProgram, ProgramBindings> CACHE = new WeakHashMap<>();
 
+    /** Vulkan and other non-OpenGL backends resolve uniforms through RenderPearl passes, not GL reflection. */
+    private static final ProgramBindings NON_OPEN_GL = new ProgramBindings();
+
     private final int programId;
     private final Map<String, Integer> blocks = new HashMap<>();
     private final Map<String, Integer> samplers = new HashMap<>();
@@ -50,6 +53,16 @@ public final class ProgramBindings
 
     public static void register(GlProgram program, FrontendRenderPipeline pipeline)
     {
+        if (!GlState.isOpenGl())
+        {
+            if (program != null)
+            {
+                CACHE.put(program, NON_OPEN_GL);
+            }
+
+            return;
+        }
+
         ProgramBindings bindings = CACHE.get(program);
 
         if (bindings == null || !bindings.resolved)
@@ -60,12 +73,33 @@ public final class ProgramBindings
 
     public static ProgramBindings get(GlProgram program)
     {
+        if (!GlState.isOpenGl())
+        {
+            return NON_OPEN_GL;
+        }
+
         return CACHE.computeIfAbsent(program, (key) -> new ProgramBindings(key, null));
+    }
+
+    private ProgramBindings()
+    {
+        this.programId = 0;
+        this.sourceNames = false;
+        this.resolved = false;
     }
 
     private ProgramBindings(GlProgram program, FrontendRenderPipeline pipeline)
     {
         this.programId = program.getProgramId();
+
+        if (!GlState.isOpenGl())
+        {
+            this.sourceNames = false;
+            this.resolved = false;
+
+            return;
+        }
+
         this.sourceNames = hasSourceNames(this.programId);
         this.resolved = pipeline != null && !this.sourceNames;
 
@@ -254,6 +288,11 @@ public final class ProgramBindings
     /** Binding point of a uniform block, or -1 when the program doesn't use it. */
     public int block(String name)
     {
+        if (!GlState.isOpenGl())
+        {
+            return -1;
+        }
+
         if (this.resolved)
         {
             return this.blocks.getOrDefault(name, -1);
@@ -286,6 +325,11 @@ public final class ProgramBindings
      */
     public int sampler(int index)
     {
+        if (!GlState.isOpenGl())
+        {
+            return -1;
+        }
+
         if (this.resolved)
         {
             return this.samplers.getOrDefault("Sampler" + index, -1);
@@ -297,6 +341,11 @@ public final class ProgramBindings
     /** Texture unit the program samples a named sampler from, or -1 when unknown or unused. */
     public int sampler(String name)
     {
+        if (!GlState.isOpenGl())
+        {
+            return -1;
+        }
+
         return this.resolved ? this.samplers.getOrDefault(name, -1) : -1;
     }
 

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -113,9 +114,9 @@ public final class OutlineBobjHull
     {
         Shell shell = this.shell(width);
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
-        int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        int cull = GlState.isOpenGl() ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
 
-        GL11.glCullFace(GL11.GL_FRONT);
+        GlState._cullFace(GL11.GL_FRONT);
 
         boolean byUv = painted != null && faces == null && painted.byTexture();
 
@@ -216,7 +217,7 @@ public final class OutlineBobjHull
                 shell.vao.clearFaceColors();
             }
 
-            GL11.glCullFace(cull);
+            GlState._cullFace(cull);
         }
     }
 

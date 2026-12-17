@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.textures.PixelRegion;
@@ -82,10 +83,13 @@ public final class TextureCanvasSurface
 
         try (TextureUploadState state = new TextureUploadState())
         {
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            if (GlState.isOpenGl())
+            {
+                GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            }
 
             if (allocate)
             {
@@ -96,13 +100,21 @@ public final class TextureCanvasSurface
             }
             else if (region.width() > 0 && region.height() > 0)
             {
-                ByteBuffer bytes = this.pixels.getBuffer().duplicate();
-                bytes.clear();
-                bytes.position((region.x() + region.y() * width) * 4);
-                this.texture.bind();
-                GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, width);
-                GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, region.x(), region.y(), region.width(), region.height(),
-                    GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
+                if (!GlState.isOpenGl())
+                {
+                    this.pixels.rewindBuffer();
+                    this.texture.updateTexture(this.pixels);
+                }
+                else
+                {
+                    ByteBuffer bytes = this.pixels.getBuffer().duplicate();
+                    bytes.clear();
+                    bytes.position((region.x() + region.y() * width) * 4);
+                    this.texture.bind();
+                    GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, width);
+                    GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, region.x(), region.y(), region.width(), region.height(),
+                        GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
+                }
             }
         }
 

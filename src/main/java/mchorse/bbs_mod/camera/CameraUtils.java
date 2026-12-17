@@ -48,15 +48,29 @@ public class CameraUtils
     public static Vector3f getMouseRay(Matrix4f projection, Matrix4f view, float ndcX, float ndcY, Vector3f originOffset)
     {
         Matrix4f inverse = new Matrix4f(projection).mul(view).invert();
-        Vector4f near = new Vector4f(ndcX, ndcY, -1F, 1F);
-        Vector4f far = new Vector4f(ndcX, ndcY, 1F, 1F);
+        Vector4f near = new Vector4f(ndcX, ndcY, 1F, 1F);
+        Vector4f far = new Vector4f(ndcX, ndcY, 0F, 1F);
 
         inverse.transform(near);
-        near.div(near.w);
         inverse.transform(far);
-        far.div(far.w);
 
-        Vector3f direction = new Vector3f(far.x - near.x, far.y - near.y, far.z - near.z).normalize();
+        /* Under [0, 1] reverse-Z (Vulkan) or [-1, 1] projections, z=1 and z=0 always stay in front of the eye. */
+        if (Math.abs(near.w) > 1.0E-7F)
+        {
+            near.div(near.w);
+        }
+
+        Vector3f direction;
+
+        if (Math.abs(far.w) <= 1.0E-7F)
+        {
+            direction = new Vector3f(far.x, far.y, far.z).normalize();
+        }
+        else
+        {
+            far.div(far.w);
+            direction = new Vector3f(far.x - near.x, far.y - near.y, far.z - near.z).normalize();
+        }
         Vector4f forward = new Matrix4f(view).invert().transform(new Vector4f(0F, 0F, -1F, 0F));
 
         /* NDC depth order depends on the projection's depth convention (classic or reverse-Z),

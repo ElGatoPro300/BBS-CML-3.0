@@ -1,12 +1,18 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.MultiLink;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
+import com.mojang.renderpearl.api.textures.GpuTexture;
+
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -31,6 +37,7 @@ final class OutlineSilhouette
 
     /* The silhouettes of the textures of the game (an atlas), by the id of the texture and its size: a texture that is read again after a reload has another size or is freed by {@link #release}. */
     private static final Map<List<Integer>, Integer> GAME = new HashMap<>();
+    private static final Map<Integer, Texture> GPU_TEXTURES = new HashMap<>();
 
     private OutlineSilhouette()
     {}
@@ -44,6 +51,11 @@ final class OutlineSilhouette
         if (texture <= 0)
         {
             return 0;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            return ofGameRenderPearl(texture);
         }
 
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -139,17 +151,100 @@ final class OutlineSilhouette
     {
         for (int id : GAME.values())
         {
-            if (id != 0)
-            {
-                GL11.glDeleteTextures(id);
-            }
+            deleteTexture(id);
         }
 
         GAME.clear();
     }
 
+    static void deleteTexture(int id)
+    {
+        if (id == 0)
+        {
+            return;
+        }
+
+        Texture gpu = GPU_TEXTURES.remove(id);
+
+        if (gpu != null)
+        {
+            gpu.delete();
+
+            return;
+        }
+
+        if (GlState.isOpenGl())
+        {
+            GL11.glDeleteTextures(id);
+        }
+    }
+
+    private static int ofGameRenderPearl(int texture)
+    {
+        GpuTexture gpu = GpuTextureRegistry.resolveTexture(texture);
+
+        if (gpu == null || gpu.isClosed())
+        {
+            return 0;
+        }
+
+        int width = gpu.getWidth(0);
+        int height = gpu.getHeight(0);
+        List<Integer> key = List.of(texture, width, height);
+        Integer cached = GAME.get(key);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        Pixels pixels = Texture.pixelsFromGpuTexture(gpu);
+        int made = 0;
+
+        if (pixels != null)
+        {
+            try
+            {
+                ByteBuffer data = pixels.getBuffer();
+                boolean transparent = false;
+
+                for (int i = 0; i < width * height; i++)
+                {
+                    int alpha = data.get(i * 4 + 3) & 255;
+
+                    transparent |= alpha < THRESHOLD * 255F;
+                    data.put(i * 4, (byte) 255).put(i * 4 + 1, (byte) 255).put(i * 4 + 2, (byte) 255);
+                }
+
+                data.rewind();
+                made = transparent ? upload(data, width, height) : 0;
+            }
+            finally
+            {
+                pixels.delete();
+            }
+        }
+
+        GAME.put(key, made);
+
+        return made;
+    }
+
     static int upload(ByteBuffer data, int width, int height)
     {
+        if (!GlState.isOpenGl())
+        {
+            Texture texture = new Texture();
+
+            texture.setFormat(TextureFormat.RGBA_U8);
+            texture.setFilter(GL11.GL_NEAREST);
+            texture.setWrap(GL12.GL_CLAMP_TO_EDGE);
+            texture.uploadRawBytes(data, width, height);
+            GPU_TEXTURES.put(texture.id, texture);
+
+            return texture.id;
+        }
+
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int id = GL11.glGenTextures();
         int[] store = pixelStore();
@@ -235,23 +330,7 @@ final class OutlineSilhouette
 
             data.flip();
 
-            int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-            int id = GL11.glGenTextures();
-
-            int[] store = pixelStore();
-
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
-            /* Whole rows, no skip: the game leaves the pixel store as its last upload needed it, and a row length that is not the width shears the image (the silhouette of a model under a pack) */
-            plainPixelStore();
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, pixels.width, pixels.height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
-            restorePixelStore(store);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-
-            return id;
+            return upload(data, pixels.width, pixels.height);
         }
         finally
         {

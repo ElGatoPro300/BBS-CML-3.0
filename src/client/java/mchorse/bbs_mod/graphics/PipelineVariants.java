@@ -3,17 +3,21 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -21,12 +25,121 @@ import java.util.Optional;
 public final class PipelineVariants
 {
     private static final Map<Key, RenderPipeline> CACHE = new HashMap<>();
+    private static final Map<RenderPipeline, RenderPipeline> DOUBLE_SIDED = new HashMap<>();
+    private static final Map<RenderPipeline, RenderPipeline> TRIANGLES = new HashMap<>();
+    private static final Map<RenderPipeline, RenderPipeline> COLOR_ONLY = new HashMap<>();
+    private static final Map<BlendKey, RenderPipeline> BLEND = new HashMap<>();
 
     private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
     {}
 
+    private record BlendKey(RenderPipeline source, BlendFunction blend)
+    {}
+
     private PipelineVariants()
     {}
+
+    public static RenderPipeline asTriangles(RenderPipeline source)
+    {
+        if (source == null || source.getPrimitiveTopology() == PrimitiveTopology.TRIANGLES)
+        {
+            return source;
+        }
+
+        return TRIANGLES.computeIfAbsent(source, (src) ->
+        {
+            RenderPipeline pipeline = BbsRenderPipelines.register(
+                copy(src, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/triangles_" + TRIANGLES.size()))
+                    .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                    .build()
+            );
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                boolean depthWrite = src.getDepthStencilState() != null && src.getDepthStencilState().writeDepth();
+
+                IrisFormPipelines.register(pipeline, src, depthWrite);
+            }
+
+            return pipeline;
+        });
+    }
+
+    public static RenderPipeline withBlend(RenderPipeline source, BlendFunction blend)
+    {
+        if (source == null || blend == null)
+        {
+            return source;
+        }
+
+        return BLEND.computeIfAbsent(new BlendKey(source, blend), (key) ->
+        {
+            RenderPipeline pipeline = BbsRenderPipelines.register(
+                copy(key.source(), Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/blend_" + BLEND.size()))
+                    .withColorTargetState(new ColorTargetState(key.blend()))
+                    .build()
+            );
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                boolean depthWrite = key.source().getDepthStencilState() != null && key.source().getDepthStencilState().writeDepth();
+
+                IrisFormPipelines.register(pipeline, key.source(), depthWrite);
+            }
+
+            return pipeline;
+        });
+    }
+
+    public static RenderPipeline colorOnly(RenderPipeline source)
+    {
+        if (source == null || source.getDepthStencilState() == null)
+        {
+            return source;
+        }
+
+        return COLOR_ONLY.computeIfAbsent(source, (src) ->
+        {
+            RenderPipeline pipeline = BbsRenderPipelines.register(
+                copy(src, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/color_only_" + COLOR_ONLY.size()))
+                    .withDepthStencilState(Optional.empty())
+                    .build()
+            );
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                IrisFormPipelines.register(pipeline, src, false);
+            }
+
+            return pipeline;
+        });
+    }
+
+    public static RenderPipeline doubleSided(RenderPipeline source)
+    {
+        if (source == null || !source.isCull())
+        {
+            return source;
+        }
+
+        return DOUBLE_SIDED.computeIfAbsent(source, (src) ->
+        {
+            RenderPipeline pipeline = BbsRenderPipelines.register(
+                copy(src, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/double_sided_" + DOUBLE_SIDED.size()))
+                    .withCull(false)
+                    .build()
+            );
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                boolean depthWrite = src.getDepthStencilState() != null && src.getDepthStencilState().writeDepth();
+
+                IrisFormPipelines.register(pipeline, src, depthWrite);
+            }
+
+            return pipeline;
+        });
+    }
 
     public static RenderPipeline get(RenderPipeline source, boolean depthWrite, boolean colorWrite, boolean blend)
     {
@@ -45,13 +158,16 @@ public final class PipelineVariants
                 : new DepthStencilState(depthTest == null ? depth == null ? CompareOp.ALWAYS_PASS : depth.depthTest()
                     : depthTest ? DepthConvention.CLOSER_OR_EQUAL_OP : CompareOp.ALWAYS_PASS, depthWrite,
                     depth == null ? 0F : depth.depthBiasScaleFactor(), depth == null ? 0F : depth.depthBiasConstant());
-            ColorTargetState color = contract.getColorTargetStates().get(0);
+            ColorTargetState color = primaryColorTarget(contract);
+            VertexFormat sourceFormat = BBSRendering.isIrisLoaded()
+                ? IrisUtils.withoutVertexExtension(() -> source.getVertexFormatBinding(0))
+                : source.getVertexFormatBinding(0);
             RenderPipeline.Builder builder = copy(contract, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/scoped_" + CACHE.size()))
-                .withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())
+                .withVertexBinding(0, sourceFormat).withPrimitiveTopology(source.getPrimitiveTopology())
                 .withDepthStencilState(Optional.ofNullable(scopedDepth))
                 .withCull(source.isCull())
                 .withColorTargetState(new ColorTargetState(blend
-                    ? Optional.of(source.getColorTargetStates().get(0).blendFunction().orElse(BlendFunction.TRANSLUCENT))
+                    ? Optional.of(primaryColorTarget(source).blendFunction().orElse(BlendFunction.TRANSLUCENT))
                     : color.blendFunction(), colorWrite ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_NONE));
 
             RenderPipeline pipeline = BbsRenderPipelines.register(builder.build());
@@ -67,12 +183,30 @@ public final class PipelineVariants
 
     public static RenderPipeline.Builder copy(RenderPipeline source, Identifier location)
     {
+        VertexFormat baseFormat = BBSRendering.isIrisLoaded()
+            ? IrisUtils.withoutVertexExtension(() -> source.getVertexFormatBinding(0))
+            : source.getVertexFormatBinding(0);
+
         RenderPipeline.Builder builder = RenderPipelineUtils.withUniforms(source).withLocation(location)
             .withVertexShader(source.getShaders().get(ShaderType.VERTEX)).withFragmentShader(source.getShaders().get(ShaderType.FRAGMENT))
-            .withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())
+            .withVertexBinding(0, baseFormat).withPrimitiveTopology(source.getPrimitiveTopology())
             .withDepthStencilState(Optional.ofNullable(source.getDepthStencilState()))
-            .withColorTargetState(source.getColorTargetStates().get(0)).withCull(source.isCull())
+            .withCull(source.isCull())
             .withPolygonMode(source.getPolygonMode());
+
+        List<ColorTargetState> colorTargets = source.getColorTargetStates();
+
+        if (colorTargets.isEmpty())
+        {
+            builder.withColorTargetState(ColorTargetState.DEFAULT);
+        }
+        else
+        {
+            for (int i = 0; i < colorTargets.size(); i++)
+            {
+                builder.withColorTargetState(i, colorTargets.get(i));
+            }
+        }
 
         source.getShaderDefines().flags().forEach(builder::withShaderDefine);
         source.getShaderDefines().values().forEach((key, value) ->
@@ -88,5 +222,10 @@ public final class PipelineVariants
         });
 
         return builder;
+    }
+
+    private static ColorTargetState primaryColorTarget(RenderPipeline pipeline)
+    {
+        return pipeline.getColorTargetStates().isEmpty() ? ColorTargetState.DEFAULT : pipeline.getColorTargetStates().get(0);
     }
 }

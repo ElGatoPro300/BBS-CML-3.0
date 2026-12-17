@@ -14,6 +14,7 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -34,7 +35,10 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
@@ -493,7 +497,8 @@ public final class GlintModelPass
     /** @return whether the own program of the glint is the one drawn (no shader pack draws its own, and the program loaded) */
     static boolean hasOwnProgram()
     {
-        return (ownForced || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld())) && BBSShaders.getEnchantGlint() != null;
+        return (ownForced || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()))
+            && (!GlState.isOpenGl() ? BBSShaders.enchantGlintPipeline != null : BBSShaders.getEnchantGlint() != null);
     }
 
     /** @return the id of the image the glint of a style reads, bound the way {@link #bindGlintTexture} does */
@@ -518,7 +523,7 @@ public final class GlintModelPass
         boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !ownForced;
         GlProgram own = BBSShaders.getEnchantGlint();
 
-        if (pack || own == null)
+        if (pack || (GlState.isOpenGl() && own == null))
         {
             vanilla(style, family, opacity, modelTexture, light, draw);
         }
@@ -593,7 +598,7 @@ public final class GlintModelPass
      */
     public static int[] beforeDraw()
     {
-        if (!layerOfGame && !GlintContext.isDrawing())
+        if (!GlState.isOpenGl() || (!layerOfGame && !GlintContext.isDrawing()))
         {
             return null;
         }
@@ -608,7 +613,7 @@ public final class GlintModelPass
 
     public static void afterDraw(int[] saved)
     {
-        if (saved != null)
+        if (saved != null && GlState.isOpenGl())
         {
             GL14.glBlendFuncSeparate(saved[0], saved[1], saved[2], saved[3]);
 
@@ -682,7 +687,14 @@ public final class GlintModelPass
 
             try
             {
-                ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light));
+                RenderPipeline glintPipeline = GlState.isOpenGl()
+                    ? null
+                    : PipelineVariants.withBlend(BBSShaders.enchantGlintPipeline, blendFunctionOf(style.blend()));
+                Supplier<GlProgram> supplier = GlState.isOpenGl()
+                    ? () -> program
+                    : () -> BBSShaders.getProgram(glintPipeline);
+
+                ModelSurfaceColorPass.redraw(() -> draw.render(supplier, new Color().set(1F, 1F, 1F, 1F), light));
             }
             finally
             {
@@ -699,7 +711,10 @@ public final class GlintModelPass
     /** Puts the blend equation back to the addition, which the rest of the game expects. */
     static void resetBlendEquation()
     {
-        GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
+        if (GlState.isOpenGl())
+        {
+            GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
+        }
     }
 
     /**
@@ -728,17 +743,26 @@ public final class GlintModelPass
             case MULTIPLY -> GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
             case SUBTRACT ->
             {
-                GL20.glBlendEquationSeparate(GL14.GL_FUNC_REVERSE_SUBTRACT, GL14.GL_FUNC_ADD);
+                if (GlState.isOpenGl())
+                {
+                    GL20.glBlendEquationSeparate(GL14.GL_FUNC_REVERSE_SUBTRACT, GL14.GL_FUNC_ADD);
+                }
                 GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             case MAXIMUM ->
             {
-                GL20.glBlendEquationSeparate(GL14.GL_MAX, GL14.GL_FUNC_ADD);
+                if (GlState.isOpenGl())
+                {
+                    GL20.glBlendEquationSeparate(GL14.GL_MAX, GL14.GL_FUNC_ADD);
+                }
                 GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             case MINIMUM ->
             {
-                GL20.glBlendEquationSeparate(GL14.GL_MIN, GL14.GL_FUNC_ADD);
+                if (GlState.isOpenGl())
+                {
+                    GL20.glBlendEquationSeparate(GL14.GL_MIN, GL14.GL_FUNC_ADD);
+                }
                 GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             case ADDITIVE -> GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
@@ -763,7 +787,19 @@ public final class GlintModelPass
 
         Identifier id = family == GlintFamily.ITEM ? ItemFeatureRenderer.ENCHANTED_GLINT_ITEM : ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR;
 
-        ShaderDrawScope.setShaderTexture(0, ShaderDrawScope.getTextureGlId(id));
+        ShaderDrawScope.setShaderTexture(0, id);
+    }
+
+    private static BlendFunction blendFunctionOf(GlintBlend blend)
+    {
+        return switch (blend)
+        {
+            case ALPHA -> new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE);
+            case MULTIPLY, SUBTRACT, MINIMUM -> new BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ZERO, BlendFactor.ZERO, BlendFactor.ONE);
+            case ADDITIVE -> new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
+            case SCREEN, MAXIMUM -> new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
+            default -> BlendFunction.GLINT;
+        };
     }
 
     private static void set(GlProgram program, String name, Matrix3f value)

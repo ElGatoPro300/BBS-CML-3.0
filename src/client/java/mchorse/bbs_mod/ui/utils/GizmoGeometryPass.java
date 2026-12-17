@@ -40,28 +40,36 @@ final class GizmoGeometryPass
     )
     {
         GlState._enableDepthTest();
-        GL11.glDepthMask(true);
+        GlState._depthMask(true);
 
-        GL11.glDepthRange(DepthConvention.FARTHEST, DepthConvention.FARTHEST);
-        GL11.glDepthFunc(GL11.GL_ALWAYS);
-        GL11.glColorMask(false, false, false, false);
-        drawAxes(stack, layout, currentGesture, rings);
+        if (GlState.isOpenGl())
+        {
+            GL11.glDepthRange(DepthConvention.FARTHEST, DepthConvention.FARTHEST);
+            GlState._depthFunc(GL11.GL_ALWAYS);
+            GlState._colorMask(0);
+            drawAxes(stack, layout, currentGesture, rings);
 
-        GL11.glDepthRange(0D, 1D);
-        GL11.glColorMask(true, true, true, true);
-        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GL11.glDepthRange(0D, 1D);
+            GlState._colorMask(15);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        }
+        else
+        {
+            /* Overlay gizmos draw after the 3D scene; clear depth so handles stay visible over models while self-occluding. */
+            DepthConvention.clearDepth();
+        }
 
         GlState._enableBlend(0);
         drawAxes(stack, layout, currentGesture, rings);
 
         drawTrackball.run();
 
-        GL11.glDepthMask(false);
-        GL11.glDepthFunc(GL11.GL_ALWAYS);
+        GlState._depthMask(false);
+        GlState._depthFunc(GL11.GL_ALWAYS);
         GizmoPie.draw(stack, currentGesture, ringDragGesture);
-        GL11.glDepthMask(true);
+        GlState._depthMask(true);
 
-        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
     }
 
     static void drawAxes(
@@ -157,7 +165,7 @@ final class GizmoGeometryPass
                 @Override
                 public void ring(Gizmo.Handle handle, Axis axis, float radius, float ringThickness, int color)
                 {
-                    rings.drawOccluded(stack, axis, radius, ringThickness, handle.index / 255F, 0F, 0F);
+                    rings.drawOccluded(stack, axis, radius, ringThickness, handle.index / 255F, 0F, 0F, 1F, false);
                 }
 
                 @Override
@@ -166,7 +174,7 @@ final class GizmoGeometryPass
                     float thickness = GizmoHandleLayout.RING_THICKNESS_FACTOR * layout.scale * layout.thickness;
                     float radius = layout.ringRadius * GizmoRings.VIEW_RING_SCALE;
 
-                    rings.drawBillboard(stack, radius, thickness, handle.index / 255F, 0F, 0F, 1F);
+                    rings.drawBillboard(stack, radius, thickness, handle.index / 255F, 0F, 0F, 1F, false);
                 }
             });
         }
@@ -190,7 +198,7 @@ final class GizmoGeometryPass
                 }
             });
 
-            Draw.flush(builder, Draw.getPositionColorLayer());
+            Draw.flush(builder, Draw.getPositionColorNoDepthLayer());
         }
 
         GlState._enableDepthTest();
@@ -235,9 +243,9 @@ final class GizmoGeometryPass
             Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.setA(Colors.BLUE, alpha));
         }
 
-        GL11.glDepthFunc(GL11.GL_ALWAYS);
-        Draw.flush(builder, Draw.getPositionColorLayer());
-        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState._depthFunc(GL11.GL_ALWAYS);
+        Draw.flush(builder, Draw.getPositionColorNoDepthLayer());
+        GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
         stack.popPose();
     }

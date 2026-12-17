@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
@@ -324,7 +325,17 @@ final class RopeMesh
     {
         int[] viewport = new int[4];
 
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        if (GlState.isOpenGl())
+        {
+            GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        }
+        else
+        {
+            Minecraft mc = Minecraft.getInstance();
+
+            viewport[2] = mc.getWindow().getWidth();
+            viewport[3] = mc.getWindow().getHeight();
+        }
 
         float pixels = Math.max(THREAD_PIXELS, viewport[2] / THREAD_SCREEN * THREAD_PIXELS);
 

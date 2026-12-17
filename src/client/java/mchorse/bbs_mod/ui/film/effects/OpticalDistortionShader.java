@@ -1,13 +1,8 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
-
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
+import mchorse.bbs_mod.graphics.uniform.UniformBlock;
 
 import java.util.List;
 import java.util.Map;
@@ -24,85 +19,9 @@ public class OpticalDistortionShader
         EffectsClip.VHS_STRENGTH, EffectsClip.BLUR_RADIAL, EffectsClip.RAIN_STRENGTH, EffectsClip.HEAT_STRENGTH
     );
 
-    private boolean initialized;
-    private boolean failed;
-    private int program;
-    private int vao;
-    private int vbo;
-
-    private int uSampler;
-    private int uTime;
-    private int uLensDistortion;
-    private int uLensRadiusX;
-    private int uLensRadiusY;
-    private int uLensHardness;
-    private int uLensSharpen;
-    private int uAberration;
-    private int uAberrationAngle;
-    private int uAberrationDirectional;
-    private int uAberrationRadius;
-    private int uAberrationHardness;
-    private int uAberrationBalance;
-    private int uAberrationCenter;
-    private int uAberrationGreen;
-    private int uAberrationSpectrum;
-    private int uVhs;
-    private int uRadialBlur;
-    private int uRain;
-    private int uHeatStrength;
-    private int uHeatSpeed;
-    private int uHeatScale;
-
-    private void init()
-    {
-        if (this.initialized || this.failed)
-        {
-            return;
-        }
-
-        this.program = PostProcessShaderHelper.compileProgram("scene_effects.vsh", "optical_distortion.fsh");
-
-        if (this.program == 0)
-        {
-            this.delete();
-            this.failed = true;
-
-            return;
-        }
-
-        this.uSampler = GL20.glGetUniformLocation(this.program, "u_sampler");
-        this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
-        this.uLensDistortion = GL20.glGetUniformLocation(this.program, "u_lensDistortion");
-        this.uLensRadiusX = GL20.glGetUniformLocation(this.program, "u_lensRadiusX");
-        this.uLensRadiusY = GL20.glGetUniformLocation(this.program, "u_lensRadiusY");
-        this.uLensHardness = GL20.glGetUniformLocation(this.program, "u_lensHardness");
-        this.uLensSharpen = GL20.glGetUniformLocation(this.program, "u_lensSharpen");
-        this.uAberration = GL20.glGetUniformLocation(this.program, "u_aberration");
-        this.uAberrationAngle = GL20.glGetUniformLocation(this.program, "u_aberrationAngle");
-        this.uAberrationDirectional = GL20.glGetUniformLocation(this.program, "u_aberrationDirectional");
-        this.uAberrationRadius = GL20.glGetUniformLocation(this.program, "u_aberrationRadius");
-        this.uAberrationHardness = GL20.glGetUniformLocation(this.program, "u_aberrationHardness");
-        this.uAberrationBalance = GL20.glGetUniformLocation(this.program, "u_aberrationBalance");
-        this.uAberrationCenter = GL20.glGetUniformLocation(this.program, "u_aberrationCenter");
-        this.uAberrationGreen = GL20.glGetUniformLocation(this.program, "u_aberrationGreen");
-        this.uAberrationSpectrum = GL20.glGetUniformLocation(this.program, "u_aberrationSpectrum");
-        this.uVhs = GL20.glGetUniformLocation(this.program, "u_vhs");
-        this.uRadialBlur = GL20.glGetUniformLocation(this.program, "u_radialBlur");
-        this.uRain = GL20.glGetUniformLocation(this.program, "u_rain");
-        this.uHeatStrength = GL20.glGetUniformLocation(this.program, "u_heatStrength");
-        this.uHeatSpeed = GL20.glGetUniformLocation(this.program, "u_heatSpeed");
-        this.uHeatScale = GL20.glGetUniformLocation(this.program, "u_heatScale");
-
-        int[] quadHandles = PostProcessShaderHelper.createFullscreenQuad();
-
-        this.vao = quadHandles[0];
-        this.vbo = quadHandles[1];
-        this.initialized = true;
-    }
-
     public boolean apply(Map<String, Double> values, Supplier<Texture> screenCapture)
     {
-        if (values == null || values.isEmpty())
+        if (values == null || values.isEmpty() || PostProcessPipelines.opticalDistortionPipeline == null)
         {
             return false;
         }
@@ -123,66 +42,39 @@ public class OpticalDistortionShader
             return false;
         }
 
-        this.init();
-
-        if (this.failed || this.program == 0)
-        {
-            return false;
-        }
-
         Texture screenTex = screenCapture.get();
+        UniformBlock block = PostProcessPipelines.OPTICAL_DISTORTION;
 
-        GlState._glUseProgram(this.program);
+        block.set("u_time", values.getOrDefault("effects.time", 0D).floatValue());
 
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        screenTex.bind();
-        GL20.glUniform1i(this.uSampler, 0);
-        GL20.glUniform1f(this.uTime, values.getOrDefault("effects.time", 0D).floatValue());
+        block.set("u_lensDistortion", values.getOrDefault(EffectsClip.LENS_DISTORTION, 0D).floatValue());
+        block.set("u_lensRadiusX", values.getOrDefault(EffectsClip.LENS_RADIUS_X, 1D).floatValue());
+        block.set("u_lensRadiusY", values.getOrDefault(EffectsClip.LENS_RADIUS_Y, 1D).floatValue());
+        block.set("u_lensHardness", values.getOrDefault(EffectsClip.LENS_HARDNESS, 1D).floatValue());
+        block.set("u_lensSharpen", values.getOrDefault(EffectsClip.LENS_SHARPEN, 0D).floatValue());
 
-        GL20.glUniform1f(this.uLensDistortion, values.getOrDefault(EffectsClip.LENS_DISTORTION, 0D).floatValue());
-        GL20.glUniform1f(this.uLensRadiusX, values.getOrDefault(EffectsClip.LENS_RADIUS_X, 1D).floatValue());
-        GL20.glUniform1f(this.uLensRadiusY, values.getOrDefault(EffectsClip.LENS_RADIUS_Y, 1D).floatValue());
-        GL20.glUniform1f(this.uLensHardness, values.getOrDefault(EffectsClip.LENS_HARDNESS, 1D).floatValue());
-        GL20.glUniform1f(this.uLensSharpen, values.getOrDefault(EffectsClip.LENS_SHARPEN, 0D).floatValue());
+        block.set("u_aberration", values.getOrDefault(EffectsClip.ABERRATION_STRENGTH, 0D).floatValue());
+        block.set("u_aberrationAngle", values.getOrDefault(EffectsClip.ABERRATION_ANGLE, 0D).floatValue());
+        block.set("u_aberrationDirectional", values.getOrDefault(EffectsClip.ABERRATION_DIRECTIONAL, 0D).floatValue());
+        block.set("u_aberrationRadius", values.getOrDefault(EffectsClip.ABERRATION_RADIUS, 1D).floatValue());
+        block.set("u_aberrationHardness", values.getOrDefault(EffectsClip.ABERRATION_HARDNESS, 1D).floatValue());
+        block.set("u_aberrationBalance", values.getOrDefault(EffectsClip.ABERRATION_BALANCE, 0D).floatValue());
+        block.set("u_aberrationCenter", 0.5F, 0.5F);
+        block.set("u_aberrationGreen", values.getOrDefault(EffectsClip.ABERRATION_GREEN, 0D).floatValue());
+        block.set("u_aberrationSpectrum", values.getOrDefault(EffectsClip.ABERRATION_SPECTRUM, 0D).floatValue());
 
-        GL20.glUniform1f(this.uAberration, values.getOrDefault(EffectsClip.ABERRATION_STRENGTH, 0D).floatValue());
-        GL20.glUniform1f(this.uAberrationAngle, values.getOrDefault(EffectsClip.ABERRATION_ANGLE, 0D).floatValue());
-        GL20.glUniform1f(this.uAberrationDirectional, values.getOrDefault(EffectsClip.ABERRATION_DIRECTIONAL, 0D).floatValue());
-        GL20.glUniform1f(this.uAberrationRadius, values.getOrDefault(EffectsClip.ABERRATION_RADIUS, 1D).floatValue());
-        GL20.glUniform1f(this.uAberrationHardness, values.getOrDefault(EffectsClip.ABERRATION_HARDNESS, 1D).floatValue());
-        GL20.glUniform1f(this.uAberrationBalance, values.getOrDefault(EffectsClip.ABERRATION_BALANCE, 0D).floatValue());
-        GL20.glUniform2f(this.uAberrationCenter, 0.5F, 0.5F);
-        GL20.glUniform1f(this.uAberrationGreen, values.getOrDefault(EffectsClip.ABERRATION_GREEN, 0D).floatValue());
-        GL20.glUniform1f(this.uAberrationSpectrum, values.getOrDefault(EffectsClip.ABERRATION_SPECTRUM, 0D).floatValue());
+        block.set("u_vhs", values.getOrDefault(EffectsClip.VHS_STRENGTH, 0D).floatValue());
+        block.set("u_radialBlur", values.getOrDefault(EffectsClip.BLUR_RADIAL, 0D).floatValue());
+        block.set("u_rain", values.getOrDefault(EffectsClip.RAIN_STRENGTH, 0D).floatValue());
+        block.set("u_heatStrength", values.getOrDefault(EffectsClip.HEAT_STRENGTH, 0D).floatValue());
+        block.set("u_heatSpeed", values.getOrDefault(EffectsClip.HEAT_SPEED, 1D).floatValue());
+        block.set("u_heatScale", values.getOrDefault(EffectsClip.HEAT_SCALE, 10D).floatValue());
 
-        GL20.glUniform1f(this.uVhs, values.getOrDefault(EffectsClip.VHS_STRENGTH, 0D).floatValue());
-        GL20.glUniform1f(this.uRadialBlur, values.getOrDefault(EffectsClip.BLUR_RADIAL, 0D).floatValue());
-        GL20.glUniform1f(this.uRain, values.getOrDefault(EffectsClip.RAIN_STRENGTH, 0D).floatValue());
-        GL20.glUniform1f(this.uHeatStrength, values.getOrDefault(EffectsClip.HEAT_STRENGTH, 0D).floatValue());
-        GL20.glUniform1f(this.uHeatSpeed, values.getOrDefault(EffectsClip.HEAT_SPEED, 1D).floatValue());
-        GL20.glUniform1f(this.uHeatScale, values.getOrDefault(EffectsClip.HEAT_SCALE, 10D).floatValue());
-
-        PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
+        PostProcessShaderHelper.drawFullscreenPass(PostProcessPipelines.opticalDistortionPipeline, screenTex.id, 0, 0);
 
         return true;
     }
 
     public void delete()
-    {
-        if (this.program != 0)
-        {
-            GL20.glDeleteProgram(this.program);
-        }
-        if (this.vao != 0)
-        {
-            GL30.glDeleteVertexArrays(this.vao);
-        }
-        if (this.vbo != 0)
-        {
-            GL15.glDeleteBuffers(this.vbo);
-        }
-
-        this.program = this.vao = this.vbo = 0;
-        this.initialized = this.failed = false;
-    }
+    {}
 }

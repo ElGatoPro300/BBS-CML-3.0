@@ -21,12 +21,10 @@ public final class FullscreenPass
 
     public static void draw(RenderPipeline pipeline, GlProgram shader)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX);
 
         builder.addVertex(-1F, -1F, 0F).setUv(0F, 0F);
         builder.addVertex(1F, -1F, 0F).setUv(1F, 0F);
-        builder.addVertex(1F, 1F, 0F).setUv(1F, 1F);
-        builder.addVertex(-1F, -1F, 0F).setUv(0F, 0F);
         builder.addVertex(1F, 1F, 0F).setUv(1F, 1F);
         builder.addVertex(-1F, 1F, 0F).setUv(0F, 1F);
 

@@ -18,6 +18,11 @@ public final class TextPassState
     /** @return what puts back the state of the pass that is running now */
     public static Runnable capture()
     {
+        if (!GlState.isOpenGl())
+        {
+            return () -> {};
+        }
+
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
         int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
