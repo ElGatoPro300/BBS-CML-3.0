@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.client.structurepicker;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
@@ -39,35 +41,42 @@ public class StructurePickerRenderer
 
     public void render(WorldRenderContext context)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        boolean menuOpen = UIStructurePickerMenu.isOpened();
-
-        if ((!StructurePickerInput.isHolding(mc) && !menuOpen) || context.matrices() == null)
+        if (BBSRendering.isIrisShadowPass())
         {
             return;
         }
 
-        Vec3d camera = mc.gameRenderer.getCamera().getCameraPos();
+        MinecraftClient mc = MinecraftClient.getInstance();
+        boolean menuOpen = UIStructurePickerMenu.isOpened();
+
+        if (!StructurePickerInput.isHolding(mc) && !menuOpen)
+        {
+            return;
+        }
 
         if (this.session.getRegions().isEmpty() && !this.session.hasInProgress() && this.input.getTarget() == null)
         {
             return;
         }
 
-        MatrixStack stack = context.matrices();
+        Vec3d camera = mc.gameRenderer.getCamera().getCameraPos();
+        MatrixStack stack = context.matrices() != null ? context.matrices() : new MatrixStack();
 
-        stack.push();
-        stack.translate(-camera.x, -camera.y, -camera.z);
-
-        this.renderRegions(stack);
-        this.renderActivePointMarkers(stack);
-
-        if (!menuOpen)
+        try (WorldRenderScope scope = new WorldRenderScope())
         {
-            this.renderInProgress(stack);
-        }
+            stack.push();
+            stack.translate(-camera.x, -camera.y, -camera.z);
 
-        stack.pop();
+            this.renderRegions(stack);
+            this.renderActivePointMarkers(stack);
+
+            if (!menuOpen)
+            {
+                this.renderInProgress(stack);
+            }
+
+            stack.pop();
+        }
     }
 
     private void renderRegions(MatrixStack stack)

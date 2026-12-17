@@ -38,7 +38,6 @@ import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -220,11 +219,10 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
             this.stencil.apply();
             Gizmo.INSTANCE.renderStencil(matrices, TRANSLATE_ONLY);
             this.stencil.pickGUI(context, area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
-            this.stencil.unbind();
         }
         finally
         {
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
+            this.stencil.unbind();
             UIUtils.restoreViewport(viewport);
             BBSRendering.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().popMatrix();

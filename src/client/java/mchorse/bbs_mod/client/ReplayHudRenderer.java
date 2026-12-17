@@ -5,16 +5,26 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.fog.FogRenderer;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * Compact HUD card for the replay currently selected in the film editor while in-game.
@@ -238,11 +248,32 @@ public final class ReplayHudRenderer
     private static void renderForm(DrawContext drawContext, Form form, int x, int y, int size)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
+        int width = mc.getWindow().getScaledWidth();
+        int height = mc.getWindow().getScaledHeight();
 
-        CONTEXT_MENU.resize(mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+        BBSModClient.getTextures().getModelPreviews().beginFrame();
+
+        CONTEXT_MENU.resize(width, height);
         CONTEXT_MENU.context.setup(new UIRenderingContext(drawContext));
+        CONTEXT_MENU.context.setTransition(mc.getRenderTickCounter().getTickProgress(false));
 
-        FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size);
+        try (RenderPassState state = new RenderPassState())
+        {
+            MatrixStackUtils.cacheMatrices();
+
+            try
+            {
+                Framebuffer.bindMinecraft(mc.getFramebuffer());
+                BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+                RenderSystem.setShaderFog(((GameRendererAccessor) mc.gameRenderer).bbs$getFogRenderer().getFogBuffer(FogRenderer.FogType.NONE));
+                FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size);
+                CONTEXT_MENU.context.render.executeRunnables();
+            }
+            finally
+            {
+                MatrixStackUtils.restoreMatrices();
+            }
+        }
     }
 
     private static String getLabel(Replay replay, Form form)
