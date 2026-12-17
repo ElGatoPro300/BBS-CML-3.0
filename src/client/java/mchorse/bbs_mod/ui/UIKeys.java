@@ -2571,6 +2571,15 @@ public class UIKeys
     public static final IKey STRUCTURE_PICKER_REACH_EXTENDED = L10n.lang("bbs.ui.items.structure_picker.reach_extended");
     public static final IKey STRUCTURE_PICKER_DELETE_REGIONS = L10n.lang("bbs.ui.items.structure_picker.delete_regions");
     public static final IKey STRUCTURE_PICKER_SINGLEPLAYER_ONLY = L10n.lang("bbs.ui.items.structure_picker.singleplayer_only");
+    public static final IKey STRUCTURE_PICKER_SECTION_SELECTION = L10n.lang("bbs.ui.items.structure_picker.section.selection");
+    public static final IKey STRUCTURE_PICKER_SECTION_TOOLS = L10n.lang("bbs.ui.items.structure_picker.section.tools");
+    public static final IKey STRUCTURE_PICKER_REGIONS = L10n.lang("bbs.ui.items.structure_picker.regions");
+    public static final IKey STRUCTURE_PICKER_ADD_REGION = L10n.lang("bbs.ui.items.structure_picker.add_region");
+    public static final IKey STRUCTURE_PICKER_FOCUS_CAMERA = L10n.lang("bbs.ui.items.structure_picker.focus_camera");
+    public static final IKey STRUCTURE_PICKER_GIZMO_TARGET = L10n.lang("bbs.ui.items.structure_picker.gizmo_target");
+    public static final IKey STRUCTURE_PICKER_POINT_1 = L10n.lang("bbs.ui.items.structure_picker.point_1");
+    public static final IKey STRUCTURE_PICKER_POINT_2 = L10n.lang("bbs.ui.items.structure_picker.point_2");
+    public static final IKey STRUCTURE_PICKER_TARGET_BOX = L10n.lang("bbs.ui.items.structure_picker.target_box");
     public static final IKey BLOCK_PICKER_MODE_IMPORT_FILM = L10n.lang("bbs.ui.items.block_picker.mode.import_film");
     public static final IKey BLOCK_PICKER_MODE_MODEL_BLOCK = L10n.lang("bbs.ui.items.block_picker.mode.model_block");
     public static final IKey BLOCK_PICKER_MODE_TITLE = L10n.lang("bbs.ui.items.block_picker.mode.title");

@@ -2,7 +2,7 @@ package mchorse.bbs_mod.client.structurepicker;
 
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.items.StructurePickerRegion;
-import mchorse.bbs_mod.ui.items.UIStructurePickerPanel;
+import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
@@ -24,42 +24,41 @@ import org.lwjgl.opengl.GL11;
 import java.util.List;
 import java.util.Set;
 
-/** Draws the regions in the world: they hide behind the blocks in front of them, and the handles of the gizmo are always on top. */
+/** Draws the selected regions and Point 1 / Point 2 corner markers in the world. */
 public class StructurePickerRenderer
 {
     private static final float FILL_ALPHA = 0.28F;
     private static final float EDGE_ALPHA = 0.95F;
     private static final double EXPAND = 0.005D;
-    private static final double AXIS_HALF = 0.03D;
+    private static final double POINT_EXPAND = 0.015D;
     private static final int MAX_LOOSE_BLOCKS = 4000;
-    private static final float[][] AXIS_COLORS = {{1F, 0.25F, 0.25F}, {0.3F, 1F, 0.3F}, {0.3F, 0.5F, 1F}};
 
     private final StructurePickerSession session;
-    private final StructurePickerGizmo gizmo;
     private final StructurePickerInput input;
 
-    public StructurePickerRenderer(StructurePickerSession session, StructurePickerGizmo gizmo, StructurePickerInput input)
+    public StructurePickerRenderer(StructurePickerSession session, StructurePickerInput input)
     {
         this.session = session;
-        this.gizmo = gizmo;
         this.input = input;
     }
 
     public void render(WorldRenderContext context)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
+        boolean menuOpen = UIStructurePickerMenu.isOpened();
 
-        if ((!StructurePickerInput.isHolding(mc) && !UIStructurePickerPanel.isOpened()) || context.matrixStack() == null)
-        {
-            return;
-        }
-
-        if (this.session.getRegions().isEmpty() && !this.session.hasInProgress())
+        if ((!StructurePickerInput.isHolding(mc) && !menuOpen) || context.matrixStack() == null)
         {
             return;
         }
 
         Vec3d camera = mc.gameRenderer.getCamera().getPos();
+
+        if (this.session.getRegions().isEmpty() && !this.session.hasInProgress() && this.input.getTarget() == null)
+        {
+            return;
+        }
+
         MatrixStack stack = context.matrixStack();
 
         RenderSystem.enableBlend();
@@ -74,11 +73,12 @@ public class StructurePickerRenderer
         stack.translate(-camera.x, -camera.y, -camera.z);
 
         this.renderRegions(stack);
-        this.renderInProgress(stack);
+        this.renderActivePointMarkers(stack);
 
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        this.renderGizmo(stack);
+        if (!menuOpen)
+        {
+            this.renderInProgress(stack);
+        }
 
         stack.pop();
 
@@ -101,6 +101,37 @@ public class StructurePickerRenderer
 
             this.renderRegion(stack, regions.get(i), 1F, 1F, blue);
         }
+    }
+
+    private void renderActivePointMarkers(MatrixStack stack)
+    {
+        int index = this.session.getScalableIndex();
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        StructurePickerRegion region = this.session.getRegions().get(index);
+        BlockPos p1 = region.getPos1();
+        BlockPos p2 = region.getPos2();
+
+        this.renderPointOutline(stack, p1, 0.2F, 0.85F, 1F);
+        this.renderPointOutline(stack, p2, 1F, 0.45F, 0.15F);
+    }
+
+    private void renderPointOutline(MatrixStack stack, BlockPos pos, float r, float g, float b)
+    {
+        Draw.renderBox(
+            stack,
+            pos.getX() - POINT_EXPAND,
+            pos.getY() - POINT_EXPAND,
+            pos.getZ() - POINT_EXPAND,
+            1D + POINT_EXPAND * 2D,
+            1D + POINT_EXPAND * 2D,
+            1D + POINT_EXPAND * 2D,
+            r, g, b, EDGE_ALPHA
+        );
     }
 
     private void renderRegion(MatrixStack stack, StructurePickerRegion region, float r, float g, float b)
@@ -138,7 +169,7 @@ public class StructurePickerRenderer
         BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
-    /** The box being drawn follows the crosshair; with subtract on it is red, as it is going to take blocks away. */
+    /** The target block or subtract box follows the crosshair; with subtract on it is red. */
     private void renderInProgress(MatrixStack stack)
     {
         float r = this.session.isSubtract() ? 1F : 0.3F;
@@ -162,53 +193,5 @@ public class StructurePickerRenderer
         {
             this.renderRegion(stack, StructurePickerRegion.box(target, target), r, g, b);
         }
-    }
-
-    private void renderGizmo(MatrixStack stack)
-    {
-        int index = this.session.getScalableIndex();
-
-        if (index < 0 || this.session.hasInProgress())
-        {
-            return;
-        }
-
-        StructurePickerRegion region = this.session.getRegions().get(index);
-        Vec3d free = this.gizmo.getFreeCorner(region);
-
-        for (int bits = 0; bits < 8; bits++)
-        {
-            Vec3d corner = StructurePickerGizmo.corner(region, bits);
-            boolean pivot = bits == this.gizmo.getPivot();
-            double half = StructurePickerGizmo.CORNER_HALF;
-
-            this.cube(stack, corner, half, pivot ? 0.2F : 1F, 1F, 1F);
-        }
-
-        for (int axis = 0; axis < 3; axis++)
-        {
-            Vec3d knob = this.gizmo.getKnobCenter(region, axis);
-            Vec3d axisVector = StructurePickerGizmo.axisVector(axis);
-            float[] color = AXIS_COLORS[axis];
-            Vec3d middle = free.add(knob).multiply(0.5D);
-            double half = StructurePickerGizmo.AXIS_LENGTH / 2D;
-            Vec3d thickness = new Vec3d(1D - axisVector.x, 1D - axisVector.y, 1D - axisVector.z).multiply(AXIS_HALF);
-
-            this.box(stack, middle.subtract(thickness).subtract(axisVector.multiply(half)), middle.add(thickness).add(axisVector.multiply(half)), color[0], color[1], color[2], 0.9F);
-            this.cube(stack, knob, StructurePickerGizmo.KNOB_HALF, color[0], color[1], color[2]);
-        }
-    }
-
-    private void cube(MatrixStack stack, Vec3d center, double half, float r, float g, float b)
-    {
-        this.box(stack, center.subtract(half, half, half), center.add(half, half, half), r, g, b, 0.95F);
-    }
-
-    private void box(MatrixStack stack, Vec3d min, Vec3d max, float r, float g, float b, float a)
-    {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
-
-        Draw.fillBox(builder, stack, (float) min.x, (float) min.y, (float) min.z, (float) max.x, (float) max.y, (float) max.z, r, g, b, a);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 }
