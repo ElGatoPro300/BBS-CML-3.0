@@ -1,9 +1,8 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.film.groups.GroupCombine;
-import mchorse.bbs_mod.film.groups.GroupPaths;
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -15,10 +14,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 
 /**
@@ -34,36 +30,7 @@ public final class GroupApplication
     /** The groups the replay is in, outermost first; empty for a replay at the root. */
     public static List<Replay> ancestors(Replay replay)
     {
-        List<Replay> groups = new ArrayList<>();
-
-        if (replay == null || replay.group.get().isEmpty() || !(replay.getParent() instanceof Replays replays))
-        {
-            return groups;
-        }
-
-        List<String> ids = GroupPaths.ids(replay.group.get());
-        Map<String, Replay> found = new HashMap<>();
-
-        /* One pass over the film, not one per group of the path */
-        for (Replay candidate : replays.getList())
-        {
-            if (found.size() < ids.size() && candidate.isGroup.get() && ids.contains(candidate.uid.get()))
-            {
-                found.putIfAbsent(candidate.uid.get(), candidate);
-            }
-        }
-
-        for (String id : ids)
-        {
-            Replay group = found.get(id);
-
-            if (group != null)
-            {
-                groups.add(group);
-            }
-        }
-
-        return groups;
+        return ReplayGroups.ancestors(replay);
     }
 
     /** Whether every group of the replay lets it be shown at that time. */

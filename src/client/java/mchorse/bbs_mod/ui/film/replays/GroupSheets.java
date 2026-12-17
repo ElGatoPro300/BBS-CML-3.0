@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -97,12 +98,27 @@ final class GroupSheets
                     Colors.GRAY,
                     false,
                     channel,
-                    null
+                    shadowDefault(replay, shadowKey)
                 ).icon(Icons.CIRCLE));
             }
         }
 
         return sheets;
+    }
+
+    /** What the first keyframe of a shadow track starts with: the shadow the replay has without keyframes. */
+    private static BaseValueBasic<?> shadowDefault(Replay replay, String key)
+    {
+        return switch (key)
+        {
+            case "shadow_size" -> new ValueFloat(key, replay.shadowSize.get());
+            case "shadow_size_z" -> new ValueFloat(key, replay.shadowSizeZ.get());
+            case "shadow_offset_x" -> new ValueFloat(key, replay.shadowOffsetX.get());
+            case "shadow_offset_y" -> new ValueFloat(key, replay.shadowOffsetY.get());
+            case "shadow_offset_z" -> new ValueFloat(key, replay.shadowOffsetZ.get());
+            /* The opacity track multiplies the opacity of the replay, so it starts by leaving it as it is */
+            default -> new ValueFloat(key, 1F);
+        };
     }
 
     /** Copies of the forms of the replays below the group, at any depth. */

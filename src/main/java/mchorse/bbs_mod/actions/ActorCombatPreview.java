@@ -6,6 +6,7 @@ import mchorse.bbs_mod.actions.types.AttackActionClip;
 import mchorse.bbs_mod.actions.types.DamageActionClip;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -57,7 +58,7 @@ public final class ActorCombatPreview
         {
             Replay replay = replays.get(i);
 
-            if (i == exception || !replay.enabled.get())
+            if (i == exception || !ReplayGroups.isEnabled(replay))
             {
                 continue;
             }
@@ -166,7 +167,7 @@ public final class ActorCombatPreview
 
         for (Replay replay : replays)
         {
-            if (replay == attacker || !replay.enabled.get() || !replay.actor.get() || !health.containsKey(replay.getId()))
+            if (replay == attacker || !ReplayGroups.isEnabled(replay) || !replay.actor.get() || !health.containsKey(replay.getId()))
             {
                 continue;
             }

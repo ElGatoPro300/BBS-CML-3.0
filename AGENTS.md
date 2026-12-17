@@ -57,6 +57,19 @@ For **terminal-primary** `agy` (Gemini implements one plan phase in a console, r
 
 There is no automated test suite yet — testing is done by running the mod in-game via `./gradlew runClient`. Domain modules should still be designed so they *can* be unit-tested as pure Java later (see FEATURE-RULES Part 2).
 
+### Checks must not open the game
+
+Verify with code checks only: compile and the `tools/check_*.py` scripts without `--client`. Do not run `runClient`, `runServer` or a check with `--client` (they are slow and take the cursor focus) unless the user asks for it. If a case can only be verified in game, say so, recommend it and ask before running it.
+
+### Removed checks
+
+Do not add a check that would rarely run or would protect little. A check written to verify something once is deleted as soon as it has served: keep it out of the commit (the scratch folder is the place for it).
+
+Checks are pruned so they do not pile up: keep one only when a silent break would be costly (saved data, migrations, sync, a core system). A removed check and its sources can be recovered from the history of the commit that removed it. List each pruning commit here, with its hash once it exists:
+
+- 2026-12-16, `307e3f296` `Chore(Tools): Prune the check scripts from 106 to 30`
+- 2026-12-16, `Chore(Tools): Remove the unused check sources`
+
 **Do not modify gradle configuration** — this is an explicit rule from CONTRIBUTING.md.
 
 ## Code Style (from CONTRIBUTING.md — strictly enforced)

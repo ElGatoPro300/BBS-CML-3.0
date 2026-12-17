@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -99,9 +100,15 @@ public class DamageControl
 
     public void restore()
     {
-        for (BlockCapture block : this.blocks)
+        /* Writing a block back can change others (redstone, pistons), and those changes come back here through the
+         * chunk mixin: walking by index restores the new entries too, and a position is only captured once, so the
+         * list stops growing. Shape updates stay off: they would reshape or break a neighbor that was already put
+         * back, which is never captured a second time. */
+        for (int i = 0; i < this.blocks.size(); i++)
         {
-            this.world.setBlock(block.pos, block.lastState, 2);
+            BlockCapture block = this.blocks.get(i);
+
+            this.world.setBlock(block.pos, block.lastState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 
             if (block.blockEntity != null)
             {

@@ -41,7 +41,7 @@ public final class ItemPickupActionClip extends ItemActionClip
         {
             return;
         }
-        Entity entity = this.target.find(player, value -> value instanceof ItemEntity item
+        Entity entity = this.target.find(player, film, value -> value instanceof ItemEntity item
             && ItemStack.isSameItemSameComponents(item.getItem(), this.itemStack.get()));
 
         if (!(entity instanceof ItemEntity item) || !ItemStack.isSameItemSameComponents(item.getItem(), this.itemStack.get())
