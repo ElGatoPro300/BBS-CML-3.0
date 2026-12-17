@@ -77,7 +77,6 @@ import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.commits.FilmBranchStore;
 import mchorse.bbs_mod.collab.coop.CoopSessionManager;
-import mchorse.bbs_mod.collab.film.CollabFilmServer;
 import mchorse.bbs_mod.collab.film.CollabFilmWriteGuard;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetTombstones;
@@ -811,7 +810,6 @@ public class BBSMod implements ModInitializer
             AssetLockManager.onServerStopping(server);
             AssetTombstones.onServerStopping();
             BehaviorLogManager.onServerStopping();
-            CollabFilmServer.flushPendingSaves(server);
             CollabCommitNetwork.onServerStopping();
         });
         ServerLifecycleEvents.SERVER_STOPPED.register((server) ->

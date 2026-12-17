@@ -16,20 +16,29 @@ public final class StructurePickerRegion
 
     private final BlockPos min;
     private final BlockPos max;
+    private final BlockPos pos1;
+    private final BlockPos pos2;
     private final Set<BlockPos> blocks;
 
-    private StructurePickerRegion(BlockPos min, BlockPos max, Set<BlockPos> blocks)
+    private StructurePickerRegion(BlockPos min, BlockPos max, BlockPos pos1, BlockPos pos2, Set<BlockPos> blocks)
     {
         this.min = min;
         this.max = max;
+        this.pos1 = pos1;
+        this.pos2 = pos2;
         this.blocks = blocks;
     }
 
     public static StructurePickerRegion box(BlockPos a, BlockPos b)
     {
+        BlockPos p1 = a.toImmutable();
+        BlockPos p2 = b.toImmutable();
+
         return new StructurePickerRegion(
-            new BlockPos(Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ())),
-            new BlockPos(Math.max(a.getX(), b.getX()), Math.max(a.getY(), b.getY()), Math.max(a.getZ(), b.getZ())),
+            new BlockPos(Math.min(p1.getX(), p2.getX()), Math.min(p1.getY(), p2.getY()), Math.min(p1.getZ(), p2.getZ())),
+            new BlockPos(Math.max(p1.getX(), p2.getX()), Math.max(p1.getY(), p2.getY()), Math.max(p1.getZ(), p2.getZ())),
+            p1,
+            p2,
             null
         );
     }
@@ -66,7 +75,10 @@ public final class StructurePickerRegion
             copy.add(pos.toImmutable());
         }
 
-        return new StructurePickerRegion(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ), copy);
+        BlockPos min = new BlockPos(minX, minY, minZ);
+        BlockPos max = new BlockPos(maxX, maxY, maxZ);
+
+        return new StructurePickerRegion(min, max, min, max, copy);
     }
 
     public boolean isBox()
@@ -82,6 +94,48 @@ public final class StructurePickerRegion
     public BlockPos getMax()
     {
         return this.max;
+    }
+
+    public BlockPos getPos1()
+    {
+        return this.pos1;
+    }
+
+    public BlockPos getPos2()
+    {
+        return this.pos2;
+    }
+
+    public StructurePickerRegion withPos1(BlockPos pos1)
+    {
+        return box(pos1, this.pos2);
+    }
+
+    public StructurePickerRegion withPos2(BlockPos pos2)
+    {
+        return box(this.pos1, pos2);
+    }
+
+    public StructurePickerRegion offset(int dx, int dy, int dz)
+    {
+        if (dx == 0 && dy == 0 && dz == 0)
+        {
+            return this;
+        }
+
+        if (this.blocks == null)
+        {
+            return box(this.pos1.add(dx, dy, dz), this.pos2.add(dx, dy, dz));
+        }
+
+        Set<BlockPos> shifted = new HashSet<>();
+
+        for (BlockPos pos : this.blocks)
+        {
+            shifted.add(pos.add(dx, dy, dz));
+        }
+
+        return blocks(shifted);
     }
 
     public long getVolume()

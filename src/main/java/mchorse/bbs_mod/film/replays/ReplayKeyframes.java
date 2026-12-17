@@ -430,7 +430,7 @@ public class ReplayKeyframes extends ValueGroup
     {
         if (changedOnly)
         {
-            channel.insertIfChanged(tick, value);
+            channel.insertLinear(tick, value);
         }
         else
         {

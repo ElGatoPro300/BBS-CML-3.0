@@ -22,6 +22,7 @@ public final class PendingKeyframe<T>
         this.channel = channel;
         this.frame = new Keyframe<>("", channel.getFactory(), tick, channel.getFactory().copy(value));
         this.frame.setParent(channel);
+        this.frame.setDetached(true);
 
         Keyframe<T> source = PerLimbService.findExtraSource(channel, tick);
 
@@ -96,6 +97,7 @@ public final class PendingKeyframe<T>
         if (changed && !this.committed)
         {
             this.channel.preNotify();
+            this.frame.setDetached(false);
             this.channel.add(this.frame);
             this.channel.sort();
             this.committed = true;
@@ -106,6 +108,7 @@ public final class PendingKeyframe<T>
             if (!changed)
             {
                 this.channel.remove(this.channel.getKeyframes().indexOf(this.frame));
+                this.frame.setDetached(true);
                 this.committed = false;
             }
 

@@ -26,6 +26,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -492,16 +493,18 @@ public class UIReplaysEditor extends UIElement {
                 this.filmPanel.modifierTrackPick.isActive()
             );
             this.keyframeEditor.view.trackPickCancel(this.filmPanel.modifierTrackPick::cancel);
+            this.keyframeEditor.view.groupCollapseListener(this::keepGroupFold);
             this.keyframeEditor.view.context(menu ->
                 ReplayKeyframeContextAndBg.populateContextMenu(this, this.filmPanel, menu, this.keys, this.filterLabels)
             );
 
-            Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.getOrDefault(
-                this.trackGroupStateKey(this.replay, this.category.isPov()), this.trackGroupDefaults());
+            Map<String, Boolean> collapsed = NbtTrackRow.folds(this.collapsedTrackGroupsByReplay.getOrDefault(
+                this.trackGroupStateKey(this.replay, this.category.isPov()), this.trackGroupDefaults()), this.trackGroupDefaults(), this.replay);
             this.trackElements = this.category == ReplayCategory.ACTIONS
                 ? ReplayActionTrackLayout.arrange(sheets, poseTabs, poseTabMetas,
                     collapsed)
                 : UIKeyframeTrackLayout.arrange(sheets, collapsed);
+            NbtTrackRow.add(this.trackElements, collapsed, this, this.filmPanel, this.replay, this.category);
             this.trackReplay = this.replay;
             this.trackPov = this.category.isPov();
             this.trackParentIds = new HashSet<>();
@@ -599,6 +602,15 @@ public class UIReplaysEditor extends UIElement {
         }
     }
 
+    /** Keeps the fold of a group across films and worlds; the group of a body part is of one form only, so it is left out. */
+    private void keepGroupFold(UIKeyframeGroup group)
+    {
+        if (group instanceof UIKeyframeTrackLayout.TrackGroup track && !track.id.startsWith("body:") && BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setTrackGroupFolded(track.id, track.collapsed);
+        }
+    }
+
     /** What the groups of tracks fold to in a replay the user has not folded anything in: what a layout preset gave their kind. */
     private Map<String, Boolean> trackGroupDefaults()
     {
@@ -621,6 +633,14 @@ public class UIReplaysEditor extends UIElement {
 
         folds.keySet().removeIf((id) -> id.contains("/") || id.length() == 36 && id.indexOf('-') == 8);
         folds.values().removeIf((folded) -> !folded);
+
+        /* The NBT group folds by itself in some replays: only a fold the user chose goes into a preset */
+        folds.remove(UIKeyframeTrackLayout.NBT_GROUP);
+
+        if (Boolean.TRUE.equals(this.trackGroupDefaults().get(UIKeyframeTrackLayout.NBT_GROUP)))
+        {
+            folds.put(UIKeyframeTrackLayout.NBT_GROUP, true);
+        }
 
         return folds;
     }

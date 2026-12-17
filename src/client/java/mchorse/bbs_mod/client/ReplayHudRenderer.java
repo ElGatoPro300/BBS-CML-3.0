@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -16,33 +17,61 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
 /**
- * The small card of the replay that is selected in the film editor, drawn over the
- * game while the editor is closed: its form and, if wanted, its name.
+ * Compact HUD card for the replay currently selected in the film editor while in-game.
+ * Briefly expands to show which replay is active ("Using: ..."), then smoothly collapses
+ * to show only the framed 3D model avatar.
  */
 public final class ReplayHudRenderer
 {
-    private static final int FORM_SIZE = 24;
-    private static final int PADDING = 3;
-    private static final int GAP = 4;
-    private static final int MARGIN = 5;
-    private static final float TEXT_SCALE = 0.67F;
-    /** The first position (top left) leaves room for the recording label of the game. */
-    private static final int TOP_LEFT_EXTRA = 12;
+    private static final int AVATAR_SIZE = 28;
+    private static final int PADDING = 4;
+    private static final int GAP = 6;
+    private static final int ACCENT_WIDTH = 2;
+    private static final int MARGIN = 6;
+    private static final float TITLE_SCALE = 0.82F;
+    private static final float HEADER_SCALE = 0.65F;
+    private static final int LINE_GAP = 2;
+
+    private static final long EXPAND_MS = 280L;
+    private static final long HOLD_MS = 2400L;
+    private static final long COLLAPSE_MS = 380L;
+    private static final long REOPEN_GAP_MS = 250L;
 
     private static final int TOP_LEFT = 0;
+    private static final int TOP_RIGHT = 1;
     private static final int BOTTOM_LEFT = 2;
     private static final int BOTTOM_RIGHT = 3;
-    private static final int TOP_RIGHT = 1;
+
+    private static final int BG_TOP = 0xD8151924;
+    private static final int BG_BOTTOM = 0xE60B0E15;
+    private static final int BORDER_COLOR = 0x3AFFFFFF;
+    private static final int AVATAR_BG = 0x7006080E;
+    private static final int AVATAR_BORDER = 0x26FFFFFF;
+    private static final int HEADER_RGB = 0x00A6B2C6;
+    private static final int RECORDING_ACCENT = 0xFFE84040;
 
     /** Only there to give the form preview a UI context to draw with. */
     private static final UIBaseMenu CONTEXT_MENU = new UIBaseMenu() {};
+
+    private static Replay lastReplay;
+    private static String lastIdentity = "";
+    private static long lastRenderMs;
+    private static long animStartMs;
 
     private ReplayHudRenderer()
     {}
 
     public static void render(DrawContext drawContext, Batcher2D batcher2D, int yOffset)
     {
-        Replay replay = getSelectedReplay();
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel film = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        if (film == null || film.getData() == null || film.replayEditor == null)
+        {
+            return;
+        }
+
+        Replay replay = film.replayEditor.getReplay();
 
         if (replay == null)
         {
@@ -50,50 +79,160 @@ public final class ReplayHudRenderer
         }
 
         Form form = replay.form.get();
-        String label = getLabel(replay, form);
-        boolean hasLabel = BBSSettings.replayHudDisplayName.get() && !label.isEmpty();
+        String title = getLabel(replay, form);
+        boolean wantsLabel = BBSSettings.replayHudDisplayName.get() && !title.isEmpty();
         boolean hasForm = form != null;
 
-        if (!hasForm && !hasLabel)
+        if (!hasForm && !wantsLabel)
         {
             return;
         }
 
-        int size = hasForm ? FORM_SIZE : 0;
-        int gap = hasForm && hasLabel ? GAP : 0;
-        int textWidth = hasLabel ? batcher2D.getFont().getWidth(label) : 0;
-        int textHeight = hasLabel ? batcher2D.getFont().getHeight() : 0;
-        int scaledTextWidth = Math.round(textWidth * TEXT_SCALE);
-        int scaledTextHeight = Math.round(textHeight * TEXT_SCALE);
-        int boxH = Math.max(size, scaledTextHeight) + PADDING * 2;
-        int textBoxW = hasLabel ? scaledTextWidth + PADDING * 2 : 0;
-        int totalW = size + (hasLabel ? gap + textBoxW : 0);
-        int x = getX(totalW);
-        int y = getY(yOffset, boxH);
-        int contentX = x + PADDING;
-        int contentY = y + PADDING;
+        long now = System.currentTimeMillis();
+        int replayIndex = film.getData().replays.getList().indexOf(replay);
+        String identity = replayIndex + "|" + title;
 
-        int textBoxX = contentX + (hasForm ? size + gap : 0) - PADDING;
-        int textBoxH = scaledTextHeight + PADDING * 2;
-        int textBoxY = y + (boxH - textBoxH) / 2;
-
-        if (hasLabel)
+        /* Trigger entrance expansion when switching replays or returning from a menu */
+        if (replay != lastReplay || !identity.equals(lastIdentity) || now - lastRenderMs > REOPEN_GAP_MS)
         {
-            batcher2D.box(textBoxX, textBoxY, textBoxX + textBoxW, textBoxY + textBoxH, Colors.A50);
+            lastReplay = replay;
+            lastIdentity = identity;
+            animStartMs = now;
         }
+
+        lastRenderMs = now;
+
+        float expand = wantsLabel ? computeExpandProgress(now - animStartMs, hasForm) : 0F;
+        boolean showText = wantsLabel && expand > 0.01F;
+
+        String header = buildHeader(replayIndex);
+        int fontH = batcher2D.getFont().getHeight();
+        int titleW = wantsLabel ? (int) Math.ceil(batcher2D.getFont().getWidth(title) * TITLE_SCALE) : 0;
+        int titleH = wantsLabel ? (int) Math.ceil(fontH * TITLE_SCALE) : 0;
+        int headerW = wantsLabel ? (int) Math.ceil(batcher2D.getFont().getWidth(header) * HEADER_SCALE) : 0;
+        int headerH = wantsLabel ? (int) Math.ceil(fontH * HEADER_SCALE) : 0;
+
+        int fullTextW = Math.max(titleW, headerW) + 4;
+        int textBlockH = wantsLabel ? headerH + LINE_GAP + titleH : 0;
+        int contentH = Math.max(hasForm ? AVATAR_SIZE : 0, textBlockH);
+
+        int expandedExtra = (hasForm && wantsLabel ? GAP : 0) + fullTextW;
+        int animatedExtra = Math.round(expandedExtra * expand);
+
+        int cardW = ACCENT_WIDTH + PADDING * 2 + (hasForm ? AVATAR_SIZE : 0) + animatedExtra;
+        int cardH = contentH + PADDING * 2;
+
+        if (!hasForm && animatedExtra <= 0)
+        {
+            return;
+        }
+
+        int position = BBSSettings.replayHudPosition.get();
+        boolean rightSide = position == TOP_RIGHT || position == BOTTOM_RIGHT;
+        int x = getX(position, cardW);
+        int y = getY(position, yOffset, cardH);
+
+        boolean recording = BBSModClient.getFilms().getRecorder() != null;
+        int accent = recording ? RECORDING_ACCENT : BBSSettings.primaryColor(Colors.A100);
+
+        /* Card shadow, background gradient, border and side accent bar */
+        batcher2D.dropShadow(x, y, x + cardW, y + cardH, 6, 0x55000000, 0x00000000);
+        batcher2D.gradientVBox(x, y, x + cardW, y + cardH, BG_TOP, BG_BOTTOM);
+        batcher2D.outline(x, y, x + cardW, y + cardH, BORDER_COLOR);
+
+        if (rightSide)
+        {
+            batcher2D.box(x + cardW - ACCENT_WIDTH, y, x + cardW, y + cardH, accent);
+        }
+        else
+        {
+            batcher2D.box(x, y, x + ACCENT_WIDTH, y + cardH, accent);
+        }
+
+        int cursorX = x + (rightSide ? PADDING : ACCENT_WIDTH + PADDING);
 
         if (hasForm)
         {
-            renderForm(drawContext, form, contentX, contentY + (boxH - PADDING * 2 - size) / 2, size);
+            int avatarY = y + (cardH - AVATAR_SIZE) / 2;
+
+            batcher2D.box(cursorX, avatarY, cursorX + AVATAR_SIZE, avatarY + AVATAR_SIZE, AVATAR_BG);
+            batcher2D.outline(cursorX, avatarY, cursorX + AVATAR_SIZE, avatarY + AVATAR_SIZE, AVATAR_BORDER);
+            renderForm(drawContext, form, cursorX + 1, avatarY + 1, AVATAR_SIZE - 2);
+            cursorX += AVATAR_SIZE + GAP;
         }
 
-        if (hasLabel)
+        if (showText)
         {
-            drawContext.getMatrices().push();
-            drawContext.getMatrices().scale(TEXT_SCALE, TEXT_SCALE, 1F);
-            batcher2D.textShadow(label, (textBoxX + PADDING) / TEXT_SCALE, (textBoxY + PADDING) / TEXT_SCALE);
-            drawContext.getMatrices().pop();
+            int clipRight = rightSide ? x + cardW - ACCENT_WIDTH - PADDING : x + cardW - PADDING;
+
+            if (clipRight > cursorX)
+            {
+                float alphaFactor = Math.min(1F, Math.max(0F, (expand - 0.15F) / 0.85F));
+                int alpha = Math.max(8, Math.round(alphaFactor * 255F)) << 24;
+                int textY = y + (cardH - textBlockH) / 2;
+
+                int clipLeft = Math.max(x + 1, cursorX - 2);
+
+                drawContext.enableScissor(clipLeft, y, clipRight + 1, y + cardH);
+                drawScaledText(drawContext, batcher2D, header, cursorX, textY, HEADER_SCALE, alpha | HEADER_RGB);
+                drawScaledText(drawContext, batcher2D, title, cursorX, textY + headerH + LINE_GAP, TITLE_SCALE, alpha | 0x00FFFFFF);
+                drawContext.disableScissor();
+            }
         }
+    }
+
+    private static float computeExpandProgress(long elapsedMs, boolean canCollapseToAvatar)
+    {
+        if (elapsedMs < 0L)
+        {
+            return 0F;
+        }
+
+        if (elapsedMs < EXPAND_MS)
+        {
+            return easeOutCubic(elapsedMs / (float) EXPAND_MS);
+        }
+
+        if (!canCollapseToAvatar)
+        {
+            return 1F;
+        }
+
+        long collapseStart = EXPAND_MS + HOLD_MS;
+
+        if (elapsedMs < collapseStart)
+        {
+            return 1F;
+        }
+
+        long collapseElapsed = elapsedMs - collapseStart;
+
+        if (collapseElapsed >= COLLAPSE_MS)
+        {
+            return 0F;
+        }
+
+        return 1F - easeInOutCubic(collapseElapsed / (float) COLLAPSE_MS);
+    }
+
+    private static float easeOutCubic(float t)
+    {
+        float inv = 1F - t;
+
+        return 1F - inv * inv * inv;
+    }
+
+    private static float easeInOutCubic(float t)
+    {
+        return t < 0.5F ? 4F * t * t * t : 1F - (float) Math.pow(-2F * t + 2F, 3) / 2F;
+    }
+
+    private static void drawScaledText(DrawContext drawContext, Batcher2D batcher2D, String text, int x, int y, float scale, int color)
+    {
+        drawContext.getMatrices().push();
+        drawContext.getMatrices().scale(scale, scale, 1F);
+        batcher2D.textShadow(text, x / scale, y / scale, color);
+        drawContext.getMatrices().pop();
     }
 
     private static void renderForm(DrawContext drawContext, Form form, int x, int y, int size)
@@ -103,22 +242,7 @@ public final class ReplayHudRenderer
         CONTEXT_MENU.resize(mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
         CONTEXT_MENU.context.setup(new UIRenderingContext(drawContext));
 
-        /* Plain: the name has its own card next to the form */
         FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size);
-    }
-
-    /** The replay that is open in the film editor, if a film is. */
-    private static Replay getSelectedReplay()
-    {
-        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
-        UIFilmPanel film = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
-
-        if (film == null || film.getData() == null || film.replayEditor == null)
-        {
-            return null;
-        }
-
-        return film.replayEditor.getReplay();
     }
 
     private static String getLabel(Replay replay, Form form)
@@ -133,17 +257,22 @@ public final class ReplayHudRenderer
         return form == null ? "" : form.getDefaultDisplayNameForHud();
     }
 
-    private static int getX(int totalW)
+    private static String buildHeader(int index)
     {
-        int position = BBSSettings.replayHudPosition.get();
+        String using = UIKeys.REPLAY_HUD_USING.get();
+
+        return index >= 0 ? using + " · #" + (index + 1) : using;
+    }
+
+    private static int getX(int position, int totalW)
+    {
         int screenW = MinecraftClient.getInstance().getWindow().getScaledWidth();
 
         return position == TOP_RIGHT || position == BOTTOM_RIGHT ? screenW - MARGIN - totalW : MARGIN;
     }
 
-    private static int getY(int yOffset, int boxH)
+    private static int getY(int position, int yOffset, int boxH)
     {
-        int position = BBSSettings.replayHudPosition.get();
         int screenH = MinecraftClient.getInstance().getWindow().getScaledHeight();
 
         if (position == BOTTOM_LEFT || position == BOTTOM_RIGHT)
@@ -151,6 +280,6 @@ public final class ReplayHudRenderer
             return screenH - MARGIN - boxH;
         }
 
-        return MARGIN + yOffset + (position == TOP_LEFT ? TOP_LEFT_EXTRA : 0);
+        return MARGIN + yOffset;
     }
 }

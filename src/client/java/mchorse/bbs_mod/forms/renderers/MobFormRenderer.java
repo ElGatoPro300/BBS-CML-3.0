@@ -8,10 +8,12 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.data.NbtPathOverlay;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.film.MorphMountSync;
+import mchorse.bbs_mod.film.capture.nbt.MobTrackValues;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
@@ -22,17 +24,23 @@ import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationClock;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
+import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.forms.renderers.mob.MobDefaultTextureResolver;
 import mchorse.bbs_mod.forms.renderers.mob.MobDispatch;
 import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
 import mchorse.bbs_mod.forms.renderers.mob.MobEffectDraw;
+import mchorse.bbs_mod.forms.renderers.mob.MobEntityState;
+import mchorse.bbs_mod.forms.renderers.mob.MobExtraNbt;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
+import mchorse.bbs_mod.forms.renderers.mob.MobTextureRefresh;
 import mchorse.bbs_mod.forms.renderers.mob.MobVisualStateApplier;
+import mchorse.bbs_mod.forms.renderers.mob.MobWorldTimeClock;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
@@ -67,16 +75,15 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
 
 import org.joml.Matrix4f;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.brigadier.StringReader;
 
 import org.lwjgl.opengl.GL11;
 
@@ -104,6 +111,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private Entity entity;
     private String lastId = "";
     private String lastNBT = "";
+    private int lastRevision;
+    private final MobWorldTimeClock worldTimeClock = new MobWorldTimeClock();
+    /** The entity that was before the one being made, for the state that goes over to the new one. */
+    private Entity stale;
+    /** The NBT keys that were said absent when the entity was last given what the tracks say. */
+    private final Set<String> appliedAbsent = new HashSet<>();
+    /** The data entries that the tracks gave the entity, to know when it must be made again. */
+    private final Set<String> appliedData = new HashSet<>();
     private boolean lastSlim;
     private String lastPlayerName = "";
     private String lastPlayerUuid = "";
@@ -296,15 +311,156 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             this.lastSlim = slim;
             this.lastPlayerName = playerName;
             this.lastPlayerUuid = playerUuid;
+            this.stale = this.entity;
             this.entity = null;
         }
 
         if (this.entity != null && this.entity.getWorld() == MinecraftClient.getInstance().world)
         {
+            this.followTracks();
+
             return;
         }
 
-        this.entity = createEntity(this.form);
+        this.replaceEntity(createEntity(this.form), this.entity != null ? this.entity : this.stale);
+        this.stale = null;
+    }
+
+    /**
+     * Makes the new entity the one of the form: what the mods that animate a model keep in the old one goes over to it
+     * ({@link MobEntityState}), and what the tracks say is given to it.
+     */
+    private void replaceEntity(Entity next, Entity previous)
+    {
+        MobEntityState.carry(previous, next);
+
+        this.entity = next;
+        this.lastRevision = this.form.trackValues.nbtRevision();
+        this.appliedAbsent.clear();
+        this.appliedAbsent.addAll(this.form.trackValues.absent());
+        this.appliedData.clear();
+        this.worldTimeClock.reset();
+        this.applyData();
+        MobTextureRefresh.refresh(next);
+    }
+
+    /**
+     * Gives the entity what the NBT tracks and the data tracks of the replay say at this tick. The NBT is read again
+     * only when one of its values changed (the position and the look direction the entity has are kept, as the NBT
+     * of a form has none); the entries of the data tracker are set after it, and only when they differ. When a
+     * track stops giving an entry that it gave, the entity is made again, as the game has no value to give back.
+     */
+    private void followTracks()
+    {
+        MobTrackValues values = this.form.trackValues;
+
+        if (!this.appliedData.isEmpty() && !values.data().keySet().containsAll(this.appliedData))
+        {
+            this.replaceEntity(createEntity(this.form), this.entity);
+
+            return;
+        }
+
+        if (values.nbtRevision() != this.lastRevision
+            || this.worldTimeClock.drifted(values.worldTimes(), this.entity.getWorld().getTime()))
+        {
+            Set<String> fresh = new HashSet<>(values.absent());
+
+            fresh.removeAll(this.appliedAbsent);
+            this.lastRevision = values.nbtRevision();
+            this.readTracks();
+
+            /* The game cannot take a value out of an entity by reading the NBT: a key that must be gone and is still written needs a new entity */
+            if (!fresh.isEmpty() && this.stillWrites(fresh))
+            {
+                this.replaceEntity(createEntity(this.form), this.entity);
+
+                return;
+            }
+
+            this.appliedAbsent.clear();
+            this.appliedAbsent.addAll(values.absent());
+        }
+
+        this.applyData();
+    }
+
+    /** Whether the entity, as it is, still writes any of the keys in its NBT. */
+    private boolean stillWrites(Set<String> paths)
+    {
+        try
+        {
+            NbtCompound written = this.entity.writeNbt(new NbtCompound());
+
+            for (String path : paths)
+            {
+                if (NbtPathOverlay.has(written, path))
+                {
+                    return true;
+                }
+            }
+        }
+        catch (RuntimeException exception)
+        {}
+
+        return false;
+    }
+
+    private void readTracks()
+    {
+        Entity target = this.entity;
+
+        if (target == null)
+        {
+            return;
+        }
+
+        NbtCompound compound = NbtPathOverlay.of(this.form.mobNBT.get(), this.worldTimeClock.nbt(this.form.trackValues.nbt(), this.form.trackValues.worldTimes(), target.getWorld().getTime()), this.form.trackValues.absent());
+        Vec3d position = target.getPos();
+        Vec3d velocity = target.getVelocity();
+        float yaw = target.getYaw();
+        float pitch = target.getPitch();
+
+        compound.putString("id", this.form.mobID.get());
+        /* The extra keys of the last reading are taken off before reading; the new ones never hold a key said absent */
+        MobExtraNbt.hide(target);
+        target.readNbt(compound);
+        MobSaddle.apply(target, compound);
+        target.noClip = true;
+        target.setPosition(position);
+        target.setVelocity(velocity);
+        target.setYaw(yaw);
+        target.setPitch(pitch);
+        MobExtraNbt.expose(target, compound);
+        MobTextureRefresh.refresh(target);
+    }
+
+    private void applyData()
+    {
+        if (this.entity == null || this.form.trackValues.data().isEmpty())
+        {
+            return;
+        }
+
+        for (MobDataEntries.Entry entry : MobDataEntries.of(this.entity))
+        {
+            Object value = this.form.trackValues.data().get(entry.name());
+
+            if (value == null)
+            {
+                continue;
+            }
+
+            value = this.worldTimeClock.data(entry.name(), value, this.form.trackValues.worldTimes(), this.entity.getWorld().getTime());
+
+            if (!MobDataEntries.same(entry.read(this.entity.getDataTracker()), value))
+            {
+                entry.write(this.entity.getDataTracker(), value);
+                MobTextureRefresh.refresh(this.entity);
+            }
+
+            this.appliedData.add(entry.name());
+        }
     }
 
     /** The profile a player form wears: the captured player when it has one, else the stock one of its arm model. */
@@ -331,14 +487,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         String id = form.mobID.get();
         boolean slim = form.slim.get();
-        NbtCompound compound = new NbtCompound();
-
-        try
-        {
-            compound = (new StringNbtReader(new StringReader(form.mobNBT.get()))).parseCompound();
-        }
-        catch (Exception e)
-        {}
+        NbtCompound compound = NbtPathOverlay.of(form.mobNBT.get(), form.trackValues.nbt(), form.trackValues.absent());
 
         Entity entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world, SpawnReason.LOAD);
 
@@ -352,7 +501,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             compound.putString("id", id);
             entity.readNbt(compound);
+            MobSaddle.apply(entity, compound);
             entity.noClip = true;
+            MobExtraNbt.expose(entity, compound);
         }
 
         return entity;

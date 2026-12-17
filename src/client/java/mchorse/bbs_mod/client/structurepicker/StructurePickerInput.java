@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
-import mchorse.bbs_mod.ui.items.UIStructurePickerPanel;
+import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -20,29 +20,28 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * The mouse of the structure picker, read every tick because it has to work on the air and at a distance, where the game sends no
- * click. Right button: draw (and open the panel when sneaking); left button: mark a region, or drag a handle of the gizmo.
+ * Mouse input for the structure picker in first-person world mode.
+ * Box mode: left click sets Point 1 and right click sets Point 2 on the active region (Shift+left selects regions).
+ * Block mode: right click paints blocks, left click selects regions.
  */
 public class StructurePickerInput
 {
     private final StructurePickerSession session;
-    private final StructurePickerGizmo gizmo;
     private final StructurePickerHistory history;
 
     private boolean leftDown;
     private boolean rightDown;
+    private boolean middleDown;
     private boolean deleteDown;
     private boolean undoDown;
     private boolean redoDown;
-    private boolean selectArmed;
     private BlockPos target;
     private Vec3d origin = Vec3d.ZERO;
     private Vec3d direction = Vec3d.ZERO;
 
-    public StructurePickerInput(StructurePickerSession session, StructurePickerGizmo gizmo, StructurePickerHistory history)
+    public StructurePickerInput(StructurePickerSession session, StructurePickerHistory history)
     {
         this.session = session;
-        this.gizmo = gizmo;
         this.history = history;
     }
 
@@ -63,7 +62,6 @@ public class StructurePickerInput
         {
             this.session.unrecorded(this.session::clearAll);
             this.history.clear();
-            this.gizmo.release();
 
             return;
         }
@@ -71,20 +69,23 @@ public class StructurePickerInput
         long window = mc.getWindow().getHandle();
         boolean left = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+        boolean middle = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
         boolean delete = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_DELETE) == GLFW.GLFW_PRESS;
         boolean leftPressed = left && !this.leftDown;
-        boolean leftReleased = !left && this.leftDown;
+        boolean rightPressed = right && !this.rightDown;
         boolean rightReleased = !right && this.rightDown;
+        boolean middlePressed = middle && !this.middleDown;
         boolean deletePressed = delete && !this.deleteDown;
 
         this.leftDown = left;
         this.rightDown = right;
+        this.middleDown = middle;
         this.deleteDown = delete;
         this.tickHistoryKeys(mc);
 
-        if (!isHolding(mc) || mc.currentScreen != null || UIStructurePickerPanel.isOpened())
+        if (!isHolding(mc) || mc.currentScreen != null || UIStructurePickerMenu.isOpened())
         {
-            this.idle();
+            this.idle(UIStructurePickerMenu.isOpened());
 
             return;
         }
@@ -92,24 +93,27 @@ public class StructurePickerInput
         this.aim(mc);
         this.session.setHovered(this.findRegion());
 
-        int index = this.session.getScalableIndex();
-        StructurePickerRegion scalable = index < 0 ? null : this.session.getRegions().get(index);
-
-        this.gizmo.follow(index);
-
         if (deletePressed)
         {
             this.session.deleteSelected();
         }
 
-        this.tickLeft(scalable, index, leftPressed, leftReleased, mc.player.isSneaking());
-        this.tickRight(mc, right, rightReleased);
+        boolean sneaking = mc.player.isSneaking();
+
+        if (this.session.getTool() == StructurePickerSession.Tool.BLOCK)
+        {
+            this.tickBlockMode(leftPressed, right, rightReleased, middlePressed, sneaking);
+        }
+        else
+        {
+            this.tickBoxMode(leftPressed, rightPressed, middlePressed, sneaking);
+        }
     }
 
-    /** Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes, while the tool is in hand and no screen is open: the panel has its own buttons. */
+    /** Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes, while the tool is in hand and no screen is open. */
     private void tickHistoryKeys(MinecraftClient mc)
     {
-        boolean active = isHolding(mc) && mc.currentScreen == null && !UIStructurePickerPanel.isOpened() && Window.isCtrlPressed();
+        boolean active = isHolding(mc) && mc.currentScreen == null && !UIStructurePickerMenu.isOpened() && Window.isCtrlPressed();
         boolean z = active && Window.isKeyPressed(GLFW.GLFW_KEY_Z);
         boolean undo = z && !Window.isShiftPressed();
         boolean redo = active && Window.isKeyPressed(GLFW.GLFW_KEY_Y) || z && Window.isShiftPressed();
@@ -129,12 +133,14 @@ public class StructurePickerInput
     }
 
     /** Nothing is drawn while the tool is not in hand or a screen is open, but what was selected stays. */
-    private void idle()
+    private void idle(boolean keepHover)
     {
-        this.session.setHovered(-1);
+        if (!keepHover)
+        {
+            this.session.setHovered(-1);
+        }
+
         this.session.cancelInProgress();
-        this.gizmo.release();
-        this.selectArmed = false;
         this.target = null;
     }
 
@@ -176,45 +182,38 @@ public class StructurePickerInput
         return best;
     }
 
-    private void tickLeft(StructurePickerRegion scalable, int index, boolean pressed, boolean released, boolean sneaking)
+    private void tickBoxMode(boolean leftPressed, boolean rightPressed, boolean middlePressed, boolean sneaking)
     {
-        if (pressed)
+        if (middlePressed)
         {
-            if (this.session.hasInProgress())
-            {
-                /* A click while drawing is the way out of it */
-                this.session.cancelInProgress();
-                this.selectArmed = false;
-            }
-            else if (scalable != null && this.gizmo.press(this.origin, this.direction, scalable))
-            {
-                this.selectArmed = false;
+            int hovered = this.session.getHovered();
 
-                if (this.gizmo.isDragging())
-                {
-                    this.session.beginEdit();
-                }
+            if (hovered >= 0)
+            {
+                this.session.select(hovered, sneaking);
             }
             else
             {
-                this.selectArmed = true;
+                this.session.clearSelection();
             }
-        }
 
-        if (this.leftDown && this.gizmo.isDragging() && scalable != null)
-        {
-            this.session.replace(index, this.gizmo.drag(this.origin, this.direction, scalable));
-        }
-
-        if (!released)
-        {
             return;
         }
 
-        this.gizmo.release();
-        this.session.endEdit();
+        if (leftPressed && this.target != null)
+        {
+            this.session.setPos1(this.target);
+        }
 
-        if (this.selectArmed)
+        if (rightPressed && this.target != null)
+        {
+            this.session.setPos2(this.target);
+        }
+    }
+
+    private void tickBlockMode(boolean leftPressed, boolean rightDown, boolean rightReleased, boolean middlePressed, boolean sneaking)
+    {
+        if (middlePressed)
         {
             int hovered = this.session.getHovered();
 
@@ -228,45 +227,35 @@ public class StructurePickerInput
             }
         }
 
-        this.selectArmed = false;
-    }
+        if (leftPressed)
+        {
+            if (this.session.hasInProgress())
+            {
+                this.session.cancelInProgress();
+            }
+            else
+            {
+                int hovered = this.session.getHovered();
 
-    private void tickRight(MinecraftClient mc, boolean down, boolean released)
-    {
-        boolean sneaking = mc.player.isSneaking();
-        boolean paint = this.session.getTool() == StructurePickerSession.Tool.BLOCK;
+                if (hovered >= 0)
+                {
+                    this.session.select(hovered, sneaking);
+                }
+                else if (!sneaking)
+                {
+                    this.session.clearSelection();
+                }
+            }
+        }
 
-        if (paint && down && !sneaking && this.target != null)
+        if (rightDown && this.target != null)
         {
             this.session.paint(this.target);
         }
 
-        if (!released)
-        {
-            return;
-        }
-
-        if (sneaking && !this.session.hasInProgress())
-        {
-            UIStructurePickerPanel.open();
-
-            return;
-        }
-
-        if (paint)
+        if (rightReleased)
         {
             this.session.finishStroke();
-        }
-        else if (this.target != null)
-        {
-            if (this.session.getFirstCorner() == null)
-            {
-                this.session.beginBox(this.target);
-            }
-            else
-            {
-                this.session.finishBox(this.target);
-            }
         }
     }
 }

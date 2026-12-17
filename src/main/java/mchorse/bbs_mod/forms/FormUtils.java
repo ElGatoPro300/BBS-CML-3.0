@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
@@ -340,6 +341,12 @@ public class FormUtils
         }
 
         path = FormPropertyAliases.resolvePath(path);
+
+        /* The track of an NBT key or of a data entry is not a property of the form: its path must not find the one of a form whose name it holds */
+        if (NbtTrackId.isAnyTrack(path))
+        {
+            return null;
+        }
 
         BaseValueBasic direct = form.getAllMap().get(path);
         if (direct != null) return direct;

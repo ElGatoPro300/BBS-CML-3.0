@@ -12,6 +12,7 @@ import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.capture.nbt.WorldTimeTrack;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.film.variables.HostVariables;
@@ -45,8 +46,10 @@ import net.minecraft.entity.LivingEntity;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class Replay extends ValueGroup
@@ -107,6 +110,10 @@ public class Replay extends ValueGroup
     public final ValueString axesPreviewBone = new ValueString("axes_preview_bone", "");
     /** Ids of the pose tracks (a pose or a layer of overlay of a form) whose tracks list the bones the form hides, saved with the film. */
     public final ValueStringKeys shownHiddenBones = new ValueStringKeys("shown_hidden_bones");
+    /** The NBT keys the capture leaves out of this replay's tracks: the list of the take, copied when it was made, and editable. */
+    public final ValueStringKeys excludedNbtKeys = new ValueStringKeys("excluded_nbt_keys");
+    /** The NBT and data tracks whose world time mark is the opposite of their default. */
+    public final ValueStringKeys worldTimeTracks = new ValueStringKeys("world_time_tracks");
     /* The ids are the ones 2.2 saves, so its names and colors load */
     public final ValueTrackTitles trackTitles = new ValueTrackTitles("custom_sheet_titles");
     public final ValueTrackColors trackColors = new ValueTrackColors("sheet_colors");
@@ -151,6 +158,32 @@ public class Replay extends ValueGroup
     private VariableTracks globalVariables()
     {
         return this.getParent() instanceof Replays replays && replays.getParent() instanceof Film film ? film.globalVariables : null;
+    }
+
+    /** Whether the numbers of the track say when something happened in the world (see {@link WorldTimeTrack}). */
+    public boolean isWorldTime(String trackId)
+    {
+        return WorldTimeTrack.isByDefault(trackId) != this.worldTimeTracks.get().contains(trackId);
+    }
+
+    public void markWorldTime(String trackId)
+    {
+        if (!this.isWorldTime(trackId))
+        {
+            this.toggleWorldTime(trackId);
+        }
+    }
+
+    public void toggleWorldTime(String trackId)
+    {
+        Set<String> marked = new HashSet<>(this.worldTimeTracks.get());
+
+        if (!marked.remove(trackId))
+        {
+            marked.add(trackId);
+        }
+
+        this.worldTimeTracks.set(marked);
     }
 
     public Replay(String id)
@@ -200,6 +233,8 @@ public class Replay extends ValueGroup
         this.add(this.axesPreview);
         this.add(this.axesPreviewBone);
         this.add(this.shownHiddenBones);
+        this.add(this.excludedNbtKeys);
+        this.add(this.worldTimeTracks);
         this.add(this.trackTitles);
         this.add(this.trackColors);
         this.actions.postCallback((value, flag) -> this.actionRevision++);

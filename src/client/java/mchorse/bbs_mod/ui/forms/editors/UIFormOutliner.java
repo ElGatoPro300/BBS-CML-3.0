@@ -45,6 +45,11 @@ public class UIFormOutliner extends UIElement
                 this.editor.pickForm(list.get(0));
             }
         });
+        this.formsList.setReorderCallback(() ->
+        {
+            this.editor.pickForm(this.formsList.getCurrentFirst());
+            this.editor.refillState();
+        });
         this.formsList.relative(this).y(20).w(1F).h(1F, -20);
         this.formsList.context(this.editor::createFormContextMenu);
         this.formsList.keys().register(Keys.COPY, () ->

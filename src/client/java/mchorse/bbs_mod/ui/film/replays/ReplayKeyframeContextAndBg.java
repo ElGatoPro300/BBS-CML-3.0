@@ -174,6 +174,8 @@ final class ReplayKeyframeContextAndBg
             addModelFormActions(editor, filmPanel, menu, replay, category, clicked, sheetForm, modelForm);
         }
 
+        NbtTrackMenus.add(menu, editor, filmPanel, replay, clicked);
+
         if (editor.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet)
         {
             menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () -> openTrackFilter(editor, keys, filterLabels));
