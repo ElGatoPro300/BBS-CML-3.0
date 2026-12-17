@@ -1,0 +1,268 @@
+package mchorse.bbs_mod.ui.forms.editors.panels;
+
+import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+
+import net.minecraft.util.Identifier;
+
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
+/** The emitters of a Particle group: the list, with the buttons that add, copy and remove one, and the values of the picked one. */
+public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
+{
+    private final UIElement list = UI.column(2);
+    private final UIElement details = UI.column(5, 0);
+    private final UIParticleSettings settings;
+    private final UITrackpad start;
+    private final UIToggle enabled;
+    private final UIToggle burst;
+    private final UITrackpad count;
+    private final UITrackpad frequency;
+    private final UITrackpad chance;
+    private final UICirculate shape;
+    private final UITrackpad radius;
+    private final UITrackpad areaX;
+    private final UITrackpad areaY;
+    private final UITrackpad areaZ;
+    private final UITrackpad offsetX;
+    private final UITrackpad offsetY;
+    private final UITrackpad offsetZ;
+    private final UITrackpad velocityX;
+    private final UITrackpad velocityY;
+    private final UITrackpad velocityZ;
+    private final UITrackpad scatter;
+    private final UITrackpad seed;
+
+    private ParticleEmitterEntry picked;
+    /** The object the widget edits: the texts of the picked emitter as the game's settings. */
+    private ParticleSettings shown = new ParticleSettings();
+    private boolean filling;
+
+    public UIParticleGroupFormPanel(UIForm editor)
+    {
+        super(editor);
+
+        this.settings = new UIParticleSettings()
+        {
+            @Override
+            protected void setParticle(Identifier picked)
+            {
+                super.setParticle(picked);
+                UIParticleGroupFormPanel.this.settingsChanged();
+            }
+
+            @Override
+            protected void setArguments(String typed)
+            {
+                super.setArguments(typed);
+                UIParticleGroupFormPanel.this.settingsChanged();
+            }
+        };
+
+        this.start = this.number((e, v) -> e.start.set(v.intValue()), UIKeys.FORMS_EDITORS_PARTICLE_GROUP_START).integer().limit(0);
+        this.enabled = new UIToggle(L10n.lang("bbs.ui.forms.editors.modifiers.var.outline.enabled"), true, (b) -> this.write((e) -> e.enabled.set(b.getValue())));
+        this.burst = new UIToggle(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_BURST, false, (b) -> this.write((e) -> e.burst.set(b.getValue())));
+        this.count = this.number((e, v) -> e.count.set(v.intValue()), UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_COUNT).integer().limit(0, ParticleEmitterEntry.MAX_COUNT);
+        this.frequency = this.number((e, v) -> e.frequency.set(v.intValue()), UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_FREQUENCY).integer().limit(1, ParticleEmitterEntry.MAX_FREQUENCY);
+        this.chance = this.number((e, v) -> e.chance.set(v.floatValue()), L10n.lang("bbs.ui.forms.editors.modifiers.particle_effects.chance")).limit(0, 1).increment(0.05D);
+        this.shape = new UICirculate((b) -> this.write((e) -> e.shape.set(b.getValue())));
+        this.shape.addLabel(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SHAPE_POINT);
+        this.shape.addLabel(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SHAPE_BOX);
+        this.shape.addLabel(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SHAPE_SPHERE);
+        this.shape.addLabel(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SHAPE_RING);
+        this.shape.addLabel(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SHAPE_CONE);
+        this.radius = this.number((e, v) -> e.radius.set(v.floatValue()), UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SHAPE_RADIUS).limit(0, ParticleEmitterEntry.MAX_SIZE).increment(0.1D);
+        this.areaX = this.number((e, v) -> e.areaX.set(v.floatValue()), UIKeys.GENERAL_X).limit(0, ParticleEmitterEntry.MAX_SIZE).increment(0.1D);
+        this.areaY = this.number((e, v) -> e.areaY.set(v.floatValue()), UIKeys.GENERAL_Y).limit(0, ParticleEmitterEntry.MAX_SIZE).increment(0.1D);
+        this.areaZ = this.number((e, v) -> e.areaZ.set(v.floatValue()), UIKeys.GENERAL_Z).limit(0, ParticleEmitterEntry.MAX_SIZE).increment(0.1D);
+        this.offsetX = this.number((e, v) -> e.offsetX.set(v.floatValue()), UIKeys.GENERAL_X).increment(0.1D);
+        this.offsetY = this.number((e, v) -> e.offsetY.set(v.floatValue()), UIKeys.GENERAL_Y).increment(0.1D);
+        this.offsetZ = this.number((e, v) -> e.offsetZ.set(v.floatValue()), UIKeys.GENERAL_Z).increment(0.1D);
+        this.velocityX = this.number((e, v) -> e.velocityX.set(v.floatValue()), UIKeys.GENERAL_X).increment(0.05D);
+        this.velocityY = this.number((e, v) -> e.velocityY.set(v.floatValue()), UIKeys.GENERAL_Y).increment(0.05D);
+        this.velocityZ = this.number((e, v) -> e.velocityZ.set(v.floatValue()), UIKeys.GENERAL_Z).increment(0.05D);
+        this.scatter = this.number((e, v) -> e.scatter.set(v.floatValue()), UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SCATTER).limit(0, 4).increment(0.05D);
+        this.seed = this.number((e, v) -> e.seed.set(v.intValue()), L10n.lang("bbs.ui.forms.editors.modifiers.rope.particle_seed")).integer().limit(0, 1000000);
+
+        UIIcon add = new UIIcon(Icons.ADD, (b) -> this.add());
+        UIIcon duplicate = new UIIcon(Icons.DUPE, (b) -> this.duplicate());
+        UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.remove());
+
+        add.tooltip(UIKeys.GENERAL_ADD);
+        duplicate.tooltip(UIKeys.GENERAL_DUPE);
+        remove.tooltip(UIKeys.GENERAL_REMOVE);
+
+        this.details.add(
+            this.settings, this.enabled,
+            UI.label(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_START), this.start,
+            new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EMISSION, UI.column(5, 0, this.burst, this.count, this.frequency, this.chance, this.seed)).marginTop(4),
+            new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SHAPE_SECTION, UI.column(5, 0, this.shape, this.radius, UI.row(this.areaX, this.areaY, this.areaZ),
+                UI.label(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_OFFSET), UI.row(this.offsetX, this.offsetY, this.offsetZ))).marginTop(4),
+            new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_VELOCITY, UI.column(5, 0, UI.row(this.velocityX, this.velocityY, this.velocityZ), this.scatter)).marginTop(4)
+        );
+
+        this.options.add(
+            UI.label(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS),
+            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, add, duplicate, remove),
+            this.list,
+            this.details
+        );
+    }
+
+    @Override
+    public void startEdit(ParticleGroupForm form)
+    {
+        super.startEdit(form);
+
+        List<ParticleEmitterEntry> entries = form.emitters.entries();
+
+        this.picked = entries.isEmpty() ? null : entries.get(0);
+        this.rebuild();
+    }
+
+    private UITrackpad number(BiConsumer<ParticleEmitterEntry, Double> write, IKey label)
+    {
+        UITrackpad trackpad = new UITrackpad((v) -> this.write((e) -> write.accept(e, v)));
+
+        trackpad.tooltip(label);
+
+        return trackpad;
+    }
+
+    private void write(Consumer<ParticleEmitterEntry> change)
+    {
+        if (this.picked != null && !this.filling)
+        {
+            change.accept(this.picked);
+        }
+    }
+
+    /** The widget changed the settings object it was given: its two texts are written to the tracks of the emitter. */
+    private void settingsChanged()
+    {
+        this.write((entry) ->
+        {
+            entry.particle.set(this.shown.particle == null ? "" : this.shown.particle.toString());
+            entry.arguments.set(this.shown.arguments == null ? "" : this.shown.arguments);
+        });
+    }
+
+    private void add()
+    {
+        this.picked = this.form.emitters.addEntry();
+        this.rebuild();
+    }
+
+    private void duplicate()
+    {
+        if (this.picked != null)
+        {
+            this.picked = this.form.emitters.duplicate(this.picked);
+            this.rebuild();
+        }
+    }
+
+    private void remove()
+    {
+        if (this.picked == null)
+        {
+            return;
+        }
+
+        List<ParticleEmitterEntry> entries = this.form.emitters.entries();
+        int index = entries.indexOf(this.picked);
+
+        this.form.emitters.removeEntry(this.picked);
+
+        entries = this.form.emitters.entries();
+        this.picked = entries.isEmpty() ? null : entries.get(Math.min(index, entries.size() - 1));
+        this.rebuild();
+    }
+
+    /** Lists the emitters again, with the picked one filled in; the values of the picked one show only when there is one. */
+    private void rebuild()
+    {
+        this.list.removeAll();
+
+        List<ParticleEmitterEntry> entries = this.form.emitters.entries();
+
+        for (int i = 0; i < entries.size(); i++)
+        {
+            ParticleEmitterEntry entry = entries.get(i);
+            UIButton button = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTER.format(i + 1), (b) ->
+            {
+                this.picked = entry;
+                this.rebuild();
+            });
+
+            /* The picked one is the one with a background */
+            button.background(entry == this.picked);
+            this.list.add(button);
+        }
+
+        this.details.removeFromParent();
+
+        if (this.picked != null)
+        {
+            this.options.add(this.details);
+            this.fill(this.picked);
+        }
+
+        this.options.resize();
+        this.resize();
+    }
+
+    private void fill(ParticleEmitterEntry entry)
+    {
+        this.filling = true;
+
+        try
+        {
+            this.shown = new ParticleSettings();
+            this.shown.particle = Identifier.tryParse(entry.particle.get());
+            this.shown.arguments = entry.arguments.get();
+            this.settings.setSettings(this.shown);
+            this.enabled.setValue(entry.enabled.get());
+            this.start.setValue(entry.start.get());
+            this.burst.setValue(entry.burst.get());
+            this.count.setValue(entry.count.get());
+            this.frequency.setValue(entry.frequency.get());
+            this.chance.setValue(entry.chance.get());
+            this.shape.setValue(entry.shape.get());
+            this.radius.setValue(entry.radius.get());
+            this.areaX.setValue(entry.areaX.get());
+            this.areaY.setValue(entry.areaY.get());
+            this.areaZ.setValue(entry.areaZ.get());
+            this.offsetX.setValue(entry.offsetX.get());
+            this.offsetY.setValue(entry.offsetY.get());
+            this.offsetZ.setValue(entry.offsetZ.get());
+            this.velocityX.setValue(entry.velocityX.get());
+            this.velocityY.setValue(entry.velocityY.get());
+            this.velocityZ.setValue(entry.velocityZ.get());
+            this.scatter.setValue(entry.scatter.get());
+            this.seed.setValue(entry.seed.get());
+        }
+        finally
+        {
+            this.filling = false;
+        }
+    }
+}

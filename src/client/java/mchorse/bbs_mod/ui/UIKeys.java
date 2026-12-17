@@ -1906,6 +1906,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_TRAIL_SMOOTHNESS = L10n.lang("bbs.ui.forms.editors.trail.smoothness");
     public static final IKey FORMS_EDITORS_TRAIL_ADDITIVE = L10n.lang("bbs.ui.forms.editors.trail.additive");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_COLORED = L10n.lang("bbs.ui.forms.editors.vanilla_particle.colored");
+    public static final IKey FORMS_EDITORS_PARTICLE_GROUP_TITLE = L10n.lang("bbs.ui.forms.editors.particle_group.title");
+    public static final IKey FORMS_EDITORS_PARTICLE_GROUP_EMITTERS = L10n.lang("bbs.ui.forms.editors.particle_group.emitters");
+    public static final IKey FORMS_EDITORS_PARTICLE_GROUP_EMITTER = L10n.lang("bbs.ui.forms.editors.particle_group.emitter");
+    public static final IKey FORMS_EDITORS_PARTICLE_GROUP_START = L10n.lang("bbs.ui.forms.editors.particle_group.start");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_COUNT = L10n.lang("bbs.ui.forms.editors.vanilla_particle.count");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_PICK = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.pick");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_TITLE = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.title");

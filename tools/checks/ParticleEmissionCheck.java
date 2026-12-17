@@ -3,7 +3,10 @@ import mchorse.bbs_mod.film.capture.BurstArea;
 import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleGroupSettings;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -50,6 +53,7 @@ public final class ParticleEmissionCheck
         age();
         gradient();
         emitter();
+        group();
 
         if (failures > 0)
         {
@@ -288,6 +292,66 @@ public final class ParticleEmissionCheck
         ParticleEffectsCaptureWriter.applyBursts(burst, many, 0.1F, 0.2F, 0.3F);
 
         expect("the area and the push seen are written", burst.areaX.get() == many.halfX() && burst.offsetY.get() == many.centerY() && burst.velocityZ.get() == 0.3F);
+    }
+
+    private static void group()
+    {
+        ParticleGroupForm form = new ParticleGroupForm();
+
+        expect("a new group has no emitters", form.emitters.entries().isEmpty() && FormUtils.collectPropertyPaths(form).stream().noneMatch((path) -> path.startsWith("emitters")));
+
+        ParticleEmitterEntry first = form.emitters.addEntry();
+        ParticleEmitterEntry second = form.emitters.addEntry();
+
+        expect("emitters get the first free id, in order", first.getId().equals("e1") && second.getId().equals("e2") && form.emitters.entries().size() == 2);
+
+        form.emitters.removeEntry(first);
+
+        expect("a removed id is made again for the next", form.emitters.addEntry().getId().equals("e1") && form.emitters.entries().get(1).getId().equals("e1"));
+
+        second.count.set(9);
+        second.burst.set(true);
+
+        ParticleEmitterEntry copy = form.emitters.duplicate(second);
+
+        expect("a copy has the values of the original and its own id", copy.count.get() == 9 && copy.burst.get() && !copy.getId().equals(second.getId()));
+
+        List<String> paths = FormUtils.collectPropertyPaths(form);
+
+        expect("every value of every emitter is a track of the form", paths.contains("emitters/e2/count") && paths.contains("emitters/" + copy.getId() + "/start")
+            && paths.contains("emitters/e1/particle") && paths.contains("emitters/e2/velocity_y"));
+        expect("the track is found by its path", FormUtils.getProperty(form, "emitters/e2/count") == second.count);
+        expect("an emitter that is not there is not made", FormUtils.getProperty(form, "emitters/e99/count") == null && form.emitters.get("e99") == null);
+        expect("a value that does not exist is not found", FormUtils.getProperty(form, "emitters/e2/nothing") == null);
+
+        ParticleGroupForm loaded = new ParticleGroupForm();
+
+        loaded.emitters.fromData(form.emitters.toData());
+
+        expect("a group is read back with its emitters", loaded.emitters.entries().size() == form.emitters.entries().size()
+            && ((ParticleEmitterEntry) loaded.emitters.get("e2")).count.get() == 9 && ((ParticleEmitterEntry) loaded.emitters.get("e2")).burst.get());
+
+        ParticleGroupForm cloned = new ParticleGroupForm();
+
+        cloned.emitters.copy(form.emitters);
+
+        expect("a group is copied with its emitters", cloned.emitters.entries().size() == form.emitters.entries().size());
+
+        ParticleEmitterEntry run = new ParticleEmitterEntry("x");
+
+        run.start.set(10);
+
+        expect("an emitter waits for its start", !ParticleGroupSettings.runsAt(run, 9, 0) && ParticleGroupSettings.runsAt(run, 10, 0));
+
+        run.burst.set(true);
+
+        expect("a burst is only at its start", ParticleGroupSettings.runsAt(run, 10, 0) && !ParticleGroupSettings.runsAt(run, 11, 0));
+        expect("a burst shown again repeats from its start", ParticleGroupSettings.runsAt(run, 50, 40) && !ParticleGroupSettings.runsAt(run, 51, 40));
+
+        run.enabled.set(false);
+
+        expect("an emitter that is off gives nothing", !ParticleGroupSettings.runsAt(run, 10, 0));
+        expect("the settings of an emitter have an own area", ParticleGroupSettings.of(run).ownArea() && ParticleGroupSettings.of(run).burst());
     }
 
     private static void emitter()

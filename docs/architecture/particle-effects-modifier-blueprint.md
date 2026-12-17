@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19), PE6c ✅ (emitters of the game, section 20); PE7–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19), PE6c ✅ (emitters of the game, section 20), PE7a ✅ (the Particle group form, section 21); PE7b and PE8–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -159,7 +159,8 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE6** ✅ | **High** | very high | **Split (decided while building it):** `var.particle.age` and the colour by the rules of the Variables modifier for each age (the `time` rule included). | A particle darkens with its own age; a form with no rules pays nothing. |
 | **PE6b** ✅ | **Medium-High** | high | **Split off PE6:** the gradient by age built into the panel (stops, `UIGradientBar`), evaluated per particle each frame. | A gradient in the panel colours a particle by the fraction of its life. |
 | **PE6c** ✅ | **Medium** | high | **Added after the totem research (section 18):** capture of the emitters of the game (`ParticleManager#addEmitter`: the totem, the critical hit) as one continuous modifier each. | A popped totem shows its particles in film, from the emitter and not from each particle. |
-| **PE7** | **High** | high | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
+| **PE7a** ✅ | **High** | high | **Split (decided while building it):** the form `bbs:particle_group`, its container of emitters with their tracks, its editor panel and the editor preview. | Emitters can be made, copied, removed and edited in the form editor, and show in its preview. |
+| **PE7b** | **High** | very high | **Split off PE7:** the film plays a group: emitters at their start ticks, the values of the tracks at each tick (also the ticks made again behind a jump), the budget. | A group placed by a replay gives its particles off in film, the same on every play. |
 | **PE8** | **High** | very high | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
 | **PE9** | **Low** | low | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
 
@@ -418,4 +419,27 @@ Read in the 1.21.1 jar. The totem is not particles sent by the server: the statu
 **Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the radius, the values of the emitter modifier and finding it apart from swirls and bursts), `check_capture_domain.py`, `check_recording_takes.py`, `check_modifier_type_contract.py`, `check_modifier_capability.py` and `check_ropes.py` pass. **The two new mixins were not run**: a wrong target (a method or a field name) would show when the game starts. Not run in game.
 
 **Pending in game (read the log for mixin errors first).** Pop a totem in a take: its replay has a modifier that shows the golden particles for about one and a half seconds (30 ticks) around the middle of the body; a critical hit shows its stars for three ticks on the entity that was hit; the POV particles of the take do not repeat them; the take recorded again over the same replay reuses the modifier; the option off records nothing; a replay that is an actor has the switch on.
+
+## 21. PE7a implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The form **Particle group** (`bbs:particle_group`), in the Extra category of the picker, with its data, its editor and its preview. **The film does not play it yet (PE7b).**
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticleEmitterEntry` | `main`, `forms/forms/particlegroup` | One emitter: the particle (the stored id and arguments, two text tracks as in the modifier), start tick, on or off, burst or continuous, count, frequency, chance, shape, radius, area, offset, velocity, scatter and seed. Every value is a track of the form. No Minecraft class, so it is checked in plain Java. |
+| `ValueParticleEmitters` | same | The container: as many emitters as made, ids `e1`, `e2`… (the first free one), add, copy and remove, read and write. It implements `IDynamicTrackContainer`, so `FormUtils` lists `emitters/<id>/<value>` as tracks and finds them with no change to `FormUtils` (the generalisation of PE1). A path that names an emitter that is not there finds nothing and makes nothing. |
+| `ParticleGroupForm` | `main`, `forms/forms` | The form: just the container. Registered in `BBSMod`, with its renderer in `FormUtilsClient`, its editor in `UIFormEditor` and a tile in the Extra category. |
+| `ParticleGroupSettings` | `main`, same package | Turns an emitter into the settings the emission shared with the modifier works in (always with an own area: a group has no hitbox), and says whether it gives particles off at a tick (on, started, a burst only at its start or, in the preview, every 40 ticks from it). |
+| `ParticleGroupFormRenderer` | `client`, `forms/renderers` | An icon in the tile; in the **editor preview** the particles of each emitter go on at each tick of the clock of the form (`FOLLOW`, never made again), made with `ParticleEffectsEmitting` and drawn with the preview renderer of the particle form. In the world it draws nothing. |
+| `UIParticleGroupFormPanel` | `client`, `ui/forms/editors` | The list of emitters with add, copy and remove, and the values of the picked one (the particle picker, on, start, burst, count, frequency, chance, seed, shape, radius, area, offset, velocity, scatter). The widget of the particle changes its object in place, so the panel writes its two texts to the tracks after each change. |
+
+**Choices and limits.**
+- The tracks are named by id (`emitters/e1/count`); their display names in the timeline are the raw path for now.
+- The colour modifiers and render layers do not reach a group (no colour pass is made for it).
+- In the editor preview the clock is the one of the player (as the modifier's); a group in a form placed in the world with no film shows nothing, as the modifier.
+- Strings: the title, the list title, the name of an emitter (`Emitter %s`) and the start tick, in the 22 languages; the rest reuse the keys of the vanilla particle form and the modifier. Least verified: ar, fa, he, th and ur.
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (new: no emitters at first, ids, the id of a removed one is made again, a copy, the tracks listed and found, an emitter that is not there is not made, reading and writing a group, copying it, the start, burst, off and own-area rules) and the type, capability, preset, film project, keyframe economy and rope checks pass; the parity reports nothing of this phase. The panel, the renderer and the registrations are not exercised by a check. Not run in game.
+
+**Pending in game.** The Extra category offers Particle group and the editor opens with the list; add, copy and remove an emitter and edit its values; the preview shows the particles and keeps going, a burst repeats every two seconds; the group is saved and loaded with its emitters; a film with the group places its tracks in the timeline as `emitters/<id>/...` and they key and play back the values (the film does not play the particles until PE7b); the particle picker keeps what was picked.
 
