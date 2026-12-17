@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "Erfahrungskugeln aufnehmen",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Fügt für jede erscheinende Erfahrungskugel ein Replay hinzu, das ihrem Weg folgt, statt sie dort neu zu erzeugen, wo niemand sie anzieht.",
     "bbs.ui.film.mob_capture.record_particle_effects": "Partikeleffekte aufnehmen",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Fügt dem Film Partikeleffekt-Modifikatoren für die Trankwirbel der erfassten Entitäten und deiner eigenen hinzu und für das, was der Server sie mit einem Status abgeben lässt: die Herzen eines gefütterten Tiers, die Wolke eines geschlagenen Dorfbewohners. Was die Aufnahme so festhält, wird nicht noch einmal als Partikel in deiner Nähe aufgenommen.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Fügt dem Film Partikeleffekt-Modifikatoren für die Trankwirbel der erfassten Entitäten und deiner eigenen hinzu und für das, was sie mit einem Status oder einem Emitter des Spiels abgeben: die Herzen eines gefütterten Tiers, die Wolke eines geschlagenen Dorfbewohners, ein Totem. Was die Aufnahme so festhält, wird nicht noch einmal als Partikel in deiner Nähe aufgenommen.",
     "bbs.ui.film.mob_capture.record_ropes": "Seile aufnehmen",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Fügt dem Film Seil-Modifikatoren hinzu: Leine für die Leinen, die du und die erfassten Mobs halten, Angelschnur für die Würfe der aufgenommenen Spieler, deren echter Schwimmer nicht erneut ausgeworfen wird.",
     "bbs.ui.film.mob_capture.record_sounds": "Mob-Geräusche aufnehmen",

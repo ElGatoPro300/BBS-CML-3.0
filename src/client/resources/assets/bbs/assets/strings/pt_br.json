@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "Gravar orbes de experiência",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Adiciona um replay para cada orbe de experiência que aparece, seguindo seu caminho, em vez de gerá-lo de novo onde ninguém o atrai.",
     "bbs.ui.film.mob_capture.record_particle_effects": "Gravar efeitos de partículas",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Adiciona ao filme modificadores de Efeitos de partículas para os redemoinhos de poção das entidades capturadas e os seus, e para o que o servidor as faz soltar com um estado: os corações de um animal alimentado, a nuvem de um aldeão atingido. O que a gravação registra assim não é registrado de novo como partículas perto de você.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Adiciona ao filme modificadores de Efeitos de partículas para os redemoinhos de poção das entidades capturadas e os seus, e para o que soltam com um estado ou um emissor do jogo: os corações de um animal alimentado, a nuvem de um aldeão atingido, um totem. O que a gravação registra assim não é registrado de novo como partículas perto de você.",
     "bbs.ui.film.mob_capture.record_ropes": "Gravar cordas",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Adiciona ao filme modificadores de corda: Guia para as guias que você e os mobs capturados seguram, e Linha de pesca para os arremessos dos jogadores gravados, cuja boia real não é lançada de novo.",
     "bbs.ui.film.mob_capture.record_sounds": "Gravar sons dos mobs",

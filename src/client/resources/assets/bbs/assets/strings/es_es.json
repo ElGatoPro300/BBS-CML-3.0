@@ -1946,7 +1946,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "Grabar orbes de experiencia",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Añade un replay por cada orbe de experiencia que aparece, siguiendo su recorrido, en lugar de volver a generarlo donde nadie lo atrae.",
     "bbs.ui.film.mob_capture.record_particle_effects": "Grabar efectos de partículas",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Añade modificadores de Efectos de partículas a la película para los remolinos de poción de las entidades capturadas y los tuyos, y para lo que el servidor les hace soltar con un estado: los corazones de un animal alimentado, la nube de un aldeano al que se golpea. Lo que la toma graba así no se graba otra vez como partículas cerca de ti.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Añade modificadores de Efectos de partículas a la película para los remolinos de poción de las entidades capturadas y los tuyos, y para lo que sueltan con un estado o un emisor del juego: los corazones de un animal alimentado, la nube de un aldeano al que se golpea, un tótem. Lo que la toma graba así no se graba otra vez como partículas cerca de ti.",
     "bbs.ui.film.mob_capture.record_ropes": "Grabar cuerdas",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Añade a la película modificadores de cuerda: Rienda para las riendas que sujetáis tú y los mobs capturados, y Sedal para las cañas de los jugadores grabados, cuyo anzuelo real no se vuelve a lanzar.",
     "bbs.ui.film.mob_capture.record_sounds": "Grabar sonidos de mobs",

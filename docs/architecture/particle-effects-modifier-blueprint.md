@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19); PE6c and PE7–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19), PE6c ✅ (emitters of the game, section 20); PE7–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -158,7 +158,7 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE5b** ✅ | **High** | very high | **Split off PE5:** the origin scope at the other entry points (entity tick, entity status, packet) and the capture of the entity-attributed particles that are not swirls (hearts, angry villager, smoke) as inferred continuous and burst entries; the rest of the POV de-duplication. | A bred animal shows its hearts and a hit villager its cloud in film, from what the capture saw. |
 | **PE6** ✅ | **High** | very high | **Split (decided while building it):** `var.particle.age` and the colour by the rules of the Variables modifier for each age (the `time` rule included). | A particle darkens with its own age; a form with no rules pays nothing. |
 | **PE6b** ✅ | **Medium-High** | high | **Split off PE6:** the gradient by age built into the panel (stops, `UIGradientBar`), evaluated per particle each frame. | A gradient in the panel colours a particle by the fraction of its life. |
-| **PE6c** | **Medium** | high | **Added after the totem research (section 18):** capture of the emitters of the game (`ParticleManager#addEmitter`: the totem, the critical hit) as one continuous modifier each. | A popped totem shows its particles in film, from the emitter and not from each particle. |
+| **PE6c** ✅ | **Medium** | high | **Added after the totem research (section 18):** capture of the emitters of the game (`ParticleManager#addEmitter`: the totem, the critical hit) as one continuous modifier each. | A popped totem shows its particles in film, from the emitter and not from each particle. |
 | **PE7** | **High** | high | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
 | **PE8** | **High** | very high | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
 | **PE9** | **Low** | low | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
@@ -396,4 +396,26 @@ Read in the 1.21.1 jar. The totem is not particles sent by the server: the statu
 **Checked.** `compileClientJava` passes; `check_particle_emission.py` (the gradient: default fade, blend, clamping, stops out of order, text that does not read, writing back, the maximum of stops, off by default, not animatable, read back), `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py`, `check_color_modifiers.py` and `check_ropes.py` pass; the parity reports nothing of this phase. Not run in game.
 
 **Pending in game.** The switch in the Colours section shows the bar; drag a colour, add one with right click and remove it; the colour picker changes the picked point; a particle that starts red and ends blue with a fade; with a Tint of layer 1 on top both act; **a drag of a colour does not reset the editor** (the panel may refill when the stops are stored, which the outline editors avoid by batching: look at it first); undo and redo; the editor preview shows the gradient; saving and loading keeps it.
+
+## 20. PE6c implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The capture of the **emitters the game starts on an entity** (`ParticleManager#addEmitter`): the totem of undying (status 35, age 30), the critical hit and the enchanted hit (age 3). What the research of section 18 proposed: the emitter is recorded, not its particles.
+
+| Piece | Where | Role |
+|---|---|---|
+| `EmitterCaptureMixin` | `client` | A mixin on both `addEmitter` methods (entity and effect, with or without an age; the game's default age is 3) that tells the take. |
+| `EmitterCapture` | `client`, `film/capture` | One modifier for each effect on each entity (`capture-emitter:` id), switched on at the tick the emitter started and off when its age is over (a second emitter before the first ended makes it go on until the later end); a modifier made in the middle of the take is off from its start; at the end the tracks are thinned. |
+| `ParticleEffectsCaptureWriter#addEmitter`, `findEmitter`, `emitterRadius` | `main` | The values of the game's emitter as a Particle effects modifier: about 8 particles a tick (16 tries in a ball, about half in it), a sphere around half the height of the entity, pushed 0.2 up with a scatter of 0.6 (a box that approximates the ball). The radius is the mean of the quarter of a block the game uses sideways and the quarter of the height it uses up and down. |
+| `EmitterParticleOriginMixin`, `ParticleOrigin` (emitter slot), `MobCaptureHooks#isRecordedEmitter` | `client` | While an `EmitterParticle` ticks, the particles it makes are marked as its entity's, so the POV capture does not record them when that entity is one of the take. |
+
+**Choices and limits.**
+- The same option as the rest (**Record particle effects**); its tooltip now names the emitters too (22 languages). No other string.
+- The sphere is round with one radius, while the game's is an ellipsoid that follows the height; the push is a box, not a ball.
+- The place is the middle of the entity at the moment it was seen (its height then), in world axes.
+- An emitter started in the first tick of a take, before the replay of the recording player is known, may be missed.
+- Other emitters of the game (a mod's) are recorded the same way, with their own effect.
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the radius, the values of the emitter modifier and finding it apart from swirls and bursts), `check_capture_domain.py`, `check_recording_takes.py`, `check_modifier_type_contract.py`, `check_modifier_capability.py` and `check_ropes.py` pass. **The two new mixins were not run**: a wrong target (a method or a field name) would show when the game starts. Not run in game.
+
+**Pending in game (read the log for mixin errors first).** Pop a totem in a take: its replay has a modifier that shows the golden particles for about one and a half seconds (30 ticks) around the middle of the body; a critical hit shows its stars for three ticks on the entity that was hit; the POV particles of the take do not repeat them; the take recorded again over the same replay reuses the modifier; the option off records nothing; a replay that is an actor has the switch on.
 

@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "Deneyim kürelerini kaydet",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Beliren her deneyim küresi için, onu kimsenin çekmediği yerde yeniden oluşturmak yerine yolunu izleyen bir tekrar ekler.",
     "bbs.ui.film.mob_capture.record_particle_effects": "Parçacık efektlerini kaydet",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Yakalanan varlıkların ve sizin iksir girdapları ile sunucunun onlara bir durumla yaptırdığı şeyler için filme Parçacık efektleri değiştiricileri ekler: beslenen bir hayvanın kalpleri, vurulan bir köylünün bulutu. Çekimin bu şekilde kaydettikleri, yakınınızdaki parçacıklar olarak yeniden kaydedilmez.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Yakalanan varlıkların ve sizin iksir girdapları ile bir durum veya oyunun bir yayıcısıyla bıraktıkları şeyler için filme Parçacık efektleri değiştiricileri ekler: beslenen bir hayvanın kalpleri, vurulan bir köylünün bulutu, bir totem. Çekimin bu şekilde kaydettikleri, yakınınızdaki parçacıklar olarak yeniden kaydedilmez.",
     "bbs.ui.film.mob_capture.record_ropes": "İpleri kaydet",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Filme ip değiştiricileri ekler: senin ve yakalanan mobların tuttuğu yularlar için Yular, kaydedilen oyuncuların atışları için Misina; gerçek şamandıra yeniden atılmaz.",
     "bbs.ui.film.mob_capture.record_sounds": "Mob seslerini kaydet",

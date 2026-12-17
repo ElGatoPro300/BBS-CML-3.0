@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "경험치 구슬 녹화",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "나타나는 경험치 구슬마다 이동 경로를 따라가는 리플레이를 추가합니다. 아무도 끌어당기지 않는 곳에 다시 생성하지 않습니다.",
     "bbs.ui.film.mob_capture.record_particle_effects": "파티클 효과 녹화",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "캡처한 엔티티와 내 물약 소용돌이, 그리고 서버가 상태로 방출하게 하는 것(먹이를 먹은 동물의 하트, 맞은 주민의 구름)에 대해 필름에 파티클 효과 수정자를 추가합니다. 이렇게 녹화한 내용은 내 주변의 파티클로 다시 녹화되지 않습니다.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "캡처한 엔티티와 내 물약 소용돌이, 그리고 상태나 게임의 방출기로 내보내는 것(먹이를 먹은 동물의 하트, 맞은 주민의 구름, 토템)에 대해 필름에 파티클 효과 수정자를 추가합니다. 이렇게 녹화한 내용은 내 주변의 파티클로 다시 녹화되지 않습니다.",
     "bbs.ui.film.mob_capture.record_ropes": "줄 녹화",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "영상에 줄 수정자를 추가합니다. 당신과 캡처한 몹이 잡은 끈은 끈으로, 녹화한 플레이어의 낚시는 낚싯줄로 남으며 실제 찌는 다시 던지지 않습니다.",
     "bbs.ui.film.mob_capture.record_sounds": "몹 소리 녹음",

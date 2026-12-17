@@ -83,6 +83,7 @@ public final class MobCaptureRecorder
     private Boolean recordOrbs;
     private final ParticleEffectsCapture particleEffects = new ParticleEffectsCapture();
     private final EntityParticleCapture entityParticles = new EntityParticleCapture();
+    private final EmitterCapture emitters = new EmitterCapture();
     /** The replay of the recording player, as the last tick said. */
     private int playerReplayIndex = -1;
     /** Whether the take records the particle effects of its entities; {@code null} until the overlay says, which leaves the saved choice. */
@@ -654,6 +655,8 @@ public final class MobCaptureRecorder
 
         this.playerReplayIndex = playerReplayIndex;
         this.entityParticles.flush();
+        this.emitters.begin(tick);
+        this.emitters.flush(tick);
 
         Map<LivingEntity, Integer> targets = new LinkedHashMap<>();
 
@@ -697,7 +700,25 @@ public final class MobCaptureRecorder
         return this.entityParticles.note(entity, status, CollectionUtils.getSafe(film.replays.getList(), index), effect, x, y, z, vx, vy, vz, tick);
     }
 
-    /** Whether the potion swirls of this entity are recorded by the take, so nothing else records them. */
+    /** Notes an emitter of the game started on an entity of the take, to live {@code age} ticks. */
+    void noteEmitter(Entity entity, ParticleEffect effect, int age, int tick, Film film)
+    {
+        if (!this.recordsParticleEffects() || film == null)
+        {
+            return;
+        }
+
+        int index = entity == MinecraftClient.getInstance().player ? this.playerReplayIndex : this.sessions.replayIndexFor(entity.getId());
+        Replay replay = CollectionUtils.getSafe(film.replays.getList(), index);
+
+        if (replay != null)
+        {
+            this.emitters.begin(tick);
+            this.emitters.note(entity, effect, age, replay, tick);
+        }
+    }
+
+    /** Whether the particles of this entity that the game makes itself (swirls, emitters) are recorded by the take, so nothing else records them. */
     boolean takesSwirlsOf(Entity entity)
     {
         return this.recordsParticleEffects() && (entity == MinecraftClient.getInstance().player || this.sessions.isCaptured(entity.getId()));
@@ -852,6 +873,7 @@ public final class MobCaptureRecorder
             this.fishing.finish();
             this.particleEffects.finish();
             this.entityParticles.finish();
+            this.emitters.finish();
 
             for (CaptureSession session : this.sessions.list())
             {
@@ -927,6 +949,7 @@ public final class MobCaptureRecorder
         this.recordParticleEffects = null;
         this.particleEffects.clear();
         this.entityParticles.clear();
+        this.emitters.clear();
         this.playerReplayIndex = -1;
         this.leashes.clear();
         this.fishing.clear();

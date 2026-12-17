@@ -26,7 +26,7 @@ public final class PovParticleCaptureHooks
             capture = editor.controller.recordingSession.getPovCapture();
         }
         /* What an entity of the take makes with a status is recorded on it */
-        if (MobCaptureHooks.takesStatusParticle(effect, x, y, z, vx, vy, vz))
+        if (MobCaptureHooks.takesStatusParticle(effect, x, y, z, vx, vy, vz) || MobCaptureHooks.isRecordedEmitter())
         {
             return;
         }

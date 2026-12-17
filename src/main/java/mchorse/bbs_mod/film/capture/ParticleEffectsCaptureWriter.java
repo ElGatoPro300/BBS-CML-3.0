@@ -20,6 +20,8 @@ public final class ParticleEffectsCaptureWriter
     public static final String ID_PREFIX = "capture-swirl:";
     /** What the id of a modifier that gives off the bursts of an entity (hearts, a cloud) starts with. */
     public static final String BURST_PREFIX = "capture-burst:";
+    /** What the id of a modifier that gives off the particles of an emitter of the game (the totem, a critical hit) starts with. */
+    public static final String EMITTER_PREFIX = "capture-emitter:";
     /** The tracks a take writes of a modifier. */
     private static final List<String> TRACKS = List.of("enabled", "chance", "count");
 
@@ -53,6 +55,12 @@ public final class ParticleEffectsCaptureWriter
     public static ParticleEffectsModifier findBurst(Form form, String particle, String arguments)
     {
         return find(form, BURST_PREFIX, particle, arguments);
+    }
+
+    /** The modifier a take made for the emitters of this effect on the form, or {@code null}. */
+    public static ParticleEffectsModifier findEmitter(Form form, String particle, String arguments)
+    {
+        return find(form, EMITTER_PREFIX, particle, arguments);
     }
 
     private static ParticleEffectsModifier find(Form form, String prefix, String particle, String arguments)
@@ -111,6 +119,47 @@ public final class ParticleEffectsCaptureWriter
         modifier.count.set(0F);
         modifier.areaMode.set(1F);
         modifier.shape.set(1F);
+        modifier.disableOnActors.set(onActor);
+        modifier.configureForForm(form);
+        form.modifiers.addModifier(modifier);
+
+        return modifier;
+    }
+
+    /**
+     * How big the sphere of an emitter of the game is, in blocks. The game makes each particle of an emitter in a ball of a quarter
+     * of a block around the middle of the entity, and a quarter of its height up and down: one radius is the mean of both.
+     */
+    public static float emitterRadius(float height)
+    {
+        return 0.25F * (1F + Math.max(0F, height)) / 2F;
+    }
+
+    /**
+     * Adds to the form the emitter of the game for an effect: about eight particles a tick (16 tries in a ball, half of them in it),
+     * from a sphere around the middle of the entity, pushed a little up and in every direction. It is switched on and off by its
+     * track for the age of the emitter.
+     *
+     * @param height  the height of the entity, which the middle and the size of the sphere come from
+     * @param onActor whether the replay is an actor, which makes the same particles itself
+     */
+    public static ParticleEffectsModifier addEmitter(Form form, String particle, String arguments, float height, boolean onActor)
+    {
+        ParticleEffectsModifier modifier = new ParticleEffectsModifier();
+
+        modifier.instanceId.set(EMITTER_PREFIX + UUID.randomUUID());
+        modifier.particle.set(particle);
+        modifier.arguments.set(arguments);
+        modifier.mode.set(0F);
+        modifier.count.set(8F);
+        modifier.frequency.set(1F);
+        modifier.chance.set(1F);
+        modifier.areaMode.set(1F);
+        modifier.shape.set(2F);
+        modifier.radius.set(emitterRadius(height));
+        modifier.offsetY.set(Math.max(0F, height) / 2F);
+        modifier.velocityY.set(0.2F);
+        modifier.scatter.set(0.6F);
         modifier.disableOnActors.set(onActor);
         modifier.configureForForm(form);
         form.modifiers.addModifier(modifier);

@@ -49,6 +49,7 @@ public final class ParticleEmissionCheck
         bursts();
         age();
         gradient();
+        emitter();
 
         if (failures > 0)
         {
@@ -287,6 +288,24 @@ public final class ParticleEmissionCheck
         ParticleEffectsCaptureWriter.applyBursts(burst, many, 0.1F, 0.2F, 0.3F);
 
         expect("the area and the push seen are written", burst.areaX.get() == many.halfX() && burst.offsetY.get() == many.centerY() && burst.velocityZ.get() == 0.3F);
+    }
+
+    private static void emitter()
+    {
+        expect("the sphere of an emitter is a quarter of a block for a one block entity", ParticleEffectsCaptureWriter.emitterRadius(1F) == 0.25F);
+        expect("and grows with the height as the game's does, by half", Math.abs(ParticleEffectsCaptureWriter.emitterRadius(1.8F) - 0.35F) < 1.0E-5F);
+        expect("a height under zero is none", ParticleEffectsCaptureWriter.emitterRadius(-3F) == 0.125F);
+
+        mchorse.bbs_mod.forms.forms.Form form = new ModelForm();
+        ParticleEffectsModifier totem = ParticleEffectsCaptureWriter.addEmitter(form, "minecraft:totem_of_undying", "{}", 1.8F, false);
+
+        expect("an emitter makes about eight particles a tick from a sphere", totem.mode.get() == 0F && totem.count.get() == 8F && totem.frequency.get() == 1F
+            && totem.chance.get() == 1F && totem.areaMode.get() == 1F && totem.shape.get() == 2F);
+        expect("around the middle of the entity, pushed up", totem.offsetY.get() == 0.9F && totem.velocityY.get() == 0.2F && totem.scatter.get() == 0.6F);
+        expect("it is found again among the emitters only", ParticleEffectsCaptureWriter.findEmitter(form, "minecraft:totem_of_undying", "{}") == totem
+            && ParticleEffectsCaptureWriter.find(form, "minecraft:totem_of_undying", "{}") == null
+            && ParticleEffectsCaptureWriter.findBurst(form, "minecraft:totem_of_undying", "{}") == null);
+        expect("its id tells it was made by a take", totem.instanceId.get().startsWith(ParticleEffectsCaptureWriter.EMITTER_PREFIX));
     }
 
     private static void gradient()

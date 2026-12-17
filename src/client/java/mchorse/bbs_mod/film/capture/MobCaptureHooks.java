@@ -93,6 +93,26 @@ public final class MobCaptureHooks
         return take != null && take.capture().takesStatusParticle(entity, ParticleOrigin.statusCode(), effect, x, y, z, vx, vy, vz, take.tick(), take.film());
     }
 
+    /** An emitter of the game was started on an entity: the take records it if the entity is one of its own. */
+    public static void noteEmitter(Entity entity, ParticleEffect effect, int age)
+    {
+        Take take = take();
+
+        if (take != null)
+        {
+            take.capture().noteEmitter(entity, effect, age, take.tick(), take.film());
+        }
+    }
+
+    /** Whether the particle being made is one an emitter of the game makes for an entity the take records, so nothing else records it. */
+    public static boolean isRecordedEmitter()
+    {
+        Entity entity = ParticleOrigin.emitterOf();
+        Take take = entity == null ? null : take();
+
+        return take != null && take.capture().takesSwirlsOf(entity);
+    }
+
     /** Whether the particle being made is a swirl of potion that a rope of the take records, so nothing else records it. */
     public static boolean isRecordedSwirl()
     {

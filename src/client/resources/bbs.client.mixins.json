@@ -132,6 +132,8 @@
         "FishingParticlePacketMixin",
         "LivingEntitySwirlsMixin",
         "EntityStatusOriginMixin",
+        "EmitterCaptureMixin",
+        "EmitterParticleOriginMixin",
         "CastRodPredicateMixin",
         "SecondaryCameraAccessor",
         "ShaderProgramWindowAccessor",

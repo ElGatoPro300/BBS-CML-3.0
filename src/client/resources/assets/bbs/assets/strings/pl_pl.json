@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "Nagrywaj kule doświadczenia",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Dodaje powtórkę dla każdej pojawiającej się kuli doświadczenia, która śledzi jej drogę, zamiast tworzyć ją od nowa tam, gdzie nikt jej nie przyciąga.",
     "bbs.ui.film.mob_capture.record_particle_effects": "Nagrywaj efekty cząsteczek",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Dodaje do filmu modyfikatory Efektów cząsteczek dla wirów mikstur przechwyconych jednostek i twoich oraz dla tego, co serwer każe im wypuszczać ze statusem: serca nakarmionego zwierzęcia, chmurę uderzonego wieśniaka. To, co ujęcie nagrywa w ten sposób, nie jest nagrywane ponownie jako cząsteczki przy tobie.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Dodaje do filmu modyfikatory Efektów cząsteczek dla wirów mikstur przechwyconych jednostek i twoich oraz dla tego, co wypuszczają ze statusem lub emiterem gry: serca nakarmionego zwierzęcia, chmurę uderzonego wieśniaka, totem. To, co ujęcie nagrywa w ten sposób, nie jest nagrywane ponownie jako cząsteczki przy tobie.",
     "bbs.ui.film.mob_capture.record_ropes": "Nagrywaj liny",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Dodaje do filmu modyfikatory lin: smycz dla smyczy trzymanych przez ciebie i przechwycone moby oraz żyłkę dla zarzutów nagranych graczy, których prawdziwy spławik nie jest zarzucany ponownie.",
     "bbs.ui.film.mob_capture.record_sounds": "Nagrywaj dźwięki mobów",
