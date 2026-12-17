@@ -4,7 +4,6 @@ import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
-import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.renderer.texture.TextureHandle;
 
@@ -46,7 +45,7 @@ public abstract class IrisRawTexture implements TextureHandle, AutoCloseable
             return;
         }
 
-        Texture registered = GpuTextureRegistry.get(id);
+        TextureHandle registered = GpuTextureRegistry.getHandle(id);
 
         if (registered != null)
         {

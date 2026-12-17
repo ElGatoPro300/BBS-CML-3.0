@@ -5,6 +5,7 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
@@ -37,6 +38,19 @@ final class EffectsDepthCapture
             GpuTexture depthGpu = main != null ? main.getDepthTexture() : null;
             int width = main != null ? main.width : 0;
             int height = main != null ? main.height : 0;
+            IrisDepthBridge.SceneDepth iris = BBSRendering.isIrisShadersEnabled() ? IrisDepthBridge.sceneDepth() : null;
+
+            if (iris != null)
+            {
+                GpuTexture irisGpu = GpuTextureRegistry.resolveTexture(iris.texture());
+
+                if (irisGpu != null && !irisGpu.isClosed())
+                {
+                    depthGpu = irisGpu;
+                    width = iris.width();
+                    height = iris.height();
+                }
+            }
 
             if (depthGpu == null || depthGpu.isClosed() || width <= 0 || height <= 0)
             {

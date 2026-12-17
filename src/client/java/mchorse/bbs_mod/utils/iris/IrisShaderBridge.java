@@ -251,7 +251,10 @@ public final class IrisShaderBridge
     /** Updates Iris's sampler cache and GL sampler binding for the given texture unit. */
     public static void bindSampler(int unit, int sampler)
     {
-        IrisRenderSystem.bindSamplerToUnit(unit, sampler);
+        if (GlState.isOpenGl())
+        {
+            IrisRenderSystem.bindSamplerToUnit(unit, sampler);
+        }
     }
 
     /** Rebinds the active Iris draw's albedo unit and PBR companions when a multi-material model swaps textures mid-scope. */
