@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.graphics.window;
 
+import com.mojang.renderpearl.api.device.GpuSurface;
+
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
@@ -36,6 +38,11 @@ public interface NativeWindowSurface extends AutoCloseable
     long handle();
 
     GLCapabilities capabilities();
+
+    default GpuSurface gpuSurface()
+    {
+        return null;
+    }
 
     /** The caller must exclusively own this context until the scope closes, including across thread transfers. */
     Scope activate();
