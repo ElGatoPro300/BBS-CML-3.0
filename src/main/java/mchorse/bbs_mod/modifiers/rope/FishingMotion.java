@@ -106,19 +106,6 @@ public final class FishingMotion
         return angle;
     }
 
-    /**
-     * Spreads a seed all over. The random of Java gives nearly the same first numbers to seeds that are close, as those of
-     * two ticks in a row: a chance asked of it would come out the same for hundreds of ticks.
-     */
-    public static long scramble(long seed)
-    {
-        long value = (seed ^ seed >>> 30) * 0xBF58476D1CE4E5B9L;
-
-        value = (value ^ value >>> 27) * 0x94D049BB133111EBL;
-
-        return value ^ value >>> 31;
-    }
-
     /** The chance of a splash in a tick while nothing bites yet: it grows as the end of the wait comes, as in the game. */
     public static float splashChance(float chance, FishPhase phase)
     {
