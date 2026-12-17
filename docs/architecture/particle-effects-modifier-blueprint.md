@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11); PE2–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12); PE2b and PE3–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -150,7 +150,8 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 |---|---|---|---|---|
 | **PE0** ✅ | **Low** | low | This blueprint. | Signed off. |
 | **PE1** ✅ | **High** | high | Shared engine and spec: `ParticleEmitterSpec` (pure), the seeded isolated playback with history in film only, a high configurable budget with a warning; the dynamic-container interface for `FormUtils` (no new form yet, materials checked). Check script for the pure part. | Fishing and POV unchanged; materials tracks unchanged. |
-| **PE2** | **High** | high | Modifier: type, table capability, playback in film, continuous and burst modes, Form and Limb scope, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages, editor preview (advance only). | A Poison swirl appears around a replay in film and in the preview. |
+| **PE2** ✅ | **High** | high | Modifier: type, table capability, playback in film, continuous and burst modes, **Form scope**, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages. | A Poison swirl appears around a replay in film. |
+| **PE2b** | **Medium-High** | high | **Split off PE2 (decided while building it):** the Limb scope (origin of a bone plus the own area; needs the bone matrices of the renderer, as `RopeAnchors`) and the editor preview (particles advancing every tick in the form editor). | Particles appear around a chosen bone, and in the form editor preview. |
 | **PE3** | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
 | **PE4** | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
 | **PE5** | **Medium-High** | high | Capture of potion state and entity routes, origin scope at the entry points, POV de-duplication, capture option. | A captured poisoned mob shows swirls in film; no doubled particles. |
@@ -193,4 +194,31 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 **Checked.** `compileClientJava` passes; `python tools/check_particle_emission.py` passes (timeline modes, seeds, budget, emission determinism, shape and scatter limits, chance, and the material tracks through `FormUtils`: listed, found, entry made on demand, bad key and channel give nothing); `organize_imports.py` changed nothing. Not run in game.
 
 **Pending in game.** Only that material tracks of a model form still show in the film timeline and animate (the container change); the particle side has no visible effect until PE2.
+
+## 12. PE2 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The modifier `bbs:particle_effects` ("Particle effects"), usable in a film with the **Form scope**. The **Limb scope and the editor preview were split into PE2b**: they need the matrices of the bones from the renderer (`RopeAnchors` keeps them private) and the draw of the preview, which are a job of their own. Until PE2b the type declares only the Form scope.
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticleEffectsModifier`, `ParticleEffectsModifierType`, `ParticleEffectsVariables` | `main`, `modifiers/particleeffects` | The values (all keyed but the two texts, which are keyed text tracks), the type (category Generate, role `SOURCE`, default layers `{1}`), the exposed variables of every number. |
+| `ParticleEffectsSettings`, `ParticleEffectsTable` | same | The parameters at one tick, and the per-form table with the function that gives them at another tick (the pattern of `RopeTable`). |
+| `IParticleEffectsModifier`, `ParticleEffectsTarget`; field `particleEffects` of `ModifierCapabilityTables`; bit in `ModifierCapabilityCollect` | `main`, `modifiers/effects`, `modifiers/runtime` | The new capability, walked with the others. |
+| `ParticleEffectsSpecs` | `main`, same package | Settings to `ParticleEmitterSpec`: the **Auto** area is a box of half the hitbox (`Form.hitboxWidth/Height`) centred over the feet; the **Own** area keeps its shape, radius, size and offset. The seed mixes the modifier's seed with its instance id. A burst fires when its count goes from 0 (or from not being a burst) to above 0. |
+| `ParticleEffectsPresets` | same | Potion, Smoke, Hearts as plain values, written by the panel (nothing stored of the choice). |
+| `ParticleEffectsPlayback`, `ParticleEffectsLines` | `client`, `film` | One `SeededParticleSet` per replay and modifier, advanced in `REBUILD` mode with 100 ticks of history (a jump makes the particles again), drawn with `bbs$renderIsolated`; hooked in `BaseFilmController` beside Fishing and POV. The place of the form in past ticks is its position now plus how far its keys walked, as Fishing does. |
+| `UIParticleEffectsModifierPanel`, descriptor, labels | `client`, `modifiers/types/particleeffects` | Inspector with Particle (presets and the game's particle picker), Emission, Area, Velocity; the render layers section is the shared one. |
+
+**Strings.** 35 keys in each of the 22 languages (names, sections, tips, presets, variable names; the rest reuse existing keys of the vanilla particle form and the ropes). `organize_lang.py --parity` reports only the 26 keys per language that were already missing before (none of this phase). Translations written for each language; **least verified in ar, fa, he, th and ur**, and the terms "hitbox", "form" and "mob" follow the wording each language already uses.
+
+**Choices and limits.**
+- The Own area is aligned with the world, not turned with the form.
+- Hearts of the Hearts preset are every 10 ticks over the head; the swirl of the Potion preset is a 1 in 4 chance per tick; both approximate the game (section 3).
+- The playback runs for every replay, actor or not; the actor gate is PE3.
+- The editor preview shows nothing yet (PE2b).
+- A modifier inside a Trail copy or an Array makes its own emitter per copy (not checked).
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the settings, area, burst edge, seeds and presets), `check_modifier_type_contract.py` (taught the particle default layer), `check_modifier_capability.py` (constructor), `check_render_layers.py`, `check_ropes.py`, preset, folders, variables and rule-time checks pass; `organize_imports.py` changed one file. Not run in game.
+
+**Pending in game.** Add the modifier from the picker (Generate); a Potion preset on a replay shows swirls around the hitbox; Burst fires when a keyed count goes above 0; Own area with each shape; scrubbing the film makes the same particles; a colour modifier on layer 0 does not touch them; the panel and the track names read well in a few languages; with and without a shader pack.
 

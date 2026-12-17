@@ -3,6 +3,9 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsPresets;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSettings;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSpecs;
 import mchorse.bbs_mod.particles.emission.ParticleBudget;
 import mchorse.bbs_mod.particles.emission.ParticleEmission;
 import mchorse.bbs_mod.particles.emission.ParticleEmission.Spawn;
@@ -30,6 +33,7 @@ public final class ParticleEmissionCheck
         budget();
         emission();
         containers();
+        effects();
 
         if (failures > 0)
         {
@@ -161,6 +165,47 @@ public final class ParticleEmissionCheck
         expect("a channel that does not exist is not found", FormUtils.getProperty(form, "materials/" + key + "/nothing") == null);
         expect("a key that is not an entry is not found", FormUtils.getProperty(form, "materials/%%%/texture") == null);
         expect("a form with no entries has no tracks of the container", FormUtils.collectPropertyPaths(new ModelForm()).stream().noneMatch((path) -> path.startsWith("materials")));
+    }
+
+    private static void effects()
+    {
+        ParticleEffectsSettings steady = settings(false, 1, false, 0F);
+        ParticleEffectsSpecs.Emitter auto = ParticleEffectsSpecs.of(steady, "a", 0.6F, 1.8F, 5);
+
+        expect("the hitbox is a box of half its size", auto.spec().shape() == VanillaParticleForm.SHAPE_BOX
+            && auto.spec().areaX() == 0.3F && auto.spec().areaY() == 0.9F && auto.spec().areaZ() == 0.3F);
+        expect("the hitbox area is centred over the feet", auto.y() == 0.9F && auto.x() == 0F);
+        expect("a continuous emitter counts from tick 0", auto.spec().startTick() == 0 && !auto.spec().burst());
+
+        ParticleEffectsSpecs.Emitter own = ParticleEffectsSpecs.of(settings(true, 1, true, 0.25F), "a", 0.6F, 1.8F, 5);
+
+        expect("the own area keeps its shape, size and offset", own.spec().shape() == VanillaParticleForm.SHAPE_SPHERE
+            && own.spec().radius() == 2F && own.spec().areaX() == 3F && own.y() == 0.25F);
+        expect("a burst starts at the tick it was asked at", own.spec().burst() && own.spec().startTick() == 5);
+        expect("two modifiers have two seeds", ParticleEffectsSpecs.of(steady, "a", 1F, 1F, 0).spec().seed()
+            != ParticleEffectsSpecs.of(steady, "b", 1F, 1F, 0).spec().seed());
+        expect("the same modifier has the same seed", ParticleEffectsSpecs.of(steady, "a", 1F, 1F, 0).spec().seed()
+            == ParticleEffectsSpecs.of(steady, "a", 9F, 9F, 7).spec().seed());
+
+        ParticleEffectsSettings burst = settings(true, 3, false, 0F);
+        ParticleEffectsSettings off = settings(true, 0, false, 0F);
+
+        expect("a burst starts when the count goes above 0", ParticleEffectsSpecs.burstStarts(burst, off) && ParticleEffectsSpecs.burstStarts(burst, null));
+        expect("a burst does not start while the count stays", !ParticleEffectsSpecs.burstStarts(burst, burst));
+        expect("a burst does not start with no count or with no burst", !ParticleEffectsSpecs.burstStarts(off, null) && !ParticleEffectsSpecs.burstStarts(steady, null));
+        expect("a burst starts again after the count fell to 0", ParticleEffectsSpecs.burstStarts(burst, off) && !ParticleEffectsSpecs.burstStarts(off, burst));
+
+        for (ParticleEffectsPresets.Preset preset : ParticleEffectsPresets.ALL)
+        {
+            expect("the preset " + preset.id() + " names a particle and gives some", !preset.particle().isEmpty() && preset.count() > 0
+                && preset.frequency() >= 1 && preset.chance() > 0F);
+        }
+    }
+
+    private static ParticleEffectsSettings settings(boolean burst, int count, boolean own, float offsetY)
+    {
+        return new ParticleEffectsSettings("minecraft:flame", "", burst, count, 4, 1F, own, VanillaParticleForm.SHAPE_SPHERE, 2F, 3F, 3F, 3F,
+            0F, offsetY, 0F, 0F, 0F, 0F, 0F, 0);
     }
 
     private static ParticleEmitterSpec spec(boolean burst, int count, int frequency, float chance, int start)

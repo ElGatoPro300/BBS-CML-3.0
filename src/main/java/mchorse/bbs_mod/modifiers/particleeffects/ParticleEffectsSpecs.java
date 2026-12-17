@@ -1,0 +1,60 @@
+package mchorse.bbs_mod.modifiers.particleeffects;
+
+import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
+import mchorse.bbs_mod.particles.emission.ParticleEmitterSpec;
+import mchorse.bbs_mod.particles.emission.ParticleSeeds;
+
+import java.util.Objects;
+
+/** Turns the settings of the modifier into the emitter of the shared engine, with where it is. Pure Java. */
+public final class ParticleEffectsSpecs
+{
+    private ParticleEffectsSpecs()
+    {}
+
+    /**
+     * Where the particles are made from and how, relative to the foot of the form.
+     *
+     * @param spec    the emitter, with its places relative to {@code (x, y, z)}
+     * @param x       where the area is centred, from the foot of the form
+     */
+    public record Emitter(ParticleEmitterSpec spec, float x, float y, float z)
+    {}
+
+    /**
+     * @param hitboxWidth  the width of the hitbox of the form, used by an area that is not the own one
+     * @param hitboxHeight the height of the hitbox
+     * @param startTick    the tick a burst happens at; a continuous emitter counts from tick 0
+     */
+    public static Emitter of(ParticleEffectsSettings settings, String instanceId, float hitboxWidth, float hitboxHeight, int startTick)
+    {
+        long seed = ParticleSeeds.scramble(Objects.hash(settings.seed(), instanceId));
+        int start = settings.burst() ? startTick : 0;
+
+        if (settings.ownArea())
+        {
+            return new Emitter(build(settings, seed, start, settings.shape(), settings.radius(), settings.areaX(), settings.areaY(), settings.areaZ()),
+                settings.offsetX(), settings.offsetY(), settings.offsetZ());
+        }
+
+        float half = Math.max(0F, hitboxWidth) / 2F;
+        float tall = Math.max(0F, hitboxHeight) / 2F;
+
+        return new Emitter(build(settings, seed, start, VanillaParticleForm.SHAPE_BOX, 0F, half, tall, half),
+            settings.offsetX(), tall + settings.offsetY(), settings.offsetZ());
+    }
+
+    /** Whether a burst happens at the tick of {@code now}: its count goes above 0 where it was 0 (or not a burst) before. */
+    public static boolean burstStarts(ParticleEffectsSettings now, ParticleEffectsSettings before)
+    {
+        return now != null && now.burst() && now.count() > 0 && (before == null || !before.burst() || before.count() <= 0);
+    }
+
+    private static ParticleEmitterSpec build(ParticleEffectsSettings settings, long seed, int start, int shape, float radius,
+        float areaX, float areaY, float areaZ)
+    {
+        return new ParticleEmitterSpec(settings.particle(), settings.arguments(), shape, radius, false, areaX, areaY, areaZ,
+            settings.velocityX(), settings.velocityY(), settings.velocityZ(), settings.scatter(), settings.scatter(), settings.scatter(),
+            settings.burst(), settings.count(), settings.frequency(), settings.chance(), start, seed);
+    }
+}
