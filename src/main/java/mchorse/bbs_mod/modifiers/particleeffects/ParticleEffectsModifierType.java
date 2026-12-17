@@ -76,6 +76,13 @@ public class ParticleEffectsModifierType implements IModifierType
         return GROUPS;
     }
 
+    /** A real actor may give the same particles off itself, as it does with the swirls of a potion. */
+    @Override
+    public boolean supportsActorGate()
+    {
+        return true;
+    }
+
     /** The particles are elements of their own: effects reach them by their layers. */
     @Override
     public RenderLayerRole getRenderLayerRole()

@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "이 효과의 마스크 %s개 제한을 넘었습니다: 이 마스크는 해당 효과에 적용되지 않습니다.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "이 스택에는 마스크가 제한할 수 있는 색상 효과가 없습니다.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "이 마스크를 적용할 효과를 선택하세요(효과당 최대 %s개의 마스크). 마스크가 없는 효과는 전체 범위에 적용됩니다.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "액터에서 비활성화: 수정자는 액터인 리플레이에서 아무것도 하지 않습니다. 액터는 이미 같은 일을 할 수 있는 실제 엔티티입니다.",
     "bbs.ui.forms.editors.modifiers.disabled": "설정에서 수정자를 켜세요.",
     "bbs.ui.forms.editors.modifiers.empty": "이 폼에 수정자가 없습니다.",
     "bbs.ui.forms.editors.modifiers.empty_category": "이 카테고리에는 아직 수정자가 없습니다.",

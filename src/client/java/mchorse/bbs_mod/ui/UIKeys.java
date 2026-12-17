@@ -1441,6 +1441,7 @@ public class UIKeys
     /** The tips of the options of the Outline (Geometry), by option id. */
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.tip.^");
     /** The tips of the options of the Outline (Visual), by option id. */
+    public static final IKey FORMS_EDITORS_MODIFIERS_DISABLE_ON_ACTORS = L10n.lang("bbs.ui.forms.editors.modifiers.disable_on_actors");
     public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_INCLUDED = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.included");
     public static final IKey FORMS_EDITORS_MODIFIERS_RENDER_LAYERS_OUTPUT = L10n.lang("bbs.ui.forms.editors.modifiers.render_layers.output");

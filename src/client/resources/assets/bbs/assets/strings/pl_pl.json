@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Przekroczono limit %s masek dla tego efektu: ta maska nie jest do niego stosowana.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "W tym stosie nie ma efektów koloru, które maska mogłaby ograniczyć.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Zaznacz efekty, do których odnosi się ta maska (do %s masek na efekt). Efekt bez maski obejmuje cały swój zakres.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "Wyłącz na aktorach: modyfikator nic nie robi na powtórce, która jest aktorem, czyli prawdziwą jednostką, która może już robić to samo.",
     "bbs.ui.forms.editors.modifiers.disabled": "Włącz modyfikatory w ustawieniach.",
     "bbs.ui.forms.editors.modifiers.empty": "Brak modyfikatorów na tej formie.",
     "bbs.ui.forms.editors.modifiers.empty_category": "W tej kategorii nie ma jeszcze modyfikatorów.",

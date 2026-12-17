@@ -2682,6 +2682,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Supera el límite de %s máscaras para este efecto: esta máscara no se le aplica.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "No hay efectos de color en esta pila que una máscara pueda restringir.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Marca los efectos a los que se aplica esta máscara (hasta %s máscaras por efecto). Un efecto sin máscara cubre todo su ámbito.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "Desactivar en actores: el modificador no hace nada en una réplica que es un actor, que es una entidad real y puede que ya haga lo mismo.",
     "bbs.ui.forms.editors.modifiers.disabled": "Activa los modificadores en la configuración.",
     "bbs.ui.forms.editors.modifiers.empty": "No hay modificadores en esta forma.",
     "bbs.ui.forms.editors.modifiers.empty_category": "Aún no hay modificadores en esta categoría.",

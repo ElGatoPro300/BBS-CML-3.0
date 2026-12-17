@@ -92,7 +92,7 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
             return;
         }
 
-        target.table().contribute(this.settings(env), reach.places(this), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
+        target.table().contribute(this.settings(env), reach.places(this), this.disableOnActors.get(), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
             (tick) -> this.isOn(env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
     }
 

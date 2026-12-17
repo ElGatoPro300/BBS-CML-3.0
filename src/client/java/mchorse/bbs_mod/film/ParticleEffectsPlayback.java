@@ -91,6 +91,12 @@ final class ParticleEffectsPlayback
 
             ParticleEffectsLines.forEach(entity.getForm(), entity, (form, holder, entry) ->
             {
+                /* A real actor, or the player of a first person replay, gives off what it does itself: the set is left out and goes */
+                if (entry.disableOnActors() && (replay.actor.get() || replay.fp.get()))
+                {
+                    return;
+                }
+
                 String key = replay.getId() + "/" + entry.instanceId();
                 SeededParticleSet set = this.sets.computeIfAbsent(key, (id) -> new SeededParticleSet(new ParticleBudget(ParticleBudget.DEFAULT_LIMIT)));
                 int target = (int) Math.floor(entry.tick());

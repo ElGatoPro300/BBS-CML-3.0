@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13); PE3–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14); PE4–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -152,7 +152,7 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE1** ✅ | **High** | high | Shared engine and spec: `ParticleEmitterSpec` (pure), the seeded isolated playback with history in film only, a high configurable budget with a warning; the dynamic-container interface for `FormUtils` (no new form yet, materials checked). Check script for the pure part. | Fishing and POV unchanged; materials tracks unchanged. |
 | **PE2** ✅ | **High** | high | Modifier: type, table capability, playback in film, continuous and burst modes, **Form scope**, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages. | A Poison swirl appears around a replay in film. |
 | **PE2b** ✅ | **Medium-High** | high | **Split off PE2 (decided while building it):** the Limb scope (origin of a bone plus the own area; needs the bone matrices of the renderer, as `RopeAnchors`) and the editor preview (particles advancing every tick in the form editor). | Particles appear around a chosen bone, and in the form editor preview. |
-| **PE3** | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
+| **PE3** ✅ | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
 | **PE4** | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
 | **PE5** | **Medium-High** | high | Capture of potion state and entity routes, origin scope at the entry points, POV de-duplication, capture option. | A captured poisoned mob shows swirls in film; no doubled particles. |
 | **PE6** | **High** | very high | Gradient by age and `var.particle.age`; baked ramp for the `time` rule. | A particle darkens with its own age; the ramp matches a direct evaluation. |
@@ -247,4 +247,25 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 **Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the cube at a bone and `withSeed`), `check_ropes.py`, `check_modifier_capability.py`, `check_modifier_type_contract.py`, `check_render_layers.py` and `check_modifier_preset.py` pass; `organize_imports.py` removed the imports the ropes no longer need. Not run in game.
 
 **Pending in game.** Add the modifier in the Limb scope and pick a bone of a model: particles come out around that bone and follow it (with the base transform too); two bones give different particles; in the form editor preview the Poison or Smoke preset shows and keeps going, a Burst repeats every two seconds; a form with no emitter draws as before; the ropes still start where they did (Limb scope of a Leash).
+
+## 14. PE3 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The option **Disable on actors** (D-PE7): a switch of the header of the inspector that makes the modifier do nothing on a replay that is an actor, which is a real entity (`ActorEntity` is a `LivingEntity`) that may already give the same particles off itself.
+
+| Piece | Where | Role |
+|---|---|---|
+| `Modifier#disableOnActors` | `main`, `modifiers/model` | A boolean of the base modifier (`disable_on_actors`), **not animatable** and **left out of the stored data while off** (as `names` and `group`), so no saved modifier changes. |
+| `IModifierType#supportsActorGate()` | `main`, `modifiers/registry` | Default false; the Particle effects type declares it, so the icon shows only where it means something. Future types opt in with one method. |
+| `ParticleEffectsTable.Entry#disableOnActors` | `main` | The flag as the table gives it to the playback. |
+| `ParticleEffectsPlayback` | `client`, `film` | An entry with the flag is left out when `replay.actor` or `replay.fp` is on (the player of a first person replay is real too, as `ActionPlayer` treats `actor || firstPerson`); its set is not shown, so it is cleared. The decision is at playback, as D-PE7 said. |
+| Header icon | `client`, `UIModifierInspectorFrame`, `UIModifierPanel#hasActorGate` | A third icon beside the "?" and the render layers (the slots shift when a type has no render layers), lit while the option is on. Clicking it is one change of the value, which the undo already follows. |
+
+**Choices.**
+- Off by default, as decided. The capture will turn it on when it records a real actor (PE5).
+- The editor preview has no replay, so the option does not apply there.
+- One string (22 languages): the tooltip, `bbs.ui.forms.editors.modifiers.disable_on_actors`, which names the option and says what it does. **Least verified: ar, fa, he, th and ur**, and the word used for "replay" and "actor" in each language (it follows the wording closest to the rest of the editor, not checked against it).
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (the flag: off by default, not stored while off, stored and read back while on, not animatable, only this type declares it), `check_modifier_type_contract.py`, `check_modifier_preset.py`, `check_modifier_capability.py`, `check_ropes.py` and `check_modifier_folders.py` pass. Not run in game.
+
+**Pending in game.** The new icon in the header of the Particle effects modifier (and not in the others), lit when on; an actor replay with the option on shows no particles and turns them back on when it is switched off; a replay that is not an actor is unaffected; undo and redo of the switch; saving and loading a film keeps it; the position of the icons with and without render layers.
 

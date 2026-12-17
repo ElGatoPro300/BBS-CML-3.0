@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Melebihi batas %s mask untuk efek ini: mask ini tidak diterapkan padanya.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Tidak ada efek warna di tumpukan ini yang dapat dibatasi masker.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Centang efek yang menjadi sasaran masker ini (hingga %s masker per efek). Efek tanpa masker mencakup seluruh cakupannya.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "Nonaktifkan pada aktor: pengubah tidak melakukan apa pun pada replay yang berupa aktor, yaitu entitas nyata yang mungkin sudah melakukan hal yang sama.",
     "bbs.ui.forms.editors.modifiers.disabled": "Aktifkan modifier di pengaturan.",
     "bbs.ui.forms.editors.modifiers.empty": "Tidak ada modifier pada form ini.",
     "bbs.ui.forms.editors.modifiers.empty_category": "Belum ada modifier di kategori ini.",

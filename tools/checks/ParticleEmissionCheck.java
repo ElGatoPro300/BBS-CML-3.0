@@ -3,6 +3,8 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifierType;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsPresets;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSettings;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSpecs;
@@ -34,6 +36,7 @@ public final class ParticleEmissionCheck
         emission();
         containers();
         effects();
+        actorGate();
 
         if (failures > 0)
         {
@@ -207,6 +210,25 @@ public final class ParticleEmissionCheck
             expect("the preset " + preset.id() + " names a particle and gives some", !preset.particle().isEmpty() && preset.count() > 0
                 && preset.frequency() >= 1 && preset.chance() > 0F);
         }
+    }
+
+    private static void actorGate()
+    {
+        ParticleEffectsModifier modifier = new ParticleEffectsModifier();
+
+        expect("the actor gate is off by default", !modifier.disableOnActors.get());
+        expect("the gate that is off is not stored", !modifier.toData().asMap().has("disable_on_actors"));
+
+        modifier.disableOnActors.set(true);
+
+        ParticleEffectsModifier copy = new ParticleEffectsModifier();
+
+        copy.fromData(modifier.toData());
+
+        expect("the gate that is on is stored and read back", modifier.toData().asMap().has("disable_on_actors") && copy.disableOnActors.get());
+        expect("the gate is not animatable", !new ParticleEffectsModifierType().getAnimatableParams().contains("disable_on_actors"));
+        expect("the particle type declares the gate", new ParticleEffectsModifierType().supportsActorGate());
+        expect("another type does not", !new mchorse.bbs_mod.modifiers.rope.LeashModifierType().supportsActorGate());
     }
 
     private static ParticleEffectsSettings settings(boolean burst, int count, boolean own, float offsetY)

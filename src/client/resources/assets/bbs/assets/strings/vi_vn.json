@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Vượt quá giới hạn %s mặt nạ cho hiệu ứng này: mặt nạ này không được áp dụng cho nó.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Không có hiệu ứng màu nào trong ngăn xếp này để mặt nạ giới hạn.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Đánh dấu các hiệu ứng mà mặt nạ này áp dụng (tối đa %s mặt nạ cho mỗi hiệu ứng). Hiệu ứng không có mặt nạ sẽ bao phủ toàn bộ phạm vi.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "Tắt trên diễn viên: bộ sửa đổi không làm gì trên replay là diễn viên, vốn là thực thể thật và có thể đã tự làm điều đó.",
     "bbs.ui.forms.editors.modifiers.disabled": "Bật modifier trong cài đặt.",
     "bbs.ui.forms.editors.modifiers.empty": "Form này không có modifier.",
     "bbs.ui.forms.editors.modifiers.empty_category": "Chưa có modifier nào trong danh mục này.",

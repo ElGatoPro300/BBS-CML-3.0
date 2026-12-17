@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "تم تجاوز حد %s من الأقنعة لهذا التأثير: لا يُطبَّق هذا القناع عليه.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "لا توجد تأثيرات لونية في هذه الحزمة يمكن للقناع تقييدها.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "حدّد التأثيرات التي ينطبق عليها هذا القناع (حتى %s أقنعة لكل تأثير). التأثير بلا قناع يغطي نطاقه بالكامل.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "تعطيل على الممثلين: المعدّل لا يفعل شيئًا على إعادة تشغيل تكون ممثلًا، وهو كيان حقيقي قد يفعل الشيء نفسه بالفعل.",
     "bbs.ui.forms.editors.modifiers.disabled": "فعّل المعدّلات من الإعدادات.",
     "bbs.ui.forms.editors.modifiers.empty": "لا توجد معدّلات على هذا الشكل.",
     "bbs.ui.forms.editors.modifiers.empty_category": "لا توجد معدّلات في هذه الفئة بعد.",

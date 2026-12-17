@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "اس ایفیکٹ کے لیے %s ماسکس کی حد سے تجاوز ہو گیا: یہ ماسک اس پر لاگو نہیں ہوتا۔",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "اس اسٹیک میں رنگ کے ایسے اثرات نہیں جنہیں ماسک محدود کر سکے۔",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "ان اثرات پر نشان لگائیں جن پر یہ ماسک لاگو ہوتا ہے (ہر اثر کے لیے زیادہ سے زیادہ %s ماسک)۔ ماسک کے بغیر اثر اپنا پورا دائرہ ڈھانپتا ہے۔",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "اداکاروں پر غیر فعال کریں: ترمیم کنندہ اس ری پلے پر کچھ نہیں کرتا جو اداکار ہو، جو ایک حقیقی ہستی ہے اور شاید پہلے ہی یہی کرتی ہو۔",
     "bbs.ui.forms.editors.modifiers.disabled": "ترتیبات میں موڈيفائرز فعال کریں۔",
     "bbs.ui.forms.editors.modifiers.empty": "اس فارم پر کوئی موڈيفائر نہیں۔",
     "bbs.ui.forms.editors.modifiers.empty_category": "اس زمرے میں ابھی کوئی موڈيفائر نہیں ہے۔",

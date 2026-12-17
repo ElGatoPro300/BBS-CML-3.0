@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "חרגת ממגבלת %s מסכות לאפקט הזה: המסכה הזו לא מוחלת עליו.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "אין בערימה הזו אפקטי צבע שמסכה יכולה להגביל.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "סמנו את האפקטים שהמסכה הזו חלה עליהם (עד %s מסכות לכל אפקט). אפקט ללא מסכה מכסה את כל הטווח שלו.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "השבתה בשחקנים: המשנה לא עושה דבר בשידור חוזר שהוא שחקן, שהוא ישות אמיתית שאולי כבר עושה את אותו הדבר.",
     "bbs.ui.forms.editors.modifiers.disabled": "הפעל משנים בהגדרות.",
     "bbs.ui.forms.editors.modifiers.empty": "אין משנים בטופס זה.",
     "bbs.ui.forms.editors.modifiers.empty_category": "עדיין אין משנים בקטגוריה זו.",

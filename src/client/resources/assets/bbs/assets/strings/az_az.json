@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Bu effekt üçün %s maska limiti aşılıb: bu maska ona tətbiq olunmur.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Bu yığında maskanın məhdudlaşdıra biləcəyi rəng effekti yoxdur.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Bu maskanın tətbiq olunduğu effektləri işarələyin (hər effekt üçün ən çox %s maska). Maskası olmayan effekt bütün əhatəsini örtür.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "Aktyorlarda söndür: dəyişdirici aktyor olan təkrarda heç nə etmir; aktyor eyni şeyi artıq edə bilən real varlıqdır.",
     "bbs.ui.forms.editors.modifiers.disabled": "Parametrlərdə modifikatorları aktiv edin.",
     "bbs.ui.forms.editors.modifiers.empty": "Bu formda modifikator yoxdur.",
     "bbs.ui.forms.editors.modifiers.empty_category": "Bu kateqoriyada hələ modifikator yoxdur.",

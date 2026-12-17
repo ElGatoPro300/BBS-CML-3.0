@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "เกินขีดจำกัด %s มาสก์สำหรับเอฟเฟกต์นี้: มาสก์นี้จะไม่ถูกใช้กับเอฟเฟกต์นั้น",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "ไม่มีเอฟเฟกต์สีในสแตกนี้ที่มาสก์จะจำกัดได้",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "ติ๊กเอฟเฟกต์ที่มาสก์นี้ใช้กับ (สูงสุด %s มาสก์ต่อเอฟเฟกต์) เอฟเฟกต์ที่ไม่มีมาสก์จะครอบคลุมขอบเขตทั้งหมด",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "ปิดใช้งานกับแอคเตอร์: ตัวปรับแต่งจะไม่ทำอะไรกับรีเพลย์ที่เป็นแอคเตอร์ ซึ่งเป็นเอนทิตีจริงที่อาจทำสิ่งเดียวกันได้อยู่แล้ว",
     "bbs.ui.forms.editors.modifiers.disabled": "เปิดตัวปรับแต่งในการตั้งค่า",
     "bbs.ui.forms.editors.modifiers.empty": "ฟอร์มนี้ไม่มีตัวปรับแต่ง",
     "bbs.ui.forms.editors.modifiers.empty_category": "ยังไม่มีตัวปรับแต่งในหมวดหมู่นี้",

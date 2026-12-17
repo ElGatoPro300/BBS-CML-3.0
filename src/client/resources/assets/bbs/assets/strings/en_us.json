@@ -2682,6 +2682,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Over the limit of %s masks for this effect: this mask is not applied to it.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "There are no color effects in this stack for a mask to restrict.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Tick the effects this mask applies to (up to %s masks per effect). An effect with no mask covers its whole scope.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "Disable on actors: the modifier does nothing on a replay that is an actor, which is a real entity that may already do the same.",
     "bbs.ui.forms.editors.modifiers.disabled": "Enable modifiers in settings.",
     "bbs.ui.forms.editors.modifiers.empty": "No modifiers on this form.",
     "bbs.ui.forms.editors.modifiers.empty_category": "No modifiers in this category yet.",

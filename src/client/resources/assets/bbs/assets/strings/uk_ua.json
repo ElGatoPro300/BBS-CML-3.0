@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Перевищено ліміт у %s масок для цього ефекту: ця маска до нього не застосовується.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "У цьому стеку немає колірних ефектів, які маска могла б обмежити.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Позначте ефекти, до яких застосовується ця маска (до %s масок на ефект). Ефект без маски охоплює всю свою область.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "Вимкнути для акторів: модифікатор нічого не робить на реплеї-акторі, тобто справжній сутності, яка вже може робити те саме.",
     "bbs.ui.forms.editors.modifiers.disabled": "Увімкніть модифікатори в налаштуваннях.",
     "bbs.ui.forms.editors.modifiers.empty": "На цій формі немає модифікаторів.",
     "bbs.ui.forms.editors.modifiers.empty_category": "У цій категорії ще немає модифікаторів.",

@@ -2663,6 +2663,7 @@
     "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Über dem Limit von %s Masken für diesen Effekt: Diese Maske wird darauf nicht angewendet.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "In diesem Stapel gibt es keine Farbeffekte, die eine Maske einschränken könnte.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Hake die Effekte an, auf die diese Maske wirkt (bis zu %s Masken pro Effekt). Ein Effekt ohne Maske deckt seinen ganzen Bereich ab.",
+    "bbs.ui.forms.editors.modifiers.disable_on_actors": "Bei Akteuren deaktivieren: Der Modifikator tut nichts bei einem Replay, das ein Akteur ist, also eine echte Entität, die dasselbe schon tun kann.",
     "bbs.ui.forms.editors.modifiers.disabled": "Modifikatoren in den Einstellungen aktivieren.",
     "bbs.ui.forms.editors.modifiers.empty": "Keine Modifikatoren auf dieser Form.",
     "bbs.ui.forms.editors.modifiers.empty_category": "In dieser Kategorie gibt es noch keine Modifikatoren.",
