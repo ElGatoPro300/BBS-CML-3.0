@@ -20,6 +20,7 @@ import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
 import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -202,6 +203,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
             return;
         }
 
+        int[] viewport = UIUtils.currentViewport();
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
 
@@ -223,6 +225,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         finally
         {
             MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
+            UIUtils.restoreViewport(viewport);
             RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
             RenderSystem.getModelViewStack().popMatrix();
             RenderSystem.applyModelViewMatrix();

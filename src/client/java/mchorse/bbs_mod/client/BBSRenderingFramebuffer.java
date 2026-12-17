@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
+import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 import mchorse.bbs_mod.utils.VideoRecorder;
 
 import net.minecraft.client.MinecraftClient;
@@ -207,6 +208,7 @@ final class BBSRenderingFramebuffer
             {
                 UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
                 boolean previewPanelShowing = currentMenu instanceof UIModelBlockEditorMenu
+                    || currentMenu instanceof UIStructurePickerMenu
                     || currentMenu instanceof UIDashboard dashboard
                     && (dashboard.getPanels().panel instanceof UIFilmPanel
                         || dashboard.getPanels().panel instanceof UIMorphingPanel);
