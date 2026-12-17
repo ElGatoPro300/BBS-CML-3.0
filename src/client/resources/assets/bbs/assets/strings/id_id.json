@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Dengan seed yang sama, partikel selalu terlihat sama. Ubah untuk tampilan lain.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "Bentuk area sendiri.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Dorongan setiap partikel, dalam blok per tick.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Usia partikel",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Tick sejak partikel dibuat. Aturan yang menggeser waktu pengubah warna berdasarkan usia ini membuat setiap partikel menjalankan animasi dari kelahirannya sendiri. Bekerja di film atau status, bukan di pratinjau.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Kecepatan X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Kecepatan Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Kecepatan Z",

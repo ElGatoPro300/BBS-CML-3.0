@@ -88,6 +88,15 @@ public final class VanillaParticleColor
         return new Snapshot(this.plan, this.steps, weights);
     }
 
+    /**
+     * The snapshot of another plan that keeps the mask weights an earlier one took: a particle that is frozen keeps its weights, while
+     * the plan changes with its age. It fits only when the plan has the same effects in the same order; {@code null} when it does not.
+     */
+    public Snapshot withWeights(float[] weights)
+    {
+        return weights.length == this.steps.size() ? new Snapshot(this.plan, this.steps, weights) : null;
+    }
+
     /** Draws the particle with its own colour changed by the snapshot; with none, with the colour it has before any effect. */
     public static void paint(ManagedVanillaParticle particle, Snapshot snapshot)
     {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.particleeffects;
 
+import mchorse.bbs_mod.effects.color.render.ParticleAgeRamp;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaParticleColor;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -12,6 +13,10 @@ import net.minecraft.util.math.Box;
 
 import org.joml.Vector3d;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,9 +28,20 @@ import java.util.Map;
  */
 public final class ParticleEffectsColoring
 {
+    /** More ages than this in one frame is a cost worth saying once. */
+    private static final int MANY_AGES = 256;
+    private static final Logger LOGGER = LoggerFactory.getLogger(ParticleEffectsColoring.class);
+
     private final VanillaParticleColor color = new VanillaParticleColor();
     private final Map<Particle, VanillaParticleColor.Snapshot> frozen = new IdentityHashMap<>();
+    /** The colour of each age of this frame, when rules make the plan depend on it. */
+    private final Map<Integer, VanillaParticleColor> ages = new HashMap<>();
     private final Vector3d feet = new Vector3d();
+    private Form form;
+    private ParticleEffectsTable.Entry entry;
+    private ColorBounds bounds = ColorBounds.UNIT;
+    private boolean ramp;
+    private boolean warned;
     private boolean active;
     private boolean freeze;
 
@@ -38,10 +54,17 @@ public final class ParticleEffectsColoring
     {
         double half = Math.max(0D, form.hitboxWidth.get()) / 2D;
 
+        this.form = form;
+        this.entry = entry;
         this.feet.set(feet);
         this.freeze = entry.freeze();
-        this.active = this.color.set(VanillaFormColorPass.wholePlanOf(form).forElement(entry.layers().included()),
-            new ColorBounds(-half, 0D, -half, half, Math.max(0D, form.hitboxHeight.get()), half));
+        this.bounds = new ColorBounds(-half, 0D, -half, half, Math.max(0D, form.hitboxHeight.get()), half);
+        this.ages.clear();
+        this.active = this.color.set(VanillaFormColorPass.wholePlanOf(form).forElement(entry.layers().included()), this.bounds);
+
+        /* With rules in force the plan can depend on the age, so each age is evaluated; with none every age has the plan of the frame */
+        this.ramp = ParticleAgeRamp.applies(form);
+        this.active |= this.ramp;
     }
 
     /** A particle was made: with the freeze on it keeps what the plan gives it now. */
@@ -49,7 +72,7 @@ public final class ParticleEffectsColoring
     {
         if (this.active && this.freeze)
         {
-            this.frozen.put(particle, this.take(particle));
+            this.frozen.put(particle, this.take(particle, this.colorOf(0)));
         }
     }
 
@@ -66,13 +89,9 @@ public final class ParticleEffectsColoring
             {
                 VanillaParticleColor.paint(managed, null);
             }
-            else if (this.freeze)
-            {
-                VanillaParticleColor.paint(managed, this.frozen.computeIfAbsent(particle, this::take));
-            }
             else
             {
-                VanillaParticleColor.paint(managed, this.take(particle));
+                VanillaParticleColor.paint(managed, this.snapshotOf(particle, managed.bbs$getAge()));
             }
         }
     }
@@ -82,13 +101,59 @@ public final class ParticleEffectsColoring
         this.frozen.clear();
     }
 
-    private VanillaParticleColor.Snapshot take(Particle particle)
+    /**
+     * What colours a particle of this age: with the freeze on the weights it was born with, put in the effects of its age; with it off
+     * the ones of now.
+     */
+    private VanillaParticleColor.Snapshot snapshotOf(Particle particle, int age)
+    {
+        VanillaParticleColor color = this.colorOf(age);
+
+        if (!this.freeze)
+        {
+            return this.take(particle, color);
+        }
+
+        VanillaParticleColor.Snapshot born = this.frozen.computeIfAbsent(particle, (key) -> this.take(key, this.colorOf(0)));
+        VanillaParticleColor.Snapshot kept = color.withWeights(born.weights());
+
+        /* Effects that are not the ones of its birth (a rule made them another number) cannot keep its weights */
+        return kept == null ? this.take(particle, color) : kept;
+    }
+
+    /** The colour of an age: the one of the frame, or the evaluation of the rules for that age, made once for the frame. */
+    private VanillaParticleColor colorOf(int age)
+    {
+        if (!this.ramp)
+        {
+            return this.color;
+        }
+
+        VanillaParticleColor found = this.ages.get(age);
+
+        if (found == null)
+        {
+            found = new VanillaParticleColor();
+            found.set(ParticleAgeRamp.planAt(this.form, age).forElement(this.entry.layers().included()), this.bounds);
+            this.ages.put(age, found);
+
+            if (this.ages.size() > MANY_AGES && !this.warned)
+            {
+                this.warned = true;
+                LOGGER.warn("The colour of the particles of a modifier is worked out for {} ages every frame: its rules make the plan depend on the age", this.ages.size());
+            }
+        }
+
+        return found;
+    }
+
+    private VanillaParticleColor.Snapshot take(Particle particle, VanillaParticleColor color)
     {
         Box box = particle.getBoundingBox();
         double x = (box.minX + box.maxX) / 2D;
         double y = (box.minY + box.maxY) / 2D;
         double z = (box.minZ + box.maxZ) / 2D;
 
-        return this.color.snapshot(x - this.feet.x, y - this.feet.y, z - this.feet.z, x, y, z);
+        return color.snapshot(x - this.feet.x, y - this.feet.y, z - this.feet.z, x, y, z);
     }
 }

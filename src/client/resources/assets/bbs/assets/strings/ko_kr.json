@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "같은 시드이면 파티클은 항상 똑같이 보입니다. 다른 모습을 원하면 바꾸세요.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "자체 영역의 모양입니다.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "각 파티클의 추진력입니다. 틱당 블록 단위입니다.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "파티클 나이",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "파티클이 만들어진 뒤의 틱 수입니다. 이 값으로 색상 수정자의 시간을 옮기는 규칙은 각 파티클이 자신이 생성된 순간부터 애니메이션을 재생하게 합니다. 필름이나 상태에서 작동하며 미리보기에서는 작동하지 않습니다.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "속도 X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "속도 Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "속도 Z",

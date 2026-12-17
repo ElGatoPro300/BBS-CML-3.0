@@ -29,6 +29,9 @@ public interface ManagedVanillaParticle
 
     float bbs$baseAlpha();
 
+    /** The ticks the particle has lived. */
+    int bbs$getAge();
+
     /** Sets the colour the particle is drawn with, which {@link #bbs$restoreColor()} puts back to the base one. */
     void bbs$setColor(float red, float green, float blue, float alpha);
 }

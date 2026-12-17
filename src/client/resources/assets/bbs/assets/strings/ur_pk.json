@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "ایک ہی سیڈ کے ساتھ پارٹیکل ہمیشہ ایک جیسے نظر آتے ہیں۔ دوسری شکل کے لیے اسے بدلیں۔",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "اپنے علاقے کی شکل۔",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "ہر پارٹیکل کا دھکا، بلاکس فی ٹک میں۔",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "پارٹیکل کی عمر",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "پارٹیکل بننے کے بعد سے ٹکس کی تعداد۔ جو اصول اس کے مطابق رنگ کے ترمیم کنندہ کا وقت بدلتا ہے وہ ہر پارٹیکل کو اس کی اپنی پیدائش سے اینیمیشن چلانے دیتا ہے۔ یہ فلم یا حالت میں کام کرتا ہے، پیش نظارہ میں نہیں۔",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "رفتار X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "رفتار Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "رفتار Z",

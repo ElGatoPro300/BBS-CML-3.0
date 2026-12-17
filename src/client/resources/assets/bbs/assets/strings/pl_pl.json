@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Z tym samym ziarnem cząsteczki zawsze wyglądają tak samo. Zmień je, aby uzyskać inny wygląd.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "Kształt własnego obszaru.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Pęd każdej cząsteczki, w blokach na tick.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Wiek cząsteczki",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Ticki od powstania cząsteczki. Reguła, która przesuwa czas modyfikatora koloru o ten wiek, sprawia, że każda cząsteczka odtwarza animację od własnych narodzin. Działa w filmie lub stanie, nie w podglądzie.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Prędkość X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Prędkość Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Prędkość Z",

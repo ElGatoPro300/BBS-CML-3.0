@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Mit demselben Seed sehen die Partikel immer gleich aus. Ändere ihn für ein anderes Aussehen.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "Die Form des eigenen Bereichs.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Der Schub jedes Partikels, in Blöcken pro Tick.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Partikelalter",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Ticks seit der Entstehung des Partikels. Eine Regel, die die Zeit eines Farbmodifikators danach verschiebt, lässt jeden Partikel die Animation ab seiner eigenen Entstehung abspielen. Das funktioniert in einem Film oder Zustand, nicht in einer Vorschau.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Geschwindigkeit X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Geschwindigkeit Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Geschwindigkeit Z",

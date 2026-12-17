@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "相同的种子下粒子每次看起来都一样。更改它可获得不同的外观。",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "自定义区域的形状。",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "每个粒子的推力，单位为方块每刻。",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "粒子年龄",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "粒子被创建后经过的刻数。用它来移动颜色修改器时间的规则，会让每个粒子从自己出生起播放动画。仅在影片或状态中有效，预览中无效。",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "速度 X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "速度 Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "速度 Z",

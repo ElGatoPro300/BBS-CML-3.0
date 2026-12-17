@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Aynı tohumla parçacıklar her zaman aynı görünür. Başka bir görünüm için değiştirin.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "Kendi alanının şekli.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Her parçacığın itişi, tick başına blok olarak.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Parçacık yaşı",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Parçacığın oluşturulmasından beri geçen tick sayısı. Bir renk değiştiricinin zamanını buna göre kaydıran bir kural, her parçacığın animasyonu kendi doğuşundan itibaren oynatmasını sağlar. Bir filmde veya durumda çalışır, önizlemede çalışmaz.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Hız X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Hız Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Hız Z",

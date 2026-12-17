@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Eyni toxumla zərrəciklər həmişə eyni görünür. Başqa görünüş üçün dəyişin.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "Öz sahəsinin forması.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Hər zərrəciyin itələnməsi, tik başına blokla.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Zərrəcik yaşı",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Zərrəcik yaradıldıqdan bəri keçən tiklər. Rəng dəyişdiricisinin vaxtını buna görə sürüşdürən qayda hər zərrəciyin animasiyanı öz doğulduğu andan oynatmasını təmin edir. Filmdə və ya vəziyyətdə işləyir, önizləmədə işləmir.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Sürət X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Sürət Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Sürət Z",

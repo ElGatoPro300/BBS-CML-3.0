@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17); PE6–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18); PE6b, PE6c and PE7–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -156,7 +156,9 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE4** ✅ | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
 | **PE5** ✅ | **Medium** | high | **Split (decided while building it):** the option, the capture of the potion swirls as state, the actor switch set by the capture and the POV de-duplication of those swirls. | A captured poisoned mob shows swirls in film; no doubled particles. |
 | **PE5b** ✅ | **High** | very high | **Split off PE5:** the origin scope at the other entry points (entity tick, entity status, packet) and the capture of the entity-attributed particles that are not swirls (hearts, angry villager, smoke) as inferred continuous and burst entries; the rest of the POV de-duplication. | A bred animal shows its hearts and a hit villager its cloud in film, from what the capture saw. |
-| **PE6** | **High** | very high | Gradient by age and `var.particle.age`; baked ramp for the `time` rule. | A particle darkens with its own age; the ramp matches a direct evaluation. |
+| **PE6** ✅ | **High** | very high | **Split (decided while building it):** `var.particle.age` and the colour by the rules of the Variables modifier for each age (the `time` rule included). | A particle darkens with its own age; a form with no rules pays nothing. |
+| **PE6b** | **Medium-High** | high | **Split off PE6:** the gradient by age built into the panel (stops, `UIGradientBar`), evaluated per particle each frame. | A gradient in the panel colours a particle by the fraction of its life. |
+| **PE6c** | **Medium** | high | **Added after the totem research (section 18):** capture of the emitters of the game (`ParticleManager#addEmitter`: the totem, the critical hit) as one continuous modifier each. | A popped totem shows its particles in film, from the emitter and not from each particle. |
 | **PE7** | **High** | high | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
 | **PE8** | **High** | very high | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
 | **PE9** | **Low** | low | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
@@ -343,4 +345,34 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 **Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the area estimate, the burst modifier, the keys of a burst as a count for one tick and the area and push written), `check_capture_domain.py`, `check_recording_takes.py`, `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py` and `check_ropes.py` pass. **The new mixin was not run** (a wrong target would show when the game starts). Not run in game.
 
 **Pending in game (read the log for mixin errors first).** Feed an animal during a take: its replay has a modifier with hearts that show in the film at the same tick; hit a villager: its cloud shows; a teleport shows its particles; the same status twice keeps one modifier with two keyed bursts; the POV particles of the take do not repeat them; a mob death still shows its puff once (no doubled puff); the option off records nothing; a replay that is an actor has the Disable on actors switch on; the area and push of a burst after the take look like the game's.
+
+## 18. PE6 implementation notes ✅ (compiled and checked, not run in game) and the totem research
+
+**What landed.** The rules of the Variables modifier can colour each particle by its age.
+
+| Piece | Where | Role |
+|---|---|---|
+| `var.particle.age` | `main`, `ModifierMathBuilder` | A second name for the life of an instance (`var.copy.life`): the same variable, set from `InstanceContext#getLife`. It is a built-in (the name is reserved) and the catalog of the Particle effects modifier lists it as a context variable (name and description in the 22 languages). |
+| `ParticleAgeRamp` | `client`, `effects/color/render` | For one age, evaluates the stack as it is for a Trail copy with that life: the frame of the form is given the instance for the length of the call (`ModifierPlaybackFrame#setInstance`, which bumps its generation so the rules are evaluated again) and its own back after; `ModifierCapabilityCollect#collect` gives the colour plan. `applies` is true only on a host with keyed values and with rules in force, so a form with none runs no extra walk. |
+| `ParticleEffectsColoring` | `client` | With rules in force each particle takes the plan of its age, evaluated once per age and frame (a particle needs `ManagedVanillaParticle#bbs$getAge`, a new accessor). With the freeze on the particle keeps the **mask weights** it was born with and takes the effects of its age; if the effects of its age are not the ones of its birth (another number) the weights are taken again. A log line warns once when one frame needs more than 256 ages. |
+
+**Differences from D-PE12 (decided while building).** The ramp is not stored as a gradient of stops sampled at the keys: each age is evaluated exactly when a particle of that age needs it, so a hold key stays sharp with no extra rule and nothing is interpolated. The cost is one stack walk per distinct age per frame, only when rules are in force. The freeze affects the weights of the masks, not the ramp.
+
+**Choices and limits.**
+- `var.tick` inside such a rule is the tick of the frame being drawn, as for a Trail copy; the colour of a particle is worked out from the present, also for a particle born in the ticks made again behind a jump.
+- It works in a film or a state; in the form editor preview there are no keyed values, so the plan is the same for every age (D-T7).
+- Evaluating an age puts the instance of the frame back after, so the frame is evaluated again by its next reader in the same frame.
+- A rule with other effects on the form (a Trail copy, a glint) is evaluated too: the walk is the whole stack of the capabilities.
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (the age formula reads the life of the instance, equals `var.copy.life`, is 0 at the root and is a built-in), `check_formula.py`, `check_variables_resolver.py`, `check_rule_time.py`, `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py`, `check_color_modifiers.py` and `check_ropes.py` pass; the parity reports nothing of this phase. The evaluation by age itself needs a form with a frame, so it has no pure check. Not run in game.
+
+**Pending in game.** A Tint keyed red to blue over 100 ticks on layer 1, a Variables rule `Tint, Time = var.particle.age` and a Poison swirl: each particle goes through the colours from its own birth and not all together; with no rule nothing changes and nothing costs; the freeze on and off with a mask; a long-lived particle still colours; the log warning with a very long life; the film still draws its forms right after the ramp ran (the frame is given back).
+
+### Totem research (the question asked with PE6)
+
+Read in the 1.21.1 jar. The totem is not particles sent by the server: the status 35 makes the client call `ParticleManager#addEmitter(entity, TOTEM_OF_UNDYING, 30)`, which queues an `EmitterParticle`. That particle ticks for 30 ticks and in each one tries 16 random points in a unit ball, keeps those inside, and makes a particle at `entity.offsetX(d / 4)`, `entity.getBodyY(0.5 + e / 4)`, `entity.offsetZ(f / 4)` with the velocity `(d, e + 0.2, f)`. So:
+
+- **The status route does not take it** (PE5b): the status only queues the emitter; the particles are made later, in the tick of the particle manager, outside the status. Nothing marks them as the entity's.
+- **Recording each particle is the wrong way:** it would be about 8 per tick for 30 ticks, as a burst a tick, and consecutive bursts do not start (a burst starts when the count goes above 0).
+- **The alternative (PE6c): record the emitter, not its particles.** `addEmitter` receives the entity, the effect and the age (30; the 2-argument version, used by the critical hit and the enchanted hit, ages 3), exactly what is needed. One continuous Particle effects modifier per entity and effect: count about 8 a tick, a sphere of 0.25 around half the height of the hitbox, velocity 0.2 up with a scatter of about 0.6, switched on for the age of the emitter. That is the original emitter, which is what was asked for, and it also covers the critical hit and any emitter a mod asks for. Cost: one mixin on the two `addEmitter` methods and a writer; no new design.
 

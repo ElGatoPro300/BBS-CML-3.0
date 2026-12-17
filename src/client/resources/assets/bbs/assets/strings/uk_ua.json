@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "З однаковим зерном частинки завжди виглядають однаково. Змініть його, щоб отримати інший вигляд.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "Форма власної області.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Імпульс кожної частинки, у блоках за тік.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Вік частинки",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Тіки від створення частинки. Правило, що зсуває час кольорового модифікатора за ним, змушує кожну частинку програвати анімацію від власного народження. Працює у фільмі або стані, але не в попередньому перегляді.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Швидкість X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Швидкість Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Швидкість Z",

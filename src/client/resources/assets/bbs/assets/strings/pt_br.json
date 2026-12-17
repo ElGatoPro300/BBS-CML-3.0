@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Com a mesma semente as partículas ficam sempre iguais. Mude-a para outro visual.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "A forma da área própria.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "O impulso de cada partícula, em blocos por tick.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Idade da partícula",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Ticks desde que a partícula foi criada. Uma regra que move o tempo de um modificador de cor por ela faz cada partícula percorrer a animação desde o seu próprio nascimento. Funciona em um filme ou estado, não em uma pré-visualização.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Velocidade X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Velocidade Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Velocidade Z",

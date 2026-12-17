@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "ด้วยซีดเดียวกัน อนุภาคจะดูเหมือนเดิมเสมอ เปลี่ยนซีดเพื่อให้ได้หน้าตาอื่น",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "รูปทรงของพื้นที่ของตัวเอง",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "แรงผลักของอนุภาคแต่ละชิ้น หน่วยเป็นบล็อกต่อทิก",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "อายุของอนุภาค",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "จำนวนทิกตั้งแต่สร้างอนุภาค กฎที่เลื่อนเวลาของตัวปรับแต่งสีตามค่านี้ทำให้อนุภาคแต่ละชิ้นเล่นแอนิเมชันตั้งแต่เกิดของมันเอง ใช้ได้ในฟิล์มหรือสถานะ ไม่ใช่ในการแสดงตัวอย่าง",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "ความเร็ว X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "ความเร็ว Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "ความเร็ว Z",

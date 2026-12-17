@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "بنفس البذرة تبدو الجسيمات دائمًا متطابقة. غيّرها لمظهر آخر.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "شكل المنطقة الخاصة.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "دفع كل جسيم، بالكتل لكل تكّة.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "عمر الجسيم",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "عدد التكّات منذ إنشاء الجسيم. القاعدة التي تحرّك وقت معدّل لون بحسبه تجعل كل جسيم يشغّل الرسوم المتحركة منذ ولادته. تعمل في فيلم أو حالة، وليس في المعاينة.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "السرعة X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "السرعة Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "السرعة Z",

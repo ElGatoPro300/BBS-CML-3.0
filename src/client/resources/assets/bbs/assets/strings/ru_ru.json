@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "С одним и тем же зерном частицы всегда выглядят одинаково. Измените его, чтобы получить другой вид.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "Форма своей области.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Импульс каждой частицы, в блоках за тик.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Возраст частицы",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Тики с момента создания частицы. Правило, которое сдвигает время цветового модификатора по нему, заставляет каждую частицу проигрывать анимацию с момента своего появления. Работает в фильме или состоянии, но не в предпросмотре.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Скорость X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Скорость Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Скорость Z",

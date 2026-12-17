@@ -2916,6 +2916,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "The particles look the same with the same seed, every time. Change it for another look.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "The shape of the own area.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "The push of each particle, in blocks per tick.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Particle age",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Ticks since the particle was made. A rule that moves the time of a colour modifier by it makes each particle run the animation from its own birth. It works in a film or a state, not in a preview.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Velocity X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Velocity Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Velocity Z",

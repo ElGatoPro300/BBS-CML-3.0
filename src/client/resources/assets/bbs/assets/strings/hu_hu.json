@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Ugyanazzal a maggal a részecskék mindig ugyanúgy néznek ki. Változtasd meg másik kinézethez.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "A saját terület alakja.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Minden részecske lökése, blokk per tickben.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Részecske kora",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "A részecske létrehozása óta eltelt tickek. Egy szabály, amely emiatt tolja el egy színmódosító idejét, azt éri el, hogy minden részecske a saját születésétől játssza az animációt. Filmben vagy állapotban működik, előnézetben nem.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Sebesség X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Sebesség Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Sebesség Z",

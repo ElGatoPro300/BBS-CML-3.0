@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Avec la même graine, les particules ont toujours le même aspect. Changez-la pour un autre aspect.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "La forme de la zone personnalisée.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "L'impulsion de chaque particule, en blocs par tick.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Âge de la particule",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Ticks depuis la création de la particule. Une règle qui décale le temps d'un modificateur de couleur selon cet âge fait que chaque particule suit l'animation depuis sa propre naissance. Cela fonctionne dans un film ou un état, pas dans un aperçu.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Vitesse X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Vitesse Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Vitesse Z",

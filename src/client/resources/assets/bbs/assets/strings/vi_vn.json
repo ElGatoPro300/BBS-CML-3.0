@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "Với cùng một hạt giống, các hạt luôn trông giống nhau. Hãy đổi nó để có giao diện khác.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "Hình dạng của vùng riêng.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "Lực đẩy của mỗi hạt, tính bằng khối trên mỗi tick.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "Tuổi của hạt",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "Số tick kể từ khi hạt được tạo. Một quy tắc dịch thời gian của bộ sửa đổi màu theo tuổi này khiến mỗi hạt chạy hoạt ảnh từ lúc nó sinh ra. Hoạt động trong phim hoặc trạng thái, không hoạt động trong xem trước.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "Vận tốc X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "Vận tốc Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "Vận tốc Z",

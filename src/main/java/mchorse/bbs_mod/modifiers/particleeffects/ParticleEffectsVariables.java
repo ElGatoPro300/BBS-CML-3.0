@@ -17,6 +17,11 @@ public final class ParticleEffectsVariables
     private static final String PARTICLE = "bbs.ui.forms.editors.vanilla_particle.";
     private static final String POSITION = "bbs.ui.forms.editors.modifiers.var.color.position_";
 
+    /** What the rules read to colour each particle by how long it has lived: the same as the life of a copy of a generator. */
+    public static final ExposedVariable PARTICLE_AGE = ExposedVariable.context(
+        "particle.age", ValueType.FLOAT, PREFIX + "var.particle_age", PREFIX + "var.particle_age.description"
+    );
+
     private ParticleEffectsVariables()
     {}
 
@@ -42,6 +47,7 @@ public final class ParticleEffectsVariables
         variables.add(variable("scatter", ValueType.FLOAT, 0D, PARTICLE + "scatter", "scatter"));
         variables.add(variable("seed", ValueType.FLOAT, 0D, "bbs.ui.forms.editors.modifiers.rope.particle_seed", "seed"));
         variables.add(variable("enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.var.outline.enabled", "enabled"));
+        variables.add(PARTICLE_AGE);
 
         return List.copyOf(variables);
     }

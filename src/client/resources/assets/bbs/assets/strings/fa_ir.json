@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "با همان دانه، ذره‌ها همیشه یکسان به نظر می‌رسند. برای ظاهری دیگر آن را عوض کنید.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "شکل ناحیه‌ی اختصاصی.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "نیروی پرتاب هر ذره، به بلوک در هر تیک.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "سن ذره",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "تعداد تیک‌ها از زمان ساخته‌شدن ذره. قانونی که زمان یک تغییردهنده‌ی رنگ را بر اساس آن جابه‌جا می‌کند باعث می‌شود هر ذره انیمیشن را از تولد خودش اجرا کند. در فیلم یا وضعیت کار می‌کند، نه در پیش‌نمایش.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "سرعت X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "سرعت Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "سرعت Z",

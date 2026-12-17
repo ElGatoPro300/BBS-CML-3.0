@@ -23,6 +23,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Shadow protected float blue;
     @Shadow protected float alpha;
     @Shadow protected boolean collidesWithWorld;
+    @Shadow protected int age;
     @Unique private float bbs$red;
     @Unique private float bbs$green;
     @Unique private float bbs$blue;
@@ -108,6 +109,12 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     public float bbs$baseAlpha()
     {
         return this.bbs$alpha;
+    }
+
+    @Override
+    public int bbs$getAge()
+    {
+        return this.age;
     }
 
     @Override

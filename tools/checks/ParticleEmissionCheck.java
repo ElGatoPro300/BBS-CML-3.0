@@ -5,7 +5,9 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.math.ModifierMathBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifierType;
@@ -44,6 +46,7 @@ public final class ParticleEmissionCheck
         freeze();
         capture();
         bursts();
+        age();
 
         if (failures > 0)
         {
@@ -282,6 +285,32 @@ public final class ParticleEmissionCheck
         ParticleEffectsCaptureWriter.applyBursts(burst, many, 0.1F, 0.2F, 0.3F);
 
         expect("the area and the push seen are written", burst.areaX.get() == many.halfX() && burst.offsetY.get() == many.centerY() && burst.velocityZ.get() == 0.3F);
+    }
+
+    private static void age()
+    {
+        ModifierMathBuilder builder = new ModifierMathBuilder();
+
+        try
+        {
+            mchorse.bbs_mod.math.IExpression age = builder.parse("var.particle.age * 2");
+            mchorse.bbs_mod.math.IExpression life = builder.parse("var.copy.life * 2");
+
+            builder.setInstance(InstanceContext.builder(InstanceContext.ROOT, 0, 1).life(7D).build(), 50D);
+
+            expect("the age of a particle is read by the rules", age.get().doubleValue() == 14D);
+            expect("it is the same number as the life of a copy", age.get().doubleValue() == life.get().doubleValue());
+
+            builder.setInstance(InstanceContext.ROOT, 50D);
+
+            expect("the root has age 0", age.get().doubleValue() == 0D);
+        }
+        catch (Exception exception)
+        {
+            expect("the age formula could be parsed: " + exception, false);
+        }
+
+        expect("the name is reserved among the built-ins", ModifierMathBuilder.BUILT_INS.contains(ModifierMathBuilder.PARTICLE_AGE));
     }
 
     private static void freeze()

@@ -2896,6 +2896,8 @@
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.seed": "עם אותו זרע החלקיקים נראים תמיד אותו דבר. שנו אותו למראה אחר.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.shape": "הצורה של האזור המשלך.",
     "bbs.ui.forms.editors.modifiers.particle_effects.tip.velocity": "הדחיפה של כל חלקיק, בבלוקים לטיק.",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age": "גיל החלקיק",
+    "bbs.ui.forms.editors.modifiers.particle_effects.var.particle_age.description": "מספר הטיקים מאז שהחלקיק נוצר. כלל שמזיז את הזמן של משנה צבע לפיו גורם לכל חלקיק להריץ את האנימציה מלידתו שלו. פועל בסרט או במצב, לא בתצוגה מקדימה.",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_x": "מהירות X",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_y": "מהירות Y",
     "bbs.ui.forms.editors.modifiers.particle_effects.velocity_z": "מהירות Z",
