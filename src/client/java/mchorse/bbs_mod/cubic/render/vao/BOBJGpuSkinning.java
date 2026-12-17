@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.joml.Matrix4f;
 
@@ -28,6 +29,11 @@ public final class BOBJGpuSkinning
 
     public static BOBJGpuSkinning create(BOBJLoader.CompiledData data, int bones)
     {
+        if (!GlState.isOpenGl())
+        {
+            return null;
+        }
+
         /* Uniform limits are device-specific. Unsupported meshes keep the CPU path. */
         if (bones == 0 || bones > GL11.glGetInteger(GL20.GL_MAX_VERTEX_UNIFORM_COMPONENTS) / 16)
         {

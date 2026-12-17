@@ -3,7 +3,10 @@ package mchorse.bbs_mod.text;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -442,9 +445,6 @@ public final class RtlAwtTextRenderer
             ImageIO.write(image, "png", output);
             try (NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(output.toByteArray())))
             {
-                String label = "bbs_rtl_text_" + textureSerial++;
-                int glId = GL11.glGenTextures();
-                int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
                 int width = nativeImage.getWidth();
                 int height = nativeImage.getHeight();
                 ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder());
@@ -463,6 +463,22 @@ public final class RtlAwtTextRenderer
                 }
 
                 pixels.flip();
+
+                if (!GlState.isOpenGl())
+                {
+                    Texture gpu = new Texture();
+
+                    gpu.setFormat(TextureFormat.RGBA_U8);
+                    gpu.setFilter(GL11.GL_LINEAR);
+                    gpu.setWrap(GL12.GL_CLAMP_TO_EDGE);
+                    gpu.uploadRawBytes(pixels, width, height);
+
+                    return new CachedText(null, displayWidth, displayHeight, textureWidth, textureHeight, 0, gpu, gpu.textureView());
+                }
+
+                int glId = GL11.glGenTextures();
+                int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, glId);
                 GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
                 GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
@@ -472,7 +488,7 @@ public final class RtlAwtTextRenderer
                 Identifier id = AdoptedTexture.identifier(glId, textureWidth, textureHeight, true);
                 GpuTextureView textureView = Minecraft.getInstance().getTextureManager().getTexture(id).textureView();
 
-                return new CachedText(id, displayWidth, displayHeight, textureWidth, textureHeight, glId, textureView);
+                return new CachedText(id, displayWidth, displayHeight, textureWidth, textureHeight, glId, null, textureView);
             }
         }
         catch (Exception e)
@@ -689,9 +705,11 @@ public final class RtlAwtTextRenderer
 
         private final int glId;
 
+        private final Texture gpuTexture;
+
         private final GpuTextureView textureView;
 
-        private CachedText(Identifier id, int displayWidth, int displayHeight, int textureWidth, int textureHeight, int glId, GpuTextureView textureView)
+        private CachedText(Identifier id, int displayWidth, int displayHeight, int textureWidth, int textureHeight, int glId, Texture gpuTexture, GpuTextureView textureView)
         {
             this.textureId = id;
             this.displayWidth = displayWidth;
@@ -699,6 +717,7 @@ public final class RtlAwtTextRenderer
             this.textureWidth = textureWidth;
             this.textureHeight = textureHeight;
             this.glId = glId;
+            this.gpuTexture = gpuTexture;
             this.textureView = textureView;
         }
 
@@ -706,8 +725,20 @@ public final class RtlAwtTextRenderer
         {
             try
             {
-                Minecraft.getInstance().getTextureManager().release(this.textureId);
-                GL11.glDeleteTextures(this.glId);
+                if (this.gpuTexture != null)
+                {
+                    this.gpuTexture.delete();
+                }
+
+                if (this.textureId != null)
+                {
+                    Minecraft.getInstance().getTextureManager().release(this.textureId);
+                }
+
+                if (this.glId != 0 && GlState.isOpenGl())
+                {
+                    GL11.glDeleteTextures(this.glId);
+                }
             }
             catch (Exception e)
             {}
