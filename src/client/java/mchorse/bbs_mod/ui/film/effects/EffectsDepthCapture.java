@@ -3,13 +3,16 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL11;
@@ -30,7 +33,29 @@ final class EffectsDepthCapture
     {
         if (!GlState.isOpenGl())
         {
-            return false;
+            RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+            GpuTexture depthGpu = main != null ? main.getDepthTexture() : null;
+            int width = main != null ? main.width : 0;
+            int height = main != null ? main.height : 0;
+
+            if (depthGpu == null || depthGpu.isClosed() || width <= 0 || height <= 0)
+            {
+                return false;
+            }
+
+            if (this.texture == null || this.texture.width != width || this.texture.height != height)
+            {
+                if (this.texture != null)
+                {
+                    this.texture.delete();
+                }
+
+                this.texture = OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
+            }
+
+            OffscreenTextures.copyDepth(this.texture, depthGpu, 0, 0);
+
+            return true;
         }
 
         RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();

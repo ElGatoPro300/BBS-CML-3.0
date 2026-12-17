@@ -1,46 +1,37 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-in vec2 v_uv;
-out vec4 fragColor;
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 fragColor;
 
-uniform sampler2D u_sampler;
-uniform float u_aspect;
-uniform float u_time;
+uniform sampler2D Sampler0;
 
-/* Basic & Photographic Color Grading */
-uniform float u_exposure;
-uniform float u_brightness;
-uniform float u_contrast;
-uniform float u_saturation;
-uniform float u_vibrance;
-uniform float u_hue;
+layout(std140) uniform BBSPostColorGrade
+{
+    vec3 u_levels;
+    vec3 u_lift;
+    vec3 u_gamma;
+    vec3 u_gain;
+    vec3 u_gradientColorA;
+    vec3 u_gradientColorB;
+    vec3 u_vigColor;
+    vec3 u_grain;
+    vec3 u_filmFinish;
+    vec2 u_whiteBalance;
+    vec2 u_vignette;
+    float u_aspect;
+    float u_time;
+    float u_exposure;
+    float u_brightness;
+    float u_contrast;
+    float u_saturation;
+    float u_vibrance;
+    float u_hue;
+    float u_gradientStrength;
+    float u_gradientAngle;
+};
 
-/* White Balance (x = temperature, y = tint) */
-uniform vec2 u_whiteBalance;
-
-/* Levels (x = black, y = white, z = gamma) */
-uniform vec3 u_levels;
-
-/* Color Wheels */
-uniform vec3 u_lift;
-uniform vec3 u_gamma;
-uniform vec3 u_gain;
-
-/* Directional 2-Color Gradient Colorize */
-uniform float u_gradientStrength;
-uniform vec3 u_gradientColorA;
-uniform vec3 u_gradientColorB;
-uniform float u_gradientAngle;
-
-/* Vignette (x = strength, y = smoothness) + color */
-uniform vec2 u_vignette;
-uniform vec3 u_vigColor;
-
-/* Film Grain (x = strength, y = size, z = seed) */
-uniform vec3 u_grain;
-
-/* Film Finish (x = vintage, y = dust, z = lightLeak) */
-uniform vec3 u_filmFinish;
+#define u_sampler Sampler0
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 

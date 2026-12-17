@@ -1,36 +1,37 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-in vec2 v_uv;
-out vec4 fragColor;
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 fragColor;
 
-uniform sampler2D u_sampler;
-uniform float u_time;
+uniform sampler2D Sampler0;
 
-/* Lens Distortion / Fisheye & Sharpen */
-uniform float u_lensDistortion;
-uniform float u_lensRadiusX;
-uniform float u_lensRadiusY;
-uniform float u_lensHardness;
-uniform float u_lensSharpen;
+layout(std140) uniform BBSPostOpticalDistortion
+{
+    vec2 u_aberrationCenter;
+    float u_time;
+    float u_lensDistortion;
+    float u_lensRadiusX;
+    float u_lensRadiusY;
+    float u_lensHardness;
+    float u_lensSharpen;
+    float u_aberration;
+    float u_aberrationAngle;
+    float u_aberrationDirectional;
+    float u_aberrationRadius;
+    float u_aberrationHardness;
+    float u_aberrationBalance;
+    float u_aberrationGreen;
+    float u_aberrationSpectrum;
+    float u_vhs;
+    float u_radialBlur;
+    float u_rain;
+    float u_heatStrength;
+    float u_heatSpeed;
+    float u_heatScale;
+};
 
-/* Chromatic Aberration */
-uniform float u_aberration;
-uniform float u_aberrationAngle;
-uniform float u_aberrationDirectional;
-uniform float u_aberrationRadius;
-uniform float u_aberrationHardness;
-uniform float u_aberrationBalance;
-uniform vec2 u_aberrationCenter;
-uniform float u_aberrationGreen;
-uniform float u_aberrationSpectrum;
-
-/* Optical / Environmental UV effects */
-uniform float u_vhs;
-uniform float u_radialBlur;
-uniform float u_rain;
-uniform float u_heatStrength;
-uniform float u_heatSpeed;
-uniform float u_heatScale;
+#define u_sampler Sampler0
 
 float hash(vec2 p)
 {

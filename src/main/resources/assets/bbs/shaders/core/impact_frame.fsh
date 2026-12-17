@@ -1,38 +1,46 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-in vec2 v_uv;
-out vec4 fragColor;
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 fragColor;
 
-uniform sampler2D u_sampler;
-uniform sampler2D u_depthSampler;
-uniform sampler2D u_terrainDepthSampler;
-uniform vec2 u_texelSize;
-uniform float u_aspect;
-uniform float u_seed;
-uniform float u_hasDepth;
-uniform float u_depthFar;
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+uniform sampler2D Sampler2;
 
-uniform float u_strength;
-uniform float u_threshold;
-uniform float u_contrast;
-uniform float u_edgeStrength;
-uniform float u_edgeThickness;
-uniform vec2 u_center;
-uniform float u_blastRadius;
-uniform float u_raysStrength;
-uniform float u_raysDensity;
-uniform float u_smearStrength;
-uniform float u_lightningStrength;
-uniform float u_slashStrength;
-uniform float u_slashAngle;
-uniform float u_slashWidth;
-uniform float u_depthSplit;
-uniform float u_depthCutoff;
-uniform float u_coreGlow;
-uniform float u_invert;
-uniform vec3 u_darkColor;
-uniform vec3 u_lightColor;
-uniform vec3 u_coreColor;
+layout(std140) uniform BBSPostImpactFrame
+{
+    vec3 u_darkColor;
+    vec3 u_lightColor;
+    vec3 u_coreColor;
+    vec2 u_texelSize;
+    vec2 u_center;
+    float u_aspect;
+    float u_seed;
+    float u_hasDepth;
+    float u_depthFar;
+    float u_strength;
+    float u_threshold;
+    float u_contrast;
+    float u_edgeStrength;
+    float u_edgeThickness;
+    float u_blastRadius;
+    float u_raysStrength;
+    float u_raysDensity;
+    float u_smearStrength;
+    float u_lightningStrength;
+    float u_slashStrength;
+    float u_slashAngle;
+    float u_slashWidth;
+    float u_depthSplit;
+    float u_depthCutoff;
+    float u_coreGlow;
+    float u_invert;
+};
+
+#define u_sampler Sampler0
+#define u_depthSampler Sampler1
+#define u_terrainDepthSampler Sampler2
 
 float hash(vec2 p)
 {

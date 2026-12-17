@@ -211,6 +211,15 @@ public final class BBSUniforms
         return colorFx;
     }
 
+    /** Registers a subsystem-owned uniform block so RenderPass and raw GL draws bind it automatically. */
+    public static void register(UniformBlock block)
+    {
+        if (block != null)
+        {
+            BLOCKS.put(block.getName(), block);
+        }
+    }
+
     /** Rebuilds the multi-effect color UBO to match the compiled BBS_FX_DEF / BBS_FX_MASKS_DEF shader defines. */
     public static void rebuildColorFx(int fx, int masks)
     {

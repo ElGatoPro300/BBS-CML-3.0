@@ -10,6 +10,7 @@ import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.ui.film.effects.PostProcessPipelines;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -496,6 +497,8 @@ public class BBSShaders
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
+
+        PostProcessPipelines.init();
 
         for (Runnable runnable : LOADERS)
         {
