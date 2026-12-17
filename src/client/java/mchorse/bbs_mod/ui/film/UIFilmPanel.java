@@ -139,6 +139,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
     private boolean closingPanel;
+    private boolean replaysStale;
     private long saveFlashStart = -1L;
     final FilmPresentationController presentation = new FilmPresentationController(this);
     private final FilmDocumentController documentController = new FilmDocumentController(this);
@@ -720,6 +721,32 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.open();
         this.lifecycle.open();
+
+        if (this.replaysStale)
+        {
+            this.refreshReplays();
+        }
+    }
+
+    /** Shows the replays and tracks that a take added; a panel that is not on screen does it when it opens. */
+    public void showRecordedReplays()
+    {
+        if (UIScreen.getCurrentMenu() == this.dashboard)
+        {
+            this.refreshReplays();
+        }
+        else
+        {
+            this.replaysStale = true;
+        }
+    }
+
+    private void refreshReplays()
+    {
+        this.replaysStale = false;
+        this.replayEditor.replaysList.replays.refreshReplayList();
+        this.replayEditor.updateChannelsList();
+        this.getController().createEntities();
     }
 
     public void receiveActions(String filmId, int replayId, int tick, BaseType clips)

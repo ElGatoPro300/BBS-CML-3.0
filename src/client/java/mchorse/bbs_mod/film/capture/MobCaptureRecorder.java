@@ -17,7 +17,6 @@ import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.client.MinecraftClient;
@@ -981,14 +980,10 @@ public final class MobCaptureRecorder
             UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
             UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
 
-            if (panel == null || panel.getData() != film || !(UIScreen.getCurrentMenu() instanceof UIDashboard))
+            if (panel != null && panel.getData() == film)
             {
-                return;
+                panel.showRecordedReplays();
             }
-
-            panel.replayEditor.replaysList.replays.refreshReplayList();
-            panel.replayEditor.updateChannelsList();
-            panel.getController().createEntities();
         });
     }
 }
