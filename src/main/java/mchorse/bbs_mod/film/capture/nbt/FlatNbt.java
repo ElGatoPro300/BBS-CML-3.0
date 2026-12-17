@@ -20,7 +20,7 @@ public final class FlatNbt
     public static final String SEPARATOR = "/";
     public static final int LEAF_LIMIT = 8;
     /** Compounds that only mean something whole: an item, of which no part can be there without the others. */
-    private static final Set<String> WHOLE = Set.of("body_armor_item");
+    private static final Set<String> WHOLE = Set.of("body_armor_item", "SaddleItem");
 
     private FlatNbt()
     {}

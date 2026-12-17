@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NbtCompound;
@@ -46,6 +47,8 @@ public final class EntityFormCapture
     public static String lookNbt(Entity target)
     {
         NbtCompound compound = target.writeNbt(new NbtCompound());
+
+        MobSaddle.write(target, compound);
 
         for (String key : STRIPPED_KEYS)
         {

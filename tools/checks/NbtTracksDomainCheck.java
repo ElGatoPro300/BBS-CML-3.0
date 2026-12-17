@@ -274,6 +274,7 @@ public final class NbtTracksDomainCheck
         item.putString("id", "minecraft:wolf_armor");
         item.putInt("count", 1);
         holder.put("body_armor_item", item);
+        expect("the saddle is a track", kind("minecraft:horse", "SaddleItem", defaults) == Kind.TRACK);
         expect("the armor of the body is kept whole", FlatNbt.flatten(holder).keySet().equals(Set.of("body_armor_item")));
         expect("the position is hard", kind("minecraft:cow", "Pos", defaults) == Kind.HARD && kind("minecraft:cow", "Pos", Set.of()) == Kind.HARD);
         expect("the equipment is hard", kind("minecraft:zombie", "HandItems", defaults) == Kind.HARD && kind("minecraft:zombie", "ArmorItems", defaults) == Kind.HARD);

@@ -34,6 +34,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.forms.renderers.mob.MobTextureRefresh;
@@ -411,6 +412,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         /* The extra keys of the last reading are taken off before reading; the new ones never hold a key said absent */
         MobExtraNbt.hide(target);
         target.readNbt(compound);
+        MobSaddle.apply(target, compound);
         target.noClip = true;
         target.setPosition(position);
         target.setVelocity(velocity);
@@ -486,6 +488,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             compound.putString("id", id);
             entity.readNbt(compound);
+            MobSaddle.apply(entity, compound);
             entity.noClip = true;
             MobExtraNbt.expose(entity, compound);
         }

@@ -17,6 +17,7 @@ import mchorse.bbs_mod.film.capture.nbt.WorldTimeTrack;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
+import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
 import mchorse.bbs_mod.mixin.client.DataTrackerEntriesAccessor;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -182,7 +183,11 @@ final class MobNbtCapture
     {
         try
         {
-            BaseType data = DataStorageUtils.fromNbt(entity.writeNbt(new NbtCompound()));
+            NbtCompound compound = entity.writeNbt(new NbtCompound());
+
+            MobSaddle.write(entity, compound);
+
+            BaseType data = DataStorageUtils.fromNbt(compound);
 
             return data instanceof MapType map ? map : null;
         }

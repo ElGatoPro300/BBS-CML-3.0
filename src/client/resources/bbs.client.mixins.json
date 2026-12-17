@@ -114,6 +114,7 @@
         "EntityRenderDispatcherMixin",
         "PovHorseScreenAccessor",
         "PovHorseInventoryAccessor",
+        "HorseSaddleInvoker",
         "PovGameModeScreenAccessor",
         "PovEffectCaptureAccessor",
         "PovOverlayCaptureInvoker",

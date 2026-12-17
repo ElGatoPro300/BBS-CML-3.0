@@ -17,11 +17,11 @@ public final class NbtKeyRules
 {
     /**
      * Never tracks, never editable: where the mob is, what carries it, and the equipment that has its own tracks. The
-     * armor of the body of an animal has none, so it is an ordinary key.
+     * armor of the body and the saddle of an animal have none, so they are ordinary keys.
      */
     private static final Set<String> HARD = Set.of(
         "id", "Pos", "Motion", "Rotation", "Passengers",
-        "ArmorItems", "HandItems", "SaddleItem"
+        "ArmorItems", "HandItems"
     );
 
     /**
