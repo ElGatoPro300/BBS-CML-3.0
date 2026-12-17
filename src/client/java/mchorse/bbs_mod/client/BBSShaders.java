@@ -649,6 +649,22 @@ public class BBSShaders
         return cached != null ? cached : modelPipeline;
     }
 
+    /** Checks whether {@code program} corresponds to {@code expected} without mutating {@code LAST_REQUESTED_PIPELINE}. */
+    public static boolean isPipeline(GlProgram program, RenderPipeline expected)
+    {
+        if (expected == null)
+        {
+            return false;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            return LAST_REQUESTED_PIPELINE.get() == expected;
+        }
+
+        return program != null && PIPELINES.get(program) == expected;
+    }
+
     public static VertexFormat formatOf(GlProgram program)
     {
         RenderPipeline pipeline = program == null

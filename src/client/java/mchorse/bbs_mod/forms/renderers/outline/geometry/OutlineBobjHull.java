@@ -114,12 +114,9 @@ public final class OutlineBobjHull
     {
         Shell shell = this.shell(width);
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
-        int cull = GlState.isOpenGl() ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+        int cull = GlState.isOpenGl() ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
 
-        if (GlState.isOpenGl())
-        {
-            GL11.glCullFace(GL11.GL_FRONT);
-        }
+        GlState._cullFace(GL11.GL_FRONT);
 
         boolean byUv = painted != null && faces == null && painted.byTexture();
 
@@ -220,10 +217,7 @@ public final class OutlineBobjHull
                 shell.vao.clearFaceColors();
             }
 
-            if (GlState.isOpenGl())
-            {
-                GL11.glCullFace(cull);
-            }
+            GlState._cullFace(cull);
         }
     }
 

@@ -12,7 +12,7 @@ record OutlineGlState(boolean cull, boolean blend, boolean depthTest, int depthF
     {
         if (!GlState.isOpenGl())
         {
-            return new OutlineGlState(false, true, true, DepthConvention.CLOSER_OR_EQUAL, true, false, 0F, 0F);
+            return new OutlineGlState(GlState.isCullEnabled(), true, true, DepthConvention.CLOSER_OR_EQUAL, true, false, 0F, 0F);
         }
 
         return new OutlineGlState(

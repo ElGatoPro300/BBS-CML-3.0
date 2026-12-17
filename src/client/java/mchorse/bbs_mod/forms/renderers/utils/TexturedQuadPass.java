@@ -159,7 +159,7 @@ public final class TexturedQuadPass
                 GlState._colorMask(0);
                 GlState._depthMask(true);
 
-                try
+                try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
                 {
                     OutlineFlatPass.drawDepth(form, drawStack, quadXY, uvXY, texture, still, light, color.a, ui || picking);
                     drawEffects(ColorPassPlan.EMPTY, bounds, DefaultVertexFormat.ENTITY, BBSShaders::getModel, drawStack, color, spec);

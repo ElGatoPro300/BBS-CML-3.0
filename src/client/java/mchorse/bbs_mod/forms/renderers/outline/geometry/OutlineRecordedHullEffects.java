@@ -141,7 +141,7 @@ final class OutlineRecordedHullEffects
         {
             GlProgram shader = selected.get();
 
-            if (shader == null)
+            if (shader == null && GlState.isOpenGl())
             {
                 return;
             }
@@ -149,18 +149,14 @@ final class OutlineRecordedHullEffects
             OutlineGlState saved = OutlineGlState.capture();
             int bound = ShaderDrawScope.getShaderTexture(0);
             boolean openGl = GlState.isOpenGl();
-            int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+            int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
             String hiddenUniform = mask != 0 && !VanillaFormColorPass.usesPack()
                 ? BBSShaders.hasUniform(shader, "UseMask") ? "UseMask" : BBSShaders.hasUniform(shader, "UseBodyMask") ? "UseBodyMask" : null
                 : null;
             int previousMask = ShaderDrawScope.getShaderTexture(3);
 
             GlState._enableCull();
-
-            if (openGl)
-            {
-                GL11.glCullFace(GL11.GL_FRONT);
-            }
+            GlState._cullFace(GL11.GL_FRONT);
 
             GlState._enableDepthTest();
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
@@ -203,11 +199,7 @@ final class OutlineRecordedHullEffects
                 }
 
                 GlState._polygonOffset(0F, 0F);
-
-                if (openGl)
-                {
-                    GL11.glCullFace(cull);
-                }
+                GlState._cullFace(cull);
 
                 ShaderDrawScope.setShaderTexture(0, bound);
                 saved.restore();
@@ -239,43 +231,35 @@ final class OutlineRecordedHullEffects
         {
             GlProgram program = selected.get();
 
-            if (program == null)
+            if (program == null && GlState.isOpenGl())
             {
                 return;
             }
 
             OutlineGlState saved = OutlineGlState.capture();
             boolean openGl = GlState.isOpenGl();
-            int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+            int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
 
             GlState._enableCull();
-
-            if (openGl)
-            {
-                GL11.glCullFace(GL11.GL_FRONT);
-            }
+            GlState._cullFace(GL11.GL_FRONT);
 
             GlState._enableDepthTest();
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             GlState._depthMask(false);
 
-            boolean own = program == BBSShaders.getEnchantGlint();
+            boolean own = BBSShaders.isPipeline(program, BBSShaders.enchantGlintPipeline);
 
             if (mask != 0 && !own && !PackBodyMask.supports(program))
             {
                 saved.restore();
-
-                if (openGl)
-                {
-                    GL11.glCullFace(cull);
-                }
+                GlState._cullFace(cull);
 
                 return;
             }
 
             PackBodyMask hidden = mask != 0 && !own ? new PackBodyMask(program, mask, 1) : null;
 
-            try
+            try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
             {
                 for (OutlineGeometryLayer layer : layers)
                 {
@@ -301,11 +285,7 @@ final class OutlineRecordedHullEffects
                     hidden.close();
                 }
 
-                if (openGl)
-                {
-                    GL11.glCullFace(cull);
-                }
-
+                GlState._cullFace(cull);
                 saved.restore();
             }
         });

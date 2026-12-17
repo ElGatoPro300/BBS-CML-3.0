@@ -223,7 +223,7 @@ public final class OutlineBodyMask
             RenderSystem.setShaderFog(((GameRendererAccessor) Minecraft.getInstance().gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
             drawing = true;
 
-            try
+            try (GlState.WriteScope writes = GlState.overrideWrites(false, true))
             {
                 BBSRendering.renderOffscreen(body);
             }

@@ -93,7 +93,7 @@ final class OutlineMeshShellDraw
         OutlineGradientPaint.Vertices painted = faces == null ? painter : null;
         boolean byUv = painted != null && painted.byTexture();
         boolean openGl = GlState.isOpenGl();
-        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
 
         if (faces != null)
         {
@@ -108,10 +108,7 @@ final class OutlineMeshShellDraw
             vao.useVertexColors(OutlineGradientPaint.vertexColors(painted, vao.getPositions()));
         }
 
-        if (openGl)
-        {
-            GL11.glCullFace(GL11.GL_FRONT);
-        }
+        GlState._cullFace(GL11.GL_FRONT);
 
         try
         {
@@ -119,10 +116,7 @@ final class OutlineMeshShellDraw
         }
         finally
         {
-            if (openGl)
-            {
-                GL11.glCullFace(cull);
-            }
+            GlState._cullFace(cull);
 
             if (byUv)
             {

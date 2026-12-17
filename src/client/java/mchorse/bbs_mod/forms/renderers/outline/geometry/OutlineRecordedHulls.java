@@ -304,16 +304,12 @@ public final class OutlineRecordedHulls
         int count = layer.style().walls() ? handle.hull.vertexCount() : handle.hull.firstWall();
         int bound = ShaderDrawScope.getShaderTexture(0);
         boolean openGl = GlState.isOpenGl();
-        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
         boolean culling = openGl ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : GlState.isCullEnabled();
 
         ShaderDrawScope.setShaderTexture(0, layer.style().alphaMask() ? atlas() : ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE));
         GlState._enableCull();
-
-        if (openGl)
-        {
-            GL11.glCullFace(GL11.GL_FRONT);
-        }
+        GlState._cullFace(GL11.GL_FRONT);
 
         try
         {
@@ -321,10 +317,7 @@ public final class OutlineRecordedHulls
         }
         finally
         {
-            if (openGl)
-            {
-                GL11.glCullFace(cull);
-            }
+            GlState._cullFace(cull);
 
             if (!culling)
             {
@@ -395,14 +388,11 @@ public final class OutlineRecordedHulls
         int whole = OutlineGroupShells.premask();
         int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
         boolean openGl = GlState.isOpenGl();
-        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
         Matrix4f base = new Matrix4f(stack.last().pose());
         int atlas = atlas();
 
-        if (openGl)
-        {
-            GL11.glCullFace(GL11.GL_FRONT);
-        }
+        GlState._cullFace(GL11.GL_FRONT);
 
         try
         {
@@ -430,10 +420,7 @@ public final class OutlineRecordedHulls
         }
         finally
         {
-            if (openGl)
-            {
-                GL11.glCullFace(cull);
-            }
+            GlState._cullFace(cull);
 
             if (mask != 0)
             {

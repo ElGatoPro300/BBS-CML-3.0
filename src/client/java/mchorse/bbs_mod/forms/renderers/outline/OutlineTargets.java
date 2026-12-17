@@ -62,7 +62,7 @@ final class OutlineTargets implements AutoCloseable
         this.mask.bind();
         if (!GlState.isOpenGl())
         {
-            DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+            this.mask.clear();
 
             return;
         }

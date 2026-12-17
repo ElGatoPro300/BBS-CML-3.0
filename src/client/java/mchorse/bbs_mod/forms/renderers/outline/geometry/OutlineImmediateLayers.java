@@ -143,7 +143,7 @@ public final class OutlineImmediateLayers
             ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         }
 
-        try
+        try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, null))
         {
             if (!pack)
             {
@@ -205,7 +205,7 @@ public final class OutlineImmediateLayers
         GlState._depthMask(writeDepth);
         GlState._enableCull();
 
-        try
+        try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, null))
         {
             if (!pack)
             {

@@ -16,6 +16,9 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Single source of truth for the engine's depth convention.
  *
@@ -96,7 +99,7 @@ public final class DepthConvention
             return;
         }
 
-        GpuTexture color = null;
+        List<GpuTexture> colors = new ArrayList<>(2);
         GpuTexture depth = null;
         OffscreenTarget offscreen = OffscreenTarget.current();
 
@@ -105,17 +108,27 @@ public final class DepthConvention
             GpuTextureView cv = offscreen.colorView();
             GpuTextureView dv = offscreen.depthView();
 
-            color = cv != null ? cv.texture() : null;
-            depth = dv != null ? dv.texture() : null;
+            if (cv != null && !cv.isClosed())
+            {
+                colors.add(cv.texture());
+            }
+
+            depth = dv != null && !dv.isClosed() ? dv.texture() : null;
         }
         else if (Framebuffer.current() != null)
         {
             Framebuffer fb = Framebuffer.current();
-            GpuTextureView cv = fb.getColorTextureView();
-            GpuTextureView dv = fb.getDepthTextureView();
 
-            color = cv != null ? cv.texture() : null;
-            depth = dv != null ? dv.texture() : null;
+            for (GpuTextureView cv : fb.getColorTextureViews())
+            {
+                if (cv != null && !cv.isClosed())
+                {
+                    colors.add(cv.texture());
+                }
+            }
+
+            GpuTextureView dv = fb.getDepthTextureView();
+            depth = dv != null && !dv.isClosed() ? dv.texture() : null;
         }
         else
         {
@@ -128,22 +141,35 @@ public final class DepthConvention
 
             if (mc != null)
             {
-                color = mc.getColorTexture();
+                if (mc.getColorTexture() != null && !mc.getColorTexture().isClosed())
+                {
+                    colors.add(mc.getColorTexture());
+                }
+
                 depth = mc.getDepthTexture();
             }
         }
 
-        boolean validColor = clearColor && color != null && !color.isClosed();
+        boolean validColor = clearColor && !colors.isEmpty();
         boolean validDepth = clearDepth && depth != null && !depth.isClosed();
         CommandEncoder encoder = device.createCommandEncoder();
+        Vector4f zero = new Vector4f(0F, 0F, 0F, 0F);
 
         if (validColor && validDepth)
         {
-            encoder.clearColorAndDepthTextures(color, new Vector4f(0F, 0F, 0F, 0F), depth, FARTHEST);
+            encoder.clearColorAndDepthTextures(colors.get(0), zero, depth, FARTHEST);
+
+            for (int i = 1; i < colors.size(); i++)
+            {
+                encoder.clearColorTexture(colors.get(i), zero);
+            }
         }
         else if (validColor)
         {
-            encoder.clearColorTexture(color, new Vector4f(0F, 0F, 0F, 0F));
+            for (GpuTexture color : colors)
+            {
+                encoder.clearColorTexture(color, zero);
+            }
         }
         else if (validDepth)
         {

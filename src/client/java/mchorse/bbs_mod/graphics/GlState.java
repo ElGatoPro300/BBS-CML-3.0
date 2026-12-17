@@ -7,6 +7,7 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
@@ -27,7 +28,10 @@ public final class GlState
     private static final boolean TRACE_NON_GL = Boolean.getBoolean("bbs.vulkan.traceGl");
     private static final Set<String> LOGGED_CALLS = ConcurrentHashMap.newKeySet();
     private static final ThreadLocal<Boolean> CULL_ENABLED = ThreadLocal.withInitial(() -> Boolean.TRUE);
+    private static final ThreadLocal<Integer> CULL_FACE = ThreadLocal.withInitial(() -> GL11.GL_BACK);
     private static final ThreadLocal<Boolean> FORCE_DOUBLE_SIDED = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocal<Boolean> DEPTH_WRITE_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> COLOR_WRITE_OVERRIDE = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> SCISSOR_ENABLED = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ThreadLocal<int[]> SCISSOR_BOX = ThreadLocal.withInitial(() -> new int[4]);
     private static final ThreadLocal<Boolean> VIEWPORT_SET = ThreadLocal.withInitial(() -> Boolean.FALSE);
@@ -207,6 +211,79 @@ public final class GlState
     public static boolean isCullEnabled()
     {
         return CULL_ENABLED.get();
+    }
+
+    public static int getCullFace()
+    {
+        return CULL_FACE.get();
+    }
+
+    public static boolean isFrontFaceCulled()
+    {
+        return CULL_FACE.get() == GL11.GL_FRONT;
+    }
+
+    public static void _cullFace(int mode)
+    {
+        CULL_FACE.set(mode);
+
+        if (isOpenGl())
+        {
+            GL11C.glCullFace(mode);
+        }
+    }
+
+    public static Boolean getDepthWriteOverride()
+    {
+        return DEPTH_WRITE_OVERRIDE.get();
+    }
+
+    public static Boolean getColorWriteOverride()
+    {
+        return COLOR_WRITE_OVERRIDE.get();
+    }
+
+    /** Scopes immutable pipeline depth/color write overrides for RenderPearl backends (no-op when both null). */
+    public static WriteScope overrideWrites(Boolean depthWrite, Boolean colorWrite)
+    {
+        Boolean previousDepth = DEPTH_WRITE_OVERRIDE.get();
+        Boolean previousColor = COLOR_WRITE_OVERRIDE.get();
+
+        setOverride(DEPTH_WRITE_OVERRIDE, depthWrite);
+        setOverride(COLOR_WRITE_OVERRIDE, colorWrite);
+
+        return new WriteScope(previousDepth, previousColor);
+    }
+
+    private static void setOverride(ThreadLocal<Boolean> slot, Boolean value)
+    {
+        if (value == null)
+        {
+            slot.remove();
+        }
+        else
+        {
+            slot.set(value);
+        }
+    }
+
+    public static final class WriteScope implements AutoCloseable
+    {
+        private final Boolean previousDepth;
+        private final Boolean previousColor;
+
+        private WriteScope(Boolean previousDepth, Boolean previousColor)
+        {
+            this.previousDepth = previousDepth;
+            this.previousColor = previousColor;
+        }
+
+        @Override
+        public void close()
+        {
+            setOverride(DEPTH_WRITE_OVERRIDE, this.previousDepth);
+            setOverride(COLOR_WRITE_OVERRIDE, this.previousColor);
+        }
     }
 
     public static boolean isForceDoubleSided()

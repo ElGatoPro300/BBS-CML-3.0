@@ -238,6 +238,22 @@ public final class RenderPearlDraw
             resolved = PipelineVariants.doubleSided(resolved);
         }
 
+        Boolean depthWriteOverride = GlState.getDepthWriteOverride();
+        Boolean colorWriteOverride = GlState.getColorWriteOverride();
+
+        if (depthWriteOverride != null || colorWriteOverride != null)
+        {
+            boolean defaultDepthWrite = resolved.getDepthStencilState() != null && resolved.getDepthStencilState().writeDepth();
+            boolean defaultColorWrite = resolved.getColorTargetStates().isEmpty() || resolved.getColorTargetStates().get(0).writeMask() != 0;
+            boolean targetDepthWrite = hasDepth && (depthWriteOverride != null ? depthWriteOverride : defaultDepthWrite);
+            boolean targetColorWrite = colorWriteOverride != null ? colorWriteOverride : defaultColorWrite;
+
+            if (targetDepthWrite != defaultDepthWrite || targetColorWrite != defaultColorWrite)
+            {
+                resolved = PipelineVariants.get(resolved, targetDepthWrite, targetColorWrite, false);
+            }
+        }
+
         boolean irisLoaded = BBSRendering.isIrisLoaded();
         boolean useIris = irisLoaded
             && !BBSRendering.isRenderingIsolatedContent()
@@ -542,6 +558,13 @@ public final class RenderPearlDraw
         }
 
         return null;
+    }
+
+    public static boolean isMainTarget()
+    {
+        TargetViews target = resolveTarget();
+
+        return target != null && target.mainTarget;
     }
 
     private static TargetViews resolveTarget()

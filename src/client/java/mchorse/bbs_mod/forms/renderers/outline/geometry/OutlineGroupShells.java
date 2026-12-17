@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
 import org.joml.Matrix4f;
@@ -71,7 +72,7 @@ public final class OutlineGroupShells
      */
     public static boolean packReadsMask()
     {
-        return !usesPremask() || PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        return !usesPremask() || (GlState.isOpenGl() && PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL)));
     }
 
     public static int premask()

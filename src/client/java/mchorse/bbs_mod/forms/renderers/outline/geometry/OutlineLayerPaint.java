@@ -405,41 +405,52 @@ final class OutlineLayerPaint
             int cut = this.glowSilhouette(style);
 
 
-            GlProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
+            boolean useCapture = BBSShaders.isPipeline(this.program, BBSShaders.glowCapturePipeline) && OutlineGeometryPaint.varies(style, meshed);
+            GlProgram capture = useCapture ? BBSShaders.getOutlineGeometryCapture() : null;
 
             /* The capture of the halo of a layer whose color varies: the own program, so the halo has the color of each fragment */
-            if (capture != null)
+            if (useCapture && (capture != null || !GlState.isOpenGl()))
             {
-                float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), this.bounds);
-
-                if (own != null)
+                try
                 {
-                    OutlineGeometryPaint.noTexture(capture);
+                    float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), this.bounds);
 
-                    if (cut != 0)
+                    if (own != null)
                     {
-                        OutlineGeometryPaint.clip(capture);
-                    }
+                        OutlineGeometryPaint.noTexture(capture);
 
-                    OutlineGeometryPaint.lit(capture, false);
-                    OutlineGeometryPaint.capture(capture, true);
+                        if (cut != 0)
+                        {
+                            OutlineGeometryPaint.clip(capture);
+                        }
 
-                    if (cut != 0)
-                    {
-                        ShaderDrawScope.setShaderTexture(0, cut);
-                    }
-                    else
-                    {
-                        ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-                    }
+                        OutlineGeometryPaint.lit(capture, false);
+                        OutlineGeometryPaint.capture(capture, true);
 
-                    try
-                    {
-                        shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+                        if (cut != 0)
+                        {
+                            ShaderDrawScope.setShaderTexture(0, cut);
+                        }
+                        else
+                        {
+                            ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                        }
+
+                        try
+                        {
+                            shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+                        }
+                        finally
+                        {
+                            OutlineGeometryPaint.capture(capture, false);
+                        }
                     }
-                    finally
+                }
+                finally
+                {
+                    if (!GlState.isOpenGl())
                     {
-                        OutlineGeometryPaint.capture(capture, false);
+                        BBSShaders.recordPipeline(BBSShaders.glowCapturePipeline);
                     }
                 }
 
