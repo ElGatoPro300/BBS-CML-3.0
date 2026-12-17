@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
@@ -252,7 +253,12 @@ final class OutlineGeometryPaint
             return false;
         }
 
-        if (BBSShaders.hasUniform(program, "UseMask"))
+        boolean usesOwnMask = GlState.isOpenGl()
+            ? BBSShaders.hasUniform(program, "UseMask")
+            : BBSShaders.isPipeline(program, BBSShaders.outlineGeometryPipeline)
+                || BBSShaders.isPipeline(program, BBSShaders.outlineGeometryCapturePipeline);
+
+        if (usesOwnMask)
         {
             ShaderDrawScope.setShaderTexture(3, mask);
             mask(program, true);

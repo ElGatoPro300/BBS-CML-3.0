@@ -204,8 +204,10 @@ public abstract class FormRenderer <T extends Form>
         /* The silhouette of the whole group: the tree of a form with body parts drawn once more with the picking pass, flat, into a mask of its own, which the outlines of its forms are cut by */
         Runnable preBody = null;
 
+        boolean hasOutlineShader = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() != null : BBSShaders.outlineGeometryPipeline != null;
+
         if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty()
-            && ModifiersFeatures.isEnabled() && BBSShaders.getOutlineGeometry() != null)
+            && ModifiersFeatures.isEnabled() && hasOutlineShader)
         {
             FormRenderingContext mask = context.maskCopy();
             StencilMap map = new StencilMap();

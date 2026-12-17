@@ -72,7 +72,12 @@ public final class OutlineGroupShells
      */
     public static boolean packReadsMask()
     {
-        return !usesPremask() || (GlState.isOpenGl() && PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL)));
+        if (!usesPremask())
+        {
+            return true;
+        }
+
+        return !GlState.isOpenGl() || PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
     }
 
     public static int premask()

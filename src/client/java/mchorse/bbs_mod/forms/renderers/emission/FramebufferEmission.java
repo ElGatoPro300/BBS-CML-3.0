@@ -709,51 +709,29 @@ public final class FramebufferEmission
             mask0 &= ColorTargetState.WRITE_COLOR;
         }
 
-        ColorTargetState target0 = new ColorTargetState(primary.blendFunction(), mask0);
+        /* RenderPearl currently requires all color targets in an MRT pipeline to share the same BlendFunction. */
+        Optional<BlendFunction> sharedBlend = (active && effect && emissionOnly)
+            ? Optional.of(darken ? EMISSION_DARKEN_BLEND : EMISSION_OVER_BLEND)
+            : primary.blendFunction();
+        ColorTargetState target0 = new ColorTargetState(sharedBlend, mask0);
         List<ColorTargetState> targets = new ArrayList<>(attachmentCount);
 
         targets.add(target0);
 
         if (attachmentCount > 1)
         {
-            if (!active)
-            {
-                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE));
-            }
-            else if (darken)
-            {
-                targets.add(new ColorTargetState(Optional.of(EMISSION_DARKEN_BLEND), ColorTargetState.WRITE_ALL));
-            }
-            else if (body)
-            {
-                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL));
-            }
-            else if (effect)
-            {
-                targets.add(new ColorTargetState(Optional.of(EMISSION_OVER_BLEND), ColorTargetState.WRITE_ALL));
-            }
-            else if (covers)
-            {
-                BlendFunction coverBlend = coverOpacity >= 0.999F ? EMISSION_CLEAR_BLEND : EMISSION_DARKEN_BLEND;
+            int mask1 = active && (darken || body || effect || covers)
+                ? ColorTargetState.WRITE_ALL
+                : ColorTargetState.WRITE_NONE;
 
-                targets.add(new ColorTargetState(Optional.of(coverBlend), ColorTargetState.WRITE_ALL));
-            }
-            else
-            {
-                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE));
-            }
+            targets.add(new ColorTargetState(sharedBlend, mask1));
         }
 
         for (int i = 2; i < attachmentCount; i++)
         {
-            if (active && body)
-            {
-                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL));
-            }
-            else
-            {
-                targets.add(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE));
-            }
+            int maskN = active && body ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_NONE;
+
+            targets.add(new ColorTargetState(sharedBlend, maskN));
         }
 
         coverOpacity = 1F;

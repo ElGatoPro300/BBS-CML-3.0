@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
 import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
@@ -9,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureHandle;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
@@ -51,6 +53,7 @@ public final class RenderPassState implements AutoCloseable
     private final float savedPolygonOffsetUnits = GlState.getPolygonOffsetUnits();
     private final Boolean savedBlendEnabled = GlState.getBlendEnabledOverride();
     private final BlendFunction savedBlendFunction = GlState.getBlendFunctionOverride();
+    private final RenderPipeline savedLastPipeline = this.openGl ? null : BBSShaders.getLastRequestedPipeline();
     private final TextureHandle[] savedBoundTextures = new TextureHandle[8];
     public final int draw = this.openGl ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
     public final int read = this.openGl ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
@@ -242,6 +245,8 @@ public final class RenderPassState implements AutoCloseable
             {
                 ShaderDrawScope.setBoundTexture(i, this.savedBoundTextures[i]);
             }
+
+            BBSShaders.restoreLastRequestedPipeline(this.savedLastPipeline);
 
             return;
         }

@@ -39,6 +39,7 @@ import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.graphics.FramebufferManager;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
@@ -558,7 +559,8 @@ public class BBSModClient implements ClientModInitializer
     {
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register((context) ->
         {
-            if (!BBSRendering.isIrisShadersEnabled())
+            /* On Vulkan/RenderPearl the terrain RenderPass is still open here; SolidFeaturesStage.run() calls onBeforeEntities() once the pass closes. */
+            if (GlState.isOpenGl() && !BBSRendering.isIrisShadersEnabled())
             {
                 BBSRendering.onBeforeEntities();
             }

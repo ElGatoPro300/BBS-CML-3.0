@@ -602,6 +602,25 @@ public class BBSShaders
         }
     }
 
+    /** Returns the last requested RenderPipeline on the current thread (may be {@code null}). */
+    public static RenderPipeline getLastRequestedPipeline()
+    {
+        return LAST_REQUESTED_PIPELINE.get();
+    }
+
+    /** Restores a previously captured {@link #getLastRequestedPipeline()} value (clearing it if {@code null}). */
+    public static void restoreLastRequestedPipeline(RenderPipeline pipeline)
+    {
+        if (pipeline != null)
+        {
+            LAST_REQUESTED_PIPELINE.set(pipeline);
+        }
+        else
+        {
+            LAST_REQUESTED_PIPELINE.remove();
+        }
+    }
+
     /** Resolves a vanilla or custom pipeline through BBSRendering (respecting Iris immediate overrides). */
     public static GlProgram program(RenderPipeline pipeline)
     {
