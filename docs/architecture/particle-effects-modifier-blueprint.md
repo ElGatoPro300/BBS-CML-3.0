@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 written, no code yet. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11); PE2–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -149,7 +149,7 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | Phase | Difficulty | Reasoning | Content | Done when |
 |---|---|---|---|---|
 | **PE0** ✅ | **Low** | low | This blueprint. | Signed off. |
-| **PE1** | **High** | high | Shared engine and spec: `ParticleEmitterSpec` (pure), the seeded isolated playback with history in film only, a high configurable budget with a warning; the dynamic-container interface for `FormUtils` (no new form yet, materials checked). Check script for the pure part. | Fishing and POV unchanged; materials tracks unchanged. |
+| **PE1** ✅ | **High** | high | Shared engine and spec: `ParticleEmitterSpec` (pure), the seeded isolated playback with history in film only, a high configurable budget with a warning; the dynamic-container interface for `FormUtils` (no new form yet, materials checked). Check script for the pure part. | Fishing and POV unchanged; materials tracks unchanged. |
 | **PE2** | **High** | high | Modifier: type, table capability, playback in film, continuous and burst modes, Form and Limb scope, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages, editor preview (advance only). | A Poison swirl appears around a replay in film and in the preview. |
 | **PE3** | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
 | **PE4** | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
@@ -169,3 +169,28 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 - The packet carries no sender; command particles and vanilla server particles are told apart only by filters.
 - Translations of ar, fa, he, th and ur are the least verified, as in the other series.
 - Not compared with BBS CML 2.2 (this is not a port).
+
+## 11. PE1 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The pure engine, the client set and the generalised container. Nothing draws or emits yet: the first consumer is the modifier of PE2, so the client set has no caller until then (on purpose; Fishing and POV are untouched).
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticleEmitterSpec` (record) | `main`, `particles/emission` | The emitter as data: stored effect id and arguments, shape (the `VanillaParticleForm.SHAPE_*` ints), area, velocity and scatter, burst or continuous, count, frequency, chance, start tick, seed. Values are clamped in the constructor. |
+| `ParticleEmission#spawns(spec, tick)` | same | What the emitter gives at a tick, relative to its origin, with a seed per particle. The same spec and tick always give the same list. Reuses `ParticleShapeSampler`. |
+| `ParticleSeeds` | same | Scrambled seed per tick (the Java random of two close seeds starts alike, the cause of RP5c-fix2). |
+| `ParticleTimeline` | same | `REBUILD` (film: new, jump back or jump forward makes the ticks again from `target - history`, the next tick is one step) and `FOLLOW` (preview: any change is one step, nothing rebuilt; D-PE13, D-PE14). |
+| `ParticleBudget` | same | Limit (default 32768) with a counted refusal and a one-time warning (D-PE15). |
+| `SeededParticleSet` | `client`, `forms/particles` | The particles of one emitter: `advance(mode, target, history, stepper)`, `spawn`, `clear`, seeded and isolated through `VanillaParticleScope` and `VanillaParticleFactory`; refusals are logged once. The owner draws `getParticles()` with `IsolatedParticleHost`. |
+| `IDynamicTrackContainer` | `main`, `forms/forms/utils` | `getTrackPaths()` and `findTrack(entry, channel)`. `ValueMaterials` implements it; `FormUtils#collectPropertyPaths` and `#getProperty` now use the interface instead of the `ValueMaterials` and `ModelForm` special cases, so the Particle group of PE7 only has to implement it. |
+
+**Choices.**
+- The budget limit is a constructor value, not a setting yet: a setting needs its strings in the 22 languages, which come with the panel of PE2.
+- The warning is a log line, not a UI text, so no string was needed.
+- Fishing is not migrated (D-PE2).
+- The container path is still `<id>/<entry>/<channel>` with the same Base64 entry keys, so saved films keep their material tracks.
+
+**Checked.** `compileClientJava` passes; `python tools/check_particle_emission.py` passes (timeline modes, seeds, budget, emission determinism, shape and scatter limits, chance, and the material tracks through `FormUtils`: listed, found, entry made on demand, bad key and channel give nothing); `organize_imports.py` changed nothing. Not run in game.
+
+**Pending in game.** Only that material tracks of a model form still show in the film timeline and animate (the container change); the particle side has no visible effect until PE2.
+

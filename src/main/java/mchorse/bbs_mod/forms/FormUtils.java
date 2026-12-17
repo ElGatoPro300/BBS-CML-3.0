@@ -10,8 +10,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.forms.utils.FormMaterial;
-import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.forms.forms.utils.IDynamicTrackContainer;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -309,14 +308,11 @@ public class FormUtils
         {
             if (property.isVisible())
             {
-                if (property instanceof ValueMaterials materials)
+                if (property instanceof IDynamicTrackContainer container)
                 {
-                    for (BaseValue entry : materials.getAll())
+                    for (String path : container.getTrackPaths())
                     {
-                        for (BaseValue channel : ((FormMaterial) entry).getAll())
-                        {
-                            if (channel.isVisible()) properties.add(StringUtils.combinePaths(prefix, materials.getId() + "/" + entry.getId() + "/" + channel.getId()));
-                        }
+                        properties.add(StringUtils.combinePaths(prefix, property.getId() + "/" + path));
                     }
                 }
                 else properties.add(StringUtils.combinePaths(prefix, property.getId()));
@@ -362,16 +358,9 @@ public class FormUtils
         for (int i = 0; i < segments.length; i++)
         {
             String segment = segments[i];
-            if (form instanceof ModelForm model && segment.equals("materials") && i + 2 < segments.length)
+            if (i + 2 < segments.length && form.get(segment) instanceof IDynamicTrackContainer container)
             {
-                try
-                {
-                    return (BaseValueBasic) model.materials.ensure(ValueMaterials.name(segments[i + 1])).get(segments[i + 2]);
-                }
-                catch (IllegalArgumentException exception)
-                {
-                    return null;
-                }
+                return container.findTrack(segments[i + 1], segments[i + 2]);
             }
             BaseValueBasic property = form.getAllMap().get(segment);
 

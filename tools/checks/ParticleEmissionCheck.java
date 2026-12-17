@@ -1,0 +1,180 @@
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
+import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.particles.emission.ParticleBudget;
+import mchorse.bbs_mod.particles.emission.ParticleEmission;
+import mchorse.bbs_mod.particles.emission.ParticleEmission.Spawn;
+import mchorse.bbs_mod.particles.emission.ParticleEmitterSpec;
+import mchorse.bbs_mod.particles.emission.ParticleSeeds;
+import mchorse.bbs_mod.particles.emission.ParticleTimeline;
+import mchorse.bbs_mod.particles.emission.ParticleTimeline.Mode;
+import mchorse.bbs_mod.particles.emission.ParticleTimeline.Plan;
+
+import mchorse.bbs_mod.settings.SettingsBuilder;
+
+import java.io.File;
+import java.util.List;
+import java.util.Random;
+
+/** Checks the pure side of the shared particle engine and the dynamic track containers of the forms. */
+public final class ParticleEmissionCheck
+{
+    private static int failures;
+
+    public static void main(String[] args)
+    {
+        timeline();
+        seeds();
+        budget();
+        emission();
+        containers();
+
+        if (failures > 0)
+        {
+            throw new IllegalStateException(failures + " check(s) failed");
+        }
+
+        System.out.println("ParticleEmissionCheck passed");
+    }
+
+    private static void timeline()
+    {
+        Plan fresh = ParticleTimeline.plan(Mode.REBUILD, ParticleTimeline.NONE, 250, 100);
+
+        expect("new particles are made from the history", fresh.reset() && fresh.first() == 150 && fresh.last() == 250);
+        expect("history does not go before tick 0", ParticleTimeline.plan(Mode.REBUILD, ParticleTimeline.NONE, 30, 100).first() == 0);
+
+        Plan next = ParticleTimeline.plan(Mode.REBUILD, 250, 251, 100);
+
+        expect("the next tick is one step", !next.reset() && next.first() == 251 && next.last() == 251);
+        expect("the same tick makes nothing", ParticleTimeline.plan(Mode.REBUILD, 250, 250, 100).isEmpty());
+        expect("a jump back makes them again", ParticleTimeline.plan(Mode.REBUILD, 250, 100, 100).reset());
+        expect("a jump forward makes them again", ParticleTimeline.plan(Mode.REBUILD, 250, 400, 100).reset());
+        expect("a negative target is tick 0", ParticleTimeline.plan(Mode.REBUILD, ParticleTimeline.NONE, -5, 100).last() == 0);
+
+        Plan back = ParticleTimeline.plan(Mode.FOLLOW, 250, 100, 100);
+
+        expect("a preview going back is one step, nothing made again", !back.reset() && back.first() == 100 && back.last() == 100);
+        expect("a preview going on is one step", ParticleTimeline.plan(Mode.FOLLOW, 250, 400, 100).first() == 400);
+        expect("a new preview is one step", !ParticleTimeline.plan(Mode.FOLLOW, ParticleTimeline.NONE, 7, 100).reset());
+        expect("a preview that stays makes nothing", ParticleTimeline.plan(Mode.FOLLOW, 7, 7, 100).isEmpty());
+    }
+
+    private static void seeds()
+    {
+        expect("a seed is the same every time", ParticleSeeds.tick(5L, 10) == ParticleSeeds.tick(5L, 10));
+        expect("two ticks have two seeds", ParticleSeeds.tick(5L, 10) != ParticleSeeds.tick(5L, 11));
+        expect("two emitters have two seeds", ParticleSeeds.tick(5L, 10) != ParticleSeeds.tick(6L, 10));
+
+        int same = 0;
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            float a = new Random(ParticleSeeds.tick(1L, tick)).nextFloat();
+            float b = new Random(ParticleSeeds.tick(1L, tick + 1)).nextFloat();
+
+            if (Math.abs(a - b) < 0.0001F)
+            {
+                same += 1;
+            }
+        }
+
+        expect("the first number of two close ticks is not alike", same == 0);
+    }
+
+    private static void budget()
+    {
+        ParticleBudget budget = new ParticleBudget(3);
+
+        expect("it holds up to the limit", budget.allows(0) && budget.allows(2) && budget.getRefused() == 0);
+        expect("no warning before a refusal", !budget.takeWarning());
+        expect("the one that does not fit is refused", !budget.allows(3) && !budget.allows(9) && budget.getRefused() == 2);
+        expect("the warning comes once", budget.takeWarning() && !budget.takeWarning());
+
+        budget.reset();
+
+        expect("a reset starts again", budget.getRefused() == 0 && !budget.takeWarning());
+        expect("the limit is at least one", new ParticleBudget(0).getLimit() == 1);
+    }
+
+    private static void emission()
+    {
+        ParticleEmitterSpec burst = spec(true, 5, 1, 1F, 10);
+
+        expect("a burst gives its count at the start tick", ParticleEmission.spawns(burst, 10).size() == 5);
+        expect("a burst gives nothing before or after", ParticleEmission.spawns(burst, 9).isEmpty() && ParticleEmission.spawns(burst, 11).isEmpty());
+
+        ParticleEmitterSpec steady = spec(false, 2, 4, 1F, 10);
+
+        expect("a continuous emitter follows its frequency", ParticleEmission.spawns(steady, 10).size() == 2
+            && ParticleEmission.spawns(steady, 12).isEmpty() && ParticleEmission.spawns(steady, 14).size() == 2);
+        expect("a continuous emitter waits for its start", ParticleEmission.spawns(steady, 6).isEmpty());
+        expect("no count gives nothing", ParticleEmission.spawns(spec(true, 0, 1, 1F, 0), 0).isEmpty());
+        expect("a chance of zero never gives", ParticleEmission.spawns(spec(false, 3, 1, 0F, 0), 4).isEmpty());
+
+        List<Spawn> first = ParticleEmission.spawns(steady, 14);
+        List<Spawn> again = ParticleEmission.spawns(steady, 14);
+
+        expect("the same tick gives the same particles", first.equals(again));
+        expect("another tick gives other ones", !first.equals(ParticleEmission.spawns(steady, 18)));
+
+        int outside = 0;
+        int chanceHits = 0;
+        ParticleEmitterSpec half = spec(false, 1, 1, 0.5F, 0);
+
+        for (int tick = 0; tick < 400; tick++)
+        {
+            for (Spawn spawn : ParticleEmission.spawns(spec(true, 20, 1, 1F, tick), tick))
+            {
+                if (Math.abs(spawn.x()) > 1F || Math.abs(spawn.y()) > 0.5F || Math.abs(spawn.z()) > 2F
+                    || Math.abs(spawn.vy() - 0.1F) > 0.05F + 1.0E-5F || spawn.vx() != 0F)
+                {
+                    outside += 1;
+                }
+            }
+
+            chanceHits += ParticleEmission.spawns(half, tick).size();
+        }
+
+        expect("a box and the scatter stay in their limits", outside == 0);
+        expect("a chance of one half gives about half the ticks", chanceHits > 140 && chanceHits < 260);
+    }
+
+    private static void containers()
+    {
+        BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "particle-emission-check.json")));
+
+        ModelForm form = new ModelForm();
+        String key = ValueMaterials.key("minecraft:body/skin");
+
+        form.materials.ensure("minecraft:body/skin");
+
+        List<String> paths = FormUtils.collectPropertyPaths(form);
+
+        expect("a material channel is a track of the form", paths.contains("materials/" + key + "/texture"));
+        expect("a material has its own channels only once", paths.stream().filter((path) -> path.equals("materials/" + key + "/texture")).count() == 1);
+        expect("the track is found by its path", FormUtils.getProperty(form, "materials/" + key + "/texture") == form.materials.material("minecraft:body/skin").texture);
+        expect("an entry that is not there is made", FormUtils.getProperty(form, "materials/" + ValueMaterials.key("other") + "/texture") != null
+            && form.materials.material("other") != null);
+        expect("a channel that does not exist is not found", FormUtils.getProperty(form, "materials/" + key + "/nothing") == null);
+        expect("a key that is not an entry is not found", FormUtils.getProperty(form, "materials/%%%/texture") == null);
+        expect("a form with no entries has no tracks of the container", FormUtils.collectPropertyPaths(new ModelForm()).stream().noneMatch((path) -> path.startsWith("materials")));
+    }
+
+    private static ParticleEmitterSpec spec(boolean burst, int count, int frequency, float chance, int start)
+    {
+        return new ParticleEmitterSpec("minecraft:flame", "", VanillaParticleForm.SHAPE_BOX, 1F, false, 1F, 0.5F, 2F,
+            0F, 0.1F, 0F, 0F, 0.05F, 0F, burst, count, frequency, chance, start, 99L);
+    }
+
+    private static void expect(String name, boolean condition)
+    {
+        if (!condition)
+        {
+            failures += 1;
+            System.out.println("FAILED: " + name);
+        }
+    }
+}
