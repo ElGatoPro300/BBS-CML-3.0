@@ -1,8 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.SpriteAtlasTextureAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
+import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -11,6 +15,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
@@ -193,6 +198,11 @@ final class OutlineAnimatedSprites
             return 0;
         }
 
+        if (!GlState.isOpenGl())
+        {
+            return makeFromAtlasRenderPearl(sprite, atlas, width, height);
+        }
+
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         ByteBuffer whole = null;
         ByteBuffer data = null;
@@ -253,15 +263,55 @@ final class OutlineAnimatedSprites
         }
     }
 
+    private static int makeFromAtlasRenderPearl(TextureAtlasSprite sprite, int atlas, int width, int height)
+    {
+        GpuTexture gpu = GpuTextureRegistry.resolveTexture(atlas);
+        Pixels pixels = Texture.pixelsFromGpuTexture(gpu);
+
+        if (pixels == null)
+        {
+            return 0;
+        }
+
+        ByteBuffer data = MemoryUtil.memAlloc(width * height * 4);
+
+        try
+        {
+            ByteBuffer whole = pixels.getBuffer();
+            int atlasWidth = pixels.width;
+            int atlasHeight = pixels.height;
+            int x0 = Math.round(sprite.getU0() * atlasWidth);
+            int y0 = Math.round(sprite.getV0() * atlasHeight);
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int from = ((y0 + y) * atlasWidth + x0 + x) * 4;
+                    int at = (y * width + x) * 4;
+
+                    for (int channel = 0; channel < 4; channel++)
+                    {
+                        data.put(at + channel, from + channel < whole.limit() ? whole.get(from + channel) : 0);
+                    }
+                }
+            }
+
+            return OutlineSilhouette.upload(data, width, height);
+        }
+        finally
+        {
+            MemoryUtil.memFree(data);
+            pixels.delete();
+        }
+    }
+
     /** Frees the images (a resource reload): they are made again when a form asks. */
     static void release()
     {
         for (int id : CACHE.values())
         {
-            if (id != 0)
-            {
-                GL11.glDeleteTextures(id);
-            }
+            OutlineSilhouette.deleteTexture(id);
         }
 
         CACHE.clear();

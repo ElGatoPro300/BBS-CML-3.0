@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
 import org.lwjgl.opengl.GL11;
@@ -22,6 +25,7 @@ final class OutlineGradientTexture
     private static final int WIDTH = 512;
 
     private static int texture;
+    private static Texture gpuTexture;
     private static List<OutlineGradient.Stop> shown;
 
     private OutlineGradientTexture()
@@ -30,6 +34,11 @@ final class OutlineGradientTexture
     /** @return the id of the texture of the gradient, written if the stops are not the ones it holds */
     static int of(OutlineGradient gradient)
     {
+        if (!GlState.isOpenGl())
+        {
+            return ofRenderPearl(gradient);
+        }
+
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
         if (texture == 0)
@@ -91,5 +100,42 @@ final class OutlineGradientTexture
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
 
         return texture;
+    }
+
+    private static int ofRenderPearl(OutlineGradient gradient)
+    {
+        if (gpuTexture == null || !gpuTexture.isValid())
+        {
+            gpuTexture = new Texture();
+            gpuTexture.setFormat(TextureFormat.RGBA_U8);
+            gpuTexture.setFilter(GL11.GL_LINEAR);
+            gpuTexture.setWrap(GL11.GL_REPEAT);
+            shown = null;
+        }
+
+        if (!gradient.stops().equals(shown))
+        {
+            ByteBuffer pixels = MemoryUtil.memAlloc(WIDTH * 4);
+
+            try
+            {
+                for (int x = 0; x < WIDTH; x++)
+                {
+                    int argb = gradient.colorAt((x + 0.5F) / WIDTH);
+
+                    pixels.put((byte) (argb >> 16)).put((byte) (argb >> 8)).put((byte) argb).put((byte) (argb >>> 24));
+                }
+
+                pixels.flip();
+                gpuTexture.uploadRawBytes(pixels, WIDTH, 1);
+                shown = gradient.stops();
+            }
+            finally
+            {
+                MemoryUtil.memFree(pixels);
+            }
+        }
+
+        return gpuTexture.id;
     }
 }

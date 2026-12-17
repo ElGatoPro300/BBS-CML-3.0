@@ -2,8 +2,12 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.OffscreenTextures;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 
 import net.minecraft.client.Minecraft;
@@ -38,6 +42,7 @@ public final class OutlineBodyMask
     private static final int SHADER_TEXTURES = 12;
 
     private static final int[] framebuffer = new int[SLOTS];
+    private static final Framebuffer[] gpuFramebuffers = new Framebuffer[SLOTS];
     private static final int[] texture = new int[SLOTS];
     private static final int[] width = new int[SLOTS];
     private static final int[] height = new int[SLOTS];
@@ -93,6 +98,11 @@ public final class OutlineBodyMask
         owner[slot] = null;
 
         RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+
+        if (!GlState.isOpenGl())
+        {
+            return renderRenderPearl(body, slot, main.width, main.height);
+        }
 
         if (!ensure(slot, main.width, main.height))
         {
@@ -170,6 +180,58 @@ public final class OutlineBodyMask
             }
 
             ShaderDrawScope.setColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
+        }
+
+        return texture[slot];
+    }
+
+    private static int renderRenderPearl(Runnable body, int slot, int w, int h)
+    {
+        if (w <= 0 || h <= 0)
+        {
+            return 0;
+        }
+
+        if (gpuFramebuffers[slot] == null || width[slot] != w || height[slot] != h)
+        {
+            if (gpuFramebuffers[slot] != null)
+            {
+                gpuFramebuffers[slot].delete();
+            }
+
+            Framebuffer buffer = new Framebuffer().deleteTextures();
+
+            buffer.attach(OffscreenTextures.create(w, h, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
+            gpuFramebuffers[slot] = buffer;
+            texture[slot] = buffer.getMainTexture().id;
+            width[slot] = w;
+            height[slot] = h;
+        }
+
+        float[] shaderColor = ShaderDrawScope.getColorArray();
+
+        try (RenderPassState state = new RenderPassState())
+        {
+            gpuFramebuffers[slot].apply();
+            GlState._disableScissorTest();
+            GlState._colorMask(15);
+            FramebufferEmission.afterDraw();
+            GlState._depthMask(false);
+            GlState._disableDepthTest();
+            GlState._disableBlend(0);
+            gpuFramebuffers[slot].clear();
+            RenderSystem.setShaderFog(((GameRendererAccessor) Minecraft.getInstance().gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
+            drawing = true;
+
+            try
+            {
+                BBSRendering.renderOffscreen(body);
+            }
+            finally
+            {
+                drawing = false;
+                ShaderDrawScope.setColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
+            }
         }
 
         return texture[slot];

@@ -70,9 +70,20 @@ public class Texture implements TextureHandle
             return null;
         }
 
-        GpuTexture gpu = texture.getGpuTexture();
+        return pixelsFromGpuTexture(texture.getGpuTexture());
+    }
 
-        if (gpu == null || gpu.isClosed())
+    public static Pixels pixelsFromGpuTexture(GpuTexture gpu)
+    {
+        if (gpu == null || gpu.isClosed() || (gpu.usage() & GpuTexture.USAGE_COPY_SRC) == 0)
+        {
+            return null;
+        }
+
+        int width = gpu.getWidth(0);
+        int height = gpu.getHeight(0);
+
+        if (width <= 0 || height <= 0)
         {
             return null;
         }
@@ -84,7 +95,7 @@ public class Texture implements TextureHandle
             return null;
         }
 
-        int byteSize = texture.width * texture.height * 4;
+        int byteSize = width * height * 4;
 
         try (GpuBuffer staging = device.createBuffer(() -> "bbs_texture_readback", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, byteSize))
         {
@@ -106,9 +117,31 @@ public class Texture implements TextureHandle
                 out.put(src);
                 out.flip();
 
-                return new Pixels(out, texture.width, texture.height);
+                return new Pixels(out, width, height);
             }
         }
+    }
+
+    /** Uploads raw tightly-packed bytes matching this texture's current {@link TextureFormat} via RenderPearl. */
+    public void uploadRawBytes(ByteBuffer data, int w, int h)
+    {
+        if (data == null || w <= 0 || h <= 0)
+        {
+            return;
+        }
+
+        this.width = w;
+        this.height = h;
+        this.ensureAllocated(w, h, 1);
+
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (device == null || this.gpuTexture == null || this.gpuTexture.isClosed())
+        {
+            return;
+        }
+
+        device.createCommandEncoder().writeToTexture(this.gpuTexture, data, 0, 0, 0, w, h, 0);
     }
 
     public static Texture textureFromPixels(Pixels pixels, int filter)

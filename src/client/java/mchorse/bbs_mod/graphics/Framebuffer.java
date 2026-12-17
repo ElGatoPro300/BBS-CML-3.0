@@ -189,6 +189,26 @@ public class Framebuffer
         return null;
     }
 
+    public List<GpuTextureView> getColorTextureViews()
+    {
+        List<GpuTextureView> views = new ArrayList<>();
+
+        for (Texture texture : this.textures)
+        {
+            if (texture.getFormat().isColor())
+            {
+                GpuTextureView view = texture.textureView();
+
+                if (view != null && !view.isClosed())
+                {
+                    views.add(view);
+                }
+            }
+        }
+
+        return views;
+    }
+
     public GpuTexture getDepthTexture()
     {
         for (Texture texture : this.textures)

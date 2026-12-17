@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -91,7 +92,8 @@ final class OutlineMeshShellDraw
         ModelVAO vao = shell.vao();
         OutlineGradientPaint.Vertices painted = faces == null ? painter : null;
         boolean byUv = painted != null && painted.byTexture();
-        int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean openGl = GlState.isOpenGl();
+        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
         if (faces != null)
         {
@@ -106,7 +108,10 @@ final class OutlineMeshShellDraw
             vao.useVertexColors(OutlineGradientPaint.vertexColors(painted, vao.getPositions()));
         }
 
-        GL11.glCullFace(GL11.GL_FRONT);
+        if (openGl)
+        {
+            GL11.glCullFace(GL11.GL_FRONT);
+        }
 
         try
         {
@@ -114,7 +119,10 @@ final class OutlineMeshShellDraw
         }
         finally
         {
-            GL11.glCullFace(cull);
+            if (openGl)
+            {
+                GL11.glCullFace(cull);
+            }
 
             if (byUv)
             {

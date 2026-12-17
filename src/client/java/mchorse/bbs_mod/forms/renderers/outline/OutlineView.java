@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -12,7 +11,6 @@ import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 /** A frame's mask, visibility filter and final composition, independent of model traversal. */
 final class OutlineView implements AutoCloseable
@@ -166,14 +164,7 @@ final class OutlineView implements AutoCloseable
             BBSShaders.uniform(horizontal, "Stretch", stretch[0], stretch[1]);
             FullscreenPass.draw(BBSShaders.outlineHorizontalPipeline, horizontal);
 
-            if (GlState.isOpenGl())
-            {
-                GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
-            }
-            else
-            {
-                Framebuffer.unbindCurrent();
-            }
+            state.restoreTarget();
             state.restoreViewport();
             GlState._enableBlend(0);
             GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);

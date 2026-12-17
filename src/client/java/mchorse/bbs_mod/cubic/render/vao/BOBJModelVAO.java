@@ -675,12 +675,12 @@ public class BOBJModelVAO
         Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
         RenderPipeline basePipeline = BBSShaders.pipelineOf(shader);
 
-        if (basePipeline == null)
+        if (basePipeline == null || basePipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
         {
             basePipeline = ShaderDrawScope.getCurrentPipeline();
         }
 
-        if (basePipeline == null)
+        if (basePipeline == null || basePipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
         {
             basePipeline = BBSShaders.modelPipeline;
         }

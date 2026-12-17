@@ -23,6 +23,7 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
@@ -38,6 +39,7 @@ import com.mojang.renderpearl.util.ScissorState;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -181,13 +183,20 @@ public final class RenderPearlDraw
     {
         TargetViews target = resolveTarget();
 
-        if (target == null || target.color == null || target.color.isClosed())
+        if (target == null || target.colors.isEmpty())
         {
             return;
         }
 
-        int targetWidth = target.color.getWidth(0);
-        int targetHeight = target.color.getHeight(0);
+        GpuTextureView primaryColor = target.colors.get(0);
+
+        if (primaryColor == null || primaryColor.isClosed())
+        {
+            return;
+        }
+
+        int targetWidth = primaryColor.getWidth(0);
+        int targetHeight = primaryColor.getHeight(0);
 
         if (targetWidth <= 0 || targetHeight <= 0)
         {
@@ -209,7 +218,14 @@ public final class RenderPearlDraw
         }
 
         boolean hasDepth = target.depth != null && !target.depth.isClosed();
-        RenderPassLayout layout = resolveLayout(target.color.texture().getFormat(), hasDepth ? target.depth.texture().getFormat() : null);
+        List<GpuFormat> colorFormats = new ArrayList<>(target.colors.size());
+
+        for (GpuTextureView color : target.colors)
+        {
+            colorFormats.add(color.texture().getFormat());
+        }
+
+        RenderPassLayout layout = resolveLayout(colorFormats, hasDepth ? target.depth.texture().getFormat() : null);
         RenderPipeline resolved = hasDepth ? pipeline : PipelineVariants.colorOnly(pipeline);
 
         if ((!GlState.isCullEnabled() || GlState.isForceDoubleSided()) && resolved.isCull())
@@ -240,9 +256,7 @@ public final class RenderPearlDraw
 
         CommandEncoder encoder = device.createCommandEncoder();
 
-        try (RenderPass pass = hasDepth
-            ? encoder.createRenderPass(() -> "BBS draw", layout, target.color, Optional.empty(), target.depth, OptionalDouble.empty())
-            : encoder.createRenderPass(() -> "BBS draw", layout, target.color, Optional.empty()))
+        try (RenderPass pass = openPass(encoder, layout, target, hasDepth))
         {
             if (viewport != null)
             {
@@ -455,27 +469,58 @@ public final class RenderPearlDraw
         return new int[] {x1, y1, x2 - x1, y2 - y1};
     }
 
+    private static RenderPass openPass(CommandEncoder encoder, RenderPassLayout layout, TargetViews target, boolean hasDepth)
+    {
+        if (target.colors.size() == 1)
+        {
+            GpuTextureView primary = target.colors.get(0);
+
+            return hasDepth
+                ? encoder.createRenderPass(() -> "BBS draw", layout, primary, Optional.empty(), target.depth, OptionalDouble.empty())
+                : encoder.createRenderPass(() -> "BBS draw", layout, primary, Optional.empty());
+        }
+
+        RenderPassDescriptor.Builder desc = RenderPassDescriptor.builder(() -> "BBS draw", layout);
+
+        for (GpuTextureView color : target.colors)
+        {
+            desc.withAttachment(color);
+        }
+
+        if (hasDepth)
+        {
+            desc.withAttachment(target.depth);
+        }
+
+        return encoder.createRenderPass(desc.build());
+    }
+
     private static TargetViews resolveTarget()
     {
         OffscreenTarget offscreen = OffscreenTarget.current();
 
         if (offscreen != null && offscreen.colorView() != null)
         {
-            return new TargetViews(offscreen.colorView(), offscreen.depthView());
+            return new TargetViews(List.of(offscreen.colorView()), offscreen.depthView());
         }
 
         Framebuffer fb = Framebuffer.current();
 
         if (fb != null)
         {
-            return new TargetViews(fb.getColorTextureView(), fb.getDepthTextureView());
+            List<GpuTextureView> colors = fb.getColorTextureViews();
+
+            if (!colors.isEmpty())
+            {
+                return new TargetViews(colors, fb.getDepthTextureView());
+            }
         }
 
         RenderTarget mcBound = Framebuffer.currentMinecraft();
 
         if (mcBound != null && mcBound.getColorTextureView() != null)
         {
-            return new TargetViews(mcBound.getColorTextureView(), mcBound.getDepthTextureView());
+            return new TargetViews(List.of(mcBound.getColorTextureView()), mcBound.getDepthTextureView());
         }
 
         Minecraft client = Minecraft.getInstance();
@@ -483,15 +528,15 @@ public final class RenderPearlDraw
 
         if (main != null && main.getColorTextureView() != null)
         {
-            return new TargetViews(main.getColorTextureView(), main.getDepthTextureView());
+            return new TargetViews(List.of(main.getColorTextureView()), main.getDepthTextureView());
         }
 
         return null;
     }
 
-    private static RenderPassLayout resolveLayout(GpuFormat colorFormat, GpuFormat depthFormat)
+    private static RenderPassLayout resolveLayout(List<GpuFormat> colorFormats, GpuFormat depthFormat)
     {
-        if (colorFormat == GpuFormat.RGBA8_UNORM)
+        if (colorFormats.size() == 1 && colorFormats.get(0) == GpuFormat.RGBA8_UNORM)
         {
             if (depthFormat == null)
             {
@@ -504,15 +549,29 @@ public final class RenderPearlDraw
             }
         }
 
-        return CUSTOM_LAYOUTS.computeIfAbsent(new LayoutKey(colorFormat, depthFormat), (key) ->
-            key.depth() != null
-                ? RenderPassLayout.simple("BBS " + key.color().name() + "+" + key.depth().name(), key.color(), key.depth())
-                : RenderPassLayout.simple("BBS " + key.color().name(), key.color()));
+        return CUSTOM_LAYOUTS.computeIfAbsent(new LayoutKey(List.copyOf(colorFormats), depthFormat), (key) ->
+        {
+            int count = key.colors().size();
+            GpuFormat first = key.colors().get(0);
+            GpuFormat[] rest = new GpuFormat[(count - 1) + (key.depth() != null ? 1 : 0)];
+
+            for (int i = 1; i < count; i++)
+            {
+                rest[i - 1] = key.colors().get(i);
+            }
+
+            if (key.depth() != null)
+            {
+                rest[count - 1] = key.depth();
+            }
+
+            return RenderPassLayout.simple("BBS MRT " + key.colors() + "+" + key.depth(), first, rest);
+        });
     }
 
-    private record LayoutKey(GpuFormat color, GpuFormat depth)
+    private record LayoutKey(List<GpuFormat> colors, GpuFormat depth)
     {}
 
-    private record TargetViews(GpuTextureView color, GpuTextureView depth)
+    private record TargetViews(List<GpuTextureView> colors, GpuTextureView depth)
     {}
 }

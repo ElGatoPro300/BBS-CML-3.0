@@ -148,18 +148,24 @@ final class OutlineRecordedHullEffects
 
             OutlineGlState saved = OutlineGlState.capture();
             int bound = ShaderDrawScope.getShaderTexture(0);
-            int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+            boolean openGl = GlState.isOpenGl();
+            int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
             String hiddenUniform = mask != 0 && !VanillaFormColorPass.usesPack()
                 ? BBSShaders.hasUniform(shader, "UseMask") ? "UseMask" : BBSShaders.hasUniform(shader, "UseBodyMask") ? "UseBodyMask" : null
                 : null;
             int previousMask = ShaderDrawScope.getShaderTexture(3);
 
             GlState._enableCull();
-            GL11.glCullFace(GL11.GL_FRONT);
+
+            if (openGl)
+            {
+                GL11.glCullFace(GL11.GL_FRONT);
+            }
+
             GlState._enableDepthTest();
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
-            boolean offset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
+            boolean offset = openGl && GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
 
             GlState._enablePolygonOffset();
             DepthConvention.pullTowardCamera(1F, 128F);
@@ -197,7 +203,12 @@ final class OutlineRecordedHullEffects
                 }
 
                 GlState._polygonOffset(0F, 0F);
-                GL11.glCullFace(cull);
+
+                if (openGl)
+                {
+                    GL11.glCullFace(cull);
+                }
+
                 ShaderDrawScope.setShaderTexture(0, bound);
                 saved.restore();
             }
@@ -234,10 +245,16 @@ final class OutlineRecordedHullEffects
             }
 
             OutlineGlState saved = OutlineGlState.capture();
-            int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+            boolean openGl = GlState.isOpenGl();
+            int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
             GlState._enableCull();
-            GL11.glCullFace(GL11.GL_FRONT);
+
+            if (openGl)
+            {
+                GL11.glCullFace(GL11.GL_FRONT);
+            }
+
             GlState._enableDepthTest();
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             GlState._depthMask(false);
@@ -247,7 +264,11 @@ final class OutlineRecordedHullEffects
             if (mask != 0 && !own && !PackBodyMask.supports(program))
             {
                 saved.restore();
-                GL11.glCullFace(cull);
+
+                if (openGl)
+                {
+                    GL11.glCullFace(cull);
+                }
 
                 return;
             }
@@ -280,7 +301,11 @@ final class OutlineRecordedHullEffects
                     hidden.close();
                 }
 
-                GL11.glCullFace(cull);
+                if (openGl)
+                {
+                    GL11.glCullFace(cull);
+                }
+
                 saved.restore();
             }
         });

@@ -108,7 +108,9 @@ public final class OutlineGeometryRenderer
     /** @return whether the model has a shell: the cubes of a cubic model and the mesh of a BOBJ one get one */
     public static boolean supports(ModelInstance instance)
     {
-        return instance != null && (instance.model instanceof Model || instance.model instanceof BOBJModel bobj && bobj.getVao() != null) && !BBSRendering.isIrisShadowPass() && BBSShaders.getOutlineGeometry() != null;
+        boolean hasShader = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() != null : BBSShaders.outlineGeometryPipeline != null;
+
+        return instance != null && (instance.model instanceof Model || instance.model instanceof BOBJModel bobj && bobj.getVao() != null) && !BBSRendering.isIrisShadowPass() && hasShader;
     }
 
     /**
@@ -392,7 +394,7 @@ public final class OutlineGeometryRenderer
 
         GlProgram shader = program.get();
 
-        if (shader == null)
+        if (shader == null && GlState.isOpenGl())
         {
             return;
         }
@@ -506,7 +508,7 @@ public final class OutlineGeometryRenderer
         boolean pack = VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
         GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
-        if (program == null)
+        if (program == null && GlState.isOpenGl())
         {
             return;
         }

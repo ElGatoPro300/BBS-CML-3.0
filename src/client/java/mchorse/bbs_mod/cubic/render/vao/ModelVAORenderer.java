@@ -37,12 +37,17 @@ public class ModelVAORenderer
 
         RenderPipeline pipeline = BBSShaders.pipelineOf(shader);
 
-        if (pipeline == null)
+        if (pipeline == null || pipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
         {
             pipeline = ShaderDrawScope.getCurrentPipeline();
         }
 
-        VertexFormat format = pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
+        if (pipeline == null || pipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
+        {
+            pipeline = BBSShaders.modelPipeline;
+        }
+
+        VertexFormat format = DefaultVertexFormat.ENTITY;
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader,
             new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
@@ -85,12 +90,17 @@ public class ModelVAORenderer
 
         RenderPipeline pipeline = BBSShaders.pipelineOf(shader);
 
-        if (pipeline == null)
+        if (pipeline == null || pipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
         {
             pipeline = ShaderDrawScope.getCurrentPipeline();
         }
 
-        VertexFormat format = pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
+        if (pipeline == null || pipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
+        {
+            pipeline = BBSShaders.modelPipeline;
+        }
+
+        VertexFormat format = DefaultVertexFormat.ENTITY;
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader,
             new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))

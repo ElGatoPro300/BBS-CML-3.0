@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
@@ -10,6 +13,7 @@ import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +35,7 @@ final class OutlineGradientRows implements AutoCloseable
     /** The frame of each style id (bottom and top as u, v pairs), or {@code null}. */
     private final List<float[]> frames = new ArrayList<>();
     private int texture;
+    private Texture gpuTexture;
 
     /** Sets the gradient of a style id ({@code null} or an inactive one is a row nothing reads). */
     void set(int id, OutlineScreenGradient gradient)
@@ -82,6 +87,11 @@ final class OutlineGradientRows implements AutoCloseable
     /** @return the id of the texture with one row for each style id, written now */
     int upload()
     {
+        if (!GlState.isOpenGl())
+        {
+            return this.uploadRenderPearl();
+        }
+
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
         if (this.texture == 0)
@@ -176,12 +186,56 @@ final class OutlineGradientRows implements AutoCloseable
         }
     }
 
+    private int uploadRenderPearl()
+    {
+        int height = Math.max(1, this.rows.size());
+
+        if (this.gpuTexture == null || !this.gpuTexture.isValid())
+        {
+            this.gpuTexture = new Texture();
+            this.gpuTexture.setFormat(TextureFormat.RGBA_F32);
+            this.gpuTexture.setFilter(GL11.GL_NEAREST);
+            this.gpuTexture.setWrap(GL12.GL_CLAMP_TO_EDGE);
+        }
+
+        ByteBuffer bytes = MemoryUtil.memAlloc(WIDTH * height * 16);
+
+        try
+        {
+            FloatBuffer pixels = bytes.asFloatBuffer();
+
+            for (int row = 0; row < height; row++)
+            {
+                this.write(pixels, row < this.rows.size() ? this.rows.get(row) : null, row < this.frames.size() ? this.frames.get(row) : null);
+            }
+
+            bytes.position(0).limit(WIDTH * height * 16);
+            this.gpuTexture.uploadRawBytes(bytes, WIDTH, height);
+        }
+        finally
+        {
+            MemoryUtil.memFree(bytes);
+        }
+
+        return this.gpuTexture.id;
+    }
+
     @Override
     public void close()
     {
+        if (this.gpuTexture != null)
+        {
+            this.gpuTexture.delete();
+            this.gpuTexture = null;
+        }
+
         if (this.texture != 0)
         {
-            GL11.glDeleteTextures(this.texture);
+            if (GlState.isOpenGl())
+            {
+                GL11.glDeleteTextures(this.texture);
+            }
+
             this.texture = 0;
         }
     }

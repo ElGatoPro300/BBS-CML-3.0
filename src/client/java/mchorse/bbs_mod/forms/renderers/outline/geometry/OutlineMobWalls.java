@@ -6,6 +6,9 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
@@ -201,6 +204,42 @@ final class OutlineMobWalls
             return kept;
         }
 
+
+        if (!GlState.isOpenGl())
+        {
+            Pixels pixels = Texture.pixelsFromGpuTexture(GpuTextureRegistry.resolveTexture(image.id));
+
+            if (pixels == null)
+            {
+                return new Alpha(0, 0, new byte[0]);
+            }
+
+            try
+            {
+                ByteBuffer data = pixels.getBuffer();
+                byte[] values = new byte[pixels.width * pixels.height];
+
+                for (int i = 0; i < values.length; i++)
+                {
+                    values[i] = data.get(i * 4 + 3);
+                }
+
+                Alpha alpha = new Alpha(pixels.width, pixels.height, values);
+
+                if (ALPHAS.size() >= KEPT_TEXTURES)
+                {
+                    ALPHAS.remove(ALPHAS.keySet().iterator().next());
+                }
+
+                ALPHAS.put(image.id, alpha);
+
+                return alpha;
+            }
+            finally
+            {
+                pixels.delete();
+            }
+        }
 
         ByteBuffer buffer = MemoryUtil.memAlloc(image.width * image.height * 4);
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);

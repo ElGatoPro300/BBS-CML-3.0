@@ -15,6 +15,7 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -181,8 +182,22 @@ public final class PipelineVariants
             .withVertexShader(source.getShaders().get(ShaderType.VERTEX)).withFragmentShader(source.getShaders().get(ShaderType.FRAGMENT))
             .withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())
             .withDepthStencilState(Optional.ofNullable(source.getDepthStencilState()))
-            .withColorTargetState(primaryColorTarget(source)).withCull(source.isCull())
+            .withCull(source.isCull())
             .withPolygonMode(source.getPolygonMode());
+
+        List<ColorTargetState> colorTargets = source.getColorTargetStates();
+
+        if (colorTargets.isEmpty())
+        {
+            builder.withColorTargetState(ColorTargetState.DEFAULT);
+        }
+        else
+        {
+            for (int i = 0; i < colorTargets.size(); i++)
+            {
+                builder.withColorTargetState(i, colorTargets.get(i));
+            }
+        }
 
         source.getShaderDefines().flags().forEach(builder::withShaderDefine);
         source.getShaderDefines().values().forEach((key, value) ->

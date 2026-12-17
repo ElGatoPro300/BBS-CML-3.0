@@ -155,11 +155,17 @@ final class OutlineMobMesh
     {
         OutlineTextureMode mode = style.textureMode();
         float[] plain = {1F, 1F, 1F, alpha};
-        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+        boolean openGl = GlState.isOpenGl();
+        int[] blend = openGl
+            ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
+            : null;
         float[] blendColor = new float[4];
-        boolean mask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean mask = !openGl || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
-        GL11.glGetFloatv(0x8005, blendColor);
+        if (openGl)
+        {
+            GL11.glGetFloatv(0x8005, blendColor);
+        }
 
         try
         {
@@ -199,7 +205,10 @@ final class OutlineMobMesh
             }
             else
             {
-                GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
+                if (openGl)
+                {
+                    GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
+                }
                 GlState._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
             }
 
@@ -208,8 +217,11 @@ final class OutlineMobMesh
         }
         finally
         {
-            GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
-            GL14.glBlendColor(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
+            if (openGl)
+            {
+                GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+                GL14.glBlendColor(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
+            }
             GlState._depthMask(mask);
         }
     }

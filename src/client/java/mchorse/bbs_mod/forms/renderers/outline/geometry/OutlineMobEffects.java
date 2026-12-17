@@ -62,7 +62,7 @@ final class OutlineMobEffects
 
         BBSUniforms.bind(program);
 
-        return new Scope(mask, layers, program.getProgramId());
+        return new Scope(mask, layers, program == null ? 0 : program.getProgramId());
     }
 
     /** Sets {@code bbsFxLate} of a program of a pack (the effects run on the whole color, after the color of the vertices) and puts it back; a program of ours has no such uniform. */

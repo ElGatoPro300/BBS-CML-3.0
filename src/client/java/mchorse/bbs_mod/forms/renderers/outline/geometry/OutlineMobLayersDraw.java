@@ -61,7 +61,7 @@ final class OutlineMobLayersDraw
 
         int bound = ShaderDrawScope.getShaderTexture(0);
         int white = ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE);
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean culling = GlState.isOpenGl() ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : GlState.isCullEnabled();
 
         GlState._enableCull();
 

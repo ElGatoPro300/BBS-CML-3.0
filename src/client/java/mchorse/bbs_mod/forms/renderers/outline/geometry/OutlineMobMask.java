@@ -7,18 +7,23 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.PipelineVariants;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlConst;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
@@ -50,12 +55,14 @@ final class OutlineMobMask
     static final class Mesh
     {
         private final int vbo;
+        private final GpuBuffer gpuBuffer;
         private final int vertexCount;
         private final VertexFormat format;
 
-        private Mesh(int vbo, int vertexCount, VertexFormat format)
+        private Mesh(int vbo, GpuBuffer gpuBuffer, int vertexCount, VertexFormat format)
         {
             this.vbo = vbo;
+            this.gpuBuffer = gpuBuffer;
             this.vertexCount = vertexCount;
             this.format = format;
         }
@@ -63,7 +70,15 @@ final class OutlineMobMask
         /** Frees the buffer. */
         void delete()
         {
-            GL15.glDeleteBuffers(this.vbo);
+            if (this.gpuBuffer != null)
+            {
+                this.gpuBuffer.close();
+            }
+
+            if (this.vbo != 0 && GlState.isOpenGl())
+            {
+                GL15.glDeleteBuffers(this.vbo);
+            }
         }
     }
 
@@ -80,6 +95,21 @@ final class OutlineMobMask
         try (built)
         {
             MeshData.DrawState params = built.drawState();
+
+            if (!GlState.isOpenGl())
+            {
+                GpuDevice device = RenderSystem.tryGetDevice();
+
+                if (device == null || built.vertexBuffer() == null || built.vertexBuffer().remaining() == 0)
+                {
+                    return null;
+                }
+
+                GpuBuffer buffer = device.createBuffer(() -> "bbs:outline_mob_mask", GpuBuffer.USAGE_VERTEX, built.vertexBuffer());
+
+                return new Mesh(0, buffer, params.vertexCount(), DefaultVertexFormat.ENTITY);
+            }
+
             int vbo = GL15.glGenBuffers();
             int prev = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
 
@@ -87,7 +117,7 @@ final class OutlineMobMask
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, built.vertexBuffer(), GL15.GL_STATIC_DRAW);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prev);
 
-            return new Mesh(vbo, params.vertexCount(), DefaultVertexFormat.ENTITY);
+            return new Mesh(vbo, null, params.vertexCount(), DefaultVertexFormat.ENTITY);
         }
     }
 
@@ -100,7 +130,7 @@ final class OutlineMobMask
     {
         GlProgram program = BBSShaders.getOutlineGeometry();
 
-        if (program == null)
+        if (program == null && GlState.isOpenGl())
         {
             return 0;
         }
@@ -128,7 +158,7 @@ final class OutlineMobMask
     {
         GlProgram program = BBSShaders.getOutlineGeometry();
 
-        if (program == null)
+        if (program == null && GlState.isOpenGl())
         {
             return;
         }
@@ -153,7 +183,7 @@ final class OutlineMobMask
     {
         GlProgram program = BBSShaders.getOutlineGeometry();
 
-        if (program == null || parts.isEmpty())
+        if ((program == null && GlState.isOpenGl()) || parts.isEmpty())
         {
             return;
         }
@@ -178,7 +208,7 @@ final class OutlineMobMask
     {
         GlProgram program = BBSShaders.getOutlineGeometry();
 
-        if (program == null || parts.isEmpty())
+        if ((program == null && GlState.isOpenGl()) || parts.isEmpty())
         {
             return 0;
         }
@@ -275,6 +305,16 @@ final class OutlineMobMask
 
         try (ShaderDrawScope scope = new ShaderDrawScope(program, modelView, false))
         {
+            if (!GlState.isOpenGl())
+            {
+                if (mesh.gpuBuffer != null && !mesh.gpuBuffer.isClosed())
+                {
+                    RenderPearlDraw.drawVertices(mesh.gpuBuffer.slice(), 0, mesh.vertexCount, PipelineVariants.asTriangles(BBSShaders.outlineGeometryPipeline), modelView, null);
+                }
+
+                return;
+            }
+
             /* Binding the program may leave the GL color mask disabled under a shader pack; enforce it before draw. */
             GL11.glColorMask(true, true, true, true);
 

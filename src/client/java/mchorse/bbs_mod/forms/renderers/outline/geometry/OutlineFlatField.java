@@ -11,6 +11,11 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
+import org.joml.Vector4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
@@ -122,6 +127,11 @@ public final class OutlineFlatField
     /** @return whether the programs of the field loaded */
     public static boolean available()
     {
+        if (!GlState.isOpenGl())
+        {
+            return BBSShaders.outlineSeedPipeline != null && BBSShaders.outlineFloodPipeline != null && BBSShaders.outlineRangePipeline != null;
+        }
+
         return BBSShaders.getOutlineSeed() != null && BBSShaders.getOutlineFlood() != null && BBSShaders.getOutlineRange() != null;
     }
 
@@ -188,7 +198,10 @@ public final class OutlineFlatField
             GlState._colorMask(15);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            if (GlState.isOpenGl())
+            {
+                GL11.glDisable(GL11.GL_STENCIL_TEST);
+            }
 
             Field field = still ? kept(new Key(source.id, source.width, source.height, columns, rows, margin, crop), outWidth, outHeight, source, columns, rows, margin, crop)
                 : fresh(outWidth, outHeight, source, columns, rows, margin, crop);
@@ -205,8 +218,7 @@ public final class OutlineFlatField
             }
 
             range.apply();
-            GL11.glClearColor(0F, 0F, 0F, 0F);
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            clearTarget(range, 0F, 0F, 0F, 0F);
             ShaderDrawScope.setShaderTexture(0, field.done.getMainTexture().id);
             ShaderDrawScope.setShaderTexture(1, source.id);
 
@@ -268,8 +280,7 @@ public final class OutlineFlatField
         GlProgram flood = BBSShaders.getOutlineFlood();
 
         field.first.apply();
-        GL11.glClearColor(-1F, -1F, 0F, 0F);
-        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+        clearTarget(field.first, -1F, -1F, 0F, 0F);
         ShaderDrawScope.setShaderTexture(0, source.id);
         BBSShaders.uniform(seed, "Scale", (float) field.width / columns, (float) field.height / rows);
         BBSShaders.uniform(seed, "Offset", -(float) margin / columns, -(float) margin / rows);
@@ -296,13 +307,31 @@ public final class OutlineFlatField
     private static Framebuffer flood(GlProgram program, Framebuffer from, Framebuffer to, int jump)
     {
         to.apply();
-        GL11.glClearColor(-1F, -1F, 0F, 0F);
-        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+        clearTarget(to, -1F, -1F, 0F, 0F);
         ShaderDrawScope.setShaderTexture(0, from.getMainTexture().id);
         BBSShaders.uniformInt(program, "Jump", jump);
         FullscreenPass.draw(BBSShaders.outlineFloodPipeline, program);
 
         return to;
+    }
+
+    private static void clearTarget(Framebuffer buffer, float r, float g, float b, float a)
+    {
+        if (GlState.isOpenGl())
+        {
+            GL11.glClearColor(r, g, b, a);
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+
+            return;
+        }
+
+        GpuDevice device = RenderSystem.tryGetDevice();
+        GpuTexture color = buffer.getMainTexture().getGpuTexture();
+
+        if (device != null && color != null && !color.isClosed())
+        {
+            device.createCommandEncoder().clearColorTexture(color, new Vector4f(r, g, b, a));
+        }
     }
 
     private static Framebuffer target(int width, int height, TextureFormat format, int filter)
