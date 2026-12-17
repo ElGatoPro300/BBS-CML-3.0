@@ -66,10 +66,15 @@ public class GizmoRings
 
     public void drawOccluded(PoseStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
     {
-        this.drawOccluded(stack, axis, radius, thickness, r, g, b, 1F);
+        this.drawOccluded(stack, axis, radius, thickness, r, g, b, 1F, true);
     }
 
     public void drawOccluded(PoseStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float alpha)
+    {
+        this.drawOccluded(stack, axis, radius, thickness, r, g, b, alpha, true);
+    }
+
+    public void drawOccluded(PoseStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float alpha, boolean depthTest)
     {
         Vector2f arc = this.arcScratch;
 
@@ -92,10 +97,15 @@ public class GizmoRings
 
         Draw.arc3D(builder, newStack, Axis.Y, radius, thickness, r, g, b, arc.x, arc.y,
             64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F, alpha);
-        Draw.flush(builder, Draw.getPositionColorLayer());
+        Draw.flush(builder, depthTest ? Draw.getPositionColorLayer() : Draw.getPositionColorNoDepthLayer());
     }
 
     public void drawBillboard(PoseStack stack, float radius, float thickness, float r, float g, float b, float a)
+    {
+        this.drawBillboard(stack, radius, thickness, r, g, b, a, true);
+    }
+
+    public void drawBillboard(PoseStack stack, float radius, float thickness, float r, float g, float b, float a, boolean depthTest)
     {
         stack.pushPose();
 
@@ -117,7 +127,7 @@ public class GizmoRings
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.arc3D(builder, stack, Axis.Y, radius, thickness, r, g, b, 0F, 360F, 64, 12, 0F, a);
-        Draw.flush(builder, Draw.getPositionColorLayer());
+        Draw.flush(builder, depthTest ? Draw.getPositionColorLayer() : Draw.getPositionColorNoDepthLayer());
 
         stack.popPose();
     }

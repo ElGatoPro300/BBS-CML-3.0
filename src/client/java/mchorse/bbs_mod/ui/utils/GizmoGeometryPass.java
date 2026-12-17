@@ -53,6 +53,11 @@ final class GizmoGeometryPass
             GlState._colorMask(15);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         }
+        else
+        {
+            /* Overlay gizmos draw after the 3D scene; clear depth so handles stay visible over models while self-occluding. */
+            DepthConvention.clearDepth();
+        }
 
         GlState._enableBlend(0);
         drawAxes(stack, layout, currentGesture, rings);
@@ -160,7 +165,7 @@ final class GizmoGeometryPass
                 @Override
                 public void ring(Gizmo.Handle handle, Axis axis, float radius, float ringThickness, int color)
                 {
-                    rings.drawOccluded(stack, axis, radius, ringThickness, handle.index / 255F, 0F, 0F);
+                    rings.drawOccluded(stack, axis, radius, ringThickness, handle.index / 255F, 0F, 0F, 1F, false);
                 }
 
                 @Override
@@ -169,7 +174,7 @@ final class GizmoGeometryPass
                     float thickness = GizmoHandleLayout.RING_THICKNESS_FACTOR * layout.scale * layout.thickness;
                     float radius = layout.ringRadius * GizmoRings.VIEW_RING_SCALE;
 
-                    rings.drawBillboard(stack, radius, thickness, handle.index / 255F, 0F, 0F, 1F);
+                    rings.drawBillboard(stack, radius, thickness, handle.index / 255F, 0F, 0F, 1F, false);
                 }
             });
         }
@@ -193,7 +198,7 @@ final class GizmoGeometryPass
                 }
             });
 
-            Draw.flush(builder, Draw.getPositionColorLayer());
+            Draw.flush(builder, Draw.getPositionColorNoDepthLayer());
         }
 
         GlState._enableDepthTest();
@@ -239,7 +244,7 @@ final class GizmoGeometryPass
         }
 
         GlState._depthFunc(GL11.GL_ALWAYS);
-        Draw.flush(builder, Draw.getPositionColorLayer());
+        Draw.flush(builder, Draw.getPositionColorNoDepthLayer());
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
         stack.popPose();

@@ -25,15 +25,41 @@ public final class ProjectedSphere
             return false;
         }
 
-        Vector3f near = inverse.transformProject(new Vector3f(ndcX, ndcY, -1F));
-        Vector3f far = inverse.transformProject(new Vector3f(ndcX, ndcY, 1F));
+        Vector4f p1 = inverse.transform(new Vector4f(ndcX, ndcY, 1F, 1F));
+        Vector4f p0 = inverse.transform(new Vector4f(ndcX, ndcY, -1F, 1F));
 
-        if (!near.isFinite() || !far.isFinite())
+        /* Under [0, 1] reverse-Z projections (Vulkan), ndcZ = -1 unprojects behind the eye (opposite w sign);
+         * sample the far plane at ndcZ = 0 instead so the segment spans the visible frustum. */
+        if (p0.w * p1.w <= 0F)
+        {
+            p0 = inverse.transform(new Vector4f(ndcX, ndcY, 0F, 1F));
+        }
+
+        if (Math.abs(p1.w) <= 1.0E-7F || !p1.isFinite() || !p0.isFinite())
         {
             return false;
         }
 
-        Vector3f direction = far.sub(near);
+        Vector3f origin = new Vector3f(p1.x / p1.w, p1.y / p1.w, p1.z / p1.w);
+        Vector3f direction;
+        boolean infiniteFar = Math.abs(p0.w) <= 1.0E-7F;
+
+        if (infiniteFar)
+        {
+            float sign = p1.w >= 0F ? 1F : -1F;
+            direction = new Vector3f(p0.x * sign, p0.y * sign, p0.z * sign);
+        }
+        else
+        {
+            Vector3f other = new Vector3f(p0.x / p0.w, p0.y / p0.w, p0.z / p0.w);
+            direction = other.sub(origin);
+        }
+
+        if (!origin.isFinite() || !direction.isFinite())
+        {
+            return false;
+        }
+
         double lengthSquared = direction.lengthSquared();
 
         if (lengthSquared <= 0D)
@@ -41,11 +67,12 @@ public final class ProjectedSphere
             return false;
         }
 
-        double t = Math.clamp(-((double) near.x * direction.x + (double) near.y * direction.y
-            + (double) near.z * direction.z) / lengthSquared, 0D, 1D);
-        double x = near.x + t * direction.x;
-        double y = near.y + t * direction.y;
-        double z = near.z + t * direction.z;
+        double rawT = -((double) origin.x * direction.x + (double) origin.y * direction.y
+            + (double) origin.z * direction.z) / lengthSquared;
+        double t = infiniteFar ? Math.max(0D, rawT) : Math.clamp(rawT, 0D, 1D);
+        double x = origin.x + t * direction.x;
+        double y = origin.y + t * direction.y;
+        double z = origin.z + t * direction.z;
 
         return x * x + y * y + z * z <= (double) radius * radius;
     }

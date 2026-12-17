@@ -435,14 +435,14 @@ public class StencilFormFramebuffer
             return false;
         }
 
-        int srcY = Math.max(0, Math.min(texture.height - h, texture.height - y0 - h));
+        /* RenderPearl offscreen color targets already use OpenGL bottom-up row layout (v=0 at row 0), matching pickGUI's y. */
         long byteSize = (long) w * h * 4L;
 
         try (GpuBuffer staging = device.createBuffer(() -> "bbs:stencil_pick_readback", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, byteSize))
         {
             CommandEncoder encoder = device.createCommandEncoder();
 
-            encoder.copyTextureToBuffer(gpuTexture, staging, 0L, 0, x0, srcY, w, h);
+            encoder.copyTextureToBuffer(gpuTexture, staging, 0L, 0, x0, y0, w, h);
 
             try (GpuFence fence = encoder.createFence())
             {
@@ -456,17 +456,14 @@ public class StencilFormFramebuffer
 
                 for (int py = 0; py < h; py++)
                 {
-                    int srcRow = h - 1 - py;
-
                     for (int px = 0; px < w; px++)
                     {
-                        int srcIdx = (srcRow * w + px) * 4;
-                        int dstIdx = (py * w + px) * 4;
+                        int idx = (py * w + px) * 4;
 
-                        out.put(dstIdx, (bytes.get(srcIdx) & 0xFF) / 255F);
-                        out.put(dstIdx + 1, (bytes.get(srcIdx + 1) & 0xFF) / 255F);
-                        out.put(dstIdx + 2, (bytes.get(srcIdx + 2) & 0xFF) / 255F);
-                        out.put(dstIdx + 3, (bytes.get(srcIdx + 3) & 0xFF) / 255F);
+                        out.put(idx, (bytes.get(idx) & 0xFF) / 255F);
+                        out.put(idx + 1, (bytes.get(idx + 1) & 0xFF) / 255F);
+                        out.put(idx + 2, (bytes.get(idx + 2) & 0xFF) / 255F);
+                        out.put(idx + 3, (bytes.get(idx + 3) & 0xFF) / 255F);
                     }
                 }
             }
