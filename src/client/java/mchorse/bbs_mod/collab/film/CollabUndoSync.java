@@ -80,7 +80,7 @@ public final class CollabUndoSync
                 continue;
             }
 
-            if (FilmPathResolver.isServerTracked(path) && value != null && CollabEditSyncQueue.contains(value))
+            if (FilmSyncPaths.isServerTracked(path) && value != null && CollabEditSyncQueue.contains(value))
             {
                 /* Flush the still-queued post-edit snapshot before sending the rollback so
                  * the server validates against our own edit rather than a stale baseline. */

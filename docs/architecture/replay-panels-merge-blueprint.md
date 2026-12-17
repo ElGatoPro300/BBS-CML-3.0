@@ -73,7 +73,7 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 - **Reasoning:** the tree is immutable and split by identity of subtrees; the helpers must not mutate `splitters` shared by `getFilmSplitters()` (it caches by identity, so every setter that changes the root must go through `setFilmLayoutRoot`).
 - **Hard parts:** the sibling can be a splitter (choose a stable leaf), a stack, or the whole remaining tree; the removed leaf's parent splitter disappears on removal, so `describePlacement` must run **before** removal. Edge/ratio math for "dropped first vs second" is easy to invert: reuse the conventions of `copyWithInsertSplitAt` (`EDGE_TOP`/`EDGE_LEFT` put the dropped panel first).
 - **Landed as:** `PanelPlacement` (new pure class in `settings.values.ui`, so `EditorLayoutNode` does not grow past its soft limit): `describe(root, id)`, `apply(root, id, placement, fallbackAnchorId)`, `leafIds(node)`, `toData` / `fromData`. The placement records the **whole former neighbour block** (`anchorIds`, its leaves in reading order), the edge, the splitter ratio and, for stack tabs, which side of the anchor tab it was on. Restore wraps the block that still has exactly those leaves; if the user rearranged it, it wraps the block of the first surviving neighbour; with none left it goes below the fallback anchor, then below the first panel. `ValueEditorLayout` persists placements under `placements` keyed `layoutId/panelId` (`getPlacement` / `setPlacement`; absent data loads as before).
-- Check: `tools/checks/PanelPlacementCheck.java` (run with the compiled `build/classes/java/main` on the classpath; prints `PASS`).
+- Check: `tools/checks/PanelPlacementCheck.java` (since removed) (run with the compiled `build/classes/java/main` on the classpath; prints `PASS`).
 - Model: mid-tier, careful. Add a small `tools/checks/...Check.java` style self-check (like `SelectionCatalogCheck`) since there is no test suite: round-trip placement for default layout, stack, missing anchor.
 - Done when: pure checks pass; no client files changed.
 
@@ -85,7 +85,7 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 - **Reasoning:** this is the single choke point for every layout source (stored tree, preset, undo snapshot, reset, drag/drop result). If any source bypasses `ensure()`, a stale `replayProps` leaf reappears and the dock draws an empty cell. Grep every call site of `setFilmLayoutRoot`, `ensureRequiredPanels` and `DockLayoutSnapshot` consumers before editing.
 - **Hard parts:** presets saved in the other mode (contain / lack `replayProps`); layout-undo across a mode change; `reset()` must still produce the default layout (which includes `replayProps`) in separate mode and its merged equivalent otherwise.
 - **Landed as:** every layout source already ends in `FilmDockLayout.setup()` → `host.ensureRequiredPanels()`, so `ensure()` is the single choke point (stored tree, preset, layout undo, reset, panel menu all verified by reading the call sites). `FilmDockRequiredPanels.ensure(root, hidden, merged, replayPropsPlacement)` (class and method now `public` so the pure check can reach them): while merged it strips `replayProps` (a lone-`replayProps` layout becomes `replaysList`) and never re-adds it; otherwise it behaves as before, except that a remembered placement is used to put `replayProps` back (`PanelPlacement.apply`, falling back below the list). `FilmLayoutController.ensure()` wraps it: it records the placement from the tree **before** stripping (only when it changed, to avoid writing on every setup) and forgets it once `replayProps` is back in the tree. `fillPanelsMenu` and the preset "all hidden" guard use `availablePanelIds()`, which omits `replayProps` while merged. `getDockPanels()` still returns the element (M3 owns its lifecycle).
-- Check: `tools/checks/FilmMergedLayoutCheck.java` (classpath: `build/classes/java/main` and `build/classes/java/client`).
+- Check: `tools/checks/FilmMergedLayoutCheck.java` (since removed) (classpath: `build/classes/java/main` and `build/classes/java/client`).
 - Model: strongest available. Many call sites, easy to miss one.
 - Done when: switching the flag in code (temporary) and loading a layout either way never leaves a hole or a ghost tab.
 
@@ -122,7 +122,7 @@ Legend — **Difficulty:** 🟢 low · 🟡 medium · 🔴 high. **Suggested mod
 
 ### M5 — Verification and docs · 🟢 ✅
 
-- **Automated (re-run at closure, all pass):** `compileClientJava`; `organize_lang.py --check` and `--parity` (22 languages); `tools/checks/PanelPlacementCheck.java`; `tools/checks/FilmMergedLayoutCheck.java`.
+- **Automated (re-run at closure, all pass):** `compileClientJava`; `organize_lang.py --check` and `--parity` (22 languages); `tools/checks/PanelPlacementCheck.java` (since removed); `tools/checks/FilmMergedLayoutCheck.java` (since removed).
 - **In-game smoke: not run by the agent** (no UI access). Record results here when done:
 - In-game smoke (record results here): toggle on/off with default layout; custom drag layouts; hidden combinations; preset save/load across modes; undo; restart; divider persistence; film opened/closed rapidly while merged.
 - `shared-dock.md` has the merged-mode note and smoke line (done); this file's status is updated; add `.cursor/rules/PROJECT-STRUCTURE.mdc` entry **only if the developer asks** to document the landed subsystem.

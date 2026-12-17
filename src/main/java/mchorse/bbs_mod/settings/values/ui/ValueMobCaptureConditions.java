@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.settings.values.ui;
 
+import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -16,6 +17,8 @@ public class ValueMobCaptureConditions extends ValueGroup
     public final ValueBoolean recordSounds = new ValueBoolean("record_sounds", false);
     public final ValueBoolean recordRopes = new ValueBoolean("record_ropes", true);
     public final ValueBoolean recordOrbs = new ValueBoolean("record_orbs", true);
+    /** The NBT keys that the capture does not record as tracks, as the overlay leaves them. */
+    public final ValueStringKeys excludedNbtKeys = new ValueStringKeys("excluded_nbt_keys", NbtKeyRules.defaultExcluded());
     public final ValueDouble areaSize = new ValueDouble("area_size", 32D, 16D, 256D);
     public final ValueBoolean usePlayerOrigin = new ValueBoolean("use_player_origin", true);
     public final ValueBoolean includeHeight = new ValueBoolean("include_height", false);
@@ -33,6 +36,7 @@ public class ValueMobCaptureConditions extends ValueGroup
         this.add(this.recordSounds);
         this.add(this.recordRopes);
         this.add(this.recordOrbs);
+        this.add(this.excludedNbtKeys);
         this.add(this.areaSize);
         this.add(this.usePlayerOrigin);
         this.add(this.includeHeight);

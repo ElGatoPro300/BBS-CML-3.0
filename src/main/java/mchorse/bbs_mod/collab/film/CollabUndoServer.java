@@ -18,6 +18,7 @@ import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Optimistic concurrency guard for collaborative undo/redo packets: checks each touched
@@ -83,78 +84,75 @@ public final class CollabUndoServer
             return;
         }
 
-        List<BaseValue> resolvedTargets = new ArrayList<>(changes.size());
+        UUID playerId = player.getUUID();
+        List<UndoChange> conflicts = new ArrayList<>();
 
+        /* Only what another player changed is compared: anywhere else a difference is the server lagging behind */
         for (UndoChange change : changes)
         {
-            BaseValue target = FilmPathResolver.resolveSyncTarget(film, change.path());
+            List<String> relative = FilmSyncPaths.relative(change.path(), filmId);
 
-            resolvedTargets.add(target);
-
-            if (!FilmPathResolver.isServerTracked(change.path()))
+            if (relative.isEmpty() || !FilmSyncPaths.isServerTracked(change.path())
+                || !CollabFilmLiveEdits.isChangedByOther(filmId, branch, relative, playerId))
             {
                 continue;
             }
 
-            if (target == null)
+            BaseValue target = FilmPathResolver.resolveValue(film, change.path());
+
+            if (target == null || !Objects.equals(DataStorageUtils.readFromBytes(change.preImage()), target.toData()))
             {
-                rejectUndo(player, film, changes);
-
-                return;
-            }
-
-            BaseType expected = DataStorageUtils.readFromBytes(change.preImage());
-            BaseType actual = target.toData();
-
-            if (!Objects.equals(expected, actual))
-            {
-                rejectUndo(player, film, changes);
-
-                return;
+                conflicts.add(change);
             }
         }
 
-        boolean dirty = false;
-
-        for (int i = 0; i < changes.size(); i++)
+        if (!conflicts.isEmpty())
         {
-            UndoChange change = changes.get(i);
-            BaseValue target = resolvedTargets.get(i);
+            rejectUndo(player, film, changes, conflicts);
 
-            if (FilmPathResolver.isServerTracked(change.path()) && target != null)
+            return;
+        }
+
+        for (UndoChange change : changes)
+        {
+            List<String> relative = FilmSyncPaths.relative(change.path(), filmId);
+
+            /* A whole film can't be compared, so it is left alone once somebody else changed it */
+            boolean overwrites = relative.isEmpty() && CollabFilmLiveEdits.isChangedByOther(filmId, branch, relative, playerId);
+
+            if (FilmSyncPaths.isServerTracked(change.path()) && !overwrites)
             {
                 BaseType next = DataStorageUtils.readFromBytes(change.postImage());
 
                 if (next != null)
                 {
-                    target.fromData(next);
-                    dirty = true;
+                    CollabFilmLiveEdits.apply(filmId, branch, change.path(), next);
+                    CollabFilmLiveEdits.record(filmId, branch, relative, playerId);
                 }
             }
 
-            CollabFilmServer.broadcastFilmDataDelta(server, filmId, branch, change.path(), change.postImage(), player.getUUID());
-        }
-
-        if (dirty)
-        {
-            CollabFilmBranchBridge.setWorking(filmId, branch, film.toData().asMap());
-            CollabFilmServer.scheduleFilmSave(server, filmId, branch);
+            CollabFilmServer.broadcastFilmDataDelta(server, filmId, branch, change.path(), change.postImage(), playerId);
         }
     }
 
-    private static void rejectUndo(ServerPlayer player, Film film, List<UndoChange> changes)
+    /** Puts the player back where they were before the undo, except for the changed parts, which get what the server has */
+    private static void rejectUndo(ServerPlayer player, Film film, List<UndoChange> changes, List<UndoChange> conflicts)
     {
-        List<byte[]> currentPayloads = new ArrayList<>(changes.size());
+        List<byte[]> payloads = new ArrayList<>(changes.size());
         int count = 0;
 
         for (UndoChange change : changes)
         {
-            BaseValue target = FilmPathResolver.isServerTracked(change.path())
-                ? FilmPathResolver.resolveSyncTarget(film, change.path())
-                : null;
-            byte[] data = target == null ? null : DataStorageUtils.writeToBytes(target.toData());
+            byte[] data = change.preImage();
 
-            currentPayloads.add(data);
+            if (conflicts.contains(change))
+            {
+                BaseValue target = FilmPathResolver.resolveValue(film, change.path());
+
+                data = target == null ? null : DataStorageUtils.writeToBytes(target.toData());
+            }
+
+            payloads.add(data);
 
             if (data != null)
             {
@@ -169,7 +167,7 @@ public final class CollabUndoServer
 
         for (int i = 0; i < changes.size(); i++)
         {
-            byte[] data = currentPayloads.get(i);
+            byte[] data = payloads.get(i);
 
             if (data == null)
             {

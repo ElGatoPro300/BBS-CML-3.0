@@ -14,6 +14,12 @@ public class ValueStringKeys extends BaseValueBasic<Set<String>>
         super(id, new HashSet<>());
     }
 
+    /** A set that starts with these strings; a saved value, even an empty one, takes their place. */
+    public ValueStringKeys(String id, Set<String> initial)
+    {
+        super(id, new HashSet<>(initial));
+    }
+
     @Override
     protected Set<String> copyValue(Set<String> value)
     {

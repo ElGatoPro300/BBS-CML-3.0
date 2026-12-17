@@ -572,7 +572,7 @@ public abstract class UIList <T> extends UIElement
             {
                 this.applySelectionOnClick(index);
 
-                if (!filtering && this.sorting && this.current.size() == 1)
+                if (!filtering && this.sorting && this.canStartDrag())
                 {
                     this.dragging = index;
                     this.dragTime = System.currentTimeMillis();
@@ -593,6 +593,12 @@ public abstract class UIList <T> extends UIElement
         }
 
         return super.subMouseClicked(context);
+    }
+
+    /** Whether the selection that a press just made may be picked up to reorder: one element by default */
+    protected boolean canStartDrag()
+    {
+        return this.current.size() == 1;
     }
 
     /**

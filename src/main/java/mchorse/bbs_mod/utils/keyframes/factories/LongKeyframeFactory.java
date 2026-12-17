@@ -55,7 +55,7 @@ public class LongKeyframeFactory implements IKeyframeFactory<Long>, IOverlayChan
     @Override
     public Long interpolate(Long preA, Long a, Long b, Long postB, IInterp interpolation, float x)
     {
-        return (long) interpolation.interpolate(preA, a, b, postB, x);
+        return NumericCut.toLong(interpolation.interpolate(preA, a, b, postB, x));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -32,7 +33,7 @@ public final class PovParticlePlayback
         {
             Replay replay = replays.get(i);
             IEntity actor = controller.getEntities().get(i);
-            if (!replay.enabled.get() || actor == null || i == controller.exception
+            if (!ReplayGroups.isEnabled(replay) || actor == null || i == controller.exception
                 || pov != null && pov.replay() == replay && pov.clip() != null && !pov.clip().actions.get())
             {
                 continue;

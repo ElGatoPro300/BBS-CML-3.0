@@ -11,6 +11,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -359,7 +360,8 @@ public final class CollabFilmSyncClient
             return;
         }
 
-        List<Replay> list = panel.getData().replays.getList();
+        Replays replays = panel.getData().replays;
+        List<Replay> list = replays.getList();
 
         if (from < 0 || to < 0 || from >= list.size() || to >= list.size() || from == to)
         {
@@ -370,9 +372,7 @@ public final class CollabFilmSyncClient
 
         try (RemoteSyncGuard.Scope ignored = RemoteSyncGuard.enter())
         {
-            Replay moving = list.remove(from);
-
-            list.add(to, moving);
+            replays.move(from, to);
             panel.fillData();
 
             if (panel.replayEditor != null && panel.replayEditor.replaysList != null && panel.replayEditor.replaysList.replays != null)
@@ -490,21 +490,22 @@ public final class CollabFilmSyncClient
         }
 
         Film film = panel.getData();
+        List<String> relative = FilmSyncPaths.relative(path, film.getId());
 
-        if (FilmPathResolver.wouldClearLocalCamera(film, path, data))
+        if (FilmSyncPaths.isCameraReplacement(relative) && FilmPathResolver.wouldClearLocalCamera(film, data))
         {
             return;
         }
 
         /* Another player adding, removing or moving replays during a take would shift the replays the capture follows by index: the take is merged by uid when it ends */
-        if (isReplayStructurePath(path) && isTakeRunning(filmId))
+        if (FilmSyncPaths.isReplayStructure(relative) && isTakeRunning(filmId))
         {
             return;
         }
 
         int currentIdx = CollabPresenceClient.getCurrentReplayIndex(panel, film);
         Replay previousReplay = panel.replayEditor == null ? null : panel.replayEditor.getReplay();
-        boolean structureSync = isReplayStructurePath(path);
+        boolean structureSync = FilmSyncPaths.isReplayStructure(relative);
         boolean applied;
 
         try (RemoteSyncGuard.Scope ignored = RemoteSyncGuard.enter())
@@ -526,7 +527,7 @@ public final class CollabFilmSyncClient
             return;
         }
 
-        if (isKeyframeOnlySyncPath(path))
+        if (FilmSyncPaths.isKeyframeOnly(relative))
         {
             refreshEmbeddedClipKeyframeEditor(panel);
 
@@ -544,7 +545,7 @@ public final class CollabFilmSyncClient
 
         Replay currentReplay = panel.replayEditor == null ? null : panel.replayEditor.getReplay();
 
-        if (isCurrentReplayPath(film, path, currentReplay) && shouldUpdateChannels(path) && panel.replayEditor != null)
+        if (isCurrentReplayPath(film, relative, currentReplay) && FilmSyncPaths.changesChannelList(relative) && panel.replayEditor != null)
         {
             panel.replayEditor.updateChannelsList();
 
@@ -554,7 +555,7 @@ public final class CollabFilmSyncClient
             }
         }
 
-        if (isReplayPath(path) && currentReplay != null && panel.replayEditor != null)
+        if (FilmSyncPaths.isReplayPath(relative) && currentReplay != null && panel.replayEditor != null)
         {
             panel.replayEditor.setReplay(currentReplay, false, false);
         }
@@ -669,70 +670,16 @@ public final class CollabFilmSyncClient
         }
     }
 
-    private static boolean isReplayPath(List<String> path)
+    private static boolean isCurrentReplayPath(Film film, List<String> relative, Replay current)
     {
-        int idx = path.indexOf("replays");
-
-        return idx >= 0 && path.size() > idx + 1;
-    }
-
-    private static boolean isReplayStructurePath(List<String> path)
-    {
-        int idx = path.indexOf("replays");
-
-        return idx >= 0 && path.size() <= idx + 2;
-    }
-
-    private static boolean isKeyframeOnlySyncPath(List<String> path)
-    {
-        int sectionIdx = FilmPathResolver.syncSectionIndex(path);
-
-        if (sectionIdx < 0)
-        {
-            return false;
-        }
-
-        String section = path.get(sectionIdx);
-
-        if ("replays".equals(section))
-        {
-            int rel = path.size() - sectionIdx;
-
-            return rel >= 4 || (rel == 3 && "keyframes".equals(path.get(sectionIdx + 2)));
-        }
-
-        return FilmPathResolver.isClipKeyframeOnlyPath(path);
-    }
-
-    private static boolean isCurrentReplayPath(Film film, List<String> path, Replay current)
-    {
-        if (!isReplayPath(path) || current == null || film == null)
+        if (!FilmSyncPaths.isReplayPath(relative) || current == null || film == null)
         {
             return false;
         }
 
         int currentIdx = film.replays.getList().indexOf(current);
-        int replaysIdx = path.indexOf("replays");
 
-        return currentIdx >= 0 && replaysIdx >= 0 && path.size() > replaysIdx + 1
-            && String.valueOf(currentIdx).equals(path.get(replaysIdx + 1));
-    }
-
-    private static boolean shouldUpdateChannels(List<String> path)
-    {
-        if (path.size() == 3)
-        {
-            return true;
-        }
-
-        if (path.size() != 4)
-        {
-            return false;
-        }
-
-        String segment = path.get(3);
-
-        return "form".equals(segment) || "properties".equals(segment);
+        return currentIdx >= 0 && String.valueOf(currentIdx).equals(relative.get(1));
     }
 
     private static List<Integer> copyClipSelection(UIClipsPanel clipsPanel)

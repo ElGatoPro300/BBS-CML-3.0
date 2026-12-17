@@ -11,6 +11,8 @@ import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.clips.Clips;
+import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.Collections;
 import java.util.List;
@@ -52,99 +54,7 @@ public final class FilmPathResolver
             start = 1;
         }
 
-        BaseValue current = root;
-
-        for (int i = start; i < path.size(); i++)
-        {
-            if (!(current instanceof BaseValueGroup group))
-            {
-                return null;
-            }
-
-            current = group.get(path.get(i));
-
-            if (current == null)
-            {
-                return null;
-            }
-        }
-
-        return current;
-    }
-
-    /**
-     * Resolves a sync path on a {@link Film}, falling back to explicit replay keyframe/property
-     * lookups when intermediate segments bypass standard group indexing.
-     */
-    public static BaseValue resolveSyncTarget(Film film, List<String> path)
-    {
-        if (film == null || path == null || path.isEmpty())
-        {
-            return null;
-        }
-
-        BaseValue generic = resolveValue(film, path);
-
-        if (generic != null)
-        {
-            return generic;
-        }
-
-        if (!"replays".equals(path.get(0)) || path.size() < 4)
-        {
-            return null;
-        }
-
-        try
-        {
-            int replayIndex = Integer.parseInt(path.get(1));
-            List<Replay> replays = film.replays.getList();
-
-            if (replayIndex < 0 || replayIndex >= replays.size())
-            {
-                return null;
-            }
-
-            Replay replay = replays.get(replayIndex);
-            String group = path.get(2);
-            String channelId = path.get(3);
-
-            if ("keyframes".equals(group))
-            {
-                return replay.keyframes.get(channelId);
-            }
-
-            if ("properties".equals(group))
-            {
-                return replay.properties.properties.get(channelId);
-            }
-        }
-        catch (Exception ignored)
-        {
-            return null;
-        }
-
-        return null;
-    }
-
-    public static boolean isServerTracked(List<String> path)
-    {
-        if (path == null || path.isEmpty())
-        {
-            return false;
-        }
-
-        if ("time_spent_active".equals(path.get(path.size() - 1)))
-        {
-            return false;
-        }
-
-        if ("replays".equals(path.get(0)))
-        {
-            return path.size() == 1 || path.size() >= 2;
-        }
-
-        return false;
+        return walk(root, path.subList(start, path.size()));
     }
 
     public static boolean isIgnoredEditPath(BaseValue value)
@@ -157,11 +67,6 @@ public final class FilmPathResolver
         return "time_spent_active".equals(value.getId());
     }
 
-    public static boolean isReplayPath(DataPath path)
-    {
-        return path != null && !path.strings.isEmpty() && "replays".equals(path.strings.get(0));
-    }
-
     public static boolean applyAtPath(Film film, List<String> path, BaseType data, ValueEditRequest.Origin origin)
     {
         if (film == null || path == null || data == null)
@@ -169,29 +74,22 @@ public final class FilmPathResolver
             return false;
         }
 
-        BaseValue current = film;
+        List<String> relative = FilmSyncPaths.relative(path, film.getId());
 
-        for (String segment : path)
+        /* The whole film is never replaced from a single value */
+        if (relative.isEmpty())
         {
-            if (segment.equals(film.getId()))
-            {
-                continue;
-            }
-
-            if (!(current instanceof BaseValueGroup group))
-            {
-                return false;
-            }
-
-            current = group.get(segment);
-
-            if (current == null)
-            {
-                return false;
-            }
+            return false;
         }
 
-        if (current == film)
+        BaseValue current = walk(film, relative);
+
+        if (current == null)
+        {
+            current = createPropertyChannel(film, relative, data);
+        }
+
+        if (current == null)
         {
             return false;
         }
@@ -212,31 +110,17 @@ public final class FilmPathResolver
         return true;
     }
 
-    public static int syncSectionIndex(List<String> path)
+    /** Applies a live edit to a copy that the server holds, where an edit of the whole film replaces the copy */
+    static void applyToServerCopy(Film film, List<String> path, BaseType data)
     {
-        if (path == null || path.isEmpty())
+        if (FilmSyncPaths.relative(path, film.getId()).isEmpty())
         {
-            return -1;
+            film.fromData(data);
+
+            return;
         }
 
-        String head = path.get(0);
-
-        if ("camera".equals(head) || "action".equals(head) || "actions".equals(head) || "replays".equals(head))
-        {
-            return 0;
-        }
-
-        if (path.size() > 1)
-        {
-            String second = path.get(1);
-
-            if ("camera".equals(second) || "action".equals(second) || "actions".equals(second) || "replays".equals(second))
-            {
-                return 1;
-            }
-        }
-
-        return -1;
+        applyAtPath(film, path, data, null);
     }
 
     public static boolean wouldClearLocalCamera(Film film, MapType data)
@@ -251,20 +135,6 @@ public final class FilmPathResolver
         return camera != null && camera.isList() && wouldClearLocalCamera(film, camera);
     }
 
-    public static boolean wouldClearLocalCamera(Film film, List<String> path, BaseType data)
-    {
-        if (path == null)
-        {
-            return false;
-        }
-
-        boolean replacement = path.size() == 1
-            ? "camera".equals(path.get(0))
-            : path.size() == 2 && "camera".equals(path.get(1));
-
-        return replacement && wouldClearLocalCamera(film, data);
-    }
-
     public static boolean wouldClearLocalCamera(Film film, BaseType data)
     {
         return film != null
@@ -272,34 +142,6 @@ public final class FilmPathResolver
             && data.isList()
             && clipCount(film.camera) > 0
             && data.asList().size() == 0;
-    }
-
-    public static boolean isClipKeyframeOnlyPath(List<String> path)
-    {
-        if (path == null || path.isEmpty())
-        {
-            return false;
-        }
-
-        int channelsIndex = path.indexOf("channels");
-
-        if (channelsIndex >= 0 && path.size() > channelsIndex + 1)
-        {
-            return true;
-        }
-
-        for (String segment : path)
-        {
-            if ("keyframes".equals(segment) || "channel".equals(segment)
-                || "x".equals(segment) || "y".equals(segment) || "z".equals(segment)
-                || "yaw".equals(segment) || "pitch".equals(segment) || "roll".equals(segment)
-                || "fov".equals(segment) || "distance".equals(segment))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     public static int clipCount(Clips clips)
@@ -310,6 +152,37 @@ public final class FilmPathResolver
     public static List<String> nonEmptyPath(List<String> path)
     {
         return path == null ? Collections.emptyList() : path;
+    }
+
+    private static BaseValue walk(BaseValue root, List<String> segments)
+    {
+        BaseValue current = root;
+
+        for (String segment : segments)
+        {
+            if (!(current instanceof BaseValueGroup group))
+            {
+                return null;
+            }
+
+            current = group.get(segment);
+        }
+
+        return current;
+    }
+
+    /** The first keyframe of a form property makes its channel, which the other copies of the film don't have yet */
+    private static BaseValue createPropertyChannel(Film film, List<String> relative, BaseType data)
+    {
+        if (!FilmSyncPaths.isPropertyChannel(relative) || !data.isMap()
+            || !(walk(film.replays, relative.subList(1, 2)) instanceof Replay replay))
+        {
+            return null;
+        }
+
+        IKeyframeFactory factory = KeyframeFactories.FACTORIES.get(data.asMap().getString("type"));
+
+        return factory == null ? null : replay.properties.registerChannel(relative.get(3), factory);
     }
 
     private FilmPathResolver()

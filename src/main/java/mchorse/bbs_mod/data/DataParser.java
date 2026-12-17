@@ -1,13 +1,16 @@
 package mchorse.bbs_mod.data;
 
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ByteArrayType;
 import mchorse.bbs_mod.data.types.ByteType;
 import mchorse.bbs_mod.data.types.DoubleType;
 import mchorse.bbs_mod.data.types.FloatType;
+import mchorse.bbs_mod.data.types.IntArrayType;
 import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.LongType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.data.types.ShortArrayType;
 import mchorse.bbs_mod.data.types.ShortType;
 import mchorse.bbs_mod.data.types.StringType;
 
@@ -39,7 +42,14 @@ public class DataParser
             char opposite = isMap ? '}' : ']';
             String excerpt = string.substring(1, string.lastIndexOf(opposite));
 
-            return isMap ? parseMap(excerpt) : parseList(excerpt);
+            if (isMap)
+            {
+                return parseMap(excerpt);
+            }
+
+            BaseType array = parseArray(excerpt);
+
+            return array != null ? array : parseList(excerpt);
         }
         else if (first == '"')
         {
@@ -117,6 +127,70 @@ public class DataParser
         {}
 
         return null;
+    }
+
+    /**
+     * The array that the notation of the types writes ({@code [b;1,2]}, {@code [s;1,2]}, {@code [i;1,2]}), or
+     * {@code null} when the text is not one, so it is read as a list.
+     */
+    private static BaseType parseArray(String string)
+    {
+        String text = string.trim();
+
+        if (text.length() < 2 || text.charAt(1) != ';')
+        {
+            return null;
+        }
+
+        char kind = text.charAt(0);
+
+        if (kind != 'b' && kind != 's' && kind != 'i')
+        {
+            return null;
+        }
+
+        String body = text.substring(2).trim();
+        String[] parts = body.isEmpty() ? new String[0] : body.split(",");
+        int[] values = new int[parts.length];
+
+        for (int i = 0; i < parts.length; i++)
+        {
+            String part = parts[i].trim();
+
+            /* The bytes and the shorts are written with the letter of their type after the number */
+            if (!part.isEmpty() && Character.isLetter(part.charAt(part.length() - 1)))
+            {
+                part = part.substring(0, part.length() - 1);
+            }
+
+            values[i] = Integer.parseInt(part);
+        }
+
+        if (kind == 'i')
+        {
+            return new IntArrayType(values);
+        }
+
+        if (kind == 's')
+        {
+            short[] shorts = new short[values.length];
+
+            for (int i = 0; i < values.length; i++)
+            {
+                shorts[i] = (short) values[i];
+            }
+
+            return new ShortArrayType(shorts);
+        }
+
+        byte[] bytes = new byte[values.length];
+
+        for (int i = 0; i < values.length; i++)
+        {
+            bytes[i] = (byte) values[i];
+        }
+
+        return new ByteArrayType(bytes);
     }
 
     private static BaseType parseMap(String string)

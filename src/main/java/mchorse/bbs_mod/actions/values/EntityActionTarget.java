@@ -1,15 +1,24 @@
 package mchorse.bbs_mod.actions.values;
 
 import mchorse.bbs_mod.actions.SuperFakePlayer;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import java.util.Comparator;
 import java.util.UUID;
@@ -59,7 +68,7 @@ public final class EntityActionTarget extends ValueGroup
         return !this.type.get().isEmpty() || !this.replay.get().isEmpty();
     }
 
-    public Entity find(SuperFakePlayer player, Predicate<Entity> filter)
+    public Entity find(SuperFakePlayer player, Film film, Predicate<Entity> filter)
     {
         /* A replay is found among the entities that the film plays and nowhere else: what a mob did to another mob of the film cannot reach the real ones */
         if (!this.replay.get().isEmpty())
@@ -74,7 +83,58 @@ public final class EntityActionTarget extends ValueGroup
         {
             return this.matches(mapped) && filter.test(mapped) ? mapped : null;
         }
+        /* A mob that a replay of the film was captured from is played by the film: what was done to it cannot reach the real one */
+        if (this.isCaptured(film))
+        {
+            return null;
+        }
         return this.find(player.level(), filter);
+    }
+
+    private boolean isCaptured(Film film)
+    {
+        UUID id;
+
+        try
+        {
+            id = UUID.fromString(this.uuid.get());
+        }
+        catch (IllegalArgumentException exception)
+        {
+            return false;
+        }
+
+        for (Replay replay : film.replays.getList())
+        {
+            if (replay.form.get() instanceof MobForm mob && id.equals(uuidOf(mob.mobNBT.get())))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The UUID that the NBT of a mob form keeps from the mob it was captured from, or {@code null}. */
+    private static UUID uuidOf(String nbt)
+    {
+        if (!nbt.contains("UUID"))
+        {
+            return null;
+        }
+
+        try
+        {
+            CompoundTag compound = TagParser.parseCompoundFully(nbt);
+
+            return compound.get("UUID") instanceof IntArrayTag array && array.getAsIntArray().length == 4
+                ? UUIDUtil.uuidFromIntArray(array.getAsIntArray())
+                : null;
+        }
+        catch (CommandSyntaxException exception)
+        {
+            return null;
+        }
     }
 
     public Entity find(ServerLevel world)

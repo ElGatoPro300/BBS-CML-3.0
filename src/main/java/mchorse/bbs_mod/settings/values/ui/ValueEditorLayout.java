@@ -336,6 +336,19 @@ public class ValueEditorLayout extends BaseValue
         });
     }
 
+    /** Keeps what a group of tracks was folded to, for the replays that have no fold of their own yet. */
+    public void setTrackGroupFolded(String groupId, boolean folded)
+    {
+        Boolean currently = this.trackGroupRoles.get(groupId);
+
+        if (currently != null && currently.booleanValue() == folded)
+        {
+            return;
+        }
+
+        BaseValue.edit(this, (v) -> this.trackGroupRoles.put(groupId, folded));
+    }
+
     public void setModifierTrackFolded(String foldKey, boolean folded)
     {
         if (foldKey == null || foldKey.isEmpty())
