@@ -413,6 +413,11 @@ public final class ShaderDrawScope implements AutoCloseable
             resolvedPipeline = CURRENT_PIPELINE.get();
         }
 
+        if (!GlState.isOpenGl() && resolvedPipeline != null)
+        {
+            resolvedPipeline = BBSRendering.resolveImmediatePipeline(resolvedPipeline);
+        }
+
         if (resolvedPipeline != null)
         {
             CURRENT_PIPELINE.set(resolvedPipeline);

@@ -3,10 +3,12 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
@@ -157,8 +159,11 @@ public final class PipelineVariants
                     : depthTest ? DepthConvention.CLOSER_OR_EQUAL_OP : CompareOp.ALWAYS_PASS, depthWrite,
                     depth == null ? 0F : depth.depthBiasScaleFactor(), depth == null ? 0F : depth.depthBiasConstant());
             ColorTargetState color = primaryColorTarget(contract);
+            VertexFormat sourceFormat = BBSRendering.isIrisLoaded()
+                ? IrisUtils.withoutVertexExtension(() -> source.getVertexFormatBinding(0))
+                : source.getVertexFormatBinding(0);
             RenderPipeline.Builder builder = copy(contract, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/scoped_" + CACHE.size()))
-                .withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())
+                .withVertexBinding(0, sourceFormat).withPrimitiveTopology(source.getPrimitiveTopology())
                 .withDepthStencilState(Optional.ofNullable(scopedDepth))
                 .withCull(source.isCull())
                 .withColorTargetState(new ColorTargetState(blend
@@ -178,9 +183,13 @@ public final class PipelineVariants
 
     public static RenderPipeline.Builder copy(RenderPipeline source, Identifier location)
     {
+        VertexFormat baseFormat = BBSRendering.isIrisLoaded()
+            ? IrisUtils.withoutVertexExtension(() -> source.getVertexFormatBinding(0))
+            : source.getVertexFormatBinding(0);
+
         RenderPipeline.Builder builder = RenderPipelineUtils.withUniforms(source).withLocation(location)
             .withVertexShader(source.getShaders().get(ShaderType.VERTEX)).withFragmentShader(source.getShaders().get(ShaderType.FRAGMENT))
-            .withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())
+            .withVertexBinding(0, baseFormat).withPrimitiveTopology(source.getPrimitiveTopology())
             .withDepthStencilState(Optional.ofNullable(source.getDepthStencilState()))
             .withCull(source.isCull())
             .withPolygonMode(source.getPolygonMode());

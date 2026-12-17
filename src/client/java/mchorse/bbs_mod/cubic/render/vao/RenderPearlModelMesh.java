@@ -1,9 +1,12 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.utils.iris.IrisCustomPass;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import org.joml.Matrix4f;
 
@@ -72,7 +75,49 @@ public final class RenderPearlModelMesh
             basePipeline = BBSShaders.modelPipeline;
         }
 
+        basePipeline = BBSRendering.resolveImmediatePipeline(basePipeline);
+
         RenderPipeline pipeline = PipelineVariants.asTriangles(basePipeline);
+        boolean useIris = BBSRendering.isIrisLoaded()
+            && !BBSRendering.isRenderingIsolatedContent()
+            && IrisUtils.hasShaderOverride(pipeline);
+
+        if (!useIris && BBSRendering.isIrisLoaded())
+        {
+            IrisCustomPass.run(() ->
+            {
+                packAndDraw(vertices, normals, texCoords, perVertexRgba, perVertexAlpha,
+                    requestedFormat, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount);
+
+                return null;
+            });
+
+            return;
+        }
+
+        packAndDraw(vertices, normals, texCoords, perVertexRgba, perVertexAlpha,
+            requestedFormat, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount);
+    }
+
+    private static void packAndDraw(
+        float[] vertices,
+        float[] normals,
+        float[] texCoords,
+        byte[] perVertexRgba,
+        float[] perVertexAlpha,
+        VertexFormat requestedFormat,
+        RenderPipeline pipeline,
+        Matrix4f modelView,
+        float r,
+        float g,
+        float b,
+        float a,
+        int light,
+        int overlay,
+        int first,
+        int drawCount
+    )
+    {
         VertexFormat format = pipeline.getVertexFormatBinding(0);
 
         if (format == null)

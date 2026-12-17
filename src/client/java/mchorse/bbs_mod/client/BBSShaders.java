@@ -593,6 +593,15 @@ public class BBSShaders
         return null;
     }
 
+    /** Records the active RenderPipeline for non-OpenGL draw paths where GlProgram is null. */
+    public static void recordPipeline(RenderPipeline pipeline)
+    {
+        if (pipeline != null)
+        {
+            LAST_REQUESTED_PIPELINE.set(pipeline);
+        }
+    }
+
     /** Resolves a vanilla or custom pipeline through BBSRendering (respecting Iris immediate overrides). */
     public static GlProgram program(RenderPipeline pipeline)
     {
@@ -600,7 +609,7 @@ public class BBSShaders
         {
             if (pipeline != null)
             {
-                LAST_REQUESTED_PIPELINE.set(pipeline);
+                LAST_REQUESTED_PIPELINE.set(BBSRendering.resolveImmediatePipeline(pipeline));
             }
 
             return null;

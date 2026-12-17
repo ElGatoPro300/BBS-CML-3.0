@@ -63,7 +63,7 @@ public final class ImmediateDraw
     {
         if (!GlState.isOpenGl())
         {
-            RenderPearlDraw.draw(buffer, pipeline, List.of(), RenderSystem.getModelViewMatrixCopy(), new Matrix4f());
+            RenderPearlDraw.draw(buffer, BBSRendering.resolveImmediatePipeline(pipeline), List.of(), RenderSystem.getModelViewMatrixCopy(), new Matrix4f());
 
             return;
         }
@@ -225,7 +225,7 @@ public final class ImmediateDraw
     {
         if (!GlState.isOpenGl())
         {
-            RenderPearlDraw.draw(buffer, pipeline, textures, modelView, textureMatrix);
+            RenderPearlDraw.draw(buffer, BBSRendering.resolveImmediatePipeline(pipeline), textures, modelView, textureMatrix);
 
             return;
         }

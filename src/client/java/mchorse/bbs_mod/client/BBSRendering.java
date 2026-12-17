@@ -613,6 +613,13 @@ public class BBSRendering
     {
         if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingIsolatedContent())
         {
+            if (!GlState.isOpenGl())
+            {
+                BBSShaders.recordPipeline(BbsRenderPipelines.ENTITY_TRANSLUCENT);
+
+                return null;
+            }
+
             GlProgram shader = IrisUtils.getEntityProgram();
 
             if (shader != null)
@@ -622,6 +629,26 @@ public class BBSRendering
         }
 
         return BBSShaders.getModel();
+    }
+
+    /** Maps BBS world entity/billboard/framebuffer/particle pipelines onto Iris-mapped vanilla pipelines when shaders are active. */
+    public static RenderPipeline resolveImmediatePipeline(RenderPipeline pipeline)
+    {
+        if (pipeline != null && isIrisWorldShadersEnabled() && !isRenderingIsolatedContent())
+        {
+            String path = pipeline.getLocation().getPath();
+
+            if (pipeline == BBSShaders.modelPipeline
+                || pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT
+                || pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL
+                || path.equals("pipeline/particle_shaders")
+                || path.equals("pipeline/framebuffer"))
+            {
+                return BbsRenderPipelines.ENTITY_TRANSLUCENT;
+            }
+        }
+
+        return pipeline;
     }
 
     public static GlProgram getImmediateProgram(RenderPipeline pipeline)

@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisCustomPass;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.Minecraft;
@@ -181,6 +184,8 @@ public final class RenderPearlDraw
         int count, int firstVertex, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures,
         Matrix4f modelView, Matrix4f textureMatrix)
     {
+        pipeline = BBSRendering.resolveImmediatePipeline(pipeline);
+
         TargetViews target = resolveTarget();
 
         if (target == null || target.colors.isEmpty())
@@ -233,7 +238,25 @@ public final class RenderPearlDraw
             resolved = PipelineVariants.doubleSided(resolved);
         }
 
-        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(resolved, layout.subpass(0));
+        boolean irisLoaded = BBSRendering.isIrisLoaded();
+        boolean useIris = irisLoaded
+            && !BBSRendering.isRenderingIsolatedContent()
+            && target.mainTarget
+            && IrisUtils.hasShaderOverride(resolved);
+
+        CompiledRenderPipeline compiled;
+
+        if (useIris || !irisLoaded)
+        {
+            compiled = RenderSystem.getCompiledPipelineNullable(resolved, layout.subpass(0));
+        }
+        else
+        {
+            RenderPipeline custom = resolved;
+            RenderPassLayout.Subpass subpass = layout.subpass(0);
+
+            compiled = IrisCustomPass.run(() -> IrisUtils.withoutShaderOverride(() -> RenderSystem.getCompiledPipelineNullable(custom, subpass)));
+        }
 
         if (compiled == null)
         {
@@ -254,16 +277,23 @@ public final class RenderPearlDraw
         /* Ensure fallback 1x1 texture is uploaded before opening a RenderPass (RenderPearl forbids writeToTexture mid-pass). */
         getWhitePixel();
 
+        if (useIris)
+        {
+            IrisUtils.updateAlbedo(resolveAlbedoView(layerTextures));
+        }
+
         CommandEncoder encoder = device.createCommandEncoder();
 
-        try (RenderPass pass = openPass(encoder, layout, target, hasDepth))
+        try (RenderPass pass = (useIris || !irisLoaded)
+            ? openPass(encoder, layout, target, hasDepth)
+            : IrisUtils.withoutShaderOverride(() -> openPass(encoder, layout, target, hasDepth)))
         {
-            if (viewport != null)
+            if (viewport != null && !(useIris && BBSRendering.isIrisShadowPass()))
             {
                 pass.setViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             }
 
-            if (scissor != null)
+            if (scissor != null && !(useIris && BBSRendering.isIrisShadowPass()))
             {
                 pass.enableScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
             }
@@ -495,13 +525,34 @@ public final class RenderPearlDraw
         return encoder.createRenderPass(desc.build());
     }
 
+    private static GpuTextureView resolveAlbedoView(List<PreparedRenderType.Texture> layerTextures)
+    {
+        PreparedRenderType.Texture layerTex = findLayerTexture(layerTextures, "Sampler0");
+
+        if (layerTex != null && layerTex.textureView() != null && !layerTex.textureView().isClosed())
+        {
+            return layerTex.textureView();
+        }
+
+        TextureHandle bound = ShaderDrawScope.getBoundTexture(0);
+
+        if (bound != null && bound.textureView() != null && !bound.textureView().isClosed())
+        {
+            return bound.textureView();
+        }
+
+        return null;
+    }
+
     private static TargetViews resolveTarget()
     {
+        Minecraft client = Minecraft.getInstance();
+        RenderTarget main = client.gameRenderer != null ? client.gameRenderer.mainRenderTarget() : null;
         OffscreenTarget offscreen = OffscreenTarget.current();
 
         if (offscreen != null && offscreen.colorView() != null)
         {
-            return new TargetViews(List.of(offscreen.colorView()), offscreen.depthView());
+            return new TargetViews(List.of(offscreen.colorView()), offscreen.depthView(), false);
         }
 
         Framebuffer fb = Framebuffer.current();
@@ -512,7 +563,7 @@ public final class RenderPearlDraw
 
             if (!colors.isEmpty())
             {
-                return new TargetViews(colors, fb.getDepthTextureView());
+                return new TargetViews(colors, fb.getDepthTextureView(), false);
             }
         }
 
@@ -520,15 +571,14 @@ public final class RenderPearlDraw
 
         if (mcBound != null && mcBound.getColorTextureView() != null)
         {
-            return new TargetViews(List.of(mcBound.getColorTextureView()), mcBound.getDepthTextureView());
-        }
+            boolean isMain = main != null && mcBound.getColorTexture() == main.getColorTexture();
 
-        Minecraft client = Minecraft.getInstance();
-        RenderTarget main = client.gameRenderer != null ? client.gameRenderer.mainRenderTarget() : null;
+            return new TargetViews(List.of(mcBound.getColorTextureView()), mcBound.getDepthTextureView(), isMain);
+        }
 
         if (main != null && main.getColorTextureView() != null)
         {
-            return new TargetViews(List.of(main.getColorTextureView()), main.getDepthTextureView());
+            return new TargetViews(List.of(main.getColorTextureView()), main.getDepthTextureView(), true);
         }
 
         return null;
@@ -572,6 +622,6 @@ public final class RenderPearlDraw
     private record LayoutKey(List<GpuFormat> colors, GpuFormat depth)
     {}
 
-    private record TargetViews(List<GpuTextureView> colors, GpuTextureView depth)
+    private record TargetViews(List<GpuTextureView> colors, GpuTextureView depth, boolean mainTarget)
     {}
 }

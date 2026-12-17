@@ -8,6 +8,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import org.joml.Matrix4f;
 
@@ -35,16 +36,11 @@ public class ModelVAORenderer
             return;
         }
 
-        RenderPipeline pipeline = BBSShaders.pipelineOf(shader);
+        RenderPipeline pipeline = resolveEntityPipeline(shader);
 
-        if (pipeline == null || pipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
+        if (!GlState.isOpenGl())
         {
-            pipeline = ShaderDrawScope.getCurrentPipeline();
-        }
-
-        if (pipeline == null || pipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
-        {
-            pipeline = BBSShaders.modelPipeline;
+            BBSShaders.recordPipeline(pipeline);
         }
 
         VertexFormat format = DefaultVertexFormat.ENTITY;
@@ -70,6 +66,36 @@ public class ModelVAORenderer
         }
     }
 
+    public static boolean isEntityPipeline(RenderPipeline pipeline)
+    {
+        if (pipeline == null)
+        {
+            return false;
+        }
+
+        VertexFormat format = pipeline.getVertexFormatBinding(0);
+
+        return format == DefaultVertexFormat.ENTITY
+            || (BBSRendering.isIrisLoaded() && IrisFormPipelines.isEntityFormat(format));
+    }
+
+    public static RenderPipeline resolveEntityPipeline(GlProgram shader)
+    {
+        RenderPipeline pipeline = BBSShaders.pipelineOf(shader);
+
+        if (!isEntityPipeline(pipeline))
+        {
+            pipeline = ShaderDrawScope.getCurrentPipeline();
+        }
+
+        if (!isEntityPipeline(pipeline))
+        {
+            pipeline = BBSShaders.modelPipeline;
+        }
+
+        return BBSRendering.resolveImmediatePipeline(pipeline);
+    }
+
     public static int getTexture()
     {
         return ShaderDrawScope.getShaderTexture(0);
@@ -88,16 +114,11 @@ public class ModelVAORenderer
             return;
         }
 
-        RenderPipeline pipeline = BBSShaders.pipelineOf(shader);
+        RenderPipeline pipeline = resolveEntityPipeline(shader);
 
-        if (pipeline == null || pipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
+        if (!GlState.isOpenGl())
         {
-            pipeline = ShaderDrawScope.getCurrentPipeline();
-        }
-
-        if (pipeline == null || pipeline.getVertexFormatBinding(0) != DefaultVertexFormat.ENTITY)
-        {
-            pipeline = BBSShaders.modelPipeline;
+            BBSShaders.recordPipeline(pipeline);
         }
 
         VertexFormat format = DefaultVertexFormat.ENTITY;
