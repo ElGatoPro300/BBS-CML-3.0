@@ -131,6 +131,7 @@
         "LineBubbleMixin",
         "FishingParticlePacketMixin",
         "LivingEntitySwirlsMixin",
+        "EntityStatusOriginMixin",
         "CastRodPredicateMixin",
         "SecondaryCameraAccessor",
         "ShaderProgramWindowAccessor",

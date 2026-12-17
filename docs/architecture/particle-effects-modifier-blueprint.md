@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16); PE5b and PE6–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17); PE6–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -155,7 +155,7 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE3** ✅ | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
 | **PE4** ✅ | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
 | **PE5** ✅ | **Medium** | high | **Split (decided while building it):** the option, the capture of the potion swirls as state, the actor switch set by the capture and the POV de-duplication of those swirls. | A captured poisoned mob shows swirls in film; no doubled particles. |
-| **PE5b** | **High** | very high | **Split off PE5:** the origin scope at the other entry points (entity tick, entity status, packet) and the capture of the entity-attributed particles that are not swirls (hearts, angry villager, smoke) as inferred continuous and burst entries; the rest of the POV de-duplication. | A bred animal shows its hearts and a hit villager its cloud in film, from what the capture saw. |
+| **PE5b** ✅ | **High** | very high | **Split off PE5:** the origin scope at the other entry points (entity tick, entity status, packet) and the capture of the entity-attributed particles that are not swirls (hearts, angry villager, smoke) as inferred continuous and burst entries; the rest of the POV de-duplication. | A bred animal shows its hearts and a hit villager its cloud in film, from what the capture saw. |
 | **PE6** | **High** | very high | Gradient by age and `var.particle.age`; baked ramp for the `time` rule. | A particle darkens with its own age; the ramp matches a direct evaluation. |
 | **PE7** | **High** | high | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
 | **PE8** | **High** | very high | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
@@ -313,9 +313,34 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 - One modifier per distinct effect of the list; the colour of each swirl is in its arguments, so a poison and a regeneration are two modifiers.
 - The potion values are those of section 3: the chance is the game's, the area is the hitbox of the form (the Auto area), no velocity.
 - Entities with no replay form get an `AnchorForm` to hold the modifier, as the ropes do.
-- Not covered: the swirls of an entity that is **not captured** (they stay with the POV capture), the effects with other particles (a status effect that makes its own, as bad omen), and the hearts and clouds (PE5b).
+- Not covered: the swirls of an entity that is **not captured** (they stay with the POV capture), and the hearts and clouds (PE5b). **Correction (found in PE5b):** the effects that have a particle of their own (Raid Omen and Trial Omen, `StatusEffect#createParticle` of the 1.21.1 jar) put it in the same list of swirls, so the capture already takes them (not run in game); only Bad Omen has none and gives the plain colour swirl.
 
 **Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the chances of a swirl, finding the captured modifier by its effect, the potion values, the actor switch and leaving alone a modifier made by hand), `check_capture_domain.py`, `check_recording_takes.py`, `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py`, `check_ropes.py` and `check_nbt_tracks.py` pass; the language parity reports nothing of this phase. **The two new mixins were not run**: a wrong member name or a missing refmap entry would show when the game starts, not at compile time. Not run in game.
 
 **Pending in game (start by reading the log for mixin errors).** Record a take with a poisoned or regenerating mob and with yourself under an effect: each effect becomes a Particle effects modifier on the right replay, switched on and off with the effect and with the right colour; invisible and ambient (beacon) effects change the rate; two effects at once give two modifiers; the take recorded again over the same replay reuses the modifier; the POV particles of the take do not repeat the swirls of the entities this capture records; the option off records nothing; a replay that is an actor has the Disable on actors switch on; the modifier plays back like the potion of the game.
+
+## 17. PE5b implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The capture of the particles an entity makes when **the server sends it a status** (the hearts of a fed animal, the cloud of a villager that is hit, the smoke of a teleport), as bursts on a Particle effects modifier. The **particles an entity makes in its own tick are deliberately not recorded** (a change of D-PE3 and of section 7): some mobs make them again by themselves in a film (a blaze's smoke, an enderman's portal particles), so recording them would double what is seen; the hearts of an animal in love, which a film does not make again, are left out with them for now.
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticleOrigin` (status slot), `EntityStatusOriginMixin` | `client` | A mixin on `ClientPlayNetworkHandler#onEntityStatus` (after the packet moved to the client thread) marks the entity and the status code while the game makes the particles of that status. |
+| `MobCaptureHooks#takesStatusParticle`, `PovParticleCaptureHooks` | `client` | Every particle the game creates goes through `ParticleManager#addParticle`, which the POV capture already hooks; if its origin is a status of an entity of the take, the take records it and the POV capture does not. |
+| `EntityParticleCapture` | `client`, `film/capture` | Groups the particles of one status, for one entity and effect, into one burst at the tick it happened; each effect on each entity has one modifier (`capture-burst:`), made in the burst mode with no count of its own, so it gives nothing until a count is keyed. It keeps what it saw of the particles (places from the foot of the entity, the push) and, when the take ends, writes the **own area** and the **velocity** on the modifier. |
+| `BurstArea` | `main`, `film/capture` | The area from the places seen: the centre and the half extents, grown by `(n + 1) / (n - 1)` since the range of a few random places is less than the box they come from (with fewer than three, the range as it is). |
+| `ParticleEffectsCaptureWriter` | `main` | `addBurst`, `findBurst`, `keyBurst` (keys of the count: 0 the tick before, the count at the tick, 0 the tick after, so the count goes above 0 for one tick only, which is what starts a burst) and `applyBursts`. |
+
+**Choices and limits.**
+- The statuses 3 and 60 (the death of a mob) are left to the death clip of the take, which already makes its puff; the particles of such a status are still taken by the POV capture, as before.
+- The place of the particles is measured from the foot of the entity in world axes; the own area is not turned with the form (as the area of PE2).
+- The statuses whose particles come from an **emitter** (the totem) are made later by the game, outside the status, and are not taken.
+- A burst recorded with few particles has an area estimated from their range.
+- **Particles of an entity's own tick** (love hearts, portal, smoke) are left for a later phase, if wanted: they need to know which ones a mob form makes again by itself.
+- The origin scope for **packets** (what `/particle` and plugins send) is PE8, with the Particle group.
+- Tooltip of the option rewritten in the 22 languages (it now names both). The statuses are the ones the game sends: a server with another version may send others.
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the area estimate, the burst modifier, the keys of a burst as a count for one tick and the area and push written), `check_capture_domain.py`, `check_recording_takes.py`, `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py` and `check_ropes.py` pass. **The new mixin was not run** (a wrong target would show when the game starts). Not run in game.
+
+**Pending in game (read the log for mixin errors first).** Feed an animal during a take: its replay has a modifier with hearts that show in the film at the same tick; hit a villager: its cloud shows; a teleport shows its particles; the same status twice keeps one modifier with two keyed bursts; the POV particles of the take do not repeat them; a mob death still shows its puff once (no doubled puff); the option off records nothing; a replay that is an actor has the Disable on actors switch on; the area and push of a burst after the take look like the game's.
 

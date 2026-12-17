@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "Təcrübə kürələrini yaz",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Görünən hər təcrübə kürəsi üçün onun yolunu izləyən təkrar əlavə edir, onu heç kimin cəzb etmədiyi yerdə yenidən yaratmır.",
     "bbs.ui.film.mob_capture.record_particle_effects": "Zərrəcik effektlərini qeyd et",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Tutulan varlıqların və sizin iksir burulğanları üçün filmə Zərrəcik effektləri dəyişdiriciləri əlavə edir; onları oyun özü yaradır və göndərmir. Çəkilişin bu yolla qeyd etdikləri yaxınlığınızda zərrəcik kimi yenidən qeyd edilmir.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Tutulan varlıqların və sizin iksir burulğanları üçün, həmçinin serverin onlara vəziyyətlə buraxdırdığı şeylər üçün filmə Zərrəcik effektləri dəyişdiriciləri əlavə edir: yemlənmiş heyvanın ürəkləri, vurulan kəndlinin buludu. Çəkilişin bu yolla qeyd etdikləri yaxınlığınızda zərrəcik kimi yenidən qeyd edilmir.",
     "bbs.ui.film.mob_capture.record_ropes": "İpləri yaz",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Filmə ip dəyişdiriciləri əlavə edir: sizin və tutulan mobların saxladığı yüyənlər üçün Yüyən, yazılan oyunçuların atışları üçün Qarmaq ipi; əsl qaravul yenidən atılmır.",
     "bbs.ui.film.mob_capture.record_sounds": "Moblara aid səsləri qeyd et",

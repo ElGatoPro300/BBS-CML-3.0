@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.client.MinecraftClient;
@@ -30,6 +31,7 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.Box;
 
@@ -80,6 +82,9 @@ public final class MobCaptureRecorder
     private final OrbCapture orbs = new OrbCapture();
     private Boolean recordOrbs;
     private final ParticleEffectsCapture particleEffects = new ParticleEffectsCapture();
+    private final EntityParticleCapture entityParticles = new EntityParticleCapture();
+    /** The replay of the recording player, as the last tick said. */
+    private int playerReplayIndex = -1;
     /** Whether the take records the particle effects of its entities; {@code null} until the overlay says, which leaves the saved choice. */
     private Boolean recordParticleEffects;
     /** Whether the particle packet being read is of a fish of the take. */
@@ -647,6 +652,9 @@ public final class MobCaptureRecorder
             return;
         }
 
+        this.playerReplayIndex = playerReplayIndex;
+        this.entityParticles.flush();
+
         Map<LivingEntity, Integer> targets = new LinkedHashMap<>();
 
         targets.put(self, playerReplayIndex);
@@ -671,6 +679,22 @@ public final class MobCaptureRecorder
         }
 
         return this.recordParticleEffects != null ? this.recordParticleEffects : BBSSettings.recordingMobCaptureConditions.recordParticleEffects.get();
+    }
+
+    /**
+     * Notes a particle the server made an entity make with a status. {@code true} when the take records it (the entity is the recording
+     * player or a captured one, and the option is on), so the particles of the point of view do not repeat it.
+     */
+    boolean takesStatusParticle(Entity entity, int status, ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz, int tick, Film film)
+    {
+        if (!this.recordsParticleEffects() || film == null)
+        {
+            return false;
+        }
+
+        int index = entity == MinecraftClient.getInstance().player ? this.playerReplayIndex : this.sessions.replayIndexFor(entity.getId());
+
+        return this.entityParticles.note(entity, status, CollectionUtils.getSafe(film.replays.getList(), index), effect, x, y, z, vx, vy, vz, tick);
     }
 
     /** Whether the potion swirls of this entity are recorded by the take, so nothing else records them. */
@@ -827,6 +851,7 @@ public final class MobCaptureRecorder
         {
             this.fishing.finish();
             this.particleEffects.finish();
+            this.entityParticles.finish();
 
             for (CaptureSession session : this.sessions.list())
             {
@@ -901,6 +926,8 @@ public final class MobCaptureRecorder
         this.recordOrbs = null;
         this.recordParticleEffects = null;
         this.particleEffects.clear();
+        this.entityParticles.clear();
+        this.playerReplayIndex = -1;
         this.leashes.clear();
         this.fishing.clear();
         this.orbs.clear();

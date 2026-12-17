@@ -18,8 +18,10 @@ public final class ParticleEffectsCaptureWriter
 {
     /** What the id of a modifier made by a take starts with, so the ones made by hand are left alone. */
     public static final String ID_PREFIX = "capture-swirl:";
+    /** What the id of a modifier that gives off the bursts of an entity (hearts, a cloud) starts with. */
+    public static final String BURST_PREFIX = "capture-burst:";
     /** The tracks a take writes of a modifier. */
-    private static final List<String> TRACKS = List.of("enabled", "chance");
+    private static final List<String> TRACKS = List.of("enabled", "chance", "count");
 
     private ParticleEffectsCaptureWriter()
     {}
@@ -41,12 +43,23 @@ public final class ParticleEffectsCaptureWriter
         return (float) count / ((invisible ? 15 : 4) * (ambient ? 5 : 1) * total);
     }
 
-    /** The modifier a take made for this effect on the form, or {@code null}. */
+    /** The modifier a take made for the swirls of this effect on the form, or {@code null}. */
     public static ParticleEffectsModifier find(Form form, String particle, String arguments)
+    {
+        return find(form, ID_PREFIX, particle, arguments);
+    }
+
+    /** The modifier a take made for the bursts of this effect on the form, or {@code null}. */
+    public static ParticleEffectsModifier findBurst(Form form, String particle, String arguments)
+    {
+        return find(form, BURST_PREFIX, particle, arguments);
+    }
+
+    private static ParticleEffectsModifier find(Form form, String prefix, String particle, String arguments)
     {
         for (Modifier modifier : form.modifiers.getList())
         {
-            if (modifier instanceof ParticleEffectsModifier effects && effects.instanceId.get().startsWith(ID_PREFIX)
+            if (modifier instanceof ParticleEffectsModifier effects && effects.instanceId.get().startsWith(prefix)
                 && effects.particle.get().equals(particle) && effects.arguments.get().equals(arguments))
             {
                 return effects;
@@ -79,6 +92,55 @@ public final class ParticleEffectsCaptureWriter
         form.modifiers.addModifier(modifier);
 
         return modifier;
+    }
+
+    /**
+     * Adds to the form the bursts of an entity: a modifier in the burst mode with no count of its own, so it gives nothing until the
+     * take keys a count, from an own area that the take sets again when it ends.
+     *
+     * @param onActor whether the replay is an actor, which makes the same particles itself
+     */
+    public static ParticleEffectsModifier addBurst(Form form, String particle, String arguments, boolean onActor)
+    {
+        ParticleEffectsModifier modifier = new ParticleEffectsModifier();
+
+        modifier.instanceId.set(BURST_PREFIX + UUID.randomUUID());
+        modifier.particle.set(particle);
+        modifier.arguments.set(arguments);
+        modifier.mode.set(1F);
+        modifier.count.set(0F);
+        modifier.areaMode.set(1F);
+        modifier.shape.set(1F);
+        modifier.disableOnActors.set(onActor);
+        modifier.configureForForm(form);
+        form.modifiers.addModifier(modifier);
+
+        return modifier;
+    }
+
+    /**
+     * Keys a burst of {@code count} particles at a tick: nothing the tick before and the tick after, so the count goes above 0 for
+     * that tick only, which is what starts a burst.
+     */
+    public static void keyBurst(ModifierKeyframeMaps maps, Modifier modifier, float tick, int count)
+    {
+        RopeCaptureWriter.key(maps, modifier, "count", tick - 1F, 0F);
+        RopeCaptureWriter.key(maps, modifier, "count", tick, count);
+        RopeCaptureWriter.key(maps, modifier, "count", tick + 1F, 0F);
+    }
+
+    /** Sets the own area and the push of the bursts of a modifier from what a take saw. */
+    public static void applyBursts(ParticleEffectsModifier modifier, BurstArea area, float velocityX, float velocityY, float velocityZ)
+    {
+        modifier.areaX.set(area.halfX());
+        modifier.areaY.set(area.halfY());
+        modifier.areaZ.set(area.halfZ());
+        modifier.offsetX.set(area.centerX());
+        modifier.offsetY.set(area.centerY());
+        modifier.offsetZ.set(area.centerZ());
+        modifier.velocityX.set(velocityX);
+        modifier.velocityY.set(velocityY);
+        modifier.velocityZ.set(velocityZ);
     }
 
     /** Keys the chance of a modifier at a tick; a tick before it keeps the old value, so the change is a step and not a slope. */

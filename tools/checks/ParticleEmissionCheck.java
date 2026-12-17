@@ -1,9 +1,12 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.film.capture.BurstArea;
 import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifierType;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsPresets;
@@ -40,6 +43,7 @@ public final class ParticleEmissionCheck
         actorGate();
         freeze();
         capture();
+        bursts();
 
         if (failures > 0)
         {
@@ -241,6 +245,43 @@ public final class ParticleEmissionCheck
         form.modifiers.addModifier(byHand);
 
         expect("a modifier made by hand is left alone", ParticleEffectsCaptureWriter.find(form, "minecraft:flame", "") == null);
+    }
+
+    private static void bursts()
+    {
+        BurstArea few = BurstArea.estimate(2, -0.2, 0.5, -0.1, 0.4, 1.1, 0.3);
+
+        expect("with a couple of particles the area is the range seen", Math.abs(few.centerX() - 0.1F) < 1.0E-5F && Math.abs(few.halfX() - 0.3F) < 1.0E-5F);
+
+        BurstArea many = BurstArea.estimate(5, -0.5, 0, -0.5, 0.5, 1, 0.5);
+
+        expect("with more the extents grow, as the range of a few is less than the area", Math.abs(many.halfX() - 0.75F) < 1.0E-5F
+            && Math.abs(many.halfY() - 0.75F) < 1.0E-5F && Math.abs(many.centerY() - 0.5F) < 1.0E-5F);
+        expect("one particle is a point", BurstArea.estimate(1, 1, 2, 3, 1, 2, 3).halfX() == 0F);
+
+        mchorse.bbs_mod.forms.forms.Form form = new ModelForm();
+        ParticleEffectsModifier burst = ParticleEffectsCaptureWriter.addBurst(form, "minecraft:heart", "{}", false);
+
+        expect("a burst modifier gives nothing until a count is keyed", burst.mode.get() == 1F && burst.count.get() == 0F && burst.areaMode.get() == 1F);
+        expect("it is found again by its effect, apart from the swirls", ParticleEffectsCaptureWriter.findBurst(form, "minecraft:heart", "{}") == burst
+            && ParticleEffectsCaptureWriter.find(form, "minecraft:heart", "{}") == null);
+
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+
+        ParticleEffectsCaptureWriter.keyBurst(maps, burst, 4F, 3);
+        ParticleEffectsCaptureWriter.keyBurst(maps, burst, 20F, 5);
+
+        @SuppressWarnings("unchecked")
+        mchorse.bbs_mod.utils.keyframes.KeyframeChannel<Float> count = (mchorse.bbs_mod.utils.keyframes.KeyframeChannel<Float>) maps.get(
+            ModifierKeyframePaths.path(burst.instanceId.get(), "count"));
+
+        expect("a burst is its count for one tick", count.interpolate(4F) == 3F && count.interpolate(3F) == 0F && count.interpolate(5F) == 0F);
+        expect("nothing between two bursts", count.interpolate(12F) == 0F && count.interpolate(19F) == 0F);
+        expect("the second burst starts from nothing", count.interpolate(20F) == 5F && count.interpolate(21F) == 0F);
+
+        ParticleEffectsCaptureWriter.applyBursts(burst, many, 0.1F, 0.2F, 0.3F);
+
+        expect("the area and the push seen are written", burst.areaX.get() == many.halfX() && burst.offsetY.get() == many.centerY() && burst.velocityZ.get() == 0.3F);
     }
 
     private static void freeze()

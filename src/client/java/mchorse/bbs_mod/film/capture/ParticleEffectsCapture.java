@@ -102,7 +102,18 @@ final class ParticleEffectsCapture
 
         for (ParticleEffect effect : swirls)
         {
-            ParticleSettings particle = PovClientParticles.settingsOf(effect);
+            ParticleSettings particle;
+
+            try
+            {
+                particle = PovClientParticles.settingsOf(effect);
+            }
+            catch (RuntimeException exception)
+            {
+                /* An effect that does not encode is left out, and does not stop the take */
+                continue;
+            }
+
             String key = particle.particle + "\n" + particle.arguments;
 
             settings.putIfAbsent(key, particle);

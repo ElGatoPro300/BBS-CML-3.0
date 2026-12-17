@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
+import net.minecraft.particle.ParticleEffect;
 
 /** Where the game tells the capture that the player touched an entity. */
 public final class MobCaptureHooks
@@ -81,6 +82,15 @@ public final class MobCaptureHooks
         Take take = take();
 
         return take != null && take.capture().takesParticle();
+    }
+
+    /** Whether the particle being made is one an entity of the take makes with a status, which the take records, so nothing else does. */
+    public static boolean takesStatusParticle(ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz)
+    {
+        Entity entity = ParticleOrigin.statusOf();
+        Take take = entity == null ? null : take();
+
+        return take != null && take.capture().takesStatusParticle(entity, ParticleOrigin.statusCode(), effect, x, y, z, vx, vy, vz, take.tick(), take.film());
     }
 
     /** Whether the particle being made is a swirl of potion that a rope of the take records, so nothing else records it. */

@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "录制经验球",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "为每个出现的经验球添加一个跟随其轨迹的回放，而不是在无人吸引它的地方重新生成。",
     "bbs.ui.film.mob_capture.record_particle_effects": "录制粒子效果",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "为被捕获的实体和你自己的药水漩涡向影片添加粒子效果修改器，这些漩涡由游戏自行生成而不会发送。以这种方式录制的内容不会再作为你附近的粒子重复录制。",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "为被捕获的实体和你自己的药水漩涡，以及服务器通过状态让它们释放的粒子（被喂食动物的爱心、被打村民的云雾），向影片添加粒子效果修改器。以这种方式录制的内容不会再作为你附近的粒子重复录制。",
     "bbs.ui.film.mob_capture.record_ropes": "录制绳索",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "向影片添加绳索修改器：你和已捕获生物手中的拴绳用拴绳，录制玩家的抛竿用钓线，且不再抛出真实浮标。",
     "bbs.ui.film.mob_capture.record_sounds": "录制生物音效",

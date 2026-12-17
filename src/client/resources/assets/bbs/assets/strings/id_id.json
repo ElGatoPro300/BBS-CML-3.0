@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "Rekam bola pengalaman",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Menambahkan replay untuk setiap bola pengalaman yang muncul, mengikuti lintasannya, alih-alih memunculkannya lagi di tempat yang tidak ada yang menariknya.",
     "bbs.ui.film.mob_capture.record_particle_effects": "Rekam efek partikel",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Menambahkan pengubah Efek partikel ke film untuk pusaran ramuan entitas yang ditangkap dan milik Anda, yang dibuat game sendiri dan tidak dikirim. Apa yang direkam pengambilan gambar dengan cara ini tidak direkam lagi sebagai partikel di dekat Anda.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Menambahkan pengubah Efek partikel ke film untuk pusaran ramuan entitas yang ditangkap dan milik Anda, serta untuk apa yang dibuat server mereka keluarkan dengan sebuah status: hati hewan yang diberi makan, awan penduduk desa yang dipukul. Apa yang direkam pengambilan gambar dengan cara ini tidak direkam lagi sebagai partikel di dekat Anda.",
     "bbs.ui.film.mob_capture.record_ropes": "Rekam tali",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Menambahkan pengubah tali ke film: Tali kekang untuk tali yang dipegang Anda dan mob yang ditangkap, Senar pancing untuk lemparan pemain yang direkam, yang pelampung aslinya tidak dilempar lagi.",
     "bbs.ui.film.mob_capture.record_sounds": "Rekam suara mob",

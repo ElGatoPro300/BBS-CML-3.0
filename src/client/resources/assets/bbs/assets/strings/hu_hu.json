@@ -1937,7 +1937,7 @@
     "bbs.ui.film.mob_capture.record_orbs": "Tapasztalatgömbök rögzítése",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Minden megjelenő tapasztalatgömbhöz visszajátszást ad, amely követi az útját, ahelyett hogy ott hozná létre újra, ahol senki nem vonzza.",
     "bbs.ui.film.mob_capture.record_particle_effects": "Részecskeeffektek rögzítése",
-    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Részecskeeffekt módosítókat ad a filmhez a rögzített entitások és a saját bájitalörvényeidhez, amelyeket a játék maga hoz létre, és nem küld. Amit a felvétel így rögzít, azt nem rögzíti újra a közeledben lévő részecskékként.",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Részecskeeffekt módosítókat ad a filmhez a rögzített entitások és a saját bájitalörvényeidhez, valamint ahhoz, amit a szerver állapottal bocsáttat ki velük: egy megetetett állat szívei, egy megütött falusi felhője. Amit a felvétel így rögzít, azt nem rögzíti újra a közeledben lévő részecskékként.",
     "bbs.ui.film.mob_capture.record_ropes": "Kötelek rögzítése",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Kötél módosítókat ad a filmhez: Pórázt az általad és a rögzített mobok által tartott pórázokhoz, Horgászzsinórt a rögzített játékosok dobásaihoz, a valódi úszót nem dobja be újra.",
     "bbs.ui.film.mob_capture.record_sounds": "Mobok hangjainak rögzítése",
