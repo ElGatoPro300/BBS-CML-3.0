@@ -25,8 +25,10 @@ public final class ParticleEffectsSpecs
      * @param hitboxWidth  the width of the hitbox of the form, used by an area that is not the own one
      * @param hitboxHeight the height of the hitbox
      * @param startTick    the tick a burst happens at; a continuous emitter counts from tick 0
+     * @param atBone       whether the emitter is at a bone: without an own area it is a cube of the width of the hitbox around that
+     *                     point, not the hitbox standing on the feet
      */
-    public static Emitter of(ParticleEffectsSettings settings, String instanceId, float hitboxWidth, float hitboxHeight, int startTick)
+    public static Emitter of(ParticleEffectsSettings settings, String instanceId, float hitboxWidth, float hitboxHeight, int startTick, boolean atBone)
     {
         long seed = ParticleSeeds.scramble(Objects.hash(settings.seed(), instanceId));
         int start = settings.burst() ? startTick : 0;
@@ -38,10 +40,10 @@ public final class ParticleEffectsSpecs
         }
 
         float half = Math.max(0F, hitboxWidth) / 2F;
-        float tall = Math.max(0F, hitboxHeight) / 2F;
+        float tall = atBone ? half : Math.max(0F, hitboxHeight) / 2F;
 
         return new Emitter(build(settings, seed, start, VanillaParticleForm.SHAPE_BOX, 0F, half, tall, half),
-            settings.offsetX(), tall + settings.offsetY(), settings.offsetZ());
+            settings.offsetX(), (atBone ? 0F : tall) + settings.offsetY(), settings.offsetZ());
     }
 
     /** Whether a burst happens at the tick of {@code now}: its count goes above 0 where it was 0 (or not a burst) before. */

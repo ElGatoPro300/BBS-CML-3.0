@@ -85,12 +85,14 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
     @Override
     public void contributeParticleEffects(ParticleEffectsTarget target, ModifierEnv env)
     {
-        if (this.isMuted() || !this.isOn(env) || LimbReach.of(this, env, target.prefix()).isNone())
+        LimbReach reach = LimbReach.of(this, env, target.prefix());
+
+        if (this.isMuted() || !this.isOn(env) || reach.isNone())
         {
             return;
         }
 
-        target.table().contribute(this.settings(env), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
+        target.table().contribute(this.settings(env), reach.places(this), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
             (tick) -> this.isOn(env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
     }
 

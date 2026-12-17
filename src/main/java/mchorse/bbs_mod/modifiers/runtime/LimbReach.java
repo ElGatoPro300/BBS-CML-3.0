@@ -36,6 +36,28 @@ public record LimbReach(boolean whole, List<String> limbs)
     }
 
     /**
+     * The places of the form a modifier gives something off from: none when the Form scope reaches the whole form, so the
+     * modifier decides where. With the Limb scope the limbs reached, and the base transform when the whole form is reached
+     * too, as one more place beside the bones. Shared by the ropes and the particles.
+     */
+    public List<String> places(Modifier modifier)
+    {
+        if (modifier.targetFilter.getScope() != ModifierScope.LIMB)
+        {
+            return List.of();
+        }
+
+        List<String> places = new ArrayList<>(this.limbs);
+
+        if (this.whole)
+        {
+            places.add(LimbTarget.SELF_SEGMENT);
+        }
+
+        return places;
+    }
+
+    /**
      * @param prefix the body-part chain from the owner of the stack to the form being drawn ({@code ""} when the stack is
      *               the form's own)
      */

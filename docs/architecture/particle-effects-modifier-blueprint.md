@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12); PE2b and PE3–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13); PE3–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -151,7 +151,7 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE0** ✅ | **Low** | low | This blueprint. | Signed off. |
 | **PE1** ✅ | **High** | high | Shared engine and spec: `ParticleEmitterSpec` (pure), the seeded isolated playback with history in film only, a high configurable budget with a warning; the dynamic-container interface for `FormUtils` (no new form yet, materials checked). Check script for the pure part. | Fishing and POV unchanged; materials tracks unchanged. |
 | **PE2** ✅ | **High** | high | Modifier: type, table capability, playback in film, continuous and burst modes, **Form scope**, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages. | A Poison swirl appears around a replay in film. |
-| **PE2b** | **Medium-High** | high | **Split off PE2 (decided while building it):** the Limb scope (origin of a bone plus the own area; needs the bone matrices of the renderer, as `RopeAnchors`) and the editor preview (particles advancing every tick in the form editor). | Particles appear around a chosen bone, and in the form editor preview. |
+| **PE2b** ✅ | **Medium-High** | high | **Split off PE2 (decided while building it):** the Limb scope (origin of a bone plus the own area; needs the bone matrices of the renderer, as `RopeAnchors`) and the editor preview (particles advancing every tick in the form editor). | Particles appear around a chosen bone, and in the form editor preview. |
 | **PE3** | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
 | **PE4** | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
 | **PE5** | **Medium-High** | high | Capture of potion state and entity routes, origin scope at the entry points, POV de-duplication, capture option. | A captured poisoned mob shows swirls in film; no doubled particles. |
@@ -221,4 +221,30 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 **Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the settings, area, burst edge, seeds and presets), `check_modifier_type_contract.py` (taught the particle default layer), `check_modifier_capability.py` (constructor), `check_render_layers.py`, `check_ropes.py`, preset, folders, variables and rule-time checks pass; `organize_imports.py` changed one file. Not run in game.
 
 **Pending in game.** Add the modifier from the picker (Generate); a Potion preset on a replay shows swirls around the hitbox; Burst fires when a keyed count goes above 0; Own area with each shape; scrubbing the film makes the same particles; a colour modifier on layer 0 does not touch them; the panel and the track names read well in a few languages; with and without a shader pack.
+
+## 13. PE2b implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The Limb scope and the editor preview of the modifier of section 12. No new strings.
+
+| Piece | Where | Role |
+|---|---|---|
+| `LimbReach#places(Modifier)` | `main`, `modifiers/runtime` | The places a modifier gives from: none for the whole form, the limbs reached and the base transform (`self`) with the Limb scope. **Shared with the ropes**: `RopeModifier#starts` was removed and the ropes call it, same result. |
+| `ParticleEffectsTable.Entry#bones` | `main` | The places of the entry; the modifier type now declares both scopes (the default of `IModifierType`). |
+| `ParticleEffectsSpecs.of(..., atBone)` | `main` | At a bone, an Auto area is a cube of the width of the hitbox centred on the point (not the hitbox standing on the feet); an Own area keeps its shape and offset from the point. |
+| `ParticleEmitterSpec#withSeed` | `main` | One emitter per place with its own seed, so two bones do not give the same particles. |
+| `ParticleEffectsEmitting` | `client`, `forms/renderers/particleeffects` | What film and preview share: resolve the game's particle, the bone places (`collectMatrices` of the renderer, measured from the base of the form, turned as the entity is, as `RopeAnchors` reads them) and the spawning per place. |
+| `ParticleEffectsPlayback` | `client`, `film` | Uses the shared helper; the bones are read once per frame and only when the particles go on; past ticks use the bone places of now, moved by how far the keys of the replay walked. |
+| `ParticleEffectsPreview`, hook in `FormRenderer` | `client` | In the editor preview (`context.modelRenderer`, not picking, not a shadow caster) the form's emitters advance in `FOLLOW` mode on the clock of the form (`LiveModifierClock`), drawn by `VanillaParticlePreviewRenderer`. The renderer makes the preview lazily, so a form with no emitter pays nothing. |
+
+**Choices and limits.**
+- In the preview a burst has no keys to start it, so it is given off again every 40 ticks.
+- In the preview the particles follow the clock of the player: if that clock stops (a paused game) they stop; no rewind is made, as decided (D-PE13, D-PE14).
+- A bone the form does not have (a form with no rig) gives no place, so a Limb scope on it gives nothing.
+- Bones in the preview need the entity of the context; with none they give nothing.
+- The place of a bone is taken at the playhead for the ticks rebuilt behind a jump (not at each of them).
+- The preview has no rules or keys (no maps), as the Variables rules (D-T7).
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the cube at a bone and `withSeed`), `check_ropes.py`, `check_modifier_capability.py`, `check_modifier_type_contract.py`, `check_render_layers.py` and `check_modifier_preset.py` pass; `organize_imports.py` removed the imports the ropes no longer need. Not run in game.
+
+**Pending in game.** Add the modifier in the Limb scope and pick a bone of a model: particles come out around that bone and follow it (with the base transform too); two bones give different particles; in the form editor preview the Poison or Smoke preset shows and keeps going, a Burst repeats every two seconds; a form with no emitter draws as before; the ropes still start where they did (Limb scope of a Leash).
 

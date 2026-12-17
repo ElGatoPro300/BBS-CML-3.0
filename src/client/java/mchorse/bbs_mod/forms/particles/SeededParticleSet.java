@@ -51,6 +51,12 @@ public final class SeededParticleSet
         return this.view;
     }
 
+    /** @return whether the particles are at the tick already, so nothing is made at the next call for it */
+    public boolean isAt(int tick)
+    {
+        return this.tick == Math.max(0, tick);
+    }
+
     /**
      * Brings the particles to a tick, making the ticks that {@link ParticleTimeline#plan} asks for.
      *

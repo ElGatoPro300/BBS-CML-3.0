@@ -170,22 +170,29 @@ public final class ParticleEmissionCheck
     private static void effects()
     {
         ParticleEffectsSettings steady = settings(false, 1, false, 0F);
-        ParticleEffectsSpecs.Emitter auto = ParticleEffectsSpecs.of(steady, "a", 0.6F, 1.8F, 5);
+        ParticleEffectsSpecs.Emitter auto = ParticleEffectsSpecs.of(steady, "a", 0.6F, 1.8F, 5, false);
 
         expect("the hitbox is a box of half its size", auto.spec().shape() == VanillaParticleForm.SHAPE_BOX
             && auto.spec().areaX() == 0.3F && auto.spec().areaY() == 0.9F && auto.spec().areaZ() == 0.3F);
         expect("the hitbox area is centred over the feet", auto.y() == 0.9F && auto.x() == 0F);
         expect("a continuous emitter counts from tick 0", auto.spec().startTick() == 0 && !auto.spec().burst());
 
-        ParticleEffectsSpecs.Emitter own = ParticleEffectsSpecs.of(settings(true, 1, true, 0.25F), "a", 0.6F, 1.8F, 5);
+        ParticleEffectsSpecs.Emitter own = ParticleEffectsSpecs.of(settings(true, 1, true, 0.25F), "a", 0.6F, 1.8F, 5, false);
 
         expect("the own area keeps its shape, size and offset", own.spec().shape() == VanillaParticleForm.SHAPE_SPHERE
             && own.spec().radius() == 2F && own.spec().areaX() == 3F && own.y() == 0.25F);
         expect("a burst starts at the tick it was asked at", own.spec().burst() && own.spec().startTick() == 5);
-        expect("two modifiers have two seeds", ParticleEffectsSpecs.of(steady, "a", 1F, 1F, 0).spec().seed()
-            != ParticleEffectsSpecs.of(steady, "b", 1F, 1F, 0).spec().seed());
-        expect("the same modifier has the same seed", ParticleEffectsSpecs.of(steady, "a", 1F, 1F, 0).spec().seed()
-            == ParticleEffectsSpecs.of(steady, "a", 9F, 9F, 7).spec().seed());
+        expect("two modifiers have two seeds", ParticleEffectsSpecs.of(steady, "a", 1F, 1F, 0, false).spec().seed()
+            != ParticleEffectsSpecs.of(steady, "b", 1F, 1F, 0, false).spec().seed());
+        expect("the same modifier has the same seed", ParticleEffectsSpecs.of(steady, "a", 1F, 1F, 0, false).spec().seed()
+            == ParticleEffectsSpecs.of(steady, "a", 9F, 9F, 7, false).spec().seed());
+
+        ParticleEffectsSpecs.Emitter bone = ParticleEffectsSpecs.of(steady, "a", 0.6F, 1.8F, 5, true);
+
+        expect("at a bone the area is a cube of the width of the hitbox around the point", bone.spec().areaX() == 0.3F && bone.spec().areaY() == 0.3F
+            && bone.spec().areaZ() == 0.3F && bone.y() == 0F);
+        expect("two places of one emitter can have two seeds", auto.spec().withSeed(1L).seed() != auto.spec().withSeed(2L).seed()
+            && auto.spec().withSeed(7L).count() == auto.spec().count() && auto.spec().withSeed(7L).particle().equals(auto.spec().particle()));
 
         ParticleEffectsSettings burst = settings(true, 3, false, 0F);
         ParticleEffectsSettings off = settings(true, 0, false, 0F);

@@ -4,15 +4,13 @@ import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
 import mchorse.bbs_mod.forms.particles.SeededParticleSet;
-import mchorse.bbs_mod.forms.particles.VanillaParticleEffects;
+import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsEmitting;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSettings;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSpecs;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsTable;
 import mchorse.bbs_mod.particles.emission.ParticleBudget;
-import mchorse.bbs_mod.particles.emission.ParticleEmission;
 import mchorse.bbs_mod.particles.emission.ParticleTimeline;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -22,10 +20,9 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.util.Identifier;
 
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -98,9 +95,13 @@ final class ParticleEffectsPlayback
                 SeededParticleSet set = this.sets.computeIfAbsent(key, (id) -> new SeededParticleSet(new ParticleBudget(ParticleBudget.DEFAULT_LIMIT)));
                 int target = (int) Math.floor(entry.tick());
 
+                /* Where the bones are is read once for the frame, and only when the particles move on */
+                List<Vector3f> bones = entry.bones().isEmpty() || set.isAt(target) ? List.of()
+                    : ParticleEffectsEmitting.bonePlaces(form, holder, entry.bones(), 1F);
+
                 this.watch(replay);
                 shown.add(key);
-                set.advance(ParticleTimeline.Mode.REBUILD, target, HISTORY, (particles, tick) -> this.step(particles, controller, replay, form, holder, entry, target, tick));
+                set.advance(ParticleTimeline.Mode.REBUILD, target, HISTORY, (particles, tick) -> this.step(particles, controller, replay, form, holder, entry, bones, target, tick));
                 drawn.addAll(set.getParticles());
                 transition[0] = controller.getTransition(entity, delta);
             });
@@ -139,7 +140,7 @@ final class ParticleEffectsPlayback
 
     /** What one emitter gives off at one tick, from where its form is then. */
     private void step(SeededParticleSet set, BaseFilmController controller, Replay replay, Form form, IEntity holder,
-        ParticleEffectsTable.Entry entry, int target, int tick)
+        ParticleEffectsTable.Entry entry, List<Vector3f> bones, int target, int tick)
     {
         ParticleEffectsSettings settings = entry.at().apply((float) tick);
 
@@ -148,20 +149,21 @@ final class ParticleEffectsPlayback
             return;
         }
 
-        ParticleEffect effect = resolve(settings);
-        ParticleEffectsSpecs.Emitter emitter = ParticleEffectsSpecs.of(settings, entry.instanceId(), form.hitboxWidth.get(), form.hitboxHeight.get(), tick);
-
-        if (effect == null || settings.burst() && !ParticleEffectsSpecs.burstStarts(settings, entry.at().apply((float) (tick - 1))))
-        {
-            return;
-        }
-
         Vector3d place = this.placeAt(controller, replay, holder, tick - target);
+        List<Vector3d> places = new ArrayList<>();
 
-        for (ParticleEmission.Spawn spawn : ParticleEmission.spawns(emitter.spec(), tick))
+        if (entry.bones().isEmpty())
         {
-            set.spawn(effect, spawn, place.x + emitter.x(), place.y + emitter.y(), place.z + emitter.z());
+            places.add(place);
         }
+        else
+        {
+            bones.forEach((bone) -> places.add(new Vector3d(place).add(bone.x, bone.y, bone.z)));
+        }
+
+        boolean burstNow = settings.burst() && ParticleEffectsSpecs.burstStarts(settings, entry.at().apply((float) (tick - 1)));
+
+        ParticleEffectsEmitting.emit(set, settings, entry.instanceId(), form, tick, places, !entry.bones().isEmpty(), burstNow);
     }
 
     /** Where the foot of the entity was some ticks before or after now: its place, and how far its keys walked in between. */
@@ -181,16 +183,5 @@ final class ParticleEffectsPlayback
         }
 
         return place;
-    }
-
-    /** The particle of the game for the stored one, {@code null} when it does not name one. */
-    private static ParticleEffect resolve(ParticleEffectsSettings settings)
-    {
-        ParticleSettings particle = new ParticleSettings();
-
-        particle.particle = Identifier.tryParse(settings.particle());
-        particle.arguments = settings.arguments();
-
-        return VanillaParticleEffects.resolve(particle);
     }
 }

@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.particleeffects;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -75,13 +74,6 @@ public class ParticleEffectsModifierType implements IModifierType
     public List<DopeParamGroup> getDopeParamGroups()
     {
         return GROUPS;
-    }
-
-    /** The Limb scope comes with the place of a bone; for now the particles are the form's. */
-    @Override
-    public List<ModifierScope> getSupportedScopes()
-    {
-        return List.of(ModifierScope.FORM);
     }
 
     /** The particles are elements of their own: effects reach them by their layers. */

@@ -34,4 +34,12 @@ public record ParticleEmitterSpec(
         frequency = Math.max(1, frequency);
         chance = Math.max(0F, Math.min(1F, chance));
     }
+
+    /** @return the same emitter with another seed, so two places of one modifier do not give the same particles */
+    public ParticleEmitterSpec withSeed(long seed)
+    {
+        return new ParticleEmitterSpec(this.particle, this.arguments, this.shape, this.radius, this.shell, this.areaX, this.areaY, this.areaZ,
+            this.velocityX, this.velocityY, this.velocityZ, this.scatterX, this.scatterY, this.scatterZ,
+            this.burst, this.count, this.frequency, this.chance, this.startTick, seed);
+    }
 }
