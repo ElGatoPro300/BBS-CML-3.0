@@ -1936,6 +1936,8 @@
     "bbs.ui.film.mob_capture.radius": "Bán kính diện tích (khối)",
     "bbs.ui.film.mob_capture.record_orbs": "Ghi lại quả cầu kinh nghiệm",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Thêm một replay cho mỗi quả cầu kinh nghiệm xuất hiện, đi theo đường của nó, thay vì sinh lại nó ở nơi không ai hút.",
+    "bbs.ui.film.mob_capture.record_particle_effects": "Ghi hiệu ứng hạt",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Thêm bộ sửa đổi Hiệu ứng hạt vào phim cho xoáy thuốc của các thực thể được bắt và của bạn, mà trò chơi tự tạo ra và không gửi đi. Những gì cảnh quay ghi theo cách này sẽ không được ghi lại lần nữa dưới dạng hạt gần bạn.",
     "bbs.ui.film.mob_capture.record_ropes": "Ghi lại dây",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Thêm vào phim các modifier dây: Dây dắt cho dây bạn và các mob đã bắt đang cầm, Dây câu cho các lần quăng của người chơi được ghi, phao thật không được quăng lại.",
     "bbs.ui.film.mob_capture.record_sounds": "Ghi âm thanh của mob",

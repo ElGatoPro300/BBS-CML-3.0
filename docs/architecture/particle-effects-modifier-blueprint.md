@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15); PE5–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16); PE5b and PE6–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -154,7 +154,8 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE2b** ✅ | **Medium-High** | high | **Split off PE2 (decided while building it):** the Limb scope (origin of a bone plus the own area; needs the bone matrices of the renderer, as `RopeAnchors`) and the editor preview (particles advancing every tick in the form editor). | Particles appear around a chosen bone, and in the form editor preview. |
 | **PE3** ✅ | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
 | **PE4** ✅ | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
-| **PE5** | **Medium-High** | high | Capture of potion state and entity routes, origin scope at the entry points, POV de-duplication, capture option. | A captured poisoned mob shows swirls in film; no doubled particles. |
+| **PE5** ✅ | **Medium** | high | **Split (decided while building it):** the option, the capture of the potion swirls as state, the actor switch set by the capture and the POV de-duplication of those swirls. | A captured poisoned mob shows swirls in film; no doubled particles. |
+| **PE5b** | **High** | very high | **Split off PE5:** the origin scope at the other entry points (entity tick, entity status, packet) and the capture of the entity-attributed particles that are not swirls (hearts, angry villager, smoke) as inferred continuous and burst entries; the rest of the POV de-duplication. | A bred animal shows its hearts and a hit villager its cloud in film, from what the capture saw. |
 | **PE6** | **High** | very high | Gradient by age and `var.particle.age`; baked ramp for the `time` rule. | A particle darkens with its own age; the ramp matches a direct evaluation. |
 | **PE7** | **High** | high | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
 | **PE8** | **High** | very high | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
@@ -291,4 +292,30 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 **Checked.** `compileClientJava` passes (the compiled panel has the switch); `check_particle_emission.py` (the freeze: on by default, read back off, not animatable), `check_modifier_type_contract.py`, `check_modifier_preset.py`, `check_modifier_capability.py`, `check_color_modifiers.py`, `check_color_effects.py` and `check_ropes.py` pass; the language parity reports nothing of this phase. The client colour classes have no pure check (they need the client classes). Not run in game.
 
 **Pending in game.** A Tint (multiply, add, replace), a Paint (positive and negative), a Grade and an Alpha on layer 1 change the colour and opacity of the particles; the same on layer 0 changes nothing; a Colour Mask in the Form space and in the World space with the freeze on and off (a particle that leaves the zone keeps the effect with it on and loses it with it off); an animated Tint with the freeze on gives particles born at different moments different colours; a particle that fades by itself (smoke) still fades; the editor preview; the `ParticleForm` masks still behave as before (the extraction of `ColorReplayPoints`).
+
+## 16. PE5 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The capture of the **potion swirls** of the captured entities and of the recording player, as Particle effects modifiers. The capture of the other entity-attributed particles (hearts, the villager's cloud, smoke) and the origin scope at the other entry points are **PE5b**: they need the inference of a rate and a region from what was seen, which is a design of its own.
+
+| Piece | Where | Role |
+|---|---|---|
+| `LivingEntityAccessor` | `main`, `mixin` | The two synced data of a living entity that the game makes its swirls from (`POTION_SWIRLS` and `POTION_SWIRLS_AMBIENT`), as static accessors. |
+| `ParticleEffectsCapture` | `client`, `film/capture` | Each tick, for every captured living entity (sessions) and the recording player, reads the list and the invisibility, and writes **only the changes**: a modifier per effect on the replay of the entity, found again if an earlier take made it, switched on while the entity has it, with its chance keyed when it changes (a key one tick before keeps the old value, so it is a step). A modifier made in the middle of the take is switched off from the start of it. At the end the tracks are thinned. |
+| `ParticleEffectsCaptureWriter` | `main`, `film/capture` | The pure part: `swirlChance` (one tick in four, fifteen while invisible, five times rarer when ambient, split among the effects of the list and doubled for a repeated one), finding and adding the modifier (the potion values: one particle a tick with that chance, from the hitbox), keying and thinning. A modifier made by a take has the id prefix `capture-swirl:`, so one made by hand with the same effect is never written. |
+| Actor switch | same | The modifier is made with **Disable on actors** on when the replay is an actor or a first person one (D-PE7). |
+| Option **Record particle effects** | `MobCaptureSetup`, `ValueMobCaptureConditions`, Conditions tab, `MobCaptureRecorder` | On by default, as Record ropes; a take of a co-op room records none. Two strings in the 22 languages. |
+| `ParticleOrigin`, `LivingEntitySwirlsMixin` | `client` | A mixin on `LivingEntity#tickStatusEffects` (client side) marks, for the length of the call, that the particles being made are the swirls of that entity. |
+| `MobCaptureHooks#isRecordedSwirl`, `PovParticleCaptureHooks` | `client` | The POV capture skips a swirl whose entity this capture records (the player or a captured entity), so it is not recorded twice. Swirls of other entities near the player are still taken by the POV capture, as before. |
+| `PovClientParticles#settingsOf` | `client` | The id and arguments of an effect, which `capture` already built, now reusable. |
+
+**Choices and limits.**
+- The capture reuses `RopeCaptureWriter#key`, `turn` and `show` (generic, though named for ropes); moving them to a neutral name is a follow-up.
+- One modifier per distinct effect of the list; the colour of each swirl is in its arguments, so a poison and a regeneration are two modifiers.
+- The potion values are those of section 3: the chance is the game's, the area is the hitbox of the form (the Auto area), no velocity.
+- Entities with no replay form get an `AnchorForm` to hold the modifier, as the ropes do.
+- Not covered: the swirls of an entity that is **not captured** (they stay with the POV capture), the effects with other particles (a status effect that makes its own, as bad omen), and the hearts and clouds (PE5b).
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the chances of a swirl, finding the captured modifier by its effect, the potion values, the actor switch and leaving alone a modifier made by hand), `check_capture_domain.py`, `check_recording_takes.py`, `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py`, `check_ropes.py` and `check_nbt_tracks.py` pass; the language parity reports nothing of this phase. **The two new mixins were not run**: a wrong member name or a missing refmap entry would show when the game starts, not at compile time. Not run in game.
+
+**Pending in game (start by reading the log for mixin errors).** Record a take with a poisoned or regenerating mob and with yourself under an effect: each effect becomes a Particle effects modifier on the right replay, switched on and off with the effect and with the right colour; invisible and ambient (beacon) effects change the rate; two effects at once give two modifiers; the take recorded again over the same replay reuses the modifier; the POV particles of the take do not repeat the swirls of the entities this capture records; the option off records nothing; a replay that is an actor has the Disable on actors switch on; the modifier plays back like the potion of the game.
 

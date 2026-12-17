@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -38,6 +39,7 @@ public final class ParticleEmissionCheck
         effects();
         actorGate();
         freeze();
+        capture();
 
         if (failures > 0)
         {
@@ -211,6 +213,34 @@ public final class ParticleEmissionCheck
             expect("the preset " + preset.id() + " names a particle and gives some", !preset.particle().isEmpty() && preset.count() > 0
                 && preset.frequency() >= 1 && preset.chance() > 0F);
         }
+    }
+
+    private static void capture()
+    {
+        expect("the game makes a swirl in one tick of four", ParticleEffectsCaptureWriter.swirlChance(false, false, 1, 1) == 0.25F);
+        expect("an ambient swirl is five times rarer", ParticleEffectsCaptureWriter.swirlChance(false, true, 1, 1) == 0.05F);
+        expect("an invisible one waits fifteen ticks", Math.abs(ParticleEffectsCaptureWriter.swirlChance(true, false, 1, 1) - 1F / 15F) < 1.0E-6F);
+        expect("invisible and ambient multiply", Math.abs(ParticleEffectsCaptureWriter.swirlChance(true, true, 1, 1) - 1F / 75F) < 1.0E-6F);
+        expect("two effects share the chance", ParticleEffectsCaptureWriter.swirlChance(false, false, 2, 1) == 0.125F);
+        expect("an effect that is twice in the list weighs double", ParticleEffectsCaptureWriter.swirlChance(false, false, 3, 2) == 2F / 12F);
+        expect("no effects, no chance", ParticleEffectsCaptureWriter.swirlChance(false, false, 0, 0) == 0F);
+
+        mchorse.bbs_mod.forms.forms.Form form = new ModelForm();
+        ParticleEffectsModifier made = ParticleEffectsCaptureWriter.add(form, "minecraft:entity_effect", "{\"color\":[1,0,0,1]}", 0.25F, true);
+
+        expect("a captured swirl is found again by its effect", ParticleEffectsCaptureWriter.find(form, "minecraft:entity_effect", "{\"color\":[1,0,0,1]}") == made);
+        expect("another effect is not it", ParticleEffectsCaptureWriter.find(form, "minecraft:entity_effect", "{}") == null
+            && ParticleEffectsCaptureWriter.find(form, "minecraft:flame", "") == null);
+        expect("it gives a swirl a tick with the chance, from the hitbox", made.frequency.get() == 1F && made.count.get() == 1F
+            && made.chance.get() == 0.25F && made.areaMode.get() == 0F && made.mode.get() == 0F);
+        expect("on an actor the swirl is switched off", made.disableOnActors.get());
+
+        ParticleEffectsModifier byHand = new ParticleEffectsModifier();
+
+        byHand.particle.set("minecraft:flame");
+        form.modifiers.addModifier(byHand);
+
+        expect("a modifier made by hand is left alone", ParticleEffectsCaptureWriter.find(form, "minecraft:flame", "") == null);
     }
 
     private static void freeze()

@@ -1936,6 +1936,8 @@
     "bbs.ui.film.mob_capture.radius": "Alan yarıçapı (bloklar)",
     "bbs.ui.film.mob_capture.record_orbs": "Deneyim kürelerini kaydet",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Beliren her deneyim küresi için, onu kimsenin çekmediği yerde yeniden oluşturmak yerine yolunu izleyen bir tekrar ekler.",
+    "bbs.ui.film.mob_capture.record_particle_effects": "Parçacık efektlerini kaydet",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Yakalanan varlıkların ve sizin iksir girdapları için filme Parçacık efektleri değiştiricileri ekler; bunları oyun kendisi oluşturur ve göndermez. Çekimin bu şekilde kaydettikleri, yakınınızdaki parçacıklar olarak yeniden kaydedilmez.",
     "bbs.ui.film.mob_capture.record_ropes": "İpleri kaydet",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Filme ip değiştiricileri ekler: senin ve yakalanan mobların tuttuğu yularlar için Yular, kaydedilen oyuncuların atışları için Misina; gerçek şamandıra yeniden atılmaz.",
     "bbs.ui.film.mob_capture.record_sounds": "Mob seslerini kaydet",

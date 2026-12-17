@@ -1945,6 +1945,8 @@
     "bbs.ui.film.mob_capture.radius": "Area radius (blocks)",
     "bbs.ui.film.mob_capture.record_orbs": "Record experience orbs",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Adds a replay for each experience orb that appears, following where it goes, instead of spawning it again where nobody attracts it.",
+    "bbs.ui.film.mob_capture.record_particle_effects": "Record particle effects",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Adds Particle effects modifiers to the film for the potion swirls of the captured entities and of you, which the game makes itself and does not send. What the take records this way is not recorded again as particles near you.",
     "bbs.ui.film.mob_capture.record_ropes": "Record ropes",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Adds rope modifiers to the film: Leash for the leads you and the captured mobs hold, Fishing line for the casts of recorded players, whose real bobber is not cast again.",
     "bbs.ui.film.mob_capture.record_sounds": "Record mob sounds",

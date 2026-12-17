@@ -1936,6 +1936,8 @@
     "bbs.ui.film.mob_capture.radius": "Rayon de la zone (blocs)",
     "bbs.ui.film.mob_capture.record_orbs": "Enregistrer les orbes d'expérience",
     "bbs.ui.film.mob_capture.record_orbs-tooltip": "Ajoute un replay pour chaque orbe d'expérience qui apparaît, suivant son trajet, au lieu de la faire réapparaître là où personne ne l'attire.",
+    "bbs.ui.film.mob_capture.record_particle_effects": "Enregistrer les effets de particules",
+    "bbs.ui.film.mob_capture.record_particle_effects-tooltip": "Ajoute au film des modificateurs d'effets de particules pour les volutes de potion des entités capturées et les vôtres, que le jeu crée lui-même sans les envoyer. Ce que la prise enregistre ainsi n'est pas enregistré de nouveau comme particules près de vous.",
     "bbs.ui.film.mob_capture.record_ropes": "Enregistrer les cordes",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Ajoute au film des modificateurs de corde : Laisse pour les laisses que vous et les mobs capturés tenez, Ligne de pêche pour les lancers des joueurs enregistrés, dont le vrai bouchon n'est pas relancé.",
     "bbs.ui.film.mob_capture.record_sounds": "Enregistrer les sons des mobs",

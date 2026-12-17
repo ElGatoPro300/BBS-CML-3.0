@@ -39,6 +39,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -78,6 +79,9 @@ public final class MobCaptureRecorder
     private final FishingCapture fishing = new FishingCapture();
     private final OrbCapture orbs = new OrbCapture();
     private Boolean recordOrbs;
+    private final ParticleEffectsCapture particleEffects = new ParticleEffectsCapture();
+    /** Whether the take records the particle effects of its entities; {@code null} until the overlay says, which leaves the saved choice. */
+    private Boolean recordParticleEffects;
     /** Whether the particle packet being read is of a fish of the take. */
     private boolean takingParticle;
     /** Whether the links to the recording player were cleared from where this take starts. */
@@ -313,6 +317,7 @@ public final class MobCaptureRecorder
         this.excludedNbtKeys = new HashSet<>(setup.excludedNbtKeys);
         this.recordRopes = setup.recordRopes;
         this.recordOrbs = setup.recordOrbs;
+        this.recordParticleEffects = setup.recordParticleEffects;
 
         if (this.recordSounds)
         {
@@ -631,6 +636,49 @@ public final class MobCaptureRecorder
         this.fishing.record(this, film, tick, playerReplayIndex);
     }
 
+    /** Records the potion swirls of the captured entities and of the recording player. */
+    public void recordParticleEffects(Film film, int tick, int playerReplayIndex)
+    {
+        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientPlayerEntity self = MinecraftClient.getInstance().player;
+
+        if (!this.recordsParticleEffects() || world == null || self == null)
+        {
+            return;
+        }
+
+        Map<LivingEntity, Integer> targets = new LinkedHashMap<>();
+
+        targets.put(self, playerReplayIndex);
+
+        for (CaptureSession session : this.sessions.list())
+        {
+            if (session.livingEntity && world.getEntityById(session.entityId) instanceof LivingEntity living && living != self)
+            {
+                targets.put(living, session.replayIndex);
+            }
+        }
+
+        this.particleEffects.record(film, tick, targets);
+    }
+
+    /** Whether the take records the particle effects of its entities, as {@link #recordsRopes}. */
+    public boolean recordsParticleEffects()
+    {
+        if (CoopSessionClient.isCoopTakeActive())
+        {
+            return false;
+        }
+
+        return this.recordParticleEffects != null ? this.recordParticleEffects : BBSSettings.recordingMobCaptureConditions.recordParticleEffects.get();
+    }
+
+    /** Whether the potion swirls of this entity are recorded by the take, so nothing else records them. */
+    boolean takesSwirlsOf(Entity entity)
+    {
+        return this.recordsParticleEffects() && (entity == MinecraftClient.getInstance().player || this.sessions.isCaptured(entity.getId()));
+    }
+
     /**
      * Whether the take records its ropes: what the overlay chose, else the saved choice. A take of a co-op room only
      * sends the tracks of the player, so nothing is made of its casts and leads.
@@ -778,6 +826,7 @@ public final class MobCaptureRecorder
         if (film != null)
         {
             this.fishing.finish();
+            this.particleEffects.finish();
 
             for (CaptureSession session : this.sessions.list())
             {
@@ -850,6 +899,8 @@ public final class MobCaptureRecorder
         this.recordSounds = false;
         this.recordRopes = null;
         this.recordOrbs = null;
+        this.recordParticleEffects = null;
+        this.particleEffects.clear();
         this.leashes.clear();
         this.fishing.clear();
         this.orbs.clear();

@@ -119,6 +119,11 @@ final class MobCaptureConditionsTab extends UIElement
                 this.setup.recordOrbs = value;
                 this.settingChanged.run();
             }),
+            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS, setup.recordParticleEffects, UIKeys.FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS_TOOLTIP, (value) ->
+            {
+                this.setup.recordParticleEffects = value;
+                this.settingChanged.run();
+            }),
             excludedKeys
         );
 

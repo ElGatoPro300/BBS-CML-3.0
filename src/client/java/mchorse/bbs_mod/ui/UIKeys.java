@@ -1028,6 +1028,8 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_sounds-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS = L10n.lang("bbs.ui.film.mob_capture.record_sounds");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_ropes-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_particle_effects-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS = L10n.lang("bbs.ui.film.mob_capture.record_particle_effects");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES = L10n.lang("bbs.ui.film.mob_capture.record_ropes");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ORBS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_orbs-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ORBS = L10n.lang("bbs.ui.film.mob_capture.record_orbs");

@@ -130,6 +130,7 @@
         "IsolatedParticleMathMixin",
         "LineBubbleMixin",
         "FishingParticlePacketMixin",
+        "LivingEntitySwirlsMixin",
         "CastRodPredicateMixin",
         "SecondaryCameraAccessor",
         "ShaderProgramWindowAccessor",

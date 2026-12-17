@@ -83,6 +83,15 @@ public final class MobCaptureHooks
         return take != null && take.capture().takesParticle();
     }
 
+    /** Whether the particle being made is a swirl of potion that a rope of the take records, so nothing else records it. */
+    public static boolean isRecordedSwirl()
+    {
+        Entity entity = ParticleOrigin.swirlsOf();
+        Take take = entity == null ? null : take();
+
+        return take != null && take.capture().takesSwirlsOf(entity);
+    }
+
     /** The take that is running right now: its film, its tick and the capture that belongs to it. */
     private static Take take()
     {
