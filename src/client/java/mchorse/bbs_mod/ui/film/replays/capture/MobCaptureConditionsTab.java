@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 
@@ -79,6 +80,11 @@ final class MobCaptureConditionsTab extends UIElement
 
         coords.w(1F);
 
+        UIButton excludedKeys = new UIButton(UIKeys.FILM_MOB_CAPTURE_EXCLUDED_KEYS, (b) -> this.openExcludedKeys());
+
+        excludedKeys.tooltip(UIKeys.FILM_MOB_CAPTURE_EXCLUDED_KEYS_TOOLTIP);
+        excludedKeys.w(1F).h(FIELD_HEIGHT);
+
         UIScrollView scroll = UI.scrollView(8, 4,
             UI.label(UIKeys.FILM_MOB_CAPTURE_RADIUS).w(1F).h(14), this.radius,
             this.includeHeight,
@@ -112,12 +118,25 @@ final class MobCaptureConditionsTab extends UIElement
             {
                 this.setup.recordOrbs = value;
                 this.settingChanged.run();
-            })
+            }),
+            excludedKeys
         );
 
         scroll.relative(this).x(0).y(18).w(1F).h(1F, -18);
         this.add(title, scroll);
         this.updateOriginMode();
+    }
+
+    private void openExcludedKeys()
+    {
+        UIExcludedKeysOverlayPanel panel = new UIExcludedKeysOverlayPanel(this.setup.excludedNbtKeys, (keys) ->
+        {
+            this.setup.excludedNbtKeys.clear();
+            this.setup.excludedNbtKeys.addAll(keys);
+            this.settingChanged.run();
+        });
+
+        UIOverlay.addOverlay(this.getContext(), panel, 260, 300);
     }
 
     /** Puts the numbers of the setup in the fields: the origin follows the player while it is the origin. */

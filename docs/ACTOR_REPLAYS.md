@@ -88,12 +88,5 @@ full and partial pickups, inventory capacity, death drops and rollback. Client
 checks exercise the shared render pipeline with Iris shaders enabled and disabled,
 including delayed network coordinates, pause and death fallback.
 
-The engine-independent clock check can also run without Minecraft:
-
-```powershell
-javac --release 21 -d build/actor-state-check src/main/java/mchorse/bbs_mod/film/replays/runtime/ActorPlaybackState.java tools/checks/ActorPlaybackStateCheck.java
-java -cp build/actor-state-check ActorPlaybackStateCheck
-```
-
 Dedicated-server multiplayer latency has not been measured by these local
 integrated-server checks.

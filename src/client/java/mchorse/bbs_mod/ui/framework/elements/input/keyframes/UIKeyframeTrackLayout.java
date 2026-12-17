@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.replays.TrackPresentation;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -48,6 +49,9 @@ public final class UIKeyframeTrackLayout
                 .toList();
         }
     }
+
+    /** The id of the group of the NBT tracks of a mob. */
+    public static final String NBT_GROUP = ":" + KeyframeTrackCatalog.Family.NBT.id();
 
     private final Map<String, Boolean> collapsed = new HashMap<>();
     private List<UIKeyframeElement> elements = List.of();
@@ -130,7 +134,8 @@ public final class UIKeyframeTrackLayout
             {
                 IKey title = L10n.lang(custom != null ? custom.groupLabelKey() : effect.isEmpty() ? "bbs.ui.keyframes.track_group." + family.id()
                     : "bbs.ui.camera.panels.effects.group." + effect);
-                group = new TrackGroup(id, title, custom != null ? custom.color() : effect.isEmpty() ? family.color : sheet.color, collapsed.getOrDefault(id, false));
+                /* The tracks of the NBT of a mob are many and rarely wanted: the group starts folded */
+                group = new TrackGroup(id, title, custom != null ? custom.color() : effect.isEmpty() ? family.color : sheet.color, collapsed.getOrDefault(id, family == KeyframeTrackCatalog.Family.NBT));
                 groups.put(id, group);
                 container.add(group);
             }
@@ -160,6 +165,23 @@ public final class UIKeyframeTrackLayout
                 }
             }
 
+            /* The entries of the data tracker go in a group of their own inside the one of the NBT */
+            if (NbtTrackId.isDataTrack(sheet.id))
+            {
+                String subId = id + ":data";
+                TrackGroup subGroup = groups.get(subId);
+
+                if (subGroup == null)
+                {
+                    subGroup = new TrackGroup(subId, L10n.lang("bbs.ui.keyframes.track_group.nbt_data"), group.color, collapsed.getOrDefault(subId, false));
+                    subGroup.child = true;
+                    groups.put(subId, subGroup);
+                    group.children.add(subGroup);
+                }
+
+                targetGroup = subGroup;
+            }
+
             if (!sheet.isBoneTrack && family != KeyframeTrackCatalog.Family.ACTIONS)
             {
                 sheet.color = effect.isEmpty() ? KeyframeTrackCatalog.color(sheet.id) : KeyframeTrackCatalog.shade(targetGroup.color, sheet.id);
@@ -186,6 +208,44 @@ public final class UIKeyframeTrackLayout
         groups.values().forEach(group -> AddonTrackPresentation.order(group.children));
 
         return elements;
+    }
+
+    /**
+     * The group of the NBT tracks of a mob among the arranged elements, moved right over the appearance one, where the
+     * single NBT track is; when no track made the group, an empty one is made.
+     */
+    public static TrackGroup nbtGroup(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed)
+    {
+        String id = NBT_GROUP;
+
+        TrackGroup group = findGroup(elements, id);
+
+        if (group == null)
+        {
+            group = new TrackGroup(id, L10n.lang("bbs.ui.keyframes.track_group." + KeyframeTrackCatalog.Family.NBT.id()),
+                KeyframeTrackCatalog.Family.NBT.color, collapsed.getOrDefault(id, true));
+        }
+
+        elements.remove(group);
+
+        TrackGroup appearance = findGroup(elements, ":" + KeyframeTrackCatalog.Family.APPEARANCE.id());
+
+        elements.add(Math.max(0, elements.indexOf(appearance)), group);
+
+        return group;
+    }
+
+    private static TrackGroup findGroup(List<UIKeyframeElement> elements, String id)
+    {
+        for (UIKeyframeElement element : elements)
+        {
+            if (element instanceof TrackGroup group && group.id.equals(id))
+            {
+                return group;
+            }
+        }
+
+        return null;
     }
 
     private static TrackGroup repeatGroup(Map<String, TrackGroup> groups, TrackGroup parent, Map<String, Boolean> collapsed)

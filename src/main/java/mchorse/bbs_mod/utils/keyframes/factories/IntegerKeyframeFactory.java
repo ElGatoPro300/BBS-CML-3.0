@@ -49,13 +49,13 @@ public class IntegerKeyframeFactory implements IKeyframeFactory<Integer>, IOverl
             );
         }
 
-        return (int) NumericSplineSampling.sample(preA, a, b, postB, interpolation, x);
+        return NumericCut.toInt(NumericSplineSampling.sample(preA, a, b, postB, interpolation, x));
     }
 
     @Override
     public Integer interpolate(Integer preA, Integer a, Integer b, Integer postB, IInterp interpolation, float x)
     {
-        return (int) interpolation.interpolate(preA, a, b, postB, x);
+        return NumericCut.toInt(interpolation.interpolate(preA, a, b, postB, x));
     }
 
     @Override

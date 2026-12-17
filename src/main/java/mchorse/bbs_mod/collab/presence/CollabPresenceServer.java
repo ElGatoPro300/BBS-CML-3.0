@@ -2,6 +2,8 @@ package mchorse.bbs_mod.collab.presence;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.film.CollabFilmBranchBridge;
+import mchorse.bbs_mod.collab.film.CollabFilmLiveEdits;
+import mchorse.bbs_mod.collab.film.CollabFilmWriteGuard;
 import mchorse.bbs_mod.collab.film.ReplayStructureHelper;
 import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
@@ -326,6 +328,13 @@ public final class CollabPresenceServer
         server.execute(() ->
         {
             String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUuid());
+
+            if (!CollabFilmWriteGuard.canWrite(player, filmId, branch))
+            {
+                return;
+            }
+
+            CollabFilmLiveEdits.moveReplay(filmId, branch, player.getUuid(), from, to);
 
             for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
             {

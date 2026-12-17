@@ -141,6 +141,13 @@ final class DopeSheetInputHandler
             {
                 if (context.mouseY >= y && context.mouseY < y + trackHeight)
                 {
+                    if (group.action != null && this.isGroupActionHit(context, group, y, labelWidth))
+                    {
+                        group.action.run();
+
+                        return true;
+                    }
+
                     if (chrome != null && chrome.applies(group))
                     {
                         if (this.handleChromeClick(context, chrome, group))
@@ -282,6 +289,15 @@ final class DopeSheetInputHandler
             && context.mouseX < lx + labelWidth
             && context.mouseY >= y
             && context.mouseY < y + this.owner.getTrackHeight();
+    }
+
+    private boolean isGroupActionHit(UIContext context, UIKeyframeGroup group, int y, int labelWidth)
+    {
+        int x = this.owner.getKeyframes().area.x + labelWidth - group.getActionOffset();
+        int minY = y + (int) this.owner.getTrackHeight() / 2 - 8;
+
+        return this.owner.getTrackHeight() >= 12D
+            && context.mouseX >= x && context.mouseX < x + 16 && context.mouseY >= minY && context.mouseY < minY + 16;
     }
 
     private boolean isPoseEyeHit(UIContext context, int y, int labelWidth)

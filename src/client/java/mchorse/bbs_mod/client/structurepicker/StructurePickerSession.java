@@ -199,8 +199,8 @@ public class StructurePickerSession
         return this.firstCorner != null || !this.stroke.isEmpty();
     }
 
-    /** The index of the only region that is selected when it is a box, which the gizmo can resize; -1 otherwise. */
-    public int getScalableIndex()
+    /** The index of the only region that is selected, or -1 if none or several are selected. */
+    public int getSingleSelectedIndex()
     {
         if (this.selected.size() != 1)
         {
@@ -209,7 +209,154 @@ public class StructurePickerSession
 
         int index = this.selected.iterator().next();
 
-        return index < this.regions.size() && this.regions.get(index).isBox() ? index : -1;
+        return index >= 0 && index < this.regions.size() ? index : -1;
+    }
+
+    /** The index of the only region that is selected when it is a box, which has editable corners; -1 otherwise. */
+    public int getScalableIndex()
+    {
+        int index = this.getSingleSelectedIndex();
+
+        return index >= 0 && this.regions.get(index).isBox() ? index : -1;
+    }
+
+    public void setPos1(BlockPos pos)
+    {
+        if (pos == null)
+        {
+            return;
+        }
+
+        if (this.subtract)
+        {
+            this.firstCorner = pos.toImmutable();
+
+            return;
+        }
+
+        int index = this.getScalableIndex();
+
+        if (index >= 0)
+        {
+            StructurePickerRegion current = this.regions.get(index);
+
+            this.record(() -> this.regions.set(index, current.withPos1(pos)));
+        }
+        else
+        {
+            this.commit(StructurePickerRegion.box(pos, pos));
+        }
+    }
+
+    public void setPos2(BlockPos pos)
+    {
+        if (pos == null)
+        {
+            return;
+        }
+
+        if (this.subtract)
+        {
+            BlockPos start = this.firstCorner != null ? this.firstCorner : pos;
+
+            this.firstCorner = null;
+            this.commit(StructurePickerRegion.box(start, pos));
+
+            return;
+        }
+
+        int index = this.getScalableIndex();
+
+        if (index >= 0)
+        {
+            StructurePickerRegion current = this.regions.get(index);
+
+            this.record(() -> this.regions.set(index, current.withPos2(pos)));
+        }
+        else
+        {
+            this.commit(StructurePickerRegion.box(pos, pos));
+        }
+    }
+
+    public void addNewBox(BlockPos pos)
+    {
+        if (pos == null)
+        {
+            return;
+        }
+
+        this.record(() ->
+        {
+            this.regions.add(StructurePickerRegion.box(pos, pos));
+            this.selected.clear();
+            this.selected.add(this.regions.size() - 1);
+        });
+    }
+
+    public void selectOnly(int index)
+    {
+        this.selected.clear();
+
+        if (index >= 0 && index < this.regions.size())
+        {
+            this.selected.add(index);
+        }
+    }
+
+    public void setRegionPos1(int index, BlockPos pos1)
+    {
+        if (index < 0 || index >= this.regions.size() || !this.regions.get(index).isBox())
+        {
+            return;
+        }
+
+        StructurePickerRegion updated = this.regions.get(index).withPos1(pos1);
+
+        if (this.editBefore != null)
+        {
+            this.regions.set(index, updated);
+        }
+        else
+        {
+            this.record(() -> this.regions.set(index, updated));
+        }
+    }
+
+    public void setRegionPos2(int index, BlockPos pos2)
+    {
+        if (index < 0 || index >= this.regions.size() || !this.regions.get(index).isBox())
+        {
+            return;
+        }
+
+        StructurePickerRegion updated = this.regions.get(index).withPos2(pos2);
+
+        if (this.editBefore != null)
+        {
+            this.regions.set(index, updated);
+        }
+        else
+        {
+            this.record(() -> this.regions.set(index, updated));
+        }
+    }
+
+    public void replaceRecorded(int index, StructurePickerRegion region)
+    {
+        if (index < 0 || index >= this.regions.size() || region == null)
+        {
+            return;
+        }
+
+        if (this.editBefore != null)
+        {
+            this.regions.set(index, region);
+        }
+        else
+        {
+            this.record(() -> this.regions.set(index, region));
+        }
     }
 
     public void beginBox(BlockPos corner)

@@ -24,11 +24,9 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.clips.Clip;
-import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -462,13 +460,10 @@ public class Films
             String label = recorder.hasNotStarted() ?
                 TimeUtilsClient.formatTime(recorder.countdown) :
                 UIKeys.FILM_RECORDING.format(TimeUtilsClient.formatTime(recorder.getTick())).get();
-            int x = 5;
-            int y = 5;
-            int w = batcher2D.getFont().getWidth(label);
+            int sw = MinecraftClient.getInstance().getWindow().getScaledWidth();
+            int sh = MinecraftClient.getInstance().getWindow().getScaledHeight();
 
-            batcher2D.box(x, y, x + 18 + w + 3, y + 16, Colors.A50);
-            batcher2D.icon(Icons.SPHERE, Colors.RED | Colors.A100, x, y);
-            batcher2D.textShadow(label, x + 18, y + 4);
+            BBSRendering.renderRecordingTimerOverlayCentered(batcher2D, label, sw, 6, recorder.hasNotStarted());
 
             /* Render audio waveform (uses preview visibility setting) */
             if (BBSSettings.audioWaveformVisibleInPreview.get())
@@ -483,11 +478,9 @@ public class Films
                     }
                 }
 
-                int sw = MinecraftClient.getInstance().getWindow().getScaledWidth();
-                int sh = MinecraftClient.getInstance().getWindow().getScaledHeight();
-                w = (int) (sw * BBSSettings.audioWaveformWidth.get());
-                x = sw / 2 - w / 2;
-                y = sh / 2 + 100;
+                int w = (int) (sw * BBSSettings.audioWaveformWidth.get());
+                int x = sw / 2 - w / 2;
+                int y = sh / 2 + 100;
 
                 int barH = BBSSettings.audioWaveformHeight.get();
                 float playTick = recorder.getTick() + tickDelta;
