@@ -49,6 +49,8 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.util.math.BlockPos;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -561,7 +563,7 @@ public class UIStructurePickerMenu extends UIBaseMenu
         {
             this.preview.getGizmo().captureWorld(
                 context.camera().getPos(),
-                context.projectionMatrix(),
+                RenderSystem.getProjectionMatrix(),
                 context.matrixStack().peek().getPositionMatrix()
             );
         }
