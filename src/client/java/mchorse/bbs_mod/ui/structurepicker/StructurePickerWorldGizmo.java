@@ -20,6 +20,7 @@ import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
 import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -33,8 +34,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.opengl.GL11;
 
@@ -202,16 +203,16 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
             return;
         }
 
+        int[] viewport = UIUtils.currentViewport();
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
 
         context.batcher.flush();
         RenderSystem.getModelViewStack().pushMatrix().identity();
-        RenderSystem.applyModelViewMatrix();
 
         try
         {
-            RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(this.lastProjection, ProjectionType.PERSPECTIVE);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             this.stencil.setup(Link.bbs("structure_picker_gizmo"));
             this.stencil.resizeGUI(area.w, area.h);
@@ -223,9 +224,9 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         finally
         {
             MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
-            RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
+            UIUtils.restoreViewport(viewport);
+            RenderSystem.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().popMatrix();
-            RenderSystem.applyModelViewMatrix();
 
             if (scissor)
             {

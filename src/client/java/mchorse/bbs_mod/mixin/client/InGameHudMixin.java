@@ -6,6 +6,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
+import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.InGameHud;
@@ -25,6 +26,7 @@ public class InGameHudMixin
         ICameraController current = BBSModClient.getCameraController().getCurrent();
 
         if (current instanceof PlayCameraController || UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu
+            || UIScreen.getCurrentMenu() instanceof UIStructurePickerMenu
             || PovPlaybackFrame.current(tickCounter.getTickDelta(false)) != null)
         {
             info.cancel();
