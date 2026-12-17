@@ -267,6 +267,7 @@ final class FilmDocumentController
         }
 
         FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
+        this.panel.showRecordedReplays();
 
         Replay replay = recorder == null ? null : recorder.resolveTarget(film);
 

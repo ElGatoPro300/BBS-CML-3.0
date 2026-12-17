@@ -66,6 +66,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.POSE, UIPoseKeyframeFactory::new);
         register(KeyframeFactories.POSE_TRANSFORM, UIPoseTransformKeyframeFactory::new);
         register(KeyframeFactories.STRING, UIStringKeyframeFactory::new);
+        register(KeyframeFactories.NBT_VALUE, UINbtTrackValueKeyframeFactory::new);
         register(KeyframeFactories.FORMULA, UIFormulaKeyframeFactory::new);
         register(KeyframeFactories.TRANSFORM, UITransformKeyframeFactory::new);
         register(KeyframeFactories.VECTOR3F, UIVector3fKeyframeFactory::new);
@@ -92,6 +93,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.FRAMEBUFFER_VIEW_EXTENT, UIFramebufferViewExtentKeyframeFactory::new);
 
         /* The colour track of a form carries the no shading flag. */
+        registerProperty("mobNbt", UINbtTextKeyframeFactory::new);
         registerProperty("color", UIKeyframeFactory::createFormColor);
         registerProperty("model", UIKeyframeFactory::createModel);
         registerProperty("item_pose", UIKeyframeFactory::createItemPose);

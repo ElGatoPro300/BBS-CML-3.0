@@ -6,6 +6,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
+import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,6 +27,7 @@ public class InGameHudMixin
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
         if (current instanceof PlayCameraController || UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu
+            || UIScreen.getCurrentMenu() instanceof UIStructurePickerMenu
             || PovPlaybackFrame.current(partialTick) != null)
         {
             info.cancel();

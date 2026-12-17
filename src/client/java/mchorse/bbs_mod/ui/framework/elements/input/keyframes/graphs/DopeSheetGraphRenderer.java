@@ -318,6 +318,14 @@ final class DopeSheetGraphRenderer
         context.batcher.fillRect(builder, matrix, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
 
         context.batcher.drawQuadMesh(builder);
+
+        if (group.emptyHint != null && group.children.isEmpty())
+        {
+            int x = area.x + this.owner.getKeyframes().getLabelWidth() + 6;
+            int textY = y + (th - context.batcher.getFont().getHeight()) / 2;
+
+            context.batcher.textShadow(group.emptyHint.get(), x, textY, Colors.setA(Colors.WHITE, 0.45F));
+        }
     }
 
     @SuppressWarnings("rawtypes")

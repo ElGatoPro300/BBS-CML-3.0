@@ -93,9 +93,12 @@ public class Recorder extends WorldFilmController
 
         matrix.identity()
             .rotateY(MathUtils.toRad(position.angle.yaw + 180))
-            .rotateX(MathUtils.toRad(-position.angle.pitch));
+            .rotateX(MathUtils.toRad(-position.angle.pitch))
+            .rotateZ(MathUtils.toRad(-position.angle.roll));
 
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+
+        appendCameraBodyAndFrame(builder, stack, matrix, x, y, z, fov, aspect, r, g, b, a, drawForward);
 
         transformFrustum(vector, matrix, 1F, 1F);
         Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, r, g, b, a);
@@ -118,6 +121,51 @@ public class Recorder extends WorldFilmController
         Draw.flush(builder, Draw.getPositionColorLayer());
 
         GlState._disableDepthTest();
+    }
+
+    /** Draws the camera body, lens and near framing rectangle aligned with the infinite frustum rays. */
+    private static void appendCameraBodyAndFrame(
+        BufferBuilder builder,
+        PoseStack stack,
+        Matrix4f rotation,
+        float x,
+        float y,
+        float z,
+        float fovRad,
+        float aspect,
+        float r,
+        float g,
+        float b,
+        float a,
+        boolean drawForward)
+    {
+        float distance = 1.2F;
+        float h = (float) Math.tan(fovRad / 2D) * distance;
+        float w = h * aspect;
+        float frameThickness = 0.015F;
+
+        stack.pushPose();
+        stack.translate(x, y, z);
+        stack.mulPose(rotation);
+
+        /* Camera body (shaded) + lens in the forward blue tint when active, or camera tint otherwise */
+        float bodyR = drawForward ? 0F : r * 0.72F;
+        float bodyG = drawForward ? 0.32F : g * 0.72F;
+        float bodyB = drawForward ? 0.72F : b * 0.72F;
+        float lensR = drawForward ? 0F : r;
+        float lensG = drawForward ? 0.5F : g;
+        float lensB = drawForward ? 1F : b;
+
+        Draw.fillBox(builder, stack, -0.16F, -0.1F, -0.14F, 0.16F, 0.1F, 0.12F, bodyR, bodyG, bodyB, a);
+        Draw.fillBox(builder, stack, -0.08F, -0.06F, 0.12F, 0.08F, 0.06F, 0.22F, lensR, lensG, lensB, a);
+
+        /* Near framing rectangle matching the camera FOV, aspect ratio and infinite frustum rays */
+        Draw.fillBoxTo(builder, stack, -w, -h, distance, w, -h, distance, frameThickness, r, g, b, a);
+        Draw.fillBoxTo(builder, stack, -w, h, distance, w, h, distance, frameThickness, r, g, b, a);
+        Draw.fillBoxTo(builder, stack, -w, -h, distance, -w, h, distance, frameThickness, r, g, b, a);
+        Draw.fillBoxTo(builder, stack, w, -h, distance, w, h, distance, frameThickness, r, g, b, a);
+
+        stack.popPose();
     }
 
     private static void transformFrustum(Vector4f vector, Matrix4f matrix, float x, float y)

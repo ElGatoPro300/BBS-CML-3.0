@@ -6,6 +6,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.entity.ActorReplayAdapter;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.ActorPlaybackState;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -154,7 +155,7 @@ public class ActionPlayer
             boolean firstPerson = replay.fp.get() && this.type == PlayerType.NORMAL;
             boolean isActor = replay.actor.get() || firstPerson;
 
-            if (i == this.exception || !isActor || !replay.enabled.get())
+            if (i == this.exception || !isActor || !ReplayGroups.isEnabled(replay))
             {
                 continue;
             }
@@ -263,7 +264,7 @@ public class ActionPlayer
 
             Replay replay = (Replay) this.film.replays.get(entry.getKey());
 
-            if (replay == null || !replay.enabled.get() || !replay.actor.get())
+            if (replay == null || !ReplayGroups.isEnabled(replay) || !replay.actor.get())
             {
                 continue;
             }
@@ -392,7 +393,7 @@ public class ActionPlayer
         for (Map.Entry<String, SuperFakePlayer> entry : this.proxies.entrySet())
         {
             Replay replay = (Replay) this.film.replays.get(entry.getKey());
-            if (replay == null || !replay.enabled.get())
+            if (replay == null || !ReplayGroups.isEnabled(replay))
             {
                 entry.getValue().getRecordedSession().clearWorldItems();
             }
@@ -400,7 +401,7 @@ public class ActionPlayer
         for (int i = 0; i < this.film.replays.getList().size(); i++)
         {
             Replay replay = this.film.replays.getList().get(i);
-            if (i != this.exception && replay.enabled.get())
+            if (i != this.exception && ReplayGroups.isEnabled(replay))
             {
                 SuperFakePlayer proxy = this.proxies.computeIfAbsent(replay.getId(), key -> SuperFakePlayer.get(this.world, UUID.randomUUID()));
                 proxy.getRecordedSession().worldItems(proxy, replay, replay.getTick(this.tick));
@@ -440,7 +441,7 @@ public class ActionPlayer
 
             Replay replay = list.get(i);
 
-            if (!replay.enabled.get())
+            if (!ReplayGroups.isEnabled(replay))
             {
                 continue;
             }
