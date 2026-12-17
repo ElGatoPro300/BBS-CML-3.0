@@ -673,7 +673,12 @@ public class BOBJModelVAO
         float[] perVertexAlpha = this.vertexAlphaActive && !this.solidAlpha ? this.vertexAlphas : null;
         int effectiveLight = stencilMap == null ? light : 0;
         Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
-        RenderPipeline basePipeline = ShaderDrawScope.getCurrentPipeline();
+        RenderPipeline basePipeline = BBSShaders.pipelineOf(shader);
+
+        if (basePipeline == null)
+        {
+            basePipeline = ShaderDrawScope.getCurrentPipeline();
+        }
 
         if (basePipeline == null)
         {

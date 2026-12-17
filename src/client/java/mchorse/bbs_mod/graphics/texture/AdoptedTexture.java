@@ -108,6 +108,13 @@ public final class AdoptedTexture
             return identifier(registered);
         }
 
+        Identifier handleId = GpuTextureRegistry.getIdentifier(glId);
+
+        if (handleId != null)
+        {
+            return handleId;
+        }
+
         if (!GlState.isOpenGl())
         {
             return null;
@@ -133,7 +140,7 @@ public final class AdoptedTexture
     /** Non-owning handle for Iris and other callers that need a {@link TextureHandle} view of a texture handle. */
     public static TextureHandle borrow(int glId, int width, int height)
     {
-        Texture registered = GpuTextureRegistry.get(glId);
+        TextureHandle registered = GpuTextureRegistry.getHandle(glId);
 
         if (registered != null)
         {

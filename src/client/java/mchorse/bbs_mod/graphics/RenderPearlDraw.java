@@ -302,6 +302,18 @@ public final class RenderPearlDraw
 
     private static void bindNamedSampler(RenderPass pass, String name, Minecraft client, GpuSampler nearest, GpuSampler linear)
     {
+        if ("bbsMaskTexture".equals(name))
+        {
+            TextureHandle mask = ShaderDrawScope.getMaskTexture();
+
+            if (mask != null && mask.textureView() != null && !mask.textureView().isClosed())
+            {
+                pass.setUniform(name, mask.textureView(), mask.sampler() != null ? mask.sampler() : linear);
+
+                return;
+            }
+        }
+
         int unit = parseSamplerUnit(name);
 
         if (unit >= 0)

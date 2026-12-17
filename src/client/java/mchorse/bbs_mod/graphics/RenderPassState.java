@@ -284,6 +284,17 @@ public final class RenderPassState implements AutoCloseable
         /* Element-buffer bindings belong to their VAO and the engine index-buffer cache. */
     }
 
+    public void restoreTarget()
+    {
+        Framebuffer.restoreBinding(this.savedFramebuffer, this.savedMinecraftTarget);
+
+        if (this.openGl)
+        {
+            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+            GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
+        }
+    }
+
     public void restoreViewport()
     {
         if (!this.openGl)

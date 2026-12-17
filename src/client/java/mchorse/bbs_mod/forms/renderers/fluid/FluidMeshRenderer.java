@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -113,7 +115,14 @@ public final class FluidMeshRenderer
 
             if (built != null)
             {
-                ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, !picking);
+                RenderPipeline pipeline = BBSShaders.pipelineOf(program);
+
+                if (sphere && pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT)
+                {
+                    pipeline = BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL;
+                }
+
+                ImmediateDraw.draw(built, pipeline, program, !picking);
             }
         }
     }

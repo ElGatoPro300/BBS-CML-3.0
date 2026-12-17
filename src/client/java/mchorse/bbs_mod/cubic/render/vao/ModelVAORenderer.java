@@ -35,7 +35,13 @@ public class ModelVAORenderer
             return;
         }
 
-        RenderPipeline pipeline = shader != null ? BBSShaders.pipelineOf(shader) : ShaderDrawScope.getCurrentPipeline();
+        RenderPipeline pipeline = BBSShaders.pipelineOf(shader);
+
+        if (pipeline == null)
+        {
+            pipeline = ShaderDrawScope.getCurrentPipeline();
+        }
+
         VertexFormat format = pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader,
@@ -77,7 +83,13 @@ public class ModelVAORenderer
             return;
         }
 
-        RenderPipeline pipeline = shader != null ? BBSShaders.pipelineOf(shader) : ShaderDrawScope.getCurrentPipeline();
+        RenderPipeline pipeline = BBSShaders.pipelineOf(shader);
+
+        if (pipeline == null)
+        {
+            pipeline = ShaderDrawScope.getCurrentPipeline();
+        }
+
         VertexFormat format = pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader,

@@ -54,6 +54,7 @@ public final class ShaderDrawScope implements AutoCloseable
     private static final ThreadLocal<Vector4f> COLOR = ThreadLocal.withInitial(() -> new Vector4f(1F));
     private static final ThreadLocal<Matrix4f> TEXTURE_MATRIX = ThreadLocal.withInitial(Matrix4f::new);
     private static final ThreadLocal<TextureHandle[]> BOUND_TEXTURES = ThreadLocal.withInitial(() -> new TextureHandle[8]);
+    private static final ThreadLocal<TextureHandle> MASK_TEXTURE = new ThreadLocal<>();
     private static final ThreadLocal<Matrix4f> CURRENT_MODEL_VIEW = new ThreadLocal<>();
     private static final ThreadLocal<RenderPipeline> CURRENT_PIPELINE = new ThreadLocal<>();
 
@@ -136,6 +137,23 @@ public final class ShaderDrawScope implements AutoCloseable
         return null;
     }
 
+    public static TextureHandle getMaskTexture()
+    {
+        return MASK_TEXTURE.get();
+    }
+
+    public static void setMaskTexture(TextureHandle texture)
+    {
+        if (texture == null)
+        {
+            MASK_TEXTURE.remove();
+        }
+        else
+        {
+            MASK_TEXTURE.set(texture);
+        }
+    }
+
     public static Matrix4f getCurrentModelView()
     {
         return CURRENT_MODEL_VIEW.get();
@@ -162,9 +180,7 @@ public final class ShaderDrawScope implements AutoCloseable
     {
         if (!GlState.isOpenGl())
         {
-            TextureHandle bound = getBoundTexture(unit);
-
-            return bound instanceof Texture texture ? texture.id : 0;
+            return GpuTextureRegistry.idFor(getBoundTexture(unit));
         }
 
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -178,7 +194,7 @@ public final class ShaderDrawScope implements AutoCloseable
 
     public static void setShaderTexture(int unit, int textureId)
     {
-        setBoundTexture(unit, GpuTextureRegistry.get(textureId));
+        setBoundTexture(unit, GpuTextureRegistry.getHandle(textureId));
 
         if (GlState.isOpenGl())
         {
@@ -189,6 +205,11 @@ public final class ShaderDrawScope implements AutoCloseable
     public static void setShaderTexture(int unit, Identifier id)
     {
         TextureHandle handle = id == null ? null : Minecraft.getInstance().getTextureManager().getTexture(id);
+
+        if (handle != null && !GlState.isOpenGl())
+        {
+            GpuTextureRegistry.idFor(handle, id);
+        }
 
         setBoundTexture(unit, handle);
 
@@ -219,6 +240,11 @@ public final class ShaderDrawScope implements AutoCloseable
             return 0;
         }
 
+        if (!GlState.isOpenGl())
+        {
+            return GpuTextureRegistry.idFor(texture);
+        }
+
         GpuTextureView view = texture.textureView();
 
         return view != null && view.texture() instanceof GlTexture gl ? gl.glId() : 0;
@@ -231,7 +257,14 @@ public final class ShaderDrawScope implements AutoCloseable
             return 0;
         }
 
-        return getTextureGlId(Minecraft.getInstance().getTextureManager().getTexture(id));
+        TextureHandle handle = Minecraft.getInstance().getTextureManager().getTexture(id);
+
+        if (!GlState.isOpenGl())
+        {
+            return GpuTextureRegistry.idFor(handle, id);
+        }
+
+        return getTextureGlId(handle);
     }
 
     public static int getLayerTextureId(RenderType layer)
@@ -373,7 +406,12 @@ public final class ShaderDrawScope implements AutoCloseable
             CURRENT_MODEL_VIEW.set(new Matrix4f(modelView));
         }
 
-        RenderPipeline resolvedPipeline = shader != null ? BBSShaders.pipelineOf(shader) : CURRENT_PIPELINE.get();
+        RenderPipeline resolvedPipeline = BBSShaders.pipelineOf(shader);
+
+        if (resolvedPipeline == null)
+        {
+            resolvedPipeline = CURRENT_PIPELINE.get();
+        }
 
         if (resolvedPipeline != null)
         {

@@ -54,6 +54,16 @@ public class BBSShaders
         BlendFactor.ZERO, BlendFactor.ONE
     );
 
+    private static final BlendFunction ADDITIVE_ONE = new BlendFunction(
+        BlendFactor.ONE, BlendFactor.ONE,
+        BlendFactor.ZERO, BlendFactor.ONE
+    );
+
+    private static final BlendFunction DARKENING_RGB = new BlendFunction(
+        BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_ALPHA,
+        BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA
+    );
+
     private static final RenderPipeline SOFT_ARMOR_GLINT = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
         .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/soft_armor_glint"))
         .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/soft_armor_glint"))
@@ -161,6 +171,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_model"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_model"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER2)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
@@ -169,6 +180,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_emission"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/surface_emission"))
             .withColorTargetState(new ColorTargetState(ADDITIVE_RGB))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, false))
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
@@ -176,6 +188,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/text_glow_capture"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_emission"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/glow_capture"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
@@ -248,7 +262,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/glow_composite"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/glow_composite"))
-            .withColorTargetState(new ColorTargetState(ADDITIVE_RGB))
+            .withColorTargetState(new ColorTargetState(ADDITIVE_ONE))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withCull(false)
             .withBindGroupLayout(BBSUniforms.SCREEN_PASS.getLayout())
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
@@ -269,7 +284,7 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/surface_darkening"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/surface_emission"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/surface_emission"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withColorTargetState(new ColorTargetState(DARKENING_RGB))
             .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, false))
             .withBindGroupLayout(BBSUniforms.MODEL.getLayout())
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)
@@ -303,6 +318,9 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/image_overlay"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/image_overlay"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/image_overlay"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .withCull(false)
             .withBindGroupLayout(BBSUniforms.IMAGE_OVERLAY.getLayout())
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -312,6 +330,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_mask"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_mask"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_mask"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withBindGroupLayout(BBSUniforms.OUTLINE_MASK.getLayout())
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -322,6 +342,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_geometry"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_geometry"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withBindGroupLayout(BBSUniforms.MODEL.getLayout())
             .withBindGroupLayout(BBSUniforms.OUTLINE_GEOMETRY.getLayout())
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER2_SAMPLER3)
@@ -331,6 +352,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_geometry_capture"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_geometry"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_geometry"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withBindGroupLayout(BBSUniforms.MODEL.getLayout())
             .withBindGroupLayout(BBSUniforms.OUTLINE_GEOMETRY.getLayout())
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER2_SAMPLER3)
@@ -340,6 +363,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_tiles"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_tiles"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
             .withBindGroupLayout(BBSUniforms.OUTLINE_FLAT_PASS.getLayout())
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -349,6 +374,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_seed"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_seed"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
             .withBindGroupLayout(BBSUniforms.OUTLINE_FLAT_PASS.getLayout())
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -358,6 +385,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_flood"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_flood"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
             .withBindGroupLayout(BBSUniforms.OUTLINE_FLAT_PASS.getLayout())
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -367,6 +396,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_range"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_range"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
             .withBindGroupLayout(BBSUniforms.OUTLINE_FLAT_PASS.getLayout())
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -376,6 +407,8 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_horizontal"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_horizontal"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
             .withBindGroupLayout(BBSUniforms.SCREEN_PASS.getLayout())
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
@@ -389,6 +422,8 @@ public class BBSShaders
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER6)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .withCull(false)
             .build());
 
         particleMaskPipeline = registerColorPipeline(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
@@ -396,6 +431,8 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/particle_mask"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/particle_mask"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, false))
+            .withCull(false)
             .withBindGroupLayout(BBSUniforms.MODEL.getLayout())
             .withBindGroupLayout(BBSUniforms.PARTICLE_MASK.getLayout())
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER2)

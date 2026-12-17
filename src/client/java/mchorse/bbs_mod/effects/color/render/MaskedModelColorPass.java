@@ -73,7 +73,11 @@ public final class MaskedModelColorPass
         GlProgram packText = shaders == ColorShaders.TEXT && VanillaFormColorPass.usesPack() ? IrisTextProgram.get() : null;
         boolean pack = VanillaFormColorPass.usesPack() && (shaders == ColorShaders.ENTITY
             || packText != null && (!redraw || ModelSurfaceColorPass.redrawingMasked() && supportsRedraw(packText)));
-        GlProgram shader = pack ? (shaders == ColorShaders.TEXT ? IrisTextProgram.get() : program.get()) : redraw ? shaders.emission(mode == 2 && surface.intensity() < 0F) : shaders.base();
+        boolean darkening = mode == 2 && surface.intensity() < 0F;
+        Supplier<GlProgram> resolvedSupplier = pack
+            ? (shaders == ColorShaders.TEXT ? IrisTextProgram::get : program)
+            : redraw ? () -> shaders.emission(darkening) : shaders::base;
+        GlProgram shader = resolvedSupplier.get();
 
         if (GlState.isOpenGl() && (shader == null || shader.getProgramId() <= 0))
         {
@@ -111,7 +115,7 @@ public final class MaskedModelColorPass
         try (ColorMaskUniformScope scope = new ColorMaskUniformScope(effects, rootView, surface, mode);
             ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader, plan, bounds, rootView, ColorWorldView::current))
         {
-            geometry.accept(() -> shader);
+            geometry.accept(GlState.isOpenGl() ? () -> shader : resolvedSupplier);
         }
     }
 

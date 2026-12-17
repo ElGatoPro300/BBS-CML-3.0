@@ -2,7 +2,6 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
@@ -16,7 +15,6 @@ import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL30;
 
 /** Shared scratch targets filter occluded sources before a separable, half-resolution blur. */
 final class GlowCompositePass implements AutoCloseable
@@ -88,14 +86,7 @@ final class GlowCompositePass implements AutoCloseable
                 ShaderDrawScope.setShaderTexture(0, this.visible.buffer.getMainTexture().id);
                 BBSUniforms.SCREEN_PASS.set("Direction", radius / width, 0F);
                 FullscreenPass.draw(BBSShaders.glowBlurPipeline, blur);
-                if (GlState.isOpenGl())
-                {
-                    GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
-                }
-                else
-                {
-                    Framebuffer.unbindCurrent();
-                }
+                state.restoreTarget();
                 state.restoreViewport();
                 GlState._enableBlend(0);
                 if (GlState.isOpenGl())
