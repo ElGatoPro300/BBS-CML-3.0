@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -63,6 +64,10 @@ public final class ReplayHudRenderer
     /** Only there to give the form preview a UI context to draw with. */
     private static final UIBaseMenu CONTEXT_MENU = new UIBaseMenu() {};
 
+    private record PendingDraw(GuiGraphicsExtractor drawContext, int yOffset)
+    {}
+
+    private static PendingDraw pending;
     private static Replay lastReplay;
     private static String lastIdentity = "";
     private static long lastRenderMs;
@@ -70,6 +75,56 @@ public final class ReplayHudRenderer
 
     private ReplayHudRenderer()
     {}
+
+    /** Defers the replay HUD card past {@code GuiRenderer#render} so its 3D form preview never flushes the main HUD during extract. */
+    public static void queue(GuiGraphicsExtractor drawContext, int yOffset)
+    {
+        pending = drawContext == null ? null : new PendingDraw(drawContext, yOffset);
+    }
+
+    public static void clearPending()
+    {
+        pending = null;
+    }
+
+    public static void renderPending()
+    {
+        PendingDraw current = pending;
+        pending = null;
+
+        Minecraft client = Minecraft.getInstance();
+
+        if (current == null || UIScreen.getCurrentMenu() != null || client.gui.screen() != null || client.gui.overlay() != null)
+        {
+            return;
+        }
+
+        int width = client.getWindow().getGuiScaledWidth();
+        int height = client.getWindow().getGuiScaledHeight();
+
+        BBSModClient.getTextures().getModelPreviews().beginFrame();
+
+        try (RenderPassState state = new RenderPassState())
+        {
+            MatrixStackUtils.cacheMatrices();
+
+            try
+            {
+                Framebuffer.bindMinecraft(client.gameRenderer.mainRenderTarget());
+                BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+                RenderSystem.setShaderFog(((GameRendererAccessor) client.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
+
+                Batcher2D batcher = new Batcher2D(current.drawContext);
+
+                render(current.drawContext, batcher, current.yOffset);
+                batcher.flush();
+            }
+            finally
+            {
+                MatrixStackUtils.restoreMatrices();
+            }
+        }
+    }
 
     public static void render(GuiGraphicsExtractor drawContext, Batcher2D batcher2D, int yOffset)
     {
@@ -251,30 +306,12 @@ public final class ReplayHudRenderer
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();
 
-        BBSModClient.getTextures().getModelPreviews().beginFrame();
-
         CONTEXT_MENU.resize(width, height);
         CONTEXT_MENU.context.setup(new UIRenderingContext(drawContext));
         CONTEXT_MENU.context.setTransition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
-        try (RenderPassState state = new RenderPassState())
-        {
-            MatrixStackUtils.cacheMatrices();
-
-            try
-            {
-                Framebuffer.bindMinecraft(mc.gameRenderer.mainRenderTarget());
-                BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
-                RenderSystem.setShaderFog(((GameRendererAccessor) mc.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
-                FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size);
-                CONTEXT_MENU.context.render.executeRunnables();
-                CONTEXT_MENU.context.batcher.flush();
-            }
-            finally
-            {
-                MatrixStackUtils.restoreMatrices();
-            }
-        }
+        BBSRendering.renderOffscreen(() -> FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size));
+        CONTEXT_MENU.context.render.executeRunnables();
     }
 
     private static String getLabel(Replay replay, Form form)
