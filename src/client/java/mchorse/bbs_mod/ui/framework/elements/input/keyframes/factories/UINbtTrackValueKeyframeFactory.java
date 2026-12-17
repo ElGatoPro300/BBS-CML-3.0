@@ -6,7 +6,6 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
-import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 /**
@@ -17,7 +16,6 @@ public class UINbtTrackValueKeyframeFactory extends UIKeyframeFactory<NbtTrackVa
 {
     private final UIToggle present;
     private UITrackpad number;
-    private UITextbox text;
 
     public UINbtTrackValueKeyframeFactory(Keyframe<NbtTrackValue> keyframe, UIKeyframes editor)
     {
@@ -31,9 +29,8 @@ public class UINbtTrackValueKeyframeFactory extends UIKeyframeFactory<NbtTrackVa
 
         if (value.kind() == NbtValueKind.STRING || value.kind() == NbtValueKind.COMPLEX)
         {
-            this.text = new UITextbox(100000, (t) -> this.setValue(new NbtTrackValue(this.current().enabled(), this.current().kind(), t)));
-            this.text.setText(value.payload().toString());
-            this.scroll.add(this.text);
+            this.scroll.add(UINbtTextKeyframeFactory.textarea(value.payload().toString(),
+                (t) -> this.setValue(new NbtTrackValue(this.current().enabled(), this.current().kind(), t))));
 
             return;
         }

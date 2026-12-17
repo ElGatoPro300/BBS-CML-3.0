@@ -93,6 +93,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.FRAMEBUFFER_VIEW_EXTENT, UIFramebufferViewExtentKeyframeFactory::new);
 
         /* The colour track of a form carries the no shading flag. */
+        registerProperty("mobNbt", UINbtTextKeyframeFactory::new);
         registerProperty("color", UIKeyframeFactory::createFormColor);
         registerProperty("model", UIKeyframeFactory::createModel);
         registerProperty("item_pose", UIKeyframeFactory::createItemPose);
