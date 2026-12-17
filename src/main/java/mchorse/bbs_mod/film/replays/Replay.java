@@ -166,6 +166,14 @@ public class Replay extends ValueGroup
         return WorldTimeTrack.isByDefault(trackId) != this.worldTimeTracks.get().contains(trackId);
     }
 
+    public void markWorldTime(String trackId)
+    {
+        if (!this.isWorldTime(trackId))
+        {
+            this.toggleWorldTime(trackId);
+        }
+    }
+
     public void toggleWorldTime(String trackId)
     {
         Set<String> marked = new HashSet<>(this.worldTimeTracks.get());

@@ -2,7 +2,10 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.IntType;
+import mchorse.bbs_mod.data.types.LongType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.data.types.NumericType;
 import mchorse.bbs_mod.film.capture.nbt.FlatNbt;
 import mchorse.bbs_mod.film.capture.nbt.FlatNbtDiff;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
@@ -10,6 +13,7 @@ import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Kind;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Verdict;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
+import mchorse.bbs_mod.film.capture.nbt.WorldTimeTrack;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
@@ -113,12 +117,12 @@ final class MobNbtCapture
 
         if (state.flat != null)
         {
-            boolean explained = writeTracks(replay, state.flat, tracked, tick);
+            boolean explained = writeTracks(replay, state.flat, tracked, tick, entity.getWorld().getTime());
 
             /* An entry that changes while no key of the NBT does is something the NBT does not say */
             if (!dataChanged.isEmpty() && !explained)
             {
-                MobDataCapture.write(replay, entries, state.data, data, dataChanged, tick, excluded);
+                MobDataCapture.write(replay, entries, state.data, data, dataChanged, tick, excluded, entity.getWorld().getTime());
             }
         }
 
@@ -184,13 +188,28 @@ final class MobNbtCapture
      * tick before, a keyframe that says it was absent, so it is not there from the start of the film.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static boolean writeTracks(Replay replay, Map<String, BaseType> before, Map<String, BaseType> after, int tick)
+    private static boolean writeTracks(Replay replay, Map<String, BaseType> before, Map<String, BaseType> after, int tick, long worldTime)
     {
         FlatNbtDiff diff = FlatNbtDiff.compare(before, after);
 
         if (diff.isEmpty())
         {
             return false;
+        }
+
+        for (Map.Entry<String, BaseType> entry : diff.changed().entrySet())
+        {
+            BaseType value = entry.getValue();
+
+            if (value instanceof IntType || value instanceof LongType)
+            {
+                long previous = before.get(entry.getKey()) instanceof NumericType number ? number.longValue() : 0L;
+
+                if (WorldTimeTrack.looksLikeOne(previous, ((NumericType) value).longValue(), worldTime))
+                {
+                    replay.markWorldTime(NbtTrackId.of(entry.getKey()));
+                }
+            }
         }
 
         BaseValue.edit(replay.properties, (properties) ->

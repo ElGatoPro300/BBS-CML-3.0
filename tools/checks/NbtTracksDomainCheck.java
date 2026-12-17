@@ -45,6 +45,7 @@ public final class NbtTracksDomainCheck
         trackValues();
         paste();
         worldTimes();
+        worldTimeDetection();
 
         if (failures > 0)
         {
@@ -68,6 +69,27 @@ public final class NbtTracksDomainCheck
             {
                 failures += 1;
                 System.out.println("world time at " + at[i] + ": " + WorldTimeTrack.elapsed(ticks, values, at[i]));
+            }
+        }
+    }
+
+    private static void worldTimeDetection()
+    {
+        /* previous, value, world time, expected */
+        long[][] cases = {
+            {588907L, -590685L, 590690L, 1L},
+            {0L, 590690L, 590700L, 1L},
+            {590689L, 590690L, 590690L, 0L},
+            {0L, 300L, 310L, 0L},
+            {5L, 64L, 590690L, 0L}
+        };
+
+        for (long[] sample : cases)
+        {
+            if (WorldTimeTrack.looksLikeOne(sample[0], sample[1], sample[2]) != (sample[3] == 1L))
+            {
+                failures += 1;
+                System.out.println("world time detection of " + sample[1] + " at " + sample[2]);
             }
         }
     }

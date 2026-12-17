@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
+import mchorse.bbs_mod.film.capture.nbt.WorldTimeTrack;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
@@ -110,8 +111,19 @@ final class MobDataCapture
 
     /** Writes the entries that changed; the ones on the excluded list ({@code mob_data/<name>}) are left out. */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    static void write(Replay replay, List<MobDataEntries.Entry> entries, Map<String, Object> before, Map<String, Object> now, List<String> names, int tick, Set<String> excluded)
+    static void write(Replay replay, List<MobDataEntries.Entry> entries, Map<String, Object> before, Map<String, Object> now, List<String> names, int tick, Set<String> excluded, long worldTime)
     {
+        for (String name : names)
+        {
+            Object value = now.get(name);
+
+            if ((value instanceof Integer || value instanceof Long) && !excluded.contains(NbtTrackId.ofData(name))
+                && WorldTimeTrack.looksLikeOne(((Number) before.get(name)).longValue(), ((Number) value).longValue(), worldTime))
+            {
+                replay.markWorldTime(NbtTrackId.ofData(name));
+            }
+        }
+
         BaseValue.edit(replay.properties, (properties) ->
         {
             for (MobDataEntries.Entry entry : entries)

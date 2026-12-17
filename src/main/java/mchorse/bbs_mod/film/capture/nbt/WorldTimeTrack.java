@@ -13,6 +13,8 @@ public final class WorldTimeTrack
     public static final long SETTLED = 1200L;
     /** How far apart two numbers of one event can be: a time the server corrects a tick later is not a new one. */
     private static final long SAME_EVENT = 20L;
+    /** How far from the world time a number read by the capture can be: the NBT is read up to a second late. */
+    private static final long NEAR_NOW = 40L;
 
     private WorldTimeTrack()
     {}
@@ -21,6 +23,16 @@ public final class WorldTimeTrack
     public static boolean isByDefault(String trackId)
     {
         return NbtTrackId.of("LastPoseTick").equals(trackId);
+    }
+
+    /**
+     * Whether a number that changes during a take looks like the time of something that just happened: it says the
+     * world time of now, with either sign, and it jumped there (a clock that only goes on does not). A world too young
+     * has times that an ordinary number could be, so nothing is taken for one there.
+     */
+    public static boolean looksLikeOne(long previous, long value, long worldTime)
+    {
+        return worldTime >= SETTLED && Math.abs(Math.abs(value) - worldTime) <= NEAR_NOW && !isSameEvent(previous, value);
     }
 
     /**
