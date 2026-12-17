@@ -144,20 +144,20 @@ the editor preview through the form renderer.
 
 ## 9. Phases
 
-One phase per request. Difficulty tiers from [how-to-modifier.md](how-to-modifier.md).
+One phase per request. Difficulty: the risk and blast radius of the phase (tiers of [how-to-modifier.md](how-to-modifier.md)). Reasoning: the design judgement the work needs (high: no precedent in the repo or a central point at risk; medium: adapting an existing pattern; low: mechanical or documentation).
 
-| Phase | Level | Content | Done when |
-|---|---|---|---|
-| **PE0** ✅ | Low | This blueprint. | Signed off. |
-| **PE1** | **High** | Shared engine and spec: `ParticleEmitterSpec` (pure), the seeded isolated playback with history in film only, a high configurable budget with a warning; the dynamic-container interface for `FormUtils` (no new form yet, materials checked). Check script for the pure part. | Fishing and POV unchanged; materials tracks unchanged. |
-| **PE2** | **High** | Modifier: type, table capability, playback in film, continuous and burst modes, Form and Limb scope, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages, editor preview (advance only). | A Poison swirl appears around a replay in film and in the preview. |
-| **PE3** | **Low** | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
-| **PE4** | **Medium** | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
-| **PE5** | **Medium-High** | Capture of potion state and entity routes, origin scope at the entry points, POV de-duplication, capture option. | A captured poisoned mob shows swirls in film; no doubled particles. |
-| **PE6** | **High** | Gradient by age and `var.particle.age`; baked ramp for the `time` rule. | A particle darkens with its own age; the ramp matches a direct evaluation. |
-| **PE7** | **High** | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
-| **PE8** | **High** | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
-| **PE9** | **Low** | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
+| Phase | Difficulty | Reasoning | Content | Done when |
+|---|---|---|---|---|
+| **PE0** ✅ | **Low** | low | This blueprint. | Signed off. |
+| **PE1** | **High** | high | Shared engine and spec: `ParticleEmitterSpec` (pure), the seeded isolated playback with history in film only, a high configurable budget with a warning; the dynamic-container interface for `FormUtils` (no new form yet, materials checked). Check script for the pure part. | Fishing and POV unchanged; materials tracks unchanged. |
+| **PE2** | **High** | high | Modifier: type, table capability, playback in film, continuous and burst modes, Form and Limb scope, Auto and Own area, presets Potion / Smoke / Hearts, default layer 1, panel, strings in the 22 languages, editor preview (advance only). | A Poison swirl appears around a replay in film and in the preview. |
+| **PE3** | **Low** | medium | Disable on actors: base flag, per-type flag, third header icon. | An actor replay with it on shows no swirl. |
+| **PE4** | **Medium** | medium | Colour by layers on the CPU: Tint, Paint, Grade, Alpha, masks by centre, freeze switch. | A colour modifier on layer 1 changes the particles; freeze keeps old ones. |
+| **PE5** | **Medium-High** | high | Capture of potion state and entity routes, origin scope at the entry points, POV de-duplication, capture option. | A captured poisoned mob shows swirls in film; no doubled particles. |
+| **PE6** | **High** | very high | Gradient by age and `var.particle.age`; baked ramp for the `time` rule. | A particle darkens with its own age; the ramp matches a direct evaluation. |
+| **PE7** | **High** | high | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
+| **PE8** | **High** | very high | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
+| **PE9** | **Low** | low | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
 
 ## 10. Risks and open points
 
