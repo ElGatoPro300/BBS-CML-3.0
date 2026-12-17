@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "라이덴",
     "bbs.ui.film.replay.vanilla_mob_playback": "바닐라 몹 재생",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "철 골렘의 공격처럼 몹 폼이 스스로 재생하지 못하는 일부 몹의 특수 애니메이션용입니다. 녹화할 때 포즈 키프레임에 기록됩니다. 걷기, 휘두르기, 아이템 사용에는 필요하지 않습니다.",
+    "bbs.ui.film.replay_hud.using": "사용 중",
     "bbs.ui.film.replays.action.action_attack": "공격",
     "bbs.ui.film.replays.action.action_block": "막기",
     "bbs.ui.film.replays.action.action_bow": "활 당기기",

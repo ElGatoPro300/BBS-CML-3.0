@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "cưỡi",
     "bbs.ui.film.replay.vanilla_mob_playback": "Phát lại đám đông Vanilla",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Dành cho hoạt ảnh đặc biệt của một số mob mà dạng mob không tự phát, như đòn tấn công của golem sắt: chúng được ghi vào keyframe tư thế khi ghi hình. Đi bộ, vung tay và dùng vật phẩm không cần đến nó.",
+    "bbs.ui.film.replay_hud.using": "Đang dùng",
     "bbs.ui.film.replays.action.action_attack": "Tấn công",
     "bbs.ui.film.replays.action.action_block": "Đỡ",
     "bbs.ui.film.replays.action.action_bow": "Kéo cung",

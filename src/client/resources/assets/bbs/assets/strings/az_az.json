@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "Mindirilən",
     "bbs.ui.film.replay.vanilla_mob_playback": "Vanil mob oxutması",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Mob formasının özü oynatmadığı bəzi mobların xüsusi animasiyaları üçün, məsələn dəmir qolemin hücumu: yazarkən poza açar kadrlarına yazılır. Yerimə, zərbə və əşya istifadəsi buna ehtiyac duymur.",
+    "bbs.ui.film.replay_hud.using": "İstifadə olunur",
     "bbs.ui.film.replays.action.action_attack": "Hücum",
     "bbs.ui.film.replays.action.action_block": "Bloklamaq",
     "bbs.ui.film.replays.action.action_bow": "Yayı çəkmək",

@@ -2580,6 +2580,7 @@ public class UIKeys
     public static final IKey STRUCTURE_PICKER_POINT_1 = L10n.lang("bbs.ui.items.structure_picker.point_1");
     public static final IKey STRUCTURE_PICKER_POINT_2 = L10n.lang("bbs.ui.items.structure_picker.point_2");
     public static final IKey STRUCTURE_PICKER_TARGET_BOX = L10n.lang("bbs.ui.items.structure_picker.target_box");
+    public static final IKey REPLAY_HUD_USING = L10n.lang("bbs.ui.film.replay_hud.using");
     public static final IKey BLOCK_PICKER_MODE_IMPORT_FILM = L10n.lang("bbs.ui.items.block_picker.mode.import_film");
     public static final IKey BLOCK_PICKER_MODE_MODEL_BLOCK = L10n.lang("bbs.ui.items.block_picker.mode.model_block");
     public static final IKey BLOCK_PICKER_MODE_TITLE = L10n.lang("bbs.ui.items.block_picker.mode.title");

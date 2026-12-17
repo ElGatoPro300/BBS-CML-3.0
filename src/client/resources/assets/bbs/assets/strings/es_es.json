@@ -2077,6 +2077,7 @@
     "bbs.ui.film.replay.track.ridden": "Montando",
     "bbs.ui.film.replay.vanilla_mob_playback": "Reproducción de mobs de Vanilla",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Para animaciones especiales de ciertos mobs que el mob form no reproduce por sí solo, como el ataque del gólem de hierro: se escriben en keyframes de pose al grabar. Caminar, golpear y usar items no la necesitan.",
+    "bbs.ui.film.replay_hud.using": "Usando",
     "bbs.ui.film.replays.action.action_attack": "Atacar",
     "bbs.ui.film.replays.action.action_block": "Bloquear",
     "bbs.ui.film.replays.action.action_bow": "Tensar arco",

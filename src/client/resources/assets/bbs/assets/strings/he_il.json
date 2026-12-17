@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "רכוב",
     "bbs.ui.film.replay.vanilla_mob_playback": "ניגון יצורים וניל",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "לאנימציות מיוחדות של מובים מסוימים שצורת המוב אינה מנגנת בעצמה, כמו התקפה של גולם ברזל: הן נכתבות לפריימי מפתח של תנוחה בזמן ההקלטה. הליכה, הנפה ושימוש בפריטים אינם זקוקים לכך.",
+    "bbs.ui.film.replay_hud.using": "בשימוש",
     "bbs.ui.film.replays.action.action_attack": "תקיפה",
     "bbs.ui.film.replays.action.action_block": "חסימה",
     "bbs.ui.film.replays.action.action_bow": "מתיחת קשת",

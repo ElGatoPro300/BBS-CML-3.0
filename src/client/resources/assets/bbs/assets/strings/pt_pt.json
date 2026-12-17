@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "Montado",
     "bbs.ui.film.replay.vanilla_mob_playback": "Reprodução de multidão baunilha",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Para animações especiais de certos mobs que a forma de mob não reproduz sozinha, como o ataque de um golem de ferro: são escritas em fotogramas-chave de pose durante a gravação. Andar, golpear e usar itens não precisam disto.",
+    "bbs.ui.film.replay_hud.using": "A usar",
     "bbs.ui.film.replays.action.action_attack": "Atacar",
     "bbs.ui.film.replays.action.action_block": "Bloquear",
     "bbs.ui.film.replays.action.action_bow": "Puxar arco",

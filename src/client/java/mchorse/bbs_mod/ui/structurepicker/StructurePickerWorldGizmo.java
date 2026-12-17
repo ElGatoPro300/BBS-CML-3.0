@@ -123,7 +123,17 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         StructurePickerSession session = StructurePickerClient.get().getSession();
         int index = session.getSingleSelectedIndex();
 
-        if (!this.captured || index < 0 || !UIBaseMenu.shouldRenderAxes())
+        if (!this.captured)
+        {
+            this.stencil.clearPicking();
+            session.setHovered(-1);
+
+            return;
+        }
+
+        this.updateHover(context, session);
+
+        if (index < 0 || !UIBaseMenu.shouldRenderAxes())
         {
             this.stencil.clearPicking();
 
@@ -268,6 +278,78 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         this.stopDragOnly();
         this.stencil.clearPicking();
         this.captured = false;
+        StructurePickerClient.get().getSession().setHovered(-1);
+    }
+
+    private void updateHover(UIContext context, StructurePickerSession session)
+    {
+        Area area = this.getGizmoArea();
+
+        if (this.dragging || !area.isInside(context) || area.w <= 0 || area.h <= 0)
+        {
+            session.setHovered(-1);
+
+            return;
+        }
+
+        if (this.stencil.hasPicked() && this.stencil.getIndex() >= Gizmo.STENCIL_X && this.stencil.getIndex() <= Gizmo.STENCIL_MAX)
+        {
+            session.setHovered(-1);
+
+            return;
+        }
+
+        Vector3f dir = CameraUtils.getMouseDirection(
+            this.lastProjection,
+            this.lastView,
+            context.mouseX,
+            context.mouseY,
+            area.x,
+            area.y,
+            area.w,
+            area.h
+        );
+
+        if (dir.lengthSquared() < 1e-8F)
+        {
+            session.setHovered(-1);
+
+            return;
+        }
+
+        dir.normalize();
+
+        Vec3d origin = new Vec3d(this.lastCameraPos.x, this.lastCameraPos.y, this.lastCameraPos.z);
+        Vec3d direction = new Vec3d(dir.x, dir.y, dir.z);
+
+        session.setHovered(findClosestRegion(session, origin, direction));
+    }
+
+    private static int findClosestRegion(StructurePickerSession session, Vec3d origin, Vec3d direction)
+    {
+        List<StructurePickerRegion> regions = session.getRegions();
+        int bestIndex = -1;
+        double bestDist = Double.MAX_VALUE;
+
+        for (int i = 0; i < regions.size(); i++)
+        {
+            StructurePickerRegion region = regions.get(i);
+            BlockPos min = region.getMin();
+            BlockPos max = region.getMax();
+            double t = StructurePickerRay.intersectBox(
+                origin, direction,
+                min.getX(), min.getY(), min.getZ(),
+                max.getX() + 1D, max.getY() + 1D, max.getZ() + 1D
+            );
+
+            if (t >= 0D && t < bestDist)
+            {
+                bestDist = t;
+                bestIndex = i;
+            }
+        }
+
+        return bestIndex;
     }
 
     private void stopDragOnly()
@@ -326,27 +408,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
             }
         }
 
-        List<StructurePickerRegion> regions = session.getRegions();
-        int bestIndex = -1;
-        double bestDist = Double.MAX_VALUE;
-
-        for (int i = 0; i < regions.size(); i++)
-        {
-            StructurePickerRegion region = regions.get(i);
-            BlockPos min = region.getMin();
-            BlockPos max = region.getMax();
-            double t = StructurePickerRay.intersectBox(
-                origin, direction,
-                min.getX(), min.getY(), min.getZ(),
-                max.getX() + 1D, max.getY() + 1D, max.getZ() + 1D
-            );
-
-            if (t >= 0D && t < bestDist)
-            {
-                bestDist = t;
-                bestIndex = i;
-            }
-        }
+        int bestIndex = findClosestRegion(session, origin, direction);
 
         if (bestIndex < 0)
         {

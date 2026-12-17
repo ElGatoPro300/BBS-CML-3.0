@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "Basmış",
     "bbs.ui.film.replay.vanilla_mob_playback": "Vanilyalı mafya oynatma",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Demir golemin saldırısı gibi, mob formunun kendiliğinden oynatmadığı bazı mobların özel animasyonları içindir: kayıt sırasında poz anahtar karelerine yazılır. Yürüme, savurma ve eşya kullanımı için gerekmez.",
+    "bbs.ui.film.replay_hud.using": "Kullanılıyor",
     "bbs.ui.film.replays.action.action_attack": "Saldırma",
     "bbs.ui.film.replays.action.action_block": "Engelleme",
     "bbs.ui.film.replays.action.action_bow": "Yayı germe",

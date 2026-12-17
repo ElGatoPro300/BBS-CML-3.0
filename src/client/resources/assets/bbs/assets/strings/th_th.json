@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "ขี่",
     "bbs.ui.film.replay.vanilla_mob_playback": "การเล่นม็อบวานิลลา",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "สำหรับแอนิเมชันพิเศษของม็อบบางชนิดที่ฟอร์มม็อบไม่ได้เล่นเอง เช่น การโจมตีของไอรอนโกเลม โดยจะเขียนลงคีย์เฟรมท่าทางขณะบันทึก การเดิน การฟาด และการใช้ไอเทมไม่จำเป็นต้องใช้",
+    "bbs.ui.film.replay_hud.using": "กำลังใช้",
     "bbs.ui.film.replays.action.action_attack": "โจมตี",
     "bbs.ui.film.replays.action.action_block": "ป้องกัน",
     "bbs.ui.film.replays.action.action_bow": "ดึงคันธนู",

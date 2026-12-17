@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "سوار",
     "bbs.ui.film.replay.vanilla_mob_playback": "ونیلا موب پلے بیک",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "کچھ مابز کی ان خاص اینیمیشنز کے لیے جو ماب فارم خود نہیں چلاتا، جیسے آئرن گولم کا حملہ: ریکارڈنگ کے دوران یہ پوز کی فریمز میں لکھی جاتی ہیں۔ چلنے، وار کرنے اور آئٹم استعمال کرنے کے لیے اس کی ضرورت نہیں۔",
+    "bbs.ui.film.replay_hud.using": "زیر استعمال",
     "bbs.ui.film.replays.action.action_attack": "حملہ کرنا",
     "bbs.ui.film.replays.action.action_block": "روکنا",
     "bbs.ui.film.replays.action.action_bow": "کمان کھینچنا",

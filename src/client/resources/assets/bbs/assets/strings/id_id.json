@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "Ditunggangi",
     "bbs.ui.film.replay.vanilla_mob_playback": "Pemutaran massa vanilla",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Untuk animasi khusus mob tertentu yang tidak diputar sendiri oleh bentuk mob, seperti serangan golem besi: animasinya ditulis ke keyframe pose saat merekam. Berjalan, mengayun, dan memakai item tidak membutuhkannya.",
+    "bbs.ui.film.replay_hud.using": "Menggunakan",
     "bbs.ui.film.replays.action.action_attack": "Menyerang",
     "bbs.ui.film.replays.action.action_block": "Menangkis",
     "bbs.ui.film.replays.action.action_bow": "Menarik busur",

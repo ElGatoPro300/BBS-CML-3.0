@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "Оседлан",
     "bbs.ui.film.replay.vanilla_mob_playback": "Воспроизведение ванильных мобов",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Для особых анимаций некоторых мобов, которые форма моба сама не воспроизводит, например атаки железного голема: при записи они сохраняются в ключевые кадры позы. Для ходьбы, взмаха и использования предметов это не нужно.",
+    "bbs.ui.film.replay_hud.using": "Используется",
     "bbs.ui.film.replays.action.action_attack": "Атаковать",
     "bbs.ui.film.replays.action.action_block": "Блокировать",
     "bbs.ui.film.replays.action.action_bow": "Натягивать лук",

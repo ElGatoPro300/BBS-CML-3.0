@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "Lovagolva",
     "bbs.ui.film.replay.vanilla_mob_playback": "Vanilla mob lejátszás",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Egyes mobok különleges animációihoz, amelyeket a mobforma magától nem játszik le, például a vasgólem támadásához: felvételkor póz-kulcskockákba íródnak. A járáshoz, ütéshez és tárgyhasználathoz nem szükséges.",
+    "bbs.ui.film.replay_hud.using": "Használatban",
     "bbs.ui.film.replays.action.action_attack": "Támadás",
     "bbs.ui.film.replays.action.action_block": "Blokkolás",
     "bbs.ui.film.replays.action.action_bow": "Íj megfeszítése",

@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "سوار شده",
     "bbs.ui.film.replay.vanilla_mob_playback": "پخش موجود وانیلا",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "برای پویانمایی‌های ویژهٔ برخی ماب‌ها که فرم ماب خودش اجرا نمی‌کند، مانند حملهٔ گولم آهنی: هنگام ضبط در فریم‌های کلیدی ژست نوشته می‌شوند. راه رفتن، ضربه زدن و استفاده از آیتم به آن نیازی ندارند.",
+    "bbs.ui.film.replay_hud.using": "در حال استفاده",
     "bbs.ui.film.replays.action.action_attack": "حمله کردن",
     "bbs.ui.film.replays.action.action_block": "دفاع کردن",
     "bbs.ui.film.replays.action.action_bow": "کشیدن کمان",

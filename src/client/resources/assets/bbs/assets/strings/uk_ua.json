@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "їздив",
     "bbs.ui.film.replay.vanilla_mob_playback": "Відтворення Vanilla mob",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Для особливих анімацій деяких мобів, які форма моба сама не відтворює, наприклад атаки залізного голема: під час запису вони зберігаються в ключові кадри пози. Для ходьби, змаху та використання предметів це не потрібно.",
+    "bbs.ui.film.replay_hud.using": "Використовується",
     "bbs.ui.film.replays.action.action_attack": "Атакувати",
     "bbs.ui.film.replays.action.action_block": "Блокувати",
     "bbs.ui.film.replays.action.action_bow": "Натягувати лук",

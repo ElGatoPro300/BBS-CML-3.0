@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "ممزق",
     "bbs.ui.film.replay.vanilla_mob_playback": "تشغيل الفانيليا الغوغاء",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "للحركات الخاصة ببعض الكائنات التي لا يشغّلها شكل الكائن بنفسه، مثل هجوم الغولم الحديدي: تُكتب في إطارات الوضعية المفتاحية أثناء التسجيل. المشي والتلويح واستخدام العناصر لا تحتاج إليها.",
+    "bbs.ui.film.replay_hud.using": "قيد الاستخدام",
     "bbs.ui.film.replays.action.action_attack": "الهجوم",
     "bbs.ui.film.replays.action.action_block": "الصد",
     "bbs.ui.film.replays.action.action_bow": "شد القوس",

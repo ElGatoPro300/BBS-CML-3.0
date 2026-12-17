@@ -31,6 +31,7 @@ public class StructurePickerInput
 
     private boolean leftDown;
     private boolean rightDown;
+    private boolean middleDown;
     private boolean deleteDown;
     private boolean undoDown;
     private boolean redoDown;
@@ -68,20 +69,23 @@ public class StructurePickerInput
         long window = mc.getWindow().getHandle();
         boolean left = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+        boolean middle = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
         boolean delete = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_DELETE) == GLFW.GLFW_PRESS;
         boolean leftPressed = left && !this.leftDown;
         boolean rightPressed = right && !this.rightDown;
         boolean rightReleased = !right && this.rightDown;
+        boolean middlePressed = middle && !this.middleDown;
         boolean deletePressed = delete && !this.deleteDown;
 
         this.leftDown = left;
         this.rightDown = right;
+        this.middleDown = middle;
         this.deleteDown = delete;
         this.tickHistoryKeys(mc);
 
         if (!isHolding(mc) || mc.currentScreen != null || UIStructurePickerMenu.isOpened())
         {
-            this.idle();
+            this.idle(UIStructurePickerMenu.isOpened());
 
             return;
         }
@@ -98,11 +102,11 @@ public class StructurePickerInput
 
         if (this.session.getTool() == StructurePickerSession.Tool.BLOCK)
         {
-            this.tickBlockMode(leftPressed, right, rightReleased, sneaking);
+            this.tickBlockMode(leftPressed, right, rightReleased, middlePressed, sneaking);
         }
         else
         {
-            this.tickBoxMode(leftPressed, rightPressed, sneaking);
+            this.tickBoxMode(leftPressed, rightPressed, middlePressed, sneaking);
         }
     }
 
@@ -129,9 +133,13 @@ public class StructurePickerInput
     }
 
     /** Nothing is drawn while the tool is not in hand or a screen is open, but what was selected stays. */
-    private void idle()
+    private void idle(boolean keepHover)
     {
-        this.session.setHovered(-1);
+        if (!keepHover)
+        {
+            this.session.setHovered(-1);
+        }
+
         this.session.cancelInProgress();
         this.target = null;
     }
@@ -174,27 +182,27 @@ public class StructurePickerInput
         return best;
     }
 
-    private void tickBoxMode(boolean leftPressed, boolean rightPressed, boolean sneaking)
+    private void tickBoxMode(boolean leftPressed, boolean rightPressed, boolean middlePressed, boolean sneaking)
     {
-        if (leftPressed)
+        if (middlePressed)
         {
-            if (sneaking)
-            {
-                int hovered = this.session.getHovered();
+            int hovered = this.session.getHovered();
 
-                if (hovered >= 0)
-                {
-                    this.session.select(hovered, true);
-                }
-                else
-                {
-                    this.session.clearSelection();
-                }
-            }
-            else if (this.target != null)
+            if (hovered >= 0)
             {
-                this.session.setPos1(this.target);
+                this.session.select(hovered, sneaking);
             }
+            else
+            {
+                this.session.clearSelection();
+            }
+
+            return;
+        }
+
+        if (leftPressed && this.target != null)
+        {
+            this.session.setPos1(this.target);
         }
 
         if (rightPressed && this.target != null)
@@ -203,8 +211,22 @@ public class StructurePickerInput
         }
     }
 
-    private void tickBlockMode(boolean leftPressed, boolean rightDown, boolean rightReleased, boolean sneaking)
+    private void tickBlockMode(boolean leftPressed, boolean rightDown, boolean rightReleased, boolean middlePressed, boolean sneaking)
     {
+        if (middlePressed)
+        {
+            int hovered = this.session.getHovered();
+
+            if (hovered >= 0)
+            {
+                this.session.select(hovered, sneaking);
+            }
+            else if (!sneaking)
+            {
+                this.session.clearSelection();
+            }
+        }
+
         if (leftPressed)
         {
             if (this.session.hasInProgress())

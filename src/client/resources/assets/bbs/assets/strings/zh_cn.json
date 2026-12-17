@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "缠身",
     "bbs.ui.film.replay.vanilla_mob_playback": "原版暴民回放",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "用于生物形态本身无法播放的部分生物特殊动画，例如铁傀儡的攻击：录制时写入姿势关键帧。行走、挥击和使用物品无需开启。",
+    "bbs.ui.film.replay_hud.using": "正在使用",
     "bbs.ui.film.replays.action.action_attack": "攻击",
     "bbs.ui.film.replays.action.action_block": "格挡",
     "bbs.ui.film.replays.action.action_bow": "拉弓",

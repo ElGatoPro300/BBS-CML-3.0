@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "Monté",
     "bbs.ui.film.replay.vanilla_mob_playback": "Lecture de foule vanille",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Pour les animations particulières de certains mobs que la forme de mob ne joue pas d'elle-même, comme l'attaque d'un golem de fer : elles sont écrites en images clés de pose pendant l'enregistrement. La marche, les coups et l'utilisation d'objets n'en ont pas besoin.",
+    "bbs.ui.film.replay_hud.using": "Utilisé",
     "bbs.ui.film.replays.action.action_attack": "Attaquer",
     "bbs.ui.film.replays.action.action_block": "Bloquer",
     "bbs.ui.film.replays.action.action_bow": "Bander l’arc",

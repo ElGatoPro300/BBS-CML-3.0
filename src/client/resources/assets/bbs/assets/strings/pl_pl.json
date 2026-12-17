@@ -2064,6 +2064,7 @@
     "bbs.ui.film.replay.track.ridden": "Jeździł",
     "bbs.ui.film.replay.vanilla_mob_playback": "Odtwarzanie mobów waniliowych",
     "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Dla specjalnych animacji niektórych mobów, których forma moba sama nie odtwarza, np. atak żelaznego golema: podczas nagrywania są zapisywane w klatkach kluczowych pozy. Chodzenie, zamach i używanie przedmiotów tego nie wymagają.",
+    "bbs.ui.film.replay_hud.using": "Używane",
     "bbs.ui.film.replays.action.action_attack": "Atakowanie",
     "bbs.ui.film.replays.action.action_block": "Blokowanie",
     "bbs.ui.film.replays.action.action_bow": "Naciąganie łuku",

@@ -97,9 +97,19 @@ public class StructurePickerRenderer
         {
             boolean selected = this.session.isSelected(i);
             boolean hovered = this.session.getHovered() == i;
-            float blue = selected ? 0F : hovered ? 0.45F : 1F;
 
-            this.renderRegion(stack, regions.get(i), 1F, 1F, blue);
+            if (selected)
+            {
+                this.renderRegion(stack, regions.get(i), 1F, 1F, hovered ? 0.35F : 0F, hovered ? 0.34F : FILL_ALPHA);
+            }
+            else if (hovered)
+            {
+                this.renderRegion(stack, regions.get(i), 0.25F, 0.85F, 1F, 0.32F);
+            }
+            else
+            {
+                this.renderRegion(stack, regions.get(i), 0.92F, 0.95F, 1F, 0.16F);
+            }
         }
     }
 
@@ -136,6 +146,11 @@ public class StructurePickerRenderer
 
     private void renderRegion(MatrixStack stack, StructurePickerRegion region, float r, float g, float b)
     {
+        this.renderRegion(stack, region, r, g, b, FILL_ALPHA);
+    }
+
+    private void renderRegion(MatrixStack stack, StructurePickerRegion region, float r, float g, float b, float fillAlpha)
+    {
         BlockPos min = region.getMin();
         BlockPos max = region.getMax();
 
@@ -146,26 +161,26 @@ public class StructurePickerRenderer
             for (BlockPos pos : region.getBlocks())
             {
                 Draw.fillBox(builder, stack, (float) (pos.getX() - EXPAND), (float) (pos.getY() - EXPAND), (float) (pos.getZ() - EXPAND),
-                    (float) (pos.getX() + 1D + EXPAND), (float) (pos.getY() + 1D + EXPAND), (float) (pos.getZ() + 1D + EXPAND), r, g, b, FILL_ALPHA);
+                    (float) (pos.getX() + 1D + EXPAND), (float) (pos.getY() + 1D + EXPAND), (float) (pos.getZ() + 1D + EXPAND), r, g, b, fillAlpha);
             }
 
             BufferRenderer.drawWithGlobalProgram(builder.end());
         }
         else if (region.isBox())
         {
-            this.fill(stack, min, max, r, g, b);
+            this.fill(stack, min, max, r, g, b, fillAlpha);
         }
 
         Draw.renderBox(stack, min.getX() - EXPAND, min.getY() - EXPAND, min.getZ() - EXPAND,
             max.getX() - min.getX() + 1D + EXPAND * 2D, max.getY() - min.getY() + 1D + EXPAND * 2D, max.getZ() - min.getZ() + 1D + EXPAND * 2D, r, g, b, EDGE_ALPHA);
     }
 
-    private void fill(MatrixStack stack, BlockPos min, BlockPos max, float r, float g, float b)
+    private void fill(MatrixStack stack, BlockPos min, BlockPos max, float r, float g, float b, float fillAlpha)
     {
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         Draw.fillBox(builder, stack, (float) (min.getX() - EXPAND), (float) (min.getY() - EXPAND), (float) (min.getZ() - EXPAND),
-            (float) (max.getX() + 1D + EXPAND), (float) (max.getY() + 1D + EXPAND), (float) (max.getZ() + 1D + EXPAND), r, g, b, FILL_ALPHA);
+            (float) (max.getX() + 1D + EXPAND), (float) (max.getY() + 1D + EXPAND), (float) (max.getZ() + 1D + EXPAND), r, g, b, fillAlpha);
         BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
