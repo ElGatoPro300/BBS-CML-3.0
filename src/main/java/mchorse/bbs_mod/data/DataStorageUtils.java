@@ -2,9 +2,11 @@ package mchorse.bbs_mod.data;
 
 import mchorse.bbs_mod.data.storage.DataStorage;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ByteArrayType;
 import mchorse.bbs_mod.data.types.ByteType;
 import mchorse.bbs_mod.data.types.DoubleType;
 import mchorse.bbs_mod.data.types.FloatType;
+import mchorse.bbs_mod.data.types.IntArrayType;
 import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.LongType;
@@ -12,10 +14,12 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.ShortType;
 import mchorse.bbs_mod.data.types.StringType;
 
+import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongTag;
@@ -152,6 +156,14 @@ public class DataStorageUtils
         {
             return StringTag.valueOf(stringType.value);
         }
+        else if (type instanceof ByteArrayType byteArrayType)
+        {
+            return new ByteArrayTag(byteArrayType.value.clone());
+        }
+        else if (type instanceof IntArrayType intArrayType)
+        {
+            return new IntArrayTag(intArrayType.value.clone());
+        }
         else if (type instanceof ListType listType)
         {
             ListTag list = new ListTag();
@@ -175,7 +187,7 @@ public class DataStorageUtils
             return compound;
         }
 
-        // TODO: ArrayType
+        /* The short arrays have no NBT type and the long arrays no type here: they are not converted */
 
         return null;
     }
@@ -210,6 +222,14 @@ public class DataStorageUtils
         {
             return new StringType(nbtString.value());
         }
+        else if (element instanceof ByteArrayTag nbtByteArray)
+        {
+            return new ByteArrayType(nbtByteArray.getAsByteArray().clone());
+        }
+        else if (element instanceof IntArrayTag nbtIntArray)
+        {
+            return new IntArrayType(nbtIntArray.getAsIntArray().clone());
+        }
         else if (element instanceof ListTag nbtList)
         {
             ListType list = new ListType();
@@ -233,7 +253,7 @@ public class DataStorageUtils
             return map;
         }
 
-        // TODO: ArrayType
+        /* The long arrays have no type here: they are not converted */
 
         return null;
     }

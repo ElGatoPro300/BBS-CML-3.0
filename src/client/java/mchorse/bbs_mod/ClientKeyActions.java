@@ -20,6 +20,7 @@ import mchorse.bbs_mod.ui.film.replays.capture.UIMobCaptureOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIQuickReplayOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
+import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
@@ -113,6 +114,13 @@ final class ClientKeyActions
     static void openModelBlockEditor(Minecraft mc, ModelBlockItemRenderer modelBlockItemRenderer, GunItemRenderer gunItemRenderer)
     {
         ItemStack stack = mc.player.getItemBySlot(EquipmentSlot.MAINHAND);
+
+        if (stack.is(BBSMod.STRUCTURE_PICKER_ITEM))
+        {
+            UIStructurePickerMenu.open();
+
+            return;
+        }
         ModelBlockItemRenderer.Item item = modelBlockItemRenderer.get(stack);
         GunItemRenderer.Item gunItem = gunItemRenderer.get(stack);
 

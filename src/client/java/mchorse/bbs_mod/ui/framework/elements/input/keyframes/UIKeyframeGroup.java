@@ -21,6 +21,12 @@ public class UIKeyframeGroup extends UIKeyframeElement
     public Icon icon;
     /** Optional second icon, left of {@link #icon} (for example the padlock of a locked group). */
     public Icon badge;
+    /** Optional button of the header row, left of the fold arrow; a left click on it runs {@link #action}. */
+    public Icon actionIcon;
+    public IKey actionTooltip;
+    public Runnable action;
+    /** Optional text drawn across the tracks of the header row while the group has nothing in it. */
+    public IKey emptyHint;
 
     public UIKeyframeGroup(IKey title)
     {
@@ -30,6 +36,18 @@ public class UIKeyframeGroup extends UIKeyframeElement
     public List<UIKeyframeElement> getVisibleChildren()
     {
         return this.collapsed ? List.of() : this.children;
+    }
+
+    /** A group that says what to do while it is empty has nothing to fold then. */
+    public boolean showsFold()
+    {
+        return this.emptyHint == null || !this.children.isEmpty();
+    }
+
+    /** How far from the right end of the label column the button starts. */
+    public int getActionOffset()
+    {
+        return this.showsFold() ? 34 : 16;
     }
 
     public void add(UIKeyframeElement element)

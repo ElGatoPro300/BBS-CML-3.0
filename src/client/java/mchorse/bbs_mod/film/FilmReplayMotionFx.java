@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.entity.MobStepSounds;
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -62,7 +63,7 @@ final class FilmReplayMotionFx
         Level world = Minecraft.getInstance().level;
         PlayerAnimationState state = entity.getPlayerAnimationState();
 
-        if (paused || world == null || Minecraft.getInstance().player == null || !replay.enabled.get() || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() < 7)
+        if (paused || world == null || Minecraft.getInstance().player == null || !ReplayGroups.isEnabled(replay) || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() < 7)
         {
             return;
         }
@@ -134,7 +135,7 @@ final class FilmReplayMotionFx
         boolean step = BBSSettings.replayStepSound.get();
         Level world = Minecraft.getInstance().level;
 
-        if ((!sprint && !step) || paused || world == null || !replay.enabled.get())
+        if ((!sprint && !step) || paused || world == null || !ReplayGroups.isEnabled(replay))
         {
             return;
         }
