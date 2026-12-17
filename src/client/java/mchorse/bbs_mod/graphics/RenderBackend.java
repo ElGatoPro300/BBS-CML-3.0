@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.window.MeshMode;
 
 import net.minecraft.client.Minecraft;
@@ -24,6 +25,7 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
@@ -158,6 +160,14 @@ public final class RenderBackend
         if (target == null || target.getColorTexture() == null)
         {
             return 0;
+        }
+
+        if (!GlState.isOpenGl())
+        {
+            return GpuTextureRegistry.idForView(
+                target.getColorTextureView(),
+                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
+            );
         }
 
         return target.getColorTexture() instanceof GlTexture gl ? gl.glId() : 0;

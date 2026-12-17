@@ -12,6 +12,8 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.util.ScissorState;
@@ -44,6 +46,11 @@ public final class RenderPassState implements AutoCloseable
     private final boolean savedCull = GlState.isCullEnabled();
     private final boolean savedScissor = GlState.isScissorEnabled();
     private final boolean hasSavedViewport = GlState.hasViewport();
+    private final Boolean savedPolygonOffsetEnabled = GlState.getPolygonOffsetEnabled();
+    private final float savedPolygonOffsetFactor = GlState.getPolygonOffsetFactor();
+    private final float savedPolygonOffsetUnits = GlState.getPolygonOffsetUnits();
+    private final Boolean savedBlendEnabled = GlState.getBlendEnabledOverride();
+    private final BlendFunction savedBlendFunction = GlState.getBlendFunctionOverride();
     private final TextureHandle[] savedBoundTextures = new TextureHandle[8];
     public final int draw = this.openGl ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
     public final int read = this.openGl ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
@@ -216,6 +223,11 @@ public final class RenderPassState implements AutoCloseable
         if (!this.openGl)
         {
             this.restoreViewport();
+            this.depth.close();
+            GlState.setPolygonOffsetEnabled(this.savedPolygonOffsetEnabled);
+            GlState.setPolygonOffsetValues(this.savedPolygonOffsetFactor, this.savedPolygonOffsetUnits);
+            GlState.setBlendEnabledOverride(this.savedBlendEnabled);
+            GlState.setBlendFunctionOverride(this.savedBlendFunction);
 
             if (this.savedCull)
             {
@@ -482,14 +494,11 @@ public final class RenderPassState implements AutoCloseable
         private final boolean enabled = this.openGl && GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         private final boolean writable = this.openGl && GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         private final int function = this.openGl ? GL11.glGetInteger(GL11.GL_DEPTH_FUNC) : GL11.GL_LEQUAL;
+        private final Boolean savedDepthTest = GlState.getDepthTestOverride();
+        private final CompareOp savedDepthFunc = GlState.getDepthFuncOverride();
 
         public void prepare()
         {
-            if (!this.openGl)
-            {
-                return;
-            }
-
             GlState._enableDepthTest();
             GlState._depthMask(true);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
@@ -500,6 +509,9 @@ public final class RenderPassState implements AutoCloseable
         {
             if (!this.openGl)
             {
+                GlState.setDepthTestOverride(this.savedDepthTest);
+                GlState.setDepthFuncOverride(this.savedDepthFunc);
+
                 return;
             }
 

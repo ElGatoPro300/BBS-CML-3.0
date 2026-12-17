@@ -206,7 +206,7 @@ public final class RenderPearlModelMesh
 
             if (mesh != null)
             {
-                RenderPearlDraw.draw(mesh, pipeline, List.of(), modelView, null);
+                RenderPearlDraw.draw(mesh, pipeline, List.of(), modelView, null, true);
             }
         }
     }

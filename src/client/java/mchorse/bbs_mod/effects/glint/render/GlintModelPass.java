@@ -39,6 +39,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.BlendOp;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
@@ -735,6 +736,13 @@ public final class GlintModelPass
             };
         }
 
+        if (!GlState.isOpenGl())
+        {
+            GlState.setBlendFunctionOverride(blendFunctionOf(blend));
+
+            return;
+        }
+
         resetBlendEquation();
 
         switch (blend)
@@ -795,9 +803,12 @@ public final class GlintModelPass
         return switch (blend)
         {
             case ALPHA -> new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE);
-            case MULTIPLY, SUBTRACT, MINIMUM -> new BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ZERO, BlendFactor.ZERO, BlendFactor.ONE);
+            case MULTIPLY -> new BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ZERO, BlendFactor.ZERO, BlendFactor.ONE);
+            case SUBTRACT -> new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendOp.REVERSE_SUBTRACT, BlendFactor.ZERO, BlendFactor.ONE, BlendOp.ADD);
+            case MAXIMUM -> new BlendFunction(BlendFactor.ONE, BlendFactor.ONE, BlendOp.MAX, BlendFactor.ZERO, BlendFactor.ONE, BlendOp.ADD);
+            case MINIMUM -> new BlendFunction(BlendFactor.ONE, BlendFactor.ONE, BlendOp.MIN, BlendFactor.ZERO, BlendFactor.ONE, BlendOp.ADD);
             case ADDITIVE -> new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
-            case SCREEN, MAXIMUM -> new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
+            case SCREEN -> new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
             default -> BlendFunction.GLINT;
         };
     }

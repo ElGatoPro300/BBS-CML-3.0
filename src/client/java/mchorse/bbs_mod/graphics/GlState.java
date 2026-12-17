@@ -4,11 +4,15 @@ import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
 
@@ -32,6 +36,12 @@ public final class GlState
     private static final ThreadLocal<Boolean> FORCE_DOUBLE_SIDED = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ThreadLocal<Boolean> DEPTH_WRITE_OVERRIDE = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> COLOR_WRITE_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> DEPTH_TEST_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<CompareOp> DEPTH_FUNC_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> POLYGON_OFFSET_ENABLED = new ThreadLocal<>();
+    private static final ThreadLocal<float[]> POLYGON_OFFSET = ThreadLocal.withInitial(() -> new float[2]);
+    private static final ThreadLocal<Boolean> BLEND_ENABLED_OVERRIDE = new ThreadLocal<>();
+    private static final ThreadLocal<BlendFunction> BLEND_FUNCTION_OVERRIDE = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> SCISSOR_ENABLED = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ThreadLocal<int[]> SCISSOR_BOX = ThreadLocal.withInitial(() -> new int[4]);
     private static final ThreadLocal<Boolean> VIEWPORT_SET = ThreadLocal.withInitial(() -> Boolean.FALSE);
@@ -109,6 +119,10 @@ public final class GlState
         {
             state._enableDepthTest();
         }
+        else
+        {
+            DEPTH_TEST_OVERRIDE.set(Boolean.TRUE);
+        }
     }
 
     public static void _disableDepthTest()
@@ -119,6 +133,10 @@ public final class GlState
         {
             state._disableDepthTest();
         }
+        else
+        {
+            DEPTH_TEST_OVERRIDE.set(Boolean.FALSE);
+        }
     }
 
     public static void _depthFunc(int func)
@@ -128,6 +146,15 @@ public final class GlState
         if (state != null)
         {
             state._depthFunc(func);
+        }
+        else
+        {
+            CompareOp op = toCompareOp(func);
+
+            if (op != null)
+            {
+                DEPTH_FUNC_OVERRIDE.set(op);
+            }
         }
     }
 
@@ -154,6 +181,10 @@ public final class GlState
         {
             state._enableBlend(index);
         }
+        else if (index == 0)
+        {
+            BLEND_ENABLED_OVERRIDE.set(Boolean.TRUE);
+        }
     }
 
     public static void _disableBlend()
@@ -169,6 +200,10 @@ public final class GlState
         {
             state._disableBlend(index);
         }
+        else if (index == 0)
+        {
+            BLEND_ENABLED_OVERRIDE.set(Boolean.FALSE);
+        }
     }
 
     public static void _blendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha)
@@ -178,6 +213,18 @@ public final class GlState
         if (state != null)
         {
             state._blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+        }
+        else
+        {
+            BlendFactor sr = toBlendFactor(srcRgb);
+            BlendFactor dr = toBlendFactor(dstRgb);
+            BlendFactor sa = toBlendFactor(srcAlpha);
+            BlendFactor da = toBlendFactor(dstAlpha);
+
+            if (sr != null && dr != null && sa != null && da != null)
+            {
+                BLEND_FUNCTION_OVERRIDE.set(new BlendFunction(sr, dr, sa, da));
+            }
         }
     }
 
@@ -328,6 +375,10 @@ public final class GlState
         {
             state._enablePolygonOffset();
         }
+        else
+        {
+            POLYGON_OFFSET_ENABLED.set(Boolean.TRUE);
+        }
     }
 
     public static void _disablePolygonOffset()
@@ -337,6 +388,10 @@ public final class GlState
         if (state != null)
         {
             state._disablePolygonOffset();
+        }
+        else
+        {
+            POLYGON_OFFSET_ENABLED.set(Boolean.FALSE);
         }
     }
 
@@ -348,6 +403,134 @@ public final class GlState
         {
             state._polygonOffset(factor, units);
         }
+        else
+        {
+            float[] values = POLYGON_OFFSET.get();
+
+            values[0] = factor;
+            values[1] = units;
+        }
+    }
+
+    public static Boolean getDepthTestOverride()
+    {
+        return DEPTH_TEST_OVERRIDE.get();
+    }
+
+    public static void setDepthTestOverride(Boolean value)
+    {
+        setOverride(DEPTH_TEST_OVERRIDE, value);
+    }
+
+    public static CompareOp getDepthFuncOverride()
+    {
+        return DEPTH_FUNC_OVERRIDE.get();
+    }
+
+    public static void setDepthFuncOverride(CompareOp op)
+    {
+        if (op == null)
+        {
+            DEPTH_FUNC_OVERRIDE.remove();
+        }
+        else
+        {
+            DEPTH_FUNC_OVERRIDE.set(op);
+        }
+    }
+
+    public static Boolean getPolygonOffsetEnabled()
+    {
+        return POLYGON_OFFSET_ENABLED.get();
+    }
+
+    public static void setPolygonOffsetEnabled(Boolean enabled)
+    {
+        setOverride(POLYGON_OFFSET_ENABLED, enabled);
+    }
+
+    public static float getPolygonOffsetFactor()
+    {
+        return POLYGON_OFFSET.get()[0];
+    }
+
+    public static float getPolygonOffsetUnits()
+    {
+        return POLYGON_OFFSET.get()[1];
+    }
+
+    public static void setPolygonOffsetValues(float factor, float units)
+    {
+        float[] values = POLYGON_OFFSET.get();
+
+        values[0] = factor;
+        values[1] = units;
+    }
+
+    public static Boolean getBlendEnabledOverride()
+    {
+        return BLEND_ENABLED_OVERRIDE.get();
+    }
+
+    public static void setBlendEnabledOverride(Boolean enabled)
+    {
+        setOverride(BLEND_ENABLED_OVERRIDE, enabled);
+    }
+
+    public static BlendFunction getBlendFunctionOverride()
+    {
+        return BLEND_FUNCTION_OVERRIDE.get();
+    }
+
+    public static void setBlendFunctionOverride(BlendFunction blend)
+    {
+        if (blend == null)
+        {
+            BLEND_FUNCTION_OVERRIDE.remove();
+        }
+        else
+        {
+            BLEND_FUNCTION_OVERRIDE.set(blend);
+        }
+    }
+
+    private static CompareOp toCompareOp(int func)
+    {
+        return switch (func)
+        {
+            case GL11.GL_ALWAYS -> CompareOp.ALWAYS_PASS;
+            case GL11.GL_LESS -> CompareOp.LESS_THAN;
+            case GL11.GL_LEQUAL -> CompareOp.LESS_THAN_OR_EQUAL;
+            case GL11.GL_EQUAL -> CompareOp.EQUAL;
+            case GL11.GL_NOTEQUAL -> CompareOp.NOT_EQUAL;
+            case GL11.GL_GEQUAL -> CompareOp.GREATER_THAN_OR_EQUAL;
+            case GL11.GL_GREATER -> CompareOp.GREATER_THAN;
+            case GL11.GL_NEVER -> CompareOp.NEVER_PASS;
+            default -> null;
+        };
+    }
+
+    private static BlendFactor toBlendFactor(int factor)
+    {
+        return switch (factor)
+        {
+            case GL11.GL_ZERO -> BlendFactor.ZERO;
+            case GL11.GL_ONE -> BlendFactor.ONE;
+            case GL11.GL_SRC_COLOR -> BlendFactor.SRC_COLOR;
+            case GL11.GL_ONE_MINUS_SRC_COLOR -> BlendFactor.ONE_MINUS_SRC_COLOR;
+            case GL11.GL_DST_COLOR -> BlendFactor.DST_COLOR;
+            case GL11.GL_ONE_MINUS_DST_COLOR -> BlendFactor.ONE_MINUS_DST_COLOR;
+            case GL11.GL_SRC_ALPHA -> BlendFactor.SRC_ALPHA;
+            case GL11.GL_ONE_MINUS_SRC_ALPHA -> BlendFactor.ONE_MINUS_SRC_ALPHA;
+            case GL11.GL_DST_ALPHA -> BlendFactor.DST_ALPHA;
+            case GL11.GL_ONE_MINUS_DST_ALPHA -> BlendFactor.ONE_MINUS_DST_ALPHA;
+            case GL14.GL_CONSTANT_COLOR -> BlendFactor.CONSTANT_COLOR;
+            case GL14.GL_ONE_MINUS_CONSTANT_COLOR -> BlendFactor.ONE_MINUS_CONSTANT_COLOR;
+            case GL14.GL_CONSTANT_ALPHA -> BlendFactor.CONSTANT_ALPHA;
+            case GL14.GL_ONE_MINUS_CONSTANT_ALPHA -> BlendFactor.ONE_MINUS_CONSTANT_ALPHA;
+            case GL11.GL_SRC_ALPHA_SATURATE -> BlendFactor.SRC_ALPHA_SATURATE;
+            default -> null;
+        };
     }
 
     public static boolean isScissorEnabled()

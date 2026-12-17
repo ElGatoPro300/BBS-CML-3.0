@@ -29,7 +29,10 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
@@ -62,6 +65,11 @@ public final class RenderPearlDraw
     {}
 
     public static void draw(MeshData buffer, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures, Matrix4f modelView, Matrix4f textureMatrix)
+    {
+        draw(buffer, pipeline, layerTextures, modelView, textureMatrix, false);
+    }
+
+    public static void draw(MeshData buffer, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures, Matrix4f modelView, Matrix4f textureMatrix, boolean preserveBlend)
     {
         try (buffer)
         {
@@ -98,24 +106,26 @@ public final class RenderPearlDraw
                      ? device.createBuffer(() -> "bbs:immediate_ib", GpuBuffer.USAGE_INDEX, indexBytes)
                      : null)
             {
+                PrimitiveTopology topology = state.primitiveTopology();
+
                 if (customIndices != null)
                 {
-                    executePass(device, vertices.slice(), customIndices, state.indexType(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix);
+                    executePass(device, vertices.slice(), customIndices, state.indexType(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
                 }
-                else if (state.primitiveTopology() == PrimitiveTopology.QUADS)
+                else if (topology == PrimitiveTopology.QUADS || topology == PrimitiveTopology.LINES)
                 {
-                    RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+                    RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(topology);
                     GpuBuffer indices = sequential.getBuffer(state.indexCount());
 
-                    executePass(device, vertices.slice(), indices, sequential.type(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix);
+                    executePass(device, vertices.slice(), indices, sequential.type(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
                 }
                 else
                 {
-                    RenderPipeline effective = state.primitiveTopology() == PrimitiveTopology.TRIANGLES
+                    RenderPipeline effective = topology == PrimitiveTopology.TRIANGLES
                         ? PipelineVariants.asTriangles(pipeline)
                         : pipeline;
 
-                    executePass(device, vertices.slice(), null, null, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix);
+                    executePass(device, vertices.slice(), null, null, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix, preserveBlend);
                 }
             }
         }
@@ -135,20 +145,22 @@ public final class RenderPearlDraw
             return;
         }
 
-        if (state.primitiveTopology() == PrimitiveTopology.QUADS)
+        PrimitiveTopology topology = state.primitiveTopology();
+
+        if (topology == PrimitiveTopology.QUADS || topology == PrimitiveTopology.LINES)
         {
-            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(topology);
             GpuBuffer indices = sequential.getBuffer(state.indexCount());
 
-            executePass(device, vertices, indices, sequential.type(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix);
+            executePass(device, vertices, indices, sequential.type(), state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, false);
         }
         else
         {
-            RenderPipeline effective = state.primitiveTopology() == PrimitiveTopology.TRIANGLES
+            RenderPipeline effective = topology == PrimitiveTopology.TRIANGLES
                 ? PipelineVariants.asTriangles(pipeline)
                 : pipeline;
 
-            executePass(device, vertices, null, null, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix);
+            executePass(device, vertices, null, null, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix, false);
         }
     }
 
@@ -172,17 +184,17 @@ public final class RenderPearlDraw
             RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
             GpuBuffer indices = sequential.getBuffer(indexCount);
 
-            executePass(device, vertices, indices, sequential.type(), indexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix);
+            executePass(device, vertices, indices, sequential.type(), indexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
         }
         else
         {
-            executePass(device, vertices, null, null, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix);
+            executePass(device, vertices, null, null, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
         }
     }
 
     private static void executePass(GpuDevice device, GpuBufferSlice vertices, GpuBuffer indexBuffer, IndexType indexType,
         int count, int firstVertex, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures,
-        Matrix4f modelView, Matrix4f textureMatrix)
+        Matrix4f modelView, Matrix4f textureMatrix, boolean preserveBlend)
     {
         pipeline = BBSRendering.resolveImmediatePipeline(pipeline);
 
@@ -252,6 +264,16 @@ public final class RenderPearlDraw
             {
                 resolved = PipelineVariants.get(resolved, targetDepthWrite, targetColorWrite, false);
             }
+        }
+
+        if (hasDepth)
+        {
+            resolved = applyDepthAndOffsetOverrides(resolved);
+        }
+
+        if (preserveBlend)
+        {
+            resolved = applyBlendOverrides(resolved);
         }
 
         boolean irisLoaded = BBSRendering.isIrisLoaded();
@@ -329,6 +351,73 @@ public final class RenderPearlDraw
                 pass.draw(count, 1, firstVertex, 0);
             }
         }
+    }
+
+    private static RenderPipeline applyDepthAndOffsetOverrides(RenderPipeline pipeline)
+    {
+        Boolean depthTest = GlState.getDepthTestOverride();
+        CompareOp depthFunc = GlState.getDepthFuncOverride();
+        Boolean polyOffset = GlState.getPolygonOffsetEnabled();
+
+        if (depthTest == null && depthFunc == null && polyOffset == null)
+        {
+            return pipeline;
+        }
+
+        DepthStencilState current = pipeline.getDepthStencilState();
+        CompareOp baseOp = current != null ? current.depthTest() : CompareOp.ALWAYS_PASS;
+        boolean baseWrite = current != null && current.writeDepth();
+        float baseScale = current != null ? current.depthBiasScaleFactor() : 0F;
+        float baseConstant = current != null ? current.depthBiasConstant() : 0F;
+
+        CompareOp targetOp;
+
+        if (Boolean.FALSE.equals(depthTest))
+        {
+            targetOp = CompareOp.ALWAYS_PASS;
+        }
+        else if (depthFunc != null)
+        {
+            targetOp = depthFunc;
+        }
+        else if (Boolean.TRUE.equals(depthTest) && baseOp == CompareOp.ALWAYS_PASS)
+        {
+            targetOp = DepthConvention.CLOSER_OR_EQUAL_OP;
+        }
+        else
+        {
+            targetOp = baseOp;
+        }
+
+        float targetScale = polyOffset == null ? baseScale : (polyOffset ? GlState.getPolygonOffsetFactor() : 0F);
+        float targetConstant = polyOffset == null ? baseConstant : (polyOffset ? GlState.getPolygonOffsetUnits() : 0F);
+
+        return PipelineVariants.withDepthStencil(pipeline, targetOp, baseWrite, targetScale, targetConstant);
+    }
+
+    private static RenderPipeline applyBlendOverrides(RenderPipeline pipeline)
+    {
+        Boolean blendEnabled = GlState.getBlendEnabledOverride();
+        BlendFunction blendFunc = GlState.getBlendFunctionOverride();
+
+        if (Boolean.FALSE.equals(blendEnabled))
+        {
+            return PipelineVariants.withoutBlend(pipeline);
+        }
+
+        if (blendFunc != null)
+        {
+            return PipelineVariants.withBlend(pipeline, blendFunc);
+        }
+
+        if (Boolean.TRUE.equals(blendEnabled)
+            && !pipeline.getColorTargetStates().isEmpty()
+            && pipeline.getColorTargetStates().get(0).blendFunction().isEmpty())
+        {
+            return PipelineVariants.withBlend(pipeline, BlendFunction.TRANSLUCENT);
+        }
+
+        return pipeline;
     }
 
     private static void bindPipelineUniforms(RenderPass pass, RenderPipeline pipeline, GpuBufferSlice dynamicTransforms, List<PreparedRenderType.Texture> layerTextures)

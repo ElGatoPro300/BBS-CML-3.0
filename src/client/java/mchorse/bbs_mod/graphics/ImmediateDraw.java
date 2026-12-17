@@ -225,7 +225,7 @@ public final class ImmediateDraw
     {
         if (!GlState.isOpenGl())
         {
-            RenderPearlDraw.draw(buffer, BBSRendering.resolveImmediatePipeline(pipeline), textures, modelView, textureMatrix);
+            RenderPearlDraw.draw(buffer, BBSRendering.resolveImmediatePipeline(pipeline), textures, modelView, textureMatrix, preserveBlend);
 
             return;
         }
