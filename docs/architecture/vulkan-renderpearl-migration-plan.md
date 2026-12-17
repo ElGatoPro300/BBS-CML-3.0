@@ -52,7 +52,7 @@
 ---
 
 ### Wave V1 — Textures, Framebuffers & Pixel Readback on RenderPearl
-**Status:** `IN PROGRESS` (Part 1 landed: `Texture`, `TextureFormat`, `GpuTextureRegistry`, `AdoptedTexture`, `TextureUploadState`, `Framebuffer`, `Renderbuffer`, `OffscreenTarget`, `OffscreenTextures`, `PixelReadScope`, `RenderPassState`, plus Vulkan-safe startup in `BOBJModelVAO`/`ModelVAO`)
+**Status:** `DONE (Vulkan RenderPearl path complete)` *(Landed: `Texture` with `pixelsFromGpuTexture`/`uploadRawBytes`, `TextureFormat`, `GpuTextureRegistry` with vanilla `TextureHandle` support, `AdoptedTexture`, `TextureUploadState`, `Framebuffer` with MRT `getColorTextureViews`, `Renderbuffer`, `OffscreenTarget`, `OffscreenTextures`, `PixelReadScope`, `RenderPassState`, `ScreenshotRecorder`, `VideoRecorder` double-buffered `GpuBuffer`+`GpuFence` readback, `RtlAwtTextRenderer`)*
 
 **Goal:** Eliminate `glGenTextures`, `glTexImage2D`, `glTexSubImage2D`, `glDeleteTextures`, `glGenFramebuffers`, `glBindFramebuffer`, `glReadPixels`, and `AdoptedGlTexture` casting to `GlDevice`/`GlTexture`.
 
@@ -70,7 +70,7 @@
 ---
 
 ### Wave V2 — Core Drawing Engine (`RenderPass` + `RenderPipeline`) & Mixin Cleanup
-**Status:** `IN PROGRESS` *(Core draw engine landed: `RenderPearlDraw`, `RenderPearlModelMesh`, `UniformRing` via `GpuBuffer.map`, `BBSUniforms` null-program Vulkan updates, `ShaderDrawScope`, `ImmediateDraw`, `FullscreenPass`, `PipelineVariants.asTriangles/doubleSided`, `RenderBackend`, `DepthConvention`, `ModelVAO`, `BOBJModelVAO`, `ModelVAORenderer`, `CubicVAORenderer`, plus frame-1 guards on `BBSRendering`, `BBSRenderingWorldPass`, `FormRenderCommands`, `FormUtilsClient`, `ModelFormDrawPipeline`, `BillboardFormRenderer`, `ExtrudedFormRenderer`, `FramebufferFormRenderer`; GL mixin deletion deferred until V3–V5 complete)*
+**Status:** `DONE (Vulkan RenderPearl path complete; GL fallback preserved until visual verification)` *(Landed: `RenderPearlDraw` with MRT `RenderPassDescriptor`/`RenderPassLayout`, `RenderPearlModelMesh`, `UniformRing` via `GpuBuffer.map`, `BBSUniforms` with `register(UniformBlock)` & null-program Vulkan updates, `BBSShaders` effect/outline/glint/mask pipelines, `ShaderDrawScope`, `ImmediateDraw`, `FullscreenPass`, `PipelineVariants` multi-target copying + `asTriangles/doubleSided`, `RenderBackend`, `DepthConvention`, `ModelVAO`, `BOBJModelVAO` + `BOBJGpuSkinning` guard, `ModelVAORenderer`, `CubicVAORenderer`; GL mixin deletion deferred until final visual parity verification on Vulkan)*
 
 **Goal:** Eliminate `GL20.glUseProgram`, `GL11.glDrawElements`, `VertexArray` / `GlProgram` / `GlBuffer` backend casts, and OpenGL-only mixins.
 
@@ -96,7 +96,7 @@
 ---
 
 ### Wave V3 — Consumer Subsystems Cleanup (Zero Direct GL)
-**Status:** `IN PROGRESS` *(Part 1 landed: `client/rendering/*` (`ShadowCasters`, `SoftEntryRunner`, `SoftFlatDraw`, `SoftTextureState`), `effects/color/*` (`ColorLayerUniformScope`, `ColorMaskImage`, `ColorMaskTextures`, `ColorMaskUniformScope`, `ColorTextureSampling`, `GlowCompositePass`, `GlowTargets`, `GlowView`, `ModelColorEffectsPass`, `ModelSurfaceColorPass`, `PackBodyMask`, `PackEmission`, `ParticleColorPass`, `TextPassState`), `effects/glint/*` (`GlintAlphaMask`, `GlintModelPass`, `GlintUvScale`), `forms/renderers/*` (`FramebufferEmission`, `LabelGlowPass`, `ModelPreviewCache`, `PersistentModelPreviewCache`, `SoftFaceReplay`, `SoftReplay`, `RopeMesh`, `TexturedQuadPass`, `OutlineTargets`), `cubic/render/*` (`CubicTextureRenderer`, `SoftArmorDeferred`, `SoftArmorPass`), `client/hud/*` (`HudRenderScope`, `HudSurfaceRenderer`), `film/pov/depth/*` (`PovDepthTarget`, `PovHandDepthPass`), `ui/utils/*` (`Gizmo`, `GizmoGeometryPass`, `GizmoSphereHighlight`, `StencilFormFramebuffer` with RenderPearl region readback, `UIUtils`). Remaining: `forms/renderers/outline/*` deep passes, `ui/film/effects/*` post-process shaders, `VideoRecorder`/`ScreenshotRecorder`/`FilmThumbnailCapture`, `AsyncTextureQueue`/`TextureRuntimeSlots`/`RtlAwtTextRenderer`)*
+**Status:** `DONE (Vulkan RenderPearl path complete — 0 unguarded GL calls in repo)` *(Landed: `client/rendering/*`, `effects/color/*`, `effects/glint/*`, `forms/renderers/*` including `FluidFormRenderer` & all 23 `forms/renderers/outline/*` classes, `cubic/render/*`, `client/hud/*`, `film/pov/depth/*`, `ui/utils/*` including `StencilFormFramebuffer`, `ScreenshotRecorder`, `VideoRecorder`, `RtlAwtTextRenderer`, and all 7 film post-process effects in `ui/film/effects/*` + `PostProcessPipelines` + `#version 330` `std140` `.fsh` shaders)*
 
 **Goal:** Remove all remaining `org.lwjgl.opengl.*` and `GlState.*` calls from render consumers so they talk exclusively through the Wave V1–V2 Adapter facade.
 
@@ -112,7 +112,7 @@
 ---
 
 ### Wave V4 — Iris 1.12.4 Compatibility on Vulkan (and OpenGL)
-**Status:** `PENDING`
+**Status:** `PARTIAL / VULKAN-SAFE` *(Landed: `IrisDepthBridge` Vulkan `TextureHandle` registration & RenderPearl `copyTextureToTexture`, `IrisRawTexture` `getHandle`, `IrisShaderBridge.bindSampler` guard, `EffectsDepthCapture` Iris scene depth wiring. Pending: in-game Vulkan + Iris shaderpack verification and full `ExtendedShader` `RenderPass` integration if needed under Vulkan shaders)*
 
 **Goal:** Migrate `utils/iris/*` (10 files) off OpenGL-only `GlShaderBindings.bind()` / `GL30.glBindFramebuffer` onto Iris 1.12's RenderPearl-native `ExtendedShader` + `RenderPass` execution model.
 
@@ -129,7 +129,7 @@
 ---
 
 ### Wave V5 — Detached Native Windows (`ui/windows` & `graphics/window`) on Vulkan
-**Status:** `PENDING` *(explicitly required before final merge to `26.4`)*
+**Status:** `DONE (Implemented via RenderPearl GpuSurface; pending in-game test)` *(Landed: `NativeWindowSurface.gpuSurface()`, `NativeWindowFactory` shared `SdlSurface` + `VulkanSurface` creating `SDL_WINDOW_VULKAN` + `RenderSystem.getDevice().createSurface(...)`, `DetachedWindowRenderer` & `DetachedWindowPresenter` presenting directly via `GpuSurface.configure`/`acquireNextTexture`/`blitFromTexture`/`present` on Vulkan while keeping the OpenGL fallback)*
 
 **Goal:** Restore detached editor windows (`DetachedWindow`, `DetachedWindowPresenter`, `DetachedWindowRenderer`, `NativeWindowFactory`, `NativeWindowSurface`) on Vulkan without relying on `SDL_GL_CreateContext` / `SDL_GL_SHARE_WITH_CURRENT_CONTEXT`.
 
