@@ -24,6 +24,8 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 
@@ -63,6 +65,8 @@ final class MobNbtCapture
         final Map<String, Object> properties = new HashMap<>();
         /** The entries of the data tracker that are recorded, as they were at the last tick; {@code null} before the first. */
         Map<String, Object> data;
+        /** The armor of the body at the last tick, which the data tracker does not hold. */
+        ItemStack bodyArmor = ItemStack.EMPTY;
     }
 
     /**
@@ -82,6 +86,12 @@ final class MobNbtCapture
         Map<String, Object> data = entries.isEmpty() ? null : MobDataCapture.read(entity, entries);
         List<String> dataChanged = data == null ? List.of() : MobDataCapture.changed(state.data, data);
         boolean changed = trackerChanged(state, entity) || !dataChanged.isEmpty();
+
+        if (entity instanceof MobEntity mob && !ItemStack.areEqual(state.bodyArmor, mob.getBodyArmor()))
+        {
+            state.bodyArmor = mob.getBodyArmor().copy();
+            changed = true;
+        }
 
         if (state.flat != null && !changed && tick % READ_INTERVAL != 0)
         {

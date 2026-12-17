@@ -266,6 +266,15 @@ public final class NbtTracksDomainCheck
             expect("a default key is neither hard nor an alias: " + key, !NbtKeyRules.isHard(key) && NbtKeyRules.classify("minecraft:sheep", key, Set.of()).property().isEmpty() && NbtKeyRules.classify("minecraft:wolf", key, Set.of()).property().isEmpty() && NbtKeyRules.classify("minecraft:zombie", key, Set.of()).property().isEmpty());
         }
 
+        expect("the armor of the body is a track", kind("minecraft:wolf", "body_armor_item", defaults) == Kind.TRACK);
+
+        MapType item = new MapType();
+        MapType holder = new MapType();
+
+        item.putString("id", "minecraft:wolf_armor");
+        item.putInt("count", 1);
+        holder.put("body_armor_item", item);
+        expect("the armor of the body is kept whole", FlatNbt.flatten(holder).keySet().equals(Set.of("body_armor_item")));
         expect("the position is hard", kind("minecraft:cow", "Pos", defaults) == Kind.HARD && kind("minecraft:cow", "Pos", Set.of()) == Kind.HARD);
         expect("the equipment is hard", kind("minecraft:zombie", "HandItems", defaults) == Kind.HARD && kind("minecraft:zombie", "ArmorItems", defaults) == Kind.HARD);
         expect("the UUID and the custom name are tracks", kind("minecraft:cow", "UUID", defaults) == Kind.TRACK && kind("minecraft:cow", "CustomName", defaults) == Kind.TRACK);

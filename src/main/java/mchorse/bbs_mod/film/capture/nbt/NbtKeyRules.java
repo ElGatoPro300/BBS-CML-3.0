@@ -15,10 +15,13 @@ import java.util.Set;
  */
 public final class NbtKeyRules
 {
-    /** Never tracks, never editable: where the mob is, what carries it, and the equipment, which has its own tracks. */
+    /**
+     * Never tracks, never editable: where the mob is, what carries it, and the equipment that has its own tracks. The
+     * armor of the body of an animal has none, so it is an ordinary key.
+     */
     private static final Set<String> HARD = Set.of(
         "id", "Pos", "Motion", "Rotation", "Passengers",
-        "ArmorItems", "HandItems", "body_armor_item", "SaddleItem"
+        "ArmorItems", "HandItems", "SaddleItem"
     );
 
     /**

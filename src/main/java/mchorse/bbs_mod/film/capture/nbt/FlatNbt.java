@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.types.MapType;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -18,6 +19,8 @@ public final class FlatNbt
 {
     public static final String SEPARATOR = "/";
     public static final int LEAF_LIMIT = 8;
+    /** Compounds that only mean something whole: an item, of which no part can be there without the others. */
+    private static final Set<String> WHOLE = Set.of("body_armor_item");
 
     private FlatNbt()
     {}
@@ -59,7 +62,7 @@ public final class FlatNbt
 
     private static void flattenInto(String path, BaseType value, Map<String, BaseType> flat)
     {
-        if (value instanceof MapType map && isFlattenable(map))
+        if (value instanceof MapType map && !WHOLE.contains(path) && isFlattenable(map))
         {
             for (Map.Entry<String, BaseType> entry : new TreeMap<>(map.elements).entrySet())
             {
