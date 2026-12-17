@@ -53,8 +53,12 @@ public final class MaterialShaderTransformer
                 root.replaceExpressions(parser, Stream.of(call), (sampler.equals("normals") ? "bbsMaterialNormal(" : "bbsMaterialSpecular(") + ASTPrinter.printSimple(call) + ")");
             }
 
-            String packBlock = root.identifierIndex.has("BBSPackEffects") ? "" : BBSUniforms.PACK_EFFECTS_GLSL;
-            String helpers = packBlock + """
+            if (!root.identifierIndex.has("BBSPackEffects"))
+            {
+                unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS, new ArrayList<>(parser.parseTranslationUnit(root, BBSUniforms.PACK_EFFECTS_GLSL).getChildren()));
+            }
+
+            String helpers = """
                 vec4 bbsMaterialNormal(vec4 value) {
                     if (bbsMaterialActive != 0) value.xy = mix(vec2(0.5), value.xy, bbsMaterialIntensity.x);
                     return value;
@@ -64,7 +68,7 @@ public final class MaterialShaderTransformer
                     return value;
                 }
                 """;
-            unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS, new ArrayList<>(parser.parseTranslationUnit(root, helpers).getChildren()));
+            unit.injectNodes(ASTInjectionPoint.BEFORE_FUNCTIONS, new ArrayList<>(parser.parseTranslationUnit(root, helpers).getChildren()));
         });
         return parser.transform(source);
     }

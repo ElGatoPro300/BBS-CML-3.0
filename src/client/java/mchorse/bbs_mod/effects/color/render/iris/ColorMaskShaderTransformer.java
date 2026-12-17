@@ -172,11 +172,11 @@ public final class ColorMaskShaderTransformer
 
             /* The silhouette of the body, which a draw of ours turns on (a translucent form that leaves its outline hidden where the body is): the
              * fragments it covers are left out. Off (0) it does nothing */
-            String packBlock = root.identifierIndex.has("BBSPackEffects") ? "" : "\n" + BBSUniforms.PACK_EFFECTS_GLSL;
-            String mask = packBlock + "\nuniform sampler2D bbsBodyMask;\n";
+            String packBlock = root.identifierIndex.has("BBSPackEffects") ? "" : BBSUniforms.PACK_EFFECTS_GLSL + "\n";
+            String mask = "\nuniform sampler2D bbsBodyMask;\n";
 
             unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS,
-                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + mask).getChildren()));
+                new ArrayList<>(fragmentParser.parseTranslationUnit(root, packBlock + helpers + mask).getChildren()));
             unit.prependMainFunctionBody(fragmentParser, "if (bbsUseMask != 0 && texelFetch(bbsBodyMask, ivec2(gl_FragCoord.xy), 0).a > 0.01) { discard; }");
         });
 
