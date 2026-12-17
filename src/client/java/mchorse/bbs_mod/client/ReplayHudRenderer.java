@@ -31,8 +31,6 @@ public final class ReplayHudRenderer
     private static final float TITLE_SCALE = 0.82F;
     private static final float HEADER_SCALE = 0.65F;
     private static final int LINE_GAP = 2;
-    /** Top-left leaves room for the recording timer badge when active. */
-    private static final int TOP_LEFT_EXTRA = 14;
 
     private static final long EXPAND_MS = 280L;
     private static final long HOLD_MS = 2400L;
@@ -109,12 +107,12 @@ public final class ReplayHudRenderer
 
         String header = buildHeader(replayIndex);
         int fontH = batcher2D.getFont().getHeight();
-        int titleW = wantsLabel ? Math.round(batcher2D.getFont().getWidth(title) * TITLE_SCALE) : 0;
-        int titleH = wantsLabel ? Math.round(fontH * TITLE_SCALE) : 0;
-        int headerW = wantsLabel ? Math.round(batcher2D.getFont().getWidth(header) * HEADER_SCALE) : 0;
-        int headerH = wantsLabel ? Math.round(fontH * HEADER_SCALE) : 0;
+        int titleW = wantsLabel ? (int) Math.ceil(batcher2D.getFont().getWidth(title) * TITLE_SCALE) : 0;
+        int titleH = wantsLabel ? (int) Math.ceil(fontH * TITLE_SCALE) : 0;
+        int headerW = wantsLabel ? (int) Math.ceil(batcher2D.getFont().getWidth(header) * HEADER_SCALE) : 0;
+        int headerH = wantsLabel ? (int) Math.ceil(fontH * HEADER_SCALE) : 0;
 
-        int fullTextW = Math.max(titleW, headerW) + 2;
+        int fullTextW = Math.max(titleW, headerW) + 4;
         int textBlockH = wantsLabel ? headerH + LINE_GAP + titleH : 0;
         int contentH = Math.max(hasForm ? AVATAR_SIZE : 0, textBlockH);
 
@@ -173,7 +171,9 @@ public final class ReplayHudRenderer
                 int alpha = Math.max(8, Math.round(alphaFactor * 255F)) << 24;
                 int textY = y + (cardH - textBlockH) / 2;
 
-                drawContext.enableScissor(cursorX, y, clipRight, y + cardH);
+                int clipLeft = Math.max(x + 1, cursorX - 2);
+
+                drawContext.enableScissor(clipLeft, y, clipRight + 1, y + cardH);
                 drawScaledText(drawContext, batcher2D, header, cursorX, textY, HEADER_SCALE, alpha | HEADER_RGB);
                 drawScaledText(drawContext, batcher2D, title, cursorX, textY + headerH + LINE_GAP, TITLE_SCALE, alpha | 0x00FFFFFF);
                 drawContext.disableScissor();
@@ -280,6 +280,6 @@ public final class ReplayHudRenderer
             return screenH - MARGIN - boxH;
         }
 
-        return MARGIN + yOffset + (position == TOP_LEFT ? TOP_LEFT_EXTRA : 0);
+        return MARGIN + yOffset;
     }
 }
