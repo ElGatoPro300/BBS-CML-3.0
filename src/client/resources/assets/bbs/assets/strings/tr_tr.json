@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "NBT izleri, her anahtar karede tüm NBT'yi taşıyan tek bir mobNbt izine dönüşür. Büyük olabilir ve yaratık onu değiştiren her anahtar karede yeniden oluşturulur; bu yüzden animasyonu sıçrayabilir. Senkronize veri izleri kalır, hariç tutulan anahtarlar yazılmaz.",
     "bbs.ui.film.mob_capture.value_no": "Hayır",
     "bbs.ui.film.mob_capture.value_yes": "Evet",
+    "bbs.ui.film.mob_capture.world_time": "Bu bir dünya zamanı",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Sahneyi hareket ettirmek için göreli koordinatları gir:",
     "bbs.ui.film.move-title": "Filmi ötele",

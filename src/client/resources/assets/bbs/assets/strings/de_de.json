@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "Die NBT-Spuren werden zu einer mobNbt-Spur mit dem gesamten NBT in jedem Keyframe. Sie kann groß sein, und der Mob wird bei jedem Keyframe, der sie ändert, neu erzeugt, sodass seine Animation springen kann. Spuren synchronisierter Daten bleiben, ausgeschlossene Schlüssel werden nicht geschrieben.",
     "bbs.ui.film.mob_capture.value_no": "Nein",
     "bbs.ui.film.mob_capture.value_yes": "Ja",
+    "bbs.ui.film.mob_capture.world_time": "Ist eine Weltzeit",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Gebe relative Koordinaten ein um die Szene zu bewegen",
     "bbs.ui.film.move-title": "Film bewegen",

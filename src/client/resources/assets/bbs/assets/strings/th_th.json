@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "แทร็ก NBT จะกลายเป็นแทร็ก mobNbt เดียวที่มี NBT ทั้งหมดในทุกคีย์เฟรม อาจมีขนาดใหญ่ และม็อบจะถูกสร้างใหม่ทุกคีย์เฟรมที่เปลี่ยนค่า แอนิเมชันจึงอาจกระตุก แทร็กข้อมูลที่ซิงก์ยังอยู่ และคีย์ที่ยกเว้นจะไม่ถูกเขียน",
     "bbs.ui.film.mob_capture.value_no": "ไม่",
     "bbs.ui.film.mob_capture.value_yes": "ใช่",
+    "bbs.ui.film.mob_capture.world_time": "เป็นเวลาของโลก",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "กรอกค่าพิกัดสัมพัทธ์ เพื่อเลื่อนตำแหน่งของฉาก:",
     "bbs.ui.film.move-title": "ย้ายคลิปวิดีโอ",

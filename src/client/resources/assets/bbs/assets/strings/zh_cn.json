@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "NBT 轨道将合并为一个 mobNbt 轨道，每个关键帧包含完整 NBT。它可能很大，并且每个改变它的关键帧都会重新生成生物，因此动画可能跳变。同步数据轨道保留，排除的键不写入。",
     "bbs.ui.film.mob_capture.value_no": "不",
     "bbs.ui.film.mob_capture.value_yes": "是的",
+    "bbs.ui.film.mob_capture.world_time": "是世界时间",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "输入相对坐标以移动场景：",
     "bbs.ui.film.move-title": "移动影片",

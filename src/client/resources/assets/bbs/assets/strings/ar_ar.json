@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "تتحول مسارات NBT إلى مسار mobNbt واحد يحوي NBT كاملاً في كل إطار مفتاحي. قد يكون كبيرًا، ويُعاد إنشاء الكائن عند كل إطار مفتاحي يغيّره، لذا قد تقفز حركته. تبقى مسارات البيانات المتزامنة ولا تُكتب المفاتيح المستبعدة.",
     "bbs.ui.film.mob_capture.value_no": "لا",
     "bbs.ui.film.mob_capture.value_yes": "نعم",
+    "bbs.ui.film.mob_capture.world_time": "هذا وقت من العالم",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "أدخل الإحداثيات النسبية لنقل المشهد:",
     "bbs.ui.film.move-title": "نقل الفيلم",

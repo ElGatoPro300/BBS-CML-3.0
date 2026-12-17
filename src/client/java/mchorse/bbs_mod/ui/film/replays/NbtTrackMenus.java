@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
+import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
 import mchorse.bbs_mod.film.replays.MobNbtConversion;
 import mchorse.bbs_mod.film.replays.MobNbtSnapshot;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -20,6 +22,8 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.nbt.NbtCompound;
 
@@ -77,6 +81,13 @@ final class NbtTrackMenus
             menu.action(Icons.CONVERT, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE, () -> convert(editor, filmPanel, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE, UIKeys.FILM_MOB_CAPTURE_TO_SINGLE_MESSAGE, () -> MobNbtConversion.toSingle(replay)));
         }
 
+        if (clicked != null && NbtTrackId.isAnyTrack(clicked.id) && isWholeNumber(clicked.channel))
+        {
+            boolean marked = replay.isWorldTime(clicked.id);
+
+            menu.action(marked ? Icons.CHECKMARK : Icons.TIME, UIKeys.FILM_MOB_CAPTURE_WORLD_TIME, marked, () -> replay.toggleWorldTime(clicked.id));
+        }
+
         Set<String> targets = targets(editor, clicked);
 
         menu.action(Icons.FILTER, UIKeys.FILM_MOB_CAPTURE_EXCLUDED_KEYS, () -> openExcludedKeys(editor, replay));
@@ -102,6 +113,18 @@ final class NbtTrackMenus
         });
 
         UIOverlay.addOverlay(editor.getContext(), panel, 260, 170);
+    }
+
+    /** Whether the track holds whole numbers long enough to be a world time. */
+    private static boolean isWholeNumber(KeyframeChannel<?> channel)
+    {
+        if (channel.getFactory() == KeyframeFactories.INTEGER || channel.getFactory() == KeyframeFactories.LONG)
+        {
+            return true;
+        }
+
+        return !channel.isEmpty() && channel.getKeyframes().get(0).getValue() instanceof NbtTrackValue value
+            && (value.kind() == NbtValueKind.INT || value.kind() == NbtValueKind.LONG);
     }
 
     /** Whether the click is on the group of the NBT tracks, on its data group, or on one of the tracks. */

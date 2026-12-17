@@ -1977,6 +1977,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "The NBT tracks become one mobNbt track with the whole NBT in every keyframe. It can be large, and the mob is made again at every keyframe that changes it, so its animation can jump. Tracked data tracks stay, and excluded keys are not written.",
     "bbs.ui.film.mob_capture.value_no": "No",
     "bbs.ui.film.mob_capture.value_yes": "Yes",
+    "bbs.ui.film.mob_capture.world_time": "Is a world time",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Input relative coordinates to move the scene:",
     "bbs.ui.film.move-title": "Move film",

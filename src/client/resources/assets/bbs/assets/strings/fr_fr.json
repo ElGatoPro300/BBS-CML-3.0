@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "Les pistes NBT deviennent une seule piste mobNbt avec le NBT complet à chaque image clé. Elle peut être volumineuse, et la créature est recréée à chaque image clé qui la modifie : son animation peut donc sauter. Les pistes de données synchronisées restent et les clés exclues ne sont pas écrites.",
     "bbs.ui.film.mob_capture.value_no": "Non",
     "bbs.ui.film.mob_capture.value_yes": "Oui",
+    "bbs.ui.film.mob_capture.world_time": "Est une heure du monde",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Entrez les coordonnées relatives pour déplacer la scène:",
     "bbs.ui.film.move-title": "Déplacer la scène",

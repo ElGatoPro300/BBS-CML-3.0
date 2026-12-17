@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "Các rãnh NBT trở thành một rãnh mobNbt chứa toàn bộ NBT ở mọi khung hình chính. Nó có thể lớn, và sinh vật được tạo lại ở mỗi khung hình chính làm nó thay đổi, nên hoạt ảnh có thể bị giật. Các rãnh dữ liệu đồng bộ được giữ lại, khóa bị loại trừ không được ghi.",
     "bbs.ui.film.mob_capture.value_no": "Không",
     "bbs.ui.film.mob_capture.value_yes": "Có",
+    "bbs.ui.film.mob_capture.world_time": "Là thời gian thế giới",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Nhập toạ độ để di chuyển cảnh:",
     "bbs.ui.film.move-title": "Di chuyển film",

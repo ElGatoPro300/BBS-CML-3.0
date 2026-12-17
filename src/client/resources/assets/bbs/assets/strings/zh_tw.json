@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "NBT 軌道會合併為一個 mobNbt 軌道，每個關鍵影格包含完整 NBT。它可能很大，且每個改變它的關鍵影格都會重新產生生物，因此動畫可能跳動。同步資料軌道保留，排除的鍵不寫入。",
     "bbs.ui.film.mob_capture.value_no": "否",
     "bbs.ui.film.mob_capture.value_yes": "是的",
+    "bbs.ui.film.mob_capture.world_time": "是世界時間",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "輸入相對座標以移動場景：",
     "bbs.ui.film.move-title": "移動影片",

@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "As trilhas NBT viram uma única trilha mobNbt com o NBT completo em cada quadro-chave. Pode ficar grande, e o mob é recriado em cada quadro-chave que a altera, então a animação pode dar um salto. As trilhas de dados sincronizados permanecem e as chaves excluídas não são gravadas.",
     "bbs.ui.film.mob_capture.value_no": "Não",
     "bbs.ui.film.mob_capture.value_yes": "Sim",
+    "bbs.ui.film.mob_capture.world_time": "É um horário do mundo",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Insira coordenadas relativas para mover a cena:",
     "bbs.ui.film.move-title": "Mover filme",

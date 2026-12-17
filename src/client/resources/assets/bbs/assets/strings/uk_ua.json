@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "Доріжки NBT стануть однією доріжкою mobNbt з повним NBT у кожному ключовому кадрі. Вона може бути великою, а моб створюється заново в кожному ключовому кадрі, що її змінює, тому його анімація може смикнутися. Доріжки синхронізованих даних залишаться, виключені ключі не записуються.",
     "bbs.ui.film.mob_capture.value_no": "немає",
     "bbs.ui.film.mob_capture.value_yes": "так",
+    "bbs.ui.film.mob_capture.world_time": "Це час світу",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Введіть відносні координати для переміщення сцени:",
     "bbs.ui.film.move-title": "Перемістити фільм",

@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "NBT trekləri hər açar kadrda bütün NBT-ni saxlayan bir mobNbt trekinə çevrilir. Böyük ola bilər və mob onu dəyişən hər açar kadrda yenidən yaradılır, ona görə animasiyası sıçraya bilər. Sinxronlaşdırılmış verilər trekləri qalır, istisna edilən açarlar yazılmır.",
     "bbs.ui.film.mob_capture.value_no": "Xeyr",
     "bbs.ui.film.mob_capture.value_yes": "Bəli",
+    "bbs.ui.film.mob_capture.world_time": "Bu, dünyanın vaxtıdır",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Səhnəni hərəkət etdirmək üçün nisbi koordinatları daxil et:",
     "bbs.ui.film.move-title": "Filmi ötələ",

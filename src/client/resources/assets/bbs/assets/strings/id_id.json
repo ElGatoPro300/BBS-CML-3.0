@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "Trek NBT menjadi satu trek mobNbt dengan NBT lengkap di setiap keyframe. Bisa menjadi besar, dan mob dibuat ulang di setiap keyframe yang mengubahnya, sehingga animasinya bisa melompat. Trek data tersinkron tetap ada dan kunci yang dikecualikan tidak ditulis.",
     "bbs.ui.film.mob_capture.value_no": "Tidak",
     "bbs.ui.film.mob_capture.value_yes": "Ya",
+    "bbs.ui.film.mob_capture.world_time": "Ini waktu dunia",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Input relative coordinates to move the scene:",
     "bbs.ui.film.move-title": "Move film",

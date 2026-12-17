@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "ترک‌های NBT به یک ترک mobNbt تبدیل می‌شوند که در هر فریم کلیدی کل NBT را دارد. ممکن است بزرگ شود و موجود در هر فریم کلیدی که آن را تغییر دهد دوباره ساخته می‌شود، پس انیمیشنش ممکن است پرش کند. ترک‌های داده‌های همگام‌شده باقی می‌مانند و کلیدهای مستثنا نوشته نمی‌شوند.",
     "bbs.ui.film.mob_capture.value_no": "خیر",
     "bbs.ui.film.mob_capture.value_yes": "بله",
+    "bbs.ui.film.mob_capture.world_time": "یک زمان جهان است",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "مختصات نسبی برای حرکت صحنه را وارد کنید:",
     "bbs.ui.film.move-title": "حرکت فیلم",

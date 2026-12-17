@@ -33,12 +33,12 @@ import mchorse.bbs_mod.forms.renderers.mob.MobExtraNbt;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
-import mchorse.bbs_mod.forms.renderers.mob.MobPoseClock;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.forms.renderers.mob.MobTextureRefresh;
 import mchorse.bbs_mod.forms.renderers.mob.MobVisualStateApplier;
+import mchorse.bbs_mod.forms.renderers.mob.MobWorldTimeClock;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
@@ -109,7 +109,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private String lastId = "";
     private String lastNBT = "";
     private int lastRevision;
-    private final MobPoseClock poseClock = new MobPoseClock();
+    private final MobWorldTimeClock worldTimeClock = new MobWorldTimeClock();
     /** The entity that was before the one being made, for the state that goes over to the new one. */
     private Entity stale;
     /** The NBT keys that were said absent when the entity was last given what the tracks say. */
@@ -325,8 +325,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         this.appliedAbsent.clear();
         this.appliedAbsent.addAll(this.form.trackValues.absent());
         this.appliedData.clear();
+        this.worldTimeClock.reset();
         this.applyData();
-        this.poseClock.reset();
         MobTextureRefresh.refresh(next);
     }
 
@@ -348,7 +348,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         if (values.nbtRevision() != this.lastRevision
-            || this.poseClock.drifted(values.poseElapsed(), this.entity.getWorld().getTime()))
+            || this.worldTimeClock.drifted(values.worldTimes(), this.entity.getWorld().getTime()))
         {
             Set<String> fresh = new HashSet<>(values.absent());
 
@@ -401,14 +401,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        NbtCompound compound = NbtPathOverlay.of(this.form.mobNBT.get(), this.form.trackValues.nbt(), this.form.trackValues.absent());
+        NbtCompound compound = NbtPathOverlay.of(this.form.mobNBT.get(), this.worldTimeClock.nbt(this.form.trackValues.nbt(), this.form.trackValues.worldTimes(), target.getWorld().getTime()), this.form.trackValues.absent());
         Vec3d position = target.getPos();
         Vec3d velocity = target.getVelocity();
         float yaw = target.getYaw();
         float pitch = target.getPitch();
 
         compound.putString("id", this.form.mobID.get());
-        this.poseClock.apply(compound, this.form.trackValues.poseElapsed(), target.getWorld().getTime());
         /* The extra keys of the last reading are taken off before reading; the new ones never hold a key said absent */
         MobExtraNbt.hide(target);
         target.readNbt(compound);
@@ -436,6 +435,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 continue;
             }
+
+            value = this.worldTimeClock.data(entry.name(), value, this.form.trackValues.worldTimes(), this.entity.getWorld().getTime());
 
             if (!MobDataEntries.same(entry.read(this.entity.getDataTracker()), value))
             {

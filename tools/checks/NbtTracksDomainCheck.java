@@ -21,7 +21,7 @@ import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Verdict;
 import mchorse.bbs_mod.film.capture.nbt.NbtPaste;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
-import mchorse.bbs_mod.film.capture.nbt.PoseStart;
+import mchorse.bbs_mod.film.capture.nbt.WorldTimeTrack;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -44,7 +44,7 @@ public final class NbtTracksDomainCheck
         trackIds();
         trackValues();
         paste();
-        poseStart();
+        worldTimes();
 
         if (failures > 0)
         {
@@ -54,20 +54,20 @@ public final class NbtTracksDomainCheck
         System.out.println("NbtTracksDomainCheck passed");
     }
 
-    private static void poseStart()
+    private static void worldTimes()
     {
         /* Standing when the take begins, sits at 320, the server corrects the time at 321, stands at 400 */
         List<Float> ticks = List.of(319F, 320F, 321F, 400F);
-        List<Boolean> sitting = List.of(false, true, true, false);
-        long[] expected = {PoseStart.SETTLED, PoseStart.SETTLED, 0L, 5L, 79L, 3L};
+        List<Long> values = List.of(588907L, -590685L, -590686L, 590765L);
+        long[] expected = {WorldTimeTrack.SETTLED, WorldTimeTrack.SETTLED, 0L, 5L, 79L, 3L};
         float[] at = {0F, 319F, 320F, 325F, 399F, 403F};
 
         for (int i = 0; i < at.length; i++)
         {
-            if (PoseStart.elapsed(ticks, sitting, at[i]) != expected[i])
+            if (WorldTimeTrack.elapsed(ticks, values, at[i]) != expected[i])
             {
                 failures += 1;
-                System.out.println("pose start at " + at[i] + ": " + PoseStart.elapsed(ticks, sitting, at[i]));
+                System.out.println("world time at " + at[i] + ": " + WorldTimeTrack.elapsed(ticks, values, at[i]));
             }
         }
     }

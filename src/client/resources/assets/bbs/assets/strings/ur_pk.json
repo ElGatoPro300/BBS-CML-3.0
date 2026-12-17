@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "NBT ٹریک ایک mobNbt ٹریک بن جاتے ہیں جس کے ہر کلیدی فریم میں پورا NBT ہوتا ہے۔ یہ بڑا ہو سکتا ہے، اور اسے بدلنے والے ہر کلیدی فریم پر موب دوبارہ بنایا جاتا ہے، اس لیے اس کی اینیمیشن اچھل سکتی ہے۔ ہم وقت ساز ڈیٹا ٹریک رہتے ہیں اور خارج کردہ کلیدیں نہیں لکھی جاتیں۔",
     "bbs.ui.film.mob_capture.value_no": "نہیں",
     "bbs.ui.film.mob_capture.value_yes": "جی ہاں",
+    "bbs.ui.film.mob_capture.world_time": "یہ دنیا کا وقت ہے",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "منظر کو منتقل کرنے کے لیے نسبتی مختصات درج کریں:",
     "bbs.ui.film.move-title": "فلم منتقل کریں",

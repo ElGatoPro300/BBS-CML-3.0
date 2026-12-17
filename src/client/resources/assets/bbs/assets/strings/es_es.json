@@ -1977,6 +1977,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "Las pistas NBT pasan a una sola pista mobNbt con el NBT completo en cada fotograma clave. Puede ser grande, y el mob se vuelve a crear en cada fotograma clave que lo cambia, así que su animación puede dar un salto. Las pistas de datos sincronizados se quedan y las claves excluidas no se escriben.",
     "bbs.ui.film.mob_capture.value_no": "No",
     "bbs.ui.film.mob_capture.value_yes": "Sí",
+    "bbs.ui.film.mob_capture.world_time": "Es una hora del mundo",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Introduce coordenadas relativas para mover la escena:",
     "bbs.ui.film.move-title": "Mover película",

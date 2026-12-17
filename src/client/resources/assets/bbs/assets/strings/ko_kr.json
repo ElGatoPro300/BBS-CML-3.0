@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "NBT 트랙이 모든 키프레임에 전체 NBT를 담은 하나의 mobNbt 트랙이 됩니다. 크기가 커질 수 있으며, 값이 바뀌는 키프레임마다 몹이 다시 생성되어 애니메이션이 튈 수 있습니다. 동기화된 데이터 트랙은 유지되며 제외된 키는 기록되지 않습니다.",
     "bbs.ui.film.mob_capture.value_no": "아니요",
     "bbs.ui.film.mob_capture.value_yes": "예",
+    "bbs.ui.film.mob_capture.world_time": "월드 시간임",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "장면을 이동할 상대 좌표를 입력하세요:",
     "bbs.ui.film.move-title": "필름 이동",

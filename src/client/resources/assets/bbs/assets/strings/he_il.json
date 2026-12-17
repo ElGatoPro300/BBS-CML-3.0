@@ -1968,6 +1968,7 @@
     "bbs.ui.film.mob_capture.to_single_message": "רצועות ה-NBT יהפכו לרצועת mobNbt אחת עם כל ה-NBT בכל פריים מפתח. היא עלולה להיות גדולה, והיצור נוצר מחדש בכל פריים מפתח שמשנה אותה, ולכן האנימציה שלו עלולה לקפוץ. רצועות הנתונים המסונכרנים נשארות ומפתחות מוחרגים אינם נכתבים.",
     "bbs.ui.film.mob_capture.value_no": "לא",
     "bbs.ui.film.mob_capture.value_yes": "כן",
+    "bbs.ui.film.mob_capture.world_time": "זהו זמן של העולם",
     "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "הזן קואורדינטות יחסיות כדי להזיז את הסצנה:",
     "bbs.ui.film.move-title": "סרט להזיז",

@@ -22,7 +22,8 @@ public final class MobTrackValues
     private final Set<String> absent = new HashSet<>();
     private final Map<String, Object> data = new HashMap<>();
     private int nbtRevision;
-    private long poseElapsed = -1L;
+    /** The ticks since the event of each track that holds a world time (see {@link WorldTimeTrack}), by its id. */
+    private final Map<String, Long> worldTimes = new HashMap<>();
 
     /** Sets the value of an NBT key; the revision changes only when the value is another one. */
     public void putNbt(String key, BaseType value)
@@ -79,18 +80,26 @@ public final class MobTrackValues
         }
 
         this.data.clear();
-        this.poseElapsed = -1L;
+        this.worldTimes.clear();
     }
 
-    /** The ticks since the mob changed its pose in the film (see {@link PoseStart}), or -1 when no track says it. */
-    public void setPoseElapsed(long elapsed)
+    /** @param elapsed the ticks since the event of the track, or {@code null} when it does not hold a world time */
+    public void setWorldTime(String trackId, Long elapsed)
     {
-        this.poseElapsed = elapsed;
+        if (elapsed != null)
+        {
+            this.worldTimes.put(trackId, elapsed);
+        }
+        else if (this.worldTimes.remove(trackId) != null)
+        {
+            /* The recorded value has to be read again in place of the moved one */
+            this.nbtRevision += 1;
+        }
     }
 
-    public long poseElapsed()
+    public Map<String, Long> worldTimes()
     {
-        return this.poseElapsed;
+        return Collections.unmodifiableMap(this.worldTimes);
     }
 
     public Map<String, BaseType> nbt()
