@@ -102,8 +102,7 @@ final class RopePaint
         /* The strip goes through the program of the effect, or the one of the entities that blend, over the picture of the element */
         VanillaFormColorPass.run(this.plan.forLimb(null).visibleIn(bounds), bounds, root, Color.white(), light, base, (program, shade, illumination) ->
         {
-            GlProgram effect = VanillaFormColorPass.shaderOf(program);
-            GlProgram shader = effect != null ? effect : base.get();
+            GlProgram shader = VanillaFormColorPass.isPlain(program) ? base.get() : program.get();
 
             ShaderDrawScope.setShaderTexture(0, texture);
             emit(strip, shader, DefaultVertexFormat.ENTITY, matrix, shade, illumination == light ? -1 : illumination, ModelSurfaceColorPass.isRedrawing());

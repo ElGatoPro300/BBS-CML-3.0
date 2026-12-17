@@ -83,11 +83,12 @@ public final class LabelGlowPass
         TextColorPass.run(colorPlan, bounds, root, color, light, (program, tint, illumination) ->
         {
             GlProgram effect = VanillaFormColorPass.shaderOf(program);
-            boolean redraw = effect != null && (ModelSurfaceColorPass.isRedrawing() || FlatQuadGlow.isCapturing());
+            boolean hasEffect = !VanillaFormColorPass.isPlain(program);
+            boolean redraw = hasEffect && (ModelSurfaceColorPass.isRedrawing() || FlatQuadGlow.isCapturing());
 
             if (!redraw)
             {
-                if (effect != null)
+                if (hasEffect)
                 {
                     RenderPipeline effectPipeline = BBSShaders.pipelineOf(effect);
 

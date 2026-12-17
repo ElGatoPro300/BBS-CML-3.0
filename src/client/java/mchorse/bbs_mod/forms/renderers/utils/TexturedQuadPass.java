@@ -216,15 +216,13 @@ public final class TexturedQuadPass
     {
         ModelSurfaceColorPass.Draw callback = (program, shade, illumination) ->
         {
-            GlProgram effect = VanillaFormColorPass.shaderOf(program);
-
-            if (effect == null)
+            if (VanillaFormColorPass.isPlain(program))
             {
                 drawQuad(format, shader, drawStack, shade, illumination, spec);
             }
             else
             {
-                drawQuad(DefaultVertexFormat.ENTITY, () -> effect, drawStack, shade, illumination, spec);
+                drawQuad(DefaultVertexFormat.ENTITY, program, drawStack, shade, illumination, spec);
             }
         };
 

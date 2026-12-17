@@ -279,7 +279,7 @@ public class LabelOutlinePass
         {
             GlProgram effect = VanillaFormColorPass.shaderOf(program);
 
-            if (effect == null || (!restricted && !FlatQuadGlow.isCapturing()))
+            if (VanillaFormColorPass.isPlain(program) || (!restricted && !FlatQuadGlow.isCapturing()))
             {
                 return;
             }

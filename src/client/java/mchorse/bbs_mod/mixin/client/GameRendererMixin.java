@@ -17,6 +17,7 @@ import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.TransientBufferRing;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
@@ -218,6 +219,7 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$beginModelPreviewFrame(CallbackInfo info)
     {
+        TransientBufferRing.beginFrame();
         ModifierFrameClock.advance();
         TextureTweenManager.get().beginFrame();
         if (BBSModClient.getTextures() != null) BBSModClient.getTextures().getModelPreviews().beginFrame();

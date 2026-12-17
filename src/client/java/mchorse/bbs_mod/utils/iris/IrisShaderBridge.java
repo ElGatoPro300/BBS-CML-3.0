@@ -448,6 +448,38 @@ public final class IrisShaderBridge
         };
     }
 
+    /** Resolves the live {@link GpuTextureView} for a BBS custom sampler, falling back to a 1x1 white pixel. */
+    public static GpuTextureView resolveBbsSamplerView(String name)
+    {
+        TextureHandle handle = resolveBbsSamplerHandle(name);
+
+        if (handle != null && handle.textureView() != null && !handle.textureView().isClosed())
+        {
+            return handle.textureView();
+        }
+
+        Texture fallback = RenderPearlDraw.getWhitePixel();
+
+        return fallback != null && fallback.textureView() != null && !fallback.textureView().isClosed()
+            ? fallback.textureView()
+            : null;
+    }
+
+    /** Resolves the native {@link GpuSampler} for a BBS custom sampler. */
+    public static GpuSampler resolveBbsNativeSampler(String name)
+    {
+        TextureHandle handle = resolveBbsSamplerHandle(name);
+
+        if (handle != null && handle.sampler() != null)
+        {
+            return handle.sampler();
+        }
+
+        FilterMode mode = "bbsMaskTexture".equals(name) ? FilterMode.LINEAR : FilterMode.NEAREST;
+
+        return RenderSystem.getSamplerCache().getClampToEdge(mode);
+    }
+
     private static WorldRenderTargets.Phase selectPhase(Map<WorldRenderTargets.Phase, ExtendedShader.Variant> variants, WorldRenderTargets.Phase preferred)
     {
         if (preferred != null && variants.containsKey(preferred))

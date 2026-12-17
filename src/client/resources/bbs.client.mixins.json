@@ -175,6 +175,7 @@
         "iris.GlGraphicsShaderAccessor",
         "iris.GlShaderBindingsAccessor",
         "iris.IrisExtendedShaderMixin",
+        "iris.IrisProgramSamplersMixin",
         "iris.IrisGlLooseUniformsMixin",
         "iris.IrisVulkanShaderPatcherMixin",
         "iris.IrisProgramLayoutMixin",

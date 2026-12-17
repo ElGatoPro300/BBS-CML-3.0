@@ -268,9 +268,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     {
         VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, shader, (program, shade, illumination) ->
         {
-            GlProgram effect = VanillaFormColorPass.shaderOf(program);
-
-            this.drawModel(effect == null ? shader : () -> effect, data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
+            this.drawModel(VanillaFormColorPass.isPlain(program) ? shader : program, data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
         });
     }
 

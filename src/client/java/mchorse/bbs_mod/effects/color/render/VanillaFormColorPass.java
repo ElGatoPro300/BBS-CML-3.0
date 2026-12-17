@@ -177,6 +177,12 @@ public final class VanillaFormColorPass
         ModelSurfaceColorPass.render(plan, bounds, false, root, packProgram, color, light, draw);
     }
 
+    /** @return whether {@code program} is the plain vanilla sentinel (no effect override) */
+    public static boolean isPlain(Supplier<GlProgram> program)
+    {
+        return program == PLAIN;
+    }
+
     /** @return the shader to set for a draw, or {@code null} when vanilla keeps its own */
     public static GlProgram shaderOf(Supplier<GlProgram> program)
     {
