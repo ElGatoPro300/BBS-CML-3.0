@@ -23,14 +23,6 @@ the clock used by external playback.
 
 ## Verification
 
-The standalone timeline checks cover seeks, pauses, loops, stopping, airborne
-movement, teleports and cache invalidation:
-
-```powershell
-javac --release 21 -d build/hand-bobbing src/main/java/mchorse/bbs_mod/film/replays/runtime/HandBobbingTimeline.java tools/checks/HandBobbingTimelineCheck.java
-java -cp build/hand-bobbing HandBobbingTimelineCheck
-```
-
 Client checks with shaders enabled and disabled verify replay binding, render
 interpolation, pause and seek sampling, the Minecraft option, camera isolation,
 matrix restoration even on renderer failure, metadata recording and

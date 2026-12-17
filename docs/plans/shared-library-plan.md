@@ -42,7 +42,7 @@ automatically down-converted for older BBS versions.
   overrides, unknown settings preservation, independent concurrent edits, rejected
   stale edits, local-only byte preservation, conflict recovery and 60 transactions
   from two JVM processes.
-- Actual `runClient` with `SharedLibraryClientCheck`: passed against
+- Actual `runClient` with `SharedLibraryClientCheck` (since removed): passed against
   `C:/Users/PC/AppData/Roaming/ModrinthApp/profiles/Animaciones/config/bbs`.
   Verified provider paths, instance-local connection/cache, local preference edits,
   restoring shared values and color-list scope changes. Captured Settings after

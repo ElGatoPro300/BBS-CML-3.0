@@ -315,6 +315,11 @@ public class BBSRendering
         BBSRenderingWorldPass.renderRecordingTimerOverlay(batcher2D, label, x, y);
     }
 
+    public static void renderRecordingTimerOverlayCentered(Batcher2D batcher2D, String label, int screenWidth, int y, boolean countdown)
+    {
+        BBSRenderingWorldPass.renderRecordingTimerOverlayCentered(batcher2D, label, screenWidth, y, countdown);
+    }
+
     public static void renderCoolStuff(WorldRenderContext worldRenderContext)
     {
         BBSRenderingWorldPass.renderCoolStuff(worldRenderContext, effectsRenderer);

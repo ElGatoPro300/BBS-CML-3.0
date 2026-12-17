@@ -2,6 +2,7 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSSettings;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
@@ -99,9 +100,15 @@ public class DamageControl
 
     public void restore()
     {
-        for (BlockCapture block : this.blocks)
+        /* Writing a block back can change others (redstone, pistons), and those changes come back here through the
+         * chunk mixin: walking by index restores the new entries too, and a position is only captured once, so the
+         * list stops growing. Shape updates stay off: they would reshape or break a neighbor that was already put
+         * back, which is never captured a second time. */
+        for (int i = 0; i < this.blocks.size(); i++)
         {
-            this.world.setBlockState(block.pos, block.lastState, 2);
+            BlockCapture block = this.blocks.get(i);
+
+            this.world.setBlockState(block.pos, block.lastState, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
 
             if (block.blockEntity != null)
             {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.forms;
 
+import mchorse.bbs_mod.film.capture.nbt.MobTrackValues;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
@@ -53,6 +54,9 @@ public class MobForm extends Form implements IPosedForm
     public final ValueFloat mobSwimming = new ValueFloat("mob_swimming", 0F, 0F, 1F);
     public final ValueBoolean mobCharged = new ValueBoolean("mob_charged", false);
     public final ValueInt mobDyeColor = new ValueInt("mob_dye_color", -1, -1, 15);
+
+    /** Not saved: what the NBT tracks and the data tracks of the replay give the mob at the tick that is shown. */
+    public final MobTrackValues trackValues = new MobTrackValues();
 
     public final ValueItemStack mainHand = new ValueItemStack("main_hand");
     public final ValueItemStack offHand = new ValueItemStack("off_hand");

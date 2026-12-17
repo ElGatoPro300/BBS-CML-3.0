@@ -13,7 +13,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
@@ -29,36 +28,21 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 /**
- * Authoritative server coordinator for live film synchronization, debounced disk persistence,
+ * Authoritative server coordinator for live film synchronization, persistence of whole films,
  * active-editor snapshots, deletion tombstones, inventory sync, and recorded take merging.
  *
  * <p>Adapted from Together Link, Copyright (c) 2026 yizhenlingfeng, MIT; see licenses/Together-Link.md.</p>
  */
 public final class CollabFilmServer
 {
-    private static final long SAVE_DEBOUNCE_MS = 1000L;
     private static final long RECORDING_BASELINE_DEDUP_MS = 2000L;
     private static final RecordingTakes TAKES = new RecordingTakes();
 
     private static final Set<String> DELETED_FILMS = ConcurrentHashMap.newKeySet();
     private static final ConcurrentHashMap<String, Film> WORKING_FILMS = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<String, MapType> LAST_SAVED_SNAPSHOTS = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<String, ScheduledFuture<?>> PENDING_SAVES = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Long> RECORDING_BASELINE_TIMESTAMPS = new ConcurrentHashMap<>();
-    private static final ScheduledExecutorService SAVE_EXECUTOR = Executors.newSingleThreadScheduledExecutor((r) ->
-    {
-        Thread thread = new Thread(r, "BBS-Collab-Film-Save");
-
-        thread.setDaemon(true);
-
-        return thread;
-    });
 
     public static boolean isFilmDeleted(String filmId)
     {
@@ -140,13 +124,6 @@ public final class CollabFilmServer
         }
 
         String resolved = branch == null || branch.isEmpty() ? CollabFilmBranchBridge.defaultBranch(filmId) : branch;
-        String key = branchKey(filmId, resolved);
-        ScheduledFuture<?> pending = PENDING_SAVES.remove(key);
-
-        if (pending != null)
-        {
-            pending.cancel(false);
-        }
 
         if (player != null)
         {
@@ -155,14 +132,12 @@ public final class CollabFilmServer
 
         replaceWorkingFilmData(filmId, resolved, data);
 
-        Film working = WORKING_FILMS.get(key);
+        Film working = WORKING_FILMS.get(branchKey(filmId, resolved));
 
         if (working != null)
         {
             CollabFilmBranchBridge.save(filmId, resolved, working);
         }
-
-        LAST_SAVED_SNAPSHOTS.put(key, data);
     }
 
     public static void replaceWorkingFilmData(String filmId, String branch, MapType data)
@@ -188,86 +163,19 @@ public final class CollabFilmServer
             return;
         }
 
-        cancelPendingSave(filmId, branch);
-
-        String key = branchKey(filmId, branch);
         MapType snapshot = data.copy().asMap();
         Film film = new Film();
 
         film.setId(filmId);
         film.fromData(snapshot);
-        WORKING_FILMS.put(key, film);
-        LAST_SAVED_SNAPSHOTS.put(key, snapshot);
+        WORKING_FILMS.put(branchKey(filmId, branch), film);
         CollabFilmBranchBridge.syncWorkspace(filmId, branch, snapshot);
-    }
-
-    public static void cancelPendingSave(String filmId, String branch)
-    {
-        if (filmId == null || filmId.isEmpty())
-        {
-            return;
-        }
-
-        ScheduledFuture<?> pending = PENDING_SAVES.remove(branchKey(filmId, branch));
-
-        if (pending != null)
-        {
-            pending.cancel(false);
-        }
-    }
-
-    public static void scheduleFilmSave(MinecraftServer server, String filmId, String branch)
-    {
-        if (server == null || filmId == null || filmId.isEmpty())
-        {
-            return;
-        }
-
-        String key = branchKey(filmId, branch);
-        ScheduledFuture<?> existing = PENDING_SAVES.remove(key);
-
-        if (existing != null)
-        {
-            existing.cancel(false);
-        }
-
-        ScheduledFuture<?> future = SAVE_EXECUTOR.schedule(() -> server.execute(() -> saveIfDirty(filmId, branch)), SAVE_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
-
-        PENDING_SAVES.put(key, future);
-    }
-
-    public static void flushPendingSaves(MinecraftServer server)
-    {
-        List<String> keys = new ArrayList<>(PENDING_SAVES.keySet());
-
-        for (String key : keys)
-        {
-            ScheduledFuture<?> future = PENDING_SAVES.remove(key);
-
-            if (future != null)
-            {
-                future.cancel(false);
-            }
-
-            int sep = key.indexOf('|');
-
-            if (sep > 0)
-            {
-                saveIfDirty(key.substring(0, sep), key.substring(sep + 1));
-            }
-        }
     }
 
     public static void reset()
     {
-        for (ScheduledFuture<?> future : PENDING_SAVES.values())
-        {
-            future.cancel(false);
-        }
-
-        PENDING_SAVES.clear();
         WORKING_FILMS.clear();
-        LAST_SAVED_SNAPSHOTS.clear();
+        CollabFilmLiveEdits.reset();
         DELETED_FILMS.clear();
         RECORDING_BASELINE_TIMESTAMPS.clear();
         TAKES.clear();
@@ -299,8 +207,6 @@ public final class CollabFilmServer
             return;
         }
 
-        cancelPendingSave(filmId, branch);
-
         MapType incomingData = parsed.asMap();
         String key = branchKey(filmId, branch);
         Film stored = getWorkingFilm(filmId, branch);
@@ -325,7 +231,6 @@ public final class CollabFilmServer
 
         CollabFilmBranchBridge.setWorking(filmId, branch, merged);
         CollabFilmBranchBridge.save(filmId, branch, stored);
-        LAST_SAVED_SNAPSHOTS.put(key, merged.copy().asMap());
 
         if (commitOnSave)
         {
@@ -349,30 +254,28 @@ public final class CollabFilmServer
             return;
         }
 
-        Film film = getWorkingFilm(filmId, branch);
-
-        if (film == null)
-        {
-            return;
-        }
-
-        BaseValue target = FilmPathResolver.resolveSyncTarget(film, path);
-        boolean tracked = FilmPathResolver.isServerTracked(path);
-
-        if (tracked && target != null)
+        if (FilmSyncPaths.isServerTracked(path))
         {
             BaseType decoded = DataStorageUtils.readFromBytes(bytes);
 
             if (decoded != null)
             {
-                LAST_SAVED_SNAPSHOTS.computeIfAbsent(branchKey(filmId, branch), (k) -> film.toData().asMap());
-                target.fromData(decoded);
-                CollabFilmBranchBridge.setWorking(filmId, branch, film.toData().asMap());
-                scheduleFilmSave(server, filmId, branch);
+                CollabFilmLiveEdits.apply(filmId, branch, path, decoded);
+                CollabFilmLiveEdits.record(filmId, branch, FilmSyncPaths.relative(path, filmId), player.getUuid());
             }
         }
 
         broadcastFilmDataDelta(server, filmId, branch, path, bytes, player.getUuid());
+    }
+
+    /**
+     * Whether nobody but the host of a world that is not a dedicated server can be editing films. The host loads them
+     * from that server and saves them to it, so what it has open is never older than the copies the server keeps in
+     * memory; those can lag behind the editor, and pushing one back could undo edits.
+     */
+    public static boolean isSoloHost(MinecraftServer server)
+    {
+        return server != null && !server.isDedicated() && server.getPlayerManager().getPlayerList().size() <= 1;
     }
 
     public static void handleJoinRequest(MinecraftServer server, ServerPlayerEntity player, String filmId)
@@ -386,6 +289,12 @@ public final class CollabFilmServer
 
         CollabPresenceServer.recordEditorEntry(filmId, player.getUuid(), branch);
         CollabCommitNetwork.syncFilmBranchState(server, player, filmId);
+
+        /* Sending a copy here would put an older film over the one the only editor has open */
+        if (isSoloHost(server))
+        {
+            return;
+        }
 
         UUID sourceId = CollabPresenceServer.findFilmSnapshotSource(filmId, player.getUuid(), branch);
 
@@ -438,7 +347,6 @@ public final class CollabFilmServer
         MapType snapshot = parsed.asMap();
 
         replaceWorkingFilmData(filmId, branch, snapshot);
-        LAST_SAVED_SNAPSHOTS.put(branchKey(filmId, branch), snapshot);
         sendFullFilmTo(target, filmId, branch, snapshot);
     }
 
@@ -495,6 +403,7 @@ public final class CollabFilmServer
 
         replaceWorkingFilmData(filmId, branch, snapshot);
         saveNow(filmId, branch, snapshot);
+        CollabFilmLiveEdits.record(filmId, branch, List.of("replays"), player.getUuid());
         broadcastFilmSaved(server, filmId, branch, snapshot, null);
     }
 
@@ -611,7 +520,8 @@ public final class CollabFilmServer
 
         CollabFilmBranchBridge.setWorking(filmId, branch, savedData);
         saveNow(filmId, branch, savedData);
-        broadcastFilmSaved(server, filmId, branch, savedData, null);
+        /* The only editor recorded the take: its film is the whole one, and this merge must not go over it */
+        broadcastFilmSaved(server, filmId, branch, savedData, isSoloHost(server) ? player.getUuid() : null);
     }
 
     public static void handleFilmInventory(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
@@ -822,27 +732,6 @@ public final class CollabFilmServer
         }
     }
 
-    private static void saveIfDirty(String filmId, String branch)
-    {
-        String key = branchKey(filmId, branch);
-        Film film = WORKING_FILMS.get(key);
-
-        if (film == null || isFilmDeleted(filmId))
-        {
-            return;
-        }
-
-        MapType current = film.toData().asMap();
-        MapType prev = LAST_SAVED_SNAPSHOTS.get(key);
-
-        if (prev != null && prev.equals(current))
-        {
-            return;
-        }
-
-        saveNow(filmId, branch, current);
-    }
-
     private static void saveNow(String filmId, String branch, MapType data)
     {
         if (isFilmDeleted(filmId) || data == null)
@@ -850,11 +739,8 @@ public final class CollabFilmServer
             return;
         }
 
-        cancelPendingSave(filmId, branch);
-
-        String key = branchKey(filmId, branch);
         MapType snapshot = data.copy().asMap();
-        Film film = WORKING_FILMS.computeIfAbsent(key, (k) ->
+        Film film = WORKING_FILMS.computeIfAbsent(branchKey(filmId, branch), (k) ->
         {
             Film f = new Film();
 
@@ -865,28 +751,14 @@ public final class CollabFilmServer
 
         film.fromData(snapshot);
         CollabFilmBranchBridge.save(filmId, branch, film);
-        LAST_SAVED_SNAPSHOTS.put(key, snapshot);
     }
 
     private static void clearFilmState(String filmId)
     {
         String prefix = filmId + "|";
 
-        for (String key : new ArrayList<>(PENDING_SAVES.keySet()))
-        {
-            if (key.startsWith(prefix))
-            {
-                ScheduledFuture<?> f = PENDING_SAVES.remove(key);
-
-                if (f != null)
-                {
-                    f.cancel(false);
-                }
-            }
-        }
-
         WORKING_FILMS.keySet().removeIf((k) -> k.startsWith(prefix));
-        LAST_SAVED_SNAPSHOTS.keySet().removeIf((k) -> k.startsWith(prefix));
+        CollabFilmLiveEdits.forget(filmId);
     }
 
     private static String resolveBranch(String filmId, UUID playerId, String sentBranch)

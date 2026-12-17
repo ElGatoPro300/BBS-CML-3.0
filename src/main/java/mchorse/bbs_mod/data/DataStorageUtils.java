@@ -2,9 +2,11 @@ package mchorse.bbs_mod.data;
 
 import mchorse.bbs_mod.data.storage.DataStorage;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ByteArrayType;
 import mchorse.bbs_mod.data.types.ByteType;
 import mchorse.bbs_mod.data.types.DoubleType;
 import mchorse.bbs_mod.data.types.FloatType;
+import mchorse.bbs_mod.data.types.IntArrayType;
 import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.LongType;
@@ -13,11 +15,13 @@ import mchorse.bbs_mod.data.types.ShortType;
 import mchorse.bbs_mod.data.types.StringType;
 
 import net.minecraft.nbt.NbtByte;
+import net.minecraft.nbt.NbtByteArray;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtDouble;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtFloat;
 import net.minecraft.nbt.NbtInt;
+import net.minecraft.nbt.NbtIntArray;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtLong;
 import net.minecraft.nbt.NbtShort;
@@ -152,6 +156,14 @@ public class DataStorageUtils
         {
             return NbtString.of(stringType.value);
         }
+        else if (type instanceof ByteArrayType byteArrayType)
+        {
+            return new NbtByteArray(byteArrayType.value.clone());
+        }
+        else if (type instanceof IntArrayType intArrayType)
+        {
+            return new NbtIntArray(intArrayType.value.clone());
+        }
         else if (type instanceof ListType listType)
         {
             NbtList list = new NbtList();
@@ -175,7 +187,7 @@ public class DataStorageUtils
             return compound;
         }
 
-        // TODO: ArrayType
+        /* The short arrays have no NBT type and the long arrays no type here: they are not converted */
 
         return null;
     }
@@ -210,6 +222,14 @@ public class DataStorageUtils
         {
             return new StringType(nbtString.value());
         }
+        else if (element instanceof NbtByteArray nbtByteArray)
+        {
+            return new ByteArrayType(nbtByteArray.getByteArray().clone());
+        }
+        else if (element instanceof NbtIntArray nbtIntArray)
+        {
+            return new IntArrayType(nbtIntArray.getIntArray().clone());
+        }
         else if (element instanceof NbtList nbtList)
         {
             ListType list = new ListType();
@@ -233,7 +253,7 @@ public class DataStorageUtils
             return map;
         }
 
-        // TODO: ArrayType
+        /* The long arrays have no type here: they are not converted */
 
         return null;
     }

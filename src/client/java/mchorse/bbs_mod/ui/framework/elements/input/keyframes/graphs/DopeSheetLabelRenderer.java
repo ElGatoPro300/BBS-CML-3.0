@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * Renders the left-hand track/group label column, tree guides, header chrome icons,
- * pose-eye icons, and Alt-expanded full labels for {@link UIKeyframeDopeSheet}.
+ * pose-eye icons, group buttons, and Alt-expanded full labels for {@link UIKeyframeDopeSheet}.
  */
 final class DopeSheetLabelRenderer
 {
@@ -43,7 +43,7 @@ final class DopeSheetLabelRenderer
     private final UIKeyframeDopeSheet owner;
     private final DopeSheetHierarchy hierarchy;
 
-    private boolean eyeHovered;
+    private boolean tooltipHovered;
 
     /** The cut label under the cursor while Alt is held: drawn in full over the tracks after the labels. */
     private String expandedLabel;
@@ -62,14 +62,14 @@ final class DopeSheetLabelRenderer
 
     void beginFrame()
     {
-        this.eyeHovered = false;
+        this.tooltipHovered = false;
     }
 
     void finishFrame()
     {
         UIKeyframes keyframes = this.owner.getKeyframes();
 
-        if (!this.eyeHovered && keyframes.tooltip instanceof EyeTooltip)
+        if (!this.tooltipHovered && keyframes.tooltip instanceof RowTooltip)
         {
             keyframes.tooltip = null;
         }
@@ -203,9 +203,8 @@ final class DopeSheetLabelRenderer
         int textColor = hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F);
 
         /* Fold arrow: always when children exist; otherwise only without chrome. */
-        boolean showFold = !group.children.isEmpty()
-            || chrome == null
-            || !chrome.applies(group);
+        boolean showFold = group.showsFold()
+            && (!group.children.isEmpty() || chrome == null || !chrome.applies(group));
         int trailing = chrome != null && chrome.applies(group) ? chrome.trailingWidth(group, hover) : (showFold ? 18 : 0);
 
         if (th < 12)
@@ -213,7 +212,8 @@ final class DopeSheetLabelRenderer
             trailing = showFold ? 18 : 0;
         }
 
-        int maxTextWidth = w - 5 - offset - chromePad - Math.max(trailing, 4) - 2;
+        int actionWidth = group.actionIcon != null && th >= 12 ? 18 : 0;
+        int maxTextWidth = w - 5 - offset - chromePad - Math.max(trailing, 4) - actionWidth - 2;
 
         label = font.limitToWidth(label, Math.max(maxTextWidth, MIN_LABEL_WIDTH));
 
@@ -229,6 +229,12 @@ final class DopeSheetLabelRenderer
 
         int iconX = lx + w - (showFold ? 34 : 16);
 
+        if (actionWidth > 0)
+        {
+            this.renderGroupAction(context, group, lx + w - group.getActionOffset(), my, hover);
+            iconX -= actionWidth;
+        }
+
         if (group.icon != null && th >= 12)
         {
             context.batcher.icon(group.icon, iconX, my - 8);
@@ -238,6 +244,19 @@ final class DopeSheetLabelRenderer
         if (group.badge != null && th >= 12)
         {
             context.batcher.icon(group.badge, iconX, my - 8);
+        }
+    }
+
+    private void renderGroupAction(UIContext context, UIKeyframeGroup group, int x, int my, boolean rowHover)
+    {
+        boolean hover = rowHover && context.mouseX >= x && context.mouseX < x + 16;
+
+        context.batcher.icon(group.actionIcon, hover ? Colors.WHITE : Colors.mulRGB(Colors.WHITE, 0.55F), x, my - 8);
+
+        if (hover && group.actionTooltip != null)
+        {
+            this.tooltipHovered = true;
+            this.owner.getKeyframes().tooltip = new RowTooltip(group.actionTooltip);
         }
     }
 
@@ -334,8 +353,8 @@ final class DopeSheetLabelRenderer
 
             if (eyeHover)
             {
-                this.eyeHovered = true;
-                keyframes.tooltip = new EyeTooltip(eyeOn ? UIKeys.KEYFRAMES_POSE_EYE_HIDE : UIKeys.KEYFRAMES_POSE_EYE_SHOW);
+                this.tooltipHovered = true;
+                keyframes.tooltip = new RowTooltip(eyeOn ? UIKeys.KEYFRAMES_POSE_EYE_HIDE : UIKeys.KEYFRAMES_POSE_EYE_SHOW);
             }
         }
 
@@ -470,12 +489,12 @@ final class DopeSheetLabelRenderer
         }
     }
 
-    /** The tip of the eye of a pose track, next to the mouse. */
-    private static final class EyeTooltip implements ITooltip
+    /** The tip of a button of a row, next to the mouse. */
+    private static final class RowTooltip implements ITooltip
     {
         private final IKey label;
 
-        private EyeTooltip(IKey label)
+        private RowTooltip(IKey label)
         {
             this.label = label;
         }

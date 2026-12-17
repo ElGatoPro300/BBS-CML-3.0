@@ -39,6 +39,7 @@ public class Keyframe <T> extends BaseValue
      * between two keyframes, if not 0
      */
     private float duration;
+    private boolean detached;
     private final Interpolation interp = new Interpolation("interp", Interpolations.MAP);
     public final KeyframeCurves curves = new KeyframeCurves();
 
@@ -93,6 +94,33 @@ public class Keyframe <T> extends BaseValue
         this.preNotify();
         this.duration = Math.max(0, duration);
         this.postNotify();
+    }
+
+    /**
+     * A frame that is not in its channel yet (or any more) tells nothing of its changes: it has no id, so it would be
+     * taken for the whole channel, and an undo would write the data of one frame over it.
+     */
+    public void setDetached(boolean detached)
+    {
+        this.detached = detached;
+    }
+
+    @Override
+    public void preNotify(BaseValue value, int flag)
+    {
+        if (!this.detached)
+        {
+            super.preNotify(value, flag);
+        }
+    }
+
+    @Override
+    public void postNotify(BaseValue value, int flag)
+    {
+        if (!this.detached)
+        {
+            super.postNotify(value, flag);
+        }
     }
 
     public T getValue()

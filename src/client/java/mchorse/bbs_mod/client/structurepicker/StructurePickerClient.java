@@ -10,9 +10,8 @@ public final class StructurePickerClient
 
     private final StructurePickerHistory history = new StructurePickerHistory();
     private final StructurePickerSession session = new StructurePickerSession(this.history);
-    private final StructurePickerGizmo gizmo = new StructurePickerGizmo();
-    private final StructurePickerInput input = new StructurePickerInput(this.session, this.gizmo, this.history);
-    private final StructurePickerRenderer renderer = new StructurePickerRenderer(this.session, this.gizmo, this.input);
+    private final StructurePickerInput input = new StructurePickerInput(this.session, this.history);
+    private final StructurePickerRenderer renderer = new StructurePickerRenderer(this.session, this.input);
     private final StructurePickerActions actions = new StructurePickerActions(this.session, this.history);
 
     private StructurePickerClient()
