@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18); PE6b, PE6c and PE7–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19); PE6c and PE7–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -157,7 +157,7 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE5** ✅ | **Medium** | high | **Split (decided while building it):** the option, the capture of the potion swirls as state, the actor switch set by the capture and the POV de-duplication of those swirls. | A captured poisoned mob shows swirls in film; no doubled particles. |
 | **PE5b** ✅ | **High** | very high | **Split off PE5:** the origin scope at the other entry points (entity tick, entity status, packet) and the capture of the entity-attributed particles that are not swirls (hearts, angry villager, smoke) as inferred continuous and burst entries; the rest of the POV de-duplication. | A bred animal shows its hearts and a hit villager its cloud in film, from what the capture saw. |
 | **PE6** ✅ | **High** | very high | **Split (decided while building it):** `var.particle.age` and the colour by the rules of the Variables modifier for each age (the `time` rule included). | A particle darkens with its own age; a form with no rules pays nothing. |
-| **PE6b** | **Medium-High** | high | **Split off PE6:** the gradient by age built into the panel (stops, `UIGradientBar`), evaluated per particle each frame. | A gradient in the panel colours a particle by the fraction of its life. |
+| **PE6b** ✅ | **Medium-High** | high | **Split off PE6:** the gradient by age built into the panel (stops, `UIGradientBar`), evaluated per particle each frame. | A gradient in the panel colours a particle by the fraction of its life. |
 | **PE6c** | **Medium** | high | **Added after the totem research (section 18):** capture of the emitters of the game (`ParticleManager#addEmitter`: the totem, the critical hit) as one continuous modifier each. | A popped totem shows its particles in film, from the emitter and not from each particle. |
 | **PE7** | **High** | high | Form "Particle group": container, form, renderer, panel. | Entries animate in the timeline. |
 | **PE8** | **High** | very high | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
@@ -375,4 +375,25 @@ Read in the 1.21.1 jar. The totem is not particles sent by the server: the statu
 - **The status route does not take it** (PE5b): the status only queues the emitter; the particles are made later, in the tick of the particle manager, outside the status. Nothing marks them as the entity's.
 - **Recording each particle is the wrong way:** it would be about 8 per tick for 30 ticks, as a burst a tick, and consecutive bursts do not start (a burst starts when the count goes above 0).
 - **The alternative (PE6c): record the emitter, not its particles.** `addEmitter` receives the entity, the effect and the age (30; the 2-argument version, used by the critical hit and the enchanted hit, ages 3), exactly what is needed. One continuous Particle effects modifier per entity and effect: count about 8 a tick, a sphere of 0.25 around half the height of the hitbox, velocity 0.2 up with a scatter of about 0.6, switched on for the age of the emitter. That is the original emitter, which is what was asked for, and it also covers the critical hit and any emitter a mod asks for. Cost: one mixin on the two `addEmitter` methods and a writer; no new design.
+
+## 19. PE6b implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The **gradient by age** of D-PE11: a few colours at positions of the life of a particle, blended between, that multiply the colour the game gave the particle. It is evaluated per particle each frame, with no stack walk (unlike the ramp of PE6).
+
+| Piece | Where | Role |
+|---|---|---|
+| `AgeGradient` | `main`, `modifiers/particleeffects` | Pure: the stops (`position:AARRGGBB` text, at least 2 and at most 8, in any order), the blend at a part of the life (clamped to 0 to 1, opacity included) and the default (white that fades out). Text that does not read gives the default. |
+| `age_gradient`, `age_gradient_stops` | `ParticleEffectsModifier` | A switch (off by default) and the stops as text; stored with the modifier, **not animatable**. The table entry carries the parsed gradient, or none. |
+| `ParticleEffectsColoring`, `VanillaParticleColor#paint` | `client` | The tint of a particle is the gradient at `age / max age` (a new accessor is not needed: `Particle#getMaxAge`); it multiplies the base colour of the particle **before** the effects of the colour modifiers, so the layers of the colour modifiers still act on top. With no colour effects the gradient alone colours. |
+| `UIAgeGradientEditor` | `client`, `modifiers/types/particleeffects` | In the Colours section of the panel: the switch and, while on, the bar of the other gradients (`UIGradientBar`: drag a colour, right click to add or remove) with the colour (opacity included) and the position of the picked one. A drag or a colour picker is one step of undo (the gestures of the panel). |
+
+**Choices and limits.**
+- The interpolant is the part of the life lived (`age / lifetime`); the Molang interpolant of the particle editor of BBS is not offered.
+- The stops are not keyed and not driven by rules (a colour that must change in time is a colour modifier of layer 1).
+- Particles whose life the game changes while they live (a fade of its own) are scaled by it as before: the gradient multiplies their colour at each frame.
+- Four strings in the 22 languages (the switch and the tips of the switch, of the colour and of the position); the labels "Color" of the pickers have none. Least verified: ar, fa, he, th and ur.
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (the gradient: default fade, blend, clamping, stops out of order, text that does not read, writing back, the maximum of stops, off by default, not animatable, read back), `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py`, `check_color_modifiers.py` and `check_ropes.py` pass; the parity reports nothing of this phase. Not run in game.
+
+**Pending in game.** The switch in the Colours section shows the bar; drag a colour, add one with right click and remove it; the colour picker changes the picked point; a particle that starts red and ends blue with a fade; with a Tint of layer 1 on top both act; **a drag of a colour does not reset the editor** (the panel may refill when the stops are stored, which the outline editors avoid by batching: look at it first); undo and redo; the editor preview shows the gradient; saving and loading keeps it.
 

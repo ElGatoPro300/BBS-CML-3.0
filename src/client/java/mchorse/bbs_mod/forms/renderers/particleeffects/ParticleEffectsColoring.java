@@ -6,6 +6,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaParticleColor;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.particleeffects.AgeGradient;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsTable;
 
 import net.minecraft.client.particle.Particle;
@@ -41,6 +42,8 @@ public final class ParticleEffectsColoring
     private ParticleEffectsTable.Entry entry;
     private ColorBounds bounds = ColorBounds.UNIT;
     private boolean ramp;
+    private AgeGradient gradient;
+    private final float[] tint = new float[4];
     private boolean warned;
     private boolean active;
     private boolean freeze;
@@ -58,6 +61,7 @@ public final class ParticleEffectsColoring
         this.entry = entry;
         this.feet.set(feet);
         this.freeze = entry.freeze();
+        this.gradient = entry.gradient();
         this.bounds = new ColorBounds(-half, 0D, -half, half, Math.max(0D, form.hitboxHeight.get()), half);
         this.ages.clear();
         this.active = this.color.set(VanillaFormColorPass.wholePlanOf(form).forElement(entry.layers().included()), this.bounds);
@@ -85,15 +89,24 @@ public final class ParticleEffectsColoring
         {
             ManagedVanillaParticle managed = (ManagedVanillaParticle) particle;
 
-            if (!this.active)
-            {
-                VanillaParticleColor.paint(managed, null);
-            }
-            else
-            {
-                VanillaParticleColor.paint(managed, this.snapshotOf(particle, managed.bbs$getAge()));
-            }
+            int age = managed.bbs$getAge();
+            float[] tint = this.tintOf(particle, age);
+
+            VanillaParticleColor.paint(managed, this.active ? this.snapshotOf(particle, age) : null, tint);
         }
+    }
+
+    /** What the gradient by age makes of the colour of a particle: the part of its life it has lived, {@code null} with no gradient. */
+    private float[] tintOf(Particle particle, int age)
+    {
+        if (this.gradient == null)
+        {
+            return null;
+        }
+
+        this.gradient.colorAt((float) age / Math.max(1, particle.getMaxAge()), this.tint);
+
+        return this.tint;
     }
 
     public void clear()

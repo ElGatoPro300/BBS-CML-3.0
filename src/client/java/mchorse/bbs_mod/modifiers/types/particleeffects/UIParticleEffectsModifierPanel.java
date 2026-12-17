@@ -48,6 +48,7 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
     private final UITrackpad scatter;
     private final UITrackpad seed;
     private final UIToggle freeze;
+    private final UIAgeGradientEditor ageGradient;
 
     private ParticleEffectsModifier effects;
 
@@ -124,6 +125,26 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
             }
         });
         this.freeze.tooltip(ParticleEffectsLabels.tip("freeze"));
+        this.ageGradient = new UIAgeGradientEditor(new UIAgeGradientEditor.Host()
+        {
+            @Override
+            public void relayout()
+            {
+                UIParticleEffectsModifierPanel.this.relayoutInspector();
+            }
+
+            @Override
+            public void beginGesture()
+            {
+                UIParticleEffectsModifierPanel.this.beginGesture();
+            }
+
+            @Override
+            public void endGesture()
+            {
+                UIParticleEffectsModifierPanel.this.endGesture();
+            }
+        });
         ModifierAxisFields.tint(this.areaX, this.areaY, this.areaZ);
         ModifierAxisFields.tint(this.offsetX, this.offsetY, this.offsetZ);
         ModifierAxisFields.tint(this.velocityX, this.velocityY, this.velocityZ);
@@ -157,7 +178,8 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         ));
         this.addTypeControl(UIModifierSections.section(
             "particle_effects.colors", L10n.lang("bbs.ui.camera.panels.effects.subgroup.colors"), true,
-            this.freeze
+            this.freeze,
+            this.ageGradient.element()
         ));
         this.addTypeControl(UIModifierSections.section(
             "particle_effects.velocity", L10n.lang("bbs.ui.forms.editors.vanilla_particle.velocity"), true,
@@ -208,6 +230,7 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         this.scatter.setValue(this.read("scatter", modifier.scatter));
         this.seed.setValue(this.read("seed", modifier.seed));
         this.freeze.setValue(modifier.freezeAtBirth.get());
+        this.ageGradient.bind(modifier);
 
         /* The frequency is for the continuous mode, the shape and the size for the own area */
         this.frequency.setEnabled(this.mode.getValue() == 0);

@@ -54,6 +54,11 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
     /** Whether a particle keeps the colour effects it was born with, as the particles of the game keep their colour. Not animatable. */
     public final ValueBoolean freezeAtBirth = new ValueBoolean("freeze_at_birth", true);
 
+    /** Whether the colour of a particle is also set by the part of its life it has lived. Not animatable. */
+    public final ValueBoolean ageGradient = new ValueBoolean("age_gradient", false);
+    /** The stops of that gradient, as {@link AgeGradient#format} writes them. */
+    public final ValueString ageGradientStops = new ValueString("age_gradient_stops", AgeGradient.DEFAULT);
+
     public ParticleEffectsModifier()
     {
         this.renderLayers.included.redefineDefault(DEFAULT_LAYERS);
@@ -79,6 +84,8 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
         this.add(this.scatter);
         this.add(this.seed);
         this.add(this.freezeAtBirth);
+        this.add(this.ageGradient);
+        this.add(this.ageGradientStops);
     }
 
     @Override
@@ -97,7 +104,7 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
             return;
         }
 
-        target.table().contribute(this.settings(env), reach.places(this), this.disableOnActors.get(), this.freezeAtBirth.get(), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
+        target.table().contribute(this.settings(env), reach.places(this), this.disableOnActors.get(), this.freezeAtBirth.get(), this.ageGradient.get() ? AgeGradient.parse(this.ageGradientStops.get()) : null, this.renderLayers.reach(), this.instanceId.get(), env.tick(),
             (tick) -> this.isOn(env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
     }
 

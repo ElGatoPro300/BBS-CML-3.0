@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.math.ModifierMathBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.particleeffects.AgeGradient;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifierType;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsPresets;
@@ -47,6 +48,7 @@ public final class ParticleEmissionCheck
         capture();
         bursts();
         age();
+        gradient();
 
         if (failures > 0)
         {
@@ -285,6 +287,60 @@ public final class ParticleEmissionCheck
         ParticleEffectsCaptureWriter.applyBursts(burst, many, 0.1F, 0.2F, 0.3F);
 
         expect("the area and the push seen are written", burst.areaX.get() == many.halfX() && burst.offsetY.get() == many.centerY() && burst.velocityZ.get() == 0.3F);
+    }
+
+    private static void gradient()
+    {
+        float[] out = new float[4];
+        AgeGradient fade = AgeGradient.parse(AgeGradient.DEFAULT);
+
+        fade.colorAt(0F, out);
+        expect("the default gradient starts white and opaque", out[0] == 1F && out[1] == 1F && out[2] == 1F && out[3] == 1F);
+        fade.colorAt(1F, out);
+        expect("and ends white and clear", out[0] == 1F && out[3] == 0F);
+        fade.colorAt(0.5F, out);
+        expect("it blends in between", Math.abs(out[3] - 0.5F) < 0.01F && out[0] == 1F);
+        fade.colorAt(7F, out);
+        expect("a life past the end is the end", out[3] == 0F);
+        fade.colorAt(-1F, out);
+        expect("and before the start is the start", out[3] == 1F);
+
+        AgeGradient three = AgeGradient.parse("1:FF0000FF;0:FFFF0000;0.5:FF00FF00");
+
+        three.colorAt(0.5F, out);
+        expect("stops given out of order are used by position", out[1] == 1F && out[0] == 0F && out[2] == 0F);
+        three.colorAt(0.25F, out);
+        expect("a colour between two stops is their blend", Math.abs(out[0] - 0.5F) < 0.01F && Math.abs(out[1] - 0.5F) < 0.01F);
+
+        AgeGradient nonsense = AgeGradient.parse("nonsense");
+
+        nonsense.colorAt(0.5F, out);
+        expect("a text that is not a gradient gives the default", AgeGradient.parseStops("nonsense").isEmpty() && Math.abs(out[3] - 0.5F) < 0.01F);
+
+        AgeGradient one = AgeGradient.parse("0.5:FF112233");
+
+        one.colorAt(0F, out);
+        expect("with one stop only the default is used", out[3] == 1F && out[0] == 1F);
+
+        String text = AgeGradient.format(AgeGradient.parseStops("0:FF010203;0.75:80FFFFFF"));
+
+        expect("a gradient is written back as it was read", text.equals("0.0:FF010203;0.75:80FFFFFF"));
+        expect("it never holds more stops than the maximum", AgeGradient.parseStops("0:FF000000;0.1:FF000000;0.2:FF000000;0.3:FF000000;0.4:FF000000;0.5:FF000000;"
+            + "0.6:FF000000;0.7:FF000000;0.8:FF000000;0.9:FF000000").size() == AgeGradient.MAX_STOPS);
+
+        ParticleEffectsModifier modifier = new ParticleEffectsModifier();
+
+        expect("the gradient is off by default", !modifier.ageGradient.get() && modifier.ageGradientStops.get().equals(AgeGradient.DEFAULT));
+        expect("the gradient is not animatable", !new ParticleEffectsModifierType().getAnimatableParams().contains("age_gradient")
+            && !new ParticleEffectsModifierType().getAnimatableParams().contains("age_gradient_stops"));
+
+        modifier.ageGradient.set(true);
+        modifier.ageGradientStops.set("0:FFFF0000;1:FF0000FF");
+
+        ParticleEffectsModifier copy = new ParticleEffectsModifier();
+
+        copy.fromData(modifier.toData());
+        expect("the gradient is read back", copy.ageGradient.get() && copy.ageGradientStops.get().equals("0:FFFF0000;1:FF0000FF"));
     }
 
     private static void age()

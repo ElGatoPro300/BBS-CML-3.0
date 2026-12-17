@@ -97,13 +97,17 @@ public final class VanillaParticleColor
         return weights.length == this.steps.size() ? new Snapshot(this.plan, this.steps, weights) : null;
     }
 
-    /** Draws the particle with its own colour changed by the snapshot; with none, with the colour it has before any effect. */
-    public static void paint(ManagedVanillaParticle particle, Snapshot snapshot)
+    /**
+     * Draws the particle with its own colour changed by the snapshot; with none, with the colour it has before any effect.
+     *
+     * @param tint what the colour of the particle is multiplied by before the effects (red, green, blue, opacity), {@code null} for none
+     */
+    public static void paint(ManagedVanillaParticle particle, Snapshot snapshot, float[] tint)
     {
-        float red = particle.bbs$baseRed();
-        float green = particle.bbs$baseGreen();
-        float blue = particle.bbs$baseBlue();
-        float alpha = particle.bbs$baseAlpha();
+        float red = particle.bbs$baseRed() * (tint == null ? 1F : tint[0]);
+        float green = particle.bbs$baseGreen() * (tint == null ? 1F : tint[1]);
+        float blue = particle.bbs$baseBlue() * (tint == null ? 1F : tint[2]);
+        float alpha = particle.bbs$baseAlpha() * (tint == null ? 1F : tint[3]);
 
         if (snapshot != null)
         {
