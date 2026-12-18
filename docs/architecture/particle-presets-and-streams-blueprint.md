@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12). Nothing of PS3 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13). Nothing of PS4 onwards is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -136,7 +136,7 @@ One phase for each request; mark ✅ here when it lands.
 | **PS0** ✅ | Low | low | This blueprint. | Signed off. |
 | **PS1** ✅ | Medium | medium | **Light groups:** the timeline lists only channels with keys (D-PS2); the page selector; the playback keeps the keyed channels of each emitter (D-PS3). | A group of 1000 emitters opens at once and plays without building a text for each value. |
 | **PS2** ✅ | High | high | **Moving source as one emitter** (D-PS4): the merge of packets that differ only in the position, the keyed `offset_x/y/z`, the thinning of the path, the invariant "particles out = particles in" kept. Check script for the pure part. | The minecart trail is one emitter with three keyed tracks. |
-| **PS3** | Medium | medium | **Rail path (section 8):** measure, then fix the capture of the minecart. | The minecart and its particles follow the curves of a rail as the game does. |
+| **PS3** ✅ | Medium | medium | **Rail path (section 8):** measure, then fix the capture of the minecart. | The minecart and its particles follow the curves of a rail as the game does. |
 | **PS4** | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
 | **PS5** | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
 | **PS6** | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
@@ -163,7 +163,9 @@ goes a little inside the curve but follows it.
 2. The position of the client entity lags the server one (the cart's own client steps), so the path written is the lagged one.
 3. The shape is different between ticks: the game lerps each frame, the replay interpolates the keys of a tick another way.
 
-**Plan.** First a **measurement** (PS3 step 1): write, only while testing, the raw position, the snapped position of the
+**Resolved in PS3 (section 13):** the author found that the position is right and that it is the **turn** that lagged; none of the three hypotheses above was the cause. The plan below was not needed.
+
+**Plan (not followed).** First a **measurement** (PS3 step 1): write, only while testing, the raw position, the snapped position of the
 renderer and the server position of the command particle for the same ticks, over a curved rail, and compare them. This is
 the one step that needs the game, to be run by the author. The fix follows the result: most likely to write the **snapped**
 position for rail vehicles and to place the particle by the same path.
@@ -240,3 +242,25 @@ position for rail vehicles and to place the particle by the same path.
 - A source that circles fast (a plugin spiral from one packet a tick) keeps almost a key for each tick: it is still one emitter but with many keys. That is the case of the stream form (PS4).
 - **[not verified]** that the keys are inserted with linear interpolation by `ReplayPropertyWriter#insert` and that the playback reads `offset_*` by the same rule at the tick of each emission; the check covers only the pure part. Verification in game: the minecart trail from the first test should be one emitter, follow the cart, and match the old take.
 - The curves of the rail (PS3) are not touched here.
+
+## 13. PS3 implementation notes ✅ (compiled and checked, not run in game)
+
+**The cause (found by the author in game, confirmed in the bytecode).** The position of the cart was captured right. What lagged was its **rotation**: in the film the cart turned later and slower than in the game on a curve. The renderer of the game does not draw a cart with the yaw of its entity: when the cart is on a rail it works the yaw and the pitch out each frame from two points of the rail a little way ahead and behind it **[bytecode: `MinecartEntityRenderer#render` calls `snapPositionToRailWithOffset` with ±0.3, normalises the difference, yaw = `atan2(z, x)` in degrees, pitch = `atan(y)` × 73]**. The entity holds the angle the server sent, reached through the interpolation steps of the client, which is a few ticks behind on a curve. The capture wrote `entity.getYaw()`, so the film played the lagged angle.
+
+| Piece | Where | Role |
+|---|---|---|
+| `RailAngles` | `main`, `film/capture` | The yaw and pitch of the renderer from the three points (the cart on the rail, ahead, behind), and `unwrap`, which brings an angle next to a reference so a turn never goes the long way round. Pure. |
+| `RailVehicleCapture` | `client`, `film/capture` | Reads an entity for the capture: a cart that is on a rail gets the angles of the renderer (unwrapped against the last yaw written for it); anything else, or a cart off its rail, is read as before. |
+| `RailVehicleEntity` | `client`, `film/capture` | An `MCEntity` whose yaw, head yaw, body yaw and pitch are those angles, so every rotation channel of the replay gets them. |
+| `MobCaptureRecorder#record` | `client` | Reads the entity through `RailVehicleCapture`; `clear()` forgets the last yaws. |
+| `check_capture_domain.py` | `tools` | Extended: a rail along x or z, a slope, a diagonal, a missing end, no rail, no direction, the short way round. |
+
+**Decisions made while building it.**
+- The change is in the **capture**, not in the playback: the replayed form is turned by the keys of the replay, so recording what is drawn is what the film plays. Films already recorded keep the old angles.
+- The position written is the one of the entity, as it was: the author saw it was right, and the particles of a command follow that position.
+- The angles are read at the end of the tick (the place of the entity), where the renderer interpolates inside a tick; the keys are a tick apart.
+
+**Limits and open points.**
+- **[not verified]** in game: a cart on a curve should turn in the film as fast as in the game, and the particles of the command should follow the cart as before. The angle of a cart that goes backwards is the same along the rail (the cart is the same both ways), so a reversal does not flip it.
+- Other rail vehicles are all `AbstractMinecartEntity`; the boats and the other vehicles are untouched.
+- If a cart is read while its chunk has no rail loaded, it falls back to the angle of the entity.

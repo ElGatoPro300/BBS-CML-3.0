@@ -61,6 +61,7 @@ public final class MobCaptureRecorder
 
     private final CaptureSessions sessions = new CaptureSessions();
     private final MobNbtCapture nbtTracks = new MobNbtCapture();
+    private final RailVehicleCapture rails = new RailVehicleCapture();
     /** The NBT keys that do not become tracks in this take; {@code null} until the overlay says, which leaves the saved choice. */
     private Set<String> excludedNbtKeys;
     private final ConversionTracker conversions = new ConversionTracker();
@@ -974,6 +975,7 @@ public final class MobCaptureRecorder
     {
         this.sessions.clear();
         this.nbtTracks.clear();
+        this.rails.clear();
         this.excludedNbtKeys = null;
         this.capturedReplays.clear();
         this.conversions.clear();
@@ -1064,7 +1066,8 @@ public final class MobCaptureRecorder
 
     private void record(Replay replay, Entity entity, int tick)
     {
-        MCEntity wrapper = new MCEntity(entity);
+        /* A minecart is read with the turn it is drawn with on its rail, which on a curve is ahead of the one its entity holds */
+        MCEntity wrapper = this.rails.read(entity);
 
         wrapper.update();
 

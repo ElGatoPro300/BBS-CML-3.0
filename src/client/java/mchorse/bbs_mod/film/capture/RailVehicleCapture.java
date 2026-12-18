@@ -1,0 +1,60 @@
+package mchorse.bbs_mod.film.capture;
+
+import mchorse.bbs_mod.forms.entities.MCEntity;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.vehicle.AbstractMinecartEntity;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+
+/**
+ * Reads a minecart for the capture. The game draws a cart facing along the rail it is on (the renderer works the yaw and the pitch out from
+ * two points of the rail a little way before and behind it), while the entity holds the angle the server sent it, reached a few ticks
+ * later, so the take lagged on a curve. A cart that is on a rail is read with the angles it is drawn with; any other entity, or a cart off
+ * its rail, as it is.
+ */
+final class RailVehicleCapture
+{
+    /** How far along the rail, in blocks, the renderer of the game looks for the direction. */
+    private static final double REACH = 0.30000001192092896D;
+
+    /** The yaw last written for each cart, which the next one is brought next to so a turn never goes the long way round. */
+    private final Map<Entity, Float> last = new IdentityHashMap<>();
+
+    void clear()
+    {
+        this.last.clear();
+    }
+
+    MCEntity read(Entity entity)
+    {
+        if (!(entity instanceof AbstractMinecartEntity cart))
+        {
+            return new MCEntity(entity);
+        }
+
+        double x = cart.getX();
+        double y = cart.getY();
+        double z = cart.getZ();
+        float[] angles = RailAngles.of(place(cart.snapPositionToRail(x, y, z)), place(cart.snapPositionToRailWithOffset(x, y, z, REACH)),
+            place(cart.snapPositionToRailWithOffset(x, y, z, -REACH)));
+
+        if (angles == null)
+        {
+            return new MCEntity(entity);
+        }
+
+        float yaw = RailAngles.unwrap(angles[0], this.last.getOrDefault(cart, cart.getYaw()));
+
+        this.last.put(cart, yaw);
+
+        return new RailVehicleEntity(entity, yaw, angles[1]);
+    }
+
+    private static double[] place(Vec3d point)
+    {
+        return point == null ? null : new double[] {point.x, point.y, point.z};
+    }
+}

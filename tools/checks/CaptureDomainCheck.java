@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.capture.DeathTimeline.Action;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Observation;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Phase;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Step;
+import mchorse.bbs_mod.film.capture.RailAngles;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,7 @@ public final class CaptureDomainCheck
         mobsThatVanish();
         playerRespawn();
         conversions();
+        railAngles();
 
         if (failures > 0)
         {
@@ -214,6 +216,30 @@ public final class CaptureDomainCheck
 
         expect("a removal is forgotten after the time", tracker.takeRemoval(4) == null);
         expect("only young mobs are successors", ConversionTracker.isFreshSuccessor(5) && !ConversionTracker.isFreshSuccessor(6));
+    }
+
+    private static void railAngles()
+    {
+        double[] cart = {10D, 64D, 10D};
+
+        /* A straight rail along x: the cart faces along it, with no slope */
+        float[] straight = RailAngles.of(cart, new double[] {10.3D, 64D, 10D}, new double[] {9.7D, 64D, 10D});
+
+        expect("a rail along x gives a yaw of 180 degrees and no pitch", straight != null && Math.abs(Math.abs(straight[0]) - 180F) < 1E-3F && Math.abs(straight[1]) < 1E-3F);
+
+        /* A rail along z, on a slope: the pitch follows the slope */
+        float[] slope = RailAngles.of(cart, new double[] {10D, 64.3D, 10.3D}, new double[] {10D, 63.7D, 9.7D});
+
+        expect("a rail along z gives a yaw of -90 degrees and a pitch from the slope", slope != null && Math.abs(slope[0] + 90F) < 1E-3F && slope[1] != 0F);
+
+        /* A curve is a diagonal: the cart turns half way at once, with no wait for the entity */
+        float[] curve = RailAngles.of(cart, new double[] {10.2D, 64D, 10.2D}, new double[] {9.8D, 64D, 9.8D});
+
+        expect("a diagonal rail gives a yaw of 225 degrees (45 degrees from the side)", curve != null && Math.abs(Math.abs(curve[0]) - 135F) < 1E-3F);
+        expect("an end of the rail that is not found gives the place of the cart", RailAngles.of(cart, null, new double[] {9.7D, 64D, 10D}) != null);
+        expect("a cart that is not on a rail has no angles", RailAngles.of(null, cart, cart) == null);
+        expect("two points that are the same have no direction", RailAngles.of(cart, cart, cart) == null);
+        expect("a turn goes the short way round", Math.abs(RailAngles.unwrap(-179F, 179F) - 181F) < 1E-3F && Math.abs(RailAngles.unwrap(10F, 370F) - 370F) < 1E-3F);
     }
 
     private static void expect(String name, boolean condition)
