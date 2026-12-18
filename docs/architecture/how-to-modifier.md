@@ -803,6 +803,10 @@ Check it with `tools/check_modifier_preset.py` (`ModifierPresetCheck`): capture,
 
 A modifier that makes vanilla particles (Particle effects, Fishing line) must not use the world's random or its particle manager. Describe the emitter in pure Java (`ParticleEmitterSpec`), make each tick from a seed (`ParticleSeeds`, `ParticleEmission`), play it in a `SeededParticleSet` drawn apart from the world, and make the ticks before a jump again in film only. A capture that records what the game made must say what it keeps (so the POV capture does not record it twice), never lower a particle count when it merges, and tell the author when a limit is reached. Details and the check list are in [particle-effects-modifier-blueprint.md](particle-effects-modifier-blueprint.md).
 
+### A preset of particles is data, not code (found with the particle presets)
+
+A way of giving particles off that the game does at an event (the hearts of a fed animal, a totem, a torch) is a **JSON preset**, not a class: the emitters with the values of a Particle group and, if it changes in time, **tracks** with ticks counted from the start of the preset (`ParticlePreset`, `ParticlePresetCodecs`, pure Java). The base set is in `assets/bbs/particle_presets`; the user's own is `presets/particles` in the settings, and it adds to the base by id. A modifier takes the **first** emitter of a preset (it is one emitter), a group takes all. **Record event** writes a preset back from a modifier or a group: the values at the playhead, or the selected keys as tracks. To add a preset, add a file and its name and category in the language files; to change what a preset can say, change the codec and run `tools/check_particle_emission.py`. Plan and notes: `particle-presets-and-streams-blueprint.md`.
+
 ## Changelog (doc only)
 
 | Date | Change |
@@ -827,6 +831,7 @@ A modifier that makes vanilla particles (Particle effects, Fishing line) must no
 | 2026-12-11 | Side panel of a selected child key: editor only by default, `modifiers.parent_inspector_on_tracks` adds the full panel; one default fold for rows and panel (`foldedByDefault`) |
 | 2026-12-12 | Presets of modifiers: what a type keeps so it travels (values, channel paths and fold keys under the instance id, references by id, checkable dependencies, `supportsStack` as the filter) |
 | 2026-10-22 | Rule value field adapted to the type of the target; enum options need labels |
+| 2026-12-18 | Particle presets are JSON data with tracks, and Record event writes them back (particle presets series) |
 | 2026-10-22 | Plan R0 / R1: Variables rules per copy on the Replay entity channels (audit of the Replay-scope paths in the Trail blueprint) |
 | 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |
 | 2026-10-25 | Draw routes of a modifier that repaints a form (own program, layer replacement, queued draws) from the Enchant Glint |

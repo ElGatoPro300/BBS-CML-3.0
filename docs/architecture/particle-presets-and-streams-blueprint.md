@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). PS7 ✅ (preset menu, section 18). PS8 ✅ (base set, section 19). PS9 ✅ (Record event, section 20). Nothing of PS10 is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). PS7 ✅ (preset menu, section 18). PS8 ✅ (base set, section 19). PS9 ✅ (Record event, section 20). PS10 ✅ (closure, section 21). Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -143,7 +143,7 @@ One phase for each request; mark ✅ here when it lands.
 | **PS7** ✅ | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
 | **PS8** ✅ | Medium | high | **Base set** (6.3): the files and their names in the 22 languages. | Each entry is a real preset of the game's event. |
 | **PS9** ✅ | Medium | medium | **Record event** (D-PS11). | A modifier or a group is saved as a preset in both modes. |
-| **PS10** | Low | low | Closure: README row, notes in how-to-modifier, checklist in game. | Checklist walked in game. |
+| **PS10** ✅ | Low | low | Closure: README row, notes in how-to-modifier, checklist in game. | Checklist walked in game. |
 
 ## 8. The minecart and the curves of a rail
 
@@ -467,3 +467,9 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 - A modifier records **one emitter**; a recorded preset from a group that has more than 64 emitters keeps the first 64.
 - The recorded preset has no category and no way to pick which emitters of a group are recorded (all of them).
 - Outside the film (the form editor) there are no keys: Record event saves values only and applying a preset leaves the tracks out.
+
+## 21. PS10 closure ✅ (documents only)
+
+- The README row of the architecture folder says the series is done in code and docs.
+- `how-to-modifier.md` has a short note: a preset of particles is data (JSON with tracks), where the base set and the user's folder are, and that Record event writes one back; plus a changelog row.
+- **Left for the author:** walk the checklist of section 10 in game. Items 5 to 7 are the presets, the user folder and Record event; the open unverified points are in sections 17 to 20 (look of the menu, `entity_effect` preview, undo of the tracks a preset keys in a group, the selected keys of a group, the 0.02 chance of the blocks, and the strings of ar, fa, he, th and ur).
