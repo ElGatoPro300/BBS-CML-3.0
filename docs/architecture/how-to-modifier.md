@@ -799,6 +799,10 @@ A preset ([modifier-presets-blueprint.md](modifier-presets-blueprint.md)) saves 
 
 Check it with `tools/check_modifier_preset.py` (`ModifierPresetCheck`): capture, apply twice, renamed paths, folders, folds, the filter and the gaps.
 
+## Particles of a modifier: emit from a seed, never from the world (found with Particle effects)
+
+A modifier that makes vanilla particles (Particle effects, Fishing line) must not use the world's random or its particle manager. Describe the emitter in pure Java (`ParticleEmitterSpec`), make each tick from a seed (`ParticleSeeds`, `ParticleEmission`), play it in a `SeededParticleSet` drawn apart from the world, and make the ticks before a jump again in film only. A capture that records what the game made must say what it keeps (so the POV capture does not record it twice), never lower a particle count when it merges, and tell the author when a limit is reached. Details and the check list are in [particle-effects-modifier-blueprint.md](particle-effects-modifier-blueprint.md).
+
 ## Changelog (doc only)
 
 | Date | Change |

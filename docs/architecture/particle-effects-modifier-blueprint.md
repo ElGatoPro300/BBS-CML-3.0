@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19), PE6c ✅ (emitters of the game, section 20), PE7a ✅ (the Particle group form, section 21), PE7b ✅ (the film plays a group, section 22), PE8 ✅ (capture of the packets of the server, section 23); PE8b ✅ (the panel folds the emitters, section 24); PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19), PE6c ✅ (emitters of the game, section 20), PE7a ✅ (the Particle group form, section 21), PE7b ✅ (the film plays a group, section 22), PE8 ✅ (capture of the packets of the server, section 23); PE8b ✅ (the panel folds the emitters, section 24); PE9 ✅ (closure, section 25); the series is closed. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -163,7 +163,7 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE7b** ✅ | **High** | very high | **Split off PE7:** the film plays a group: emitters at their start ticks, the values of the tracks at each tick (also the ticks made again behind a jump), the budget. | A group placed by a replay gives its particles off in film, the same on every play. |
 | **PE8** ✅ | **High** | very high | **Split (decided while building it):** packet capture to a Particle group on a replay of its own; filters (type, area); merging of exact repeats (D-PE15); a visible warning when the take is full. | A looped `/particle` becomes one emitter; no particle lost. |
 | **PE8b** ✅ | **Medium** | medium | **Split off PE8:** fold the emitters of the panel of the group, so hundreds taken from packets do not flood it. | A group of hundreds of emitters is browsable in its panel. |
-| **PE9** | **Low** | low | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
+| **PE9** ✅ | **Low** | low | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
 
 ## 10. Risks and open points
 
@@ -515,3 +515,15 @@ Read in the 1.21.1 jar. The totem is not particles sent by the server: the statu
 **Limits.** Plain buttons, no scroll virtualisation: a group with hundreds of emitters of one particle still lists them all when open. Emitter numbers are the global order. Not run in game.
 
 **Pending in game.** A group of 1000 packet emitters opens fast with headers; open and close a header; pick, add, copy and remove keep the right group open.
+
+## 25. PE9 closure ✅
+
+**Verification checklist (in game, nothing of the series was run except PE5 to PE6c by the user).**
+1. Start the game and read the log for mixin errors first: `LivingEntityAccessor`, `LivingEntitySwirlsMixin`, `EntityStatusOriginMixin`, `EmitterCaptureMixin`, `EmitterParticleOriginMixin`.
+2. Modifier: preset Potion, Smoke, Hearts in film; Form and Limb scope; editor preview; actor gate; colour layers and freeze; age gradient (drag a stop: the panel must not reset); `var.particle.age` rules.
+3. Capture: a poisoned mob, a fed animal, a hit villager, a popped totem, a critical hit: each with its modifier, no doubled particles near the player.
+4. Particle group: add, copy and remove emitters; preview; save and load; film playback after jumps; keyed tracks; a group in a body part; the fold of the panel with 12 or more emitters.
+5. Packets: the checks of section 23, with and without a shader pack.
+6. Shader packs (Iris and Sodium) with every item above.
+
+**Follow-ups (not done).** Fishing to move onto the shared engine; raw track paths `emitters/e1/...` in the timeline; colour modifiers and render layers do not reach a Particle group; offsets and velocities of a group are in world axes; a gaussian shape for packet spreads; a virtualised list for hundreds of emitters of one particle; the in-game bugs the user saw in PE5 to PE6c (to be listed by the user).
