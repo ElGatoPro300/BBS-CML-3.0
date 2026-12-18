@@ -24,6 +24,9 @@ public class MobCaptureSetup
     public boolean recordRopes = true;
     public boolean recordOrbs = true;
     public boolean recordParticleEffects = true;
+    public boolean recordWorldParticles = true;
+    /** The particle types recorded from the packets of the server, separated by commas; empty records every type. */
+    public String worldParticleTypes = "";
     public double areaSize = 32D;
     public boolean usePlayerOrigin = true;
     public boolean includeHeight = false;
@@ -66,6 +69,8 @@ public class MobCaptureSetup
         this.recordRopes = prefs.recordRopes.get();
         this.recordOrbs = prefs.recordOrbs.get();
         this.recordParticleEffects = prefs.recordParticleEffects.get();
+        this.recordWorldParticles = prefs.recordWorldParticles.get();
+        this.worldParticleTypes = prefs.worldParticleTypes.get();
         this.areaSize = prefs.areaSize.get();
         this.usePlayerOrigin = prefs.usePlayerOrigin.get();
         this.includeHeight = prefs.includeHeight.get();
@@ -92,6 +97,8 @@ public class MobCaptureSetup
         prefs.recordRopes.set(this.recordRopes);
         prefs.recordOrbs.set(this.recordOrbs);
         prefs.recordParticleEffects.set(this.recordParticleEffects);
+        prefs.recordWorldParticles.set(this.recordWorldParticles);
+        prefs.worldParticleTypes.set(this.worldParticleTypes);
         prefs.areaSize.set(this.areaSize);
         prefs.usePlayerOrigin.set(this.usePlayerOrigin);
         prefs.includeHeight.set(this.includeHeight);

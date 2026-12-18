@@ -1030,6 +1030,12 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_ropes-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_particle_effects-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS = L10n.lang("bbs.ui.film.mob_capture.record_particle_effects");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_world_particles-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES = L10n.lang("bbs.ui.film.mob_capture.record_world_particles");
+    public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.world_particle_types-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES = L10n.lang("bbs.ui.film.mob_capture.world_particle_types");
+    public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL = L10n.lang("bbs.ui.film.mob_capture.world_particles_label");
+    public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLES_FULL = L10n.lang("bbs.ui.film.mob_capture.world_particles_full");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES = L10n.lang("bbs.ui.film.mob_capture.record_ropes");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ORBS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_orbs-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ORBS = L10n.lang("bbs.ui.film.mob_capture.record_orbs");

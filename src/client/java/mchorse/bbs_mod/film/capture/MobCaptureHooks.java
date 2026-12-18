@@ -62,7 +62,7 @@ public final class MobCaptureHooks
 
         if (take != null)
         {
-            take.capture().readParticles(packet);
+            take.capture().readParticles(packet, take.tick());
         }
     }
 
@@ -82,6 +82,14 @@ public final class MobCaptureHooks
         Take take = take();
 
         return take != null && take.capture().takesParticle();
+    }
+
+    /** Whether the particle being made comes from a packet of the server that the take keeps as an emitter, so nothing else records it. */
+    public static boolean isRecordedPacket()
+    {
+        Take take = take();
+
+        return take != null && take.capture().takesPacket();
     }
 
     /** Whether the particle being made is one an entity of the take makes with a status, which the take records, so nothing else does. */

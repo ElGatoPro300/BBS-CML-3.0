@@ -1,0 +1,112 @@
+package mchorse.bbs_mod.film.capture;
+
+import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.forms.forms.particlegroup.ValueParticleEmitters;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Writes what a take read from the particle packets as the emitters of a Particle group. A packet with no count is one particle at its
+ * place with the push the packet gives it; one with a count is that many around its place, spread as the packet says: the gaussians the
+ * game draws become an even spread of the same variance, which gives the same cloud. Pure Java.
+ */
+public final class PacketEmitterWriter
+{
+    private static final int SEED_RANGE = 1000001;
+
+    private PacketEmitterWriter()
+    {}
+
+    /**
+     * An emitter that was written.
+     *
+     * @param id    the id of the emitter in the group, which names its tracks
+     * @param start the tick it starts at
+     * @param last  the tick of its last packet, for a continuous one
+     */
+    public record Written(String id, boolean continuous, int start, int last)
+    {}
+
+    /** @return the whole block the first packet is at, so the numbers of the emitters are short and the replay can be moved by hand */
+    public static double[] anchor(List<PacketEmitterMerger.Emitter> emitters)
+    {
+        if (emitters.isEmpty())
+        {
+            return new double[3];
+        }
+
+        PacketParticleEvent first = emitters.get(0).event();
+
+        return new double[] {Math.floor(first.x()), Math.floor(first.y()), Math.floor(first.z())};
+    }
+
+    /**
+     * Adds the emitters to the group, as many entries as the particles of a tick need.
+     *
+     * @param anchor where the replay of the group is, which the places are relative to
+     * @return what was written, in order
+     */
+    public static List<Written> write(ValueParticleEmitters group, List<PacketEmitterMerger.Emitter> emitters, double[] anchor)
+    {
+        List<Written> written = new ArrayList<>();
+        int index = 0;
+
+        for (PacketEmitterMerger.Emitter emitter : emitters)
+        {
+            int left = emitter.particles();
+
+            while (left > 0)
+            {
+                int count = Math.min(left, ParticleEmitterEntry.MAX_COUNT);
+                ParticleEmitterEntry entry = group.addEntry();
+
+                fill(entry, emitter, count, anchor);
+                entry.seed.set(index % SEED_RANGE);
+                written.add(new Written(entry.getId(), emitter.continuous(), emitter.start(), emitter.last()));
+
+                left -= count;
+                index += 1;
+            }
+        }
+
+        return written;
+    }
+
+    private static void fill(ParticleEmitterEntry entry, PacketEmitterMerger.Emitter emitter, int count, double[] anchor)
+    {
+        PacketParticleEvent event = emitter.event();
+        boolean spread = event.count() > 0;
+        float box = PacketParticleEvent.BOX_PER_SIGMA;
+
+        entry.particle.set(event.particle());
+        entry.arguments.set(event.arguments());
+        entry.start.set(emitter.start());
+        entry.enabled.set(true);
+        entry.burst.set(!emitter.continuous());
+        entry.count.set(count);
+        entry.chance.set(1F);
+        entry.shape.set(VanillaParticleForm.SHAPE_POINT);
+        entry.radius.set(0F);
+        entry.offsetX.set((float) (event.x() - anchor[0]));
+        entry.offsetY.set((float) (event.y() - anchor[1]));
+        entry.offsetZ.set((float) (event.z() - anchor[2]));
+
+        if (emitter.continuous())
+        {
+            entry.frequency.set(emitter.frequency());
+        }
+
+        /* The point shape gives an even spread around its place, as wide as the area on each axis */
+        entry.areaX.set(spread ? Math.min(ParticleEmitterEntry.MAX_SIZE, Math.abs(event.offsetX()) * box) : 0F);
+        entry.areaY.set(spread ? Math.min(ParticleEmitterEntry.MAX_SIZE, Math.abs(event.offsetY()) * box) : 0F);
+        entry.areaZ.set(spread ? Math.min(ParticleEmitterEntry.MAX_SIZE, Math.abs(event.offsetZ()) * box) : 0F);
+
+        /* One particle goes at the speed times the offsets; a spread one at a gaussian of the speed around nothing */
+        entry.velocityX.set(spread ? 0F : event.speed() * event.offsetX());
+        entry.velocityY.set(spread ? 0F : event.speed() * event.offsetY());
+        entry.velocityZ.set(spread ? 0F : event.speed() * event.offsetZ());
+        entry.scatter.set(spread ? Math.min(4F, Math.abs(event.speed()) * box) : 0F);
+    }
+}

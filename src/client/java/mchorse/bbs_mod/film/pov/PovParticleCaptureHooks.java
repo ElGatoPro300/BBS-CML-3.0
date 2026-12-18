@@ -31,8 +31,8 @@ public final class PovParticleCaptureHooks
             return;
         }
 
-        /* The fish of a recorded line is shown by the line, and the swirls of a potion by their modifier */
-        if (capture != null && !MobCaptureHooks.isRopeParticle() && !MobCaptureHooks.isRecordedSwirl())
+        /* The fish of a recorded line is shown by the line, the swirls of a potion by their modifier, a packet of the server by its emitter */
+        if (capture != null && !MobCaptureHooks.isRopeParticle() && !MobCaptureHooks.isRecordedSwirl() && !MobCaptureHooks.isRecordedPacket())
         {
             capture.queueParticle(effect, particle, x, y, z, vx, vy, vz);
         }

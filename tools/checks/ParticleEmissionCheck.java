@@ -1,5 +1,9 @@
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.capture.BurstArea;
+import mchorse.bbs_mod.film.capture.PacketEmitterMerger;
+import mchorse.bbs_mod.film.capture.PacketEmitterWriter;
+import mchorse.bbs_mod.film.capture.PacketParticleEvent;
+import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -56,6 +60,7 @@ public final class ParticleEmissionCheck
         gradient();
         emitter();
         group();
+        packets();
 
         if (failures > 0)
         {
@@ -520,6 +525,183 @@ public final class ParticleEmissionCheck
         expect("the gate is not animatable", !new ParticleEffectsModifierType().getAnimatableParams().contains("disable_on_actors"));
         expect("the particle type declares the gate", new ParticleEffectsModifierType().supportsActorGate());
         expect("another type does not", !new mchorse.bbs_mod.modifiers.rope.LeashModifierType().supportsActorGate());
+    }
+
+    private static PacketParticleEvent packet(String particle, double x, int count, float speed)
+    {
+        return new PacketParticleEvent(particle, "", x, 64D, 10D, 0.5F, 0.25F, 0F, speed, count);
+    }
+
+    private static void packets()
+    {
+        expect("an empty filter takes every type", ParticleTypeFilter.accepts(ParticleTypeFilter.parse(""), "minecraft:flame"));
+        expect("a type with no namespace is a vanilla one", ParticleTypeFilter.parse("Flame, heart;minecraft:smoke  mod:spark")
+            .equals(java.util.Set.of("minecraft:flame", "minecraft:heart", "minecraft:smoke", "mod:spark")));
+        expect("a type that is not listed is left out", !ParticleTypeFilter.accepts(ParticleTypeFilter.parse("flame"), "minecraft:heart"));
+
+        PacketParticleEvent one = packet("minecraft:flame", 5.5D, 0, 0.1F);
+        PacketEmitterMerger merger = new PacketEmitterMerger(16);
+
+        merger.add(10, one);
+        merger.add(10, packet("minecraft:flame", 7.5D, 4, 0.2F));
+
+        List<PacketEmitterMerger.Emitter> emitters = merger.finish();
+
+        expect("two packets of one tick are two emitters when they differ", emitters.size() == 2 && !emitters.get(0).continuous());
+
+        /* Identical packets of one tick are the draws of all of them, in one emitter */
+        merger = new PacketEmitterMerger(16);
+        merger.add(3, one);
+        merger.add(3, one);
+        merger.add(3, one);
+        emitters = merger.finish();
+        expect("identical packets of a tick are one emitter with their particles", emitters.size() == 1 && emitters.get(0).copies() == 3 && emitters.get(0).particles() == 3);
+
+        /* A looped command: the same packet every 5 ticks is one continuous emitter, its last tick known */
+        merger = new PacketEmitterMerger(16);
+
+        for (int tick = 20; tick <= 35; tick += 5)
+        {
+            merger.add(tick, one);
+        }
+
+        emitters = merger.finish();
+        expect("a looped packet is one continuous emitter", emitters.size() == 1 && emitters.get(0).continuous() && emitters.get(0).frequency() == 5
+            && emitters.get(0).occurrences() == 4 && emitters.get(0).start() == 20 && emitters.get(0).last() == 35);
+
+        /* A break in the distance, a change of count or of a value starts another one: nothing is merged on a doubt */
+        merger = new PacketEmitterMerger(16);
+        merger.add(0, one);
+        merger.add(5, one);
+        merger.add(10, one);
+        merger.add(17, one);
+        merger.add(22, one);
+        emitters = merger.finish();
+        expect("a break in the distance makes a new emitter", emitters.size() == 2 && emitters.get(0).occurrences() == 3 && emitters.get(1).start() == 17 && emitters.get(1).occurrences() == 2);
+
+        merger = new PacketEmitterMerger(16);
+        merger.add(0, one);
+        merger.add(5, one);
+        merger.add(5, one);
+        merger.add(10, one);
+        emitters = merger.finish();
+        expect("a tick with another number of copies breaks the run", emitters.size() == 3);
+
+        merger = new PacketEmitterMerger(16);
+        merger.add(0, one);
+        merger.add(5, packet("minecraft:flame", 5.5D, 0, 0.2F));
+        expect("a packet with another speed is not merged", merger.finish().size() == 2);
+
+        merger = new PacketEmitterMerger(16);
+        merger.add(0, one);
+        merger.add(ParticleEmitterEntry.MAX_FREQUENCY + 1, one);
+        expect("packets further apart than a frequency can say are not merged", merger.finish().size() == 2);
+
+        merger = new PacketEmitterMerger(16);
+        merger.add(5, one);
+        merger.add(2, one);
+        expect("a tick that goes back is not merged", merger.finish().size() == 2);
+
+        /* Never fewer particles than the packets say */
+        merger = new PacketEmitterMerger(64);
+
+        long said = 0L;
+        Random random = new Random(7L);
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            int packets = random.nextInt(4);
+
+            for (int i = 0; i < packets; i++)
+            {
+                PacketParticleEvent event = packet("minecraft:flame", random.nextInt(3), random.nextInt(3) * 40, 0.1F);
+
+                if (merger.add(tick, event))
+                {
+                    said += event.particles();
+                }
+            }
+        }
+
+        long made = 0L;
+
+        for (PacketEmitterMerger.Emitter emitter : merger.finish())
+        {
+            made += (long) emitter.particles() * emitter.occurrences();
+        }
+
+        expect("the emitters give as many particles as the packets kept", made == said && said > 0L);
+
+        /* A full take refuses what needs an emitter of its own, counts it and says it once; what repeats still goes in */
+        merger = new PacketEmitterMerger(2);
+        merger.add(0, packet("minecraft:flame", 1D, 0, 0F));
+        merger.add(0, packet("minecraft:flame", 2D, 0, 0F));
+        expect("a take that is full refuses a new packet", !merger.add(0, packet("minecraft:flame", 3D, 0, 0F)));
+        expect("and counts it", merger.getRefused() == 1);
+        expect("and says it once", merger.takeWarning() && !merger.takeWarning());
+        expect("a packet that repeats one is kept", merger.add(1, packet("minecraft:flame", 1D, 0, 0F)));
+
+        /* Written as the entries of a Particle group */
+        merger = new PacketEmitterMerger(16);
+        merger.add(4, packet("minecraft:flame", 5.5D, 0, 0.1F));
+        merger.add(4, new PacketParticleEvent("minecraft:dust", "{}", 9.5D, 66.25D, 12.5D, 1F, 2F, 0F, 0.5F, 100));
+        emitters = merger.finish();
+
+        double[] anchor = PacketEmitterWriter.anchor(emitters);
+        ParticleGroupForm form = new ParticleGroupForm();
+        List<PacketEmitterWriter.Written> written = PacketEmitterWriter.write(form.emitters, emitters, anchor);
+        List<ParticleEmitterEntry> entries = form.emitters.entries();
+
+        expect("the anchor is the block of the first packet", anchor[0] == 5D && anchor[1] == 64D && anchor[2] == 10D);
+        expect("each emitter is an entry", entries.size() == 2 && written.size() == 2 && written.get(0).id().equals(entries.get(0).getId()));
+
+        ParticleEmitterEntry single = entries.get(0);
+
+        expect("a packet with no count is a burst of one particle at its place", single.burst.get() && single.count.get() == 1 && single.start.get() == 4
+            && single.offsetX.get() == 0.5F && single.areaX.get() == 0F && single.scatter.get() == 0F && single.shape.get() == VanillaParticleForm.SHAPE_POINT);
+        expect("and goes at the speed times the offsets", single.velocityX.get() == 0.05F && single.velocityY.get() == 0.025F);
+
+        ParticleEmitterEntry spread = entries.get(1);
+
+        expect("a packet with a count is that many around its place, spread by its offsets", spread.count.get() == 100 && spread.arguments.get().equals("{}")
+            && Math.abs(spread.areaX.get() - 1.7320508F) < 1E-4F && Math.abs(spread.areaY.get() - 3.4641016F) < 1E-4F && spread.areaZ.get() == 0F);
+        expect("with the speed as the scatter and no push", Math.abs(spread.scatter.get() - 0.8660254F) < 1E-4F && spread.velocityX.get() == 0F);
+        expect("a spread that does not fit the values is held at their limit", writtenArea(new PacketParticleEvent("minecraft:flame", "", 0D, 0D, 0D, 500F, 0F, 0F, 9F, 5)) == ParticleEmitterEntry.MAX_SIZE);
+
+        /* A looped packet is a continuous entry, and a crowd of particles is split in entries of the most one can hold */
+        merger = new PacketEmitterMerger(16);
+        merger.add(0, packet("minecraft:flame", 1D, 300, 0F));
+        merger.add(0, packet("minecraft:flame", 1D, 300, 0F));
+        merger.add(0, packet("minecraft:flame", 1D, 300, 0F));
+        merger.add(8, packet("minecraft:flame", 1D, 300, 0F));
+        merger.add(8, packet("minecraft:flame", 1D, 300, 0F));
+        merger.add(8, packet("minecraft:flame", 1D, 300, 0F));
+        form = new ParticleGroupForm();
+        written = PacketEmitterWriter.write(form.emitters, merger.finish(), new double[3]);
+        entries = form.emitters.entries();
+
+        int total = 0;
+
+        for (ParticleEmitterEntry entry : entries)
+        {
+            total += entry.count.get();
+        }
+
+        expect("900 particles are two entries that keep them all", entries.size() == 2 && total == 900 && entries.get(0).count.get() <= ParticleEmitterEntry.MAX_COUNT);
+        expect("a looped packet is continuous with its frequency and its end", !entries.get(0).burst.get() && entries.get(0).frequency.get() == 8
+            && written.get(0).continuous() && written.get(0).start() == 0 && written.get(0).last() == 8);
+        expect("every entry has its own seed", entries.get(0).seed.get() != entries.get(1).seed.get());
+    }
+
+    private static float writtenArea(PacketParticleEvent event)
+    {
+        ParticleGroupForm form = new ParticleGroupForm();
+        PacketEmitterMerger merger = new PacketEmitterMerger(4);
+
+        merger.add(0, event);
+        PacketEmitterWriter.write(form.emitters, merger.finish(), new double[3]);
+
+        return form.emitters.entries().get(0).areaX.get();
     }
 
     private static ParticleEffectsSettings settings(boolean burst, int count, boolean own, float offsetY)

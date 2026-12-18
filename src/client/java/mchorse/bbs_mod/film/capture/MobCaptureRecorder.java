@@ -84,12 +84,17 @@ public final class MobCaptureRecorder
     private final ParticleEffectsCapture particleEffects = new ParticleEffectsCapture();
     private final EntityParticleCapture entityParticles = new EntityParticleCapture();
     private final EmitterCapture emitters = new EmitterCapture();
+    private final PacketParticleCapture packets = new PacketParticleCapture();
     /** The replay of the recording player, as the last tick said. */
     private int playerReplayIndex = -1;
     /** Whether the take records the particle effects of its entities; {@code null} until the overlay says, which leaves the saved choice. */
     private Boolean recordParticleEffects;
+    /** Whether the take records the particles of the packets of the server; {@code null} until the overlay says, which leaves the saved choice. */
+    private Boolean recordWorldParticles;
     /** Whether the particle packet being read is of a fish of the take. */
     private boolean takingParticle;
+    /** Whether the particle packet being read is one the take records as an emitter of a Particle group. */
+    private boolean takingPacket;
     /** Whether the links to the recording player were cleared from where this take starts. */
     private boolean playerMountCleared;
     /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
@@ -324,6 +329,8 @@ public final class MobCaptureRecorder
         this.recordRopes = setup.recordRopes;
         this.recordOrbs = setup.recordOrbs;
         this.recordParticleEffects = setup.recordParticleEffects;
+        this.recordWorldParticles = setup.recordWorldParticles;
+        this.packets.begin(setup.worldParticleTypes, setup.area(player.getX(), player.getY(), player.getZ()));
 
         if (this.recordSounds)
         {
@@ -755,15 +762,34 @@ public final class MobCaptureRecorder
         return this.recordOrbs != null ? this.recordOrbs : BBSSettings.recordingMobCaptureConditions.recordOrbs.get();
     }
 
-    /** A particle packet arrived: it can be of the fish of a bobber of the take. */
-    void readParticles(ParticleS2CPacket packet)
+    /** Whether the take records the particles of the packets of the server, as {@link #recordsRopes}. */
+    public boolean recordsWorldParticles()
+    {
+        if (CoopSessionClient.isCoopTakeActive())
+        {
+            return false;
+        }
+
+        return this.recordWorldParticles != null ? this.recordWorldParticles : BBSSettings.recordingMobCaptureConditions.recordWorldParticles.get();
+    }
+
+    /** A particle packet arrived: it can be of the fish of a bobber of the take, and if not it can be one the take keeps as an emitter. */
+    void readParticles(ParticleS2CPacket packet, int tick)
     {
         this.takingParticle = this.recordsRopes() && this.fishing.particles(packet);
+        this.takingPacket = !this.takingParticle && this.recordsWorldParticles() && this.packets.note(packet, tick);
     }
 
     void doneParticles()
     {
         this.takingParticle = false;
+        this.takingPacket = false;
+    }
+
+    /** Whether what the packet being read gives off is kept by the take as an emitter, so nothing else records it. */
+    boolean takesPacket()
+    {
+        return this.takingPacket;
     }
 
     /** Whether what the packet being read gives off is shown by a rope of the take. */
@@ -874,6 +900,7 @@ public final class MobCaptureRecorder
             this.particleEffects.finish();
             this.entityParticles.finish();
             this.emitters.finish();
+            this.finishPackets(film);
 
             for (CaptureSession session : this.sessions.list())
             {
@@ -902,6 +929,18 @@ public final class MobCaptureRecorder
 
         this.finishedReplays = new ArrayList<>(this.capturedReplays);
         this.clear();
+    }
+
+    /** The packets of the server that the take kept become a replay with a Particle group, which goes with the others the take made. */
+    private void finishPackets(Film film)
+    {
+        Replay replay = this.packets.finish(film);
+
+        if (replay != null)
+        {
+            this.capturedReplays.add(replay);
+            refreshFilmUi(film);
+        }
     }
 
     /** The replays that the take captured, once: what the server gets next to the replay of the player, as it has them only as they were captured. */
@@ -947,6 +986,8 @@ public final class MobCaptureRecorder
         this.recordRopes = null;
         this.recordOrbs = null;
         this.recordParticleEffects = null;
+        this.recordWorldParticles = null;
+        this.packets.clear();
         this.particleEffects.clear();
         this.entityParticles.clear();
         this.emitters.clear();
@@ -955,6 +996,7 @@ public final class MobCaptureRecorder
         this.fishing.clear();
         this.orbs.clear();
         this.takingParticle = false;
+        this.takingPacket = false;
         this.playerMountCleared = false;
         this.soundDetector.stop();
         this.soundDedup.clear();

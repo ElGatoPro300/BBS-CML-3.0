@@ -1,6 +1,6 @@
 # Particle effects modifier and Particle group form — blueprint (PE0)
 
-> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19), PE6c ✅ (emitters of the game, section 20), PE7a ✅ (the Particle group form, section 21), PE7b ✅ (the film plays a group, section 22); PE8–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
+> **Status:** PE0 ✅ (this blueprint), PE1 ✅ (shared engine, section 11), PE2 ✅ (the modifier in film, Form scope, section 12), PE2b ✅ (Limb scope and editor preview, section 13), PE3 ✅ (actor gate, section 14), PE4 ✅ (colour by layers, section 15), PE5 ✅ (capture of potion swirls, section 16), PE5b ✅ (capture of status particles, section 17), PE6 ✅ (age variable and age ramp, section 18), PE6b ✅ (gradient by age, section 19), PE6c ✅ (emitters of the game, section 20), PE7a ✅ (the Particle group form, section 21), PE7b ✅ (the film plays a group, section 22), PE8 ✅ (capture of the packets of the server, section 23); PE8b–PE9 pending. Decisions signed off in conversation (2026-12-17). Nothing was run in game; every
 > claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim marked **[read]** from this repo,
 > **[not verified]** is a guess to confirm in its phase.
 > Follows [how-to-modifier.md](how-to-modifier.md). Related: [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (the
@@ -161,7 +161,8 @@ One phase per request. Difficulty: the risk and blast radius of the phase (tiers
 | **PE6c** ✅ | **Medium** | high | **Added after the totem research (section 18):** capture of the emitters of the game (`ParticleManager#addEmitter`: the totem, the critical hit) as one continuous modifier each. | A popped totem shows its particles in film, from the emitter and not from each particle. |
 | **PE7a** ✅ | **High** | high | **Split (decided while building it):** the form `bbs:particle_group`, its container of emitters with their tracks, its editor panel and the editor preview. | Emitters can be made, copied, removed and edited in the form editor, and show in its preview. |
 | **PE7b** ✅ | **High** | very high | **Split off PE7:** the film plays a group: emitters at their start ticks, the values of the tracks at each tick (also the ticks made again behind a jump), the budget. | A group placed by a replay gives its particles off in film, the same on every play. |
-| **PE8** | **High** | very high | Packet capture to the group; research of event merging (D-PE15). | A looped `/particle` becomes one emitter; no particle lost. |
+| **PE8** ✅ | **High** | very high | **Split (decided while building it):** packet capture to a Particle group on a replay of its own; filters (type, area); merging of exact repeats (D-PE15); a visible warning when the take is full. | A looped `/particle` becomes one emitter; no particle lost. |
+| **PE8b** | **Medium** | medium | **Split off PE8:** fold the emitters of the panel of the group, so hundreds taken from packets do not flood it. | A group of hundreds of emitters is browsable in its panel. |
 | **PE9** | **Low** | low | Closure: README row, how-to note, verification checklist. | Checklist walked in game. |
 
 ## 10. Risks and open points
@@ -465,3 +466,44 @@ Read in the 1.21.1 jar. The totem is not particles sent by the server: the statu
 
 **Pending in game.** A group placed by a replay gives its particles off in film at the start tick of each emitter; the same take scrubbed back and forth shows the same particles; an emitter keyed in the timeline (count, enabled, offset) follows its keys, also after a jump; a burst is shown once at its start and again only when the playhead goes back past it; a group in a body part of a model; two replays with groups; a hidden group stops; the budget with a very large count.
 
+## 23. PE8 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** The packets of the server (`ParticleS2CPacket`: `/particle`, command blocks, plugins) become the emitters of a Particle group on **a replay of its own**, made when the take ends. The hook is the one that already existed (`FishingParticlePacketMixin` → `MobCaptureHooks#onParticlePacket`); **no new mixin**, only the signature of `readParticles` (it now gets the tick of the take).
+
+| Piece | Where | Role |
+|---|---|---|
+| `PacketParticleEvent` | `main`, `film/capture` | What one packet says (effect id and arguments, place, offsets, speed, count). Pure. |
+| `PacketEmitterMerger` | same | Takes the events tick by tick and keeps them as emitters. Pure. See the rules below. |
+| `PacketEmitterWriter` | same | Writes the emitters as the entries of a `ValueParticleEmitters` (anchor, values, seed, split in entries of at most `MAX_COUNT`). Pure. |
+| `ParticleTypeFilter` | same | The list of types of the overlay (commas, spaces or semicolons; no namespace means `minecraft:`; empty means all). Pure. |
+| `PacketParticleCapture` | `client`, `film/capture` | Reads the packet (`PovClientParticles.settingsOf`), applies the type and area filters, gives the event to the merger and, when the take ends, makes the replay with the `ParticleGroupForm`. |
+| `MobCaptureRecorder` | `client` | `recordsWorldParticles()`, `readParticles(packet, tick)`, `takesPacket()`, `finishPackets`. The replay goes with the other captured replays (thinned, sent to the server). |
+| `MobCaptureHooks#isRecordedPacket`, `PovParticleCaptureHooks` | `client` | The particles of a packet that the take **keeps** are not recorded again by the POV capture. One it does not keep (type, area, full take) stays with the POV, so it is not lost. |
+| Option and filters | `MobCaptureSetup`, `ValueMobCaptureConditions`, `MobCaptureConditionsTab` | A toggle **Record world particles** (on by default) and a text box **Particle types**. The area is the one of the Conditions tab (radius, origin, height). |
+
+**What a packet becomes (from the 1.21.1 client handler, section 3).**
+- `count == 0`: one particle at the exact place, with a push of `speed * offset` per axis. The entry is a burst of 1 with the point shape, area 0 and scatter 0: exact.
+- `count > 0`: `count` particles whose place and push are gaussians. The entry is a burst with the point shape and an even spread of half side `sigma * sqrt(3)` (the offset) on each axis, and a scatter of `speed * sqrt(3)` with no push. **The variance is the same as the game's but the shape is not gaussian** (an even box has no tails).
+- The replay is placed at the block of the first packet, and every place is relative to it, so the author can move the whole group.
+- The seed of each entry is its index; the shared engine also mixes the id of the entry into it.
+
+**Merging (D-PE15) — the rules, in the order they apply.**
+1. The packets of one tick that are **identical in every value** are the draws of all of them in one emitter (`copies`). The count is never lowered.
+2. The same packet in ticks that are all the **same distance apart** (1 to 200 ticks, the limit of the frequency) is **one continuous emitter**: it starts at the first, counts its frequency from there, and a key on its `enabled` track turns it off the tick after the last. Two packets are enough to make one.
+3. A change in any value, in the number of copies of a tick, in the distance, or a tick that goes back **starts another emitter**. In doubt, no merge.
+4. A tick with more particles than an entry holds (512) is split in several entries with the same keys.
+- Checked as an invariant: the particles that the emitters give off (particles of a tick times the ticks) equal those of the packets kept.
+
+**The limit (D-PE15).** A take keeps at most 1024 emitters (`PacketEmitterMerger.DEFAULT_LIMIT`). The packet that would need an emitter of its own past it is **refused and counted**, and the author is told: once by a message above the hotbar when it happens and once with an error notification when the take ends (`world_particles_full`). A packet that repeats one that is already kept still goes in. **A refused packet is not marked as taken, so the POV capture still records it near the player.** The playback budget of the shared engine is the one of PE1.
+
+**Limits.**
+- The gaussian is an even spread (see above); an offset over 64 / sqrt(3) blocks or a speed over 4 / sqrt(3) is held at the limit of the value.
+- Entity-attributed packets are not told apart: a vanilla server particle (the sweep of a sword, a damage indicator) is recorded too unless the types list leaves it out.
+- The area is the one chosen when the take starts; a take started with no overlay takes the whole reach of the server (32 blocks, 256 with the long distance flag, which is not kept).
+- A co-op take does not record them (as ropes and effects).
+- The label of the replay is written in the language of the moment of the take.
+- **The panel of the group does not fold the emitters yet (PE8b).**
+
+**Checked.** `compileClientJava` passes; `check_particle_emission.py` (now also the filter, the identical, looped, broken and different packets, the tick that goes back, the invariant of the particle total over 200 random ticks, the full take with its count and its single warning, and the writer: anchor, burst, spread, velocity, limits, entries over 512, continuous frequency and the seed) and the type, capability, capture, takes, rope, film project and keyframe economy checks pass; the 22 languages have the 6 new keys (parity of this change clean; the extra reports are the ones the repo already had). The hook, the replay writing and the tab are not exercised by a check. Not run in game.
+
+**Pending in game.** Run `/particle minecraft:flame ~ ~1 ~ 0.5 0.5 0.5 0.1 20` during a take: a new replay with a Particle group whose emitter shows the same cloud; the same in a command block clock (every 5 ticks) is **one** continuous emitter that stops when the clock stops; `/particle ... 0 0.1 0 1 0` (colour or push by offset) goes as the game does; the types list with `heart` leaves the flame to the particles near you; a take with the option off records nothing; fish of a recorded rope are not doubled; the particles near you are not doubled for a recorded packet; the area of the Conditions tab leaves out a far command; the full take shows the message (try a function that makes more than 1024 different places).
