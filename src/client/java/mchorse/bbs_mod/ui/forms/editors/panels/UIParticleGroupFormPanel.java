@@ -5,12 +5,15 @@ import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.forms.particles.ParticlePresetCatalog;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIParticlePresetOverlay;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -143,9 +146,14 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
             new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_VELOCITY, UI.column(5, 0, UI.row(this.velocityX, this.velocityY, this.velocityZ), this.scatter)).marginTop(4)
         );
 
+        UIButton presets = new UIButton(UIKeys.GENERAL_PRESETS, (b) -> UIParticlePresetOverlay.open(this.getContext(), this::addPreset));
+
+        presets.tooltip(UIKeys.PARTICLE_PRESETS_GROUP_TIP);
+
         this.options.add(
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, add, duplicate, remove),
+            presets,
             this.list,
             this.details
         );
@@ -194,6 +202,16 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
     private void add()
     {
         this.picked = this.form.emitters.addEntry();
+        this.syncTimeline();
+        this.rebuild();
+    }
+
+    /** Adds the emitters of a preset to the group, and picks the first of them. */
+    private void addPreset(ParticlePresetCatalog.Entry entry)
+    {
+        List<ParticleEmitterEntry> added = ParticlePresetEntries.addTo(this.form.emitters, entry.preset());
+
+        this.picked = added.get(0);
         this.syncTimeline();
         this.rebuild();
     }

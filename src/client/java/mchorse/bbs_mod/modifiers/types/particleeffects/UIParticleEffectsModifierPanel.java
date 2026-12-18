@@ -1,17 +1,21 @@
 package mchorse.bbs_mod.modifiers.types.particleeffects;
 
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.forms.particles.ParticlePresetCatalog;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
-import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsPresets;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.particles.preset.ParticlePreset;
+import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIParticlePresetOverlay;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -24,6 +28,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.util.Identifier;
 
+import java.util.List;
 import java.util.function.Function;
 
 /** The inspector of the Particle effects modifier: what it gives off, how often, where from and how it moves. */
@@ -93,13 +98,10 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         this.particle.particle.tooltip(ParticleEffectsLabels.tip("particle"));
         this.keyedParams(this.particle, "particle", "arguments");
 
-        for (ParticleEffectsPresets.Preset preset : ParticleEffectsPresets.ALL)
-        {
-            UIButton button = new UIButton(ParticleEffectsLabels.own("preset." + preset.id()), (b) -> this.apply(preset));
+        UIButton presetsButton = new UIButton(UIKeys.GENERAL_PRESETS, (b) -> UIParticlePresetOverlay.open(this.getContext(), this::apply));
 
-            button.tooltip(ParticleEffectsLabels.tip("preset"));
-            this.presets.add(button);
-        }
+        presetsButton.tooltip(ParticleEffectsLabels.tip("preset"));
+        this.presets.add(presetsButton);
 
         this.count = this.number("count", (modifier) -> modifier.count, "count");
         this.count.limit(0D, ParticleEffectsModifier.MAX_COUNT).integer();
@@ -336,29 +338,53 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         return strip;
     }
 
-    /** Writes the values of a preset: one step of undo, and keyed on a film as any other change. */
-    private void apply(ParticleEffectsPresets.Preset preset)
+    /**
+     * Writes the values of a preset: one step of undo, and keyed on a film as any other change. A modifier is one emitter, so it takes the
+     * first of the preset and says so when there were more.
+     */
+    private void apply(ParticlePresetCatalog.Entry entry)
     {
         if (this.effects == null)
         {
             return;
         }
 
+        List<ParticlePreset.Emitter> emitters = entry.preset().emitters();
+        ParticlePreset.Emitter emitter = emitters.get(0);
         ParticleEffectsModifier modifier = this.effects;
 
         this.oneStep(() ->
         {
-            this.writeText("particle", preset.particle(), (m) -> m.particle);
-            this.writeText("arguments", preset.arguments(), (m) -> m.arguments);
-            this.write("mode", modifier.mode, 0F);
-            this.write("count", modifier.count, preset.count());
-            this.write("frequency", modifier.frequency, preset.frequency());
-            this.write("chance", modifier.chance, preset.chance());
-            this.write("area_mode", modifier.areaMode, 0F);
-            this.write("offset_y", modifier.offsetY, preset.offsetY());
-            this.write("velocity_y", modifier.velocityY, preset.velocityY());
-            this.write("scatter", modifier.scatter, preset.scatter());
+            this.writeText("particle", ParticlePresetEntries.particleId(emitter.particle()), (m) -> m.particle);
+            this.writeText("arguments", emitter.arguments(), (m) -> m.arguments);
+            this.write("mode", modifier.mode, emitter.burst() ? 1F : 0F);
+            this.write("count", modifier.count, emitter.count());
+            this.write("frequency", modifier.frequency, emitter.frequency());
+            this.write("chance", modifier.chance, emitter.chance());
+            this.write("area_mode", modifier.areaMode, emitter.hitbox() ? 0F : 1F);
+
+            if (!emitter.hitbox())
+            {
+                this.write("shape", modifier.shape, emitter.shape().ordinal());
+                this.write("radius", modifier.radius, emitter.radius());
+                this.write("area_x", modifier.areaX, emitter.area().x());
+                this.write("area_y", modifier.areaY, emitter.area().y());
+                this.write("area_z", modifier.areaZ, emitter.area().z());
+            }
+
+            this.write("offset_x", modifier.offsetX, emitter.offset().x());
+            this.write("offset_y", modifier.offsetY, emitter.offset().y());
+            this.write("offset_z", modifier.offsetZ, emitter.offset().z());
+            this.write("velocity_x", modifier.velocityX, emitter.velocity().x());
+            this.write("velocity_y", modifier.velocityY, emitter.velocity().y());
+            this.write("velocity_z", modifier.velocityZ, emitter.velocity().z());
+            this.write("scatter", modifier.scatter, emitter.scatter());
         });
         this.fillTypeFields();
+
+        if (emitters.size() > 1)
+        {
+            this.getContext().notifyInfo(UIKeys.PARTICLE_PRESETS_EXTRA.format(emitters.size() - 1));
+        }
     }
 }

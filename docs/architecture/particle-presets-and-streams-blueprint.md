@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). Nothing of PS7 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). PS7 ✅ (preset menu, section 18). Nothing of PS8 onwards is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -140,7 +140,7 @@ One phase for each request; mark ✅ here when it lands.
 | **PS4** ✅ | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
 | **PS5** ✅ | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
 | **PS6** ✅ | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
-| **PS7** | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
+| **PS7** ✅ | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
 | **PS8** | Medium | high | **Base set** (6.3): the files and their names in the 22 languages. | Each entry is a real preset of the game's event. |
 | **PS9** | Medium | medium | **Record event** (D-PS11). | A modifier or a group is saved as a preset in both modes. |
 | **PS10** | Low | low | Closure: README row, notes in how-to-modifier, checklist in game. | Checklist walked in game. |
@@ -385,3 +385,28 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 **Limits and open points.**
 - The resource files are read through the resource manager, so a resource pack can add or replace presets; the id of a file of another namespace starts with it.
 - **[not verified]** in game: that `findResources` gives the files of the mod (there are none yet) and the folder of the user is read from where the settings are.
+
+## 18. PS7 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `UIParticlePresetOverlay` | `client`, `ui/forms/editors/utils` | The menu, built like the one that picks a particle (`UIParticleListOverlay`): a search list with the picture of the particle of each preset (`VanillaParticleIcon`, the one of its first emitter), a category button, and on the right a card with the name and id, the animated preview (`UIVanillaParticlePreview`) and the emitters it has. A row shows the preset; the button applies it, so a click never changes values by mistake. The search looks at the name, the id and the category. |
+| Particle effects modifier | `UIParticleEffectsModifierPanel` | The three buttons are one **Presets** button. A modifier is one emitter, so it takes the **first** emitter of the preset (one step of undo, keyed on a film as any change) and says how many were left out. `ParticleEffectsPresets` is gone. |
+| Particle group | `UIParticleGroupFormPanel` | A **Presets** button that adds **all** the emitters of a preset, and picks the first. |
+| `hitbox` | `ParticlePreset.Emitter`, codec | A field added to the format (nothing was published yet, so it stays format 1): the emitter gives particles off around the hitbox of what it is on, as the modifier does in its own mode; a group ignores it, a modifier then leaves its shape and area alone. |
+| Presets that ship | `src/main/resources/assets/bbs/particle_presets` | `potion`, `smoke`, `hearts`: **the three of the old buttons as files**, with the names the modifier already had in the 22 languages (the `translation` of each file is the existing key). PS8 adds the rest. |
+| Strings | 22 languages | 9 new keys (`particle_presets.*`). The least verified are ar, fa, he, th and ur. |
+| `check_particle_emission.py` | `tools` | The three old checks of the built-in presets are now a check that the shipped files are all read, give particles, are from the hitbox and have a translated name. |
+
+**Decisions made while building it.**
+- The menu is **not** the picker of particles itself: that one lists the ids of the registry of the game with their arguments; this one lists presets. It shares what is worth sharing (the icon, the preview, the structure and the look).
+- The **tracks** of a preset are not applied by the menu: they are keyed at ticks of the replay, which the panels do not hold. They are written and applied with Record event (PS9).
+- **The name** of a preset is the one it says, else the translation it names, else the end of its id.
+- A file that is wrong is counted at the bottom of the list, with the first reasons as its tooltip.
+
+**Limits and open points.**
+- **[not verified]** in game: the look of the menu, the filter, and the preview of an `entity_effect` with arguments.
+- A preset with several emitters cannot be put in a modifier whole; the notice says so and points to the group.
+- Favourites and tabs as in the particle picker are not in the menu.

@@ -56,9 +56,11 @@ public record ParticlePreset(String category, String name, String translation, L
      *
      * @param burst  one emission at {@code start}, and not one every {@code frequency} ticks from it
      * @param start  the tick it starts at, from the start of the preset
+     * @param hitbox whether it gives particles off around the hitbox of what it is on, and not from an area of its own; only a modifier does
+     *               (an emitter of a group has no hitbox), which also leaves the shape and the area as they are
      * @param tracks the keys of the values that change in time, by the name of the value; empty for an emitter that does not change
      */
-    public record Emitter(String particle, String arguments, boolean burst, int count, int frequency, float chance, int start, Shape shape, float radius,
+    public record Emitter(String particle, String arguments, boolean burst, int count, int frequency, float chance, int start, boolean hitbox, Shape shape, float radius,
         Vec area, Vec offset, Vec velocity, float scatter, Map<String, List<Key>> tracks)
     {}
 }

@@ -17,10 +17,16 @@ public final class ParticlePresetEntries
     private ParticlePresetEntries()
     {}
 
+    /** @return the id of a particle with the namespace of the game when it has none */
+    public static String particleId(String particle)
+    {
+        return particle.indexOf(':') < 0 ? "minecraft:" + particle : particle;
+    }
+
     /** Gives an entry the values of an emitter of a preset. */
     public static void write(ParticleEmitterEntry entry, ParticlePreset.Emitter emitter)
     {
-        entry.particle.set(emitter.particle().indexOf(':') < 0 ? "minecraft:" + emitter.particle() : emitter.particle());
+        entry.particle.set(particleId(emitter.particle()));
         entry.arguments.set(emitter.arguments());
         entry.enabled.set(true);
         entry.burst.set(emitter.burst());
@@ -51,7 +57,7 @@ public final class ParticlePresetEntries
     public static ParticlePreset.Emitter read(ParticleEmitterEntry entry, Map<String, List<ParticlePreset.Key>> tracks)
     {
         return new ParticlePreset.Emitter(entry.particle.get(), entry.arguments.get(), entry.burst.get(), entry.count.get(), entry.frequency.get(), entry.chance.get(),
-            entry.start.get(), ParticlePreset.Shape.of(entry.shape.get()), entry.radius.get(),
+            entry.start.get(), false, ParticlePreset.Shape.of(entry.shape.get()), entry.radius.get(),
             new ParticlePreset.Vec(entry.areaX.get(), entry.areaY.get(), entry.areaZ.get()),
             new ParticlePreset.Vec(entry.offsetX.get(), entry.offsetY.get(), entry.offsetZ.get()),
             new ParticlePreset.Vec(entry.velocityX.get(), entry.velocityY.get(), entry.velocityZ.get()), entry.scatter.get(), tracks);

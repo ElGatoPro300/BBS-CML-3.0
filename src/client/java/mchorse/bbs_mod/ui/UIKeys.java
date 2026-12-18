@@ -1938,6 +1938,15 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_MORE_KINDS = L10n.lang("bbs.ui.forms.editors.particle_stream.more_kinds");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_PREVIEW = L10n.lang("bbs.ui.forms.editors.particle_stream.preview");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_PREVIEW_CUT = L10n.lang("bbs.ui.forms.editors.particle_stream.preview_cut");
+    public static final IKey PARTICLE_PRESETS_CATEGORY = L10n.lang("bbs.ui.particle_presets.category");
+    public static final IKey PARTICLE_PRESETS_CATEGORY_ALL = L10n.lang("bbs.ui.particle_presets.category_all");
+    public static final IKey PARTICLE_PRESETS_OTHER = L10n.lang("bbs.ui.particle_presets.other");
+    public static final IKey PARTICLE_PRESETS_EMITTERS = L10n.lang("bbs.ui.particle_presets.emitters");
+    public static final IKey PARTICLE_PRESETS_YOURS = L10n.lang("bbs.ui.particle_presets.yours");
+    public static final IKey PARTICLE_PRESETS_EMPTY = L10n.lang("bbs.ui.particle_presets.empty");
+    public static final IKey PARTICLE_PRESETS_PROBLEMS = L10n.lang("bbs.ui.particle_presets.problems");
+    public static final IKey PARTICLE_PRESETS_EXTRA = L10n.lang("bbs.ui.particle_presets.extra");
+    public static final IKey PARTICLE_PRESETS_GROUP_TIP = L10n.lang("bbs.ui.particle_presets.group_tip");
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_START = L10n.lang("bbs.ui.forms.editors.particle_group.start");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_COUNT = L10n.lang("bbs.ui.forms.editors.vanilla_particle.count");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_PICK = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.pick");

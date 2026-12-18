@@ -82,6 +82,7 @@ public final class ParticlePresetCodecs
         Codec.intRange(1, MAX_FREQUENCY).optionalFieldOf("frequency", 4).forGetter(ParticlePreset.Emitter::frequency),
         Codec.floatRange(0F, 1F).optionalFieldOf("chance", 1F).forGetter(ParticlePreset.Emitter::chance),
         Codec.intRange(0, MAX_TICK).optionalFieldOf("start", 0).forGetter(ParticlePreset.Emitter::start),
+        Codec.BOOL.optionalFieldOf("hitbox", false).forGetter(ParticlePreset.Emitter::hitbox),
         SHAPE.optionalFieldOf("shape", ParticlePreset.Shape.BOX).forGetter(ParticlePreset.Emitter::shape),
         Codec.floatRange(0F, MAX_SIZE).optionalFieldOf("radius", 0.5F).forGetter(ParticlePreset.Emitter::radius),
         SIZE.optionalFieldOf("area", new ParticlePreset.Vec(0.5F, 0.5F, 0.5F)).forGetter(ParticlePreset.Emitter::area),

@@ -26,7 +26,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.particleeffects.AgeGradient;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifierType;
-import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsPresets;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSettings;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSpecs;
 import mchorse.bbs_mod.particles.emission.ParticleBudget;
@@ -242,10 +241,16 @@ public final class ParticleEmissionCheck
         expect("a burst does not start with no count or with no burst", !ParticleEffectsSpecs.burstStarts(off, null) && !ParticleEffectsSpecs.burstStarts(steady, null));
         expect("a burst starts again after the count fell to 0", ParticleEffectsSpecs.burstStarts(burst, off) && !ParticleEffectsSpecs.burstStarts(off, burst));
 
-        for (ParticleEffectsPresets.Preset preset : ParticleEffectsPresets.ALL)
+        ParticlePresetFiles.Loaded shipped = ParticlePresetFiles.readFolder(java.nio.file.Path.of("src/main/resources/assets/bbs/particle_presets"));
+
+        expect("the presets that ship with the mod are all read", shipped.problems().isEmpty() && shipped.presets().keySet().containsAll(java.util.Set.of("potion", "smoke", "hearts")));
+
+        for (java.util.Map.Entry<String, ParticlePreset> preset : shipped.presets().entrySet())
         {
-            expect("the preset " + preset.id() + " names a particle and gives some", !preset.particle().isEmpty() && preset.count() > 0
-                && preset.frequency() >= 1 && preset.chance() > 0F);
+            ParticlePreset.Emitter first = preset.getValue().emitters().get(0);
+
+            expect("the preset " + preset.getKey() + " gives some particles off, from the hitbox, with a name that is translated", first.count() > 0 && first.frequency() >= 1
+                && first.chance() > 0F && first.hitbox() && !preset.getValue().translation().isEmpty());
         }
     }
 
