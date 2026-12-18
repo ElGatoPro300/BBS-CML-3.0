@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Pemancar %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Pemancar",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Halaman lini masa %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "Lini masa menampilkan trek satu halaman pemancar sekaligus: yang memiliki keyframe di halaman ini dan semua trek pemancar yang dipilih. Sisanya tetap diputar.",
     "bbs.ui.forms.editors.particle_group.start": "Tick mulai",
     "bbs.ui.forms.editors.particle_group.title": "Grup partikel",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Animasikan entitas blok",

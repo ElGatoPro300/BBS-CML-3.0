@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Emissor %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Emissores",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Página da linha de tempo %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "A linha de tempo lista as pistas de uma página de emissores de cada vez: as que têm chaves nesta página e todas as do emissor escolhido. As restantes continuam a ser reproduzidas.",
     "bbs.ui.forms.editors.particle_group.start": "Tick de início",
     "bbs.ui.forms.editors.particle_group.title": "Grupo de partículas",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Animar entidades de bloco",

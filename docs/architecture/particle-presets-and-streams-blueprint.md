@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint). Nothing of PS1 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11). Nothing of PS2 onwards is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -134,7 +134,7 @@ One phase for each request; mark ✅ here when it lands.
 | Phase | Risk | Effort | What | Done when |
 |---|---|---|---|---|
 | **PS0** ✅ | Low | low | This blueprint. | Signed off. |
-| **PS1** | Medium | medium | **Light groups:** the timeline lists only channels with keys (D-PS2); the page selector; the playback keeps the keyed channels of each emitter (D-PS3). | A group of 1000 emitters opens at once and plays without building a text for each value. |
+| **PS1** ✅ | Medium | medium | **Light groups:** the timeline lists only channels with keys (D-PS2); the page selector; the playback keeps the keyed channels of each emitter (D-PS3). | A group of 1000 emitters opens at once and plays without building a text for each value. |
 | **PS2** | High | high | **Moving source as one emitter** (D-PS4): the merge of packets that differ only in the position, the keyed `offset_x/y/z`, the thinning of the path, the invariant "particles out = particles in" kept. Check script for the pure part. | The minecart trail is one emitter with three keyed tracks. |
 | **PS3** | Medium | medium | **Rail path (section 8):** measure, then fix the capture of the minecart. | The minecart and its particles follow the curves of a rail as the game does. |
 | **PS4** | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
@@ -191,3 +191,28 @@ position for rail vehicles and to place the particle by the same path.
 6. A user preset made by hand is loaded; a broken file shows a warning and nothing else breaks.
 7. Record event, in both modes, gives a preset that applies back to the same values.
 8. The cart and its particles follow the curves of a rail as the game does.
+
+## 11. PS1 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticleEmitterTrackView` | `main`, `forms/forms/particlegroup` | The page (`PAGE_SIZE` = 16) and the picked emitter, with `shows(id, index, count, keyed)`: all the tracks of the picked emitter, and the keyed ones of the emitters on the page that is on. Pure; a state of the interface, **not stored** (`ValueParticleEmitters#view()`). |
+| `IDynamicTrackContainer#getTrackPaths(Predicate)` | `main`, `forms/forms/utils` | A default method that is the whole list; `ValueParticleEmitters` overrides it to list only what the view shows. `ValueMaterials` is unchanged. |
+| `FormUtils#collectPropertyPaths(Form, Predicate)` | `main` | The same walk, giving the container a test by full path. The old signatures are unchanged. |
+| `ReplayChannelSheetBuilder` | `client`, `ui/film/replays` | Asks for the paths with a test "the replay has keys on this track", so an emitter with no keys makes no sheet and no empty channel. |
+| `ParticleGroupPlayback#keyedChannels` | `client`, `film` | The channels with keys of each emitter are found once for each replay and again after a change of the replay; an emitter with none resolves its values with no lookup. The stored format is the same. |
+| Page selector | `UIParticleGroupFormPanel` | Two arrows and "Timeline page n / m", shown from more than 16 emitters. Picking, adding, copying or removing an emitter sets the picked one, moves to its page and lists the tracks of the film again (`UIFilmPanel#replayEditor`) when the film is open. |
+| Strings | `particle_group.page`, `particle_group.page_tip` | In the 22 languages. |
+
+**Decisions made while building it.**
+- The unkeyed tracks of an emitter that is **not** picked are not listed, also in a small group: to key a value of an emitter, pick it in the panel. This is D-PS2 as signed off.
+- The keyed tracks of an emitter on another page are not listed but **still play**: the playback reads the replay, not the list.
+- Nothing is stored for the page: it starts again at the page of the first emitter when the form is opened.
+
+**Limits and open points.**
+- The cache of the playback depends on the replay telling when it changes (its post callback, which the playback already used to make the particles again). **[not verified]** that every way of adding a key reaches it.
+- `computeIfAbsent` with a text for the set of each emitter still runs for every emitter on every frame in `render`; only the lookups of the values were removed. To measure with a big group before spending more on it.
+- The timeline folding state across a page change **[not verified]**.
+- Verification in game pending: open a group with more than 16 emitters (a looped command on a moving entity gives them), page through the tracks, key a value of the picked emitter, play, and check the particles are the same as before.

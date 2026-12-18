@@ -48,6 +48,8 @@ final class ParticleGroupPlayback
     private final Map<String, SeededParticleSet> sets = new HashMap<>();
     /** The replays whose changes make the particles again: what they gave off before may not be so any more. */
     private final Map<Replay, IValueListener> watched = new IdentityHashMap<>();
+    /** The channels with keys of each emitter of each replay, found once and again after a change: most emitters have none. */
+    private final Map<Replay, Map<ParticleEmitterEntry, Map<String, KeyframeChannel<?>>>> keyed = new IdentityHashMap<>();
     private boolean changed;
 
     void clear()
@@ -56,6 +58,7 @@ final class ParticleGroupPlayback
         this.sets.clear();
         this.watched.forEach((replay, listener) -> replay.removePostCallback(listener));
         this.watched.clear();
+        this.keyed.clear();
         this.changed = false;
     }
 
@@ -73,6 +76,7 @@ final class ParticleGroupPlayback
         if (this.changed)
         {
             this.sets.values().forEach(SeededParticleSet::clear);
+            this.keyed.clear();
             this.changed = false;
         }
 
@@ -169,15 +173,37 @@ final class ParticleGroupPlayback
         });
     }
 
+    /** The channels of an emitter that have keys, by the name of the value; empty for an emitter with no keys at all. */
+    private Map<String, KeyframeChannel<?>> keyedChannels(Replay replay, String prefix, ParticleEmitterEntry emitter)
+    {
+        return this.keyed.computeIfAbsent(replay, (key) -> new IdentityHashMap<>()).computeIfAbsent(emitter, (entry) ->
+        {
+            Map<String, KeyframeChannel<?>> found = new HashMap<>();
+
+            for (BaseValue value : entry.getAll())
+            {
+                KeyframeChannel<?> channel = replay.properties.properties.get(prefix + "emitters/" + entry.getId() + "/" + value.getId());
+
+                if (channel != null && !channel.isEmpty())
+                {
+                    found.put(value.getId(), channel);
+                }
+            }
+
+            return found;
+        });
+    }
+
     /** What one emitter gives off at one tick, from where its form is then, with its values at that tick. */
     private void step(SeededParticleSet set, BaseFilmController controller, Replay replay, ParticleGroupForm group, IEntity holder,
         String prefix, ParticleEmitterEntry emitter, int target, int tick)
     {
-        ParticleGroupSettings.Resolved resolved = ParticleGroupSettings.resolve(emitter, (name) ->
+        Map<String, KeyframeChannel<?>> channels = this.keyedChannels(replay, prefix, emitter);
+        ParticleGroupSettings.Resolved resolved = ParticleGroupSettings.resolve(emitter, channels.isEmpty() ? null : (name) ->
         {
-            KeyframeChannel<?> channel = replay.properties.properties.get(prefix + "emitters/" + emitter.getId() + "/" + name);
+            KeyframeChannel<?> channel = channels.get(name);
 
-            return channel == null || channel.isEmpty() ? null : channel.interpolate(tick);
+            return channel == null ? null : channel.interpolate(tick);
         });
 
         if (!ParticleGroupSettings.runsAt(resolved, tick, 0))

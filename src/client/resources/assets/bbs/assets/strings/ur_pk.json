@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "اخراج کنندہ %s",
     "bbs.ui.forms.editors.particle_group.emitters": "اخراج کنندے",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "ٹائم لائن کا صفحہ %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "ٹائم لائن ایک وقت میں اخراج کنندے کے ایک صفحے کے ٹریک دکھاتی ہے: اس صفحے کے وہ ٹریک جن میں کیز ہیں، اور منتخب اخراج کنندہ کے تمام ٹریک۔ باقی پھر بھی چلتے رہتے ہیں۔",
     "bbs.ui.forms.editors.particle_group.start": "آغاز کا ٹک",
     "bbs.ui.forms.editors.particle_group.title": "پارٹیکل گروپ",
     "bbs.ui.forms.editors.structure.animate_block_entities": "بلاک اینٹیٹیز کی اینیمیشن",

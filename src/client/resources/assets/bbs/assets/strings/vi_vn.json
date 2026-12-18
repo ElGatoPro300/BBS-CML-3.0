@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Bộ phát %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Bộ phát",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Trang dòng thời gian %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "Dòng thời gian liệt kê các track của một trang bộ phát mỗi lần: những track có keyframe trên trang này và mọi track của bộ phát đã chọn. Phần còn lại vẫn được phát.",
     "bbs.ui.forms.editors.particle_group.start": "Tick bắt đầu",
     "bbs.ui.forms.editors.particle_group.title": "Nhóm hạt",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Hoạt ảnh thực thể khối",

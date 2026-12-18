@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Yayıcı %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Yayıcılar",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Zaman xətti səhifəsi %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "Zaman xətti bir dəfəyə bir yayıcı səhifəsinin izlərini göstərir: bu səhifədəki açarlı izləri və seçilmiş yayıcının bütün izlərini. Qalanları oynamağa davam edir.",
     "bbs.ui.forms.editors.particle_group.start": "Başlama tiki",
     "bbs.ui.forms.editors.particle_group.title": "Zərrəcik qrupu",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Blok varlıqlarını canlandır",

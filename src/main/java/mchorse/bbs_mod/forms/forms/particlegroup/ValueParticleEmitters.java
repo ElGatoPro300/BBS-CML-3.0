@@ -10,6 +10,7 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * The emitters of a Particle group, as many as the author made, in the order they were made. Each is a group of values that are tracks of
@@ -19,9 +20,17 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
 {
     private static final String ID_PREFIX = "e";
 
+    /** Which emitters list their tracks in the timeline; of the interface, not stored. */
+    private final ParticleEmitterTrackView view = new ParticleEmitterTrackView();
+
     public ValueParticleEmitters(String id)
     {
         super(id);
+    }
+
+    public ParticleEmitterTrackView view()
+    {
+        return this.view;
     }
 
     /** @return the emitters in order */
@@ -90,6 +99,30 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
                 if (channel.isVisible())
                 {
                     paths.add(entry.getId() + "/" + channel.getId());
+                }
+            }
+        }
+
+        return paths;
+    }
+
+    @Override
+    public List<String> getTrackPaths(Predicate<String> hasKeys)
+    {
+        List<String> paths = new ArrayList<>();
+        List<ParticleEmitterEntry> entries = this.entries();
+
+        for (int i = 0; i < entries.size(); i++)
+        {
+            ParticleEmitterEntry entry = entries.get(i);
+
+            for (BaseValue channel : entry.getAll())
+            {
+                String path = entry.getId() + "/" + channel.getId();
+
+                if (channel.isVisible() && this.view.shows(entry.getId(), i, entries.size(), hasKeys.test(path)))
+                {
+                    paths.add(path);
                 }
             }
         }

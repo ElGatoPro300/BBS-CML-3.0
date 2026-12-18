@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "פולט %s",
     "bbs.ui.forms.editors.particle_group.emitters": "פולטים",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "עמוד ציר הזמן %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "ציר הזמן מציג בכל פעם את הרצועות של עמוד אחד של פולטים: הרצועות עם מפתחות בעמוד זה וכל הרצועות של הפולט שנבחר. השאר ממשיכים להתנגן.",
     "bbs.ui.forms.editors.particle_group.start": "טיק התחלה",
     "bbs.ui.forms.editors.particle_group.title": "קבוצת חלקיקים",
     "bbs.ui.forms.editors.structure.animate_block_entities": "הנפשת ישויות בלוקים",

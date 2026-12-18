@@ -3878,6 +3878,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Emitter %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Emitters",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Timeline page %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "The timeline lists the tracks of one page of emitters at a time: the ones with keys on this page, and every track of the picked emitter. The rest still play.",
     "bbs.ui.forms.editors.particle_group.start": "Start tick",
     "bbs.ui.forms.editors.particle_group.title": "Particle group",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Animate block entities",

@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "방출기 %s",
     "bbs.ui.forms.editors.particle_group.emitters": "방출기",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "타임라인 페이지 %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "타임라인은 한 번에 한 페이지의 방출기 트랙만 표시합니다. 이 페이지에서 키가 있는 트랙과 선택한 방출기의 모든 트랙입니다. 나머지도 계속 재생됩니다.",
     "bbs.ui.forms.editors.particle_group.start": "시작 틱",
     "bbs.ui.forms.editors.particle_group.title": "파티클 그룹",
     "bbs.ui.forms.editors.structure.animate_block_entities": "블록 엔티티 애니메이션",

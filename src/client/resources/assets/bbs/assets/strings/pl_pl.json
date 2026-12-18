@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Emiter %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Emitery",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Strona osi czasu %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "Oś czasu pokazuje ścieżki jednej strony emiterów naraz: te z kluczami na tej stronie oraz wszystkie ścieżki wybranego emitera. Pozostałe nadal są odtwarzane.",
     "bbs.ui.forms.editors.particle_group.start": "Tick startu",
     "bbs.ui.forms.editors.particle_group.title": "Grupa cząsteczek",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Animuj byty bloków",

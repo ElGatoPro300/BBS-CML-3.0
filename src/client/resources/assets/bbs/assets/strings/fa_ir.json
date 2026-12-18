@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "منتشرکننده %s",
     "bbs.ui.forms.editors.particle_group.emitters": "منتشرکننده‌ها",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "صفحه تایم‌لاین %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "تایم‌لاین هر بار مسیرهای یک صفحه از منتشرکننده‌ها را نشان می‌دهد: مسیرهای دارای کلید در این صفحه و همه مسیرهای منتشرکننده انتخاب‌شده. بقیه همچنان پخش می‌شوند.",
     "bbs.ui.forms.editors.particle_group.start": "تیک شروع",
     "bbs.ui.forms.editors.particle_group.title": "گروه ذره",
     "bbs.ui.forms.editors.structure.animate_block_entities": "انیمیشن موجودیت‌های بلوک",

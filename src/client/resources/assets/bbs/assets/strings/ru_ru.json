@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Эмиттер %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Эмиттеры",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Страница таймлайна %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "Таймлайн показывает дорожки одной страницы эмиттеров: дорожки с ключами на этой странице и все дорожки выбранного эмиттера. Остальные продолжают воспроизводиться.",
     "bbs.ui.forms.editors.particle_group.start": "Тик начала",
     "bbs.ui.forms.editors.particle_group.title": "Группа частиц",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Анимировать сущности блоков",

@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "發射器 %s",
     "bbs.ui.forms.editors.particle_group.emitters": "發射器",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "時間軸頁 %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "時間軸一次列出一頁發射器的軌道：本頁中有關鍵影格的軌道，以及所選發射器的全部軌道。其餘的仍會播放。",
     "bbs.ui.forms.editors.particle_group.start": "起始刻",
     "bbs.ui.forms.editors.particle_group.title": "粒子組",
     "bbs.ui.forms.editors.structure.animate_block_entities": "啟用方塊實體動畫",

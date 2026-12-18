@@ -3878,6 +3878,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Emisor %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Emisores",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Página del timeline %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "El timeline lista las pistas de una página de emisores a la vez: las que tienen claves en esta página y todas las del emisor elegido. El resto se sigue reproduciendo.",
     "bbs.ui.forms.editors.particle_group.start": "Tick de inicio",
     "bbs.ui.forms.editors.particle_group.title": "Grupo de partículas",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Animar entidades de bloque",

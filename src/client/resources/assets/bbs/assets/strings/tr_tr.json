@@ -3858,6 +3858,8 @@
     "bbs.ui.forms.editors.particle_group.emitter": "Yayıcı %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Yayıcılar",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
+    "bbs.ui.forms.editors.particle_group.page": "Zaman çizelgesi sayfası %s / %s",
+    "bbs.ui.forms.editors.particle_group.page_tip": "Zaman çizelgesi bir seferde bir yayıcı sayfasının izlerini listeler: bu sayfadaki anahtarlı izleri ve seçili yayıcının tüm izlerini. Diğerleri çalmaya devam eder.",
     "bbs.ui.forms.editors.particle_group.start": "Başlangıç tick'i",
     "bbs.ui.forms.editors.particle_group.title": "Parçacık grubu",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Blok varlıklarını canlandır",

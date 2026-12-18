@@ -1,11 +1,15 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -15,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -38,6 +43,9 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
     private final UIElement list = UI.column(2);
     private final UIElement details = UI.column(5, 0);
+    /** Pages through the emitters that show their tracks in the timeline, shown when the group has more than a page of them. */
+    private final UILabel pageLabel = UI.label(IKey.EMPTY);
+    private final UIElement pager = UI.row(2, 0, UIConstants.CONTROL_HEIGHT);
     private final UIParticleSettings settings;
     private final UITrackpad start;
     private final UIToggle enabled;
@@ -116,6 +124,12 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         UIIcon duplicate = new UIIcon(Icons.DUPE, (b) -> this.duplicate());
         UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.remove());
 
+        UIIcon previous = new UIIcon(Icons.ARROW_LEFT, (b) -> this.turnPage(-1));
+        UIIcon next = new UIIcon(Icons.ARROW_RIGHT, (b) -> this.turnPage(1));
+
+        previous.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGE_TIP);
+        next.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGE_TIP);
+        this.pager.add(previous, this.pageLabel, next);
         add.tooltip(UIKeys.GENERAL_ADD);
         duplicate.tooltip(UIKeys.GENERAL_DUPE);
         remove.tooltip(UIKeys.GENERAL_REMOVE);
@@ -146,6 +160,7 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         this.picked = entries.isEmpty() ? null : entries.get(0);
         this.openParticles.clear();
+        this.syncTimeline();
         this.rebuild();
     }
 
@@ -179,6 +194,7 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
     private void add()
     {
         this.picked = this.form.emitters.addEntry();
+        this.syncTimeline();
         this.rebuild();
     }
 
@@ -187,6 +203,7 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         if (this.picked != null)
         {
             this.picked = this.form.emitters.duplicate(this.picked);
+            this.syncTimeline();
             this.rebuild();
         }
     }
@@ -205,7 +222,54 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         entries = this.form.emitters.entries();
         this.picked = entries.isEmpty() ? null : entries.get(Math.min(index, entries.size() - 1));
+        this.syncTimeline();
         this.rebuild();
+    }
+
+    /** Moves the timeline to the page of the emitters before or after, held inside the pages there are. */
+    private void turnPage(int step)
+    {
+        ParticleEmitterTrackView view = this.form.emitters.view();
+        int count = this.form.emitters.entries().size();
+
+        view.setPage(Math.max(0, Math.min(view.page(count) + step, ParticleEmitterTrackView.pageCount(count) - 1)));
+        this.updatePager();
+        this.refreshTimeline();
+    }
+
+    /** Tells the timeline which emitter is picked, and puts it on the page of that emitter. */
+    private void syncTimeline()
+    {
+        ParticleEmitterTrackView view = this.form.emitters.view();
+
+        view.pick(this.picked == null ? "" : this.picked.getId());
+
+        if (this.picked != null)
+        {
+            view.setPage(ParticleEmitterTrackView.pageOf(this.form.emitters.entries().indexOf(this.picked)));
+        }
+
+        this.refreshTimeline();
+    }
+
+    private void updatePager()
+    {
+        ParticleEmitterTrackView view = this.form.emitters.view();
+        int count = this.form.emitters.entries().size();
+
+        this.pageLabel.label = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGE.format(view.page(count) + 1, ParticleEmitterTrackView.pageCount(count));
+    }
+
+    /** The tracks of the film are listed again, when the film is open, so the page and the picked emitter show in them. */
+    private void refreshTimeline()
+    {
+        UIDashboard dashboard = BBSModClient.getDashboard();
+        UIFilmPanel film = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        if (film != null && film.replayEditor != null)
+        {
+            film.replayEditor.updateChannelsList();
+        }
     }
 
     /** Lists the emitters again, with the picked one filled in; the values of the picked one show only when there is one. */
@@ -233,6 +297,13 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         }
 
         this.details.removeFromParent();
+        this.pager.removeFromParent();
+
+        if (entries.size() > ParticleEmitterTrackView.PAGE_SIZE)
+        {
+            this.updatePager();
+            this.options.add(this.pager);
+        }
 
         if (this.picked != null)
         {
@@ -285,6 +356,7 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         UIButton button = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTER.format(index + 1), (b) ->
         {
             this.picked = entry;
+            this.syncTimeline();
             this.rebuild();
         });
 

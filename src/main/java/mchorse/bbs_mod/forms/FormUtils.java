@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class FormUtils
 {
@@ -279,9 +280,18 @@ public class FormUtils
 
     public static List<String> collectPropertyPaths(Form form)
     {
+        return collectPropertyPaths(form, null);
+    }
+
+    /**
+     * @param hasKeys whether a track, by its path, has keys; the containers with many entries (the emitters of a Particle group) list
+     *                only the tracks that have. {@code null} lists them all.
+     */
+    public static List<String> collectPropertyPaths(Form form, Predicate<String> hasKeys)
+    {
         List<String> properties = new ArrayList<>();
 
-        collectPropertyPaths(form, properties, "");
+        collectPropertyPaths(form, properties, "", hasKeys);
 
         /* There is no need to animate body part anchor properties */
         Iterator<String> it = properties.iterator();
@@ -299,6 +309,11 @@ public class FormUtils
 
     public static void collectPropertyPaths(Form form, List<String> properties, String prefix)
     {
+        collectPropertyPaths(form, properties, prefix, null);
+    }
+
+    private static void collectPropertyPaths(Form form, List<String> properties, String prefix, Predicate<String> hasKeys)
+    {
         if (form == null || !form.animatable.get())
         {
             return;
@@ -310,7 +325,12 @@ public class FormUtils
             {
                 if (property instanceof IDynamicTrackContainer container)
                 {
-                    for (String path : container.getTrackPaths())
+                    String owner = StringUtils.combinePaths(prefix, property.getId());
+                    List<String> paths = hasKeys == null
+                        ? container.getTrackPaths()
+                        : container.getTrackPaths((path) -> hasKeys.test(owner + "/" + path));
+
+                    for (String path : paths)
                     {
                         properties.add(StringUtils.combinePaths(prefix, property.getId() + "/" + path));
                     }
@@ -325,7 +345,7 @@ public class FormUtils
         {
             String newPrefix = StringUtils.combinePaths(prefix, String.valueOf(i));
 
-            collectPropertyPaths(all.get(i).getForm(), properties, newPrefix);
+            collectPropertyPaths(all.get(i).getForm(), properties, newPrefix, hasKeys);
         }
     }
 
