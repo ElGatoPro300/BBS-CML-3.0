@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.types.particleeffects;
 
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.particles.ParticlePresetCatalog;
+import mchorse.bbs_mod.forms.particles.ParticlePresetRecording;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.particles.preset.ParticlePreset;
 import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
+import mchorse.bbs_mod.particles.preset.ParticlePresetRecorder;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -28,12 +30,21 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.util.Identifier;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /** The inspector of the Particle effects modifier: what it gives off, how often, where from and how it moves. */
 public class UIParticleEffectsModifierPanel extends UIModifierPanel
 {
+    /** The numbers of the modifier that a track of a preset can name, which are the ones of an emitter bar its switch. */
+    private static final Set<String> TRACK_PARAMS = new LinkedHashSet<>(List.of("count", "frequency", "chance", "shape", "radius", "area_x", "area_y", "area_z",
+        "offset_x", "offset_y", "offset_z", "velocity_x", "velocity_y", "velocity_z", "scatter"));
+
     private final UIModifierChoiceStrip mode;
     private final UIModifierChoiceStrip areaMode;
     private final UIModifierChoiceStrip shape;
@@ -101,7 +112,11 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         UIButton presetsButton = new UIButton(UIKeys.GENERAL_PRESETS, (b) -> UIParticlePresetOverlay.open(this.getContext(), this::apply));
 
         presetsButton.tooltip(ParticleEffectsLabels.tip("preset"));
-        this.presets.add(presetsButton);
+
+        UIButton recordButton = new UIButton(UIKeys.PARTICLE_PRESETS_RECORD, (b) -> this.record());
+
+        recordButton.tooltip(UIKeys.PARTICLE_PRESETS_RECORD_TIP);
+        this.presets.add(presetsButton, recordButton);
 
         this.count = this.number("count", (modifier) -> modifier.count, "count");
         this.count.limit(0D, ParticleEffectsModifier.MAX_COUNT).integer();
@@ -339,6 +354,78 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
     }
 
     /**
+     * Keys the tracks of a preset on a film, from the playhead: the tick of a key is counted from where the preset is applied. In the form
+     * editor there are no keys, so the tracks are left out. A value the modifier does not have (a switch that turns the emitter off) is left out.
+     */
+    private void applyTracks(ParticlePreset.Emitter emitter)
+    {
+        if (this.animatableSink == null || this.animatableSink.getMaps() == null)
+        {
+            return;
+        }
+
+        float start = this.animatableSink.getTick();
+
+        for (Map.Entry<String, List<ParticlePreset.Key>> track : emitter.tracks().entrySet())
+        {
+            if (!TRACK_PARAMS.contains(track.getKey()))
+            {
+                continue;
+            }
+
+            for (ParticlePreset.Key key : track.getValue())
+            {
+                this.animatableSink.writeFloatAt(track.getKey(), start + key.tick(), (float) key.value());
+            }
+        }
+    }
+
+    /**
+     * Record event: saves the modifier as a preset. With keys selected in the timeline, the preset holds those keys as tracks, their ticks
+     * counted from the first one; with none, it holds the values at the playhead.
+     */
+    private void record()
+    {
+        if (this.effects == null)
+        {
+            return;
+        }
+
+        ParticleEffectsModifier modifier = this.effects;
+        Map<String, List<ParticlePreset.Key>> selected = new LinkedHashMap<>();
+
+        if (this.animatableSink != null)
+        {
+            for (String param : TRACK_PARAMS)
+            {
+                List<ParticlePreset.Key> keys = new ArrayList<>();
+
+                for (float[] key : this.animatableSink.selectedFloatKeys(param))
+                {
+                    keys.add(new ParticlePreset.Key(Math.round(key[0]), key[1]));
+                }
+
+                if (!keys.isEmpty())
+                {
+                    selected.put(param, keys);
+                }
+            }
+        }
+
+        ParticlePreset.Emitter emitter = new ParticlePreset.Emitter(
+            this.readText("particle", modifier.particle), this.readText("arguments", modifier.arguments),
+            this.read("mode", modifier.mode) >= 0.5F, Math.round(this.read("count", modifier.count)), Math.round(this.read("frequency", modifier.frequency)),
+            this.read("chance", modifier.chance), 0, this.read("area_mode", modifier.areaMode) < 0.5F,
+            ParticlePreset.Shape.of(Math.round(this.read("shape", modifier.shape))), this.read("radius", modifier.radius),
+            new ParticlePreset.Vec(this.read("area_x", modifier.areaX), this.read("area_y", modifier.areaY), this.read("area_z", modifier.areaZ)),
+            new ParticlePreset.Vec(this.read("offset_x", modifier.offsetX), this.read("offset_y", modifier.offsetY), this.read("offset_z", modifier.offsetZ)),
+            new ParticlePreset.Vec(this.read("velocity_x", modifier.velocityX), this.read("velocity_y", modifier.velocityY), this.read("velocity_z", modifier.velocityZ)),
+            this.read("scatter", modifier.scatter), ParticlePresetRecorder.relative(selected));
+
+        ParticlePresetRecording.ask(this.getContext(), List.of(emitter));
+    }
+
+    /**
      * Writes the values of a preset: one step of undo, and keyed on a film as any other change. A modifier is one emitter, so it takes the
      * first of the preset and says so when there were more.
      */
@@ -379,6 +466,7 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
             this.write("velocity_y", modifier.velocityY, emitter.velocity().y());
             this.write("velocity_z", modifier.velocityZ, emitter.velocity().z());
             this.write("scatter", modifier.scatter, emitter.scatter());
+            this.applyTracks(emitter);
         });
         this.fillTypeFields();
 

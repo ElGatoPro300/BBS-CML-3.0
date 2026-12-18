@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.capture.PacketPathThinner;
 import mchorse.bbs_mod.particles.preset.ParticlePreset;
 import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
 import mchorse.bbs_mod.particles.preset.ParticlePresetFiles;
+import mchorse.bbs_mod.particles.preset.ParticlePresetRecorder;
 import mchorse.bbs_mod.film.capture.PacketParticleEvent;
 import mchorse.bbs_mod.film.capture.PacketParticleSorter;
 import mchorse.bbs_mod.film.capture.ParticleStream;
@@ -1021,6 +1022,8 @@ public final class ParticleEmissionCheck
             }
 
             expect("an id cannot leave the folder", refused);
+
+            recording(folder);
         }
         finally
         {
@@ -1029,6 +1032,45 @@ public final class ParticleEmissionCheck
                 files.sorted(java.util.Comparator.reverseOrder()).forEach((file) -> file.toFile().delete());
             }
         }
+    }
+
+    /** Record event: the keys relative to the first, the id of a name, and a preset that is written and read back with its tracks. */
+    private static void recording(java.nio.file.Path folder) throws Exception
+    {
+        java.util.Map<String, List<ParticlePreset.Key>> absolute = new java.util.LinkedHashMap<>();
+
+        absolute.put("offset_y", List.of(new ParticlePreset.Key(50, 2D), new ParticlePreset.Key(40, 1D)));
+        absolute.put("count", List.of(new ParticlePreset.Key(45, 8D)));
+        absolute.put("radius", List.of());
+
+        java.util.Map<String, List<ParticlePreset.Key>> relative = ParticlePresetRecorder.relative(absolute);
+
+        expect("the first key of all the tracks is tick 0", relative.get("offset_y").get(0).tick() == 0 && relative.get("count").get(0).tick() == 5);
+        expect("the keys keep their order and their distance", relative.get("offset_y").get(1).tick() == 10 && relative.get("offset_y").get(1).value() == 2D);
+        expect("a track with no keys is left out", !relative.containsKey("radius") && relative.size() == 2);
+
+        List<java.util.Map<String, List<ParticlePreset.Key>>> two = ParticlePresetRecorder.relativeAll(List.of(
+            java.util.Map.of("count", List.of(new ParticlePreset.Key(30, 1D))), java.util.Map.of("count", List.of(new ParticlePreset.Key(20, 1D)))));
+
+        expect("several emitters share the first key", two.get(0).get("count").get(0).tick() == 10 && two.get(1).get("count").get(0).tick() == 0);
+        expect("no keys at all gives no tracks", ParticlePresetRecorder.relative(java.util.Map.of()).isEmpty());
+
+        expect("a name is an id of lower case and underscores", ParticlePresetRecorder.idOf("  My Big  Boom! 2 ").equals("my_big_boom_2"));
+        expect("a name with no letter or digit has the fallback id", ParticlePresetRecorder.idOf("!!!").equals(ParticlePresetRecorder.FALLBACK_ID));
+        expect("a taken id gets the first free number", ParticlePresetRecorder.freeId("boom", (id) -> id.equals("boom") || id.equals("boom_2")).equals("boom_3"));
+        expect("a free id is kept", ParticlePresetRecorder.freeId("boom", (id) -> false).equals("boom"));
+
+        ParticlePreset.Emitter emitter = new ParticlePreset.Emitter("minecraft:flame", "", false, 5, 4, 1F, 0, false, ParticlePreset.Shape.BOX, 0.5F,
+            new ParticlePreset.Vec(0.5F, 0.5F, 0.5F), ParticlePreset.Vec.ZERO, ParticlePreset.Vec.ZERO, 0F, relative);
+        ParticlePreset recorded = ParticlePresetRecorder.build(" mine ", " My Boom ", List.of(emitter));
+
+        expect("a recorded preset has the name as typed and no translation", recorded.name().equals("My Boom") && recorded.category().equals("mine") && recorded.translation().isEmpty());
+
+        ParticlePresetFiles.save(folder, ParticlePresetRecorder.idOf("My Boom"), recorded);
+
+        ParticlePreset back = ParticlePresetFiles.readFolder(folder).presets().get("my_boom");
+
+        expect("a recorded preset is read back with its tracks", back != null && back.emitters().get(0).tracks().equals(relative));
     }
 
     private static float writtenArea(PacketParticleEvent event)

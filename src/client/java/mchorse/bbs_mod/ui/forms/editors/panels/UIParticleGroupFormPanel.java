@@ -5,10 +5,14 @@ import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.forms.particles.ParticleGroupReplayTracks;
 import mchorse.bbs_mod.forms.particles.ParticlePresetCatalog;
+import mchorse.bbs_mod.forms.particles.ParticlePresetRecording;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.particles.preset.ParticlePreset;
 import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
+import mchorse.bbs_mod.particles.preset.ParticlePresetRecorder;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -150,10 +154,14 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         presets.tooltip(UIKeys.PARTICLE_PRESETS_GROUP_TIP);
 
+        UIButton record = new UIButton(UIKeys.PARTICLE_PRESETS_RECORD, (b) -> this.record());
+
+        record.tooltip(UIKeys.PARTICLE_PRESETS_RECORD_TIP);
+
         this.options.add(
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, add, duplicate, remove),
-            presets,
+            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, presets, record),
             this.list,
             this.details
         );
@@ -211,9 +219,40 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
     {
         List<ParticleEmitterEntry> added = ParticlePresetEntries.addTo(this.form.emitters, entry.preset());
 
+        /* The tracks of the preset are keyed in the film that is open, from the cursor */
+        for (int i = 0; i < added.size(); i++)
+        {
+            ParticleGroupReplayTracks.apply(this.form, added.get(i), entry.preset().emitters().get(i));
+        }
+
         this.picked = added.get(0);
         this.syncTimeline();
         this.rebuild();
+    }
+
+    /**
+     * Record event: saves the emitters of the group as a preset. Keys selected in the timeline become the tracks of their emitter, with their
+     * ticks counted from the first of all; with none selected, the preset holds the values as they are.
+     */
+    private void record()
+    {
+        List<ParticleEmitterEntry> entries = this.form.emitters.entries();
+        List<Map<String, List<ParticlePreset.Key>>> selected = new ArrayList<>();
+
+        for (ParticleEmitterEntry entry : entries)
+        {
+            selected.add(ParticleGroupReplayTracks.selected(this.form, entry));
+        }
+
+        List<Map<String, List<ParticlePreset.Key>>> tracks = ParticlePresetRecorder.relativeAll(selected);
+        List<ParticlePreset.Emitter> emitters = new ArrayList<>();
+
+        for (int i = 0; i < entries.size(); i++)
+        {
+            emitters.add(ParticlePresetEntries.read(entries.get(i), tracks.get(i)));
+        }
+
+        ParticlePresetRecording.ask(this.getContext(), emitters);
     }
 
     private void duplicate()

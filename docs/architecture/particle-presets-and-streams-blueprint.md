@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). PS7 ✅ (preset menu, section 18). PS8 ✅ (base set, section 19). Nothing of PS9 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). PS7 ✅ (preset menu, section 18). PS8 ✅ (base set, section 19). PS9 ✅ (Record event, section 20). Nothing of PS10 is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -142,7 +142,7 @@ One phase for each request; mark ✅ here when it lands.
 | **PS6** ✅ | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
 | **PS7** ✅ | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
 | **PS8** ✅ | Medium | high | **Base set** (6.3): the files and their names in the 22 languages. | Each entry is a real preset of the game's event. |
-| **PS9** | Medium | medium | **Record event** (D-PS11). | A modifier or a group is saved as a preset in both modes. |
+| **PS9** ✅ | Medium | medium | **Record event** (D-PS11). | A modifier or a group is saved as a preset in both modes. |
 | **PS10** | Low | low | Closure: README row, notes in how-to-modifier, checklist in game. | Checklist walked in game. |
 
 ## 8. The minecart and the curves of a rail
@@ -440,3 +440,30 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 - The soul-fire torch and the redstone dust were not looked at in game.
 - A preset of several emitters (the torches, the furnace) goes whole into a Particle group; a modifier takes the first.
 - Not in the set, on purpose: the enchanting table (its particles fly to the table from the bookshelves: they need a target), the items and blocks that break (they need an item or a block), the sweep of a sword, the rain.
+
+## 20. PS9 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticlePresetRecorder` | `main`, `particles/preset` | Pure: `relative` / `relativeAll` put the keys at ticks counted from the **first key of all the tracks** (a group's emitters keep their distance in time), `idOf` turns a name into a file id (lower case, underscores), `freeId` adds `_2`, `_3`... when taken, `build` makes the preset (name as typed, no translation, at most 64 emitters). |
+| `ParticlePresetRecording` | `client`, `forms/particles` | Asks for a name (the prompt overlay) and saves the emitters in the user folder (`presets/particles`) with `ParticlePresetFiles.save`; says it was saved or why not. The menu lists it from then on as "Tuyo". |
+| `ParticleGroupReplayTracks` | `client`, `forms/particles` | Reads the **selected keys** of the open film for each value of an emitter (`<form path>/emitters/<id>/<value>`), and **keys the tracks of a preset** in the replay from the cursor, as the kind of value the channel holds (whole, switch or decimal). Nothing happens with no film open. |
+| Sink | `ModifierAnimatableSink` | Two default methods: `writeFloatAt` (a key at a tick that is not the playhead) and `selectedFloatKeys` (the keys selected in the track of a value). The timeline sink implements them. |
+| Modifier panel | `UIParticleEffectsModifierPanel` | A **Record event** button next to Presets. Keys selected in the timeline become tracks; none selected, the values at the playhead. Applying a preset now also **keys its tracks** from the playhead, in the same step of undo. |
+| Group panel | `UIParticleGroupFormPanel` | **Record event** records all the emitters (selected keys as tracks); adding a preset keys its tracks in the open film. |
+| Strings | 22 languages | 6 keys (`particle_presets.record*`). The least verified are ar, fa, he, th and ur. |
+| `check_particle_emission.py` | `tools` | The keys relative to the first, the shared first key, ids from names, free ids, and a recorded preset read back with its tracks. |
+
+**Decisions made while building it.**
+- **Two modes** as D-PS11: with keys selected the preset holds the tracks; otherwise the values at the playhead. The base values are always the ones at the playhead; a track overrides its value from tick 0.
+- The tracks that a modifier does not have (`enabled`, the switch that turns an emitter off, as the totem has) are **left out** when a preset is applied to a modifier; a group takes all of them.
+- A recorded preset has **no category** (the menu shows it under "Yours") and no translation: the name is what was typed.
+- Same name twice never overwrites: the second file is `<id>_2`.
+
+**Limits and open points.**
+- **[not verified]** in game: that the keys written by applying a preset are one step of undo in the film (the modifier uses its sink; the group writes with `BaseValue.edit` as the capture does), and that the selected keys of a group are found by the path of the sheet.
+- A modifier records **one emitter**; a recorded preset from a group that has more than 64 emitters keeps the first 64.
+- The recorded preset has no category and no way to pick which emitters of a group are recorded (all of them).
+- Outside the film (the form editor) there are no keys: Record event saves values only and applying a preset leaves the tracks out.
