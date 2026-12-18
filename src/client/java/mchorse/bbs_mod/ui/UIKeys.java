@@ -697,10 +697,6 @@ public class UIKeys
     public static final IKey ACHIEVEMENTS_STATUS_LOCKED = L10n.lang("bbs.ui.achievements.status.locked");
     public static final IKey ACHIEVEMENTS_REPLAY = L10n.lang("bbs.ui.achievements.replay");
     public static final IKey ACHIEVEMENTS_TOAST_HEADER = L10n.lang("bbs.ui.achievements.toast_header");
-    public static final IKey ACHIEVEMENTS_STOLEN_ANIMATIONS_QUOTE = L10n.lang("bbs.ui.achievements.stolen_animations.quote");
-
-    public static final IKey CML_TOKEN_FOUND = L10n.lang("bbs.ui.dashboard.cml_token.found");
-    public static final IKey CML_TOKEN_TITLE = L10n.lang("bbs.ui.dashboard.cml_token.title");
 
     public static final IKey DASHBOARD_CATEGORY = L10n.lang("bbs.ui.dashboard.category");
     public static final IKey DASHBOARD_CONTEXT_TOGGLE_VISIBILITY = L10n.lang("bbs.ui.dashboard.context.toggle_visibility");
