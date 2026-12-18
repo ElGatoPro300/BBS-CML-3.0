@@ -332,3 +332,16 @@ position for rail vehicles and to place the particle by the same path.
 - A packet with more than 512 particles is split in several entries as in the capture, which counts as one emitter of the plan.
 - **[not verified]** in game: the confirmation overlay and the notices, and the new replay appearing in the list (it uses the refresh of the capture, `showRecordedReplays`).
 - A stream inside a body part of a replay is found, but the group is a new replay at the stream's replay position, not a part of the same form.
+
+**UX pass over the panel of the stream (asked after PS5, compiled, not run in game).**
+
+| Change | How |
+|---|---|
+| What the button would make is shown under it | `preview` reads the plan from the stream the panel already holds (`ParticleStreamConversion#preview(stream, form)`), at most every 200 ms, so a drag of a field does not read the stream each frame: "Makes N emitters from M packets", orange from 256 emitters, red with the packets that do not fit, grey when nothing plays. |
+| The button is off when it cannot work | No open film that holds the stream, or nothing that plays: it is disabled and its tooltip says why. The notices on click stay as a fallback. |
+| Types as switches | One switch for each kind of particle (up to 12) with its number of packets; they write the text of the types (empty when all are on) and follow it when it is typed. A kind past the 12 keeps its state. |
+| "... and N more kinds" | Said when the stream has more than the 12 switches. |
+| The range says what the stream spans | The tooltip of the first and last tick says "The stream goes from tick A to tick B". |
+| The confirmation says the timeline pages | It now says how many emitters are listed at a time (`ParticleEmitterTrackView.PAGE_SIZE`). |
+
+Strings: 4 new keys and `convert_big` changed (two values now), in the 22 languages. **Not done:** a shortcut to the new replay after converting (it depends on what the notices allow); and the range as one field, left until the panel is seen in game.

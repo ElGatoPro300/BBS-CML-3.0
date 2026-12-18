@@ -10,7 +10,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 
-import java.util.function.Predicate;
+import java.util.Set;
 
 /**
  * The bridge from a Particle stream to a Particle group: the part of the stream that plays (its types, its range, its shift) becomes the
@@ -24,9 +24,15 @@ public final class ParticleStreamConversion
     /** What converting would make, with no change. */
     public static ParticleStreamBridge.Plan preview(ParticleStreamForm form)
     {
-        Predicate<String> accepts = (particle) -> ParticleTypeFilter.accepts(ParticleTypeFilter.parse(form.types.get()), particle);
+        return preview(ParticleStream.parse(form.events.get()), form);
+    }
 
-        return ParticleStreamBridge.plan(ParticleStream.parse(form.events.get()), accepts, form.shift.get(), form.from.get(), form.to.get(), PacketEmitterMerger.DEFAULT_LIMIT);
+    /** The same for a stream that was read already, so a panel that asks again and again does not read the text each time. */
+    public static ParticleStreamBridge.Plan preview(ParticleStream stream, ParticleStreamForm form)
+    {
+        Set<String> types = ParticleTypeFilter.parse(form.types.get());
+
+        return ParticleStreamBridge.plan(stream, (particle) -> ParticleTypeFilter.accepts(types, particle), form.shift.get(), form.from.get(), form.to.get(), PacketEmitterMerger.DEFAULT_LIMIT);
     }
 
     /** @return the film that is open and holds the form, or {@code null} */
