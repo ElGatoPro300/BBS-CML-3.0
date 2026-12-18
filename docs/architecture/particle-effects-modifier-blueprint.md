@@ -8,6 +8,8 @@
 > [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the `time` target),
 > [mob-capture-blueprint.md](mob-capture-blueprint.md), [mob-data-tracks-blueprint.md](mob-data-tracks-blueprint.md),
 > [color-modifiers-blueprint.md](color-modifiers-blueprint.md).
+> **Continued by** [particle-presets-and-streams-blueprint.md](particle-presets-and-streams-blueprint.md) (series PS: lighter
+> Particle groups, recorded streams, JSON presets).
 > **Not to be confused with** [particle-modifiers-blueprint.md](particle-modifiers-blueprint.md), which is about modifiers
 > acting *on* the BBS `ParticleForm`.
 

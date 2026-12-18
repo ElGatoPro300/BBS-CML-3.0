@@ -1,0 +1,193 @@
+# Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
+
+> **Status:** PS0 ✅ (this blueprint). Nothing of PS1 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
+> marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
+> **[not verified]** is a guess to confirm in its phase.
+> Continues [particle-effects-modifier-blueprint.md](particle-effects-modifier-blueprint.md) (series PE0–PE9, closed). Follows
+> [how-to-modifier.md](how-to-modifier.md). Related: [mob-capture-blueprint.md](mob-capture-blueprint.md).
+
+## 1. Problem and goal
+
+Three things came out of testing the Particle effects series in game and of the talks after it:
+
+1. **A moving source made thousands of tracks.** A looped `/execute at @e[type=minecart] run particle ...` on a minecart was
+   recorded, but opening the Particle group in the timeline listed thousands of tracks and the game and the UI lagged.
+2. **Heavy effects (plugin tornados, spirals) cannot be tracks at all.** Even with the first problem fixed, an effect of
+   tens of particles per tick over many seconds is data, not something to edit track by track.
+3. **The preset buttons of the modifier are three, tiny and hardcoded** (Potion, Smoke, Hearts), and the game has many more
+   particle events (hearts, totem, explosion, torches, campfires, villagers...) that the author may want as a start.
+
+Goal, in four deliverables:
+
+- **A.** Particle groups that stay light: few tracks, a paged timeline, a cheaper playback.
+- **B.** A moving source captured as **one** emitter with a keyed position.
+- **C.** A **second form for recorded streams** (not editable, compact) for heavy effects, with a bridge back to the editable
+  Particle group, under limits.
+- **D.** **Particle presets as JSON files** (a base set that ships with the mod, plus the user's own) with a menu, and a
+  **Record event** action that writes a preset from a modifier or a Particle group.
+
+Plus a diagnosis of why a minecart took the curves of a rail more straight than the game does (section 8).
+
+## 2. What exists (reuse, do not duplicate)
+
+| Piece | Where | Use |
+|---|---|---|
+| Shared emitter engine | `particles/emission` (`ParticleEmitterSpec`, `SeededParticleSet`, `ParticleBudget`), `ParticleEffectsEmitting` | Both forms and the modifier emit through it. The budget is `ParticleBudget.DEFAULT_LIMIT` = 32768 alive particles per set **[read]**. |
+| Particle group form | `forms/forms/particlegroup` (`ParticleEmitterEntry`, `ValueParticleEmitters`, `ParticleGroupSettings`), panel `UIParticleGroupFormPanel`, playback `ParticleGroupPlayback` | Each emitter has ~21 values; every one is a track `emitters/<id>/<value>` **[read]**. |
+| Packet capture | `PacketParticleCapture`, `PacketEmitterMerger`, `PacketEmitterWriter`, `ParticleTypeFilter` | Packets of the server become emitters of a group on a replay of their own. Limit 1024 emitters a take **[read]**. |
+| Capture of entity effects | `ParticleEffectsCaptureWriter` (`add`, `addBurst`, `addEmitter`), `EntityParticleCapture`, `EmitterCapture`, `ParticleOrigin` | Already writes the three shapes of modifier a preset needs. |
+| Particle picker | `UIParticleSettings` (overlay with the list and the arguments) | The base of the preset menu. |
+| General modifier presets | **[not verified]** where they are stored | The user said they save single modifiers with their values; section 7 needs to share a folder or a loader with them. |
+| Keyframe channels | `KeyframeChannel#simplify` | Removes a key only when it equals both neighbours, so it never changes a curve **[read]**. |
+
+## 3. What was found
+
+**The minecart case [read]** (`PacketEmitterMerger`). Two packets are the same only if every value is the same, the position
+included. A cart moves, so each tick brings a packet at another place and each becomes **an emitter of its own**, up to the take
+limit of 1024. Each emitter has ~21 values and `ValueParticleEmitters#getTrackPaths` lists **every visible channel of every
+emitter**, keyed or not: about 1024 × 21 tracks. That, and not the disk, is what lagged.
+
+**Playback cost [read]** (`ParticleGroupPlayback#step`). For every emitter and tick it resolves ~21 values, each with a new
+text (`prefix + "emitters/" + id + "/" + name`) and a map lookup, even when the emitter has no key at all.
+
+**Disk [not verified, estimate].** An emitter is a few hundred bytes, so 1024 of them are hundreds of KB. The capture writes
+only two keys (`enabled`) per continuous emitter. The disk was not the problem; to be measured with a real film.
+
+**How the game makes the event particles [bytecode].** There is no registry of "events with particles". They are in:
+`handleStatus(byte)` of 34 entity classes (14 of them give particles: animals' hearts, villager happy / angry / hearts,
+dolphin, witch, fox, arrow, egg, snowball, allay, ocelot, tameable, horse, firework, rabbit); `ParticleManager#addEmitter`
+called from `ClientPlayNetworkHandler` (the totem, 30 particles); `WorldRenderer#processWorldEvent` (explosion, wax on/off,
+dragon breath, egg crack, sculk charge, trial spawner...); `ExplosionS2CPacket` (carries its two particle effects); and
+`randomDisplayTick` of 37 blocks (torches, campfire, furnaces, portals, end rod, enchanting table, respawn anchor...). Each
+has its values inside its own method, so a list is made **by reading, not by walking a registry**. The clean way to fix the
+values is to **measure what the game does** with the capture that already exists.
+
+**How replay mods do it [external].** Flashback (license field "Other", no `LICENSE` file found on `master`) writes every
+packet that reaches the client as it is, in chunks of five minutes with a first snapshot, and the game remakes the particles
+on playback. It fixes the random seed of each particle on export so the result is the same every time, and the editor can
+hide all particles or filter some types without touching the recording. ReplayMod is known to record the packet stream with
+time stamps the same way (its `PacketListener`; **its code was not read**). Neither makes particles editable. **This is the
+model for heavy effects** (section 5), not a thing to copy.
+
+## 4. Decisions
+
+| # | Decision |
+|---|---|
+| D-PS1 | **Editable for few sources, recorded for many.** Effects that are a few sources (a looped `/particle`, a trail, a fire) stay editable emitters of a **Particle group**. Heavy effects (tornados, spirals, plugins) go to a **new form of recorded streams** that has no emitters and no tracks. The capture chooses by a threshold (D-PS8). |
+| D-PS2 | **The timeline of a Particle group shows only channels with keys,** and the rest of the channels of the emitter picked in the panel. A page selector shows **N emitters at a time** (default 16 [not verified], the same N for every group). The page is a **UI state, not stored data**. |
+| D-PS3 | **The playback keeps, for each emitter, the list of its channels that have keys,** made once and made again when keys change, so it stops building a text per value and tick. No change to the stored format. |
+| D-PS4 | **Packets that differ only in the position and come at a constant distance of ticks are one continuous emitter** whose `offset_x/y/z` are keyed, one key per packet, positions relative to the first. The path is thinned: keys that lie on the straight line of their neighbours, inside a small tolerance, are not written. Everything else keeps the rule "when in doubt, no merge". |
+| D-PS5 | **The cap of 1024 emitters a take is not lowered.** |
+| D-PS6 | **A recorded stream stores events, not packets as a whole:** tick, place relative to an anchor, particle (an index into a table of the stream), arguments (the same), count and the offset and speed values only when they are not zero. Compressed. No tracks. The panel shows a summary (events, ticks, types, particles a tick), a filter by type, a range of ticks and a shift in time. The playback uses a **fixed seed** so it is the same every time. |
+| D-PS7 | **The bridge from a stream to a Particle group** turns a chosen type or range of ticks of a stream into emitters (using the merge of D-PS4), under the cap of D-PS5, and warns before it when the part chosen is too big. |
+| D-PS8 | **The threshold that sends a source to the editable group or to a stream** is not fixed here: it is set while building PS4 from a real recording (number of distinct sources and of keys). If in doubt, **stream**. |
+| D-PS9 | **Presets are JSON files, one file for each preset,** with the values of the modifier and **one or more emitters** (a totem has more than one). A base set ships inside the mod; the user's folder adds or replaces by id. There is **no resource reloader at first**. The preset has an id, a category, an optional name key (for the base set, translated) or a plain name (for the user's), and the particle shown as the picture of its entry (the first emitter's). |
+| D-PS10 | **The preset menu replaces the three buttons** and is built from the particle picker: picture, name, category, search. Applying a preset is one step of undo and keys the values on a film as any other change does now (`apply` in `UIParticleEffectsModifierPanel`). |
+| D-PS11 | **Record event** writes a preset from a modifier or from a Particle group, in two modes: the **values at the playhead** (default), or, with keys selected, **those keys with their ticks relative to the first**. |
+| D-PS12 | **Out of scope, decided:** not recording the particles of projectiles (they would duplicate the projectile), no live recording of a preset, no lower cap per take. |
+| D-PS13 | **Localisation:** the names and categories of the base set are keys in the 22 languages in the same change. The names of the user's presets are the user's data and are not translated. |
+
+## 5. The recorded stream form (C)
+
+- **Name and id [not verified]:** "Particle stream", `bbs:particle_stream`.
+- **Data:** one value, a compact binary block (see below), plus the anchor (made from the replay), the shift in time and the
+  filter. It is **not** a list of values, so `FormUtils` and the timeline see no tracks.
+- **Format [not verified, estimate]:** places as 16-bit deltas of 1/256 of a block from the anchor; the type and the
+  arguments as indexes into a small table; the count as one byte; offset and speed only with a flag. About 8–10 bytes an
+  event before compression, against ~45–50 for a whole packet. A tornado of 50 particles a tick for 10 s (10 000 events) is
+  ~100 KB before compression. Before the format is fixed, **check how forms are written to disk** (a block in a text format
+  is base64 and a third bigger).
+- **Playback:** a loop over the events of the tick, no lookups by emitter. The budget of the engine applies and warns.
+- **Panel:** summary, filter by type, range of ticks, shift in time, the **Convert to emitters** button of the bridge.
+- **Performance test:** a datapack function that draws a helix, run by the author. Without it the threshold is a guess.
+
+## 6. Particle presets (D)
+
+### 6.1 Format
+
+One JSON file for each preset. The fields are the ones of `ParticleEmitterEntry` and of the modifier, with the same names
+as the stored values, so the files are written by the same code that writes the form. Several emitters in a preset are a
+list. The picture of the entry is the particle of the first emitter.
+
+### 6.2 Loading
+
+Base set: files in the resources of the mod. User set: a folder next to the presets of the general system **[not verified
+where]**, so the user can add files by hand. A file that does not parse is skipped with a visible warning, never a crash.
+The loader is pure Java (domain) with a thin client adapter for the folders.
+
+### 6.3 The base set
+
+Made by **reading**, and fixed by **measuring** where it can be (the capture of PE5b/PE6c already makes `add`, `addBurst`
+and `addEmitter`): hearts of a bred animal, angry and happy villager, totem, explosion, torch and campfire smoke, furnace,
+nether portal, end rod, enchanting table, respawn anchor. An approximate value is marked as such in its file.
+
+### 6.4 Record event
+
+From the modifier: the values at the playhead of its keyed fields, or the selected keys. From a Particle group: the picked
+emitters (or all of them). Writes a user preset. The file name comes from a name the author types.
+
+## 7. Phases
+
+One phase for each request; mark ✅ here when it lands.
+
+| Phase | Risk | Effort | What | Done when |
+|---|---|---|---|---|
+| **PS0** ✅ | Low | low | This blueprint. | Signed off. |
+| **PS1** | Medium | medium | **Light groups:** the timeline lists only channels with keys (D-PS2); the page selector; the playback keeps the keyed channels of each emitter (D-PS3). | A group of 1000 emitters opens at once and plays without building a text for each value. |
+| **PS2** | High | high | **Moving source as one emitter** (D-PS4): the merge of packets that differ only in the position, the keyed `offset_x/y/z`, the thinning of the path, the invariant "particles out = particles in" kept. Check script for the pure part. | The minecart trail is one emitter with three keyed tracks. |
+| **PS3** | Medium | medium | **Rail path (section 8):** measure, then fix the capture of the minecart. | The minecart and its particles follow the curves of a rail as the game does. |
+| **PS4** | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
+| **PS5** | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
+| **PS6** | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
+| **PS7** | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
+| **PS8** | Medium | high | **Base set** (6.3): the files and their names in the 22 languages. | Each entry is a real preset of the game's event. |
+| **PS9** | Medium | medium | **Record event** (D-PS11). | A modifier or a group is saved as a preset in both modes. |
+| **PS10** | Low | low | Closure: README row, notes in how-to-modifier, checklist in game. | Checklist walked in game. |
+
+## 8. The minecart and the curves of a rail
+
+**What was seen.** The cart and the particles from the command took a curve more straight than in the game, where the cart
+goes a little inside the curve but follows it.
+
+**What is known.**
+- The capture writes the position of the entity every tick with `MCEntity.update()` and `recordChanged` **[read]**, with
+  no thinning of curves: `simplify()` only removes keys equal to both neighbours **[read]**. So it is **not** the thinning.
+- The renderer of the minecart in 1.21.1 calls `AbstractMinecartEntity#snapPositionToRail` and `snapPositionToRailWithOffset`
+  on a lerped position **[bytecode]**. The shown position is therefore not the raw position of the entity.
+- The command particles are made at the position of the cart on the **server** when the command runs **[not verified]**.
+
+**Hypotheses [not verified].**
+1. The game **shows** the cart on the rail (snapped, lerped per frame) while the capture writes the **raw** per-tick position,
+   which is another point near a curve.
+2. The position of the client entity lags the server one (the cart's own client steps), so the path written is the lagged one.
+3. The shape is different between ticks: the game lerps each frame, the replay interpolates the keys of a tick another way.
+
+**Plan.** First a **measurement** (PS3 step 1): write, only while testing, the raw position, the snapped position of the
+renderer and the server position of the command particle for the same ticks, over a curved rail, and compare them. This is
+the one step that needs the game, to be run by the author. The fix follows the result: most likely to write the **snapped**
+position for rail vehicles and to place the particle by the same path.
+
+## 9. Risks and open points
+
+- **Where the page and the filter live.** The page is UI state; it must survive changing the form and not leak into the film.
+- **The timeline remembers folded tracks.** A page change has to respect that (`IDynamicTrackContainer`) **[not verified]**.
+- **The keyed position may not interpolate like the capture wrote it** (PS2): check that the engine interpolates `offset_*`
+  with the same rule before trusting the thinning.
+- **The threshold of D-PS8** is a guess until a real heavy effect is recorded.
+- **The format on disk of a stream** depends on how forms are saved (base64 or not).
+- **Presets of events made by hand are approximations.** Mark them; improve them with measures.
+- **Three particle packets can mean different things** (a command and a plugin look the same): the capture cannot tell; the
+  filters of type and area are the only tools, as before.
+- **The licence of the replay mods** was not settled; nothing was copied and nothing is to be.
+
+## 10. Verification checklist (to walk in game at PS10)
+
+1. A minecart trail from a looped command is one emitter, with three keyed tracks, and the timeline opens fast.
+2. A group with hundreds of emitters pages in the timeline and plays smoothly.
+3. A looped helix becomes a stream; its size on disk is small; it plays the same twice.
+4. The bridge turns one type of the stream into emitters and refuses what is over the cap.
+5. A preset of the base set appears in the menu with its picture, applies in one step and undoes in one.
+6. A user preset made by hand is loaded; a broken file shows a warning and nothing else breaks.
+7. Record event, in both modes, gives a preset that applies back to the same values.
+8. The cart and its particles follow the curves of a rail as the game does.
