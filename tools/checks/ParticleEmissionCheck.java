@@ -3,6 +3,9 @@ import mchorse.bbs_mod.film.capture.BurstArea;
 import mchorse.bbs_mod.film.capture.PacketEmitterMerger;
 import mchorse.bbs_mod.film.capture.PacketEmitterWriter;
 import mchorse.bbs_mod.film.capture.PacketPathThinner;
+import mchorse.bbs_mod.particles.preset.ParticlePreset;
+import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
+import mchorse.bbs_mod.particles.preset.ParticlePresetFiles;
 import mchorse.bbs_mod.film.capture.PacketParticleEvent;
 import mchorse.bbs_mod.film.capture.PacketParticleSorter;
 import mchorse.bbs_mod.film.capture.ParticleStream;
@@ -698,6 +701,7 @@ public final class ParticleEmissionCheck
 
         movingSources();
         streams();
+        presets();
     }
 
     private static void movingSources()
@@ -901,6 +905,106 @@ public final class ParticleEmissionCheck
 
         expect("what does not fit in the emitters of a group is counted", flames.emitters().size() == 5 && flames.refused() == 7 && flames.packets() == 12);
         expect("a shift that puts a packet before the start leaves it out", ParticleStreamBridge.plan(mixed, (particle) -> true, -60, 0, 0, 1024).packets() == 40);
+    }
+
+    private static void presets()
+    {
+        try
+        {
+            presetsChecked();
+        }
+        catch (Exception exception)
+        {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private static void presetsChecked() throws Exception
+    {
+        String full = "{\"format\":1,\"category\":\"animals\",\"name\":\"Love\",\"translation\":\"bbs.particle_presets.love\",\"emitters\":["
+            + "{\"particle\":\"minecraft:heart\",\"arguments\":\"\",\"burst\":true,\"count\":7,\"frequency\":2,\"chance\":0.5,\"start\":3,\"shape\":\"sphere\","
+            + "\"radius\":1.5,\"area\":[1,2,3],\"offset\":[0,0.5,0],\"velocity\":[0,0.1,0],\"scatter\":0.2,"
+            + "\"tracks\":{\"offset_y\":[{\"tick\":0,\"value\":0.5},{\"tick\":10,\"value\":2}]}}]}";
+        ParticlePreset preset = ParticlePresetFiles.parse(full).result().orElse(null);
+
+        expect("a preset is read from its JSON", preset != null && preset.category().equals("animals") && preset.name().equals("Love") && preset.emitters().size() == 1);
+
+        ParticlePreset.Emitter heart = preset.emitters().get(0);
+
+        expect("with the values of its emitter", heart.burst() && heart.count() == 7 && heart.frequency() == 2 && heart.chance() == 0.5F && heart.start() == 3
+            && heart.shape() == ParticlePreset.Shape.SPHERE && heart.area().equals(new ParticlePreset.Vec(1F, 2F, 3F)) && heart.offset().y() == 0.5F);
+        expect("and its tracks", heart.tracks().get("offset_y").size() == 2 && heart.tracks().get("offset_y").get(1).tick() == 10);
+
+        ParticlePreset minimal = ParticlePresetFiles.parse("{\"format\":1,\"emitters\":[{\"particle\":\"flame\"}]}").result().orElse(null);
+
+        expect("what is left out takes the values of a new emitter", minimal != null && minimal.emitters().get(0).count() == 5 && minimal.emitters().get(0).frequency() == 4
+            && minimal.emitters().get(0).shape() == ParticlePreset.Shape.BOX && minimal.emitters().get(0).area().x() == 0.5F && minimal.emitters().get(0).tracks().isEmpty());
+        expect("and they are the ones of an emitter of a group", new ParticleEmitterEntry("e1").count.get() == 5 && new ParticleEmitterEntry("e1").frequency.get() == 4
+            && new ParticleEmitterEntry("e1").shape.get() == VanillaParticleForm.SHAPE_BOX && new ParticleEmitterEntry("e1").areaX.get() == 0.5F && new ParticleEmitterEntry("e1").radius.get() == 0.5F);
+
+        String[] wrong = {
+            "{\"format\":1,\"emitters\":[{\"particle\":\"Not A Particle\"}]}",
+            "{\"format\":1,\"emitters\":[{\"particle\":\"flame\",\"count\":9999}]}",
+            "{\"format\":1,\"emitters\":[{\"particle\":\"flame\",\"area\":[1,2]}]}",
+            "{\"format\":1,\"emitters\":[{\"particle\":\"flame\",\"shape\":\"cube\"}]}",
+            "{\"format\":1,\"emitters\":[{\"particle\":\"flame\",\"tracks\":{\"particle\":[]}}]}",
+            "{\"format\":1,\"emitters\":[{\"particle\":\"flame\",\"tracks\":{\"count\":[{\"tick\":5,\"value\":1},{\"tick\":2,\"value\":1}]}}]}",
+            "{\"format\":1,\"emitters\":[]}",
+            "{\"format\":2,\"emitters\":[{\"particle\":\"flame\"}]}",
+            "{\"emitters\":[{\"particle\":\"flame\"}]}",
+            "{not json"
+        };
+
+        for (int i = 0; i < wrong.length; i++)
+        {
+            expect("a preset that is wrong is refused with a reason (" + i + ")", ParticlePresetFiles.parse(wrong[i]).error().isPresent());
+        }
+
+        expect("a preset is read back as it was written", ParticlePresetFiles.parse(ParticlePresetFiles.write(preset)).result().orElse(null).equals(preset));
+
+        ParticleGroupForm form = new ParticleGroupForm();
+        List<ParticleEmitterEntry> added = ParticlePresetEntries.addTo(form.emitters, preset);
+
+        expect("a group takes the emitters of a preset with their values", added.size() == 1 && added.get(0).particle.get().equals("minecraft:heart") && added.get(0).burst.get()
+            && added.get(0).shape.get() == VanillaParticleForm.SHAPE_SPHERE && added.get(0).areaZ.get() == 3F && added.get(0).offsetY.get() == 0.5F);
+        expect("and gives them back", ParticlePresetEntries.read(added.get(0), heart.tracks()).equals(heart));
+        expect("a particle with no namespace is the game's", ParticlePresetEntries.addTo(form.emitters, minimal).get(0).particle.get().equals("minecraft:flame"));
+
+        java.nio.file.Path folder = java.nio.file.Files.createTempDirectory("bbs-presets");
+
+        try
+        {
+            ParticlePresetFiles.save(folder, "Animals/Love", preset);
+            java.nio.file.Files.writeString(folder.resolve("flame.json"), "{\"format\":1,\"emitters\":[{\"particle\":\"flame\"}]}");
+            java.nio.file.Files.writeString(folder.resolve("broken.json"), "{\"format\":1,\"emitters\":[{\"particle\":\"flame\",\"count\":-1}]}");
+            java.nio.file.Files.writeString(folder.resolve("notes.txt"), "not a preset");
+
+            ParticlePresetFiles.Loaded loaded = ParticlePresetFiles.readFolder(folder);
+
+            expect("a folder gives the presets by the path of their file, in lower case", loaded.presets().keySet().equals(java.util.Set.of("flame", "animals/love")));
+            expect("a file that is wrong is told, and does not stop the others", loaded.problems().size() == 1 && loaded.problems().get(0).startsWith("broken: "));
+            expect("a folder that is not there holds nothing", ParticlePresetFiles.readFolder(folder.resolve("nothing")).presets().isEmpty());
+
+            boolean refused = false;
+
+            try
+            {
+                ParticlePresetFiles.save(folder, "../outside", preset);
+            }
+            catch (java.io.IOException exception)
+            {
+                refused = true;
+            }
+
+            expect("an id cannot leave the folder", refused);
+        }
+        finally
+        {
+            try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(folder))
+            {
+                files.sorted(java.util.Comparator.reverseOrder()).forEach((file) -> file.toFile().delete());
+            }
+        }
     }
 
     private static float writtenArea(PacketParticleEvent event)

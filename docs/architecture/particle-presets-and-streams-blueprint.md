@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). Nothing of PS6 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). Nothing of PS7 onwards is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -139,7 +139,7 @@ One phase for each request; mark ✅ here when it lands.
 | **PS3** ✅ | Medium | medium | **Rail path (section 8):** measure, then fix the capture of the minecart. | The minecart and its particles follow the curves of a rail as the game does. |
 | **PS4** ✅ | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
 | **PS5** ✅ | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
-| **PS6** | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
+| **PS6** ✅ | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
 | **PS7** | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
 | **PS8** | Medium | high | **Base set** (6.3): the files and their names in the 22 languages. | Each entry is a real preset of the game's event. |
 | **PS9** | Medium | medium | **Record event** (D-PS11). | A modifier or a group is saved as a preset in both modes. |
@@ -345,3 +345,43 @@ position for rail vehicles and to place the particle by the same path.
 | The confirmation says the timeline pages | It now says how many emitters are listed at a time (`ParticleEmitterTrackView.PAGE_SIZE`). |
 
 Strings: 4 new keys and `convert_big` changed (two values now), in the 22 languages. **Not done:** a shortcut to the new replay after converting (it depends on what the notices allow); and the range as one field, left until the panel is seen in game.
+
+## 17. PS6 implementation notes ✅ (compiled and checked, not run in game)
+
+**Approach.** The way the game reads and writes its own data: **codecs** (`com.mojang.serialization`, `RecordCodecBuilder`, `DataResult` with a message for what is wrong) over **Gson** (`JsonOps`), which reach any `DynamicOps`; plain records as the model. The codec library is not the game (`net.minecraft.*`), so the domain stays pure and the check runs without the game.
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticlePreset` | `main`, `particles/preset` | The model: `category`, `name`, `translation`, and 1 to 64 `Emitter`s with the values of an emitter of a Particle group, a `Shape` (point, box, sphere, ring, cone), `Vec` and the `tracks` (keys of the values that change in time, ticks from the start of the preset). |
+| `ParticlePresetCodecs` | `main` | The codecs. Fields that can be left out take the values of a **new emitter** (the same as `ParticleEmitterEntry`: count 5, frequency 4, box, radius 0.5, area 0.5); limits as the ones of the entry (count 0-512, frequency 1-200, chance 0-1, size 0-64, scatter 0-4); the id of a particle is checked; a track must be a value that can change (`TRACKS`, the numbers and switches) and its keys must be in the order of their ticks; a `format` that is missing or later than 1 is refused. |
+| `ParticlePresetFiles` | `main` | `parse`, `read` (whole or not at all), `write` (pretty, in the order of the fields), `readFolder` (every `.json` under a folder, id = its path without the extension in lower case with `/`; a file that is wrong is reported and does not stop the others) and `save` (an id cannot leave the folder). |
+| `ParticlePresetEntries` | `main` | The values between an emitter of a preset and an entry of a group, and `addTo` a group. The keys of the tracks are not written here: they belong to the replay (PS7). |
+| `ParticlePresetCatalog` | `client`, `forms/particles` | The catalog: the files of the resources `assets/<namespace>/particle_presets/**.json` (the mod's and any resource pack's, read through the resource manager) and the ones of the user in `presets/particles` of the settings, which add and replace by id. Read each time it is asked for; **no reloader**, as decided. |
+| `check_particle_emission.py` | `tools` | Extended: a full file, defaults, 10 kinds of wrong file, the round trip, the entries both ways, a folder with a file that is wrong, and an id that leaves the folder. |
+
+**An example of a file.**
+```json
+{
+  "format": 1,
+  "category": "animals",
+  "name": "Love hearts",
+  "translation": "bbs.particle_presets.love_hearts",
+  "emitters": [
+    { "particle": "minecraft:heart", "burst": true, "count": 7, "shape": "sphere", "radius": 0.6, "offset": [0, 0.5, 0],
+      "velocity": [0, 0.05, 0], "scatter": 0.1,
+      "tracks": { "offset_y": [ { "tick": 0, "value": 0.5 }, { "tick": 10, "value": 1.5 } ] } }
+  ]
+}
+```
+
+**Decisions made while building it.**
+- **An invalid value is not a missing one.** The codec of an optional field gives back the default with an error next to it; `read` refuses the preset in that case, so a file with `"count": -1` is reported and not loaded as if it had no count.
+- The tracks hold **numbers** (a switch is 0 or 1); the particle and its arguments are not tracks.
+- The ids of a preset are the same on Windows and elsewhere (lower case, `/`).
+- No base presets ship yet (PS8): the catalog finds none until then, and the folder of the user is the way to try it.
+
+**For PS7 (asked by the author).** The menu is to **reuse the menu that the Particle effects modifier shows when a particle is picked** (`UIParticleSettings` and its list with the picture of each particle), so the presets are a list of the same kind, with the picture of the first emitter, the name, the category and a search; and not a menu from scratch.
+
+**Limits and open points.**
+- The resource files are read through the resource manager, so a resource pack can add or replace presets; the id of a file of another namespace starts with it.
+- **[not verified]** in game: that `findResources` gives the files of the mod (there are none yet) and the folder of the user is read from where the settings are.
