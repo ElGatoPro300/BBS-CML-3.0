@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.capture.PacketPathThinner;
 import mchorse.bbs_mod.film.capture.PacketParticleEvent;
 import mchorse.bbs_mod.film.capture.PacketParticleSorter;
 import mchorse.bbs_mod.film.capture.ParticleStream;
+import mchorse.bbs_mod.film.capture.ParticleStreamBridge;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -872,6 +873,34 @@ public final class ParticleEmissionCheck
         }
 
         expect("ten sources of one kind are not a stream", !sorter.hasStream() && sorter.finish().size() == 10);
+
+        /* The bridge makes emitters of what plays: the types, the range and the shift of the stream, under the limit of a group */
+        List<ParticleStream.Kind> two = List.of(new ParticleStream.Kind("minecraft:smoke", ""), new ParticleStream.Kind("minecraft:flame", ""));
+        List<ParticleStream.Event> events = new java.util.ArrayList<>();
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            events.add(new ParticleStream.Event(tick, 0, tick * 0.2F, 0F, 0F, 0F, 0F, 0F, 0F, 0));
+        }
+
+        for (int point = 0; point < 12; point++)
+        {
+            events.add(new ParticleStream.Event(50, 1, point * 3F, 0F, 0F, 0F, 0F, 0F, 0F, 0));
+        }
+
+        ParticleStream mixed = ParticleStream.of(two, events);
+        ParticleStreamBridge.Plan smoke = ParticleStreamBridge.plan(mixed, (particle) -> particle.equals("minecraft:smoke"), 0, 0, 0, 1024);
+
+        expect("the smoke of a trail is one moving emitter", smoke.emitters().size() == 1 && smoke.emitters().get(0).moving() && smoke.packets() == 100 && smoke.refused() == 0 && !smoke.big());
+
+        ParticleStreamBridge.Plan cut = ParticleStreamBridge.plan(mixed, (particle) -> particle.equals("minecraft:smoke"), 10, 20, 39, 1024);
+
+        expect("a range and a shift keep the ticks it plays at", cut.packets() == 20 && cut.emitters().get(0).start() == 30 && cut.emitters().get(0).last() == 49);
+
+        ParticleStreamBridge.Plan flames = ParticleStreamBridge.plan(mixed, (particle) -> particle.equals("minecraft:flame"), 0, 0, 0, 5);
+
+        expect("what does not fit in the emitters of a group is counted", flames.emitters().size() == 5 && flames.refused() == 7 && flames.packets() == 12);
+        expect("a shift that puts a packet before the start leaves it out", ParticleStreamBridge.plan(mixed, (particle) -> true, -60, 0, 0, 1024).packets() == 40);
     }
 
     private static float writtenArea(PacketParticleEvent event)

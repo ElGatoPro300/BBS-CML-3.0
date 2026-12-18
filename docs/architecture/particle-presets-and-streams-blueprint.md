@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). Nothing of PS5 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). Nothing of PS6 onwards is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -138,7 +138,7 @@ One phase for each request; mark ✅ here when it lands.
 | **PS2** ✅ | High | high | **Moving source as one emitter** (D-PS4): the merge of packets that differ only in the position, the keyed `offset_x/y/z`, the thinning of the path, the invariant "particles out = particles in" kept. Check script for the pure part. | The minecart trail is one emitter with three keyed tracks. |
 | **PS3** ✅ | Medium | medium | **Rail path (section 8):** measure, then fix the capture of the minecart. | The minecart and its particles follow the curves of a rail as the game does. |
 | **PS4** ✅ | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
-| **PS5** | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
+| **PS5** ✅ | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
 | **PS6** | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
 | **PS7** | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
 | **PS8** | Medium | high | **Base set** (6.3): the files and their names in the 22 languages. | Each entry is a real preset of the game's event. |
@@ -309,3 +309,26 @@ position for rail vehicles and to place the particle by the same path.
 | `check_capture_domain.py` | `tools` | Extended with the plan. |
 
 **Limits.** A clip plays once at a fixed volume, so the volume does not follow the speed inside one repeat; the place of the clip is where the cart was when it started, so a long repeat does not follow it; **[not verified]** that the length read from the file is the one of the loop and that the clips join without a gap or an overlap you can hear.
+
+## 16. PS5 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticleStreamBridge` | `main`, `film/capture` | `plan(stream, accepts, shift, from, to, limit)`: the packets that play (the same selection as the playback: types, range of the ticks of the stream, shift; a tick that the shift puts before 0 is left out) go through `PacketEmitterMerger`, so a moving source becomes one emitter with a keyed path as in PS2. The plan says the emitters, how many packets were selected and how many did not fit the limit of 1024. `big()` from 256 emitters (`SOFT_LIMIT`). Pure. |
+| `PacketGroupReplay` | `client`, `film/capture` | The replay with a Particle group of some emitters (the keys of `enabled` and of the path included), taken out of `PacketParticleCapture`, which now uses it too. |
+| `ParticleStreamConversion` | `client`, `film/capture` | `preview` (no change), `filmOf` (the open film that holds the form) and `convert`: a **new replay** at the place of the stream, moved to the first place of the emitters; the stream is left as it is. |
+| `UIParticleStreamFormPanel` | `client` | Button **Convert to emitters**. No open film that holds the stream, or nothing that plays: an error. From 256 emitters a confirmation first. After it, a notice with the emitters made, and a second one when packets were left out. |
+| Strings | 22 languages | 7 keys (`particle_stream.convert*`). The least verified are ar, fa, he, th and ur. |
+| `check_particle_emission.py` | `tools` | Extended: a trail is one moving emitter; a range and a shift keep the ticks it plays at; what does not fit is counted; a shift before the start leaves packets out. |
+
+**Decisions made while building it.**
+- It converts **what plays now** (the types, the range and the shift set in the panel), so the author picks the part with the controls the stream already has. There is no list of kinds to pick from.
+- The limit of the group is the 1024 emitters of a take, not lowered (D-PS5); the soft limit of 256 only asks.
+- The conversion is a plain action, not an undo step of the form: it adds a replay, which the film's own undo handles.
+
+**Limits and open points.**
+- A packet with more than 512 particles is split in several entries as in the capture, which counts as one emitter of the plan.
+- **[not verified]** in game: the confirmation overlay and the notices, and the new replay appearing in the list (it uses the refresh of the capture, `showRecordedReplays`).
+- A stream inside a body part of a replay is found, but the group is a new replay at the stream's replay position, not a part of the same form.

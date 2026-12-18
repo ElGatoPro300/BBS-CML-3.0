@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.pov.PovClientParticles;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -130,42 +129,8 @@ final class PacketParticleCapture
     private Replay groupReplay(Film film, List<PacketEmitterMerger.Emitter> emitters)
     {
         double[] anchor = PacketEmitterWriter.anchor(emitters);
-        Replay[] made = {null};
 
-        BaseValue.edit(film.replays, (replays) ->
-        {
-            Replay replay = replays.addReplay();
-            ParticleGroupForm form = new ParticleGroupForm();
-            List<PacketEmitterWriter.Written> written = PacketEmitterWriter.write(form.emitters, emitters, anchor);
-
-            replay.form.set(form);
-            replay.label.set(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL.get());
-            replay.keyframes.x.insert(0F, anchor[0]);
-            replay.keyframes.y.insert(0F, anchor[1]);
-            replay.keyframes.z.insert(0F, anchor[2]);
-
-            /* A continuous emitter goes on while its packets come: it is switched off the tick after the last one */
-            for (PacketEmitterWriter.Written emitter : written)
-            {
-                if (emitter.continuous())
-                {
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/enabled", emitter.start(), true);
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/enabled", emitter.last() + 1, false);
-                }
-
-                /* One that moved keeps its place in the three tracks of its offset: one emitter, and not one for each place */
-                for (PacketPathThinner.Key key : emitter.path())
-                {
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_x", key.tick(), (float) key.x());
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_y", key.tick(), (float) key.y());
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_z", key.tick(), (float) key.z());
-                }
-            }
-
-            made[0] = replay;
-        });
-
-        return made[0];
+        return PacketGroupReplay.write(film, emitters, anchor, anchor, UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL.get());
     }
 
     /** The heavy particles are one text in a Particle stream: a replay of its own, placed at the block of its first packet. */

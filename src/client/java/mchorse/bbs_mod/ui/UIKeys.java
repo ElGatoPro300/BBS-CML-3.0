@@ -1927,6 +1927,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_SHIFT = L10n.lang("bbs.ui.forms.editors.particle_stream.shift");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_FROM = L10n.lang("bbs.ui.forms.editors.particle_stream.from");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_TO = L10n.lang("bbs.ui.forms.editors.particle_stream.to");
+    public static final IKey FORMS_EDITORS_PARTICLE_STREAM_CONVERT = L10n.lang("bbs.ui.forms.editors.particle_stream.convert");
+    public static final IKey FORMS_EDITORS_PARTICLE_STREAM_CONVERT_TIP = L10n.lang("bbs.ui.forms.editors.particle_stream.convert_tip");
+    public static final IKey FORMS_EDITORS_PARTICLE_STREAM_CONVERT_DONE = L10n.lang("bbs.ui.forms.editors.particle_stream.convert_done");
+    public static final IKey FORMS_EDITORS_PARTICLE_STREAM_CONVERT_CUT = L10n.lang("bbs.ui.forms.editors.particle_stream.convert_cut");
+    public static final IKey FORMS_EDITORS_PARTICLE_STREAM_CONVERT_EMPTY = L10n.lang("bbs.ui.forms.editors.particle_stream.convert_empty");
+    public static final IKey FORMS_EDITORS_PARTICLE_STREAM_CONVERT_BIG = L10n.lang("bbs.ui.forms.editors.particle_stream.convert_big");
+    public static final IKey FORMS_EDITORS_PARTICLE_STREAM_CONVERT_NO_FILM = L10n.lang("bbs.ui.forms.editors.particle_stream.convert_no_film");
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_START = L10n.lang("bbs.ui.forms.editors.particle_group.start");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_COUNT = L10n.lang("bbs.ui.forms.editors.vanilla_particle.count");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_PICK = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.pick");

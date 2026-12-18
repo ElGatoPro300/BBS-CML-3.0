@@ -1,0 +1,108 @@
+package mchorse.bbs_mod.film.capture;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+
+import java.util.function.Predicate;
+
+/**
+ * The bridge from a Particle stream to a Particle group: the part of the stream that plays (its types, its range, its shift) becomes the
+ * emitters of a group in a new replay at the place of the stream, which the stream leaves as it is.
+ */
+public final class ParticleStreamConversion
+{
+    private ParticleStreamConversion()
+    {}
+
+    /** What converting would make, with no change. */
+    public static ParticleStreamBridge.Plan preview(ParticleStreamForm form)
+    {
+        Predicate<String> accepts = (particle) -> ParticleTypeFilter.accepts(ParticleTypeFilter.parse(form.types.get()), particle);
+
+        return ParticleStreamBridge.plan(ParticleStream.parse(form.events.get()), accepts, form.shift.get(), form.from.get(), form.to.get(), PacketEmitterMerger.DEFAULT_LIMIT);
+    }
+
+    /** @return the film that is open and holds the form, or {@code null} */
+    public static Film filmOf(ParticleStreamForm form)
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+        Film film = panel == null ? null : panel.getData();
+
+        return film != null && replayOf(film, form) != null ? film : null;
+    }
+
+    /**
+     * Makes the group.
+     *
+     * @return what was made, or {@code null} when the form is in no replay of the film
+     */
+    public static ParticleStreamBridge.Plan convert(Film film, ParticleStreamForm form)
+    {
+        Replay source = replayOf(film, form);
+
+        if (source == null)
+        {
+            return null;
+        }
+
+        ParticleStreamBridge.Plan plan = preview(form);
+
+        if (plan.emitters().isEmpty())
+        {
+            return plan;
+        }
+
+        /* The places of the stream are relative to its replay, so the group stands at the replay of the stream, moved to its first place */
+        double[] anchor = PacketEmitterWriter.anchor(plan.emitters());
+        double[] position = {source.keyframes.x.interpolate(0F) + anchor[0], source.keyframes.y.interpolate(0F) + anchor[1], source.keyframes.z.interpolate(0F) + anchor[2]};
+
+        PacketGroupReplay.write(film, plan.emitters(), anchor, position, UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL.get());
+        MobCaptureRecorder.refreshFilmUi(film);
+
+        return plan;
+    }
+
+    private static Replay replayOf(Film film, ParticleStreamForm form)
+    {
+        for (Replay replay : film.replays.getList())
+        {
+            if (contains(replay.form.get(), form))
+            {
+                return replay;
+            }
+        }
+
+        return null;
+    }
+
+    private static boolean contains(Form root, Form target)
+    {
+        if (root == null)
+        {
+            return false;
+        }
+
+        if (root == target)
+        {
+            return true;
+        }
+
+        for (BodyPart part : root.parts.getAllTyped())
+        {
+            if (contains(part.getForm(), target))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
