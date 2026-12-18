@@ -62,6 +62,7 @@ public final class MobCaptureRecorder
     private final CaptureSessions sessions = new CaptureSessions();
     private final MobNbtCapture nbtTracks = new MobNbtCapture();
     private final RailVehicleCapture rails = new RailVehicleCapture();
+    private final RollingSoundCapture rolling = new RollingSoundCapture();
     /** The NBT keys that do not become tracks in this take; {@code null} until the overlay says, which leaves the saved choice. */
     private Set<String> excludedNbtKeys;
     private final ConversionTracker conversions = new ConversionTracker();
@@ -520,6 +521,17 @@ public final class MobCaptureRecorder
             return;
         }
 
+        /* The loop of a minecart is not heard as a sound that starts: it is made again from its speed */
+        for (CaptureSession session : this.sessions.view())
+        {
+            Entity entity = this.sessions.isCaptured(session.entityId) ? world.getEntityById(session.entityId) : null;
+
+            if (entity != null)
+            {
+                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound));
+            }
+        }
+
         List<MobSoundDetector.Heard> heard = this.soundDetector.drain();
 
         if (heard.isEmpty())
@@ -935,11 +947,11 @@ public final class MobCaptureRecorder
     /** The packets of the server that the take kept become a replay with a Particle group, which goes with the others the take made. */
     private void finishPackets(Film film)
     {
-        Replay replay = this.packets.finish(film);
+        List<Replay> replays = this.packets.finish(film);
 
-        if (replay != null)
+        if (!replays.isEmpty())
         {
-            this.capturedReplays.add(replay);
+            this.capturedReplays.addAll(replays);
             refreshFilmUi(film);
         }
     }
@@ -976,6 +988,7 @@ public final class MobCaptureRecorder
         this.sessions.clear();
         this.nbtTracks.clear();
         this.rails.clear();
+        this.rolling.clear();
         this.excludedNbtKeys = null;
         this.capturedReplays.clear();
         this.conversions.clear();

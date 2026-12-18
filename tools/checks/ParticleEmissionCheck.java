@@ -4,6 +4,8 @@ import mchorse.bbs_mod.film.capture.PacketEmitterMerger;
 import mchorse.bbs_mod.film.capture.PacketEmitterWriter;
 import mchorse.bbs_mod.film.capture.PacketPathThinner;
 import mchorse.bbs_mod.film.capture.PacketParticleEvent;
+import mchorse.bbs_mod.film.capture.PacketParticleSorter;
+import mchorse.bbs_mod.film.capture.ParticleStream;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -694,6 +696,7 @@ public final class ParticleEmissionCheck
         expect("every entry has its own seed", entries.get(0).seed.get() != entries.get(1).seed.get());
 
         movingSources();
+        streams();
     }
 
     private static void movingSources()
@@ -800,6 +803,75 @@ public final class ParticleEmissionCheck
         form = new ParticleGroupForm();
         written = PacketEmitterWriter.write(form.emitters, emitters, new double[3]);
         expect("a still emitter has no path", !emitters.get(0).moving() && written.get(0).path().isEmpty());
+    }
+
+    private static void streams()
+    {
+        /* A stream is read back as it was written: ticks, places, kinds, the push of a packet, and nothing else */
+        List<ParticleStream.Kind> kinds = List.of(new ParticleStream.Kind("minecraft:flame", ""), new ParticleStream.Kind("minecraft:dust", "{\"color\":[1,0,0,1]}"));
+        ParticleStream stream = ParticleStream.of(kinds, List.of(
+            new ParticleStream.Event(30, 1, 1.5F, -2.25F, 3F, 0.5F, 0F, 0.25F, 0.1F, 7),
+            new ParticleStream.Event(10, 0, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0),
+            new ParticleStream.Event(10, 0, 100.123F, 64F, -100F, 0F, 0F, 0F, 0F, 3)));
+        ParticleStream read = ParticleStream.parse(stream.toText());
+
+        expect("a stream keeps its events in the order of their ticks", read.size() == 3 && read.get(0).tick() == 10 && read.get(2).tick() == 30 && read.firstTick() == 10 && read.lastTick() == 30);
+        expect("and its kinds", read.kinds().equals(kinds) && read.countOf(0) == 2);
+        expect("and the place of each event, to a thousandth of a block", Math.abs(read.get(1).x() - 100.123F) < 1F / 1024F && read.get(2).y() == -2.25F);
+        expect("and the push of a packet that has one", read.get(2).offsetX() == 0.5F && read.get(2).speed() == 0.1F && read.get(2).count() == 7 && read.get(0).speed() == 0F);
+        expect("it finds the first event of a tick", read.firstAt(10) == 0 && read.firstAt(11) == 2 && read.firstAt(31) == 3);
+        expect("a text that is not a stream is an empty one", ParticleStream.parse("not a stream").size() == 0 && ParticleStream.parse("").size() == 0 && ParticleStream.empty().toText().isEmpty());
+
+        /* A looped command on a cart stays editable; a plugin that draws many points in each tick is a stream, and no particle is lost */
+        PacketParticleSorter sorter = new PacketParticleSorter(1024);
+        long said = 0L;
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            sorter.add(tick, packet("minecraft:smoke", 10D + tick * 0.2D, 0, 0F));
+            said += 1L;
+
+            for (int point = 0; point < 50; point++)
+            {
+                double angle = tick * 0.3D + point * 0.4D;
+                PacketParticleEvent event = new PacketParticleEvent("minecraft:flame", "", 50D + Math.cos(angle) * (1D + point * 0.1D), 64D + point * 0.2D, 50D + Math.sin(angle) * (1D + point * 0.1D), 0F, 0F, 0F, 0F, 0);
+
+                expect("a packet of the tornado is kept", sorter.add(tick, event));
+                said += 1L;
+            }
+        }
+
+        List<PacketEmitterMerger.Emitter> editable = sorter.finish();
+        double[] anchor = sorter.streamAnchor();
+        ParticleStream tornado = sorter.stream(anchor);
+        long made = 0L;
+
+        for (PacketEmitterMerger.Emitter emitter : editable)
+        {
+            made += (long) emitter.particles() * emitter.occurrences();
+        }
+
+        for (int i = 0; i < tornado.size(); i++)
+        {
+            made += tornado.get(i).particles();
+        }
+
+        expect("the tornado is a stream, with every one of its packets", sorter.hasStream() && tornado.size() == 200 * 50 && tornado.kinds().size() == 1
+            && tornado.kinds().get(0).particle().equals("minecraft:flame"));
+        expect("the trail of the cart is one editable emitter", editable.size() == 1 && editable.get(0).moving() && editable.get(0).event().particle().equals("minecraft:smoke"));
+        expect("no particle is lost between the emitters and the stream", made == said);
+        expect("a stream of ten thousand events is small", tornado.toText().length() < 200_000);
+        System.out.println("A stream of " + tornado.size() + " events is a text of " + tornado.toText().length() + " characters");
+
+        /* A few sources are not a heavy effect */
+        sorter = new PacketParticleSorter(1024);
+
+        for (int source = 0; source < 10; source++)
+        {
+            sorter.add(0, packet("minecraft:flame", 5D + source * 3D, 0, 0F));
+        }
+
+        expect("ten sources of one kind are not a stream", !sorter.hasStream() && sorter.finish().size() == 10);
     }
 
     private static float writtenArea(PacketParticleEvent event)

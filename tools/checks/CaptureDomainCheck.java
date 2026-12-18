@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.capture.DeathTimeline.Observation;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Phase;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Step;
 import mchorse.bbs_mod.film.capture.RailAngles;
+import mchorse.bbs_mod.film.capture.RollingSoundPlan;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,7 @@ public final class CaptureDomainCheck
         playerRespawn();
         conversions();
         railAngles();
+        rollingSound();
 
         if (failures > 0)
         {
@@ -240,6 +242,23 @@ public final class CaptureDomainCheck
         expect("a cart that is not on a rail has no angles", RailAngles.of(null, cart, cart) == null);
         expect("two points that are the same have no direction", RailAngles.of(cart, cart, cart) == null);
         expect("a turn goes the short way round", Math.abs(RailAngles.unwrap(-179F, 179F) - 181F) < 1E-3F && Math.abs(RailAngles.unwrap(10F, 370F) - 370F) < 1E-3F);
+    }
+
+    private static void rollingSound()
+    {
+        expect("a cart under the speed of the game is silent", RollingSoundPlan.volumeAt(0.005D) == 0F);
+        expect("the volume follows the speed up to half a block a tick", Math.abs(RollingSoundPlan.volumeAt(0.2D) - 0.14F) < 1E-5F && Math.abs(RollingSoundPlan.volumeAt(3D) - 0.35F) < 1E-5F);
+
+        RollingSoundPlan plan = new RollingSoundPlan(40);
+
+        expect("a still cart starts nothing", plan.step(0, 0D) < 0F);
+        expect("a rolling cart starts the sound at once", plan.step(5, 0.3D) > 0F);
+        expect("and not again while it still sounds", plan.step(20, 0.4D) < 0F && plan.step(44, 0.4D) < 0F);
+        expect("but again when it ends, at the volume of that tick", Math.abs(plan.step(45, 0.4D) - 0.28F) < 1E-5F);
+        expect("a cart that stops over the end waits and starts when it rolls", plan.step(90, 0D) < 0F && plan.step(100, 0.1D) > 0F);
+        RollingSoundPlan shortSound = new RollingSoundPlan(1);
+
+        expect("a sound shorter than the least is held to it", shortSound.step(0, 0.3D) > 0F && shortSound.step(3, 0.3D) < 0F && shortSound.step(4, 0.3D) > 0F);
     }
 
     private static void expect(String name, boolean condition)

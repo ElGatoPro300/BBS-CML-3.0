@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.pov.PovClientParticles;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
+import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -16,6 +17,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -27,7 +29,7 @@ import java.util.Set;
  */
 final class PacketParticleCapture
 {
-    private final PacketEmitterMerger merger = new PacketEmitterMerger(PacketEmitterMerger.DEFAULT_LIMIT);
+    private final PacketParticleSorter sorter = new PacketParticleSorter(PacketEmitterMerger.DEFAULT_LIMIT);
     /** The types the overlay chose, {@code null} until it says, which leaves the saved choice. */
     private Set<String> types;
     /** The area of the take; {@code null} until the overlay says, which takes the packets of the whole reach of the server. */
@@ -42,7 +44,7 @@ final class PacketParticleCapture
 
     void clear()
     {
-        this.merger.clear();
+        this.sorter.clear();
         this.types = null;
         this.area = null;
     }
@@ -76,9 +78,9 @@ final class PacketParticleCapture
         PacketParticleEvent event = new PacketParticleEvent(particle, settings.arguments == null ? "" : settings.arguments,
             packet.getX(), packet.getY(), packet.getZ(), (float) packet.getOffsetX(), (float) packet.getOffsetY(), (float) packet.getOffsetZ(),
             packet.getSpeed(), packet.getCount());
-        boolean kept = this.merger.add(tick, event);
+        boolean kept = this.sorter.add(tick, event);
 
-        if (!kept && this.merger.takeWarning() && MinecraftClient.getInstance().player != null)
+        if (!kept && this.sorter.takeWarning() && MinecraftClient.getInstance().player != null)
         {
             MinecraftClient.getInstance().player.sendMessage(Text.literal(this.full().get()), true);
         }
@@ -87,16 +89,17 @@ final class PacketParticleCapture
     }
 
     /**
-     * The take is over: what it read is written as a replay with a Particle group.
+     * The take is over: what it read is written as a replay with a Particle group, and the particles that made too many emitters (a heavy
+     * effect of a plugin) as another with a Particle stream.
      *
-     * @return the replay, or {@code null} when the take read nothing
+     * @return the replays, none when the take read nothing
      */
-    Replay finish(Film film)
+    List<Replay> finish(Film film)
     {
-        List<PacketEmitterMerger.Emitter> emitters = this.merger.finish();
-        Replay[] made = {null};
+        List<PacketEmitterMerger.Emitter> emitters = this.sorter.finish();
+        List<Replay> made = new ArrayList<>();
 
-        if (this.merger.getRefused() > 0)
+        if (this.sorter.getRefused() > 0)
         {
             IKey message = this.full();
 
@@ -111,12 +114,23 @@ final class PacketParticleCapture
             });
         }
 
-        if (emitters.isEmpty())
+        if (!emitters.isEmpty())
         {
-            return null;
+            made.add(this.groupReplay(film, emitters));
         }
 
+        if (this.sorter.hasStream())
+        {
+            made.add(this.streamReplay(film));
+        }
+
+        return made;
+    }
+
+    private Replay groupReplay(Film film, List<PacketEmitterMerger.Emitter> emitters)
+    {
         double[] anchor = PacketEmitterWriter.anchor(emitters);
+        Replay[] made = {null};
 
         BaseValue.edit(film.replays, (replays) ->
         {
@@ -154,8 +168,33 @@ final class PacketParticleCapture
         return made[0];
     }
 
+    /** The heavy particles are one text in a Particle stream: a replay of its own, placed at the block of its first packet. */
+    private Replay streamReplay(Film film)
+    {
+        double[] anchor = this.sorter.streamAnchor();
+        ParticleStream stream = this.sorter.stream(anchor);
+        Replay[] made = {null};
+
+        BaseValue.edit(film.replays, (replays) ->
+        {
+            Replay replay = replays.addReplay();
+            ParticleStreamForm form = new ParticleStreamForm();
+
+            form.events.set(stream.toText());
+            replay.form.set(form);
+            replay.label.set(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get());
+            replay.keyframes.x.insert(0F, anchor[0]);
+            replay.keyframes.y.insert(0F, anchor[1]);
+            replay.keyframes.z.insert(0F, anchor[2]);
+
+            made[0] = replay;
+        });
+
+        return made[0];
+    }
+
     private IKey full()
     {
-        return UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_FULL.format(this.merger.getLimit());
+        return UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_FULL.format(this.sorter.getLimit());
     }
 }

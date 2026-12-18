@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13). Nothing of PS4 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). Nothing of PS5 onwards is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -137,7 +137,7 @@ One phase for each request; mark ✅ here when it lands.
 | **PS1** ✅ | Medium | medium | **Light groups:** the timeline lists only channels with keys (D-PS2); the page selector; the playback keeps the keyed channels of each emitter (D-PS3). | A group of 1000 emitters opens at once and plays without building a text for each value. |
 | **PS2** ✅ | High | high | **Moving source as one emitter** (D-PS4): the merge of packets that differ only in the position, the keyed `offset_x/y/z`, the thinning of the path, the invariant "particles out = particles in" kept. Check script for the pure part. | The minecart trail is one emitter with three keyed tracks. |
 | **PS3** ✅ | Medium | medium | **Rail path (section 8):** measure, then fix the capture of the minecart. | The minecart and its particles follow the curves of a rail as the game does. |
-| **PS4** | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
+| **PS4** ✅ | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
 | **PS5** | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
 | **PS6** | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
 | **PS7** | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
@@ -264,3 +264,48 @@ position for rail vehicles and to place the particle by the same path.
 - **[not verified]** in game: a cart on a curve should turn in the film as fast as in the game, and the particles of the command should follow the cart as before. The angle of a cart that goes backwards is the same along the rail (the cart is the same both ways), so a reversal does not flip it.
 - Other rail vehicles are all `AbstractMinecartEntity`; the boats and the other vehicles are untouched.
 - If a cart is read while its chunk has no rail loaded, it falls back to the angle of the entity.
+
+## 14. PS4 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `ParticleStream` | `main`, `film/capture` | The compact list of events (D-PS6): ticks as deltas, places in 1/1024 of a block relative to the anchor, the kind of particle as an index into a table, the push (offsets and speed) only when it has one; deflated and in base64 so it is **one text**. `parse` of a bad text gives an empty stream. Pure. |
+| `PacketParticleSorter` | `main`, `film/capture` | Sits in front of the merger. Remembers every kept packet; a particle (with its arguments) that has made **more than 64 emitters** (`HEAVY_EMITTERS`) is a heavy effect: its emitters are dropped from the merger (`PacketEmitterMerger#drop`) and all its packets, also the earlier ones, go to the stream. Up to 400 000 packets are remembered (`MAX_EVENTS`); past it a packet is refused and counted. Pure. |
+| `ParticleStreamForm` | `main`, `forms/forms` (`bbs:particle_stream`) | `events` (the text), `types`, `shift`, `from`, `to`. None is a track (`invisible()`): a stream has no tracks. |
+| `PacketParticleCapture#finish` | `client`, `film/capture` | Now makes **two replays at most**: the Particle group of the editable emitters, and one with a Particle stream (labelled "Particle events (stream)"). `MobCaptureRecorder` adds both. |
+| `ParticleStreamPlayback` | `client`, `film` | Played by `ParticleGroupPlayback` (same particles, same ticks made again behind a jump, same budget): at each tick the events of that tick, after the shift, the range and the type filter, each as the burst the game would have made. It reuses `PacketEmitterWriter#describeBurst` through one scratch entry, so no object is made for each event. |
+| `ParticleStreamFormRenderer`, `UIParticleStreamForm`, `UIParticleStreamFormPanel` | `client` | Symbol in the lists; panel with the summary (events, ticks), a line for each kind, the types, the shift and the range of ticks. Registered in `BBSMod`, `FormUtilsClient`, `ExtraFormSection`, `UIFormEditor`. |
+| Strings | 22 languages | 9 keys (`particle_stream.*` and `world_particles_stream_label`). The least verified are ar, fa, he, th and ur. |
+| `check_particle_emission.py` | `tools` | Extended: the round trip of a stream, a tornado of 200 ticks × 50 points is a stream with every packet while the cart trail stays one emitter and no particle is lost, ten sources are not a stream. |
+
+**Measured (the pure check).** A stream of 10 000 events (a tornado of 50 points for 200 ticks) is a text of ~86 000 characters, well below the 1 MB of the aim and below the estimate of section 5 (~100 KB before compression).
+
+**Decisions made while building it.**
+- The threshold of D-PS8 is **by emitters of one particle**, not by keys: 64. It is the one that decides at the time of the take, packet by packet, before the 1024 emitters of a take are used up by a tornado (which would have refused the rest of it). To tune from a real recording.
+- A packet of a particle that turns heavy **moves with all its past** to the stream: nothing stays half in each.
+- There is **no preview of a stream in the form editor**: it plays in the film (symbol only in the editor). It would need its own preview clock.
+- A stream is moved as a whole by its replay; the shift, the range and the types are values of the form that are not animated.
+
+**Limits and open points.**
+- A heavy particle that is also close to a still, editable source of the same kind (the same particle with the same arguments) goes entirely to the stream. The bridge to emitters is PS5.
+- The jump history of the playback is 100 ticks, as for the groups: a particle that lives longer is not made again after a jump.
+- **[not verified]** in game: the timing cost of a big stream (the 100-tick history of a jump makes the events of 100 ticks again), and the look of the burst of a packet with a count against the game's own gaussian (the limit of PE8 is the same).
+- The message of a full take still says "emitters"; a stream that is full says it too.
+- Films recorded before this keep the merged emitters they have.
+
+## 15. The rolling sound of the minecarts ✅ (compiled and checked, not run in game; asked with PS4)
+
+**The cause.** The sound a cart makes on a rail is the loop of `MovingMinecartSoundInstance` (`entity.minecart.riding`, category NEUTRAL, repeating), which the game makes when the cart is made. The detector of sounds of the take drops anything that repeats, and a take that starts after the cart was made never hears it start.
+
+**What was done.** It is not heard: it is **made again from the speed of the cart**, with the volume the game gives it **[bytecode: `tick()` of `MovingMinecartSoundInstance`: silent under 0.01 blocks a tick, otherwise the horizontal speed held to 0.5 times 0.7]**.
+
+| Piece | Where | Role |
+|---|---|---|
+| `RollingSoundPlan` | `main`, `film/capture` | The volume of the game at a speed, and when the sound is to start again: at once when the cart rolls, and again each time the sound has ended while it still rolls. Pure. |
+| `RollingSoundCapture` | `client`, `film/capture` | For each captured minecart, each tick, a `SoundActionClip` of `entity.minecart.riding` with the volume of that tick, at the place of the cart. The length of the sound is read from its file once (`OggAudioStream`), 80 ticks when it cannot be. |
+| `MobCaptureRecorder#collectSounds` | `client` | Feeds the carts to it when sounds are recorded. |
+| `check_capture_domain.py` | `tools` | Extended with the plan. |
+
+**Limits.** A clip plays once at a fixed volume, so the volume does not follow the speed inside one repeat; the place of the clip is where the cart was when it started, so a long repeat does not follow it; **[not verified]** that the length read from the file is the one of the loop and that the clips join without a gap or an overlap you can hear.

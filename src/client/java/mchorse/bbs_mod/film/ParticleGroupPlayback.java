@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
+import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleGroupSettings;
 import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
@@ -46,6 +47,7 @@ final class ParticleGroupPlayback
     private static final int HISTORY = 100;
 
     private final Map<String, SeededParticleSet> sets = new HashMap<>();
+    private final ParticleStreamPlayback streams = new ParticleStreamPlayback();
     /** The replays whose changes make the particles again: what they gave off before may not be so any more. */
     private final Map<Replay, IValueListener> watched = new IdentityHashMap<>();
     /** The channels with keys of each emitter of each replay, found once and again after a change: most emitters have none. */
@@ -59,6 +61,7 @@ final class ParticleGroupPlayback
         this.watched.forEach((replay, listener) -> replay.removePostCallback(listener));
         this.watched.clear();
         this.keyed.clear();
+        this.streams.clear();
         this.changed = false;
     }
 
@@ -96,13 +99,14 @@ final class ParticleGroupPlayback
                 continue;
             }
 
+            int target = (int) Math.floor(replay.getTick(controller.getTick()));
+
             this.walk(entity.getForm(), entity, "", (group, holder, prefix) ->
             {
                 for (ParticleEmitterEntry emitter : group.emitters.entries())
                 {
                     String key = replay.getId() + "/" + prefix + emitter.getId();
                     SeededParticleSet set = this.sets.computeIfAbsent(key, (id) -> new SeededParticleSet(new ParticleBudget(ParticleBudget.DEFAULT_LIMIT)));
-                    int target = (int) Math.floor(replay.getTick(controller.getTick()));
 
                     this.watch(replay);
                     shown.add(key);
@@ -110,6 +114,17 @@ final class ParticleGroupPlayback
                     drawn.addAll(set.getParticles());
                     transition[0] = controller.getTransition(entity, delta);
                 }
+            }, (stream, holder, prefix) ->
+            {
+                /* The id of an emitter never starts with a letter and a slash, so this cannot be the key of one */
+                String key = replay.getId() + "/" + prefix + "#stream";
+                SeededParticleSet set = this.sets.computeIfAbsent(key, (id) -> new SeededParticleSet(new ParticleBudget(ParticleBudget.DEFAULT_LIMIT)));
+
+                this.watch(replay);
+                shown.add(key);
+                set.advance(ParticleTimeline.Mode.REBUILD, target, HISTORY, (particles, tick) -> this.streams.step(particles, stream, controller, replay, holder, target, tick));
+                drawn.addAll(set.getParticles());
+                transition[0] = controller.getTransition(entity, delta);
             });
         }
 
@@ -132,14 +147,19 @@ final class ParticleGroupPlayback
         }
     }
 
-    private interface Visitor
+    private interface GroupVisitor
     {
         /** @param prefix the path of the form among the parts of the form of the replay: empty for the form itself, {@code 0/} for its first part */
         void group(ParticleGroupForm group, IEntity holder, String prefix);
     }
 
-    /** The Particle groups of a form and of the body parts of it. */
-    private void walk(Form form, IEntity entity, String prefix, Visitor visitor)
+    private interface StreamVisitor
+    {
+        void stream(ParticleStreamForm stream, IEntity holder, String prefix);
+    }
+
+    /** The Particle groups and streams of a form and of the body parts of it. */
+    private void walk(Form form, IEntity entity, String prefix, GroupVisitor groups, StreamVisitor streams)
     {
         if (form == null || !form.visible.get())
         {
@@ -148,7 +168,11 @@ final class ParticleGroupPlayback
 
         if (form instanceof ParticleGroupForm group)
         {
-            visitor.group(group, entity, prefix);
+            groups.group(group, entity, prefix);
+        }
+        else if (form instanceof ParticleStreamForm stream)
+        {
+            streams.stream(stream, entity, prefix);
         }
 
         List<BodyPart> parts = form.parts.getAllTyped();
@@ -157,7 +181,7 @@ final class ParticleGroupPlayback
         {
             BodyPart part = parts.get(i);
 
-            this.walk(part.getForm(), part.useTarget.get() ? entity : part.getEntity(), StringUtils.combinePaths(prefix, String.valueOf(i)) + "/", visitor);
+            this.walk(part.getForm(), part.useTarget.get() ? entity : part.getEntity(), StringUtils.combinePaths(prefix, String.valueOf(i)) + "/", groups, streams);
         }
     }
 

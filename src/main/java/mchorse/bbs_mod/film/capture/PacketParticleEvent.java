@@ -13,6 +13,12 @@ public record PacketParticleEvent(String particle, String arguments, double x, d
     /** A spread that is even over a box of this many sigmas of half side has the variance of a gaussian of that sigma. */
     public static final float BOX_PER_SIGMA = (float) Math.sqrt(3D);
 
+    /** @return the particle with its arguments as one key: what a heavy effect is told apart by */
+    public String kindKey()
+    {
+        return this.particle + '\u0000' + this.arguments;
+    }
+
     /** The same packet with no place: what a moving source keeps while its place changes. */
     public PacketParticleEvent withoutPlace()
     {

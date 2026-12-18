@@ -96,15 +96,36 @@ public final class PacketEmitterWriter
 
     private static void fill(ParticleEmitterEntry entry, PacketEmitterMerger.Emitter emitter, int count, double[] anchor)
     {
-        PacketParticleEvent event = emitter.event();
+        values(entry, emitter.event(), count, anchor);
+        entry.start.set(emitter.start());
+        entry.burst.set(!emitter.continuous());
+
+        if (emitter.continuous())
+        {
+            entry.frequency.set(emitter.frequency());
+        }
+    }
+
+    /**
+     * Sets an entry to give the particles of one packet off once, at a tick: what a stream plays for each of its events.
+     *
+     * @param anchor where the places of the packet are relative to
+     */
+    public static void describeBurst(ParticleEmitterEntry entry, PacketParticleEvent event, int count, int tick, double[] anchor)
+    {
+        values(entry, event, count, anchor);
+        entry.start.set(tick);
+        entry.burst.set(true);
+    }
+
+    private static void values(ParticleEmitterEntry entry, PacketParticleEvent event, int count, double[] anchor)
+    {
         boolean spread = event.count() > 0;
         float box = PacketParticleEvent.BOX_PER_SIGMA;
 
         entry.particle.set(event.particle());
         entry.arguments.set(event.arguments());
-        entry.start.set(emitter.start());
         entry.enabled.set(true);
-        entry.burst.set(!emitter.continuous());
         entry.count.set(count);
         entry.chance.set(1F);
         entry.shape.set(VanillaParticleForm.SHAPE_POINT);
@@ -112,11 +133,6 @@ public final class PacketEmitterWriter
         entry.offsetX.set((float) (event.x() - anchor[0]));
         entry.offsetY.set((float) (event.y() - anchor[1]));
         entry.offsetZ.set((float) (event.z() - anchor[2]));
-
-        if (emitter.continuous())
-        {
-            entry.frequency.set(emitter.frequency());
-        }
 
         /* The point shape gives an even spread around its place, as wide as the area on each axis */
         entry.areaX.set(spread ? Math.min(ParticleEmitterEntry.MAX_SIZE, Math.abs(event.offsetX()) * box) : 0F);

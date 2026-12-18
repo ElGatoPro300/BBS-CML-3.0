@@ -141,6 +141,8 @@ public final class PacketEmitterMerger
     private final Map<PacketParticleEvent, Run> openPaths = new LinkedHashMap<>();
     /** The packets of the tick that is being read, with how many of each. */
     private final Map<PacketParticleEvent, Integer> batch = new LinkedHashMap<>();
+    /** How many emitters each particle (with its arguments) has made, which a heavy effect is told by. */
+    private final Map<String, Integer> kindRuns = new LinkedHashMap<>();
     private int batchTick;
     private int entries;
     private int refused;
@@ -215,11 +217,38 @@ public final class PacketEmitterMerger
         return emitters;
     }
 
+    /** @return how many emitters a particle with its arguments has made so far */
+    public int runsOf(String kindKey)
+    {
+        return this.kindRuns.getOrDefault(kindKey, 0);
+    }
+
+    /** Forgets every emitter of a particle with its arguments, and the packets of it that wait for their tick: the caller keeps them. */
+    public void drop(String kindKey)
+    {
+        this.runs.removeIf((run) ->
+        {
+            boolean dropped = run.event.kindKey().equals(kindKey);
+
+            if (dropped)
+            {
+                this.entries -= run.emitter().entries();
+            }
+
+            return dropped;
+        });
+        this.open.values().removeIf((run) -> run.event.kindKey().equals(kindKey));
+        this.openPaths.values().removeIf((run) -> run.event.kindKey().equals(kindKey));
+        this.batch.keySet().removeIf((event) -> event.kindKey().equals(kindKey));
+        this.kindRuns.remove(kindKey);
+    }
+
     public void clear()
     {
         this.runs.clear();
         this.open.clear();
         this.openPaths.clear();
+        this.kindRuns.clear();
         this.batch.clear();
         this.entries = 0;
         this.refused = 0;
@@ -269,6 +298,7 @@ public final class PacketEmitterMerger
             this.runs.add(made);
             this.open.put(event, made);
             this.openPaths.put(kind, made);
+            this.kindRuns.merge(event.kindKey(), 1, Integer::sum);
             this.entries += made.emitter().entries();
         });
         this.batch.clear();
