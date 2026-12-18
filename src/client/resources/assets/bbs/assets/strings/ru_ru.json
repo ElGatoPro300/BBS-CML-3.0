@@ -3857,6 +3857,7 @@
     "bbs.ui.forms.editors.noshading_shaders": "Нет затенения (шейдеров)",
     "bbs.ui.forms.editors.particle_group.emitter": "Эмиттер %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Эмиттеры",
+    "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.start": "Тик начала",
     "bbs.ui.forms.editors.particle_group.title": "Группа частиц",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Анимировать сущности блоков",

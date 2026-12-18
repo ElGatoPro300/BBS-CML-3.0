@@ -3857,6 +3857,7 @@
     "bbs.ui.forms.editors.noshading_shaders": "Tanpa bayangan (shader)",
     "bbs.ui.forms.editors.particle_group.emitter": "Pemancar %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Pemancar",
+    "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.start": "Tick mulai",
     "bbs.ui.forms.editors.particle_group.title": "Grup partikel",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Animasikan entitas blok",

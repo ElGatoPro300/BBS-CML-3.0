@@ -3857,6 +3857,7 @@
     "bbs.ui.forms.editors.noshading_shaders": "無陰影（著色器）",
     "bbs.ui.forms.editors.particle_group.emitter": "發射器 %s",
     "bbs.ui.forms.editors.particle_group.emitters": "發射器",
+    "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.start": "起始刻",
     "bbs.ui.forms.editors.particle_group.title": "粒子組",
     "bbs.ui.forms.editors.structure.animate_block_entities": "啟用方塊實體動畫",

@@ -3857,6 +3857,7 @@
     "bbs.ui.forms.editors.noshading_shaders": "کوئی شیڈنگ نہیں (شیڈر)",
     "bbs.ui.forms.editors.particle_group.emitter": "اخراج کنندہ %s",
     "bbs.ui.forms.editors.particle_group.emitters": "اخراج کنندے",
+    "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.start": "آغاز کا ٹک",
     "bbs.ui.forms.editors.particle_group.title": "پارٹیکل گروپ",
     "bbs.ui.forms.editors.structure.animate_block_entities": "بلاک اینٹیٹیز کی اینیمیشن",

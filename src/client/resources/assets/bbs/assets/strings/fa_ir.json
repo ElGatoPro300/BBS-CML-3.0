@@ -3857,6 +3857,7 @@
     "bbs.ui.forms.editors.noshading_shaders": "بدون سایه‌زنی (shaders)",
     "bbs.ui.forms.editors.particle_group.emitter": "منتشرکننده %s",
     "bbs.ui.forms.editors.particle_group.emitters": "منتشرکننده‌ها",
+    "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.start": "تیک شروع",
     "bbs.ui.forms.editors.particle_group.title": "گروه ذره",
     "bbs.ui.forms.editors.structure.animate_block_entities": "انیمیشن موجودیت‌های بلوک",

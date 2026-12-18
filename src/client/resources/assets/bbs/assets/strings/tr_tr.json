@@ -3857,6 +3857,7 @@
     "bbs.ui.forms.editors.noshading_shaders": "Gölgeleme yok (gölgelendiriciler)",
     "bbs.ui.forms.editors.particle_group.emitter": "Yayıcı %s",
     "bbs.ui.forms.editors.particle_group.emitters": "Yayıcılar",
+    "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.start": "Başlangıç tick'i",
     "bbs.ui.forms.editors.particle_group.title": "Parçacık grubu",
     "bbs.ui.forms.editors.structure.animate_block_entities": "Blok varlıklarını canlandır",

@@ -3857,6 +3857,7 @@
     "bbs.ui.forms.editors.noshading_shaders": "لا يوجد تظليل (تظليل)",
     "bbs.ui.forms.editors.particle_group.emitter": "الباعث %s",
     "bbs.ui.forms.editors.particle_group.emitters": "الباعثات",
+    "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.start": "تكّة البداية",
     "bbs.ui.forms.editors.particle_group.title": "مجموعة جسيمات",
     "bbs.ui.forms.editors.structure.animate_block_entities": "تحريك كيانات الكتل",

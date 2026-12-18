@@ -21,13 +21,21 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.util.Identifier;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /** The emitters of a Particle group: the list, with the buttons that add, copy and remove one, and the values of the picked one. */
 public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 {
+    /** From this many emitters on, the list is folded in one header for each particle, so hundreds do not flood the panel. */
+    private static final int FOLD_FROM = 12;
+
     private final UIElement list = UI.column(2);
     private final UIElement details = UI.column(5, 0);
     private final UIParticleSettings settings;
@@ -52,6 +60,8 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
     private final UITrackpad seed;
 
     private ParticleEmitterEntry picked;
+    /** The particles whose emitters are shown, when the list is folded. */
+    private final Set<String> openParticles = new HashSet<>();
     /** The object the widget edits: the texts of the picked emitter as the game's settings. */
     private ParticleSettings shown = new ParticleSettings();
     private boolean filling;
@@ -135,6 +145,7 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         List<ParticleEmitterEntry> entries = form.emitters.entries();
 
         this.picked = entries.isEmpty() ? null : entries.get(0);
+        this.openParticles.clear();
         this.rebuild();
     }
 
@@ -204,18 +215,21 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         List<ParticleEmitterEntry> entries = this.form.emitters.entries();
 
-        for (int i = 0; i < entries.size(); i++)
+        if (this.picked != null)
         {
-            ParticleEmitterEntry entry = entries.get(i);
-            UIButton button = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTER.format(i + 1), (b) ->
-            {
-                this.picked = entry;
-                this.rebuild();
-            });
+            this.openParticles.add(this.picked.particle.get());
+        }
 
-            /* The picked one is the one with a background */
-            button.background(entry == this.picked);
-            this.list.add(button);
+        if (entries.size() < FOLD_FROM)
+        {
+            for (int i = 0; i < entries.size(); i++)
+            {
+                this.list.add(this.emitterButton(entries.get(i), i));
+            }
+        }
+        else
+        {
+            this.listFolded(entries);
         }
 
         this.details.removeFromParent();
@@ -228,6 +242,56 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         this.options.resize();
         this.resize();
+    }
+
+    /** One header for each particle, with its emitters under it while it is open; the picked one is always open. */
+    private void listFolded(List<ParticleEmitterEntry> entries)
+    {
+        Map<String, List<Integer>> groups = new LinkedHashMap<>();
+
+        for (int i = 0; i < entries.size(); i++)
+        {
+            groups.computeIfAbsent(entries.get(i).particle.get(), (id) -> new ArrayList<>()).add(i);
+        }
+
+        groups.forEach((particle, indices) ->
+        {
+            boolean open = this.openParticles.contains(particle);
+            UIButton header = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_FOLD.format(particle, indices.size()), (b) ->
+            {
+                if (!this.openParticles.remove(particle))
+                {
+                    this.openParticles.add(particle);
+                }
+
+                this.rebuild();
+            });
+
+            header.background(open);
+            this.list.add(header);
+
+            if (open)
+            {
+                for (int index : indices)
+                {
+                    this.list.add(this.emitterButton(entries.get(index), index));
+                }
+            }
+        });
+    }
+
+    private UIButton emitterButton(ParticleEmitterEntry entry, int index)
+    {
+        UIButton button = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTER.format(index + 1), (b) ->
+        {
+            this.picked = entry;
+            this.rebuild();
+        });
+
+        /* The picked one is the one with a background */
+        button.background(entry == this.picked);
+
+        return button;
     }
 
     private void fill(ParticleEmitterEntry entry)
