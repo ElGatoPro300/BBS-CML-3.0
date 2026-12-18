@@ -44,6 +44,20 @@ public final class ParticleEffectsEmitting
         return VanillaParticleEffects.resolve(particle);
     }
 
+    /** Where the foot of a form is, in the space of its entity, turned as the entity is and not moved: the place a group of emitters stands on. */
+    public static Vector3f formOrigin(Form form, IEntity entity, float transition)
+    {
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        if (renderer == null || entity == null)
+        {
+            return new Vector3f();
+        }
+
+        return BaseFilmController.getMatrixForRenderWithRotation(entity, entity.getX(), entity.getY(), entity.getZ(), transition)
+            .mul(renderer.formMatrix(transition)).transformPosition(new Vector3f());
+    }
+
     /**
      * Where the bones of a form are, in the space of the entity but turned as the entity is and not moved: the places the particles
      * of a Limb scope come from. A bone the form does not have gives no place.
@@ -96,6 +110,13 @@ public final class ParticleEffectsEmitting
     public static void emit(SeededParticleSet set, ParticleEffectsSettings settings, String instanceId, Form form, int tick,
         List<Vector3d> places, boolean atBones, boolean burstNow, Consumer<Particle> born)
     {
+        emit(set, settings, instanceId, form, tick, 0, places, atBones, burstNow, born);
+    }
+
+    /** @param phase the tick a continuous emitter counts its frequency from */
+    public static void emit(SeededParticleSet set, ParticleEffectsSettings settings, String instanceId, Form form, int tick, int phase,
+        List<Vector3d> places, boolean atBones, boolean burstNow, Consumer<Particle> born)
+    {
         ParticleEffect effect = resolve(settings);
 
         if (effect == null || settings.burst() && !burstNow)
@@ -103,7 +124,7 @@ public final class ParticleEffectsEmitting
             return;
         }
 
-        ParticleEffectsSpecs.Emitter emitter = ParticleEffectsSpecs.of(settings, instanceId, form.hitboxWidth.get(), form.hitboxHeight.get(), tick, atBones);
+        ParticleEffectsSpecs.Emitter emitter = ParticleEffectsSpecs.of(settings, instanceId, form.hitboxWidth.get(), form.hitboxHeight.get(), tick, phase, atBones);
 
         for (int i = 0; i < places.size(); i++)
         {

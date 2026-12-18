@@ -8,7 +8,6 @@ import mchorse.bbs_mod.forms.particles.VanillaParticlePreviewRenderer;
 import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsEmitting;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
-import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSettings;
 import mchorse.bbs_mod.particles.emission.ParticleBudget;
 import mchorse.bbs_mod.particles.emission.ParticleTimeline;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -106,13 +105,13 @@ public class ParticleGroupFormRenderer extends FormRenderer<ParticleGroupForm>
 
     private void step(SeededParticleSet set, ParticleEmitterEntry entry, int tick, Vector3d feet)
     {
-        if (!ParticleGroupSettings.runsAt(entry, tick, BURST_TICKS))
+        ParticleGroupSettings.Resolved emitter = ParticleGroupSettings.resolve(entry, null);
+
+        if (!ParticleGroupSettings.runsAt(emitter, tick, BURST_TICKS))
         {
             return;
         }
 
-        ParticleEffectsSettings settings = ParticleGroupSettings.of(entry);
-
-        ParticleEffectsEmitting.emit(set, settings, entry.getId(), this.form, tick, List.of(feet), false, true, (particle) -> {});
+        ParticleEffectsEmitting.emit(set, emitter.settings(), entry.getId(), this.form, tick, emitter.start(), List.of(feet), false, true, (particle) -> {});
     }
 }

@@ -109,7 +109,7 @@ final class ParticleEffectsPlayback
 
                 this.watch(replay);
                 shown.add(key);
-                run.coloring.prepare(form, entry, this.placeAt(controller, replay, holder, 0));
+                run.coloring.prepare(form, entry, placeAt(controller, replay, holder, 0));
                 set.advance(ParticleTimeline.Mode.REBUILD, target, HISTORY, (particles, tick) -> this.step(particles, run.coloring, controller, replay, form, holder, entry, bones, target, tick));
                 run.coloring.paint(set.getParticles());
                 drawn.addAll(set.getParticles());
@@ -159,7 +159,7 @@ final class ParticleEffectsPlayback
             return;
         }
 
-        Vector3d place = this.placeAt(controller, replay, holder, tick - target);
+        Vector3d place = placeAt(controller, replay, holder, tick - target);
         List<Vector3d> places = new ArrayList<>();
 
         if (entry.bones().isEmpty())
@@ -177,7 +177,7 @@ final class ParticleEffectsPlayback
     }
 
     /** Where the foot of the entity was some ticks before or after now: its place, and how far its keys walked in between. */
-    private Vector3d placeAt(BaseFilmController controller, Replay replay, IEntity entity, int ago)
+    static Vector3d placeAt(BaseFilmController controller, Replay replay, IEntity entity, int ago)
     {
         Vector3d place = new Vector3d(entity.getX(), entity.getY(), entity.getZ());
 

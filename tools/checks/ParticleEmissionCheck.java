@@ -30,7 +30,9 @@ import mchorse.bbs_mod.particles.emission.ParticleTimeline.Plan;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 
 import java.io.File;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /** Checks the pure side of the shared particle engine and the dynamic track containers of the forms. */
@@ -214,6 +216,12 @@ public final class ParticleEmissionCheck
         expect("two places of one emitter can have two seeds", auto.spec().withSeed(1L).seed() != auto.spec().withSeed(2L).seed()
             && auto.spec().withSeed(7L).count() == auto.spec().count() && auto.spec().withSeed(7L).particle().equals(auto.spec().particle()));
 
+        ParticleEffectsSpecs.Emitter phased = ParticleEffectsSpecs.of(steady, "a", 1F, 1F, 0, 3, false);
+
+        expect("a continuous emitter counts its frequency from its phase", ParticleEmission.spawns(phased.spec(), 4).isEmpty()
+            && !ParticleEmission.spawns(phased.spec(), 3).isEmpty() && !ParticleEmission.spawns(phased.spec(), 7).isEmpty() && ParticleEmission.spawns(phased.spec(), 5).isEmpty());
+        expect("one that follows the clock counts from tick 0", !ParticleEmission.spawns(auto.spec(), 4).isEmpty() && ParticleEmission.spawns(auto.spec(), 3).isEmpty());
+
         ParticleEffectsSettings burst = settings(true, 3, false, 0F);
         ParticleEffectsSettings off = settings(true, 0, false, 0F);
 
@@ -341,17 +349,44 @@ public final class ParticleEmissionCheck
 
         run.start.set(10);
 
-        expect("an emitter waits for its start", !ParticleGroupSettings.runsAt(run, 9, 0) && ParticleGroupSettings.runsAt(run, 10, 0));
+        expect("an emitter waits for its start", !ParticleGroupSettings.runsAt(ParticleGroupSettings.resolve(run, null), 9, 0)
+            && ParticleGroupSettings.runsAt(ParticleGroupSettings.resolve(run, null), 10, 0));
 
         run.burst.set(true);
 
-        expect("a burst is only at its start", ParticleGroupSettings.runsAt(run, 10, 0) && !ParticleGroupSettings.runsAt(run, 11, 0));
-        expect("a burst shown again repeats from its start", ParticleGroupSettings.runsAt(run, 50, 40) && !ParticleGroupSettings.runsAt(run, 51, 40));
+        ParticleGroupSettings.Resolved burst = ParticleGroupSettings.resolve(run, null);
+
+        expect("a burst is only at its start", ParticleGroupSettings.runsAt(burst, 10, 0) && !ParticleGroupSettings.runsAt(burst, 11, 0));
+        expect("a burst shown again repeats from its start", ParticleGroupSettings.runsAt(burst, 50, 40) && !ParticleGroupSettings.runsAt(burst, 51, 40));
 
         run.enabled.set(false);
 
-        expect("an emitter that is off gives nothing", !ParticleGroupSettings.runsAt(run, 10, 0));
-        expect("the settings of an emitter have an own area", ParticleGroupSettings.of(run).ownArea() && ParticleGroupSettings.of(run).burst());
+        expect("an emitter that is off gives nothing", !ParticleGroupSettings.runsAt(ParticleGroupSettings.resolve(run, null), 10, 0));
+        expect("the settings of an emitter have an own area", ParticleGroupSettings.resolve(run, null).settings().ownArea()
+            && ParticleGroupSettings.resolve(run, null).settings().burst());
+
+        /* The values the keys give at a tick win over the stored ones */
+        ParticleEmitterEntry keyed = new ParticleEmitterEntry("k");
+
+        keyed.count.set(3);
+
+        Map<String, Object> keys = new HashMap<>();
+
+        keys.put("count", 7F);
+        keys.put("enabled", false);
+        keys.put("chance", 5F);
+        keys.put("particle", "minecraft:heart");
+        keys.put("start", 12.4F);
+        keys.put("shape", 2F);
+        keys.put("frequency", "not a number");
+
+        ParticleGroupSettings.Resolved at = ParticleGroupSettings.resolve(keyed, keys::get);
+
+        expect("a keyed number wins over the stored one", at.settings().count() == 7 && at.settings().shape() == 2 && at.start() == 12);
+        expect("a keyed switch and text win too", !at.enabled() && at.settings().particle().equals("minecraft:heart"));
+        expect("a keyed number is kept in the limits of the value", at.settings().chance() == 1F);
+        expect("a key of another type is left out, and an unkeyed value is the stored one", at.settings().frequency() == 4 && at.settings().arguments().isEmpty());
+        expect("with no keys at all the stored values are used", ParticleGroupSettings.resolve(keyed, null).settings().count() == 3);
     }
 
     private static void emitter()

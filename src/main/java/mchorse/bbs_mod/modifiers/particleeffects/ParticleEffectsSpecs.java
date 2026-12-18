@@ -30,8 +30,17 @@ public final class ParticleEffectsSpecs
      */
     public static Emitter of(ParticleEffectsSettings settings, String instanceId, float hitboxWidth, float hitboxHeight, int startTick, boolean atBone)
     {
+        return of(settings, instanceId, hitboxWidth, hitboxHeight, startTick, 0, atBone);
+    }
+
+    /**
+     * @param phase the tick a continuous emitter counts its frequency from (0 for one that follows the clock of the film, the start of an
+     *              emitter of a Particle group)
+     */
+    public static Emitter of(ParticleEffectsSettings settings, String instanceId, float hitboxWidth, float hitboxHeight, int startTick, int phase, boolean atBone)
+    {
         long seed = ParticleSeeds.scramble(Objects.hash(settings.seed(), instanceId));
-        int start = settings.burst() ? startTick : 0;
+        int start = settings.burst() ? startTick : phase;
 
         if (settings.ownArea())
         {
