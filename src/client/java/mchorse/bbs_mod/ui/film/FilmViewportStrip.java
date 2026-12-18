@@ -95,7 +95,7 @@ final class FilmViewportStrip
     {
         UIContext context = this.preview.getContext();
 
-        UIOverlay.addOverlay(context, new UIFilmViewportToolbarOverlayPanel(), 320, 220);
+        UIOverlay.addOverlay(context, new UIFilmViewportToolbarOverlayPanel(), 312, 114);
     }
 
     /** Puts the buttons the setting asks for in the strip; buttons addons added to it stay after them. */
