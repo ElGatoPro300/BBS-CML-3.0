@@ -464,13 +464,19 @@ public class UIFilmPreview extends UIElement
             context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
         }
 
-        this.renderCursor(context, area);
+        boolean showHud = BBSSettings.editorFilmOverlayVisible.get() && BBSSettings.editorViewportHudVisible.get();
+        boolean showGuides = BBSSettings.editorFilmOverlayVisible.get() && BBSSettings.editorGuidesVisible.get();
+
+        if (showHud)
+        {
+            this.renderCursor(context, area);
+        }
 
         boolean needGuides = BBSSettings.editorRuleOfThirds.get()
             || BBSSettings.editorCenterLines.get()
             || BBSSettings.editorCrosshair.get()
             || BBSSettings.editorSafeMargins.get();
-        if (needGuides && BBSSettings.editorFilmOverlayVisible.get())
+        if (needGuides && showGuides)
         {
             if (BBSSettings.editorRuleOfThirds.get())
             {
@@ -508,15 +514,18 @@ public class UIFilmPreview extends UIElement
             }
         }
 
-        /* Current window resolution label (bottom-right, same style as replay name) */
-        int resW = BBSRendering.getVideoWidth();
-        int resH = BBSRendering.getVideoHeight();
-        String resLabel = resW + " × " + resH;
-        int resLabelW = context.batcher.getFont().getWidth(resLabel);
-        int resLabelH = context.batcher.getFont().getHeight();
-        int resX = area.ex() - 4;
-        int resY = area.ey() - resLabelH - 5;
-        context.batcher.textCard(resLabel, resX - resLabelW, resY, Colors.WHITE, Colors.A50);
+        if (showHud)
+        {
+            /* Current window resolution label (bottom-right, same style as replay name) */
+            int resW = BBSRendering.getVideoWidth();
+            int resH = BBSRendering.getVideoHeight();
+            String resLabel = resW + " × " + resH;
+            int resLabelW = context.batcher.getFont().getWidth(resLabel);
+            int resLabelH = context.batcher.getFont().getHeight();
+            int resX = area.ex() - 4;
+            int resY = area.ey() - resLabelH - 5;
+            context.batcher.textCard(resLabel, resX - resLabelW, resY, Colors.WHITE, Colors.A50);
+        }
 
         this.panel.getController().renderHUD(context, area);
         this.placementGizmo.render(context, area);

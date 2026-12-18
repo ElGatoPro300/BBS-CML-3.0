@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.ui.ValueViewportToolbar;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -21,7 +22,7 @@ import java.util.Map;
  * Which buttons the strip under the viewport shows and in what order, plus the two it only has as a configurable bar:
  * hiding the overlays and restoring the blocks the film broke.
  */
-final class FilmViewportStrip
+public final class FilmViewportStrip
 {
     private final UIFilmPreview preview;
     private final Map<String, UIIcon> buttons = new LinkedHashMap<>();
@@ -39,18 +40,31 @@ final class FilmViewportStrip
             {
                 this.setButtonsHidden(false);
             }
+            else if (BBSSettings.editorFilmOverlayVisible.get())
+            {
+                BBSSettings.editorFilmOverlayVisible.set(false);
+            }
             else
             {
-                BBSSettings.editorFilmOverlayVisible.set(!BBSSettings.editorFilmOverlayVisible.get());
+                BBSSettings.editorFilmOverlayVisible.set(true);
+
+                if (!BBSSettings.editorViewportHudVisible.get() && !BBSSettings.editorGuidesVisible.get())
+                {
+                    BBSSettings.editorViewportHudVisible.set(true);
+                    BBSSettings.editorGuidesVisible.set(true);
+                }
             }
         });
         this.hide.tooltip(UIKeys.FILM_PREVIEW_TOGGLE_OVERLAYS);
         this.hide.context((menu) ->
         {
+            menu.action(Icons.VISIBLE, UIKeys.FILM_HIDE_VIEWPORT_HUD, !isViewportHudVisible(), FilmViewportStrip::toggleViewportHud);
+            menu.action(Icons.LAYOUT, UIKeys.FILM_HIDE_GUIDES, !isGuidesVisible(), FilmViewportStrip::toggleGuidesVisible);
             menu.action(Icons.INVISIBLE, UIKeys.FILM_HIDE_ALL, this.buttonsHidden, () -> this.setButtonsHidden(!this.buttonsHidden));
             menu.action(Icons.CAMERA, UIKeys.FILM_HIDE_CAMERA_PREVIEW, !BBSSettings.recordingCameraPreview.get(),
                 () -> BBSSettings.recordingCameraPreview.set(!BBSSettings.recordingCameraPreview.get()));
             menu.action(Icons.GEAR, UIKeys.FILM_VIEWPORT_TOOLBAR_TITLE, this::openCustomizer);
+            menu.action(Icons.ALL_DIRECTIONS, UIKeys.FILM_GIZMO_TOOLBAR_TITLE, () -> this.preview.gizmoToolbar.openCustomizer());
         });
 
         UIIcon restore = new UIIcon(Icons.BLOCK, (b) ->
@@ -75,6 +89,60 @@ final class FilmViewportStrip
         this.buttons.put(ValueViewportToolbar.RENDER_QUEUE, preview.renderQueue);
     }
 
+    public static boolean isViewportHudVisible()
+    {
+        return BBSSettings.editorFilmOverlayVisible.get() && BBSSettings.editorViewportHudVisible.get();
+    }
+
+    public static boolean isGuidesVisible()
+    {
+        return BBSSettings.editorFilmOverlayVisible.get() && BBSSettings.editorGuidesVisible.get();
+    }
+
+    public static void toggleViewportHud()
+    {
+        boolean next = !isViewportHudVisible();
+
+        BBSSettings.editorViewportHudVisible.set(next);
+
+        if (next && !BBSSettings.editorFilmOverlayVisible.get())
+        {
+            BBSSettings.editorFilmOverlayVisible.set(true);
+        }
+    }
+
+    public static void toggleGuidesVisible()
+    {
+        boolean next = !isGuidesVisible();
+
+        BBSSettings.editorGuidesVisible.set(next);
+
+        if (next && !BBSSettings.editorFilmOverlayVisible.get())
+        {
+            BBSSettings.editorFilmOverlayVisible.set(true);
+        }
+    }
+
+    public static void toggleGuide(ValueBoolean guide)
+    {
+        boolean next = !guide.get();
+
+        guide.set(next);
+
+        if (next)
+        {
+            if (!BBSSettings.editorFilmOverlayVisible.get())
+            {
+                BBSSettings.editorFilmOverlayVisible.set(true);
+            }
+
+            if (!BBSSettings.editorGuidesVisible.get())
+            {
+                BBSSettings.editorGuidesVisible.set(true);
+            }
+        }
+    }
+
     /** Whether the button is in the strip, so something can be drawn around it. */
     boolean isShown(UIIcon button)
     {
@@ -83,7 +151,10 @@ final class FilmViewportStrip
 
     boolean isHidingSomething()
     {
-        return this.buttonsHidden || !BBSSettings.editorFilmOverlayVisible.get();
+        return this.buttonsHidden
+            || !BBSSettings.editorFilmOverlayVisible.get()
+            || !BBSSettings.editorViewportHudVisible.get()
+            || !BBSSettings.editorGuidesVisible.get();
     }
 
     UIIcon getHideButton()

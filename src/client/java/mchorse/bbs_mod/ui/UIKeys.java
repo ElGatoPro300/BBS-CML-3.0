@@ -837,8 +837,14 @@ public class UIKeys
     public static final IKey FILM_PREVIEW_VIEWPORT_TOOLBAR_HINT = L10n.lang("bbs.ui.film.preview.viewport_toolbar.hint");
     public static final IKey FILM_PREVIEW_TOGGLE_OVERLAYS = L10n.lang("bbs.ui.film.preview.toggle_overlays");
     public static final IKey FILM_PREVIEW_RESTORE_BLOCKS = L10n.lang("bbs.ui.film.preview.restore_blocks");
+    public static final IKey FILM_GUIDES_RULE_OF_THIRDS = L10n.lang("bbs.config.editor.rule_of_thirds");
+    public static final IKey FILM_GUIDES_CENTER_LINES = L10n.lang("bbs.config.editor.center_lines");
+    public static final IKey FILM_GUIDES_CROSSHAIR = L10n.lang("bbs.config.editor.crosshair");
+    public static final IKey FILM_GUIDES_SAFE_MARGINS = L10n.lang("bbs.config.editor.safe_margins");
     public static final IKey FILM_HIDE_ALL = L10n.lang("bbs.ui.film.preview.hide_all");
     public static final IKey FILM_HIDE_CAMERA_PREVIEW = L10n.lang("bbs.ui.film.preview.hide_camera_preview");
+    public static final IKey FILM_HIDE_VIEWPORT_HUD = L10n.lang("bbs.ui.film.preview.hide_viewport_hud");
+    public static final IKey FILM_HIDE_GUIDES = L10n.lang("bbs.ui.film.preview.hide_guides");
     public static final IKey FILM_PREVIEW_GIZMO_TOOLBAR_HINT = L10n.lang("bbs.ui.film.preview.gizmo_toolbar.hint");
     public static final IKey FILM_GROUPS_ALL = L10n.lang("bbs.ui.film.groups.all");
     public static final IKey FILM_GROUPS_EXTRA_1 = L10n.lang("bbs.ui.film.groups.extra_1");
@@ -2303,6 +2309,7 @@ public class UIKeys
     public static final IKey MENU_TOOLS = L10n.lang("bbs.ui.menu.tools");
     public static final IKey MENU_TOOLS_COLLABORATION = L10n.lang("bbs.ui.menu.tools.collaboration");
     public static final IKey MENU_TOOLS_EDITOR = L10n.lang("bbs.ui.menu.tools.editor");
+    public static final IKey MENU_TOOLS_GUIDES = L10n.lang("bbs.ui.menu.tools.guides");
     public static final IKey MENU_TOOLS_HISTORY = L10n.lang("bbs.ui.menu.tools.history");
     public static final IKey MENU_UNDO = L10n.lang("bbs.ui.menu.undo");
     public static final IKey MENU_WINDOW = L10n.lang("bbs.ui.menu.window");
