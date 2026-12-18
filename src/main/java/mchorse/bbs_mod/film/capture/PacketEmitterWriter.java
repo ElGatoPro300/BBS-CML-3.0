@@ -25,8 +25,9 @@ public final class PacketEmitterWriter
      * @param id    the id of the emitter in the group, which names its tracks
      * @param start the tick it starts at
      * @param last  the tick of its last packet, for a continuous one
+     * @param path  the keys of its place, relative to the anchor, for an emitter that moved; empty for a still one
      */
-    public record Written(String id, boolean continuous, int start, int last)
+    public record Written(String id, boolean continuous, int start, int last, List<PacketPathThinner.Key> path)
     {}
 
     /** @return the whole block the first packet is at, so the numbers of the emitters are short and the replay can be moved by hand */
@@ -56,6 +57,7 @@ public final class PacketEmitterWriter
         for (PacketEmitterMerger.Emitter emitter : emitters)
         {
             int left = emitter.particles();
+            List<PacketPathThinner.Key> path = path(emitter, anchor);
 
             while (left > 0)
             {
@@ -64,7 +66,7 @@ public final class PacketEmitterWriter
 
                 fill(entry, emitter, count, anchor);
                 entry.seed.set(index % SEED_RANGE);
-                written.add(new Written(entry.getId(), emitter.continuous(), emitter.start(), emitter.last()));
+                written.add(new Written(entry.getId(), emitter.continuous(), emitter.start(), emitter.last(), path));
 
                 left -= count;
                 index += 1;
@@ -72,6 +74,24 @@ public final class PacketEmitterWriter
         }
 
         return written;
+    }
+
+    /** The thinned places of a moving emitter, relative to the anchor so they are the values of its offset tracks. */
+    private static List<PacketPathThinner.Key> path(PacketEmitterMerger.Emitter emitter, double[] anchor)
+    {
+        List<PacketPathThinner.Key> relative = new ArrayList<>();
+
+        if (!emitter.moving())
+        {
+            return relative;
+        }
+
+        for (PacketPathThinner.Key key : PacketPathThinner.thin(emitter.path(), emitter.start(), emitter.frequency(), PacketPathThinner.TOLERANCE))
+        {
+            relative.add(new PacketPathThinner.Key(key.tick(), key.x() - anchor[0], key.y() - anchor[1], key.z() - anchor[2]));
+        }
+
+        return relative;
     }
 
     private static void fill(ParticleEmitterEntry entry, PacketEmitterMerger.Emitter emitter, int count, double[] anchor)

@@ -2,6 +2,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.capture.BurstArea;
 import mchorse.bbs_mod.film.capture.PacketEmitterMerger;
 import mchorse.bbs_mod.film.capture.PacketEmitterWriter;
+import mchorse.bbs_mod.film.capture.PacketPathThinner;
 import mchorse.bbs_mod.film.capture.PacketParticleEvent;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
@@ -691,6 +692,114 @@ public final class ParticleEmissionCheck
         expect("a looped packet is continuous with its frequency and its end", !entries.get(0).burst.get() && entries.get(0).frequency.get() == 8
             && written.get(0).continuous() && written.get(0).start() == 0 && written.get(0).last() == 8);
         expect("every entry has its own seed", entries.get(0).seed.get() != entries.get(1).seed.get());
+
+        movingSources();
+    }
+
+    private static void movingSources()
+    {
+        /* A looped packet on something that moves in a line: one emitter, a path of two keys */
+        PacketEmitterMerger merger = new PacketEmitterMerger(16);
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            merger.add(tick, packet("minecraft:smoke", 10D + tick * 0.2D, 0, 0F));
+        }
+
+        List<PacketEmitterMerger.Emitter> emitters = merger.finish();
+
+        expect("a packet that moves a step at a time is one emitter", emitters.size() == 1 && emitters.get(0).moving() && emitters.get(0).occurrences() == 100
+            && emitters.get(0).frequency() == 1 && emitters.get(0).path().size() == 100);
+
+        ParticleGroupForm form = new ParticleGroupForm();
+        double[] anchor = PacketEmitterWriter.anchor(emitters);
+        List<PacketEmitterWriter.Written> written = PacketEmitterWriter.write(form.emitters, emitters, anchor);
+
+        expect("a straight path is two keys, relative to the anchor", written.get(0).path().size() == 2 && written.get(0).path().get(0).tick() == 0
+            && written.get(0).path().get(1).tick() == 99 && Math.abs(written.get(0).path().get(1).x() - (10D + 99 * 0.2D - anchor[0])) < 1E-9);
+
+        /* A curve keeps the keys it needs: every place is put back within the tolerance */
+        merger = new PacketEmitterMerger(16);
+
+        for (int tick = 0; tick < 60; tick++)
+        {
+            merger.add(tick * 2, new PacketParticleEvent("minecraft:smoke", "", 10D + 3D * Math.cos(tick * 0.05D), 64D, 10D + 3D * Math.sin(tick * 0.05D), 0F, 0F, 0F, 0F, 0));
+        }
+
+        emitters = merger.finish();
+        expect("a curve at two ticks apart is one emitter with that frequency", emitters.size() == 1 && emitters.get(0).frequency() == 2);
+
+        List<PacketPathThinner.Key> keys = PacketPathThinner.thin(emitters.get(0).path(), emitters.get(0).start(), emitters.get(0).frequency(), PacketPathThinner.TOLERANCE);
+        double worst = 0D;
+
+        for (int i = 0; i < emitters.get(0).path().size(); i++)
+        {
+            int tick = emitters.get(0).start() + i * emitters.get(0).frequency();
+            PacketPathThinner.Key before = keys.get(0);
+            PacketPathThinner.Key after = keys.get(keys.size() - 1);
+
+            for (PacketPathThinner.Key key : keys)
+            {
+                if (key.tick() <= tick)
+                {
+                    before = key;
+                }
+
+                if (key.tick() >= tick)
+                {
+                    after = key;
+
+                    break;
+                }
+            }
+
+            double t = after.tick() == before.tick() ? 0D : (double) (tick - before.tick()) / (after.tick() - before.tick());
+            double[] place = emitters.get(0).path().get(i);
+            double dx = place[0] - (before.x() + (after.x() - before.x()) * t);
+            double dz = place[2] - (before.z() + (after.z() - before.z()) * t);
+
+            worst = Math.max(worst, Math.sqrt(dx * dx + dz * dz));
+        }
+
+        expect("a curve keeps more than its ends, and puts every place back within the tolerance", keys.size() > 2 && keys.size() < 60 && worst <= PacketPathThinner.TOLERANCE + 1E-9);
+
+        /* Two packets of one kind in a tick are two sources: they do not make a path */
+        merger = new PacketEmitterMerger(16);
+
+        for (int tick = 0; tick < 10; tick++)
+        {
+            merger.add(tick, packet("minecraft:smoke", 1D + tick * 0.1D, 0, 0F));
+            merger.add(tick, packet("minecraft:smoke", 30D, 0, 0F));
+        }
+
+        emitters = merger.finish();
+        expect("two sources of one kind in a tick are not one path", emitters.size() >= 2 && emitters.stream().filter(PacketEmitterMerger.Emitter::continuous).count() >= 1);
+
+        /* A jump past a step is another emitter, and nothing is lost on the way */
+        merger = new PacketEmitterMerger(16);
+        merger.add(0, packet("minecraft:smoke", 0D, 0, 0F));
+        merger.add(1, packet("minecraft:smoke", 0.5D, 0, 0F));
+        merger.add(2, packet("minecraft:smoke", 50D, 0, 0F));
+        merger.add(3, packet("minecraft:smoke", 50.5D, 0, 0F));
+        emitters = merger.finish();
+
+        long made = 0L;
+
+        for (PacketEmitterMerger.Emitter emitter : emitters)
+        {
+            made += (long) emitter.particles() * emitter.occurrences();
+        }
+
+        expect("a jump starts another emitter and keeps every particle", emitters.size() == 2 && made == 4L);
+
+        /* A still looped packet has no path */
+        merger = new PacketEmitterMerger(16);
+        merger.add(0, packet("minecraft:smoke", 3D, 0, 0F));
+        merger.add(4, packet("minecraft:smoke", 3D, 0, 0F));
+        emitters = merger.finish();
+        form = new ParticleGroupForm();
+        written = PacketEmitterWriter.write(form.emitters, emitters, new double[3]);
+        expect("a still emitter has no path", !emitters.get(0).moving() && written.get(0).path().isEmpty());
     }
 
     private static float writtenArea(PacketParticleEvent event)

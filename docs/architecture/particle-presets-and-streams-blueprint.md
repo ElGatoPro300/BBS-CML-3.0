@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11). Nothing of PS2 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12). Nothing of PS3 onwards is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -135,7 +135,7 @@ One phase for each request; mark ✅ here when it lands.
 |---|---|---|---|---|
 | **PS0** ✅ | Low | low | This blueprint. | Signed off. |
 | **PS1** ✅ | Medium | medium | **Light groups:** the timeline lists only channels with keys (D-PS2); the page selector; the playback keeps the keyed channels of each emitter (D-PS3). | A group of 1000 emitters opens at once and plays without building a text for each value. |
-| **PS2** | High | high | **Moving source as one emitter** (D-PS4): the merge of packets that differ only in the position, the keyed `offset_x/y/z`, the thinning of the path, the invariant "particles out = particles in" kept. Check script for the pure part. | The minecart trail is one emitter with three keyed tracks. |
+| **PS2** ✅ | High | high | **Moving source as one emitter** (D-PS4): the merge of packets that differ only in the position, the keyed `offset_x/y/z`, the thinning of the path, the invariant "particles out = particles in" kept. Check script for the pure part. | The minecart trail is one emitter with three keyed tracks. |
 | **PS3** | Medium | medium | **Rail path (section 8):** measure, then fix the capture of the minecart. | The minecart and its particles follow the curves of a rail as the game does. |
 | **PS4** | High | very high | **Particle stream form:** format, capture rule (D-PS8), panel, the performance test. | A looped helix is a stream of a small size and plays the same every time. |
 | **PS5** | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
@@ -216,3 +216,27 @@ position for rail vehicles and to place the particle by the same path.
 - `computeIfAbsent` with a text for the set of each emitter still runs for every emitter on every frame in `render`; only the lookups of the values were removed. To measure with a big group before spending more on it.
 - The timeline folding state across a page change **[not verified]**.
 - Verification in game pending: open a group with more than 16 emitters (a looped command on a moving entity gives them), page through the tracks, key a value of the picked emitter, play, and check the particles are the same as before.
+
+## 12. PS2 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.**
+
+| Piece | Where | Role |
+|---|---|---|
+| `PacketEmitterMerger` | `main`, `film/capture` | A packet that did not repeat exactly goes on from the emitter of **the same packet with its place left out** when it is the only one of its kind in the tick, comes at the distance of ticks of the run, and moved at most `min(16, 4 × ticks)` blocks from the last place. The emitter keeps the place of each occurrence (`Emitter#path`, `null` when it never moved). Exact repeats are tried first, so still loops behave as before. |
+| `PacketPathThinner` | `main`, `film/capture` | Ramer-Douglas-Peucker over the time: the fewest keys that put every place back within `TOLERANCE` (0.03 blocks) when the engine goes straight between keys. First and last kept. |
+| `PacketEmitterWriter` | `main`, `film/capture` | `Written#path`: the thinned keys relative to the anchor (empty for a still emitter). The entry itself holds the first place. |
+| `PacketParticleCapture` | `client`, `film/capture` | Writes the keys on `emitters/<id>/offset_x|y|z` at the tick of each packet. |
+| `check_particle_emission.py` | `tools` | Extended: a line is one emitter with two keys; a curve keeps its keys and every place is back within the tolerance; two sources of a kind in a tick are not a path; a jump starts another emitter and no particle is lost; a still emitter has no path. |
+
+**Result.** A looped `particle` command on a moving minecart is **one emitter** with three keyed tracks (`offset_x/y/z`) and the `enabled` pair, and not one emitter for each tick. The 1024-emitter take limit is unchanged (D-PS5). The invariant "particles out = particles in" is kept: a path changes where the particles are made, not how many.
+
+**Decisions made while building it.**
+- The tolerance is 0.03 blocks and the step limit 4 blocks a tick, both constants of the pure classes; to tune from a real recording.
+- A tick with **two or more packets of one kind at different places** (two sources, or a plugin that draws many points) never makes a path: they stay exact, as before.
+
+**Limits and open points.**
+- Two still loops of the same packet close to each other, with their packets in different ticks, can be read as one path that jumps between them, and then fragment into pairs. Rare; it keeps every particle. The fix would be to ask for a third place before calling it a path.
+- A source that circles fast (a plugin spiral from one packet a tick) keeps almost a key for each tick: it is still one emitter but with many keys. That is the case of the stream form (PS4).
+- **[not verified]** that the keys are inserted with linear interpolation by `ReplayPropertyWriter#insert` and that the playback reads `offset_*` by the same rule at the tick of each emission; the check covers only the pure part. Verification in game: the minecart trail from the first test should be one emitter, follow the cart, and match the old take.
+- The curves of the rail (PS3) are not touched here.

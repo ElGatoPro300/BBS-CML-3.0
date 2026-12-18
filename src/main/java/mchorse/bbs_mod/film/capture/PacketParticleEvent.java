@@ -13,6 +13,22 @@ public record PacketParticleEvent(String particle, String arguments, double x, d
     /** A spread that is even over a box of this many sigmas of half side has the variance of a gaussian of that sigma. */
     public static final float BOX_PER_SIGMA = (float) Math.sqrt(3D);
 
+    /** The same packet with no place: what a moving source keeps while its place changes. */
+    public PacketParticleEvent withoutPlace()
+    {
+        return new PacketParticleEvent(this.particle, this.arguments, 0D, 0D, 0D, this.offsetX, this.offsetY, this.offsetZ, this.speed, this.count);
+    }
+
+    /** @return how far this packet's place is from another place, in blocks */
+    public double distanceTo(double[] place)
+    {
+        double dx = this.x - place[0];
+        double dy = this.y - place[1];
+        double dz = this.z - place[2];
+
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
     /** The particles one packet makes: the one of a packet with no count, or its count. */
     public int particles()
     {
