@@ -243,14 +243,33 @@ public final class ParticleEmissionCheck
 
         ParticlePresetFiles.Loaded shipped = ParticlePresetFiles.readFolder(java.nio.file.Path.of("src/main/resources/assets/bbs/particle_presets"));
 
-        expect("the presets that ship with the mod are all read", shipped.problems().isEmpty() && shipped.presets().keySet().containsAll(java.util.Set.of("potion", "smoke", "hearts")));
+        expect("the presets that ship with the mod are all read", shipped.problems().isEmpty() && shipped.presets().size() >= 20);
+
+        java.util.Map<String, String> language = new com.google.gson.Gson().fromJson(readText("src/client/resources/assets/bbs/assets/strings/en_us.json"), new com.google.gson.reflect.TypeToken<java.util.Map<String, String>>() {}.getType());
 
         for (java.util.Map.Entry<String, ParticlePreset> preset : shipped.presets().entrySet())
         {
-            ParticlePreset.Emitter first = preset.getValue().emitters().get(0);
+            ParticlePreset value = preset.getValue();
 
-            expect("the preset " + preset.getKey() + " gives some particles off, from the hitbox, with a name that is translated", first.count() > 0 && first.frequency() >= 1
-                && first.chance() > 0F && first.hitbox() && !preset.getValue().translation().isEmpty());
+            expect("the preset " + preset.getKey() + " has a name in the language files", language.containsKey(value.translation()));
+            expect("the preset " + preset.getKey() + " has a category that is named", value.category().isEmpty() || language.containsKey("bbs.ui.particle_presets.categories." + value.category()));
+
+            for (ParticlePreset.Emitter emitter : value.emitters())
+            {
+                expect("an emitter of " + preset.getKey() + " gives some particles off", emitter.count() > 0 && emitter.frequency() >= 1 && emitter.chance() > 0F);
+            }
+        }
+    }
+
+    private static String readText(String path)
+    {
+        try
+        {
+            return java.nio.file.Files.readString(java.nio.file.Path.of(path));
+        }
+        catch (java.io.IOException exception)
+        {
+            throw new IllegalStateException(exception);
         }
     }
 

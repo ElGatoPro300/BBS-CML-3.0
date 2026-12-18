@@ -211,6 +211,20 @@ public final class UIParticlePresetOverlay extends UIOverlayPanel
         return entry.id().substring(entry.id().lastIndexOf('/') + 1);
     }
 
+    /** The name of a category: the one the language gives it (the categories of the presets that ship with the mod), else as it is written. */
+    static String categoryName(String category)
+    {
+        if (category.isEmpty())
+        {
+            return UIKeys.PARTICLE_PRESETS_OTHER.get();
+        }
+
+        String key = "bbs.ui.particle_presets.categories." + category;
+        String translated = L10n.lang(key).get();
+
+        return translated.equals(key) ? category : translated;
+    }
+
     private static String categoryOf(ParticlePresetCatalog.Entry entry)
     {
         return entry.preset().category().isBlank() ? "" : entry.preset().category();
@@ -231,7 +245,7 @@ public final class UIParticlePresetOverlay extends UIOverlayPanel
         for (Map.Entry<String, Integer> count : new TreeMap<>(counts).entrySet())
         {
             String name = count.getKey();
-            IKey label = IKey.constant((name.isEmpty() ? UIKeys.PARTICLE_PRESETS_OTHER.get() : name) + " (" + count.getValue() + ")");
+            IKey label = IKey.constant(categoryName(name) + " (" + count.getValue() + ")");
 
             menu.actions.add(new ContextAction(Icons.FOLDER, label, () -> this.setCategory(name)));
         }
@@ -248,7 +262,7 @@ public final class UIParticlePresetOverlay extends UIOverlayPanel
 
     private void updateCategoryLabel()
     {
-        String current = this.category == null ? UIKeys.PARTICLE_PRESETS_CATEGORY_ALL.get() : this.category.isEmpty() ? UIKeys.PARTICLE_PRESETS_OTHER.get() : this.category;
+        String current = this.category == null ? UIKeys.PARTICLE_PRESETS_CATEGORY_ALL.get() : categoryName(this.category);
 
         this.categoryButton.label = UIKeys.PARTICLE_PRESETS_CATEGORY.format(current);
     }
@@ -348,7 +362,7 @@ public final class UIParticlePresetOverlay extends UIOverlayPanel
         {
             ParticlePresetCatalog.Entry entry = this.entries.get(element);
 
-            return entry == null ? element : (displayName(entry) + " " + element + " " + categoryOf(entry)).toLowerCase(Locale.ROOT);
+            return entry == null ? element : (displayName(entry) + " " + element + " " + categoryName(categoryOf(entry))).toLowerCase(Locale.ROOT);
         }
 
         @Override
@@ -375,7 +389,7 @@ public final class UIParticlePresetOverlay extends UIOverlayPanel
 
             int textX = iconX + 24;
             int maxW = Math.max(20, this.area.w - (textX - this.area.x) - 8);
-            String category = categoryOf(entry).isEmpty() ? UIKeys.PARTICLE_PRESETS_OTHER.get() : categoryOf(entry);
+            String category = categoryName(categoryOf(entry));
             String sub = category + " · " + UIKeys.PARTICLE_PRESETS_EMITTERS.format(entry.preset().emitters().size()).get() + (entry.user() ? " · " + UIKeys.PARTICLE_PRESETS_YOURS.get() : "");
 
             context.batcher.textShadow(font.limitToWidth(displayName(entry), maxW), textX, y + 4, hover || selected ? Colors.HIGHLIGHT : Colors.WHITE);

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "category": "effects",
+  "translation": "bbs.ui.particle_presets.names.witch_magic",
+  "emitters": [
+    {
+      "particle": "minecraft:witch",
+      "burst": true,
+      "count": 27,
+      "shape": "box",
+      "area": [
+        0.13,
+        0.13,
+        0.13
+      ],
+      "offset": [
+        0,
+        2.45,
+        0
+      ]
+    }
+  ]
+}

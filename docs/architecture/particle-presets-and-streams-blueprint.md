@@ -1,6 +1,6 @@
 # Particle presets, lighter Particle groups and recorded streams — blueprint (PS0)
 
-> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). PS7 ✅ (preset menu, section 18). Nothing of PS8 onwards is written yet. Decisions signed off in conversation (2026-12-18).
+> **Status:** PS0 ✅ (this blueprint), PS1 ✅ (light groups, section 11), PS2 ✅ (moving source, section 12), PS3 ✅ (rail turn, section 13), PS4 ✅ (particle stream, section 14; the rolling sound of the minecart, section 15). PS5 ✅ (bridge to emitters, section 16). PS6 ✅ (preset format and loading, section 17). PS7 ✅ (preset menu, section 18). PS8 ✅ (base set, section 19). Nothing of PS9 onwards is written yet. Decisions signed off in conversation (2026-12-18).
 > Nothing was run in game. Every claim marked **[bytecode]** was read from the Yarn 1.21.1 jar with `javap`, every claim
 > marked **[read]** from this repo, **[external]** from a public repository (read for how it works, **nothing was copied**),
 > **[not verified]** is a guess to confirm in its phase.
@@ -141,7 +141,7 @@ One phase for each request; mark ✅ here when it lands.
 | **PS5** ✅ | Medium | high | **Bridge** from a stream to a group (D-PS7), under the cap, with its warning. | A chosen type of a stream becomes editable emitters. |
 | **PS6** ✅ | Medium | medium | **Preset format and loader** (D-PS9): domain classes, the base folder, the user folder, warnings. Check script for the parse. | A JSON file is read to the values of a modifier and of a group. |
 | **PS7** ✅ | High | high | **Preset menu** (D-PS10): from the particle picker, replaces the three buttons, strings in the 22 languages. | A preset is picked in a menu with a picture and applied in one step. |
-| **PS8** | Medium | high | **Base set** (6.3): the files and their names in the 22 languages. | Each entry is a real preset of the game's event. |
+| **PS8** ✅ | Medium | high | **Base set** (6.3): the files and their names in the 22 languages. | Each entry is a real preset of the game's event. |
 | **PS9** | Medium | medium | **Record event** (D-PS11). | A modifier or a group is saved as a preset in both modes. |
 | **PS10** | Low | low | Closure: README row, notes in how-to-modifier, checklist in game. | Checklist walked in game. |
 
@@ -410,3 +410,33 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 - **[not verified]** in game: the look of the menu, the filter, and the preview of an `entity_effect` with arguments.
 - A preset with several emitters cannot be put in a modifier whole; the notice says so and points to the group.
 - Favourites and tabs as in the particle picker are not in the menu.
+
+## 19. PS8 implementation notes ✅ (compiled and checked, not run in game)
+
+**What landed.** 19 presets as files in `src/main/resources/assets/bbs/particle_presets`, next to the 3 of PS7 (22 in all), each with its name and its category in the 22 languages (`bbs.ui.particle_presets.names.<id>` and `...categories.<id>`). The menu translates the categories of these (a category of a file of the user is shown as it is written). The values were **read from the Yarn 1.21.1 jar with `javap`** (every one is marked [bytecode] below), and the ones that the game does not make from a fixed number are marked approximate.
+
+| Preset | Category | What the game does [bytecode] | In the file |
+|---|---|---|---|
+| `love_hearts` | animals | `AnimalEntity#handleStatus(18)`: 7 `heart`, a gaussian of 0.02 for each speed, at `getParticleX(1.0)`, `getRandomBodyY() + 0.5`, `getParticleZ(1.0)` | burst of 7, from the hitbox, up 0.5, scatter 0.035 (an even spread of the variance of 0.02) |
+| `tame_failed` | animals | `TameableEntity#showEmoteParticle` and `AbstractHorseEntity#spawnPlayerReactionParticles`: the same with `smoke` | the same with `smoke` |
+| `villager_happy`, `villager_angry`, `villager_hearts` | villagers | `MerchantEntity#produceParticles`: 5 of them, the same gaussian, up **1.0** | burst of 5, from the hitbox, up 1.0 |
+| `death_poof` | combat | `LivingEntity#addDeathParticles`: 20 `poof`, the same gaussian, with no rise | burst of 20, from the hitbox |
+| `witch_magic` | effects | `WitchEntity#handleStatus(15)`: `nextInt(35) + 10` `witch` particles at ±0.13 of the head, 0.5 over the box, with no speed | burst of 27 (the middle of 10 to 44), box of 0.13, up 2.45 |
+| `totem` | effects | `ParticleManager#addEmitter(entity, TOTEM_OF_UNDYING, 30)` (section 18 of the PE blueprint) | the emitter of PE6c: 8 a tick in a sphere, a track that switches it off at tick 30 |
+| `explosion_big`, `explosion_small` | world | `ExplosionS2CPacket` carries `explosion_emitter` or `explosion`; the client adds it with the speed `(1, 0, 0)`, which the particle reads as its size | one particle with velocity `[1, 0, 0]` |
+| `torch`, `soul_torch` | blocks | `TorchBlock#randomDisplayTick`: a `smoke` and the flame of the block, at (0.5, 0.7, 0.5), speed 0 | two emitters, chance 0.02 |
+| `redstone_torch` | blocks | `RedstoneTorchBlock#randomDisplayTick`: a red `dust`, ±0.1 of (0.5, 0.7, 0.5) | the same, with the default dust argument |
+| `campfire_smoke`, `signal_fire_smoke` | blocks | `CampfireBlockEntity#clientTick`: with the chance of 0.11 a tick, 2 to 3 `campfire_cosy_smoke` (or `signal`), over 0 to 2 blocks and ±1/3 of the block, speed (0, 0.07, 0) | 2, chance 0.11, a box of 0.33 / 1 / 0.33 up 1, velocity 0.07 up |
+| `furnace` | blocks | `FurnaceBlock#randomDisplayTick`: a `smoke` and a `flame` in front, 0.52 out, ±0.3 along the face, up to 6/16 high | two emitters, in front of its south face |
+| `fire_smoke` | blocks | `AbstractFireBlock#randomDisplayTick`: up to 3 `large_smoke` a call, from 0.5 to 1 above the floor | 3, a box |
+| `nether_portal` | blocks | `NetherPortalBlock#randomDisplayTick`: 4 `portal` a call, a speed of ±0.25 for each axis | 4, scatter 0.25 |
+| `end_rod` | blocks | `EndRodBlock#randomDisplayTick`: one `end_rod` in five calls, at ±0.05 of its tip, a speed of 0.005 along it | one, chance 0.004 |
+
+**The rate of the blocks is approximate.** The game picks the blocks of its `randomDisplayTick` at random: about 667 positions a tick among the ~36 000 within 16 blocks of the player **[not verified: from the count of the world's display ticks, not read in this phase]**, so a block is called about once in 54 ticks. The files take **0.02 a tick** as the chance of a call, and multiply it by what the game does in each call. A source that is always on (the campfire, whose smoke is made by the block entity each tick) is the exception, and keeps its real chance.
+
+**Limits.**
+- **From the hitbox** (animals, villagers, death) the area of the game is 2 widths (`getParticleX(1.0)` goes ±width), and the mode of the modifier is the hitbox: it is a little narrower.
+- **The totem** and any preset with `tracks` are written whole but the menu does not apply the tracks until PS9, so the totem runs on until it is switched off by hand.
+- The soul-fire torch and the redstone dust were not looked at in game.
+- A preset of several emitters (the torches, the furnace) goes whole into a Particle group; a modifier takes the first.
+- Not in the set, on purpose: the enchanting table (its particles fly to the table from the bookshelves: they need a target), the items and blocks that break (they need an item or a block), the sweep of a sword, the rain.
