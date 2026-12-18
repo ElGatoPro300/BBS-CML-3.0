@@ -21,7 +21,6 @@ public class UIModifierTitle extends UIElement
 {
     private static final int ICON_SIZE = 16;
     private static final int GAP = 4;
-    private static final int SHORT_ID = 8;
     private static final int TOOLTIP_WIDTH = 180;
 
     private final Modifier modifier;
@@ -60,7 +59,7 @@ public class UIModifierTitle extends UIElement
     {
         FontRenderer font = context.batcher.getFont();
         String id = this.modifier == null ? "" : this.modifier.instanceId.get();
-        String shortId = id.length() > SHORT_ID ? id.substring(0, SHORT_ID) : id;
+        String shortId = ModifierLabels.shortId(id);
         String name = this.name.get();
         String suffix = shortId.isEmpty() ? "" : " · " + shortId;
         int textX = this.area.x + ICON_SIZE + GAP + 2;

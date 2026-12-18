@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIGradientBar;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.Direction;
 
 import java.util.ArrayList;
@@ -24,8 +25,8 @@ final class UIAgeGradientEditor
     /** What the editor needs of the panel it is in. */
     interface Host
     {
-        /** Lays the inspector out again after a part of it was shown or hidden. */
-        void relayout();
+        /** The switch was changed or the editor bound: the rows of the bar are to be shown or left out of their section. */
+        void switched();
 
         /** A change that takes several writes (a drag, a colour picker) is one step of undo between these two. */
         void beginGesture();
@@ -38,8 +39,7 @@ final class UIAgeGradientEditor
     private final Bar bar = new Bar();
     private final UIColor color;
     private final UITrackpad position;
-    private final UIElement rows;
-    private final UIElement box = UI.column(2);
+    private final UIElement pickerRow;
 
     private ParticleEffectsModifier modifier;
     private List<AgeGradient.Stop> stops = new ArrayList<>();
@@ -133,7 +133,7 @@ final class UIAgeGradientEditor
             if (this.modifier != null && !this.filling)
             {
                 this.modifier.ageGradient.set(b.getValue());
-                this.mount();
+                this.host.switched();
             }
         });
         this.enabled.tooltip(ParticleEffectsLabels.tip("age_gradient"));
@@ -166,14 +166,29 @@ final class UIAgeGradientEditor
         this.position.tooltip(ParticleEffectsLabels.tip("age_gradient_position"));
         this.position.w(64);
 
-        this.rows = UI.column(2, this.bar, UI.row(2, this.color, this.position));
-        this.box.add(this.enabled);
+        this.pickerRow = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.color, this.position);
     }
 
-    /** The switch, and below it the bar and the picked colour while it is on, to put in a section of the inspector. */
-    UIElement element()
+    /** The switch: always a row of the section it is in. */
+    UIElement switchRow()
     {
-        return this.box;
+        return this.enabled;
+    }
+
+    /** The bar and the row of the picked colour: rows of the same section, only while the gradient is on. */
+    UIElement[] gradientRows()
+    {
+        return new UIElement[] {this.bar, this.pickerRow};
+    }
+
+    boolean isGradientRow(UIElement row)
+    {
+        return row == this.bar || row == this.pickerRow;
+    }
+
+    boolean isOn()
+    {
+        return this.modifier != null && this.modifier.ageGradient.get();
     }
 
     void bind(ParticleEffectsModifier modifier)
@@ -189,20 +204,8 @@ final class UIAgeGradientEditor
         this.filling = true;
         this.enabled.setValue(modifier.ageGradient.get());
         this.filling = false;
-        this.mount();
+        this.host.switched();
         this.bar.select(Math.min(Math.max(0, this.bar.selected()), this.stops.size() - 1));
-    }
-
-    private void mount()
-    {
-        this.rows.removeFromParent();
-
-        if (this.modifier != null && this.modifier.ageGradient.get())
-        {
-            this.box.add(this.rows);
-        }
-
-        this.host.relayout();
     }
 
     private void show(int index)

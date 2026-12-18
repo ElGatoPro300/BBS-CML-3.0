@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsPresets;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -50,6 +52,9 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
     private final UIToggle freeze;
     private final UIAgeGradientEditor ageGradient;
 
+    private final ModifierModeRows modeRows = new ModifierModeRows();
+    private UISection colorsSection;
+    private UIElement[] colorRows;
     private ParticleEffectsModifier effects;
 
     public UIParticleEffectsModifierPanel()
@@ -128,9 +133,9 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         this.ageGradient = new UIAgeGradientEditor(new UIAgeGradientEditor.Host()
         {
             @Override
-            public void relayout()
+            public void switched()
             {
-                UIParticleEffectsModifierPanel.this.relayoutInspector();
+                UIParticleEffectsModifierPanel.this.refreshColorRows();
             }
 
             @Override
@@ -176,11 +181,13 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.areaX, this.areaY, this.areaZ),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.offsetX, this.offsetY, this.offsetZ)
         ));
-        this.addTypeControl(UIModifierSections.section(
-            "particle_effects.colors", L10n.lang("bbs.ui.camera.panels.effects.subgroup.colors"), true,
-            this.freeze,
-            this.ageGradient.element()
-        ));
+        UIElement[] gradient = this.ageGradient.gradientRows();
+
+        this.colorRows = new UIElement[] {this.freeze, this.ageGradient.switchRow(), gradient[0], gradient[1]};
+        this.colorsSection = UIModifierSections.section(
+            "particle_effects.colors", L10n.lang("bbs.ui.camera.panels.effects.subgroup.colors"), true, this.colorRows
+        );
+        this.addTypeControl(this.colorsSection);
         this.addTypeControl(UIModifierSections.section(
             "particle_effects.velocity", L10n.lang("bbs.ui.forms.editors.vanilla_particle.velocity"), true,
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.velocityX, this.velocityY, this.velocityZ),
@@ -239,6 +246,22 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         this.areaX.setEnabled(own);
         this.areaY.setEnabled(own);
         this.areaZ.setEnabled(own);
+    }
+
+    /** The bar of the gradient and its colour are rows of the section only while the gradient is on: the section is measured again. */
+    private void refreshColorRows()
+    {
+        if (this.colorsSection == null)
+        {
+            return;
+        }
+
+        boolean on = this.ageGradient.isOn();
+
+        if (this.modeRows.layout(this.colorsSection, this.colorRows, (row) -> on || !this.ageGradient.isGradientRow(row)))
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
     }
 
     /** One of the keyed numbers of the modifier. */
