@@ -736,6 +736,7 @@ public final class ParticleEmissionCheck
         clusters();
         groupStreams();
         streamMerge();
+        curves();
         streams();
         presets();
     }
@@ -1276,6 +1277,88 @@ public final class ParticleEmissionCheck
 
         expect("a copy keeps the source whole", copied.rest() == source && copied.moved() == 2 && copied.stayed() == 2);
         expect("an event whose tick would be before 0 stays", copied.merged().size() == 3);
+    }
+
+    private static void curves()
+    {
+        /* A circle: the smooth keys are fewer than the straight ones, and every place is put back within the tolerance by the engine's formula */
+        List<double[]> circle = new java.util.ArrayList<>();
+
+        for (int i = 0; i < 600; i++)
+        {
+            double angle = i * Math.PI * 2D / 120D;
+
+            circle.add(new double[] {10D + Math.cos(angle) * 3D, 64D, 10D + Math.sin(angle) * 3D});
+        }
+
+        List<PacketPathThinner.Key> straight = PacketPathThinner.thin(circle, 0, 1, PacketPathThinner.TOLERANCE);
+        List<PacketPathThinner.Key> smooth = PacketPathThinner.thinSmooth(circle, 0, 1, PacketPathThinner.TOLERANCE, straight.size());
+
+        expect("a circle has fewer smooth keys than straight ones", smooth != null && smooth.size() < straight.size());
+
+        double worst = 0D;
+
+        for (int k = 0; smooth != null && k + 1 < smooth.size(); k++)
+        {
+            PacketPathThinner.Key a = smooth.get(k);
+            PacketPathThinner.Key b = smooth.get(k + 1);
+            PacketPathThinner.Key before = k > 0 ? smooth.get(k - 1) : a;
+            PacketPathThinner.Key after = k + 2 < smooth.size() ? smooth.get(k + 2) : b;
+
+            for (int tick = a.tick() + 1; tick < b.tick(); tick++)
+            {
+                double x = (double) (tick - a.tick()) / (b.tick() - a.tick());
+                double dx = circle.get(tick)[0] - mchorse.bbs_mod.utils.interps.Lerps.cubicHermite(before.x(), a.x(), b.x(), after.x(), x);
+                double dz = circle.get(tick)[2] - mchorse.bbs_mod.utils.interps.Lerps.cubicHermite(before.z(), a.z(), b.z(), after.z(), x);
+                double dy = circle.get(tick)[1] - mchorse.bbs_mod.utils.interps.Lerps.cubicHermite(before.y(), a.y(), b.y(), after.y(), x);
+
+                worst = Math.max(worst, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            }
+        }
+
+        expect("the smooth keys put every place back within the tolerance", smooth != null && worst <= PacketPathThinner.TOLERANCE + 1E-9);
+
+        /* A straight path needs no curve, and a path of noise is not worth one */
+        List<double[]> line = new java.util.ArrayList<>();
+        Random noise = new Random(3L);
+        List<double[]> noisy = new java.util.ArrayList<>();
+
+        for (int i = 0; i < 200; i++)
+        {
+            line.add(new double[] {i * 0.2D, 64D, 10D});
+            noisy.add(new double[] {noise.nextDouble() * 10D, 64D, noise.nextDouble() * 10D});
+        }
+
+        expect("a straight path is not smooth", PacketPathThinner.thinSmooth(line, 0, 1, PacketPathThinner.TOLERANCE, PacketPathThinner.thin(line, 0, 1, PacketPathThinner.TOLERANCE).size()) == null);
+        expect("a path of noise is not smooth", PacketPathThinner.thinSmooth(noisy, 0, 1, PacketPathThinner.TOLERANCE, PacketPathThinner.thin(noisy, 0, 1, PacketPathThinner.TOLERANCE).size()) == null);
+
+        /* The writer keeps the smooth keys for the circle, and says so */
+        PacketEmitterMerger merger = new PacketEmitterMerger(64);
+
+        for (int i = 0; i < circle.size(); i++)
+        {
+            merger.add(i, at(circle.get(i)[0], circle.get(i)[1], circle.get(i)[2]));
+        }
+
+        ParticleGroupForm form = new ParticleGroupForm();
+        List<PacketEmitterWriter.Written> written = PacketEmitterWriter.write(form.emitters, merger.finish(), new double[3]);
+
+        expect("a circle is written with smooth keys", written.size() == 1 && written.get(0).smooth() && written.get(0).path().size() == smooth.size());
+
+        /* A saved emitter has only what is not the default, and reads back the same */
+        ParticleEmitterEntry entry = form.emitters.addEntry();
+
+        entry.particle.set("minecraft:smoke");
+        entry.count.set(9);
+        entry.offsetY.set(2.5F);
+
+        mchorse.bbs_mod.data.types.MapType data = (mchorse.bbs_mod.data.types.MapType) entry.toData();
+        ParticleEmitterEntry back = new ParticleEmitterEntry("e9");
+
+        back.fromData(data);
+        expect("an emitter writes only the values that are not the default", data.size() == 3 && data.has("count") && data.has("particle") && data.has("offset_y"));
+        expect("and reads back the same, with the others at the default", back.particle.get().equals("minecraft:smoke") && back.count.get() == 9
+            && back.offsetY.get() == 2.5F && back.frequency.get() == 4 && back.shape.get() == VanillaParticleForm.SHAPE_BOX);
     }
 
     private static void streams()

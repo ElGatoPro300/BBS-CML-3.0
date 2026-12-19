@@ -515,7 +515,7 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 2. **PS12 ✅:** the film widget (D-PS15), section 25.
 3. **PS13 ✅:** multi-source tracking **and the pool of slots** (D-PS18, D-PS20), measured on a real capture (D-PS19), with the "Reduce" action on a stream.
 4. **PS13b ✅:** a take split into several Particle groups by particle type and closeness (D-PS22), after PS13.
-5. **PS14 (series, section 28):** time-aware clusters, heavy test and streams by cluster, split a part off a stream, group to stream; **curves and a compact format move to PS15, optional** (23.4).
+5. **PS14 (series, section 28):** time-aware clusters, heavy test and streams by cluster, split a part off a stream, group to stream; **curves and a compact format are PS15** (section 34).
 
 ### 23.3 Streams reduced to moving emitters: opinion and limits
 
@@ -725,3 +725,19 @@ The scope of a group is a button that goes through **the shown emitter**, **all 
 **Merging forms** is the same operation on all of a form: choose All effects (stream) or All emitters (group) and Move to the other form. The emptied source replay stays; the author removes it.
 
 **Limits.** Not made: the **box around a place** (PS14c left it here: the list of parts reaches any separate effect), choosing emitters one by one in a list (the scope button is three fixed sets), and moving to a form inside a body part. A group that moves keeps the **seed** of each emitter, so its particles are drawn the same. Not run in game, and the undo of the whole move as one step is expected from how the changes nest, not seen.
+
+## 34. PS15 curved paths and a compact emitter ✅ (compiled and checked, not run in game)
+
+**Curves (23.4, first idea: more keys with a tuned tolerance; second: fit a circle or a helix).** A fit of a circle or a helix was **not** made: it needs a check that the fit looks like the recording, and it only helps one shape. What is made is the general form of the same idea: **the keys of a path may use the smooth interpolation the film already has** (`Interpolations.HERMITE`, the one that goes through its neighbours, a Catmull-Rom). `PacketPathThinner.thinSmooth` starts with keys **evenly spaced** (the number of them grows by a fifth, a few tries) and adds a key at the place with the worst error until every place is within the tolerance of 0.03 blocks, measured **with the same formula as the engine** (`Lerps.cubicHermite` with the keys before and after as neighbours, the segment's own ends where there are none, which is why the ends need extra keys). The first try was to start from the two ends and add one key at a time; it needed more keys than the straight line (260 against 161 for a circle), because Catmull-Rom with uneven gaps fits badly. The fewest keys of the tries is kept. The writer thins the path both ways and keeps the **smooth** one only when it has **fewer keys** than the straight-line one, and then puts Hermite on every key of the three offset tracks. A straight path stays two linear keys. Pooled slots (jumps between places) and `enabled` windows are not touched.
+
+**Compact emitter.** A saved emitter writes only the values that are not the default ones (`ParticleEmitterEntry.canPersist` with `isDefault`); a value that is not written is the default when it is read, which is what every reader already does (a group is read into new entries). The 21 values of an emitter shrink to the few the author or the capture set. Old films read as they were.
+
+**Left as they were.** The tolerance, the keys of the pool, the format of the stream and the sizes of section 32. A circle needs fewer keys with Hermite, but each key costs the same ~47 characters.
+
+**Not run in game.** The look of a path written with Hermite keys, and that the film editor shows them as the interpolation of those keys.
+
+**Measured (the same scratch measurement as section 32).**
+- **Circle** (600 places, 5 turns of radius 3): **161** straight keys against **124** smooth ones, 23 % fewer; every place within 0.03 blocks by the engine's formula (the check).
+- **Cart with a drift and a sine** (600 places): the straight line needs 125 and the smooth one does not do better, so it stays straight. Noise and straight lines also stay as they were.
+- **Compact emitter:** one looped emitter, 689 to **359** characters (gzip 271 to 177), about half; a cloud of 2000 one-shots, 472 517 to 469 644 (**0.6 %**), a tornado of paths 204 819 to 199 430. The keys decide the size of a group, not its emitters, so the compact format helps a group of many plain emitters and does little for what the capture makes. A group stays much larger than a stream for the same data (section 32).
+- The gain of curves is real but small; a fit of a circle or a helix is **not** worth its risk with 23 %, and is left out.

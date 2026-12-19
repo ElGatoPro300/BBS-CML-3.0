@@ -45,9 +45,20 @@ final class PacketGroupReplay
             /* One that moved keeps its place in the three tracks of its offset: one emitter, and not one for each place */
             for (PacketPathThinner.Key key : emitter.path())
             {
-                ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_x", key.tick(), (float) key.x());
-                ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_y", key.tick(), (float) key.y());
-                ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_z", key.tick(), (float) key.z());
+                String track = "emitters/" + emitter.id() + "/offset_";
+
+                if (emitter.smooth())
+                {
+                    ReplayPropertyWriter.insertSmooth(replay, track + "x", key.tick(), (float) key.x());
+                    ReplayPropertyWriter.insertSmooth(replay, track + "y", key.tick(), (float) key.y());
+                    ReplayPropertyWriter.insertSmooth(replay, track + "z", key.tick(), (float) key.z());
+                }
+                else
+                {
+                    ReplayPropertyWriter.insert(replay, track + "x", key.tick(), (float) key.x());
+                    ReplayPropertyWriter.insert(replay, track + "y", key.tick(), (float) key.y());
+                    ReplayPropertyWriter.insert(replay, track + "z", key.tick(), (float) key.z());
+                }
             }
         }
     }

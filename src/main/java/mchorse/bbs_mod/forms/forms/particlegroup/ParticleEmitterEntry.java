@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.forms.particlegroup;
 
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -42,6 +44,13 @@ public final class ParticleEmitterEntry extends ValueGroup
     public final ValueFloat velocityZ = new ValueFloat("velocity_z", 0F);
     public final ValueFloat scatter = new ValueFloat("scatter", 0F, 0F, 4F);
     public final ValueInt seed = new ValueInt("seed", 0, 0, 1000000);
+
+    /** Only the values that are not the default ones are written: a value that is not there is the default when the emitter is read. */
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return !(value instanceof BaseValueBasic<?> basic) || !basic.isDefault();
+    }
 
     public ParticleEmitterEntry(String id)
     {

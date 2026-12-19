@@ -31,8 +31,9 @@ public final class PacketEmitterWriter
      * @param last  the tick of its last packet, for a continuous one
      * @param path  the keys of its place, relative to the anchor, for an emitter that moved; empty for a still one
      * @param fires the ticks a pooled slot fires at, each at the place of its key in {@code path}; empty for any other emitter
+     * @param smooth whether the keys of {@code path} go between one another with the smooth interpolation, which needs fewer of them on a curve
      */
-    public record Written(String id, boolean continuous, int start, int last, List<PacketPathThinner.Key> path, List<Integer> fires)
+    public record Written(String id, boolean continuous, int start, int last, List<PacketPathThinner.Key> path, List<Integer> fires, boolean smooth)
     {}
 
     /** @return the whole block the first packet is at, so the numbers of the emitters are short and the replay can be moved by hand */
@@ -86,7 +87,7 @@ public final class PacketEmitterWriter
             }
 
             int left = emitter.particles();
-            List<PacketPathThinner.Key> path = path(emitter, anchor);
+            Path path = path(emitter, anchor);
 
             while (left > 0)
             {
@@ -95,7 +96,7 @@ public final class PacketEmitterWriter
 
                 fill(entry, emitter, count, anchor);
                 entry.seed.set(index % SEED_RANGE);
-                written.add(new Written(entry.getId(), emitter.continuous(), emitter.start(), emitter.last(), path, List.of()));
+                written.add(new Written(entry.getId(), emitter.continuous(), emitter.start(), emitter.last(), path.keys(), List.of(), path.smooth()));
 
                 left -= count;
                 index += 1;
@@ -130,25 +131,35 @@ public final class PacketEmitterWriter
             fires.add(burst.start());
         }
 
-        return new Written(entry.getId(), true, first.start(), slot.last(), places, fires);
+        return new Written(entry.getId(), true, first.start(), slot.last(), places, fires, false);
     }
 
-    /** The thinned places of a moving emitter, relative to the anchor so they are the values of its offset tracks. */
-    private static List<PacketPathThinner.Key> path(PacketEmitterMerger.Emitter emitter, double[] anchor)
-    {
-        List<PacketPathThinner.Key> relative = new ArrayList<>();
+    /** The keys of a path, and whether they go between one another with the smooth interpolation. */
+    private record Path(List<PacketPathThinner.Key> keys, boolean smooth)
+    {}
 
+    /**
+     * The thinned places of a moving emitter, relative to the anchor so they are the values of its offset tracks. The path is thinned for
+     * straight lines and for a smooth curve, and the one with fewer keys is kept (the straight one when they are as many).
+     */
+    private static Path path(PacketEmitterMerger.Emitter emitter, double[] anchor)
+    {
         if (!emitter.moving())
         {
-            return relative;
+            return new Path(new ArrayList<>(), false);
         }
 
-        for (PacketPathThinner.Key key : PacketPathThinner.thin(emitter.path(), emitter.start(), emitter.frequency(), PacketPathThinner.TOLERANCE))
+        List<PacketPathThinner.Key> straight = PacketPathThinner.thin(emitter.path(), emitter.start(), emitter.frequency(), PacketPathThinner.TOLERANCE);
+        List<PacketPathThinner.Key> curve = PacketPathThinner.thinSmooth(emitter.path(), emitter.start(), emitter.frequency(), PacketPathThinner.TOLERANCE, straight.size());
+        boolean smooth = curve != null;
+        List<PacketPathThinner.Key> relative = new ArrayList<>();
+
+        for (PacketPathThinner.Key key : smooth ? curve : straight)
         {
             relative.add(new PacketPathThinner.Key(key.tick(), key.x() - anchor[0], key.y() - anchor[1], key.z() - anchor[2]));
         }
 
-        return relative;
+        return new Path(relative, smooth);
     }
 
     private static void fill(ParticleEmitterEntry entry, PacketEmitterMerger.Emitter emitter, int count, double[] anchor)
