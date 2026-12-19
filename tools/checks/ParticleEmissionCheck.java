@@ -1,5 +1,6 @@
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.capture.BurstArea;
+import mchorse.bbs_mod.film.capture.EmitterClusters;
 import mchorse.bbs_mod.film.capture.EmitterPool;
 import mchorse.bbs_mod.film.capture.PacketEmitterMerger;
 import mchorse.bbs_mod.film.capture.PacketEmitterWriter;
@@ -42,6 +43,7 @@ import mchorse.bbs_mod.particles.emission.ParticleTimeline.Plan;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -728,6 +730,7 @@ public final class ParticleEmissionCheck
         movingSources();
         jitter();
         severalSources();
+        clusters();
         streams();
         presets();
     }
@@ -1053,6 +1056,75 @@ public final class ParticleEmissionCheck
         }
 
         expect("a cloud of 5000 one-shots is a stream", sorter.hasStream());
+    }
+
+    private static void clusters()
+    {
+        /* A fire tornado and a cloud tornado at the same place are two groups; each keeps all its emitters */
+        PacketEmitterMerger merger = new PacketEmitterMerger(1024);
+
+        for (int tick = 0; tick < 30; tick++)
+        {
+            for (int point = 0; point < 5; point++)
+            {
+                merger.add(tick, new PacketParticleEvent("minecraft:flame", "", 10D + point, 64D, 10D, 0.5F, 0F, 0F, 0F, 0));
+                merger.add(tick, new PacketParticleEvent("minecraft:cloud", "", 10D + point, 64D, 10D, 0.5F, 0F, 0F, 0F, 0));
+            }
+        }
+
+        List<PacketEmitterMerger.Emitter> emitters = merger.finish();
+        List<EmitterClusters.Cluster> clusters = EmitterClusters.split(emitters);
+        int total = 0;
+
+        for (EmitterClusters.Cluster cluster : clusters)
+        {
+            total += cluster.emitters().size();
+        }
+
+        expect("two types at one place are two clusters", clusters.size() == 2 && total == emitters.size());
+
+        /* The same type far apart is two effects; close, or a chain of near ones, is one */
+        List<PacketEmitterMerger.Emitter> still = new ArrayList<>();
+
+        for (double x : new double[] {0D, 6D, 12D, 18D})
+        {
+            still.add(new PacketEmitterMerger.Emitter(at(x, 64D, 0D), 1, 0, 0, 1, null));
+        }
+
+        expect("a chain of emitters 6 blocks apart is one cluster", EmitterClusters.split(still).size() == 1);
+
+        still.add(new PacketEmitterMerger.Emitter(at(300D, 64D, 0D), 1, 5, 0, 1, null));
+
+        List<EmitterClusters.Cluster> far = EmitterClusters.split(still);
+
+        expect("the same type 300 blocks away is another cluster", far.size() == 2 && far.get(1).emitters().size() == 1);
+
+        /* A moving source joins what its path passes near */
+        List<double[]> path = List.of(new double[] {0D, 64D, 50D}, new double[] {0D, 64D, 100D});
+        List<PacketEmitterMerger.Emitter> sweep = List.of(
+            new PacketEmitterMerger.Emitter(at(0D, 64D, 50D), 1, 0, 1, 2, path),
+            new PacketEmitterMerger.Emitter(at(0D, 64D, 100D), 1, 0, 0, 1, null),
+            new PacketEmitterMerger.Emitter(at(0D, 64D, 160D), 1, 0, 0, 1, null));
+
+        expect("a path joins the emitters it passes near", EmitterClusters.split(sweep).size() == 2);
+
+        /* Past the cap the smallest clusters are one, and no emitter is lost */
+        List<PacketEmitterMerger.Emitter> many = new ArrayList<>();
+
+        for (int i = 0; i < 40; i++)
+        {
+            many.add(new PacketEmitterMerger.Emitter(at(i * 100D, 64D, 0D), 1, i, 0, 1, null));
+        }
+
+        List<EmitterClusters.Cluster> capped = EmitterClusters.split(many);
+        int kept = 0;
+
+        for (EmitterClusters.Cluster cluster : capped)
+        {
+            kept += cluster.emitters().size();
+        }
+
+        expect("a take far past the cap makes the cap of groups and keeps every emitter", capped.size() == EmitterClusters.MAX_GROUPS && kept == 40);
     }
 
     private static void streams()

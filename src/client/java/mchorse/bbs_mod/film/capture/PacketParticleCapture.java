@@ -113,9 +113,12 @@ final class PacketParticleCapture
             });
         }
 
-        if (!emitters.isEmpty())
+        /* Separate effects (another type, or far apart) are a Particle group each */
+        List<EmitterClusters.Cluster> clusters = EmitterClusters.split(emitters);
+
+        for (EmitterClusters.Cluster cluster : clusters)
         {
-            made.add(this.groupReplay(film, emitters));
+            made.add(this.groupReplay(film, cluster.emitters(), clusters.size() > 1 && !cluster.particle().isEmpty() ? " (" + cluster.particle() + ")" : ""));
         }
 
         if (this.sorter.hasStream())
@@ -126,11 +129,12 @@ final class PacketParticleCapture
         return made;
     }
 
-    private Replay groupReplay(Film film, List<PacketEmitterMerger.Emitter> emitters)
+    /** @param suffix the type of the particles, when the take made several groups, so they can be told apart */
+    private Replay groupReplay(Film film, List<PacketEmitterMerger.Emitter> emitters, String suffix)
     {
         double[] anchor = PacketEmitterWriter.anchor(emitters);
 
-        return PacketGroupReplay.write(film, emitters, anchor, anchor, UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL.get());
+        return PacketGroupReplay.write(film, emitters, anchor, anchor, UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL.get() + suffix);
     }
 
     /** The heavy particles are one text in a Particle stream: a replay of its own, placed at the block of its first packet. */

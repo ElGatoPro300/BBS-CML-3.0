@@ -514,7 +514,7 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 1. **PS11 ✅:** shared state and the pager of the form editor (D-PS14, D-PS16), section 24.
 2. **PS12 ✅:** the film widget (D-PS15), section 25.
 3. **PS13 ✅:** multi-source tracking **and the pool of slots** (D-PS18, D-PS20), measured on a real capture (D-PS19), with the "Reduce" action on a stream.
-4. **PS13b, optional:** a take split into several Particle groups by particle type and closeness (D-PS22), after PS13.
+4. **PS13b ✅:** a take split into several Particle groups by particle type and closeness (D-PS22), after PS13.
 5. **PS14, optional:** curves and a compact format (23.4).
 
 ### 23.3 Streams reduced to moving emitters: opinion and limits
@@ -610,3 +610,12 @@ New section of this blueprint before each phase; new strings in the 22 languages
 - Two sources that cross are not merged where they are ambiguous, which can split a path in two emitters; no packet is lost.
 - A pooled burst's particles are drawn from the slot's seed, so the look is the same but not the same draws.
 - The playback of a slot (`frequency` 1, `enabled` windows, offsets keyed at the fire ticks) is by reading `ParticleGroupSettings` and `VanillaParticleEmitter`; **not run in game**. Convert to emitters keeps the stream; there is no separate Reduce.
+
+## 27. PS13b a take split into several Particle groups (D-PS22) ✅ (compiled and checked, not run in game)
+
+**Rule (provisional, to tune on a real capture, D-PS19).** After the merge, the emitters of a take are split **by particle type** (the id, not the arguments: a gradient of dust colours is one effect) and, inside a type, **by closeness in space**: each emitter has the box of all the places it is at (its path, or its one place), and two emitters of a type whose boxes, widened by `DISTANCE` = 8 blocks, touch are in one cluster; the link is transitive. Time is not a link: an effect that stops and starts again at the same place is one form. Each cluster is a Particle group in a replay of its own, with its own anchor, so the pool of D-PS20 works inside each.
+- At most `MAX_GROUPS` = 16 forms a take: past it the smallest clusters (fewest emitters) are joined into one, so nothing is lost and the film is not flooded.
+- One cluster only: nothing changes (same replay, same label). With several, the label of the replay is the usual one plus the particle id in brackets (an id is data, not a translated sentence).
+- The order of the emitters inside a cluster is the order of the take, and the clusters go in the order of their first tick.
+
+**Limits.** The heavy particles still go to **one** Particle stream (the clusters of a stream are not split). Convert to emitters on a stream stays **one** group, from the types the author chose. A cluster that splits or joins in the middle of a take is decided by the whole boxes, not by ticks. A moving effect that sweeps a long way is one big box. Distance, cap and the type rule are provisional.
