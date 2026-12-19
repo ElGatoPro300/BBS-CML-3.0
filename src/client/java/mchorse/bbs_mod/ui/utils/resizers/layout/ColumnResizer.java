@@ -106,6 +106,12 @@ public class ColumnResizer extends AutomaticResizer
     @Override
     public void apply(Area area, IResizer resizer, ChildResizer child)
     {
+        /* A hidden child takes no place in the column */
+        if (!child.element.isVisible())
+        {
+            return;
+        }
+
         Margin margin = child.element.margin;
         int w = resizer == null ? this.width : resizer.getW();
 
@@ -179,6 +185,11 @@ public class ColumnResizer extends AutomaticResizer
 
             for (ChildResizer child : this.getResizers())
             {
+                if (!child.element.isVisible())
+                {
+                    continue;
+                }
+
                 if (this.stretch && this.parent.area.w > 0)
                 {
                     child.element.area.w = Math.max(1, this.parent.area.w - this.padding * 2);

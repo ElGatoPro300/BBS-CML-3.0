@@ -107,7 +107,7 @@ public class UISection extends UIElement
 
             for (IUIElement child : this.fields.getChildren())
             {
-                if (child instanceof UIElement uie)
+                if (child instanceof UIElement uie && uie.isVisible())
                 {
                     int ch = uie.resizer() != null ? uie.resizer().getH() : uie.area.h;
 
