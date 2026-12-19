@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.eastereggs;
 
-import mchorse.bbs_mod.resources.Link;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -16,13 +14,11 @@ import java.util.Map;
 public final class EasterEggRegistry
 {
     /* Secret UI / joke easter eggs */
-    public static final String ID_CML_TOKEN = "cml_token";
     public static final String ID_KONAMI_CODE = "konami_code";
     public static final String ID_STOP_POKING = "stop_poking";
     public static final String ID_NIGHT_OWL = "night_owl";
     public static final String ID_COMPULSIVE_SAVE = "compulsive_save";
     public static final String ID_DISCO_MODE = "disco_mode";
-    public static final String ID_STOLEN_ANIMATIONS = "stolen_animations";
 
     /* Animator / machinima achievements */
     public static final String ID_FIRST_EXPORT = "first_export";
@@ -32,26 +28,16 @@ public final class EasterEggRegistry
     public static final String ID_CHAOS_ARCHITECT = "chaos_architect";
     public static final String ID_TIME_TRAVELER = "time_traveler";
 
-    private static final Link CML_TOKEN_ICON = Link.assets("textures/cml_token.png");
-    private static final Link EMERALD_MASK_ICON = Link.assets("textures/emerald_mask.png");
-
     private static final Map<String, EasterEggDefinition> ENTRIES = new LinkedHashMap<>();
 
     static
     {
         register(new EasterEggDefinition(
-            ID_CML_TOKEN, EasterEggCategory.SECRET, true,
-            "bbs.ui.dashboard.cml_token.title",
-            "bbs.ui.achievements.cml_token.description",
-            "bbs.ui.achievements.cml_token.hint",
-            CML_TOKEN_ICON, null, 1D / 1000D
-        ));
-        register(new EasterEggDefinition(
             ID_KONAMI_CODE, EasterEggCategory.SECRET, true,
             "bbs.ui.achievements.konami_code.title",
             "bbs.ui.achievements.konami_code.description",
             "bbs.ui.achievements.konami_code.hint",
-            CML_TOKEN_ICON, null, 0D
+            null, "joystick", 0D
         ));
         register(new EasterEggDefinition(
             ID_STOP_POKING, EasterEggCategory.SECRET, true,
@@ -80,13 +66,6 @@ public final class EasterEggRegistry
             "bbs.ui.achievements.disco_mode.description",
             "bbs.ui.achievements.disco_mode.hint",
             null, "bucket", 0D
-        ));
-        register(new EasterEggDefinition(
-            ID_STOLEN_ANIMATIONS, EasterEggCategory.SECRET, true,
-            "bbs.ui.achievements.stolen_animations.title",
-            "bbs.ui.achievements.stolen_animations.description",
-            "bbs.ui.achievements.stolen_animations.hint",
-            EMERALD_MASK_ICON, null, 0D
         ));
 
         register(new EasterEggDefinition(

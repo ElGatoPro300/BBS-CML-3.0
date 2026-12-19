@@ -267,6 +267,22 @@ public class UIFilmPreview extends UIElement
         this.gizmoToolbar.getRoot().setVisible(visible);
     }
 
+    void syncTransportLayout()
+    {
+        boolean hidden = this.strip != null && this.strip.areButtonsHidden();
+
+        if (hidden)
+        {
+            this.icons.x(0F, 12).y(0F, 6).anchor(0F, 0F);
+        }
+        else
+        {
+            this.icons.x(0.5F, this.getLaneWidth() / 2).y(1F, -2).anchor(0.5F, 1F);
+        }
+
+        this.resize();
+    }
+
     public void openOnionSkin()
     {
         this.getContext().replaceContextMenu(new UIOnionSkinContextMenu(this.panel, this.panel.getController().getOnionSkin()));
@@ -295,6 +311,11 @@ public class UIFilmPreview extends UIElement
     /* Asked for while the preview is still being built, before the gizmo bar exists */
     private int getLaneWidth()
     {
+        if (this.strip != null && this.strip.areButtonsHidden())
+        {
+            return 0;
+        }
+
         return this.gizmoToolbar == null ? FilmGizmoToolbar.SIDEBAR_WIDTH : this.gizmoToolbar.getLaneWidth();
     }
 
@@ -305,6 +326,11 @@ public class UIFilmPreview extends UIElement
 
     public int getViewportHeight()
     {
+        if (this.strip != null && this.strip.areButtonsHidden())
+        {
+            return Math.max(1, this.area.h);
+        }
+
         return Math.max(1, this.area.h - TRANSPORT_HEIGHT);
     }
 
@@ -317,15 +343,31 @@ public class UIFilmPreview extends UIElement
 
         for (UIElement button : this.icons.getChildren(UIElement.class))
         {
-            width += button.getFlex().getW();
+            if (button.isVisible())
+            {
+                width += button.getFlex().getW();
+            }
         }
 
-        this.icons.w(Math.min(width, this.getViewportWidth()));
+        int targetW = Math.min(width, this.getViewportWidth());
+
+        this.icons.w(targetW);
+
+        if (this.icons.area.w != targetW)
+        {
+            this.icons.resize();
+        }
+
+        if (this.strip != null && this.strip.areButtonsHidden() && this.icons instanceof UIScrollView scrollView)
+        {
+            scrollView.scroll.scrollTo(0);
+            scrollView.scroll.scrollSize = targetW;
+        }
     }
 
     private void renderTransportHighlights(UIContext context)
     {
-        if (this.strip.isShown(this.strip.getHideButton()) && this.strip.isHidingSomething())
+        if (!this.strip.areButtonsHidden() && this.strip.isShown(this.strip.getHideButton()) && this.strip.isHidingSomething())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.strip.getHideButton().area);
         }
@@ -464,13 +506,19 @@ public class UIFilmPreview extends UIElement
             context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
         }
 
-        this.renderCursor(context, area);
+        boolean showHud = BBSSettings.editorFilmOverlayVisible.get() && BBSSettings.editorViewportHudVisible.get();
+        boolean showGuides = BBSSettings.editorFilmOverlayVisible.get() && BBSSettings.editorGuidesVisible.get();
+
+        if (showHud)
+        {
+            this.renderCursor(context, area);
+        }
 
         boolean needGuides = BBSSettings.editorRuleOfThirds.get()
             || BBSSettings.editorCenterLines.get()
             || BBSSettings.editorCrosshair.get()
             || BBSSettings.editorSafeMargins.get();
-        if (needGuides && BBSSettings.editorFilmOverlayVisible.get())
+        if (needGuides && showGuides)
         {
             if (BBSSettings.editorRuleOfThirds.get())
             {
@@ -508,15 +556,18 @@ public class UIFilmPreview extends UIElement
             }
         }
 
-        /* Current window resolution label (bottom-right, same style as replay name) */
-        int resW = BBSRendering.getVideoWidth();
-        int resH = BBSRendering.getVideoHeight();
-        String resLabel = resW + " × " + resH;
-        int resLabelW = context.batcher.getFont().getWidth(resLabel);
-        int resLabelH = context.batcher.getFont().getHeight();
-        int resX = area.ex() - 4;
-        int resY = area.ey() - resLabelH - 5;
-        context.batcher.textCard(resLabel, resX - resLabelW, resY, Colors.WHITE, Colors.A50);
+        if (showHud)
+        {
+            /* Current window resolution label (bottom-right, same style as replay name) */
+            int resW = BBSRendering.getVideoWidth();
+            int resH = BBSRendering.getVideoHeight();
+            String resLabel = resW + " × " + resH;
+            int resLabelW = context.batcher.getFont().getWidth(resLabel);
+            int resLabelH = context.batcher.getFont().getHeight();
+            int resX = area.ex() - 4;
+            int resY = area.ey() - resLabelH - 5;
+            context.batcher.textCard(resLabel, resX - resLabelW, resY, Colors.WHITE, Colors.A50);
+        }
 
         this.panel.getController().renderHUD(context, area);
         this.placementGizmo.render(context, area);
@@ -525,11 +576,14 @@ public class UIFilmPreview extends UIElement
 
         Area a = this.icons.area;
 
-        /* Keep transport visually separate from the viewport and adjacent timeline. */
-        int transportY = this.area.y + this.getViewportHeight();
+        if (!this.strip.areButtonsHidden())
+        {
+            /* Keep transport visually separate from the viewport and adjacent timeline. */
+            int transportY = this.area.y + this.getViewportHeight();
 
-        context.batcher.box(this.area.x, transportY, this.area.ex(), this.area.ey(), 0xff10151e);
-        context.batcher.box(this.area.x, transportY, this.area.ex(), transportY + 1, 0xff202731);
+            context.batcher.box(this.area.x, transportY, this.area.ex(), this.area.ey(), 0xff10151e);
+            context.batcher.box(this.area.x, transportY, this.area.ex(), transportY + 1, 0xff202731);
+        }
 
         if (this.panel.getController().isControlling())
         {
@@ -541,6 +595,12 @@ public class UIFilmPreview extends UIElement
         }
 
         context.batcher.clip(this.area, context);
+
+        if (this.strip.areButtonsHidden())
+        {
+            this.renderHiddenRestorePill(context);
+        }
+
         super.render(context);
         context.batcher.unclip(context);
 
@@ -549,6 +609,21 @@ public class UIFilmPreview extends UIElement
             this.interactions.renderPreview(context);
             this.interactions.renderHint(context, this.getViewport());
         }
+    }
+
+    private void renderHiddenRestorePill(UIContext context)
+    {
+        Area button = this.strip.getHideButton().area;
+        int x1 = button.x - 6;
+        int y1 = button.y - 1;
+        int x2 = button.ex() + 6;
+        int y2 = button.ey() + 1;
+        boolean hovered = context.mouseX >= x1 && context.mouseX <= x2 && context.mouseY >= y1 && context.mouseY <= y2;
+
+        context.batcher.dropShadow(x1, y1, x2, y2, 6, Colors.A50, 0);
+        context.batcher.box(x1, y1, x2, y2, Colors.setA(0xff0b0f17, hovered ? 0.90F : 0.65F));
+        context.batcher.box(x1 + 1, y1 + 1, x2 - 1, y1 + 2, Colors.setA(BBSSettings.primaryColor.get(), hovered ? 0.85F : 0.45F));
+        context.batcher.outline(x1, y1, x2, y2, Colors.setA(Colors.WHITE, hovered ? 0.28F : 0.14F));
     }
 
     /**

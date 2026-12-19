@@ -9,6 +9,7 @@ import mchorse.bbs_mod.items.BlockPickerItem;
 import mchorse.bbs_mod.items.BlockPickerMode;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.items.UIBlockPickerModeOverlayPanel;
@@ -87,7 +88,9 @@ public final class BlockPickerClient
     /** Adds the block as a replay of the open film, at the place of the block, as a form of that block. */
     public static void importBlock(BlockPos pos)
     {
-        UIFilmPanel panel = BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
+        /* Not getDashboard(): a dashboard created here would never close and its film camera would stay on */
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
         World world = MinecraftClient.getInstance().world;
 
         if (panel == null || panel.getData() == null)
