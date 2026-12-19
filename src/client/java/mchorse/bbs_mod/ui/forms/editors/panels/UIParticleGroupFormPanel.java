@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.capture.ParticleGroupConversion;
+import mchorse.bbs_mod.film.capture.ParticleGroupStreams;
+import mchorse.bbs_mod.film.capture.ParticleStreamConversion;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
@@ -160,10 +164,17 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         record.tooltip(UIKeys.PARTICLE_PRESETS_RECORD_TIP);
 
+        UIButton streamAll = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ALL, (b) -> this.makeStream(false));
+        UIButton streamOne = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ONE, (b) -> this.makeStream(true));
+
+        streamAll.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ALL_TIP);
+        streamOne.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ONE_TIP);
+
         this.options.add(
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, add, duplicate, remove),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, presets, record),
+            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, streamAll, streamOne),
             this.list,
             this.details
         );
@@ -253,6 +264,43 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         }
 
         ParticlePresetRecording.ask(this.getContext(), emitters);
+    }
+
+    /**
+     * Makes a Particle stream of the emitters in a new replay; the group stays.
+     *
+     * @param onlyShown whether only the shown emitter is made into events
+     */
+    private void makeStream(boolean onlyShown)
+    {
+        Film film = ParticleStreamConversion.filmOf(this.form);
+
+        if (film == null)
+        {
+            this.getContext().notifyError(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_NO_FILM);
+
+            return;
+        }
+
+        List<ParticleEmitterEntry> entries = onlyShown ? (this.picked == null ? List.of() : List.of(this.picked)) : this.form.emitters.entries();
+        ParticleGroupStreams.Result result = ParticleGroupConversion.convert(film, this.form, entries);
+
+        if (result == null)
+        {
+            this.getContext().notifyError(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_NO_FILM);
+        }
+        else if (result.stream().size() == 0)
+        {
+            this.getContext().notifyError(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_EMPTY);
+        }
+        else if (result.cut())
+        {
+            this.getContext().notifyError(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_CUT.format(result.stream().size()));
+        }
+        else
+        {
+            this.getContext().notifySuccess(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_DONE.format(result.stream().size(), result.approximate(), result.emitters()));
+        }
     }
 
     private void duplicate()

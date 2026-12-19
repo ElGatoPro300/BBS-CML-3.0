@@ -646,7 +646,7 @@ New section of this blueprint before each phase; new strings in the 22 languages
 1. **PS14a ✅:** D-PS23 (section 29), the clusters over time (pure, with the check).
 2. **PS14b ✅:** D-PS24, D-PS25, D-PS26 (section 30): the heavy test by cluster and a stream for each cluster and type.
 3. **PS14c ✅:** D-PS27 (section 31), split a part off a stream.
-4. **PS14d:** D-PS30 (measure) and D-PS28, D-PS29, group to stream.
+4. **PS14d ✅:** D-PS30 (measure) and D-PS28, D-PS29, group to stream (section 32).
 5. **PS14e:** D-PS31 to D-PS33, the rest of the family: split a part of a stream into another stream, move emitters of a group to another group, merge forms of one kind, and put a part into a stream or group that already exists. PS14c and PS14d are the first two members; PS14e shares their code (the selection of a part, the move of places and time, the undo step).
 
 PS15 (optional, not planned in detail): curves and the compact format of 23.4.
@@ -683,3 +683,26 @@ The design questions of the Particle group and the streams are **closed** with D
 - The parts are found again when the types or the range change (not for the shift), at most every 200 ms like the preview; a very long stream makes the panel wait for that.
 - Events that no emitter claims (none are expected) stay in the stream.
 - Strings: `part`, `part_all`, `part_tip`, `take`, `take_tip`, `take_done` in the 22 languages (least verified: ar, fa, he, th, ur). Not run in game.
+
+## 32. PS14d sizes on disk, and a group to a stream ✅ (compiled and checked, not run in game)
+
+**Sizes (D-PS30), measured** with the same packets as a group (`PacketEmitterWriter`, the keys of the capture, the values of the emitters and of the channels as text) and as a stream (`ParticleStream.toText()`), by characters and by gzip of that text. Scratch measurement, not kept as a check.
+
+| Case | Emitters | Group chars | Group gzip | Stream chars | Stream gzip |
+|---|---|---|---|---|---|
+| Cloud of 2000 one-shots (10 a tick) | 12 | 472 517 | 53 418 | 21 682 | 16 450 |
+| One looped emitter, 1200 packets | 1 | 689 | 271 | 178 | 133 |
+| Tornado of 20 paths, 2000 packets | 20 | 204 819 | 16 533 | 13 690 | 10 361 |
+| Cart that moves, 600 packets | 1 | 28 111 | 2 093 | 2 562 | 1 935 |
+
+**What it says.** The stream is the smaller format **in all four cases**: from 22 times (the cloud, as text) to about the same (the cart, once gzipped). A key costs about 47 characters as text, so a pooled burst (five keys) is ~230 characters against ~11 of a stream event. Whether the film file is compressed on disk was not read here; the table gives both. So D-PS30's "offer the smaller one" is always the stream, and **a group is only chosen to be edited**. This backs `MAX_POOLED_BURSTS` = 4096 being generous (about 1 MB of text for a cloud of that size): the author may lower it once the real captures are seen (D-PS19); it is not changed here.
+
+**Group to stream (D-PS28, D-PS29).** `ParticleGroupStreams` (pure) walks the ticks of each emitter, resolves its values with the keys of that tick (`ParticleGroupSettings.resolve`), and for each tick it gives particles off at (`runsAt` and, if not a burst, `(tick - start) % frequency == 0`, the rule of the playback) makes the events:
+- **Exact** (comes back as the packet it was): a point with an area and a count (the capture's own shape), or particles that all go one way (one packet for each particle, with the push as offsets and speed 1).
+- **Approximate** (counted and told to the author): a box, sphere, ring or cone (read as a point that spreads over the box it fills), a chance below 1 (the count times the chance), and a push together with a spread (the push is left out).
+- Keys, `enabled` windows, paths and pooled slots are all baked in; the stream has an event for each firing tick. The draws of the particles differ (the stream has its own seed): same look, not the same particles.
+- At most `LIMIT` = 400 000 events; past it the rest is left out and the author is told.
+
+**In the interface.** The panel of a Particle group has **Group to a stream** (all emitters) and **Emitter to a stream** (the shown one): a new replay with a Particle stream at the place of the replay of the group at tick 0, and the group stays. The message says how many of the emitters were approximate. Moving emitters out of the group, putting them in an existing stream and choosing several emitters belong to PS14e (D-PS31).
+
+**Limits.** The place is the position of the replay at tick 0 plus the offsets, as Convert does (a rotation or a keyed transform of the replay is not baked in; section D-PS33 of PS14e adds the warning). Not run in game.

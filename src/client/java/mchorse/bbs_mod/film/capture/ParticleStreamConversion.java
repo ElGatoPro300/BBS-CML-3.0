@@ -44,7 +44,7 @@ public final class ParticleStreamConversion
     }
 
     /** @return the film that is open and holds the form, or {@code null} */
-    public static Film filmOf(ParticleStreamForm form)
+    public static Film filmOf(Form form)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
@@ -106,7 +106,7 @@ public final class ParticleStreamConversion
         return plan;
     }
 
-    private static Replay replayOf(Film film, ParticleStreamForm form)
+    static Replay replayOf(Film film, Form form)
     {
         for (Replay replay : film.replays.getList())
         {

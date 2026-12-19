@@ -12,6 +12,7 @@ import mchorse.bbs_mod.particles.preset.ParticlePresetRecorder;
 import mchorse.bbs_mod.film.capture.PacketParticleEvent;
 import mchorse.bbs_mod.film.capture.PacketParticleSorter;
 import mchorse.bbs_mod.film.capture.ParticleStream;
+import mchorse.bbs_mod.film.capture.ParticleGroupStreams;
 import mchorse.bbs_mod.film.capture.ParticleStreamBridge;
 import mchorse.bbs_mod.film.capture.ParticleStreamParts;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
@@ -732,6 +733,7 @@ public final class ParticleEmissionCheck
         jitter();
         severalSources();
         clusters();
+        groupStreams();
         streams();
         presets();
     }
@@ -1149,6 +1151,104 @@ public final class ParticleEmissionCheck
         }
 
         expect("a take far past the cap makes the cap of groups and keeps every emitter", capped.size() == EmitterClusters.MAX_GROUPS && kept == 40);
+    }
+
+    private static void groupStreams()
+    {
+        /* A looped emitter written by the capture comes back as the packets it was: same ticks, same count, nothing approximate */
+        PacketEmitterMerger merger = new PacketEmitterMerger(64);
+
+        for (int tick = 0; tick <= 15; tick += 5)
+        {
+            merger.add(tick, new PacketParticleEvent("minecraft:flame", "", 3D, 64D, 4D, 0.5F, 0.25F, 0F, 0.2F, 6));
+        }
+
+        ParticleGroupForm form = new ParticleGroupForm();
+
+        PacketEmitterWriter.write(form.emitters, merger.finish(), new double[3]);
+
+        ParticleGroupStreams.Result result = ParticleGroupStreams.convert(form.emitters.entries(), (entry, name, tick) -> name.equals("enabled") ? (Object) (tick <= 15) : null, 100);
+        ParticleStream stream = result.stream();
+
+        expect("a looped emitter is a stream of its four packets", stream.size() == 4 && stream.get(0).tick() == 0 && stream.get(3).tick() == 15
+            && stream.get(0).count() == 6 && result.approximate() == 0 && result.emitters() == 1 && !result.cut());
+        expect("the place and the spread come back", Math.abs(stream.get(1).x() - 3F) < 1E-4F && Math.abs(stream.get(1).offsetX() - 0.5F) < 1E-4F
+            && Math.abs(stream.get(1).speed() - 0.2F) < 1E-4F);
+
+        /* A pooled slot, with the keys the capture writes for it: the events are the bursts, each at its own place */
+        merger = new PacketEmitterMerger(64);
+        merger.add(2, at(1D, 64D, 1D));
+        merger.add(2, at(30D, 64D, 30D));
+        merger.add(7, at(5D, 64D, 5D));
+        merger.add(7, at(40D, 64D, 40D));
+
+        form = new ParticleGroupForm();
+
+        List<PacketEmitterWriter.Written> written = PacketEmitterWriter.write(form.emitters, merger.finish(), new double[3]);
+        Map<String, List<PacketPathThinner.Key>> places = new HashMap<>();
+
+        for (PacketEmitterWriter.Written one : written)
+        {
+            places.put(one.id(), one.path());
+        }
+
+        ParticleGroupStreams.Result pooled = ParticleGroupStreams.convert(form.emitters.entries(), (entry, name, tick) ->
+        {
+            List<PacketPathThinner.Key> keys = places.get(entry.getId());
+            boolean slot = keys != null && keys.size() > 1;
+
+            if (name.equals("enabled") && slot)
+            {
+                return (Object) (tick == 2 || tick == 7);
+            }
+
+            if (slot && name.startsWith("offset_"))
+            {
+                PacketPathThinner.Key key = tick < 7 ? keys.get(0) : keys.get(1);
+
+                return (float) (name.equals("offset_x") ? key.x() : name.equals("offset_y") ? key.y() : key.z());
+            }
+
+            return null;
+        }, 20);
+
+        expect("two pooled slots are four events", pooled.stream().size() == 4 && pooled.approximate() == 0 && pooled.emitters() == 2);
+
+        /* What is not a packet is read as the nearest one, and told */
+        ParticleEmitterEntry box = form.emitters.addEntry();
+
+        box.shape.set(VanillaParticleForm.SHAPE_BOX);
+        box.areaX.set(2F);
+        box.areaY.set(1F);
+        box.areaZ.set(2F);
+        box.burst.set(true);
+        box.start.set(3);
+        box.count.set(10);
+
+        ParticleGroupStreams.Result rough = ParticleGroupStreams.convert(List.of(box), (entry, name, tick) -> null, 20);
+
+        expect("a box is an approximate emitter and still gives its particles", rough.approximate() == 1 && rough.stream().size() == 1 && rough.stream().get(0).count() == 10
+            && rough.stream().get(0).tick() == 3);
+
+        /* Particles that all go one way are one packet for each */
+        ParticleEmitterEntry push = form.emitters.addEntry();
+
+        push.burst.set(true);
+        push.start.set(1);
+        push.count.set(3);
+        push.velocityY.set(0.5F);
+        push.shape.set(VanillaParticleForm.SHAPE_POINT);
+        push.areaX.set(0F);
+        push.areaY.set(0F);
+        push.areaZ.set(0F);
+        push.scatter.set(0F);
+        push.radius.set(0F);
+        push.chance.set(1F);
+
+        ParticleGroupStreams.Result pushed = ParticleGroupStreams.convert(List.of(push), (entry, name, tick) -> null, 20);
+
+        expect("three particles with one push are three packets", pushed.stream().size() == 3 && pushed.approximate() == 0 && pushed.stream().get(0).count() == 0
+            && pushed.stream().get(0).offsetY() == 0.5F && pushed.stream().get(0).speed() == 1F);
     }
 
     private static void streams()
