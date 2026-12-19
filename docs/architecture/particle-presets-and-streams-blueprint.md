@@ -645,7 +645,7 @@ New section of this blueprint before each phase; new strings in the 22 languages
 
 1. **PS14a ✅:** D-PS23 (section 29), the clusters over time (pure, with the check).
 2. **PS14b ✅:** D-PS24, D-PS25, D-PS26 (section 30): the heavy test by cluster and a stream for each cluster and type.
-3. **PS14c:** D-PS27, split a part off a stream.
+3. **PS14c ✅:** D-PS27 (section 31), split a part off a stream.
 4. **PS14d:** D-PS30 (measure) and D-PS28, D-PS29, group to stream.
 5. **PS14e:** D-PS31 to D-PS33, the rest of the family: split a part of a stream into another stream, move emitters of a group to another group, merge forms of one kind, and put a part into a stream or group that already exists. PS14c and PS14d are the first two members; PS14e shares their code (the selection of a part, the move of places and time, the undo step).
 
@@ -670,3 +670,16 @@ The design questions of the Particle group and the streams are **closed** with D
 **In the film.** One replay for each group and one for each stream; when a take makes more than one of a kind, the label has the particle type in brackets (as in section 27).
 
 **Limits.** A packet that finds no emitter place would be missing from a heavy stream; the check counts every packet to see none is. The merge again of a type that went over the guard costs one more pass over its packets. Heavy clusters of a type that went over the guard are decided on the merge again, which can differ a little from the online one. Not run in game.
+
+## 31. PS14c take a part of a stream to a group ✅ (compiled and checked, not run in game)
+
+**What the panel of a stream has now.** A button **Part** that goes through the separate effects of what plays (the types and the range of ticks, as before): "All that plays", then one for each cluster, with its type, its events and the place it is near. Under it, **Take to a group** makes the emitters of the chosen part in a new replay **and removes those events from the stream in the same undo step**; **Convert to emitters** makes them and keeps the stream, as before. Both use the chosen part (All is what plays, as Convert always did).
+
+**How the parts are found** (`ParticleStreamParts`, pure). The events that play are merged as a take is (`PacketEmitterMerger`), the emitters are clustered (`EmitterClusters.splitAll`, section 29) and each event goes to the cluster that has its exact place at its tick (`EmitterEvents.assign`, the same search the sorter of section 30 uses, now shared). The emitters of the group are made from the events of the part alone, with the same bridge as Convert. The stream that is left (`ParticleStream.without`) loses the kinds that no event uses.
+
+**Decisions and limits.**
+- The **box around a place** of D-PS27 is not made: the list of parts reaches any effect that is apart from the rest, and a box needs a picker for a place. It is left for PS14e, which shares the selection of a part.
+- The shift and the range of the stream stay as they are in what is left; what is taken is what plays.
+- The parts are found again when the types or the range change (not for the shift), at most every 200 ms like the preview; a very long stream makes the panel wait for that.
+- Events that no emitter claims (none are expected) stay in the stream.
+- Strings: `part`, `part_all`, `part_tip`, `take`, `take_tip`, `take_done` in the 22 languages (least verified: ar, fa, he, th, ur). Not run in game.

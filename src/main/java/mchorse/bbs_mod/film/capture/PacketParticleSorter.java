@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.film.capture;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,19 +27,8 @@ public final class PacketParticleSorter
     public static final int ONLINE_SLOTS = 512;
     /** The packets a take remembers, so a particle that turns heavy can take with it what came before. */
     public static final int MAX_EVENTS = 400_000;
-    /** The ticks around the ones of an emitter a packet may be at and still be one of its own. */
-    private static final int WINDOW = 4;
-
     /** A packet that was kept, with its tick. */
     private record Kept(int tick, PacketParticleEvent event)
-    {}
-
-    /** Where a packet was: its type and place. */
-    private record Spot(String kind, double x, double y, double z)
-    {}
-
-    /** An emitter that was at a place, in a cluster, between two ticks. */
-    private record Window(int cluster, int from, int to)
     {}
 
     /**
@@ -188,45 +176,18 @@ public final class PacketParticleSorter
     /** The packets of the heavy clusters, each cluster in a stream of its own. */
     private List<StreamPart> streams(List<EmitterClusters.Cluster> clusters, boolean[] isHeavy)
     {
-        Map<Spot, List<Window>> spots = new HashMap<>();
+        List<Kept> all = new ArrayList<>();
 
-        for (int i = 0; i < clusters.size(); i++)
-        {
-            for (PacketEmitterMerger.Emitter emitter : clusters.get(i).emitters())
-            {
-                Window window = new Window(i, emitter.start() - WINDOW, emitter.last() + WINDOW);
-                String kind = emitter.event().kindKey();
+        this.kept.values().forEach(all::addAll);
 
-                if (emitter.moving())
-                {
-                    emitter.path().forEach((place) -> spots.computeIfAbsent(new Spot(kind, place[0], place[1], place[2]), (key) -> new ArrayList<>()).add(window));
-                }
-                else
-                {
-                    PacketParticleEvent event = emitter.event();
-
-                    spots.computeIfAbsent(new Spot(kind, event.x(), event.y(), event.z()), (key) -> new ArrayList<>()).add(window);
-                }
-            }
-        }
-
+        int[] owner = EmitterEvents.assign(clusters, all.size(), (i) -> all.get(i).event(), (i) -> all.get(i).tick());
         Map<Integer, List<Kept>> byCluster = new LinkedHashMap<>();
 
-        for (List<Kept> packets : this.kept.values())
+        for (int i = 0; i < owner.length; i++)
         {
-            for (Kept packet : packets)
+            if (owner[i] >= 0 && isHeavy[owner[i]])
             {
-                PacketParticleEvent event = packet.event();
-
-                for (Window window : spots.getOrDefault(new Spot(event.kindKey(), event.x(), event.y(), event.z()), List.of()))
-                {
-                    if (isHeavy[window.cluster()] && packet.tick() >= window.from() && packet.tick() <= window.to())
-                    {
-                        byCluster.computeIfAbsent(window.cluster(), (key) -> new ArrayList<>()).add(packet);
-
-                        break;
-                    }
-                }
+                byCluster.computeIfAbsent(owner[i], (key) -> new ArrayList<>()).add(all.get(i));
             }
         }
 

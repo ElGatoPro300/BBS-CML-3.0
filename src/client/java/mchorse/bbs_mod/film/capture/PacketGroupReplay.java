@@ -43,6 +43,12 @@ final class PacketGroupReplay
      */
     static Replay write(Film film, List<PacketEmitterMerger.Emitter> emitters, double[] anchor, double[] position, String label)
     {
+        return write(film, emitters, anchor, position, label, () -> {});
+    }
+
+    /** @param alsoInside what is done in the same change of the film, so it is one step of undo with the replay that is made */
+    static Replay write(Film film, List<PacketEmitterMerger.Emitter> emitters, double[] anchor, double[] position, String label, Runnable alsoInside)
+    {
         Replay[] made = {null};
 
         BaseValue.edit(film.replays, (replays) ->
@@ -81,6 +87,7 @@ final class PacketGroupReplay
             }
 
             made[0] = replay;
+            alsoInside.run();
         });
 
         return made[0];

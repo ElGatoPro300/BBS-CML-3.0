@@ -6,9 +6,11 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.IntPredicate;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
@@ -74,6 +76,36 @@ public final class ParticleStream
     public int size()
     {
         return this.events.length;
+    }
+
+    /** @return the stream without the events at the positions that {@code removed} says, and without the kinds no event uses any more */
+    public ParticleStream without(IntPredicate removed)
+    {
+        int[] mapped = new int[this.kinds.size()];
+        List<Kind> kinds = new ArrayList<>();
+        List<Event> events = new ArrayList<>();
+
+        Arrays.fill(mapped, -1);
+
+        for (int i = 0; i < this.events.length; i++)
+        {
+            Event event = this.events[i];
+
+            if (removed.test(i))
+            {
+                continue;
+            }
+
+            if (mapped[event.kind()] < 0)
+            {
+                mapped[event.kind()] = kinds.size();
+                kinds.add(this.kinds.get(event.kind()));
+            }
+
+            events.add(new Event(event.tick(), mapped[event.kind()], event.x(), event.y(), event.z(), event.offsetX(), event.offsetY(), event.offsetZ(), event.speed(), event.count()));
+        }
+
+        return of(kinds, events);
     }
 
     public Event get(int index)

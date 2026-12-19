@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.capture.PacketEmitterMerger;
 import mchorse.bbs_mod.film.capture.ParticleStream;
 import mchorse.bbs_mod.film.capture.ParticleStreamBridge;
 import mchorse.bbs_mod.film.capture.ParticleStreamConversion;
+import mchorse.bbs_mod.film.capture.ParticleStreamParts;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -48,8 +49,15 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
     private final UITrackpad from;
     private final UITrackpad to;
     private final UIButton convert;
+    private final UIButton part;
+    private final UIButton take;
 
     private ParticleStream stream = ParticleStream.empty();
+    /** The separate effects of what plays, and the key of what they were found with, so they are found again only when that changes. */
+    private ParticleStreamParts parts = ParticleStreamParts.of(ParticleStream.empty(), (type) -> true, 0, 0);
+    private String partsKey = "";
+    /** The part the buttons take, or -1 for all that plays: of the interface, not stored. */
+    private int chosen = -1;
     private boolean filling;
     private boolean dirty = true;
     private long refreshed;
@@ -72,8 +80,13 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
         this.from = this.number((value) -> this.form.from.set(value), 0);
         this.to = this.number((value) -> this.form.to.set(value), 0);
 
-        this.convert = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT, (b) -> this.convert());
+        this.convert = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT, (b) -> this.convert(false));
         this.convert.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_TIP);
+
+        this.part = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PART_ALL, (b) -> this.nextPart());
+        this.part.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PART_TIP);
+        this.take = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE, (b) -> this.convert(true));
+        this.take.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE_TIP);
 
         this.options.add(
             this.summary,
@@ -82,7 +95,9 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_SHIFT).marginTop(4), this.shift,
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_FROM).marginTop(4), this.from,
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TO).marginTop(4), this.to,
-            this.convert.marginTop(8),
+            this.part.marginTop(8),
+            this.take.marginTop(2),
+            this.convert.marginTop(2),
             this.preview.marginTop(2)
         );
     }
@@ -112,6 +127,8 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
         this.filling = false;
 
         this.stream = ParticleStream.parse(form.events.get());
+        this.chosen = -1;
+        this.partsKey = "";
         this.describe();
         this.dirty = true;
     }
@@ -231,10 +248,14 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
     private void refresh()
     {
         Film film = ParticleStreamConversion.filmOf(this.form);
-        ParticleStreamBridge.Plan plan = ParticleStreamConversion.preview(this.stream, this.form);
+
+        this.findParts();
+
+        ParticleStreamBridge.Plan plan = ParticleStreamConversion.preview(this.stream, this.form, this::isChosen);
         boolean nothing = plan.emitters().isEmpty();
 
         this.convert.setEnabled(film != null && !nothing);
+        this.take.setEnabled(film != null && !nothing && plan.refused() == 0);
 
         if (film == null)
         {
@@ -266,11 +287,63 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
         }
     }
 
-    /** Makes the emitters of what plays now in a new replay; the author is asked first when they are many. */
-    private void convert()
+    /** Finds the separate effects of what plays, again only when the types, the range or the stream changed. */
+    private void findParts()
+    {
+        String key = this.form.types.get() + '|' + this.form.from.get() + '|' + this.form.to.get() + '|' + this.stream.size();
+
+        if (key.equals(this.partsKey))
+        {
+            return;
+        }
+
+        Set<String> types = ParticleTypeFilter.parse(this.form.types.get());
+
+        this.partsKey = key;
+        this.parts = ParticleStreamParts.of(this.stream, (particle) -> ParticleTypeFilter.accepts(types, particle), this.form.from.get(), this.form.to.get());
+        this.chosen = this.chosen >= this.parts.parts().size() ? -1 : this.chosen;
+        this.labelPart();
+    }
+
+    private boolean isChosen(int index)
+    {
+        return this.chosen < 0 || this.parts.ownerOf(index) == this.chosen;
+    }
+
+    /** The button goes through all that plays and then each separate effect, and round again. */
+    private void nextPart()
+    {
+        int count = this.parts.parts().size();
+
+        this.chosen = count == 0 || this.chosen + 1 >= count ? -1 : this.chosen + 1;
+        this.labelPart();
+        this.dirty = true;
+    }
+
+    private void labelPart()
+    {
+        if (this.chosen < 0)
+        {
+            this.part.label = UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PART_ALL;
+
+            return;
+        }
+
+        ParticleStreamParts.Part found = this.parts.parts().get(this.chosen);
+
+        this.part.label = UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PART.format(this.chosen + 1, this.parts.parts().size(), found.particle(), found.events(),
+            Math.round(found.center()[0]), Math.round(found.center()[1]), Math.round(found.center()[2]));
+    }
+
+    /**
+     * Makes the emitters of the chosen part of what plays in a new replay; the author is asked first when they are many.
+     *
+     * @param remove whether the events that were made into emitters leave the stream
+     */
+    private void convert(boolean remove)
     {
         Film film = ParticleStreamConversion.filmOf(this.form);
-        ParticleStreamBridge.Plan plan = ParticleStreamConversion.preview(this.stream, this.form);
+        ParticleStreamBridge.Plan plan = ParticleStreamConversion.preview(this.stream, this.form, this::isChosen);
 
         if (film == null)
         {
@@ -287,19 +360,19 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
                 {
                     if (confirm)
                     {
-                        this.make(film);
+                        this.make(film, remove);
                     }
                 }));
         }
         else
         {
-            this.make(film);
+            this.make(film, remove);
         }
     }
 
-    private void make(Film film)
+    private void make(Film film, boolean remove)
     {
-        ParticleStreamBridge.Plan plan = ParticleStreamConversion.convert(film, this.form);
+        ParticleStreamBridge.Plan plan = ParticleStreamConversion.convert(film, this.form, this.stream, this::isChosen, remove);
 
         if (plan == null)
         {
@@ -308,6 +381,15 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
         else if (plan.refused() > 0)
         {
             this.getContext().notifyError(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_CUT.format(plan.emitters().size(), plan.refused(), PacketEmitterMerger.DEFAULT_LIMIT));
+        }
+        else if (remove)
+        {
+            this.getContext().notifySuccess(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE_DONE.format(plan.emitters().size()));
+            this.stream = ParticleStream.parse(this.form.events.get());
+            this.chosen = -1;
+            this.partsKey = "";
+            this.describe();
+            this.dirty = true;
         }
         else
         {

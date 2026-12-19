@@ -13,6 +13,7 @@ import mchorse.bbs_mod.film.capture.PacketParticleEvent;
 import mchorse.bbs_mod.film.capture.PacketParticleSorter;
 import mchorse.bbs_mod.film.capture.ParticleStream;
 import mchorse.bbs_mod.film.capture.ParticleStreamBridge;
+import mchorse.bbs_mod.film.capture.ParticleStreamParts;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -1247,6 +1248,40 @@ public final class ParticleEmissionCheck
         expect("a big and a small effect of one type are a stream and a group", plan.streams().size() == 1 && plan.groups().size() == 1);
         expect("the stream of the big one holds only its packets", inStreams == 100 * 100 && plan.streams().get(0).particle().equals("minecraft:flame"));
         expect("no packet is lost between the group and the stream", inGroups + inStreams == all);
+
+        /* Parts of a stream: two effects far apart are two parts; one leaves the stream and the kind that no event uses goes with it */
+        List<ParticleStream.Kind> twoKinds = List.of(new ParticleStream.Kind("minecraft:flame", ""), new ParticleStream.Kind("minecraft:cloud", ""));
+        List<ParticleStream.Event> pairs = new java.util.ArrayList<>();
+
+        for (int tick = 0; tick < 40; tick++)
+        {
+            for (int point = 0; point < 5; point++)
+            {
+                pairs.add(new ParticleStream.Event(tick, 0, 1F + point, 0F, 0F, 0F, 0F, 0F, 0F, 0));
+                pairs.add(new ParticleStream.Event(tick, 1, 400F + point, 0F, 0F, 0F, 0F, 0F, 0F, 0));
+            }
+        }
+
+        ParticleStream mixedStream = ParticleStream.of(twoKinds, pairs);
+        ParticleStreamParts split = ParticleStreamParts.of(mixedStream, (type) -> true, 0, 0);
+        int owned = 0;
+
+        for (int i = 0; i < mixedStream.size(); i++)
+        {
+            owned += split.ownerOf(i) >= 0 ? 1 : 0;
+        }
+
+        expect("a stream of two effects far apart has two parts, with every event", split.parts().size() == 2 && owned == mixedStream.size()
+            && split.parts().get(0).events() == 200 && split.parts().get(1).events() == 200);
+
+        ParticleStream rest = mixedStream.without((index) -> split.ownerOf(index) == 1);
+
+        expect("taking one part leaves the other and drops the kind nobody uses", rest.size() == 200 && rest.kinds().size() == 1
+            && rest.kinds().get(0).particle().equals(mixedStream.kinds().get(mixedStream.get(0).kind()).particle()) == (split.parts().get(0).particle().equals(rest.kinds().get(0).particle())));
+
+        ParticleStreamBridge.Plan onlyOne = ParticleStreamBridge.plan(mixedStream, (type) -> true, 0, 0, 0, 1024, (index) -> split.ownerOf(index) == 0);
+
+        expect("the emitters of a part have only the packets of that part", onlyOne.packets() == 200 && onlyOne.refused() == 0);
 
         /* A few sources are not a heavy effect */
         sorter = new PacketParticleSorter(1024);

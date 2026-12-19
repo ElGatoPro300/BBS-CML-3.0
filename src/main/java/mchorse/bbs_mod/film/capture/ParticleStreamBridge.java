@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
 import java.util.List;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -31,6 +32,24 @@ public final class ParticleStreamBridge
     private ParticleStreamBridge()
     {}
 
+    /** @return whether the event at a position plays, by its type and the range of ticks of the stream (its own ticks, before the shift) */
+    public static boolean plays(ParticleStream stream, int index, Predicate<String> accepts, int from, int to)
+    {
+        ParticleStream.Event event = stream.get(index);
+
+        return event.tick() >= from && (to <= 0 || event.tick() <= to) && accepts.test(stream.kinds().get(event.kind()).particle());
+    }
+
+    /** @return the event at a position as the packet it was */
+    public static PacketParticleEvent packet(ParticleStream stream, int index)
+    {
+        ParticleStream.Event event = stream.get(index);
+        ParticleStream.Kind kind = stream.kinds().get(event.kind());
+
+        return new PacketParticleEvent(kind.particle(), kind.arguments(), event.x(), event.y(), event.z(),
+            event.offsetX(), event.offsetY(), event.offsetZ(), event.speed(), event.count());
+    }
+
     /**
      * @param accepts whether a particle type plays
      * @param shift   the ticks the stream is moved by; the emitters keep the ticks it plays at
@@ -40,23 +59,26 @@ public final class ParticleStreamBridge
      */
     public static Plan plan(ParticleStream stream, Predicate<String> accepts, int shift, int from, int to, int limit)
     {
+        return plan(stream, accepts, shift, from, to, limit, (index) -> true);
+    }
+
+    /** The same for the events that {@code chosen} says only, which is how a part of a stream is made into a group. */
+    public static Plan plan(ParticleStream stream, Predicate<String> accepts, int shift, int from, int to, int limit, IntPredicate chosen)
+    {
         PacketEmitterMerger merger = new PacketEmitterMerger(limit);
         int packets = 0;
 
         for (int i = 0; i < stream.size(); i++)
         {
-            ParticleStream.Event event = stream.get(i);
-            ParticleStream.Kind kind = stream.kinds().get(event.kind());
-            int tick = event.tick() + shift;
+            int tick = stream.get(i).tick() + shift;
 
-            if (event.tick() < from || to > 0 && event.tick() > to || tick < 0 || !accepts.test(kind.particle()))
+            if (tick < 0 || !plays(stream, i, accepts, from, to) || !chosen.test(i))
             {
                 continue;
             }
 
             packets += 1;
-            merger.add(tick, new PacketParticleEvent(kind.particle(), kind.arguments(), event.x(), event.y(), event.z(),
-                event.offsetX(), event.offsetY(), event.offsetZ(), event.speed(), event.count()));
+            merger.add(tick, packet(stream, i));
         }
 
         List<PacketEmitterMerger.Emitter> emitters = merger.finish();
