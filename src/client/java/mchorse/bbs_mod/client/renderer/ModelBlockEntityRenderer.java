@@ -262,6 +262,9 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
                 double y = pos.getY() + ty;
                 double z = pos.getZ() + tz;
 
+                /* The shadow is tested against the depth of the model; on RenderPearl backends the depth test
+                 * disabled above would otherwise carry into its draw and lay the shadow over the model */
+                GlState._enableDepthTest();
                 renderShadow(FormUtilsClient.getProvider(), matrices, tickDelta, x, y, z, tx, ty, tz);
             }
 
