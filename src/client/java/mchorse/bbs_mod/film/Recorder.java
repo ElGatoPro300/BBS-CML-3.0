@@ -100,7 +100,7 @@ public class Recorder extends WorldFilmController
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        appendCameraBodyAndFrame(builder, stack, matrix, x, y, z, fov, aspect, r, g, b, a, drawForward);
+        appendCameraBodyAndFrame(builder, stack, position, x, y, z, fov, aspect, r, g, b, a, drawForward);
 
         transformFrustum(vector, matrix, 1F, 1F);
         Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, r, g, b, a);
@@ -129,7 +129,7 @@ public class Recorder extends WorldFilmController
     private static void appendCameraBodyAndFrame(
         BufferBuilder builder,
         MatrixStack stack,
-        Matrix4f rotation,
+        Position position,
         float x,
         float y,
         float z,
@@ -144,11 +144,17 @@ public class Recorder extends WorldFilmController
         float distance = 1.2F;
         float h = (float) Math.tan(fovRad / 2D) * distance;
         float w = h * aspect;
-        float frameThickness = 0.015F;
+        float halfT = 0.0075F;
+        float frameZ = -distance;
+
+        Matrix4f cameraRotation = new Matrix4f()
+            .rotateY(MathUtils.toRad(-position.angle.yaw))
+            .rotateX(MathUtils.toRad(-position.angle.pitch))
+            .rotateZ(MathUtils.toRad(position.angle.roll));
 
         stack.push();
         stack.translate(x, y, z);
-        stack.multiplyPositionMatrix(rotation);
+        stack.multiplyPositionMatrix(cameraRotation);
 
         /* Camera body (shaded) + lens in the forward blue tint when active, or camera tint otherwise */
         float bodyR = drawForward ? 0F : r * 0.72F;
@@ -158,14 +164,14 @@ public class Recorder extends WorldFilmController
         float lensG = drawForward ? 0.5F : g;
         float lensB = drawForward ? 1F : b;
 
-        Draw.fillBox(builder, stack, -0.16F, -0.1F, -0.14F, 0.16F, 0.1F, 0.12F, bodyR, bodyG, bodyB, a);
-        Draw.fillBox(builder, stack, -0.08F, -0.06F, 0.12F, 0.08F, 0.06F, 0.22F, lensR, lensG, lensB, a);
+        Draw.fillBox(builder, stack, -0.16F, -0.1F, -0.12F, 0.16F, 0.1F, 0.14F, bodyR, bodyG, bodyB, a);
+        Draw.fillBox(builder, stack, -0.08F, -0.06F, -0.22F, 0.08F, 0.06F, -0.12F, lensR, lensG, lensB, a);
 
         /* Near framing rectangle matching the camera FOV, aspect ratio and infinite frustum rays */
-        Draw.fillBoxTo(builder, stack, -w, -h, distance, w, -h, distance, frameThickness, r, g, b, a);
-        Draw.fillBoxTo(builder, stack, -w, h, distance, w, h, distance, frameThickness, r, g, b, a);
-        Draw.fillBoxTo(builder, stack, -w, -h, distance, -w, h, distance, frameThickness, r, g, b, a);
-        Draw.fillBoxTo(builder, stack, w, -h, distance, w, h, distance, frameThickness, r, g, b, a);
+        Draw.fillBox(builder, stack, -w, -h - halfT, frameZ - halfT, w, -h + halfT, frameZ + halfT, r, g, b, a);
+        Draw.fillBox(builder, stack, -w, h - halfT, frameZ - halfT, w, h + halfT, frameZ + halfT, r, g, b, a);
+        Draw.fillBox(builder, stack, -w - halfT, -h - halfT, frameZ - halfT, -w + halfT, h + halfT, frameZ + halfT, r, g, b, a);
+        Draw.fillBox(builder, stack, w - halfT, -h - halfT, frameZ - halfT, w + halfT, h + halfT, frameZ + halfT, r, g, b, a);
 
         stack.pop();
     }
