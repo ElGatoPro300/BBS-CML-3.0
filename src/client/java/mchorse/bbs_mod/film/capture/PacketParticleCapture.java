@@ -95,7 +95,7 @@ final class PacketParticleCapture
      */
     List<Replay> finish(Film film)
     {
-        List<PacketEmitterMerger.Emitter> emitters = this.sorter.finish();
+        PacketParticleSorter.Plan plan = this.sorter.plan();
         List<Replay> made = new ArrayList<>();
 
         if (this.sorter.getRefused() > 0)
@@ -113,20 +113,23 @@ final class PacketParticleCapture
             });
         }
 
-        /* Separate effects (another type, or far apart) are a Particle group each */
-        List<EmitterClusters.Cluster> clusters = EmitterClusters.split(emitters);
-
-        for (EmitterClusters.Cluster cluster : clusters)
+        /* Separate effects (another type, or far apart) are a Particle group each, and a heavy one a Particle stream */
+        for (EmitterClusters.Cluster cluster : plan.groups())
         {
-            made.add(this.groupReplay(film, cluster.emitters(), clusters.size() > 1 && !cluster.particle().isEmpty() ? " (" + cluster.particle() + ")" : ""));
+            made.add(this.groupReplay(film, cluster.emitters(), plan.groups().size() > 1 ? suffix(cluster.particle()) : ""));
         }
 
-        if (this.sorter.hasStream())
+        for (PacketParticleSorter.StreamPart part : plan.streams())
         {
-            made.add(this.streamReplay(film));
+            made.add(this.streamReplay(film, part, plan.streams().size() > 1 ? suffix(part.particle()) : ""));
         }
 
         return made;
+    }
+
+    private static String suffix(String particle)
+    {
+        return particle.isEmpty() ? "" : " (" + particle + ")";
     }
 
     /** @param suffix the type of the particles, when the take made several groups, so they can be told apart */
@@ -137,11 +140,10 @@ final class PacketParticleCapture
         return PacketGroupReplay.write(film, emitters, anchor, anchor, UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL.get() + suffix);
     }
 
-    /** The heavy particles are one text in a Particle stream: a replay of its own, placed at the block of its first packet. */
-    private Replay streamReplay(Film film)
+    /** A heavy effect is one text in a Particle stream: a replay of its own, placed at the block of its first packet. */
+    private Replay streamReplay(Film film, PacketParticleSorter.StreamPart part, String suffix)
     {
-        double[] anchor = this.sorter.streamAnchor();
-        ParticleStream stream = this.sorter.stream(anchor);
+        double[] anchor = part.anchor();
         Replay[] made = {null};
 
         BaseValue.edit(film.replays, (replays) ->
@@ -149,9 +151,9 @@ final class PacketParticleCapture
             Replay replay = replays.addReplay();
             ParticleStreamForm form = new ParticleStreamForm();
 
-            form.events.set(stream.toText());
+            form.events.set(part.stream().toText());
             replay.form.set(form);
-            replay.label.set(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get());
+            replay.label.set(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get() + suffix);
             replay.keyframes.x.insert(0F, anchor[0]);
             replay.keyframes.y.insert(0F, anchor[1]);
             replay.keyframes.z.insert(0F, anchor[2]);

@@ -644,7 +644,7 @@ New section of this blueprint before each phase; new strings in the 22 languages
 ### 28.2 Phases (one per request)
 
 1. **PS14a ✅:** D-PS23 (section 29), the clusters over time (pure, with the check).
-2. **PS14b:** D-PS24, D-PS25, D-PS26: the heavy test by cluster and a stream for each cluster and type.
+2. **PS14b ✅:** D-PS24, D-PS25, D-PS26 (section 30): the heavy test by cluster and a stream for each cluster and type.
 3. **PS14c:** D-PS27, split a part off a stream.
 4. **PS14d:** D-PS30 (measure) and D-PS28, D-PS29, group to stream.
 5. **PS14e:** D-PS31 to D-PS33, the rest of the family: split a part of a stream into another stream, move emitters of a group to another group, merge forms of one kind, and put a part into a stream or group that already exists. PS14c and PS14d are the first two members; PS14e shares their code (the selection of a part, the move of places and time, the undo step).
@@ -658,3 +658,15 @@ The design questions of the Particle group and the streams are **closed** with D
 ## 29. PS14a implementation notes ✅ (compiled and checked, not run in game)
 
 `EmitterClusters` links two emitters of a type only when their boxes (widened by 8 blocks) are near **and**, if they are both on at some ticks, they are within 8 blocks of each other at **at least half of the shared ticks** (up to 64 ticks sampled evenly; the place at a tick is the nearest key of the path, or the one place). Two emitters that are never on together keep the link by the closeness of their boxes, so a cloud of one-shots stays one effect. The check has two tornados that cross for 8 % of their time (two clusters), two that go side by side (one), a short emitter near a long one and a far one (as the path is at each tick); the path-and-box case of section 27 changed with it, as the rule is now the one of D-PS23. **Limits:** the half is of the ticks the pair shares (not of the longer one's life); the cost is the pairs of near boxes times 64 ticks, for at most 1024 emitters; `SHARE` and `DISTANCE` are provisional (D-PS19); not run in game.
+
+## 30. PS14b the heavy test by cluster, and a stream for each cluster ✅ (compiled and checked, not run in game)
+
+**What changed.** The sorter no longer sends a whole particle type to a stream when it passes 64 slots. It now plans at the end of the take (`PacketParticleSorter.plan()`):
+1. The emitters of every type are merged (a type that went over `ONLINE_SLOTS` = 512 slots or `MAX_POOLED_BURSTS` while recording, which is only a guard for memory and the take limit, is merged again from the packets the sorter kept).
+2. They are split into clusters (`EmitterClusters.splitAll`, section 29). A cluster that needs more than `HEAVY_EMITTERS` = 64 slots or more than `MAX_POOLED_BURSTS` = 4096 bursts is **heavy**; the others are editable groups (D-PS24).
+3. The packets of a heavy cluster are found by **the exact place of each packet** among the places of the emitters of the cluster (a packet's place is copied into its emitter) and the ticks of the emitter give or take 4; they become a **Particle stream of their own** with its own anchor (D-PS25). No packet is read twice and none is dropped: the emitters of a heavy cluster are not written.
+4. The editable clusters are capped at 16 forms (`EmitterClusters.cap`, the smallest are joined), and heavy clusters do not use a place of the cap (D-PS26).
+
+**In the film.** One replay for each group and one for each stream; when a take makes more than one of a kind, the label has the particle type in brackets (as in section 27).
+
+**Limits.** A packet that finds no emitter place would be missing from a heavy stream; the check counts every packet to see none is. The merge again of a type that went over the guard costs one more pass over its packets. Heavy clusters of a type that went over the guard are decided on the merge again, which can differ a little from the online one. Not run in game.

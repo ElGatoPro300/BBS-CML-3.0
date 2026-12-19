@@ -46,8 +46,8 @@ public final class EmitterClusters
     private EmitterClusters()
     {}
 
-    /** @return the clusters of the emitters, in the order of their first tick; one cluster when there is only one effect */
-    public static List<Cluster> split(List<PacketEmitterMerger.Emitter> emitters)
+    /** @return the clusters of the emitters, in the order of their first tick, as many as there are effects */
+    public static List<Cluster> splitAll(List<PacketEmitterMerger.Emitter> emitters)
     {
         Map<String, List<PacketEmitterMerger.Emitter>> byType = new LinkedHashMap<>();
 
@@ -59,30 +59,47 @@ public final class EmitterClusters
         List<Cluster> clusters = new ArrayList<>();
 
         byType.forEach((particle, group) -> clusters.addAll(byDistance(particle, group)));
-
-        if (clusters.size() > MAX_GROUPS)
-        {
-            clusters.sort(Comparator.comparingInt((Cluster cluster) -> cluster.emitters().size()).reversed());
-
-            List<PacketEmitterMerger.Emitter> rest = new ArrayList<>();
-
-            for (Cluster cluster : clusters.subList(MAX_GROUPS - 1, clusters.size()))
-            {
-                rest.addAll(cluster.emitters());
-            }
-
-            rest.sort(Comparator.comparingInt((PacketEmitterMerger.Emitter emitter) -> emitters.indexOf(emitter)));
-
-            List<Cluster> kept = new ArrayList<>(clusters.subList(0, MAX_GROUPS - 1));
-
-            kept.add(new Cluster("", rest));
-            clusters.clear();
-            clusters.addAll(kept);
-        }
-
         clusters.sort(Comparator.comparingInt(Cluster::firstTick));
 
         return clusters;
+    }
+
+    /** @return the clusters of the emitters held to {@link #MAX_GROUPS}: the smallest are joined into one past it */
+    public static List<Cluster> split(List<PacketEmitterMerger.Emitter> emitters)
+    {
+        return cap(splitAll(emitters), emitters);
+    }
+
+    /**
+     * @param clusters the clusters to hold to {@link #MAX_GROUPS}
+     * @param order    the emitters in the order of the take, which the joined cluster keeps
+     */
+    public static List<Cluster> cap(List<Cluster> clusters, List<PacketEmitterMerger.Emitter> order)
+    {
+        if (clusters.size() <= MAX_GROUPS)
+        {
+            return clusters;
+        }
+
+        List<Cluster> sorted = new ArrayList<>(clusters);
+
+        sorted.sort(Comparator.comparingInt((Cluster cluster) -> cluster.emitters().size()).reversed());
+
+        List<PacketEmitterMerger.Emitter> rest = new ArrayList<>();
+
+        for (Cluster cluster : sorted.subList(MAX_GROUPS - 1, sorted.size()))
+        {
+            rest.addAll(cluster.emitters());
+        }
+
+        rest.sort(Comparator.comparingInt((PacketEmitterMerger.Emitter emitter) -> order.indexOf(emitter)));
+
+        List<Cluster> kept = new ArrayList<>(sorted.subList(0, MAX_GROUPS - 1));
+
+        kept.add(new Cluster("", rest));
+        kept.sort(Comparator.comparingInt(Cluster::firstTick));
+
+        return kept;
     }
 
     /** The box of every place an emitter is at: min x, y, z, then max x, y, z. */

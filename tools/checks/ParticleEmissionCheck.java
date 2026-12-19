@@ -1187,8 +1187,8 @@ public final class ParticleEmissionCheck
         }
 
         List<PacketEmitterMerger.Emitter> editable = sorter.finish();
-        double[] anchor = sorter.streamAnchor();
-        ParticleStream tornado = sorter.stream(anchor);
+        PacketParticleSorter.Plan plan = sorter.plan();
+        ParticleStream tornado = plan.streams().isEmpty() ? ParticleStream.empty() : plan.streams().get(0).stream();
         long made = 0L;
 
         for (PacketEmitterMerger.Emitter emitter : editable)
@@ -1201,12 +1201,52 @@ public final class ParticleEmissionCheck
             made += tornado.get(i).particles();
         }
 
-        expect("the tornado is a stream, with every one of its packets", sorter.hasStream() && tornado.size() == 200 * 50 && tornado.kinds().size() == 1
+        expect("the tornado is a stream, with every one of its packets", plan.streams().size() == 1 && tornado.size() == 200 * 50 && tornado.kinds().size() == 1
             && tornado.kinds().get(0).particle().equals("minecraft:flame"));
         expect("the trail of the cart is one editable emitter", editable.size() == 1 && editable.get(0).moving() && editable.get(0).event().particle().equals("minecraft:smoke"));
         expect("no particle is lost between the emitters and the stream", made == said);
         expect("a stream of ten thousand events is small", tornado.toText().length() < 200_000);
         System.out.println("A stream of " + tornado.size() + " events is a text of " + tornado.toText().length() + " characters");
+
+        /* A big effect and a small one of the same type, far apart: the big one is a stream and the small one stays editable */
+        sorter = new PacketParticleSorter(1024);
+        long all = 0L;
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            for (int point = 0; point < 100; point++)
+            {
+                double angle = tick * 0.05D + point * 0.0628D;
+
+                sorter.add(tick, new PacketParticleEvent("minecraft:flame", "", 500D + Math.cos(angle) * 3D, 64D + point * 0.1D, 500D + Math.sin(angle) * 3D, 0F, 0F, 0F, 0F, 0));
+                all += 1L;
+            }
+
+            sorter.add(tick, packet("minecraft:flame", 10D + (tick % 2) * 0.5D, 0, 0F));
+            all += 1L;
+        }
+
+        plan = sorter.plan();
+
+        long inGroups = 0L;
+        long inStreams = 0L;
+
+        for (EmitterClusters.Cluster cluster : plan.groups())
+        {
+            for (PacketEmitterMerger.Emitter emitter : cluster.emitters())
+            {
+                inGroups += (long) emitter.copies() * emitter.occurrences();
+            }
+        }
+
+        for (PacketParticleSorter.StreamPart part : plan.streams())
+        {
+            inStreams += part.stream().size();
+        }
+
+        expect("a big and a small effect of one type are a stream and a group", plan.streams().size() == 1 && plan.groups().size() == 1);
+        expect("the stream of the big one holds only its packets", inStreams == 100 * 100 && plan.streams().get(0).particle().equals("minecraft:flame"));
+        expect("no packet is lost between the group and the stream", inGroups + inStreams == all);
 
         /* A few sources are not a heavy effect */
         sorter = new PacketParticleSorter(1024);
