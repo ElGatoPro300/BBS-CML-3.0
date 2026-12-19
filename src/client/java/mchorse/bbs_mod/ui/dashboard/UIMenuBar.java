@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.addons.UIAddonsOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.film.FilmViewportStrip;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.UIFilmStatusIcons;
 import mchorse.bbs_mod.ui.film.UIFilmWorkLogOverlay;
@@ -333,9 +334,14 @@ public class UIMenuBar extends UIElement
         this.row(menu, icon, false, label, runnable);
     }
 
-    private void checkRow(ContextMenuManager menu, boolean active, IKey label, Runnable runnable)
+    private void checkRow(ContextMenuManager menu, BooleanSupplier active, IKey label, Runnable runnable)
     {
-        this.row(menu, Icons.CHECKMARK, !active, label, runnable);
+        UIMenuAction row = new UIMenuAction(Icons.CHECKMARK, !active.getAsBoolean(), label, runnable);
+
+        row.stayOpen = true;
+        row.live = () -> active.getAsBoolean() ? Icons.CHECKMARK : Icons.NONE;
+        row.liveDimmed = () -> !active.getAsBoolean();
+        menu.action(row);
     }
 
     /** The row that saves the panel that is open: with the icon that already has the red dot of something pending while it has changes that are not saved. */
@@ -472,8 +478,21 @@ public class UIMenuBar extends UIElement
             UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(this.dashboard.news()), 0.85F, 0.8F));
 
         this.submenu(menu, Icons.WRENCH, UIKeys.MENU_TOOLS_EDITOR, this::editorToolsMenu);
+        this.submenu(menu, Icons.LAYOUT, UIKeys.MENU_TOOLS_GUIDES, this::guidesToolsMenu);
         this.submenu(menu, Icons.TIME, UIKeys.MENU_TOOLS_HISTORY, this::historyToolsMenu);
         this.submenu(menu, Icons.GLOBE, UIKeys.MENU_TOOLS_COLLABORATION, this::collabToolsMenu);
+    }
+
+    private void guidesToolsMenu(ContextMenuManager menu)
+    {
+        this.checkRow(menu, BBSSettings.editorRuleOfThirds::get, UIKeys.FILM_GUIDES_RULE_OF_THIRDS,
+            () -> FilmViewportStrip.toggleGuide(BBSSettings.editorRuleOfThirds));
+        this.checkRow(menu, BBSSettings.editorCenterLines::get, UIKeys.FILM_GUIDES_CENTER_LINES,
+            () -> FilmViewportStrip.toggleGuide(BBSSettings.editorCenterLines));
+        this.checkRow(menu, BBSSettings.editorCrosshair::get, UIKeys.FILM_GUIDES_CROSSHAIR,
+            () -> FilmViewportStrip.toggleGuide(BBSSettings.editorCrosshair));
+        this.checkRow(menu, BBSSettings.editorSafeMargins::get, UIKeys.FILM_GUIDES_SAFE_MARGINS,
+            () -> FilmViewportStrip.toggleGuide(BBSSettings.editorSafeMargins));
     }
 
     private void editorToolsMenu(ContextMenuManager menu)
@@ -489,7 +508,7 @@ public class UIMenuBar extends UIElement
         {
             if (film.getData() != null)
             {
-                this.checkRow(menu, BBSSettings.editorLoop.get(),
+                this.checkRow(menu, BBSSettings.editorLoop::get,
                     UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE, () -> BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get()));
             }
         });
@@ -593,9 +612,8 @@ public class UIMenuBar extends UIElement
 
     private void timeMenu(ContextMenuManager menu)
     {
-        boolean freeze = !WorldControlHelper.readGamerule(GameRules.ADVANCE_TIME, true);
-        this.checkRow(menu, freeze, UIKeys.WORLD_FREEZE_TIME, () ->
-            WorldControlHelper.setGamerule(GameRules.ADVANCE_TIME, freeze));
+        this.checkRow(menu, () -> !WorldControlHelper.readGamerule(GameRules.ADVANCE_TIME, true), UIKeys.WORLD_FREEZE_TIME, () ->
+            WorldControlHelper.setGamerule(GameRules.ADVANCE_TIME, !WorldControlHelper.readGamerule(GameRules.ADVANCE_TIME, true)));
 
         this.row(menu, Icons.SUN, UIKeys.WORLD_TIME_DAY, () -> WorldControlHelper.setTimeOfDay(1000L));
         this.row(menu, Icons.SUN, UIKeys.WORLD_TIME_NOON, () -> WorldControlHelper.setTimeOfDay(6000L));
@@ -606,20 +624,17 @@ public class UIMenuBar extends UIElement
     /** The turn of the sun's path, in steps of an eighth of a turn; the fine value is the world setting of the same name. */
     private void sunPathMenu(ContextMenuManager menu)
     {
-        float current = WorldControlHelper.getSunPathRotation();
-
         for (int degrees : new int[] {0, 45, 90, 135, 180, -45, -90, -135})
         {
-            this.checkRow(menu, Math.abs(current - degrees) < 0.5F, IKey.constant(degrees + "\u00b0"), () ->
+            this.checkRow(menu, () -> Math.abs(WorldControlHelper.getSunPathRotation() - degrees) < 0.5F, IKey.constant(degrees + "\u00b0"), () ->
                 WorldControlHelper.setSunPathRotation(degrees));
         }
     }
 
     private void weatherMenu(ContextMenuManager menu)
     {
-        boolean pause = !WorldControlHelper.readGamerule(GameRules.ADVANCE_WEATHER, true);
-        this.checkRow(menu, pause, UIKeys.WORLD_PAUSE_WEATHER, () ->
-            WorldControlHelper.setGamerule(GameRules.ADVANCE_WEATHER, pause));
+        this.checkRow(menu, () -> !WorldControlHelper.readGamerule(GameRules.ADVANCE_WEATHER, true), UIKeys.WORLD_PAUSE_WEATHER, () ->
+            WorldControlHelper.setGamerule(GameRules.ADVANCE_WEATHER, !WorldControlHelper.readGamerule(GameRules.ADVANCE_WEATHER, true)));
 
         this.row(menu, Icons.SUN, UIKeys.WORLD_WEATHER_CLEAR, WorldControlHelper::setWeatherClear);
         this.row(menu, Icons.DROP, UIKeys.WORLD_WEATHER_RAIN, WorldControlHelper::setWeatherRain);
@@ -628,9 +643,8 @@ public class UIMenuBar extends UIElement
 
     private void mobsMenu(ContextMenuManager menu)
     {
-        boolean spawn = WorldControlHelper.readGamerule(GameRules.SPAWN_MOBS, true);
-        this.checkRow(menu, spawn, UIKeys.WORLD_MOB_SPAWN, () ->
-            WorldControlHelper.setGamerule(GameRules.SPAWN_MOBS, !spawn));
+        this.checkRow(menu, () -> WorldControlHelper.readGamerule(GameRules.SPAWN_MOBS, true), UIKeys.WORLD_MOB_SPAWN, () ->
+            WorldControlHelper.setGamerule(GameRules.SPAWN_MOBS, !WorldControlHelper.readGamerule(GameRules.SPAWN_MOBS, true)));
 
         this.row(menu, Icons.TRASH, UIKeys.WORLD_KILL_ALL_MOBS, () -> WorldControlHelper.killAllMobs(null));
     }
@@ -680,6 +694,8 @@ public class UIMenuBar extends UIElement
         /** Whether pointing at this row drives the submenu, see {@link #hoverRow}. */
         private final boolean hovers;
         private final boolean dimmed;
+        private boolean stayOpen;
+        private BooleanSupplier liveDimmed;
         /** The icon read every frame, for a row of a menu that stays open while what it shows changes (the save row, with a Ctrl+S): {@code null} for the fixed icon. */
         private Supplier<Icon> live;
 
@@ -694,6 +710,12 @@ public class UIMenuBar extends UIElement
 
             this.dimmed = dimmed;
             this.hovers = !UIMenuBar.this.buildingSubmenu;
+        }
+
+        @Override
+        public boolean closesMenu()
+        {
+            return !this.stayOpen;
         }
 
         @Override
@@ -712,6 +734,7 @@ public class UIMenuBar extends UIElement
 
             this.renderBackground(context, x, y, w, h, hover, selected);
 
+            boolean isDimmed = this.liveDimmed != null ? this.liveDimmed.getAsBoolean() : this.dimmed;
             Icon icon = this.live == null ? this.icon : this.live.get();
 
             if (icon != null && icon != Icons.NONE && icon.texture != null)
@@ -720,7 +743,7 @@ public class UIMenuBar extends UIElement
 
                 if (texture != null && texture != BBSModClient.getTextures().getError())
                 {
-                    int iconColor = this.dimmed ? Colors.setA(Colors.WHITE, 0.25F) : Colors.WHITE;
+                    int iconColor = isDimmed ? Colors.setA(Colors.WHITE, 0.25F) : Colors.WHITE;
 
                     context.batcher.texturedBox(texture, iconColor, x + ICON_X, y + (h - ICON) / 2, ICON, ICON,
                         icon.x, icon.y, icon.x + icon.w, icon.y + icon.h,
@@ -728,7 +751,7 @@ public class UIMenuBar extends UIElement
                 }
             }
 
-            int textColor = this.dimmed && !hover ? Colors.setA(Colors.WHITE, 0.75F) : Colors.WHITE;
+            int textColor = isDimmed && !hover ? Colors.setA(Colors.WHITE, 0.75F) : Colors.WHITE;
             context.batcher.text(this.label.get(), x + LABEL_X, y + (h - font.getHeight()) / 2 + 1, textColor, false);
         }
     }
