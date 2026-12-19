@@ -149,6 +149,11 @@ public final class FilmViewportStrip
         return button.getParent() == this.preview.icons && button.isVisible();
     }
 
+    boolean areButtonsHidden()
+    {
+        return this.buttonsHidden;
+    }
+
     boolean isHidingSomething()
     {
         return this.buttonsHidden
@@ -209,6 +214,7 @@ public final class FilmViewportStrip
     {
         this.buttonsHidden = hidden;
         this.applyHidden();
+        this.preview.syncTransportLayout();
     }
 
     /* The button that hides stays, as it is the way back */
