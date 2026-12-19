@@ -515,7 +515,7 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 2. **PS12 ✅:** the film widget (D-PS15), section 25.
 3. **PS13 ✅:** multi-source tracking **and the pool of slots** (D-PS18, D-PS20), measured on a real capture (D-PS19), with the "Reduce" action on a stream.
 4. **PS13b ✅:** a take split into several Particle groups by particle type and closeness (D-PS22), after PS13.
-5. **PS14, optional:** curves and a compact format (23.4).
+5. **PS14 (series, section 28):** time-aware clusters, heavy test and streams by cluster, split a part off a stream, group to stream; **curves and a compact format move to PS15, optional** (23.4).
 
 ### 23.3 Streams reduced to moving emitters: opinion and limits
 
@@ -619,3 +619,38 @@ New section of this blueprint before each phase; new strings in the 22 languages
 - The order of the emitters inside a cluster is the order of the take, and the clusters go in the order of their first tick.
 
 **Limits.** The heavy particles still go to **one** Particle stream (the clusters of a stream are not split). Convert to emitters on a stream stays **one** group, from the types the author chose. A cluster that splits or joins in the middle of a take is decided by the whole boxes, not by ticks. A moving effect that sweeps a long way is one big box. Distance, cap and the type rule are provisional.
+
+## 28. PS14 series: clusters over time, streams by cluster, split from a stream (PLANNED, nothing implemented)
+
+**Asked after PS13b.** Two fire tornados that start apart and cross are one group today (section 27 links the boxes of the whole paths). A big and a small effect of one type go together to a stream, because the heavy test is by type over the whole take. A stream cannot give a part of itself to a group: **today** the panel of a stream has the types that play, the first and last tick and the shift, and Convert to emitters makes a new replay from what plays **and leaves the stream whole**, so the converted events keep playing in the stream too; there is no choice by place or by number, and nothing is taken out.
+
+### 28.1 Decisions
+
+| # | Decision |
+|---|---|
+| D-PS23 | **Clusters are linked over time.** Two emitters of a type are linked when they are within `DISTANCE` of each other during at least **50 % of the ticks they share**, measured over the shorter one (a short effect must be able to link). Emitters that share no tick (the one-shots of a pool) keep the link by the closeness of their boxes. The places at a tick come from the emitter's path (or its one place). Two effects that only cross for a moment stay apart; the points of one tornado, always close, stay together. |
+| D-PS24 | **The heavy test is by cluster, not by type.** A cluster that needs more than `HEAVY_EMITTERS` slots, or more than `MAX_POOLED_BURSTS` bursts, becomes a stream; the others stay editable groups. The sorter keeps the packets of every type already, so this is decided when the take ends, by clustering the packets and merging each cluster. Small effects are therefore editable first. |
+| D-PS25 | **A stream for each cluster and type** (the same split as the groups), each in a replay of its own, with its own anchor, shift and visibility. The filter by type stays inside the form. |
+| D-PS26 | **The cap of 16 forms stays for the small clusters** (they are joined into one group, which stays editable); big clusters do not take a place in the cap because they are streams (D-PS24). |
+| D-PS27 | **Split a part off a stream.** The panel of a stream gets a choice of what to take: a type, a range of ticks (as now) and, new, **a cluster** (the stream's events are clustered in space as in D-PS23) or the events inside **a box around a place**. "Take to a group" makes the group from that part **and removes those events from the stream** (one undo step), so nothing plays twice; a second action converts and **keeps** the stream, as Convert does now. The groups made follow D-PS20 (paths and pool). |
+| D-PS28 | **Group to stream.** An emitter of a group becomes events: a packet-shaped one (point with an area, as the capture writes it) exactly, a keyed or shaped one (ring, cone, edited values) **sampled tick by tick, approximately, and the panel says so before it is done**. The author is told how many emitters are approximate. The result is a new replay; the group is kept. |
+| D-PS29 | **Round trips lose no particle but are not bit for bit.** Stream to group and back moves a jittered tick by at most one tick (the merger puts packets on the rhythm), quantises places to 1/256 of a block, and replaces a gaussian spread by an even one of the same variance. This is written in the panel's tip. |
+| D-PS30 | **Size first.** Before D-PS28 is built, the sizes on disk of a group and of a stream for the same data are **measured** (a cloud of one-shots, a looped emitter, a tornado of paths), and the format that is smaller is offered as the default. The stream is about 8.6 characters an event (the check); a pooled burst is about five keys; the cost of a key has not been measured. |
+
+| D-PS31 | **Moving parts between forms, in all directions.** The operations are one family: *take a part* from a source (a stream or a group), *put it* in a target (a new replay, or a stream or group that is already in the film), and *move* it (it leaves the source) or *copy* it. The part of a **stream** is chosen by type, range of ticks, cluster or box (D-PS27); the part of a **group** by emitters (the shown one, the ones checked in the list, or all of a particle type). Targets: a new stream or group, or an existing one of the same kind. One undo step each. |
+| D-PS32 | **What each pair is.** Stream to **new stream** (split a part off, exact: events are copied with their places moved to the anchor of the new replay). Stream to group (D-PS27, paths and pool). Group to **new group** (move emitters, exact; their tracks and keys go with them under new ids). Group to stream (D-PS28; exact for packet-shaped emitters, sampled otherwise). **Merging** is moving all of a part into an existing target: stream into stream (the tables of kinds are joined, exact), group into group (exact), group into stream and stream into group (as D-PS28 and D-PS27). So a part taken out to be edited can be **put back into the stream** later, with the losses of D-PS29. |
+| D-PS33 | **Places and time are baked in.** A part moves with the **world place** it plays at: the places of its events or emitters are moved by the difference between the anchors and positions of the two replays, and the shift in time and the first and last tick of a stream are applied to the ticks of what moves (what plays is what moves). Where the two replays differ in more than a position (a rotation or a scale, or keyed transforms of the replay), the operation says so before it is done and applies only the position at tick 0, as Convert does now. |
+
+### 28.2 Phases (one per request)
+
+1. **PS14a:** D-PS23, the clusters over time (pure, with the check).
+2. **PS14b:** D-PS24, D-PS25, D-PS26: the heavy test by cluster and a stream for each cluster and type.
+3. **PS14c:** D-PS27, split a part off a stream.
+4. **PS14d:** D-PS30 (measure) and D-PS28, D-PS29, group to stream.
+5. **PS14e:** D-PS31 to D-PS33, the rest of the family: split a part of a stream into another stream, move emitters of a group to another group, merge forms of one kind, and put a part into a stream or group that already exists. PS14c and PS14d are the first two members; PS14e shares their code (the selection of a part, the move of places and time, the undo step).
+
+PS15 (optional, not planned in detail): curves and the compact format of 23.4.
+
+### 28.3 Design closed
+
+The design questions of the Particle group and the streams are **closed** with D-PS14 to D-PS33. What stays open is **measured, not decided**: the distance and the share of ticks of the clusters (D-PS23), the constants of the tracking and the pool (section 26), the sizes on disk (D-PS30) and the way each of these plays in game. They are tuned on the author's capture of a tornado. No new design is added without a new section. The next request is **PS14a**.
