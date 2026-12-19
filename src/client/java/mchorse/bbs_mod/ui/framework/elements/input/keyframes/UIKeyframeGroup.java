@@ -27,6 +27,8 @@ public class UIKeyframeGroup extends UIKeyframeElement
     public Runnable action;
     /** Optional text drawn across the tracks of the header row while the group has nothing in it. */
     public IKey emptyHint;
+    /** Optional control drawn across the tracks of the header row: arrows through the entries of the group, and an option. */
+    public UIKeyframeGroupPager pager;
 
     public UIKeyframeGroup(IKey title)
     {

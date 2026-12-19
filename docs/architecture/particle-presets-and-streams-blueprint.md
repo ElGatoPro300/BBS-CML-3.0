@@ -512,7 +512,7 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 ### 23.2 Phases (one per request)
 
 1. **PS11 ✅:** shared state and the pager of the form editor (D-PS14, D-PS16), section 24.
-2. **PS12:** the film widget (D-PS15).
+2. **PS12 ✅:** the film widget (D-PS15), section 25.
 3. **PS13:** multi-source tracking **and the pool of slots** (D-PS18, D-PS20), measured on a real capture (D-PS19), with the "Reduce" action on a stream.
 4. **PS13b, optional:** a take split into several Particle groups by particle type and closeness (D-PS22), after PS13.
 5. **PS14, optional:** curves and a compact format (23.4).
@@ -560,3 +560,23 @@ New section of this blueprint before each phase; new strings in the 22 languages
 **Checks.** `compileClientJava` passes, `organize_imports.py` and `organize_lang.py` run; `organize_lang.py --parity` reports no mismatch for these keys (the 26 keys it lists for `zh_cn` and `zh_tw` are older and not from this phase). No new check script: the view is a few lines of pure logic.
 
 **[not verified] in game.** The look of the row and the strip; that the film lists only the shown emitter after a pick; that the toggle brings back the keyed tracks of the others; the six new translations in ar, fa, he, th and ur.
+
+## 25. PS12 implementation notes ✅ (compiled, not run in game)
+
+**What the film shows now.** A Particle group replay has a new group **Emitters** at the top of its tracks. It holds every track `emitters/...` of the form, taken out of the families the arrangement had spread them in (particles, transform, and so on; a family group left empty is dropped). By section 24 only the shown emitter has tracks there (all of them), plus, with the option on, the keyed tracks of the others. The group folds like any other and remembers its state (`:particle_emitters`, open at first).
+
+**The new kind of element (D-PS15).** `UIKeyframeGroup.pager` is an optional control of the **header row**, drawn across the tracks (as `emptyHint` is), so it does not take room from the label column:
+- `UIKeyframeGroupPager` (framework, no knowledge of emitters): `◀`, the text `Emitter n / N`, `▶` and a check box with a label. Drawing and clicks share one layout. A click on a part is taken (previous, next, number, check box); anywhere else the row behaves as before. It is drawn only when the row is at least 12 px high.
+- The number is a **click-to-type** field, not an inline text box: a click on it opens a small prompt to type the number (an inline field in a dope sheet row would need focus and key handling that the sheet does not have; the prompt is the same one the track rename uses). Decided here instead of a field drawn in the row.
+- `DopeSheetGraphRenderer` draws it and `DopeSheetInputHandler` takes its clicks, both before the existing header behaviour.
+- `ParticleEmitterTrackRow` (film side, like `NbtTrackRow`) builds the group and the control from `form.emitters`, and calls `updateChannelsList()` after a change.
+
+**Both sides agree.** The film writes the shown emitter into `form.emitters.view()` and the form editor panel reads it when it opens (`shown()`). **Limit:** if the film's control is used **while the form editor panel is open**, the panel keeps the emitter it had until it is opened again; the other way round (panel to film) is live. Left as it is: a listener from the view to the panel would tie the pure view to the interface.
+
+**No new strings:** the group uses `emitters`, the text `pager`, the check box `others` and the prompt `jump` and `pager_tip` of section 24.
+
+**Limits.** Only the form at the root of the replay (id `emitters/...`); a Particle group inside a body part keeps its tracks in the families, with the shown emitter rule of section 24. The pager has no tooltips (the row has no tooltip for a part of itself); the text and the check box say what they do.
+
+**Checks.** `compileClientJava` passes; `organize_imports.py` ran. No check script: the code is drawing and clicks.
+
+**[not verified] in game.** The look and the hit zones of the control at different track heights and label widths; that a click on it does not also fold or select the row; the prompt; that the group keeps its fold state; that tracks with keys of other emitters appear with the check box on; the second row of limits above.

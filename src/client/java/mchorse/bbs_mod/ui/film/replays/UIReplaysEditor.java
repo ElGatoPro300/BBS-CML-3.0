@@ -505,6 +505,7 @@ public class UIReplaysEditor extends UIElement {
                     collapsed)
                 : UIKeyframeTrackLayout.arrange(sheets, collapsed);
             NbtTrackRow.add(this.trackElements, collapsed, this, this.filmPanel, this.replay, this.category);
+            ParticleEmitterTrackRow.add(this.trackElements, collapsed, this, this.replay, this.category);
             this.trackReplay = this.replay;
             this.trackPov = this.category.isPov();
             this.trackParentIds = new HashSet<>();
