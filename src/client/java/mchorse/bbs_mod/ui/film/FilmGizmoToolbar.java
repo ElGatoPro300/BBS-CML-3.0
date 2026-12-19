@@ -250,14 +250,14 @@ public class FilmGizmoToolbar
         this.topBtn.active(mode == GizmoDrawMode.TOP);
     }
 
-    private void openCustomizer()
+    void openCustomizer()
     {
         if (this.preview.getContext() == null)
         {
             return;
         }
 
-        UIOverlay.addOverlay(this.preview.getContext(), new UIFilmGizmoToolbarOverlayPanel(this::rebuild), 320, 180);
+        UIOverlay.addOverlay(this.preview.getContext(), new UIFilmGizmoToolbarOverlayPanel(this::rebuild), 312, 114);
     }
 
     private UIIcon createModeButton(Icon icon, GizmoDrawMode mode, IKey tooltip)

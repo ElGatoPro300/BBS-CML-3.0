@@ -261,7 +261,7 @@ public class FormEditorGizmoToolbar
             return;
         }
 
-        UIOverlay.addOverlay(this.editor.getContext(), new UIFormEditorGizmoToolbarOverlayPanel(this::rebuild), 320, 180);
+        UIOverlay.addOverlay(this.editor.getContext(), new UIFormEditorGizmoToolbarOverlayPanel(this::rebuild), 312, 114);
     }
 
     private UIIcon createModeButton(Icon icon, GizmoDrawMode mode, IKey tooltip)
