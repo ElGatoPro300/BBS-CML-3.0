@@ -10,10 +10,8 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.eastereggs.events.AchievementToastOverlay;
-import mchorse.bbs_mod.ui.eastereggs.events.CmlTokenBannerOverlay;
 import mchorse.bbs_mod.ui.eastereggs.events.DiscoBarOverlay;
 import mchorse.bbs_mod.ui.eastereggs.events.KonamiConfettiOverlay;
-import mchorse.bbs_mod.ui.eastereggs.events.StolenAnimationsOverlay;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
@@ -42,10 +40,8 @@ public class EasterEggEventHost
 
     public EasterEggEventHost()
     {
-        this.register(EasterEggRegistry.ID_CML_TOKEN, new CmlTokenBannerOverlay());
         this.register(EasterEggRegistry.ID_KONAMI_CODE, new KonamiConfettiOverlay());
         this.register(EasterEggRegistry.ID_DISCO_MODE, new DiscoBarOverlay());
-        this.register(EasterEggRegistry.ID_STOLEN_ANIMATIONS, new StolenAnimationsOverlay());
     }
 
     public void register(String id, IEasterEggOverlay overlay)
@@ -141,11 +137,6 @@ public class EasterEggEventHost
         this.unlock(EasterEggRegistry.ID_CURVE_SURGEON);
     }
 
-    public void onProjectImported()
-    {
-        this.unlock(EasterEggRegistry.ID_STOLEN_ANIMATIONS);
-    }
-
     public void unlock(String id)
     {
         if (!EasterEggProgress.unlock(id))
@@ -198,15 +189,11 @@ public class EasterEggEventHost
             overlay.trigger();
         }
 
-        /* Token CML has its own giant full banner; all other achievements show the golden toast */
-        if (!EasterEggRegistry.ID_CML_TOKEN.equals(id))
-        {
-            EasterEggDefinition definition = EasterEggRegistry.byId(id);
+        EasterEggDefinition definition = EasterEggRegistry.byId(id);
 
-            if (definition != null)
-            {
-                this.toast.enqueue(definition);
-            }
+        if (definition != null)
+        {
+            this.toast.enqueue(definition);
         }
     }
 
