@@ -647,7 +647,7 @@ New section of this blueprint before each phase; new strings in the 22 languages
 2. **PS14b ✅:** D-PS24, D-PS25, D-PS26 (section 30): the heavy test by cluster and a stream for each cluster and type.
 3. **PS14c ✅:** D-PS27 (section 31), split a part off a stream.
 4. **PS14d ✅:** D-PS30 (measure) and D-PS28, D-PS29, group to stream (section 32).
-5. **PS14e:** D-PS31 to D-PS33, the rest of the family: split a part of a stream into another stream, move emitters of a group to another group, merge forms of one kind, and put a part into a stream or group that already exists. PS14c and PS14d are the first two members; PS14e shares their code (the selection of a part, the move of places and time, the undo step).
+5. **PS14e ✅:** D-PS31 to D-PS33 (section 33), the rest of the family: split a part of a stream into another stream, move emitters of a group to another group, merge forms of one kind, and put a part into a stream or group that already exists. PS14c and PS14d are the first two members; PS14e shares their code (the selection of a part, the move of places and time, the undo step).
 
 PS15 (optional, not planned in detail): curves and the compact format of 23.4.
 
@@ -706,3 +706,22 @@ The design questions of the Particle group and the streams are **closed** with D
 **In the interface.** The panel of a Particle group has **Group to a stream** (all emitters) and **Emitter to a stream** (the shown one): a new replay with a Particle stream at the place of the replay of the group at tick 0, and the group stays. The message says how many of the emitters were approximate. Moving emitters out of the group, putting them in an existing stream and choosing several emitters belong to PS14e (D-PS31).
 
 **Limits.** The place is the position of the replay at tick 0 plus the offsets, as Convert does (a rotation or a keyed transform of the replay is not baked in; section D-PS33 of PS14e adds the warning). Not run in game.
+
+## 33. PS14e move and copy a part between streams and groups ✅ (compiled and checked, not run in game)
+
+**The family, as built.** Both panels (stream and group) have **Move to…** and **Copy to…**. They open a menu with **New stream**, **New group** and every other replay of the film whose form is a stream or a group at its root (a form inside a body part, and the replay of the source itself, are not offered). Move takes the part out of the source, Copy leaves it; one step of undo (everything is done in one change of the film).
+
+| From | To | What happens |
+|---|---|---|
+| Stream (chosen part, section 31) | stream | The events are added to the target (kinds joined, ticks and places moved), exact |
+| Stream | group | The emitters of the part, with paths and pool (PS13), are written into the target group |
+| Group (scope below) | group | The emitters are copied with new ids; **their keys go with them** (every keyed track under the new id), offsets moved by the difference of places |
+| Group | stream | The events of D-PS28 are added to the target stream (approximations counted as in section 32) |
+
+The scope of a group is a button that goes through **the shown emitter**, **all emitters** and **the emitters of the shown emitter's particle**. The chosen part of a stream is the one of section 31.
+
+**Place and time are baked in (D-PS33).** A part keeps the place it plays at in the world: places move by the difference of the two replays' positions at tick 0. A stream target adds the shift of the source and takes away its own, so what moves plays at the same film tick (an event whose tick would be before 0 stays in the source and is counted). The filters of a stream target are widened so what arrived plays: a type is added to its list when the list is not empty, and its first and last tick are widened. If either replay has a rotation, or a position with more than one key, **the author is asked first** and only the position at tick 0 is used.
+
+**Merging forms** is the same operation on all of a form: choose All effects (stream) or All emitters (group) and Move to the other form. The emptied source replay stays; the author removes it.
+
+**Limits.** Not made: the **box around a place** (PS14c left it here: the list of parts reaches any separate effect), choosing emitters one by one in a list (the scope button is three fixed sets), and moving to a form inside a body part. A group that moves keeps the **seed** of each emitter, so its particles are drawn the same. Not run in game, and the undo of the whole move as one step is expected from how the changes nest, not seen.

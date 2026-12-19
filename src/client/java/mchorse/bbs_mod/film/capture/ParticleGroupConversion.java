@@ -22,6 +22,21 @@ public final class ParticleGroupConversion
     {}
 
     /**
+     * The events the emitters give off, with the keys the replay has for them.
+     *
+     * @param prefix the path of the form among the parts of the form of the replay, with a slash: empty for the form itself
+     */
+    public static ParticleGroupStreams.Result events(Film film, Replay source, String prefix, List<ParticleEmitterEntry> entries)
+    {
+        return ParticleGroupStreams.convert(entries, (entry, name, tick) ->
+        {
+            KeyframeChannel<?> channel = source.properties.properties.get(prefix + "emitters/" + entry.getId() + "/" + name);
+
+            return channel == null || channel.isEmpty() ? null : channel.interpolate(tick);
+        }, Math.max(1, film.camera.calculateDuration()));
+    }
+
+    /**
      * @param entries the emitters to make events of
      * @return what was made, or {@code null} when the group is in no replay of the film
      */
@@ -35,13 +50,7 @@ public final class ParticleGroupConversion
         }
 
         String path = FormUtils.getPath(form);
-        String prefix = path.isEmpty() ? "" : path + "/";
-        ParticleGroupStreams.Result result = ParticleGroupStreams.convert(entries, (entry, name, tick) ->
-        {
-            KeyframeChannel<?> channel = source.properties.properties.get(prefix + "emitters/" + entry.getId() + "/" + name);
-
-            return channel == null || channel.isEmpty() ? null : channel.interpolate(tick);
-        }, Math.max(1, film.camera.calculateDuration()));
+        ParticleGroupStreams.Result result = events(film, source, path.isEmpty() ? "" : path + "/", entries);
 
         if (result.stream().size() == 0)
         {

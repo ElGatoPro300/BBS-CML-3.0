@@ -6,10 +6,12 @@ import mchorse.bbs_mod.film.capture.ParticleStream;
 import mchorse.bbs_mod.film.capture.ParticleStreamBridge;
 import mchorse.bbs_mod.film.capture.ParticleStreamConversion;
 import mchorse.bbs_mod.film.capture.ParticleStreamParts;
+import mchorse.bbs_mod.film.capture.ParticleTransfer;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleTransferMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -51,6 +53,8 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
     private final UIButton convert;
     private final UIButton part;
     private final UIButton take;
+    private final UIButton moveTo;
+    private final UIButton copyTo;
 
     private ParticleStream stream = ParticleStream.empty();
     /** The separate effects of what plays, and the key of what they were found with, so they are found again only when that changes. */
@@ -88,6 +92,11 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
         this.take = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE, (b) -> this.convert(true));
         this.take.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE_TIP);
 
+        this.moveTo = new UIButton(UIKeys.PARTICLE_TRANSFER_MOVE, (b) -> this.send(true));
+        this.copyTo = new UIButton(UIKeys.PARTICLE_TRANSFER_COPY, (b) -> this.send(false));
+        this.moveTo.tooltip(UIKeys.PARTICLE_TRANSFER_TIP);
+        this.copyTo.tooltip(UIKeys.PARTICLE_TRANSFER_TIP);
+
         this.options.add(
             this.summary,
             this.kinds,
@@ -98,6 +107,7 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
             this.part.marginTop(8),
             this.take.marginTop(2),
             this.convert.marginTop(2),
+            UI.row(2, 0, 20, this.moveTo, this.copyTo).marginTop(2),
             this.preview.marginTop(2)
         );
     }
@@ -285,6 +295,35 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
             this.preview.label = UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PREVIEW.format(plan.emitters().size(), plan.packets());
             this.preview.color = plan.big() ? Colors.ORANGE : Colors.LIGHTEST_GRAY;
         }
+    }
+
+    /** Asks where the chosen part goes, and sends it there. */
+    private void send(boolean move)
+    {
+        Film film = ParticleStreamConversion.filmOf(this.form);
+
+        if (film == null)
+        {
+            this.getContext().notifyError(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_NO_FILM);
+
+            return;
+        }
+
+        UIParticleTransferMenu.open(this.getContext(), film, this.form, move, (destination) ->
+        {
+            ParticleTransfer.Outcome outcome = ParticleTransfer.fromStream(film, this.form, this.stream, this::isChosen, destination, move);
+
+            if (move && outcome != null && outcome.moved() > 0)
+            {
+                this.stream = ParticleStream.parse(this.form.events.get());
+                this.chosen = -1;
+                this.partsKey = "";
+                this.describe();
+                this.dirty = true;
+            }
+
+            return outcome;
+        });
     }
 
     /** Finds the separate effects of what plays, again only when the types, the range or the stream changed. */

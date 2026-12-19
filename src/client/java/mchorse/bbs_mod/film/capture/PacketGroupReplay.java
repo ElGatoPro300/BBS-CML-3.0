@@ -13,6 +13,45 @@ final class PacketGroupReplay
     private PacketGroupReplay()
     {}
 
+    /**
+     * Writes emitters into the group form of a replay, with the keys they need.
+     *
+     * @param anchor what the places of the emitters are made relative to: what the replay stands at, or the difference that puts them in
+     *               the place they play at when the replay is another one
+     */
+    static void writeInto(Replay replay, ParticleGroupForm form, List<PacketEmitterMerger.Emitter> emitters, double[] anchor)
+    {
+        List<PacketEmitterWriter.Written> written = PacketEmitterWriter.write(form.emitters, emitters, anchor);
+
+        if (replay.form.get() != form)
+        {
+            replay.form.set(form);
+        }
+
+        /* A continuous emitter goes on while its packets come: it is switched off the tick after the last one */
+        for (PacketEmitterWriter.Written emitter : written)
+        {
+            if (!emitter.fires().isEmpty())
+            {
+                /* A pooled slot is on only at the ticks it fires at; ticks that follow one another are one window */
+                writeWindows(replay, emitter);
+            }
+            else if (emitter.continuous())
+            {
+                ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/enabled", emitter.start(), true);
+                ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/enabled", emitter.last() + 1, false);
+            }
+
+            /* One that moved keeps its place in the three tracks of its offset: one emitter, and not one for each place */
+            for (PacketPathThinner.Key key : emitter.path())
+            {
+                ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_x", key.tick(), (float) key.x());
+                ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_y", key.tick(), (float) key.y());
+                ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_z", key.tick(), (float) key.z());
+            }
+        }
+    }
+
     private static void writeWindows(Replay replay, PacketEmitterWriter.Written emitter)
     {
         String track = "emitters/" + emitter.id() + "/enabled";
@@ -55,36 +94,12 @@ final class PacketGroupReplay
         {
             Replay replay = replays.addReplay();
             ParticleGroupForm form = new ParticleGroupForm();
-            List<PacketEmitterWriter.Written> written = PacketEmitterWriter.write(form.emitters, emitters, anchor);
 
-            replay.form.set(form);
             replay.label.set(label);
             replay.keyframes.x.insert(0F, position[0]);
             replay.keyframes.y.insert(0F, position[1]);
             replay.keyframes.z.insert(0F, position[2]);
-
-            /* A continuous emitter goes on while its packets come: it is switched off the tick after the last one */
-            for (PacketEmitterWriter.Written emitter : written)
-            {
-                if (!emitter.fires().isEmpty())
-                {
-                    /* A pooled slot is on only at the ticks it fires at; ticks that follow one another are one window */
-                    writeWindows(replay, emitter);
-                }
-                else if (emitter.continuous())
-                {
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/enabled", emitter.start(), true);
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/enabled", emitter.last() + 1, false);
-                }
-
-                /* One that moved keeps its place in the three tracks of its offset: one emitter, and not one for each place */
-                for (PacketPathThinner.Key key : emitter.path())
-                {
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_x", key.tick(), (float) key.x());
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_y", key.tick(), (float) key.y());
-                    ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/offset_z", key.tick(), (float) key.z());
-                }
-            }
+            writeInto(replay, form, emitters, anchor);
 
             made[0] = replay;
             alsoInside.run();

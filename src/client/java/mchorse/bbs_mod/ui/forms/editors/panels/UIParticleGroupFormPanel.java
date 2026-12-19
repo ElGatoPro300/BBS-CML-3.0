@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.capture.ParticleGroupConversion;
 import mchorse.bbs_mod.film.capture.ParticleGroupStreams;
 import mchorse.bbs_mod.film.capture.ParticleStreamConversion;
+import mchorse.bbs_mod.film.capture.ParticleTransfer;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticlePresetOverlay;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleTransferMenu;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -77,6 +79,9 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
     private final UITrackpad seed;
 
     private ParticleEmitterEntry picked;
+    /** What Move to and Copy to take: the shown emitter, all of them, or the ones of the particle of the shown one. */
+    private int scope;
+    private final UIButton scopeButton = new UIButton(UIKeys.PARTICLE_TRANSFER_SCOPE_SHOWN, (b) -> this.nextScope());
     /** The object the widget edits: the texts of the picked emitter as the game's settings. */
     private ParticleSettings shown = new ParticleSettings();
     private boolean filling;
@@ -164,6 +169,12 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         record.tooltip(UIKeys.PARTICLE_PRESETS_RECORD_TIP);
 
+        UIButton moveTo = new UIButton(UIKeys.PARTICLE_TRANSFER_MOVE, (b) -> this.send(true));
+        UIButton copyTo = new UIButton(UIKeys.PARTICLE_TRANSFER_COPY, (b) -> this.send(false));
+
+        moveTo.tooltip(UIKeys.PARTICLE_TRANSFER_TIP);
+        copyTo.tooltip(UIKeys.PARTICLE_TRANSFER_TIP);
+
         UIButton streamAll = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ALL, (b) -> this.makeStream(false));
         UIButton streamOne = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ONE, (b) -> this.makeStream(true));
 
@@ -175,6 +186,8 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, add, duplicate, remove),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, presets, record),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, streamAll, streamOne),
+            this.scopeButton,
+            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, moveTo, copyTo),
             this.list,
             this.details
         );
@@ -301,6 +314,66 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         {
             this.getContext().notifySuccess(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_DONE.format(result.stream().size(), result.approximate(), result.emitters()));
         }
+    }
+
+    private void nextScope()
+    {
+        this.scope = (this.scope + 1) % 3;
+        this.scopeButton.label = this.scope == 0 ? UIKeys.PARTICLE_TRANSFER_SCOPE_SHOWN : this.scope == 1 ? UIKeys.PARTICLE_TRANSFER_SCOPE_ALL : UIKeys.PARTICLE_TRANSFER_SCOPE_TYPE;
+    }
+
+    /** The emitters the scope says. */
+    private List<ParticleEmitterEntry> scoped()
+    {
+        List<ParticleEmitterEntry> all = this.form.emitters.entries();
+
+        if (this.scope == 1)
+        {
+            return all;
+        }
+
+        if (this.picked == null)
+        {
+            return List.of();
+        }
+
+        if (this.scope == 0)
+        {
+            return List.of(this.picked);
+        }
+
+        return all.stream().filter((entry) -> entry.particle.get().equals(this.picked.particle.get())).toList();
+    }
+
+    /** Asks where the emitters of the scope go, and sends them there. */
+    private void send(boolean move)
+    {
+        Film film = ParticleStreamConversion.filmOf(this.form);
+
+        if (film == null)
+        {
+            this.getContext().notifyError(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_NO_FILM);
+
+            return;
+        }
+
+        List<ParticleEmitterEntry> entries = this.scoped();
+
+        UIParticleTransferMenu.open(this.getContext(), film, this.form, move, (destination) ->
+        {
+            ParticleTransfer.Outcome outcome = ParticleTransfer.fromGroup(film, this.form, entries, destination, move);
+
+            if (move && outcome != null && outcome.moved() > 0)
+            {
+                List<ParticleEmitterEntry> left = this.form.emitters.entries();
+
+                this.picked = left.isEmpty() ? null : left.get(0);
+                this.syncTimeline();
+                this.rebuild();
+            }
+
+            return outcome;
+        });
     }
 
     private void duplicate()

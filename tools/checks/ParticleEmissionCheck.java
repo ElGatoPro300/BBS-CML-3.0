@@ -14,6 +14,7 @@ import mchorse.bbs_mod.film.capture.PacketParticleSorter;
 import mchorse.bbs_mod.film.capture.ParticleStream;
 import mchorse.bbs_mod.film.capture.ParticleGroupStreams;
 import mchorse.bbs_mod.film.capture.ParticleStreamBridge;
+import mchorse.bbs_mod.film.capture.ParticleStreamMerge;
 import mchorse.bbs_mod.film.capture.ParticleStreamParts;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
@@ -734,6 +735,7 @@ public final class ParticleEmissionCheck
         severalSources();
         clusters();
         groupStreams();
+        streamMerge();
         streams();
         presets();
     }
@@ -1249,6 +1251,31 @@ public final class ParticleEmissionCheck
 
         expect("three particles with one push are three packets", pushed.stream().size() == 3 && pushed.approximate() == 0 && pushed.stream().get(0).count() == 0
             && pushed.stream().get(0).offsetY() == 0.5F && pushed.stream().get(0).speed() == 1F);
+    }
+
+    private static void streamMerge()
+    {
+        List<ParticleStream.Event> from = new java.util.ArrayList<>();
+
+        for (int tick = 0; tick < 10; tick++)
+        {
+            from.add(new ParticleStream.Event(tick, tick % 2, 1F, 2F, 3F, 0.5F, 0F, 0F, 0.1F, 4));
+        }
+
+        ParticleStream source = ParticleStream.of(List.of(new ParticleStream.Kind("minecraft:flame", ""), new ParticleStream.Kind("minecraft:cloud", "")), from);
+        ParticleStream target = ParticleStream.of(List.of(new ParticleStream.Kind("minecraft:cloud", "")), List.of(new ParticleStream.Event(5, 0, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0)));
+        ParticleStreamMerge.Result moved = ParticleStreamMerge.transfer(source, (index) -> true, target, 3, 10F, 20F, 30F, true);
+
+        expect("every event of the source moved, in the kinds of the target and a new one", moved.moved() == 10 && moved.stayed() == 0 && moved.merged().size() == 11
+            && moved.merged().kinds().size() == 2 && moved.merged().kinds().get(0).particle().equals("minecraft:cloud"));
+        expect("ticks and places move by the difference", moved.merged().firstTick() == 3 && moved.merged().lastTick() == 12 && moved.merged().get(0).tick() == 3
+            && Math.abs(moved.merged().get(0).x() - 11F) < 1E-4F && Math.abs(moved.merged().get(0).z() - 33F) < 1E-4F);
+        expect("a move leaves nothing in the source", moved.rest().size() == 0 && moved.rest().kinds().isEmpty());
+
+        ParticleStreamMerge.Result copied = ParticleStreamMerge.transfer(source, (index) -> index < 4, target, -2, 0F, 0F, 0F, false);
+
+        expect("a copy keeps the source whole", copied.rest() == source && copied.moved() == 2 && copied.stayed() == 2);
+        expect("an event whose tick would be before 0 stays", copied.merged().size() == 3);
     }
 
     private static void streams()
