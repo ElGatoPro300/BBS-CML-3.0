@@ -50,6 +50,34 @@ public final class RenderPearlModelMesh
         int count
     )
     {
+        drawTriangles(vertices, normals, texCoords, perVertexRgba, perVertexAlpha, null,
+            requestedFormat, requestedPipeline, modelView, r, g, b, a, light, overlay, first, count);
+    }
+
+    /**
+     * Same as the other overload, but a non-null {@code perVertexLight} (two ints per vertex)
+     * replaces the constant light as UV2 of each vertex: bone picking reads the bone index there.
+     */
+    public static void drawTriangles(
+        float[] vertices,
+        float[] normals,
+        float[] texCoords,
+        byte[] perVertexRgba,
+        float[] perVertexAlpha,
+        int[] perVertexLight,
+        VertexFormat requestedFormat,
+        RenderPipeline requestedPipeline,
+        Matrix4f modelView,
+        float r,
+        float g,
+        float b,
+        float a,
+        int light,
+        int overlay,
+        int first,
+        int count
+    )
+    {
         if (vertices == null || count <= 0)
         {
             return;
@@ -88,7 +116,7 @@ public final class RenderPearlModelMesh
         {
             IrisCustomPass.run(() ->
             {
-                packAndDraw(vertices, normals, texCoords, perVertexRgba, perVertexAlpha,
+                packAndDraw(vertices, normals, texCoords, perVertexRgba, perVertexAlpha, perVertexLight,
                     requestedFormat, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount);
 
                 return null;
@@ -97,7 +125,7 @@ public final class RenderPearlModelMesh
             return;
         }
 
-        packAndDraw(vertices, normals, texCoords, perVertexRgba, perVertexAlpha,
+        packAndDraw(vertices, normals, texCoords, perVertexRgba, perVertexAlpha, perVertexLight,
             requestedFormat, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount);
     }
 
@@ -107,6 +135,7 @@ public final class RenderPearlModelMesh
         float[] texCoords,
         byte[] perVertexRgba,
         float[] perVertexAlpha,
+        int[] perVertexLight,
         VertexFormat requestedFormat,
         RenderPipeline pipeline,
         Matrix4f modelView,
@@ -179,13 +208,22 @@ public final class RenderPearlModelMesh
                     va = toColorByte(a * perVertexAlpha[i]);
                 }
 
+                int vLightU = lightU;
+                int vLightV = lightV;
+
+                if (perVertexLight != null && i * 2 + 1 < perVertexLight.length)
+                {
+                    vLightU = perVertexLight[i * 2];
+                    vLightV = perVertexLight[i * 2 + 1];
+                }
+
                 if (posTexColor)
                 {
                     builder.addVertex(x, y, z).setUv(u, v).setColor(vr, vg, vb, va);
                 }
                 else if (posTexLightColor)
                 {
-                    builder.addVertex(x, y, z).setUv(u, v).setUv2(lightU, lightV).setColor(vr, vg, vb, va);
+                    builder.addVertex(x, y, z).setUv(u, v).setUv2(vLightU, vLightV).setColor(vr, vg, vb, va);
                 }
                 else
                 {
@@ -197,7 +235,7 @@ public final class RenderPearlModelMesh
                         .setColor(vr, vg, vb, va)
                         .setUv(u, v)
                         .setUv1(overlayU, overlayV)
-                        .setUv2(lightU, lightV)
+                        .setUv2(vLightU, vLightV)
                         .setNormal(nx, ny, nz);
                 }
             }

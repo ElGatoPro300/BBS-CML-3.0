@@ -66,6 +66,8 @@ public class BOBJModelVAO
     private float[] tmpVertices;
     private float[] tmpNormals;
     private final BOBJSkinning skinning;
+    /* The bone index of every vertex as UV2 (the light buffer of OpenGL), for bone picking on non-OpenGL backends; built on first use */
+    private int[] pickingLight;
     private boolean tangentsValid;
     private float[] tmpTangents;
     private BOBJGpuSkinning gpuSkinning;
@@ -672,6 +674,8 @@ public class BOBJModelVAO
 
         float[] perVertexAlpha = this.vertexAlphaActive && !this.solidAlpha ? this.vertexAlphas : null;
         int effectiveLight = stencilMap == null ? light : 0;
+        /* Like the light buffer of OpenGL, picking gives every vertex the index of its bone as UV2 */
+        int[] perVertexLight = stencilMap != null && stencilMap.increment ? this.getPickingLight() : null;
         Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
         RenderPipeline basePipeline = ModelVAORenderer.resolveEntityPipeline(shader);
 
@@ -690,7 +694,7 @@ public class BOBJModelVAO
             {
                 RenderPearlModelMesh.drawTriangles(
                     this.tmpVertices, this.tmpNormals, this.data.texData,
-                    null, perVertexAlpha, DefaultVertexFormat.ENTITY, basePipeline, modelView,
+                    null, perVertexAlpha, perVertexLight, DefaultVertexFormat.ENTITY, basePipeline, modelView,
                     r, g, b, a, effectiveLight, overlay, 0, this.count
                 );
 
@@ -715,7 +719,7 @@ public class BOBJModelVAO
                     {
                         if (drawCount > 0)
                         {
-                            this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, effectiveLight, overlay);
+                            this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, perVertexLight, effectiveLight, overlay);
                         }
 
                         drawCount = 0;
@@ -729,7 +733,7 @@ public class BOBJModelVAO
 
                     if (drawCount > 0 && (!Objects.equals(active, texture) || activeCulling != boneCulling))
                     {
-                        this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, effectiveLight, overlay);
+                        this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, perVertexLight, effectiveLight, overlay);
                         drawCount = 0;
                     }
 
@@ -745,7 +749,7 @@ public class BOBJModelVAO
 
                 if (drawCount > 0)
                 {
-                    this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, effectiveLight, overlay);
+                    this.drawRenderPearlRange(basePipeline, modelView, active, activeCulling, original, first, drawCount, r, g, b, a, perVertexAlpha, perVertexLight, effectiveLight, overlay);
                 }
             }
             finally
@@ -756,7 +760,7 @@ public class BOBJModelVAO
     }
 
     private void drawRenderPearlRange(RenderPipeline basePipeline, Matrix4f modelView, Link texture, MaterialCulling culling,
-        int original, int first, int count, float r, float g, float b, float a, float[] perVertexAlpha, int light, int overlay)
+        int original, int first, int count, float r, float g, float b, float a, float[] perVertexAlpha, int[] perVertexLight, int light, int overlay)
     {
         if (texture == null)
         {
@@ -772,9 +776,19 @@ public class BOBJModelVAO
 
         RenderPearlModelMesh.drawTriangles(
             this.tmpVertices, this.tmpNormals, this.data.texData,
-            null, perVertexAlpha, DefaultVertexFormat.ENTITY, pipeline, modelView,
+            null, perVertexAlpha, perVertexLight, DefaultVertexFormat.ENTITY, pipeline, modelView,
             r, g, b, a, light, overlay, first, count
         );
+    }
+
+    private int[] getPickingLight()
+    {
+        if (this.pickingLight == null)
+        {
+            this.pickingLight = this.skinning.createPickingData();
+        }
+
+        return this.pickingLight;
     }
 
     private void drawTextures(GlProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original)
