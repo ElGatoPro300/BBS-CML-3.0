@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -109,6 +110,7 @@ public class BBSShaders
     public static RenderPipeline outlineCompositePipeline;
     public static RenderPipeline particleMaskPipeline;
     public static RenderPipeline povHandDepthPipeline;
+    public static RenderPipeline depthCopyPipeline;
 
     public static RenderPipeline pickerPreviewPipeline;
     public static RenderPipeline pickerBillboardPipeline;
@@ -213,6 +215,17 @@ public class BBSShaders
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/pov_hand_depth"))
             .withBindGroupLayout(BBSUniforms.POV_HAND_DEPTH.getLayout())
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER4)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .build());
+
+        depthCopyPipeline = BbsRenderPipelines.register(RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/depth_copy"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/depth_copy"))
+            .withColorTargetState(new ColorTargetState(Optional.empty(), 0))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
+            .withCull(false)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 

@@ -3,7 +3,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 /**
  * After the shader pack has composed the frame the main framebuffer holds no
@@ -24,25 +24,23 @@ public final class PostCompositeDepth
     /** @param opaqueOnly the opaque depth of the pack, without its translucent terrain and forms */
     public boolean restoreInto(RenderTarget target, boolean opaqueOnly)
     {
-        IrisDepthBridge.SceneDepth depth = IrisDepthBridge.sceneDepth(opaqueOnly);
+        /* By the time post-composite runs (right before renderItemInHand), Minecraft 26.4 has already cleared
+         * mainRenderTarget's depth texture (which Iris aliases as targets.getDepthTexture()). Read Iris's
+         * preserved pre-hand / pre-translucent depth snapshots instead. */
+        IrisDepthBridge.SceneDepth depth = opaqueOnly ? IrisDepthBridge.sceneDepth(true) : IrisDepthBridge.sceneDepthBeforeHands();
 
         if (depth == null || target == null)
         {
             return false;
         }
 
-        int targetDepth = target.getDepthTexture() instanceof GlTexture texture ? texture.glId() : 0;
+        GpuTexture targetDepth = target.getDepthTexture();
 
-        if (targetDepth <= 0 || target.width != depth.width() || target.height != depth.height())
+        if (targetDepth == null || targetDepth.isClosed() || target.width != depth.width() || target.height != depth.height())
         {
             return false;
         }
 
-        if (targetDepth != depth.texture())
-        {
-            IrisDepthBridge.copyDepth(depth.texture(), targetDepth, depth.width(), depth.height());
-        }
-
-        return true;
+        return IrisDepthBridge.copyDepth(depth.texture(), targetDepth, depth.width(), depth.height());
     }
 }

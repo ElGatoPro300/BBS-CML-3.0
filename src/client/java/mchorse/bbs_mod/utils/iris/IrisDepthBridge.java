@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.mixin.client.iris.IrisRenderingPipelineAccessor;
 
@@ -13,6 +17,7 @@ import net.irisshaders.iris.targets.RenderTargets;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
@@ -150,6 +155,142 @@ public final class IrisDepthBridge
         }
 
         return GpuTextureRegistry.idFor(handle);
+    }
+
+    public static boolean copyDepth(int sourceTexture, GpuTexture targetDepth, int width, int height)
+    {
+        if (sourceTexture <= 0 || targetDepth == null || targetDepth.isClosed() || width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        if (GlState.isOpenGl())
+        {
+            int targetId = targetDepth instanceof GlTexture texture ? texture.glId() : 0;
+
+            if (targetId <= 0)
+            {
+                return false;
+            }
+
+            if (targetId != sourceTexture)
+            {
+                copyDepth(sourceTexture, targetId, width, height);
+            }
+
+            return true;
+        }
+
+        GpuDevice device = RenderSystem.tryGetDevice();
+        GpuTexture src = GpuTextureRegistry.resolveTexture(sourceTexture);
+
+        if (src == targetDepth)
+        {
+            return true;
+        }
+
+        if (device == null || src == null || src.isClosed())
+        {
+            return false;
+        }
+
+        int w = Math.min(width, Math.min(src.getWidth(0), targetDepth.getWidth(0)));
+        int h = Math.min(height, Math.min(src.getHeight(0), targetDepth.getHeight(0)));
+
+        if (w <= 0 || h <= 0)
+        {
+            return false;
+        }
+
+        if ((src.usage() & GpuTexture.USAGE_COPY_SRC) != 0
+            && (targetDepth.usage() & GpuTexture.USAGE_COPY_DST) != 0
+            && src.getFormat() == targetDepth.getFormat())
+        {
+            device.createCommandEncoder().copyTextureToTexture(src, targetDepth, 0, 0, 0, 0, 0, w, h);
+
+            return true;
+        }
+
+        /* Iris's noHand / noTranslucents depth snapshots are created with USAGE_COPY_DST | USAGE_TEXTURE_BINDING
+         * (no USAGE_COPY_SRC), so Vulkan cannot blit them with copyTextureToTexture. Sample and write gl_FragDepth instead. */
+        if ((src.usage() & GpuTexture.USAGE_TEXTURE_BINDING) != 0
+            && (targetDepth.usage() & GpuTexture.USAGE_RENDER_ATTACHMENT) != 0
+            && BBSShaders.depthCopyPipeline != null)
+        {
+            copyDepthViaPass(sourceTexture, w, h);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private static void copyDepthViaPass(int sourceTexture, int width, int height)
+    {
+        Boolean savedDepthTest = GlState.getDepthTestOverride();
+        CompareOp savedDepthFunc = GlState.getDepthFuncOverride();
+        Boolean savedPolyOffset = GlState.getPolygonOffsetEnabled();
+        Boolean savedBlend = GlState.getBlendEnabledOverride();
+        boolean savedCull = GlState.isCullEnabled();
+        boolean savedScissor = GlState.isScissorEnabled();
+        int[] savedScissorBox = savedScissor ? GlState.getScissorBox() : null;
+        boolean savedViewport = GlState.hasViewport();
+        int[] savedViewportBox = savedViewport ? GlState.getViewport() : null;
+
+        try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
+        {
+            BBSRendering.renderOffscreen(() ->
+            {
+                GlState._viewport(0, 0, width, height);
+                GlState._disableScissorTest();
+                GlState._enableDepthTest();
+                GlState._depthFunc(GL11.GL_ALWAYS);
+                GlState.setPolygonOffsetEnabled(false);
+                GlState._disableBlend(0);
+                GlState._disableCull();
+                ShaderDrawScope.setShaderTexture(0, sourceTexture);
+
+                try
+                {
+                    FullscreenPass.draw(BBSShaders.depthCopyPipeline, null);
+                }
+                finally
+                {
+                    ShaderDrawScope.setShaderTexture(0, 0);
+                }
+            });
+        }
+        finally
+        {
+            GlState.setDepthTestOverride(savedDepthTest);
+            GlState.setDepthFuncOverride(savedDepthFunc);
+            GlState.setPolygonOffsetEnabled(savedPolyOffset);
+            GlState.setBlendEnabledOverride(savedBlend);
+
+            if (savedCull)
+            {
+                GlState._enableCull();
+            }
+            else
+            {
+                GlState._disableCull();
+            }
+
+            if (savedScissor && savedScissorBox != null)
+            {
+                GlState._enableScissorTest();
+                GlState._scissorBox(savedScissorBox[0], savedScissorBox[1], savedScissorBox[2], savedScissorBox[3]);
+            }
+            else
+            {
+                GlState._disableScissorTest();
+            }
+
+            if (savedViewport && savedViewportBox != null)
+            {
+                GlState._viewport(savedViewportBox[0], savedViewportBox[1], savedViewportBox[2], savedViewportBox[3]);
+            }
+        }
     }
 
     public static void copyDepth(int sourceTexture, int targetTexture, int width, int height)

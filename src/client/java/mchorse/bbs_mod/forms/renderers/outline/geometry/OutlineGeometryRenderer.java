@@ -87,7 +87,7 @@ public final class OutlineGeometryRenderer
      */
     public static boolean packEmission()
     {
-        return GlState.isOpenGl() && VanillaFormColorPass.usesPack() && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
+        return VanillaFormColorPass.usesPack() && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
     }
 
     /** The boost of a layer: its luminous base and the intensity of its glow, when it is positive. */
