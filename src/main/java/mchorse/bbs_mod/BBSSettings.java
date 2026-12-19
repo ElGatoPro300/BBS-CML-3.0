@@ -274,6 +274,8 @@ public class BBSSettings {
 	public static ValueBoolean editorTimelineToolbar;
 	public static ValueViewportToolbar editorViewportToolbar;
 	public static ValueBoolean editorFilmOverlayVisible;
+	public static ValueBoolean editorViewportHudVisible;
+	public static ValueBoolean editorGuidesVisible;
 	public static ValueTimelineToolbarDocks timelineToolbarDocks;
 	public static ValueOnionSkin editorOnionSkin;
 	public static ValueBoolean editorSnapToMarkers;
@@ -970,6 +972,10 @@ public class BBSSettings {
 		builder.register(editorViewportToolbar = new ValueViewportToolbar("viewport_toolbar"));
 		editorFilmOverlayVisible = builder.getBoolean("film_overlay_visible", true);
 		editorFilmOverlayVisible.invisible();
+		editorViewportHudVisible = builder.getBoolean("viewport_hud_visible", true);
+		editorViewportHudVisible.invisible();
+		editorGuidesVisible = builder.getBoolean("guides_visible", true);
+		editorGuidesVisible.invisible();
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
 		editorRewind = builder.getBoolean("rewind", true);

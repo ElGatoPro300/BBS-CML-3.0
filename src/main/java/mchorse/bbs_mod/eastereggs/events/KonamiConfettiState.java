@@ -2,7 +2,7 @@ package mchorse.bbs_mod.eastereggs.events;
 
 /**
  * Pure domain timeline and deterministic particle kinematics for the Konami Code
- * pixel-art CML cat & confetti celebration.
+ * confetti celebration.
  */
 public class KonamiConfettiState
 {
@@ -72,11 +72,6 @@ public class KonamiConfettiState
         return -0.10F + t * speed + t * t * 0.06F;
     }
 
-    public static boolean isCatToken(int index)
-    {
-        return index % 4 == 0;
-    }
-
     public static int confettiColorIndex(int index)
     {
         return index % 6;
@@ -84,7 +79,7 @@ public class KonamiConfettiState
 
     public static float particleSize(int index)
     {
-        return isCatToken(index) ? (18F + (index % 3) * 5F) : (5F + (index % 3) * 2F);
+        return 5F + (index % 3) * 2F;
     }
 
     public record Snapshot(float elapsed, float masterAlpha)
