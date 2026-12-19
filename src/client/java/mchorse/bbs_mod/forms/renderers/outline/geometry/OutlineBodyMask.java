@@ -209,10 +209,22 @@ public final class OutlineBodyMask
         }
 
         float[] shaderColor = ShaderDrawScope.getColorArray();
+        boolean hasViewport = GlState.hasViewport();
+        int[] savedViewport = hasViewport ? GlState.getViewport() : null;
 
         try (RenderPassState state = new RenderPassState())
         {
-            gpuFramebuffers[slot].apply();
+            gpuFramebuffers[slot].bind();
+
+            if (hasViewport)
+            {
+                GlState._viewport(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3]);
+            }
+            else
+            {
+                GlState._viewport(0, 0, w, h);
+            }
+
             GlState._disableScissorTest();
             GlState._colorMask(15);
             FramebufferEmission.afterDraw();

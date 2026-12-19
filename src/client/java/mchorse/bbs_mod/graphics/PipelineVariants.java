@@ -83,9 +83,10 @@ public final class PipelineVariants
 
         return BLEND.computeIfAbsent(new BlendKey(source, blend), (key) ->
         {
+            ColorTargetState primary = primaryColorTarget(key.source());
             RenderPipeline pipeline = BbsRenderPipelines.register(
                 copy(key.source(), Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/blend_" + BLEND.size()))
-                    .withColorTargetState(new ColorTargetState(key.blend()))
+                    .withColorTargetState(new ColorTargetState(Optional.of(key.blend()), primary.writeMask()))
                     .build()
             );
 

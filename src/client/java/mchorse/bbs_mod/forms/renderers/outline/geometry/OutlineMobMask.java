@@ -268,6 +268,23 @@ final class OutlineMobMask
 
     private static void draw(GlProgram program, Part part)
     {
+        if (!GlState.isOpenGl())
+        {
+            MeshData built = build(part);
+
+            if (built == null)
+            {
+                return;
+            }
+
+            try (built)
+            {
+                submitMesh(program, built, part.texture(), new Matrix4f(BBSRendering.getModelViewMatrix()));
+            }
+
+            return;
+        }
+
         Mesh mesh = keep(part);
 
         if (mesh == null)
@@ -282,6 +299,30 @@ final class OutlineMobMask
         finally
         {
             mesh.delete();
+        }
+    }
+
+    private static void submitMesh(GlProgram program, MeshData built, int texture, Matrix4f modelView)
+    {
+        OutlineGeometryPaint.noTexture(program);
+
+        if (texture > 0)
+        {
+            /* The texels the body does not draw are not in the silhouette */
+            OutlineGeometryPaint.clip(program);
+            ShaderDrawScope.setShaderTexture(0, texture);
+        }
+        else
+        {
+            ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        }
+
+        FramebufferEmission.afterDraw();
+        GlState._colorMask(15);
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(program, modelView, false))
+        {
+            RenderPearlDraw.draw(built, PipelineVariants.doubleSided(PipelineVariants.asTriangles(BBSShaders.outlineGeometryPipeline)), List.of(), modelView, null, false);
         }
     }
 
@@ -309,7 +350,7 @@ final class OutlineMobMask
             {
                 if (mesh.gpuBuffer != null && !mesh.gpuBuffer.isClosed())
                 {
-                    RenderPearlDraw.drawVertices(mesh.gpuBuffer.slice(), 0, mesh.vertexCount, PipelineVariants.asTriangles(BBSShaders.outlineGeometryPipeline), modelView, null);
+                    RenderPearlDraw.drawVertices(mesh.gpuBuffer.slice(), 0, mesh.vertexCount, PipelineVariants.doubleSided(PipelineVariants.asTriangles(BBSShaders.outlineGeometryPipeline)), modelView, null);
                 }
 
                 return;

@@ -152,8 +152,17 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
+            GlProgram own = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() : null;
+
             /* The emission with the own colors of the layers ends with them: what the program of the outline draws next (the depth pass of the shells) writes none */
-            OutlineGeometryPaint.emissionOff(GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() : null);
+            OutlineGeometryPaint.emissionOff(own);
+
+            if (mask != 0)
+            {
+                OutlineGeometryPaint.mask(own, false);
+                ShaderDrawScope.setShaderTexture(3, 0);
+            }
+
             saved.restore();
         }
     }
@@ -187,6 +196,12 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
+            if (mask != 0)
+            {
+                OutlineGeometryPaint.mask(GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() : null, false);
+                ShaderDrawScope.setShaderTexture(3, 0);
+            }
+
             GlState._colorMask(15);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
