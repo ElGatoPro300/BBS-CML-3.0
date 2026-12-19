@@ -511,7 +511,7 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 
 ### 23.2 Phases (one per request)
 
-1. **PS11:** shared state and the pager of the form editor (D-PS14, D-PS16).
+1. **PS11 ✅:** shared state and the pager of the form editor (D-PS14, D-PS16), section 24.
 2. **PS12:** the film widget (D-PS15).
 3. **PS13:** multi-source tracking **and the pool of slots** (D-PS18, D-PS20), measured on a real capture (D-PS19), with the "Reduce" action on a stream.
 4. **PS13b, optional:** a take split into several Particle groups by particle type and closeness (D-PS22), after PS13.
@@ -543,3 +543,20 @@ A packet is a spawn order; the particles already alive are not packets and are n
 ### 23.5 Rules for the series
 
 New section of this blueprint before each phase; new strings in the 22 languages (least verified: ar, fa, he, th, ur); compile and `tools/check_*.py` only, no game; each phase ends with a ready commit message.
+
+## 24. PS11 implementation notes ✅ (compiled, not run in game)
+
+**Checked before writing (the two open points of D-PS14).**
+- **Same form in the film and the form editor:** `ReplayChannelSheetBuilder` lists the tracks from `replay.form.get()` through `FormUtils.collectPropertyPaths`, which asks `ValueParticleEmitters.getTrackPaths(hasKeys)`; the panel already relied on `replayEditor.updateChannelsList()` after a change. So the view that lives in `form.emitters.view()` is the one both read, as long as the editor edits the replay's own form. **[not verified]** in game.
+- **Titles of the tracks:** a sheet is titled with `Form.getTrackName(channel id)`, and the id is the path `emitters/e1/count`, so the title already names the emitter by its **id** (`e1`, `e2`...), not by its position. Left as it is: the id is what is stored, and a title "Emitter 3 · count" would lie after a remove. Decide again in PS12 if the film widget shows the number next to it.
+
+**What changed.**
+- `ParticleEmitterTrackView` (pure): pages are gone. It holds the picked id and the option `others` (lists the tracks with keys of the emitters that are not shown; **off** by default), and the helpers `fewEmitters` (up to `BUTTONS` = 6), `clamp` and `stripStart`. `shows(id, shown, keyed)` is true for every track of the shown emitter and, with the option on, for the keyed tracks of the rest.
+- `ValueParticleEmitters.shown()`: the picked emitter, or **the first** when none is picked or the picked one is gone, so the film is never empty. `getTrackPaths(hasKeys)` uses it. Nothing is stored; the playback does not read the view (the other emitters keep playing with their keys).
+- `UIParticleGroupFormPanel`: up to 6 emitters keep one button each. With more: a row `◀ Emitter n / N ▶`, a numeric field to jump, a **sliding strip of 6 buttons** around the picked emitter, and no pages. The fold by particle (`FOLD_FROM`, the headers of 12 or more emitters) is removed: the strip and the field replace it. The option `others` is a toggle shown with more than one emitter. Add, duplicate and remove are as they were.
+- `UIParticleStreamFormPanel`: the warning of a big conversion no longer says "by page" (`convert_big` has one number now).
+- **Strings** in the 22 languages: new `pager`, `pager_tip`, `jump`, `others`, `others_tip`; `convert_big` changed; `page` and `page_tip` removed. `fold` stays (the stream panel uses it). The least verified are ar, fa, he, th and ur.
+
+**Checks.** `compileClientJava` passes, `organize_imports.py` and `organize_lang.py` run; `organize_lang.py --parity` reports no mismatch for these keys (the 26 keys it lists for `zh_cn` and `zh_tw` are older and not from this phase). No new check script: the view is a few lines of pure logic.
+
+**[not verified] in game.** The look of the row and the strip; that the film lists only the shown emitter after a pick; that the toggle brings back the keyed tracks of the others; the six new translations in ar, fa, he, th and ur.

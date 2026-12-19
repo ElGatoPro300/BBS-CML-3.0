@@ -49,6 +49,22 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
         return entries;
     }
 
+    /** @return the emitter that lists all its tracks in the timeline: the picked one, or the first when none is picked; null without emitters */
+    public ParticleEmitterEntry shown()
+    {
+        List<ParticleEmitterEntry> entries = this.entries();
+
+        for (ParticleEmitterEntry entry : entries)
+        {
+            if (entry.getId().equals(this.view.picked()))
+            {
+                return entry;
+            }
+        }
+
+        return entries.isEmpty() ? null : entries.get(0);
+    }
+
     /** Makes an emitter with the values of a new one, and gives it the first id that is free. */
     public ParticleEmitterEntry addEntry()
     {
@@ -110,17 +126,16 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
     public List<String> getTrackPaths(Predicate<String> hasKeys)
     {
         List<String> paths = new ArrayList<>();
-        List<ParticleEmitterEntry> entries = this.entries();
+        ParticleEmitterEntry shown = this.shown();
+        String shownId = shown == null ? "" : shown.getId();
 
-        for (int i = 0; i < entries.size(); i++)
+        for (ParticleEmitterEntry entry : this.entries())
         {
-            ParticleEmitterEntry entry = entries.get(i);
-
             for (BaseValue channel : entry.getAll())
             {
                 String path = entry.getId() + "/" + channel.getId();
 
-                if (channel.isVisible() && this.view.shows(entry.getId(), i, entries.size(), hasKeys.test(path)))
+                if (channel.isVisible() && this.view.shows(entry.getId(), shownId, hasKeys.test(path)))
                 {
                     paths.add(path);
                 }

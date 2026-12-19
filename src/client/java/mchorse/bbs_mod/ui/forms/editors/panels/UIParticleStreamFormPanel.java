@@ -7,7 +7,6 @@ import mchorse.bbs_mod.film.capture.ParticleStreamBridge;
 import mchorse.bbs_mod.film.capture.ParticleStreamConversion;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
-import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -284,7 +283,7 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
         else if (plan.big())
         {
             UIOverlay.addOverlay(this.getContext(), new UIConfirmOverlayPanel(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT,
-                UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_BIG.format(plan.emitters().size(), ParticleEmitterTrackView.PAGE_SIZE), (confirm) ->
+                UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_BIG.format(plan.emitters().size()), (confirm) ->
                 {
                     if (confirm)
                     {

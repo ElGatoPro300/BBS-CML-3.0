@@ -34,25 +34,23 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /** The emitters of a Particle group: the list, with the buttons that add, copy and remove one, and the values of the picked one. */
 public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 {
-    /** From this many emitters on, the list is folded in one header for each particle, so hundreds do not flood the panel. */
-    private static final int FOLD_FROM = 12;
-
     private final UIElement list = UI.column(2);
     private final UIElement details = UI.column(5, 0);
-    /** Pages through the emitters that show their tracks in the timeline, shown when the group has more than a page of them. */
-    private final UILabel pageLabel = UI.label(IKey.EMPTY);
+    /** Goes through the emitters one by one, shown when the group has more than a button each: the arrows, the number and a field to jump. */
+    private final UILabel pagerLabel = UI.label(IKey.EMPTY);
     private final UIElement pager = UI.row(2, 0, UIConstants.CONTROL_HEIGHT);
+    private final UITrackpad jump;
+    private final UIToggle others;
+    /** The buttons around the picked emitter, with more emitters than a button each. */
+    private final UIElement strip = UI.row(2, 0, UIConstants.CONTROL_HEIGHT);
     private final UIParticleSettings settings;
     private final UITrackpad start;
     private final UIToggle enabled;
@@ -75,8 +73,6 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
     private final UITrackpad seed;
 
     private ParticleEmitterEntry picked;
-    /** The particles whose emitters are shown, when the list is folded. */
-    private final Set<String> openParticles = new HashSet<>();
     /** The object the widget edits: the texts of the picked emitter as the game's settings. */
     private ParticleSettings shown = new ParticleSettings();
     private boolean filling;
@@ -131,12 +127,18 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         UIIcon duplicate = new UIIcon(Icons.DUPE, (b) -> this.duplicate());
         UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.remove());
 
-        UIIcon previous = new UIIcon(Icons.ARROW_LEFT, (b) -> this.turnPage(-1));
-        UIIcon next = new UIIcon(Icons.ARROW_RIGHT, (b) -> this.turnPage(1));
+        UIIcon previous = new UIIcon(Icons.ARROW_LEFT, (b) -> this.step(-1));
+        UIIcon next = new UIIcon(Icons.ARROW_RIGHT, (b) -> this.step(1));
 
-        previous.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGE_TIP);
-        next.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGE_TIP);
-        this.pager.add(previous, this.pageLabel, next);
+        previous.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP);
+        next.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP);
+        this.pager.add(previous, this.pagerLabel, next);
+
+        this.jump = new UITrackpad((v) -> this.select(v.intValue() - 1)).integer().limit(1, 1);
+        this.jump.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_JUMP);
+
+        this.others = new UIToggle(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OTHERS, false, (b) -> this.setOthers(b.getValue()));
+        this.others.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OTHERS_TIP);
         add.tooltip(UIKeys.GENERAL_ADD);
         duplicate.tooltip(UIKeys.GENERAL_DUPE);
         remove.tooltip(UIKeys.GENERAL_REMOVE);
@@ -172,10 +174,8 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
     {
         super.startEdit(form);
 
-        List<ParticleEmitterEntry> entries = form.emitters.entries();
-
-        this.picked = entries.isEmpty() ? null : entries.get(0);
-        this.openParticles.clear();
+        /* The shown emitter is the one the timeline already lists, and the first when none was picked */
+        this.picked = form.emitters.shown();
         this.syncTimeline();
         this.rebuild();
     }
@@ -283,38 +283,69 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.rebuild();
     }
 
-    /** Moves the timeline to the page of the emitters before or after, held inside the pages there are. */
-    private void turnPage(int step)
+    /** Picks the emitter before or after the picked one, held inside the emitters there are. */
+    private void step(int step)
     {
-        ParticleEmitterTrackView view = this.form.emitters.view();
-        int count = this.form.emitters.entries().size();
+        List<ParticleEmitterEntry> entries = this.form.emitters.entries();
 
-        view.setPage(Math.max(0, Math.min(view.page(count) + step, ParticleEmitterTrackView.pageCount(count) - 1)));
-        this.updatePager();
-        this.refreshTimeline();
+        this.select(entries.indexOf(this.picked) + step);
     }
 
-    /** Tells the timeline which emitter is picked, and puts it on the page of that emitter. */
+    /** Picks the emitter at {@code index}, held inside the emitters there are. */
+    private void select(int index)
+    {
+        List<ParticleEmitterEntry> entries = this.form.emitters.entries();
+
+        if (!this.filling && !entries.isEmpty())
+        {
+            this.picked = entries.get(ParticleEmitterTrackView.clamp(index, entries.size()));
+            this.syncTimeline();
+            this.rebuild();
+        }
+    }
+
+    /** The option that lists the tracks with keys of the emitters that are not shown. */
+    private void setOthers(boolean others)
+    {
+        if (!this.filling)
+        {
+            this.form.emitters.view().setOthers(others);
+            this.refreshTimeline();
+        }
+    }
+
+    /** Tells the timeline which emitter is shown. */
     private void syncTimeline()
     {
-        ParticleEmitterTrackView view = this.form.emitters.view();
-
-        view.pick(this.picked == null ? "" : this.picked.getId());
-
-        if (this.picked != null)
-        {
-            view.setPage(ParticleEmitterTrackView.pageOf(this.form.emitters.entries().indexOf(this.picked)));
-        }
-
+        this.form.emitters.view().pick(this.picked == null ? "" : this.picked.getId());
         this.refreshTimeline();
     }
 
-    private void updatePager()
+    /** Fills in the controls that go through the emitters: the number, the field to jump and the strip of buttons around the picked one. */
+    private void updatePager(List<ParticleEmitterEntry> entries)
     {
-        ParticleEmitterTrackView view = this.form.emitters.view();
-        int count = this.form.emitters.entries().size();
+        int index = entries.indexOf(this.picked);
+        int first = ParticleEmitterTrackView.stripStart(index, entries.size());
 
-        this.pageLabel.label = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGE.format(view.page(count) + 1, ParticleEmitterTrackView.pageCount(count));
+        this.filling = true;
+
+        try
+        {
+            this.jump.limit(1, entries.size());
+            this.jump.setValue(index + 1);
+        }
+        finally
+        {
+            this.filling = false;
+        }
+
+        this.pagerLabel.label = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER.format(index + 1, entries.size());
+        this.strip.removeAll();
+
+        for (int i = first; i < first + ParticleEmitterTrackView.BUTTONS && i < entries.size(); i++)
+        {
+            this.strip.add(this.emitterButton(entries.get(i), i));
+        }
     }
 
     /** The tracks of the film are listed again, when the film is open, so the page and the picked emitter show in them. */
@@ -335,31 +366,32 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.list.removeAll();
 
         List<ParticleEmitterEntry> entries = this.form.emitters.entries();
+        boolean few = ParticleEmitterTrackView.fewEmitters(entries.size());
 
-        if (this.picked != null)
-        {
-            this.openParticles.add(this.picked.particle.get());
-        }
-
-        if (entries.size() < FOLD_FROM)
+        if (few)
         {
             for (int i = 0; i < entries.size(); i++)
             {
                 this.list.add(this.emitterButton(entries.get(i), i));
             }
         }
-        else
-        {
-            this.listFolded(entries);
-        }
 
         this.details.removeFromParent();
         this.pager.removeFromParent();
+        this.jump.removeFromParent();
+        this.strip.removeFromParent();
+        this.others.removeFromParent();
 
-        if (entries.size() > ParticleEmitterTrackView.PAGE_SIZE)
+        if (!few)
         {
-            this.updatePager();
-            this.options.add(this.pager);
+            this.updatePager(entries);
+            this.options.add(this.pager, this.jump, this.strip);
+        }
+
+        if (entries.size() > 1)
+        {
+            this.updateOthers();
+            this.options.add(this.others);
         }
 
         if (this.picked != null)
@@ -372,40 +404,18 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.resize();
     }
 
-    /** One header for each particle, with its emitters under it while it is open; the picked one is always open. */
-    private void listFolded(List<ParticleEmitterEntry> entries)
+    private void updateOthers()
     {
-        Map<String, List<Integer>> groups = new LinkedHashMap<>();
+        this.filling = true;
 
-        for (int i = 0; i < entries.size(); i++)
+        try
         {
-            groups.computeIfAbsent(entries.get(i).particle.get(), (id) -> new ArrayList<>()).add(i);
+            this.others.setValue(this.form.emitters.view().others());
         }
-
-        groups.forEach((particle, indices) ->
+        finally
         {
-            boolean open = this.openParticles.contains(particle);
-            UIButton header = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_FOLD.format(particle, indices.size()), (b) ->
-            {
-                if (!this.openParticles.remove(particle))
-                {
-                    this.openParticles.add(particle);
-                }
-
-                this.rebuild();
-            });
-
-            header.background(open);
-            this.list.add(header);
-
-            if (open)
-            {
-                for (int index : indices)
-                {
-                    this.list.add(this.emitterButton(entries.get(index), index));
-                }
-            }
-        });
+            this.filling = false;
+        }
     }
 
     private UIButton emitterButton(ParticleEmitterEntry entry, int index)
