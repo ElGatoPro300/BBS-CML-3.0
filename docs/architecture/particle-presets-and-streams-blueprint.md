@@ -490,3 +490,56 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 - A pause of 1 or 2 ticks in an emitter that goes off every tick is **bridged** and the ticks after it come a little earlier or later (at most 2 ticks); the particles are the same.
 - Still open: **several sources** (several carts) in the same tick at once, not as bunching, are not followed as paths.
 - **[not verified]** in game: the take of the still cart and of a moving cart. The check covers rhythms of 1, 2 and 5 ticks with 5 % and 20 % of the packets a tick off, the particles conserved, a break, another delta and a moving source with jitter.
+
+## 23. Follow-up series: one visible emitter, multi-source tracking (PLANNED, nothing implemented)
+
+**Why.** A group of many emitters shows no tracks in the film (D-PS2 shows only keyed channels, plus all channels of the one "picked" emitter, and only the form editor panel sets `picked`). That decision was badly posed for the film. Also, heavy effects (tornado, spiral) go to a stream as hundreds of events although they are really a few sources moving.
+
+### 23.1 Decisions
+
+| # | Decision |
+|---|---|
+| D-PS14 | **One emitter visible at a time, with all its tracks,** in the film and in the form editor (8 at a time and then 4 were discarded). The shared state lives in `ParticleEmitterTrackView` (`form.emitters.view()`): previous, next, go to number. The default is the first emitter, so the film is never empty. The other emitters keep playing with their keys. An option, off by default, lists the tracks **with keys** of the others. Track titles name the emitter ("Emitter 3 · count"). **[to check before PS11]** that the film and the form editor share the same form instance, and how the tracks are titled today. |
+| D-PS15 | **Film:** a new widget `◀ 3 / 57 ▶` plus a numeric field, drawn in the row of a new collapsible group of emitters and their options. It needs a new kind of element in the keyframe sheet (drawing and clicks). Precedents: `UIKeyframeGroup`, `NbtTrackRow`, `UIKeyframeTrackLayout` (`ui/film/replays`, `ui/framework/elements/input/keyframes`). |
+| D-PS16 | **Form editor (`UIParticleGroupFormPanel`):** a row `◀ Emitter n / N ▶` with a numeric field instead of the column of buttons. With few emitters (about 6) the current buttons stay. With more, the row can have a **sliding strip of up to 6 numbered buttons around the current emitter** (so there is no page flipping to reach a neighbour), next to the arrows and the numeric field for far jumps; decided while building PS11. Add, duplicate and remove stay as they are. |
+| D-PS17 | **Streams are not edited.** They stay as captured, unless they get smaller or better grouped by the tracking of D-PS18 (see 23.3). |
+| D-PS18 | **Multi-source tracking at capture:** each packet of a tick is assigned to the nearest **open path**; if the assignment is ambiguous (two candidates at similar distance, or one candidate wanted by two packets) **nothing is merged**. A tornado of k points becomes k emitters with long paths. Curves (more keys with a tuned tolerance, or a fitted circle / helix / line) come only if this is not enough, and only with a check that the result looks like the recording. |
+| D-PS19 | **Measure on a real capture before fixing the tolerances.** Needs from the author: which plugin or command makes the tornado. |
+| D-PS20 | **Slots and a pool, in one pass.** Each event (packet at capture, event of a stored stream) goes to a **slot**: first the open path of the same signature (particle, args, delta, speed) that is nearest and within a maximum step; if none, a **free slot of the same signature** (an emitter whose burst has ended) which is reused by **jumping** its `offset_x/y/z` with step (constant) keys; if none is free, a new slot. The number of emitters of a kind is the **maximum simultaneity in one tick**, not the number of events. The threshold of D-PS8 counts emitters **after** the pool. The maximum step keeps a random point from being glued to a path. The function is pure over events and is used at capture and by the "Reduce" action of a stream. **[to check first]** that the offset tracks allow easing per key (smooth on a path, step on a jump); if not, a jump needs a key pair a tick apart. Never replace a stored stream by a result that is bigger, unless the user asks to edit it. Maximum step, tolerance and cap of open paths are fixed on a real capture (D-PS19). |
+| D-PS22 | **A take may give several Particle groups,** split by **particle type and by closeness in space** (a fire tornado and a cloud tornado come out as two forms). The split runs **after** the slots of D-PS20: slots are joined into one cluster when their places are near each other during the ticks they share (a path moves, so closeness is tested along the path, not at one instant). Far apart sets of the same type are different clusters. The distance, the handling of a cluster that splits or joins in the middle of a take, the anchor of each form and a cap on forms a take are fixed on a real capture (D-PS19). **Planned as PS13b**, after the tracking, optional; before it, a take is one group as now. Fewer emitters per form also means less paging (D-PS14). |
+| D-PS21 | **No migration** of the earlier Particle group form or stream: only the author has used them, in test worlds. They keep loading as they are; the reduction applies to new takes and to the "Reduce" action. |
+
+### 23.2 Phases (one per request)
+
+1. **PS11:** shared state and the pager of the form editor (D-PS14, D-PS16).
+2. **PS12:** the film widget (D-PS15).
+3. **PS13:** multi-source tracking **and the pool of slots** (D-PS18, D-PS20), measured on a real capture (D-PS19), with the "Reduce" action on a stream.
+4. **PS13b, optional:** a take split into several Particle groups by particle type and closeness (D-PS22), after PS13.
+5. **PS14, optional:** curves and a compact format (23.4).
+
+### 23.3 Streams reduced to moving emitters: opinion and limits
+
+The idea is sound, and it is **the same algorithm as PS13**: a stream event is (tick, place, particle, args, count, delta, speed), which is a packet minus its framing. So the tracker should be written **once, as a pure function over events**, and used in two places: at capture (packets) and on a stored stream (events). That also makes the bridge of PS5 (stream → emitters, which today merges only single sources) follow several sources, so converting a stream to a normal editable Particle group becomes much more useful. This is where the idea pays most: **editability, not size**.
+
+What to be careful with:
+- **It only works where there is structure.** k points that orbit or rise (the usual plugin tornado or ring) become k paths. A parametric curve drawn by one point per tick is one path. Random clouds, explosions and a decoration drawn with many fixed points have no paths; they must stay as events. Gain is uneven, so measure first (D-PS19).
+- **Size is not a given win.** A key of three offset channels costs more than the 8–10 bytes of an event (section 5). A path of straight steps thins well, but a circle needs a key a step, so it can be bigger than the events. Rule: **replace events by a path only if the result is smaller or the user asks for editing**; never grow a stored stream.
+- **Not exact.** Places are quantised to 1/256 of a block, so the thinning tolerance must be above that noise; the fixed seed gives the same draws for the stream but an emitter with count > 1 draws its own, so the look is the same, not the bit.
+- **Hybrid inside the stream** is an option that needs no emitters: a "run" event (start place, step per tick, number of ticks, count) for linear motion, lossless and tiny, with the rest as events. Then a stream stays a stream and its storage shrinks.
+- **Where a server draws decorations with many individual points,** keep the stream as it is; the tracker leaves unmatched events alone, so it is safe by construction ("when in doubt, no merge").
+- **Cost:** matching is O(events × open paths) per tick; fine for tens of paths, it needs a cap (more open paths than the cap = stop matching, keep events).
+- **Do not migrate stored streams automatically** (D-PS21). Offer it as an action ("Reduce") on the stream panel, or run it only on the next take.
+- **The pool** (D-PS20) is what handles the points and clouds that have no path: it cuts the emitters, not the data.
+
+### 23.4 Parked ideas, not decided
+
+- **Compact group format:** store each emitter with only its non-default values (~21 each). Measure a group of 1000 emitters first; if the film is already compressed the gain may be small.
+- **One form without a stream:** a group with open emitters and a block of events, opening and closing by particle type. An emitter goes back to events only if what was edited fits a packet, and turning a long regular emitter into events costs far more. Saved streams would need a migration, and servers that draw with many single points still suit a stream. The reduction of 23.3 gets most of the benefit with no change of form.
+
+### 23.45 Edges of a take (a source that began before the recording)
+
+A packet is a spawn order; the particles already alive are not packets and are not recorded, and the client moves them alone. So an effect already running when the take starts is seen from its **first recorded tick** as sources with no history: no earlier path, no velocity. The same happens at the end of the take and when a source enters or leaves the view range of the player. Consequences for PS13: a path is opened by the first event of a source and needs no history (nearest within the maximum step, no prediction); on the first tick with an ambiguous assignment the events are not merged and go to **free slots of the pool** (D-PS20), so the few extra emitters at the start are absorbed; nothing is dropped and nothing is made up.
+
+### 23.5 Rules for the series
+
+New section of this blueprint before each phase; new strings in the 22 languages (least verified: ar, fa, he, th, ur); compile and `tools/check_*.py` only, no game; each phase ends with a ready commit message.
