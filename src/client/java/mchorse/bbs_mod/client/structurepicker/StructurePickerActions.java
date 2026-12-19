@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.items.StructurePickerExporter;
 import mchorse.bbs_mod.items.StructurePickerExporter.BlockSnapshot;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 
 import net.minecraft.client.MinecraftClient;
@@ -41,9 +42,20 @@ public class StructurePickerActions
 
     public static boolean canImportToFilm()
     {
-        UIFilmPanel panel = BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
+        UIFilmPanel panel = getOpenFilmPanel();
 
         return panel != null && panel.getData() != null;
+    }
+
+    /**
+     * The film panel, without creating the dashboard: a dashboard made here is never opened nor closed, so its film
+     * panel would keep its camera on top of the player's after the picker closes.
+     */
+    private static UIFilmPanel getOpenFilmPanel()
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+
+        return dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
     }
 
     /** The blocks of the selection that are not air. */
@@ -133,7 +145,7 @@ public class StructurePickerActions
 
     private static Replay addReplay(String structure, BlockPos placement)
     {
-        UIFilmPanel panel = BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
+        UIFilmPanel panel = getOpenFilmPanel();
 
         if (panel == null || panel.getData() == null)
         {
@@ -150,7 +162,7 @@ public class StructurePickerActions
 
     private static void removeReplay(Replay replay)
     {
-        UIFilmPanel panel = BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
+        UIFilmPanel panel = getOpenFilmPanel();
 
         if (replay != null && panel != null && panel.getData() != null)
         {

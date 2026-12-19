@@ -355,6 +355,11 @@ public class FilmPickingController implements GizmoViewport
 
     public void renderChromeHud(UIContext context, Area area)
     {
+        if (!BBSSettings.editorFilmOverlayVisible.get() || !BBSSettings.editorViewportHudVisible.get())
+        {
+            return;
+        }
+
         FontRenderer font = context.batcher.getFont();
         UIFilmPanel panel = this.host.panel();
         int x = area.ex() - 4;
