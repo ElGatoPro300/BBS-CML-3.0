@@ -5,7 +5,11 @@ import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ValueParticleEmitters;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Writes what a take read from the particle packets as the emitters of a Particle group. A packet with no count is one particle at its
@@ -26,8 +30,9 @@ public final class PacketEmitterWriter
      * @param start the tick it starts at
      * @param last  the tick of its last packet, for a continuous one
      * @param path  the keys of its place, relative to the anchor, for an emitter that moved; empty for a still one
+     * @param fires the ticks a pooled slot fires at, each at the place of its key in {@code path}; empty for any other emitter
      */
-    public record Written(String id, boolean continuous, int start, int last, List<PacketPathThinner.Key> path)
+    public record Written(String id, boolean continuous, int start, int last, List<PacketPathThinner.Key> path, List<Integer> fires)
     {}
 
     /** @return the whole block the first packet is at, so the numbers of the emitters are short and the replay can be moved by hand */
@@ -52,10 +57,34 @@ public final class PacketEmitterWriter
     public static List<Written> write(ValueParticleEmitters group, List<PacketEmitterMerger.Emitter> emitters, double[] anchor)
     {
         List<Written> written = new ArrayList<>();
+        Map<PacketEmitterMerger.Emitter, EmitterPool.Slot> pooled = new IdentityHashMap<>();
+        Set<EmitterPool.Slot> done = Collections.newSetFromMap(new IdentityHashMap<>());
         int index = 0;
+
+        /* A slot with one burst is an ordinary emitter; with more, the bursts are one emitter that goes from place to place */
+        for (EmitterPool.Slot slot : EmitterPool.deal(emitters))
+        {
+            if (slot.bursts().size() > 1)
+            {
+                slot.bursts().forEach((burst) -> pooled.put(burst, slot));
+            }
+        }
 
         for (PacketEmitterMerger.Emitter emitter : emitters)
         {
+            EmitterPool.Slot slot = pooled.get(emitter);
+
+            if (slot != null)
+            {
+                if (done.add(slot))
+                {
+                    written.add(writeSlot(group, slot, anchor, index));
+                    index += 1;
+                }
+
+                continue;
+            }
+
             int left = emitter.particles();
             List<PacketPathThinner.Key> path = path(emitter, anchor);
 
@@ -66,7 +95,7 @@ public final class PacketEmitterWriter
 
                 fill(entry, emitter, count, anchor);
                 entry.seed.set(index % SEED_RANGE);
-                written.add(new Written(entry.getId(), emitter.continuous(), emitter.start(), emitter.last(), path));
+                written.add(new Written(entry.getId(), emitter.continuous(), emitter.start(), emitter.last(), path, List.of()));
 
                 left -= count;
                 index += 1;
@@ -74,6 +103,34 @@ public final class PacketEmitterWriter
         }
 
         return written;
+    }
+
+    /**
+     * A slot that fires more than once: one continuous emitter that goes off every tick it is on. It is on only at the ticks of its bursts,
+     * each at the place of its key; it goes from one place to the next while it is off, so its keys need no jump.
+     */
+    private static Written writeSlot(ValueParticleEmitters group, EmitterPool.Slot slot, double[] anchor, int index)
+    {
+        PacketEmitterMerger.Emitter first = slot.bursts().get(0);
+        ParticleEmitterEntry entry = group.addEntry();
+        List<PacketPathThinner.Key> places = new ArrayList<>();
+        List<Integer> fires = new ArrayList<>();
+
+        values(entry, first.event(), first.particles(), anchor);
+        entry.start.set(first.start());
+        entry.burst.set(false);
+        entry.frequency.set(1);
+        entry.seed.set(index % SEED_RANGE);
+
+        for (PacketEmitterMerger.Emitter burst : slot.bursts())
+        {
+            PacketParticleEvent event = burst.event();
+
+            places.add(new PacketPathThinner.Key(burst.start(), event.x() - anchor[0], event.y() - anchor[1], event.z() - anchor[2]));
+            fires.add(burst.start());
+        }
+
+        return new Written(entry.getId(), true, first.start(), slot.last(), places, fires);
     }
 
     /** The thinned places of a moving emitter, relative to the anchor so they are the values of its offset tracks. */

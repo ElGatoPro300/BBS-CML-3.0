@@ -9,14 +9,16 @@ import java.util.Set;
 
 /**
  * Tells the particle packets of a take where they go. Most become the emitters of a Particle group, which the author can edit. A particle
- * that has made more emitters than {@link #HEAVY_EMITTERS} (a tornado or a spiral of a plugin: one packet for each point) would be a
- * crowd of tracks, so all of its packets, also the ones that were already merged, go to a {@link ParticleStream} instead. No particle is
+ * that needs more slots than {@link #HEAVY_EMITTERS} once its one-shots are pooled (a tornado or a spiral of a plugin: one packet for
+ * each point), or too many one-shots, would be a crowd of tracks, so all of its packets, also the ones that were already merged, go to a {@link ParticleStream} instead. No particle is
  * lost on the way. Pure Java.
  */
 public final class PacketParticleSorter
 {
     /** The emitters a particle may make before it is a heavy effect. */
     public static final int HEAVY_EMITTERS = 64;
+    /** The one-shot emitters of a particle the pool may keep: each costs five keys, so a cloud past this is a stream [not measured]. */
+    public static final int MAX_POOLED_BURSTS = 4096;
     /** The packets a take remembers, so a particle that turns heavy can take with it what came before. */
     public static final int MAX_EVENTS = 400_000;
 
@@ -83,7 +85,7 @@ public final class PacketParticleSorter
         this.kept.computeIfAbsent(key, (id) -> new ArrayList<>()).add(new Kept(tick, event));
         this.stored += 1;
 
-        if (!heavyKind && this.merger.runsOf(key) > HEAVY_EMITTERS)
+        if (!heavyKind && (this.merger.slotsOf(key) > HEAVY_EMITTERS || this.merger.burstsOf(key) > MAX_POOLED_BURSTS))
         {
             this.heavy.add(key);
             this.merger.drop(key);

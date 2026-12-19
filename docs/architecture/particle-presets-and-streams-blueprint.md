@@ -513,7 +513,7 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 
 1. **PS11 ✅:** shared state and the pager of the form editor (D-PS14, D-PS16), section 24.
 2. **PS12 ✅:** the film widget (D-PS15), section 25.
-3. **PS13:** multi-source tracking **and the pool of slots** (D-PS18, D-PS20), measured on a real capture (D-PS19), with the "Reduce" action on a stream.
+3. **PS13 ✅:** multi-source tracking **and the pool of slots** (D-PS18, D-PS20), measured on a real capture (D-PS19), with the "Reduce" action on a stream.
 4. **PS13b, optional:** a take split into several Particle groups by particle type and closeness (D-PS22), after PS13.
 5. **PS14, optional:** curves and a compact format (23.4).
 
@@ -580,3 +580,33 @@ New section of this blueprint before each phase; new strings in the 22 languages
 **Checks.** `compileClientJava` passes; `organize_imports.py` ran. No check script: the code is drawing and clicks.
 
 **[not verified] in game.** The look and the hit zones of the control at different track heights and label widths; that a click on it does not also fold or select the row; the prompt; that the group keeps its fold state; that tracks with keys of other emitters appear with the check box on; the second row of limits above.
+
+## 26. PS13 several sources and the pool of one-shot emitters ✅ (compiled and checked, not run in game)
+
+**Read from the code first.**
+- A packet burst is one `PacketEmitterMerger.Run`; only exact repeats, one source that moves, or a bunched source are merged. Several sources of one kind in one tick were **never** followed: each place was its own emitter, so a tornado made one emitter for each point and tick until the kind passed `HEAVY_EMITTERS` = 64 and went to a stream.
+- An emitter plays when it is `enabled`, the tick is past `start`, and (burst) the age is 0; **every value, `start`, `burst`, `frequency` and the offsets included, is a keyable track** (`ParticleGroupSettings.resolve`). A continuous one with `frequency` 1 fires every tick it is enabled. The capture already switches a continuous emitter with `enabled` keys (`true` at the start, `false` the tick after the last).
+
+**The pool is made of one-shot emitters, and is encoded with the tracks that exist.** A one-shot emitter (one occurrence, no path, one entry) has the same signature as another when the packet without its place and the copies are equal. All the one-shots of a signature are dealt out to **slots** by tick (a slot is free for any tick after the one it last fired at, so the slots needed are the most one-shots that share a tick). A slot with more than one burst is written as **one continuous emitter with `frequency` 1**: `enabled` is true only on the ticks it fires (consecutive ticks are one window), and its `offset_x/y/z` have a key at each fire. The emitter glides between two places only while it is disabled, so no constant interpolation is needed (this answers the open point of D-PS20). A slot with one burst stays an ordinary burst entry. Continuous emitters and paths are **not** pooled (their rhythm is their own).
+
+**Following several sources (D-PS18).** The open paths of a kind are a list. The events of a tick that are not an exact repeat are matched to the open paths that fit (the rhythm of the path, the distance of one step) by the **nearest, only when it is the nearest for both sides and the second nearest is at least 1.5 times farther**; anything ambiguous starts a new emitter, which the pool then absorbs. With one source of the kind in the tick the old limits stay; with several, a tighter step (2 blocks a tick, 8 in all) and a first link of at most 4 ticks, so random points do not become a path. A path has no history at the start of a take (section 23.45): the first tick opens paths and the second links them by distance, with no prediction.
+
+**The heavy test counts slots, not emitters (D-PS8).** The sorter no longer asks how many emitters a kind made but `slots = paths that go on + most one-shots at one tick`, and a second limit on the bursts of a kind (`MAX_POOLED_BURSTS`) because each pooled burst costs five keys. The limit of the take counts slots too.
+
+**Reduce is the existing "Convert to emitters".** It already builds a new replay and leaves the stream as it is, so a stream is never replaced by something bigger. It now uses the same merger and writer, so it follows several sources and pools; the "more than 256 emitters" question counts slots. No separate action is made.
+
+**Measure (D-PS19).** There is no real capture of a tornado yet, so the constants (step, ratio, first link, `MAX_POOLED_BURSTS`) are provisional and the check uses made-up rotating sources and random clouds. To be tuned on the author's capture.
+
+**What was built.**
+- `EmitterPool` (pure): `poolable` (one occurrence, still, one entry), `deal` (slots by signature and tick, first fit) and `count`.
+- `PacketEmitterMerger`: the open paths of a kind are a list (at most 256, closed after 204 ticks without a packet); `match` does the nearest-for-both-sides assignment with the 1.5 ratio; with one place of the kind in the tick only the latest path is a candidate, as before. `Stats` gives `slotsOf` and `burstsOf`, and the take limit counts slots.
+- A link among several sources is **tentative** until the run has 4 packets (`CONFIRM`); at the end of the take a tentative run is told back into one-shots with their own ticks and places, so no particle changes and the pool takes them. A first link needs the next tick and at most 1 block; a path that has a rhythm goes on at it give or take a tick, at most 2 blocks a tick and 8 in all.
+- `PacketEmitterWriter`: a slot with more than one burst is one continuous entry with `frequency` 1 and the places as keys; `Written` has `fires`. `PacketGroupReplay` writes `enabled` windows from them (consecutive ticks are one window).
+- `PacketParticleSorter`: heavy when `slotsOf` > 64 or `burstsOf` > `MAX_POOLED_BURSTS` (4096). `ParticleStreamBridge.Plan.big()` counts slots, so Convert to emitters asks about slots.
+- Check (`ParticleEmissionCheck.severalSources`): a tornado of 20 turning points is 20 emitters with 100 packets each and stays a group; crossing sources lose no packet; a random cloud of 10 a tick (2000 packets) is **16 entries** (10 slots and 6 chance chains), no packet lost, fires strictly growing; a cloud of 30 a tick in a 40 × 40 area stays a group; 100 sources at once, and 5000 one-shots, go to a stream.
+
+**Limits and what is left to measure.**
+- Sources that move **more than 1 block a tick** have no link at the first step, so they become one-shots and are pooled, not followed (the writer cost is five keys a burst instead of a path). The constants (1 block, 2 and 8, the ratio 1.5, `CONFIRM` 4, `MAX_POOLED_BURSTS`) were tuned on made-up data only: planar clouds of 30 points a tick still make ~20 chance chains of 1500 packets. To be tuned on the author's capture (D-PS19).
+- Two sources that cross are not merged where they are ambiguous, which can split a path in two emitters; no packet is lost.
+- A pooled burst's particles are drawn from the slot's seed, so the look is the same but not the same draws.
+- The playback of a slot (`frequency` 1, `enabled` windows, offsets keyed at the fire ticks) is by reading `ParticleGroupSettings` and `VanillaParticleEmitter`; **not run in game**. Convert to emitters keeps the stream; there is no separate Reduce.

@@ -24,7 +24,7 @@ public final class ParticleStreamBridge
         /** Whether the author is to be asked first. */
         public boolean big()
         {
-            return this.emitters.size() > SOFT_LIMIT;
+            return EmitterPool.count(this.emitters) > SOFT_LIMIT;
         }
     }
 

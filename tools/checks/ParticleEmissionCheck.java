@@ -1,5 +1,6 @@
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.capture.BurstArea;
+import mchorse.bbs_mod.film.capture.EmitterPool;
 import mchorse.bbs_mod.film.capture.PacketEmitterMerger;
 import mchorse.bbs_mod.film.capture.PacketEmitterWriter;
 import mchorse.bbs_mod.film.capture.PacketPathThinner;
@@ -726,6 +727,7 @@ public final class ParticleEmissionCheck
 
         movingSources();
         jitter();
+        severalSources();
         streams();
         presets();
     }
@@ -908,6 +910,149 @@ public final class ParticleEmissionCheck
         form = new ParticleGroupForm();
         written = PacketEmitterWriter.write(form.emitters, emitters, new double[3]);
         expect("a still emitter has no path", !emitters.get(0).moving() && written.get(0).path().isEmpty());
+    }
+
+    private static PacketParticleEvent at(double x, double y, double z)
+    {
+        return new PacketParticleEvent("minecraft:flame", "", x, y, z, 0.5F, 0.25F, 0F, 0F, 0);
+    }
+
+    private static int packetsOf(List<PacketEmitterMerger.Emitter> emitters)
+    {
+        int total = 0;
+
+        for (PacketEmitterMerger.Emitter emitter : emitters)
+        {
+            total += emitter.copies() * emitter.occurrences();
+        }
+
+        return total;
+    }
+
+    private static void severalSources()
+    {
+        /* A tornado of 20 points that turn: each point is one emitter with a path, and not one emitter for each packet */
+        PacketEmitterMerger merger = new PacketEmitterMerger(1024);
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            for (int point = 0; point < 20; point++)
+            {
+                double angle = point * Math.PI * 2D / 20D + tick * 0.1D;
+
+                merger.add(tick, at(10D + Math.cos(angle) * 3D, 64D, 10D + Math.sin(angle) * 3D));
+            }
+        }
+
+        List<PacketEmitterMerger.Emitter> emitters = merger.finish();
+        boolean paths = emitters.stream().allMatch((emitter) -> emitter.moving() && emitter.occurrences() == 100);
+
+        expect("20 points that turn are 20 emitters with a path each", emitters.size() == 20 && paths && merger.slotsOf(emitters.get(0).event().kindKey()) == 20);
+
+        PacketParticleSorter sorter = new PacketParticleSorter(1024);
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            for (int point = 0; point < 20; point++)
+            {
+                double angle = point * Math.PI * 2D / 20D + tick * 0.1D;
+
+                sorter.add(tick, at(10D + Math.cos(angle) * 3D, 64D, 10D + Math.sin(angle) * 3D));
+            }
+        }
+
+        expect("a tornado that is 20 sources stays editable", !sorter.hasStream() && sorter.finish().size() == 20);
+
+        /* Two sources that cross: whatever is merged, no packet is lost */
+        merger = new PacketEmitterMerger(1024);
+
+        for (int tick = 0; tick < 40; tick++)
+        {
+            merger.add(tick, at(10D + tick * 0.25D, 64D, 10D));
+            merger.add(tick, at(20D - tick * 0.25D, 64D, 10D));
+        }
+
+        emitters = merger.finish();
+        expect("two sources that cross lose no packet", packetsOf(emitters) == 80);
+
+        /* A cloud of random points: no path to follow, so the one-shots share slots, and no particle is lost */
+        Random random = new Random(7L);
+        merger = new PacketEmitterMerger(1024);
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            for (int point = 0; point < 10; point++)
+            {
+                merger.add(tick, at(random.nextDouble() * 40D, 64D + random.nextDouble() * 10D, random.nextDouble() * 40D));
+            }
+        }
+
+        emitters = merger.finish();
+
+        ParticleGroupForm form = new ParticleGroupForm();
+        List<PacketEmitterWriter.Written> written = PacketEmitterWriter.write(form.emitters, emitters, PacketEmitterWriter.anchor(emitters));
+        int firesTotal = 0;
+        boolean ordered = true;
+
+        for (PacketEmitterWriter.Written one : written)
+        {
+            firesTotal += one.fires().size();
+
+            for (int i = 1; i < one.fires().size(); i++)
+            {
+                ordered &= one.fires().get(i) > one.fires().get(i - 1);
+            }
+
+            ordered &= one.fires().isEmpty() || one.fires().size() == one.path().size();
+        }
+
+        expect("a random cloud loses no packet", packetsOf(emitters) == 2000);
+        expect("a random cloud of 10 a tick needs about 10 emitters, not 2000", form.emitters.entries().size() <= 20 && emitters.size() > 100);
+        expect("the pool counts what the writer wrote", EmitterPool.count(emitters) == form.emitters.entries().size());
+        expect("a pooled slot fires at growing ticks, one place each", ordered && firesTotal > 1500);
+
+        /* A pooled slot is a continuous emitter that fires every tick it is on */
+        ParticleEmitterEntry slot = form.emitters.entries().get(0);
+
+        expect("a slot goes off every tick it is on", !slot.burst.get() && slot.frequency.get() == 1);
+
+        /* The limits of the take: a cloud of 30 a tick is 30 slots; 100 sources in one tick are a heavy effect; a huge cloud too */
+        sorter = new PacketParticleSorter(1024);
+        random = new Random(11L);
+
+        for (int tick = 0; tick < 50; tick++)
+        {
+            for (int point = 0; point < 30; point++)
+            {
+                sorter.add(tick, at(random.nextDouble() * 40D, 64D, random.nextDouble() * 40D));
+            }
+        }
+
+        expect("a cloud of 30 a tick stays editable", !sorter.hasStream());
+
+        sorter = new PacketParticleSorter(1024);
+
+        for (int point = 0; point < 100; point++)
+        {
+            sorter.add(0, at(point * 2D, 64D, 10D));
+        }
+
+        sorter.add(1, at(500D, 64D, 10D));
+
+        expect("100 sources at once are a heavy effect", sorter.hasStream());
+
+        sorter = new PacketParticleSorter(1024);
+        random = new Random(13L);
+
+        for (int tick = 0; tick < 500; tick++)
+        {
+            for (int point = 0; point < 10; point++)
+            {
+                sorter.add(tick, at(random.nextDouble() * 40D, 64D, random.nextDouble() * 40D));
+            }
+        }
+
+        expect("a cloud of 5000 one-shots is a stream", sorter.hasStream());
     }
 
     private static void streams()

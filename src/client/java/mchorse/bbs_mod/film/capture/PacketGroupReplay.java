@@ -13,6 +13,29 @@ final class PacketGroupReplay
     private PacketGroupReplay()
     {}
 
+    private static void writeWindows(Replay replay, PacketEmitterWriter.Written emitter)
+    {
+        String track = "emitters/" + emitter.id() + "/enabled";
+        List<Integer> fires = emitter.fires();
+        int from = fires.get(0);
+
+        for (int i = 0; i < fires.size(); i++)
+        {
+            boolean end = i == fires.size() - 1 || fires.get(i + 1) != fires.get(i) + 1;
+
+            if (end)
+            {
+                ReplayPropertyWriter.insert(replay, track, from, true);
+                ReplayPropertyWriter.insert(replay, track, fires.get(i) + 1, false);
+
+                if (i < fires.size() - 1)
+                {
+                    from = fires.get(i + 1);
+                }
+            }
+        }
+    }
+
     /**
      * @param anchor   what the places of the emitters are relative to
      * @param position where the replay stands
@@ -37,7 +60,12 @@ final class PacketGroupReplay
             /* A continuous emitter goes on while its packets come: it is switched off the tick after the last one */
             for (PacketEmitterWriter.Written emitter : written)
             {
-                if (emitter.continuous())
+                if (!emitter.fires().isEmpty())
+                {
+                    /* A pooled slot is on only at the ticks it fires at; ticks that follow one another are one window */
+                    writeWindows(replay, emitter);
+                }
+                else if (emitter.continuous())
                 {
                     ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/enabled", emitter.start(), true);
                     ReplayPropertyWriter.insert(replay, "emitters/" + emitter.id() + "/enabled", emitter.last() + 1, false);
