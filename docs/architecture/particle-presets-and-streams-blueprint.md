@@ -643,7 +643,7 @@ New section of this blueprint before each phase; new strings in the 22 languages
 
 ### 28.2 Phases (one per request)
 
-1. **PS14a:** D-PS23, the clusters over time (pure, with the check).
+1. **PS14a ✅:** D-PS23 (section 29), the clusters over time (pure, with the check).
 2. **PS14b:** D-PS24, D-PS25, D-PS26: the heavy test by cluster and a stream for each cluster and type.
 3. **PS14c:** D-PS27, split a part off a stream.
 4. **PS14d:** D-PS30 (measure) and D-PS28, D-PS29, group to stream.
@@ -654,3 +654,7 @@ PS15 (optional, not planned in detail): curves and the compact format of 23.4.
 ### 28.3 Design closed
 
 The design questions of the Particle group and the streams are **closed** with D-PS14 to D-PS33. What stays open is **measured, not decided**: the distance and the share of ticks of the clusters (D-PS23), the constants of the tracking and the pool (section 26), the sizes on disk (D-PS30) and the way each of these plays in game. They are tuned on the author's capture of a tornado. No new design is added without a new section. The next request is **PS14a**.
+
+## 29. PS14a implementation notes ✅ (compiled and checked, not run in game)
+
+`EmitterClusters` links two emitters of a type only when their boxes (widened by 8 blocks) are near **and**, if they are both on at some ticks, they are within 8 blocks of each other at **at least half of the shared ticks** (up to 64 ticks sampled evenly; the place at a tick is the nearest key of the path, or the one place). Two emitters that are never on together keep the link by the closeness of their boxes, so a cloud of one-shots stays one effect. The check has two tornados that cross for 8 % of their time (two clusters), two that go side by side (one), a short emitter near a long one and a far one (as the path is at each tick); the path-and-box case of section 27 changed with it, as the rule is now the one of D-PS23. **Limits:** the half is of the ticks the pair shares (not of the longer one's life); the cost is the pairs of near boxes times 64 ticks, for at most 1024 emitters; `SHARE` and `DISTANCE` are provisional (D-PS19); not run in game.

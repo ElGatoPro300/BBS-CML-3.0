@@ -1099,14 +1099,37 @@ public final class ParticleEmissionCheck
 
         expect("the same type 300 blocks away is another cluster", far.size() == 2 && far.get(1).emitters().size() == 1);
 
-        /* A moving source joins what its path passes near */
-        List<double[]> path = List.of(new double[] {0D, 64D, 50D}, new double[] {0D, 64D, 100D});
+        /* A moving source joins what it is near while both are on, and not what is far then */
+        List<double[]> path = new ArrayList<>();
+
+        for (int tick = 0; tick <= 50; tick++)
+        {
+            path.add(new double[] {0D, 64D, 50D + tick});
+        }
+
         List<PacketEmitterMerger.Emitter> sweep = List.of(
-            new PacketEmitterMerger.Emitter(at(0D, 64D, 50D), 1, 0, 1, 2, path),
-            new PacketEmitterMerger.Emitter(at(0D, 64D, 100D), 1, 0, 0, 1, null),
+            new PacketEmitterMerger.Emitter(at(0D, 64D, 50D), 1, 0, 1, 51, path),
+            new PacketEmitterMerger.Emitter(at(0D, 64D, 100D), 1, 50, 0, 1, null),
             new PacketEmitterMerger.Emitter(at(0D, 64D, 160D), 1, 0, 0, 1, null));
 
-        expect("a path joins the emitters it passes near", EmitterClusters.split(sweep).size() == 2);
+        expect("a path joins the emitter it is near and not the one that is far then", EmitterClusters.split(sweep).size() == 2);
+
+        /* Two tornados that start apart and cross for a moment are two effects; two that go side by side are one */
+        List<double[]> there = new ArrayList<>();
+        List<double[]> back = new ArrayList<>();
+        List<double[]> beside = new ArrayList<>();
+
+        for (int tick = 0; tick <= 100; tick++)
+        {
+            there.add(new double[] {tick, 64D, 0D});
+            back.add(new double[] {100D - tick, 64D, 0D});
+            beside.add(new double[] {tick, 64D, 3D});
+        }
+
+        PacketEmitterMerger.Emitter first = new PacketEmitterMerger.Emitter(at(0D, 64D, 0D), 1, 0, 1, 101, there);
+
+        expect("two that cross for a moment are two clusters", EmitterClusters.split(List.of(first, new PacketEmitterMerger.Emitter(at(100D, 64D, 0D), 1, 0, 1, 101, back))).size() == 2);
+        expect("two that go side by side are one cluster", EmitterClusters.split(List.of(first, new PacketEmitterMerger.Emitter(at(0D, 64D, 3D), 1, 0, 1, 101, beside))).size() == 1);
 
         /* Past the cap the smallest clusters are one, and no emitter is lost */
         List<PacketEmitterMerger.Emitter> many = new ArrayList<>();
