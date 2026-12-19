@@ -3,17 +3,20 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Turns the particle packets of a take into the emitters of a Particle group, without losing a particle: the particles of a packet are
  * never fewer in the emitters than in the packet, and only what repeats <em>exactly</em> is stored once.
  *
  * <p>Three things are merged, and nothing else. Packets of one tick that are the same in every value are one emitter with the particles
- * of all of them (the same draws, added). The same packet at ticks that are all the same distance apart is one continuous emitter that
- * starts at the first and goes on while they come (a looped command). The same packet that only changes its place, one at a time, a short
+ * of all of them (the same draws, added). The same packet at ticks that are all the same distance apart, give or take a tick of jitter
+ * (a packet is stamped with the tick the client was at when it arrived), is one continuous emitter that starts at the first and goes on
+ * while they come (a looped command); its ticks are put back on its own rhythm, and the particles are the same. The same packet that only changes its place, one at a time, a short
  * way each time, is the same emitter with a path of places (a looped command on something that moves). A packet at another distance, with
  * another count or with anything different, starts an emitter of its own; when in doubt, it is not merged. Pure Java.</p>
  */
@@ -67,6 +70,11 @@ public final class PacketEmitterMerger
     /** The most a packet may move between two ticks to be the same emitter, in blocks for each tick and over the whole step. */
     private static final double STEP_PER_TICK = 4D;
     private static final double STEP_LIMIT = 16D;
+    /**
+     * How many ticks a packet may come off the rhythm of its emitter and still be part of it. A packet is stamped with the tick the client
+     * was at when it arrived, which does not line up with the server's, so one that comes a tick early or late is the same packet.
+     */
+    private static final int JITTER = 1;
 
     private static final class Run
     {
@@ -95,27 +103,55 @@ public final class PacketEmitterMerger
         /** Whether a packet at the tick that has moved is near enough to be the same source. */
         private boolean near(PacketParticleEvent event, int tick)
         {
-            return event.distanceTo(this.lastPlace()) <= Math.min(STEP_LIMIT, STEP_PER_TICK * (tick - this.last));
+            return event.distanceTo(this.lastPlace()) <= Math.min(STEP_LIMIT, STEP_PER_TICK * Math.max(1, tick - this.last));
         }
 
-        /** Whether a packet that came at the tick goes on from this one. */
-        private boolean goesOn(int tick)
+        /**
+         * How many occurrences the packets that came at a tick are, when they go on from this one, or 0 when they do not. The gap from the
+         * last packet is the interval of the emitter give or take twice the {@link #JITTER} (each of the two packets may be a tick off);
+         * while the interval is only known from one gap it may be off by as much again. When the packets come so close that two of them can
+         * share a tick (every tick, or every second one), several occurrences may come in one: the copies are then a whole number of times
+         * the ones of the emitter, and the gap is that many intervals. An emitter with one packet so far takes any gap.
+         */
+        private int fit(int tick, int copies)
         {
             int gap = tick - this.last;
 
-            return this.occurrences == 1 ? gap >= 1 && gap <= ParticleEmitterEntry.MAX_FREQUENCY : gap == this.interval;
-        }
-
-        private void extend(int tick, PacketParticleEvent event)
-        {
-            this.places.add(new double[] {event.x(), event.y(), event.z()});
+            if (gap < 1)
+            {
+                return 0;
+            }
 
             if (this.occurrences == 1)
             {
-                this.interval = tick - this.last;
+                return copies == this.copies && gap <= ParticleEmitterEntry.MAX_FREQUENCY ? 1 : 0;
             }
 
-            this.occurrences += 1;
+            int slack = (this.occurrences == 2 ? 4 : 2) * JITTER;
+
+            if (copies == this.copies && Math.abs(gap - this.interval) <= slack)
+            {
+                return 1;
+            }
+
+            int times = copies / this.copies;
+
+            return times >= 2 && copies == times * this.copies && (times - 1) * this.interval <= 2 * JITTER && Math.abs(gap - times * this.interval) <= 2 * JITTER ? times : 0;
+        }
+
+        /**
+         * Adds occurrences that came at a tick. The interval is the one the whole run has had so far, so a first gap that was a tick off
+         * is put right by the packets that follow, and the emitter goes off at even ticks whatever the packets were stamped with.
+         */
+        private void extend(int tick, PacketParticleEvent event, int added)
+        {
+            for (int i = 0; i < added; i++)
+            {
+                this.places.add(new double[] {event.x(), event.y(), event.z()});
+                this.occurrences += 1;
+            }
+
+            this.interval = Math.max(1, (int) Math.round((double) (tick - this.start) / (this.occurrences - 1)));
             this.last = tick;
         }
 
@@ -256,6 +292,67 @@ public final class PacketEmitterMerger
     }
 
     /**
+     * Several packets of one kind at different places in one tick, when the emitter of that kind goes off every tick: the packets that
+     * were due in the ticks before came late and are here with this one. They follow the path in the order of the nearest place, each
+     * a step from the one before; when they do not, they are left as they are.
+     *
+     * @return whether they all went on from the path
+     */
+    private boolean chain(PacketParticleEvent kind, List<PacketParticleEvent> events)
+    {
+        Run run = this.openPaths.get(kind);
+
+        if (run == null || run.occurrences < 2 || run.interval != 1 || this.batchTick <= run.last || Math.abs(this.batchTick - run.last - events.size()) > 2 * JITTER)
+        {
+            return false;
+        }
+
+        List<PacketParticleEvent> remaining = new ArrayList<>(events);
+        List<PacketParticleEvent> ordered = new ArrayList<>();
+        double[] from = run.lastPlace();
+
+        for (PacketParticleEvent event : events)
+        {
+            if (this.batch.get(event) != run.copies)
+            {
+                return false;
+            }
+        }
+
+        while (!remaining.isEmpty())
+        {
+            PacketParticleEvent best = remaining.get(0);
+
+            for (PacketParticleEvent event : remaining)
+            {
+                if (event.distanceTo(from) < best.distanceTo(from))
+                {
+                    best = event;
+                }
+            }
+
+            if (best.distanceTo(from) > STEP_PER_TICK)
+            {
+                return false;
+            }
+
+            ordered.add(best);
+            remaining.remove(best);
+            from = new double[] {best.x(), best.y(), best.z()};
+        }
+
+        for (PacketParticleEvent event : ordered)
+        {
+            run.extend(this.batchTick, event, 1);
+            this.open.put(event, run);
+        }
+
+        this.openPaths.put(kind, run);
+
+        return true;
+    }
+
+    /**
      * The packets of the tick that was read become emitters, or go on from the ones they repeat. A packet goes on from the emitter of the
      * same packet at the same place; failing that, when it is the only packet of its kind in the tick, from the one that was at another
      * place a step away, which makes the path of a moving source.
@@ -263,22 +360,37 @@ public final class PacketEmitterMerger
     private void commit()
     {
         Map<PacketParticleEvent, Integer> kinds = new LinkedHashMap<>();
+        Map<PacketParticleEvent, List<PacketParticleEvent>> places = new LinkedHashMap<>();
+        Set<PacketParticleEvent> chained = new HashSet<>();
 
         for (PacketParticleEvent event : this.batch.keySet())
         {
             kinds.merge(event.withoutPlace(), 1, Integer::sum);
+            places.computeIfAbsent(event.withoutPlace(), (key) -> new ArrayList<>()).add(event);
         }
 
+        places.forEach((kind, events) ->
+        {
+            if (events.size() > 1 && this.chain(kind, events))
+            {
+                chained.addAll(events);
+            }
+        });
         this.batch.forEach((event, copies) ->
         {
+            if (chained.contains(event))
+            {
+                return;
+            }
+
             PacketParticleEvent kind = event.withoutPlace();
             Run run = this.open.get(event);
 
-            if (run == null || run.copies != copies || !run.goesOn(this.batchTick) || run.lastPlace()[0] != event.x() || run.lastPlace()[1] != event.y() || run.lastPlace()[2] != event.z())
+            if (run == null || run.fit(this.batchTick, copies) == 0 || run.lastPlace()[0] != event.x() || run.lastPlace()[1] != event.y() || run.lastPlace()[2] != event.z())
             {
                 run = kinds.get(kind) == 1 ? this.openPaths.get(kind) : null;
 
-                if (run != null && (run.copies != copies || !run.goesOn(this.batchTick) || !run.near(event, this.batchTick)))
+                if (run != null && (run.fit(this.batchTick, copies) == 0 || !run.near(event, this.batchTick)))
                 {
                     run = null;
                 }
@@ -286,7 +398,7 @@ public final class PacketEmitterMerger
 
             if (run != null)
             {
-                run.extend(this.batchTick, event);
+                run.extend(this.batchTick, event, run.fit(this.batchTick, copies));
                 this.open.put(event, run);
                 this.openPaths.put(kind, run);
 

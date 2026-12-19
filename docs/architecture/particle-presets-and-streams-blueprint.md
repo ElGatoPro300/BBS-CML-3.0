@@ -473,3 +473,20 @@ Strings: 4 new keys and `convert_big` changed (two values now), in the 22 langua
 - The README row of the architecture folder says the series is done in code and docs.
 - `how-to-modifier.md` has a short note: a preset of particles is data (JSON with tracks), where the base set and the user's folder are, and that Record event writes one back; plus a changelog row.
 - **Left for the author:** walk the checklist of section 10 in game. Items 5 to 7 are the presets, the user folder and Record event; the open unverified points are in sections 17 to 20 (look of the menu, `entity_effect` preview, undo of the tracks a preset keys in a group, the selected keys of a group, the 0.02 chance of the blocks, and the strings of ar, fa, he, th and ur).
+
+## 22. Fix: packets a tick off the rhythm are the same emitter ✅ (compiled and checked, not run in game)
+
+**Found in game.** A command block looping `/execute at @e[type=minecraft:minecart] run particle campfire_cosy_smoke ~ ~1 ~ 0 0 0 1 0 normal` on **one still cart** made one emitter after another until the particle was taken for a heavy effect and went to a stream. Cause: a packet is stamped with the tick the client was at when it **arrived**, which does not line up with the server's, so now and then one comes a tick late and the next comes with it. The merger asked for the exact rhythm and the same copies in each tick, so each such tick closed the emitter and opened another. Reproduced with the real merger: 1 emitter at a perfect rhythm, 11 with 2 % of the packets a tick late, 49 with 5 %, a stream from 10 %.
+
+**What changed** (`PacketEmitterMerger`, pure):
+- The gap from the last packet may be the interval **give or take 2 ticks** (each of the two packets may be a tick off); while the interval is known from one gap only, up to 4.
+- Where two packets can share a tick (an emitter that goes off every tick or every second one), a tick with **a whole number of times** the copies of the emitter is that many occurrences: the late packet came with the next.
+- The interval is the one of the whole run (`(tick - start) / (occurrences - 1)`), so the first gap being a tick off is put right by the next packets, and the emitter goes off at even ticks.
+- A **moving** source with several of its packets in one tick (the same bunching) follows the path in the order of the nearest place, each at most one step from the one before (`chain`).
+- No particle is lost or made up: `copies × occurrences` is the number of packets.
+
+**Decisions and limits.**
+- What is **not** merged: another colour or delta, a gap that is not the interval give or take 2 (the check that said 17 after 0, 5, 10 was a break now uses 18: a gap of 7 for an interval of 5 is a tick off in each packet), and several sources of a kind at once without bunching.
+- A pause of 1 or 2 ticks in an emitter that goes off every tick is **bridged** and the ticks after it come a little earlier or later (at most 2 ticks); the particles are the same.
+- Still open: **several sources** (several carts) in the same tick at once, not as bunching, are not followed as paths.
+- **[not verified]** in game: the take of the still cart and of a moving cart. The check covers rhythms of 1, 2 and 5 ticks with 5 % and 20 % of the packets a tick off, the particles conserved, a break, another delta and a moving source with jitter.

@@ -606,10 +606,10 @@ public final class ParticleEmissionCheck
         merger.add(0, one);
         merger.add(5, one);
         merger.add(10, one);
-        merger.add(17, one);
-        merger.add(22, one);
+        merger.add(18, one);
+        merger.add(23, one);
         emitters = merger.finish();
-        expect("a break in the distance makes a new emitter", emitters.size() == 2 && emitters.get(0).occurrences() == 3 && emitters.get(1).start() == 17 && emitters.get(1).occurrences() == 2);
+        expect("a break in the distance makes a new emitter", emitters.size() == 2 && emitters.get(0).occurrences() == 3 && emitters.get(1).start() == 18 && emitters.get(1).occurrences() == 2);
 
         merger = new PacketEmitterMerger(16);
         merger.add(0, one);
@@ -725,8 +725,83 @@ public final class ParticleEmissionCheck
         expect("every entry has its own seed", entries.get(0).seed.get() != entries.get(1).seed.get());
 
         movingSources();
+        jitter();
         streams();
         presets();
+    }
+
+    /** A packet that comes a tick off the rhythm is still the same emitter, and no particle is lost or made up. */
+    private static void jitter()
+    {
+        PacketParticleEvent smoke = new PacketParticleEvent("minecraft:campfire_cosy_smoke", "", 10.5D, 64D, 3.5D, 0F, 0F, 0F, 1F, 0);
+        java.util.Random random = new java.util.Random(7L);
+
+        for (int interval : new int[] {1, 2, 5})
+        {
+            for (double late : new double[] {0.05D, 0.2D})
+            {
+                /* The packet due at a tick comes a tick late or early: ticks may then hold two packets, or none */
+                List<Integer> arrivals = new java.util.ArrayList<>();
+                int total = 300;
+
+                for (int i = 0; i < total; i++)
+                {
+                    arrivals.add(i * interval + (random.nextDouble() < late ? (random.nextBoolean() ? 1 : -1) : 0));
+                }
+
+                arrivals.set(0, Math.max(0, arrivals.get(0)));
+                java.util.Collections.sort(arrivals);
+
+                PacketParticleSorter sorter = new PacketParticleSorter(16);
+
+                for (int tick : arrivals)
+                {
+                    sorter.add(tick, smoke);
+                }
+
+                List<PacketEmitterMerger.Emitter> emitters = sorter.finish();
+                int particles = 0;
+
+                for (PacketEmitterMerger.Emitter emitter : emitters)
+                {
+                    particles += emitter.occurrences() * emitter.particles();
+                }
+
+                expect("a rhythm of " + interval + " with " + (int) (late * 100) + "% off by a tick is one emitter, not a stream", emitters.size() <= 2 && !sorter.hasStream());
+                expect("and the particles are the same (" + interval + ", " + (int) (late * 100) + "%)", particles == total);
+            }
+        }
+
+        /* What is not jitter is still told apart: a gap of several ticks, another colour, another delta */
+        PacketEmitterMerger merger = new PacketEmitterMerger(16);
+
+        for (int tick : new int[] {0, 1, 2, 3, 4, 8, 9, 10, 11})
+        {
+            merger.add(tick, smoke);
+        }
+
+        expect("a gap of several ticks starts another emitter", merger.finish().size() == 2);
+
+        merger = new PacketEmitterMerger(16);
+
+        for (int tick = 0; tick < 20; tick++)
+        {
+            merger.add(tick, tick % 2 == 0 ? smoke : new PacketParticleEvent("minecraft:campfire_cosy_smoke", "", 10.5D, 64D, 3.5D, 0F, 0.1F, 0F, 1F, 0));
+        }
+
+        expect("another delta is another emitter", merger.finish().size() == 2);
+
+        /* A moving source with jitter keeps its places: one emitter, a place for each packet */
+        merger = new PacketEmitterMerger(16);
+
+        for (int i = 0; i < 100; i++)
+        {
+            merger.add(i + (i % 7 == 3 ? 1 : 0), packet("minecraft:smoke", 10D + i * 0.2D, 0, 0F));
+        }
+
+        List<PacketEmitterMerger.Emitter> moving = merger.finish();
+
+        expect("a moving source with jitter is one emitter with all its places", moving.size() == 1 && moving.get(0).occurrences() == 100 && moving.get(0).path().size() == 100);
     }
 
     private static void movingSources()
