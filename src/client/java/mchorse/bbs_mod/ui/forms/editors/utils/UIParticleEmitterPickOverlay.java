@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -13,8 +14,10 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -23,7 +26,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.BiConsumer;
 
 /**
  * The window that picks which emitters of a Particle group are moved or copied: a list by pages of {@link #PAGE_SIZE}, a search by number,
@@ -34,30 +36,43 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
 {
     private static final int PAGE_SIZE = 8;
     private static final int PADDING = 6;
+    private static final int ICON = 24;
+    private static final int PAGER_HALF = 70;
 
     private final List<ParticleEmitterEntry> all;
     private final ParticleEmitterEntry shown;
-    private final BiConsumer<List<ParticleEmitterEntry>, Boolean> callback;
+    private final Picked callback;
     private final Set<ParticleEmitterEntry> picked = new LinkedHashSet<>();
     private final List<ParticleEmitterEntry> found = new ArrayList<>();
     private final UITextbox search = new UITextbox(null);
     private final UIElement rows = UI.column(2);
     private final UILabel pageLabel = UI.label(UIKeys.GENERAL_NONE);
     private final UILabel pickedLabel = UI.label(UIKeys.GENERAL_NONE);
+    private final UIElement body;
     private final UIButton move;
     private final UIButton copy;
     private int page;
 
+    /** What is done with the emitters that were picked. */
+    public interface Picked
+    {
+        /**
+         * @param moved whether the emitters are moved (copied otherwise)
+         * @param close closes the window; it stays open until whoever gets the emitters closes it
+         */
+        void accept(List<ParticleEmitterEntry> entries, boolean moved, Runnable close);
+    }
+
     /**
      * @param shown the emitter that is shown, or null
-     * @param callback gets the picked emitters and whether they are moved (copied otherwise)
+     * @param callback gets the picked emitters, and whether they are moved
      */
-    public static void open(UIContext context, List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, BiConsumer<List<ParticleEmitterEntry>, Boolean> callback)
+    public static void open(UIContext context, List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback)
     {
         UIOverlay.addOverlay(context, new UIParticleEmitterPickOverlay(all, shown, callback), 320, 330);
     }
 
-    private UIParticleEmitterPickOverlay(List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, BiConsumer<List<ParticleEmitterEntry>, Boolean> callback)
+    private UIParticleEmitterPickOverlay(List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback)
     {
         super(UIKeys.PARTICLE_TRANSFER_SUBMENU);
 
@@ -72,35 +87,66 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
             this.refresh();
         };
 
-        UIButton pickShown = new UIButton(UIKeys.PARTICLE_TRANSFER_PICK_SHOWN, (b) -> this.pickShown());
-        UIButton pickType = new UIButton(UIKeys.PARTICLE_TRANSFER_PICK_TYPE, (b) -> this.pickType());
-        UIButton pickAll = new UIButton(UIKeys.PARTICLE_TRANSFER_PICK_ALL, (b) -> this.pickFound());
-        UIButton pickNone = new UIButton(UIKeys.GENERAL_NONE, (b) ->
+        UIElement picks = new UIElement();
+        UIElement pager = new UIElement();
+
+        picks.h(UIConstants.CONTROL_HEIGHT);
+        pager.h(UIConstants.CONTROL_HEIGHT);
+
+        /* Four icons, centered, each with its name as a tip: a text would be cut with the width there is */
+        this.place(picks, this.icon(Icons.VISIBLE, UIKeys.PARTICLE_TRANSFER_PICK_SHOWN, this::pickShown), 0);
+        this.place(picks, this.icon(Icons.PARTICLE, UIKeys.PARTICLE_TRANSFER_PICK_TYPE, this::pickType), 1);
+        this.place(picks, this.icon(Icons.CHECKMARK, UIKeys.PARTICLE_TRANSFER_PICK_ALL, this::pickFound), 2);
+        this.place(picks, this.icon(Icons.DISABLED, UIKeys.GENERAL_NONE, () ->
         {
             this.picked.clear();
             this.refresh();
-        });
+        }), 3);
 
-        UIIcon previous = new UIIcon(Icons.ARROW_LEFT, (b) -> this.turn(-1));
-        UIIcon next = new UIIcon(Icons.ARROW_RIGHT, (b) -> this.turn(1));
+        /* The pager is a strip centered in the window: an arrow, the page, an arrow */
+        UIIcon previous = this.icon(Icons.ARROW_LEFT, UIKeys.PRESETS_PAGE_PREVIOUS, () -> this.turn(-1));
+        UIIcon next = this.icon(Icons.ARROW_RIGHT, UIKeys.PRESETS_PAGE_NEXT, () -> this.turn(1));
 
-        previous.tooltip(UIKeys.PRESETS_PAGE_PREVIOUS);
-        next.tooltip(UIKeys.PRESETS_PAGE_NEXT);
+        previous.relative(pager).x(0.5F, -PAGER_HALF).w(ICON).h(UIConstants.CONTROL_HEIGHT);
+        next.relative(pager).x(0.5F, PAGER_HALF - ICON).w(ICON).h(UIConstants.CONTROL_HEIGHT);
+        this.pageLabel.labelAnchor(0.5F, 0.5F).relative(pager).x(0.5F, -PAGER_HALF + ICON).w(2 * PAGER_HALF - 2 * ICON).h(UIConstants.CONTROL_HEIGHT);
+        pager.add(new UIRenderable((context) -> context.batcher.box(this.pageLabel.area.x, this.pageLabel.area.y, this.pageLabel.area.ex(), this.pageLabel.area.ey(),
+            Colors.A25)));
+        pager.add(previous, this.pageLabel, next);
+
+        this.pickedLabel.labelAnchor(0.5F, 0.5F);
 
         this.move = new UIButton(UIKeys.PARTICLE_TRANSFER_MOVE, (b) -> this.finish(true));
         this.copy = new UIButton(UIKeys.PARTICLE_TRANSFER_COPY, (b) -> this.finish(false));
 
-        UIElement body = UI.column(5, PADDING,
+        this.body = UI.column(5, PADDING,
             this.search,
-            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, pickShown, pickType, pickAll, pickNone),
-            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, previous, this.pageLabel, next, this.pickedLabel),
+            picks,
             this.rows,
+            pager,
+            this.pickedLabel,
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.move, this.copy)
         );
 
-        body.relative(this.content).w(1F).h(1F);
-        this.content.add(body);
+        this.body.relative(this.content).w(1F).h(1F);
+        this.content.add(this.body);
         this.refresh();
+    }
+
+    private UIIcon icon(Icon icon, IKey tip, Runnable action)
+    {
+        UIIcon made = new UIIcon(icon, (b) -> action.run());
+
+        made.tooltip(tip);
+
+        return made;
+    }
+
+    /** Puts an icon in the strip of icons, which is centered: {@code slot} counts from the left. */
+    private void place(UIElement strip, UIIcon icon, int slot)
+    {
+        icon.relative(strip).x(0.5F, (slot - 2) * (ICON + 2) + 1).w(ICON).h(UIConstants.CONTROL_HEIGHT);
+        strip.add(icon);
     }
 
     private void pickShown()
@@ -165,8 +211,7 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
             }
         }
 
-        this.close();
-        this.callback.accept(chosen, moved);
+        this.callback.accept(chosen, moved, this::close);
     }
 
     /** Finds the emitters that match the search: by their number, their id or their particle. */
@@ -225,9 +270,10 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
 
         this.refreshCounts();
 
+        /* The whole column is laid out again, not only the rows: laying out only the rows moved them down a little more with each page */
         if (this.getParent() != null)
         {
-            this.rows.resize();
+            this.body.resize();
         }
     }
 

@@ -49,6 +49,12 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         super(panel);
     }
 
+    /** @return whether a take is running, so another change that wants to be one step cannot use the take */
+    public boolean isTaking()
+    {
+        return this.takeBefore != null;
+    }
+
     /**
      * A take is starting: the changes it makes (the replays of the captured mobs, the keyframes of every tick) are
      * not undo steps of their own, because hundreds of them would push the replays out of the history.

@@ -138,11 +138,15 @@ public final class ParticleGroupActions
             return;
         }
 
-        UIParticleEmitterPickOverlay.open(context, this.form.emitters.entries(), this.host.shown(), (entries, move) -> this.send(entries, move));
+        UIParticleEmitterPickOverlay.open(context, this.form.emitters.entries(), this.host.shown(), (entries, move, close) -> this.send(entries, move, close));
     }
 
-    /** Asks where the emitters go, and sends them there. */
-    private void send(List<ParticleEmitterEntry> entries, boolean move)
+    /**
+     * Asks where the emitters go, and sends them there.
+     *
+     * @param close closes the window that picked the emitters, once a destination is chosen
+     */
+    private void send(List<ParticleEmitterEntry> entries, boolean move, Runnable close)
     {
         UIContext context = this.host.context();
         Film film = ParticleStreamConversion.filmOf(this.form);
@@ -164,6 +168,9 @@ public final class ParticleGroupActions
 
                 this.host.show(left.isEmpty() ? null : left.get(0));
             }
+
+            /* The window that picked the emitters stays open until a destination is chosen */
+            close.run();
 
             return outcome;
         });
