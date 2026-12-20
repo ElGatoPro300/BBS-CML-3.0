@@ -29,10 +29,12 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.vehicle.AbstractMinecartEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.registry.Registries;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 
 import java.util.ArrayList;
@@ -566,6 +568,12 @@ public final class MobCaptureRecorder
             boolean playerSound = sound.category().equals("PLAYERS");
             int owner = this.sessions.isCaptured(sound.followedEntityId()) ? sound.followedEntityId() : SoundOwners.nearest(sound.x(), sound.y(), sound.z(), playerSound ? players : mobs, null);
 
+            /* The rolling of a cart is made again from its speed (above): the same sound heard here would be a second clip over it */
+            if (owner >= 0 && sound.soundId().equals(SoundEvents.ENTITY_MINECART_RIDING.getId().toString()) && world.getEntityById(owner) instanceof AbstractMinecartEntity)
+            {
+                continue;
+            }
+
             if (owner >= 0 && this.soundDedup.accept(tick, owner, sound.soundId()))
             {
                 this.addSoundClip(film, new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
@@ -833,7 +841,8 @@ public final class MobCaptureRecorder
             }
 
             clip.tick.set(sound.tick());
-            clip.duration.set(1);
+            /* The rolling sound lasts what its file lasts (it is cut shorter when the cart stops); any other sound is one tick, which lets it end with its file */
+            clip.duration.set(sound.follow() ? this.rolling.length() : 1);
             clip.sound.set(sound.soundId());
             clip.category.set(sound.category());
             clip.position.set(new Point(sound.x(), sound.y(), sound.z()));
@@ -841,6 +850,7 @@ public final class MobCaptureRecorder
             clip.pitch.set(sound.pitch());
             clip.seed.set(sound.seed());
             clip.follow.set(sound.follow());
+            clip.layer.set(actions.findFreeLayer(clip));
             actions.addClip(clip);
         });
     }
@@ -869,6 +879,13 @@ public final class MobCaptureRecorder
                 {
                     clip.duration.set(Math.max(2, tick - clip.tick.get()));
                 }
+            }
+
+            /* A cut clip lasts longer now: each goes to the first row where it overlaps none, in the order they started */
+            for (SoundActionClip clip : clips)
+            {
+                clip.layer.set(0);
+                clip.layer.set(actions.findFreeLayer(clip));
             }
         });
     }

@@ -760,3 +760,17 @@ The scope of a group is a button that goes through **the shown emitter**, **all 
 **5. The sound is cut when the cart stops (done).** The game's loop ends at once when the cart stops; a clip played to the end of its file. A clip with `follow` now **ends with its clip**: when its duration is more than one tick the sound is cut after that many ticks (`FollowingSoundInstance` counts its own ticks); at one tick (the default) it ends with its file as before. The capture keeps the rolling clips of each cart that may still be sounding and, at the tick the game's loop goes quiet (its volume under `MIN_VOLUME`, or the speed when no loop is found), sets the duration of those whose file would still be sounding to the ticks they sounded (at least 2), so the film cuts them there. The clips that had already ended keep a duration of one. **[not verified]** in game.
 
 **6. The temporary log is removed.** `CartDebugLog` and its calls (REC, SND, SYNC, FRAME) are gone now that the turn, the position on the rail and the sound are confirmed in game. The clip option is called "follows the form" in the editor (it follows the form of the replay), in the 22 languages.
+
+## 36. Fix: freeze when moving an overlapped sound clip, and overlapping rolling clips ✅ (compiled; not run in game)
+
+**The freeze.** `ClipTimelineDragController.resolveCollisions` lowered `dx` and `dy` one step at a time until no collision was left. A clip that already overlaps others where it stands (the recorded rolling clips: a long cut clip under short ones in one row) still collides at `dx = dy = 0`, so the loop never ended. It now stops at no move (the clip stays where it was, overlap or not).
+
+**Overlaps at capture.** The capture put every sound clip in row 0 and later gave the rolling clips of a stopped cart a longer duration, so they overlapped. `addSoundClip` now picks the first free row (`findFreeLayer`), and `cutRolling` puts the cut clips in the first free rows again, in start order. The rolling sound of a cart that the sound detector also heard is no longer added a second time (it is made from the speed).
+
+**Old short clips that sounded whole.** A clip recorded before the `follow` option had a length but played through the plain path, which cannot cut. A clip of the minecart rolling with a duration over one tick now plays through the following path (cut at its length) even without `follow`.
+
+**Not done.** Recordings already made keep their overlaps (only moving them no longer freezes). Not run in game.
+
+**36.1 Rolling clips have the length of the sound.** A rolling clip was made one tick long and only got its length when the cart stopped, so the film showed one-tick clips that sounded to the end of their file, and the clips still sounding at the stop all ended on the stop tick (a staircase). Now it is made with the length of the sound (`RollingSoundCapture.length()`, from its file) and the stop only shortens the ones whose sound would still be playing. Layers are chosen with the real length. Not run in game.
+
+**36.2 The rolling clip was twice as long as its sound.** The game's rolling sound (`minecart/base.ogg`, mono, 44.1 kHz) lasts 1.94 s, 39 ticks, and has sound to the end (read from the file's last page). The clips were 80 ticks because the measure by `OggAudioStream` did not give a length and the fallback was 80. The length is now read from the file itself (sample rate in the first Vorbis header, samples in the last page), and the fallback is 39. Clips recorded before this keep their length. Not run in game.

@@ -17,6 +17,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
@@ -112,7 +113,8 @@ public final class SoundActionClip extends ActionClip
             Point point = this.position.get();
 
             /* The same seed picks the same variant of the sound as it did when it was recorded */
-            if (this.follow.get())
+            /* The rolling of a cart recorded before the option existed has a length and no follow: it is cut at its length too, or it sounds to the end of its file */
+            if (this.follow.get() || this.duration.get() > 1 && id.equals(SoundEvents.ENTITY_MINECART_RIDING.getId()))
             {
                 ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.volume.get(), this.pitch.get(), this.seed.get(), this.duration.get() > 1 ? this.duration.get() : 0);
             }

@@ -4,7 +4,6 @@ import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
 import mchorse.bbs_mod.mixin.client.SoundSystemAccessor;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.OggAudioStream;
 import net.minecraft.client.sound.Sound;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.sound.SoundManager;
@@ -19,6 +18,8 @@ import net.minecraft.util.math.random.Random;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -34,10 +35,12 @@ final class RollingSoundCapture
 {
     /** How far, in blocks, the loop the game plays may be from the cart to be the cart's. */
     private static final double MAX_DISTANCE = 1.5D;
-    /** The ticks a sound is taken to last when its file cannot be read. */
-    private static final int FALLBACK_PERIOD = 80;
-    /** The most floats of a file that are counted, so a broken one cannot hold the game. */
-    private static final int READ_LIMIT = 1 << 20;
+    /** The ticks a sound is taken to last when its file cannot be read (the length of the game's own rolling sound, 1.94 s). */
+    private static final int FALLBACK_PERIOD = 39;
+    /** The most bytes of a file that are read, so a broken one cannot hold the game. */
+    private static final int MAX_FILE = 1 << 23;
+    private static final byte[] VORBIS_ID = {1, 'v', 'o', 'r', 'b', 'i', 's'};
+    private static final byte[] OGG_PAGE = {'O', 'g', 'g', 'S'};
 
     private final Map<Entity, RollingSoundPlan> plans = new IdentityHashMap<>();
     /** The carts whose loop was heard at the last tick, so the tick it goes quiet at is known. */
@@ -139,6 +142,62 @@ final class RollingSoundCapture
         return this.period;
     }
 
+    /** The ticks an Ogg Vorbis file lasts: its sample rate is in the first header and its length in the last page, or 0 when it cannot be read. */
+    private static int oggTicks(byte[] bytes)
+    {
+        int id = indexOf(bytes, VORBIS_ID, 0);
+        int last = lastIndexOf(bytes, OGG_PAGE);
+
+        if (id < 0 || last < 0 || id + 16 > bytes.length || last + 14 > bytes.length)
+        {
+            return 0;
+        }
+
+        long rate = ByteBuffer.wrap(bytes, id + 12, 4).order(ByteOrder.LITTLE_ENDIAN).getInt() & 0xFFFFFFFFL;
+        long samples = ByteBuffer.wrap(bytes, last + 6, 8).order(ByteOrder.LITTLE_ENDIAN).getLong();
+
+        return rate <= 0L || samples <= 0L ? 0 : (int) Math.round(samples * 20D / rate);
+    }
+
+    private static int indexOf(byte[] bytes, byte[] pattern, int from)
+    {
+        for (int i = from; i <= bytes.length - pattern.length; i++)
+        {
+            if (matches(bytes, pattern, i))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static int lastIndexOf(byte[] bytes, byte[] pattern)
+    {
+        for (int i = bytes.length - pattern.length; i >= 0; i--)
+        {
+            if (matches(bytes, pattern, i))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static boolean matches(byte[] bytes, byte[] pattern, int at)
+    {
+        for (int j = 0; j < pattern.length; j++)
+        {
+            if (bytes[at + j] != pattern[j])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static int measure(Identifier id)
     {
         try
@@ -152,21 +211,12 @@ final class RollingSoundCapture
                 return FALLBACK_PERIOD;
             }
 
-            try (InputStream input = client.getResourceManager().open(Sound.FINDER.toResourcePath(sound.getLocation())); OggAudioStream stream = new OggAudioStream(input))
+            try (InputStream input = client.getResourceManager().open(Sound.FINDER.toResourcePath(sound.getLocation())))
             {
-                int[] floats = {0};
+                byte[] bytes = input.readNBytes(MAX_FILE);
+                int ticks = oggTicks(bytes);
 
-                while (stream.read((value) -> floats[0] += 1) && floats[0] < READ_LIMIT)
-                {}
-
-                if (floats[0] >= READ_LIMIT || floats[0] == 0)
-                {
-                    return FALLBACK_PERIOD;
-                }
-
-                double seconds = floats[0] / (double) (stream.getFormat().getChannels() * stream.getFormat().getSampleRate());
-
-                return Math.max(RollingSoundPlan.MIN_PERIOD, (int) Math.round(seconds * 20D));
+                return ticks <= 0 ? FALLBACK_PERIOD : Math.max(RollingSoundPlan.MIN_PERIOD, ticks);
             }
         }
         catch (IOException | RuntimeException exception)
