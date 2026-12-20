@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Emitter",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Zu Emitternummer springen",
+    "bbs.ui.forms.editors.particle_group.options": "Gruppenoptionen",
     "bbs.ui.forms.editors.particle_group.pager": "Emitter %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Zeigt jeweils einen Emitter: seine Werte hier und alle seine Spuren in der Timeline. Die übrigen werden mit ihren Keyframes weiter abgespielt.",
     "bbs.ui.forms.editors.particle_group.start": "Start-Tick",

@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Emitery",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Przejdź do emitera numer",
+    "bbs.ui.forms.editors.particle_group.options": "Opcje grupy",
     "bbs.ui.forms.editors.particle_group.pager": "Emiter %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Pokazuje jeden emiter naraz: jego wartości tutaj i wszystkie jego ścieżki na osi czasu. Pozostałe nadal są odtwarzane ze swoimi kluczami.",
     "bbs.ui.forms.editors.particle_group.start": "Tick startu",

@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "منتشرکننده‌ها",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "رفتن به منتشرکننده شماره",
+    "bbs.ui.forms.editors.particle_group.options": "گزینه‌های گروه",
     "bbs.ui.forms.editors.particle_group.pager": "منتشرکننده %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "هر بار یک منتشرکننده را نشان می‌دهد: مقدارهایش اینجا و همه مسیرهایش در تایم‌لاین. بقیه همچنان با کلیدهایشان پخش می‌شوند.",
     "bbs.ui.forms.editors.particle_group.start": "تیک شروع",

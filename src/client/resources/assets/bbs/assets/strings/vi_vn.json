@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Bộ phát",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Chuyển đến bộ phát số",
+    "bbs.ui.forms.editors.particle_group.options": "Tùy chọn nhóm",
     "bbs.ui.forms.editors.particle_group.pager": "Bộ phát %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Hiển thị một bộ phát mỗi lần: giá trị của nó ở đây và mọi track của nó trên dòng thời gian. Các bộ phát còn lại vẫn được phát cùng keyframe của chúng.",
     "bbs.ui.forms.editors.particle_group.start": "Tick bắt đầu",

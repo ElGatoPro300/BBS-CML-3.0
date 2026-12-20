@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "פולטים",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "מעבר לפולט מספר",
+    "bbs.ui.forms.editors.particle_group.options": "אפשרויות קבוצה",
     "bbs.ui.forms.editors.particle_group.pager": "פולט %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "מציג פולט אחד בכל פעם: הערכים שלו כאן וכל הרצועות שלו בציר הזמן. השאר ממשיכים להתנגן עם המפתחות שלהם.",
     "bbs.ui.forms.editors.particle_group.start": "טיק התחלה",

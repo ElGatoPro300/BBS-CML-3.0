@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Yayıcılar",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Yayıcı nömrəsinə keç",
+    "bbs.ui.forms.editors.particle_group.options": "Qrup seçimləri",
     "bbs.ui.forms.editors.particle_group.pager": "Yayıcı %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Bir dəfəyə bir yayıcını göstərir: dəyərləri burada, bütün izləri zaman xəttində. Qalanları açarları ilə oynamağa davam edir.",
     "bbs.ui.forms.editors.particle_group.start": "Başlama tiki",

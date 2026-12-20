@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Kibocsátók",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Ugrás a kibocsátó számára",
+    "bbs.ui.forms.editors.particle_group.options": "Csoport beállításai",
     "bbs.ui.forms.editors.particle_group.pager": "%s. kibocsátó / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Egyszerre egy kibocsátót mutat: az értékeit itt, az összes sávját az idővonalon. A többi a kulcsaival együtt továbbra is lejátszódik.",
     "bbs.ui.forms.editors.particle_group.start": "Kezdő tick",

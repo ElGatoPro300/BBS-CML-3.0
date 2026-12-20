@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "اخراج کنندے",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "اخراج کنندہ نمبر پر جائیں",
+    "bbs.ui.forms.editors.particle_group.options": "گروپ کے اختیارات",
     "bbs.ui.forms.editors.particle_group.pager": "اخراج کنندہ %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "ایک وقت میں ایک اخراج کنندہ دکھاتا ہے: اس کی قدریں یہاں اور اس کے تمام ٹریک ٹائم لائن میں۔ باقی اپنی کیز کے ساتھ چلتے رہتے ہیں۔",
     "bbs.ui.forms.editors.particle_group.start": "آغاز کا ٹک",

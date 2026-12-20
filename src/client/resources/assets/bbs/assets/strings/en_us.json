@@ -3890,6 +3890,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Emitters",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Go to emitter number",
+    "bbs.ui.forms.editors.particle_group.options": "Group options",
     "bbs.ui.forms.editors.particle_group.pager": "Emitter %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Shows one emitter at a time: its values here and all its tracks in the timeline. The rest keep playing with their keys.",
     "bbs.ui.forms.editors.particle_group.start": "Start tick",

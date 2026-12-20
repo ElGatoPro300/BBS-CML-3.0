@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Pemancar",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Buka pemancar nomor",
+    "bbs.ui.forms.editors.particle_group.options": "Opsi grup",
     "bbs.ui.forms.editors.particle_group.pager": "Pemancar %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Menampilkan satu pemancar sekaligus: nilainya di sini dan semua treknya di lini masa. Sisanya tetap diputar dengan keyframe-nya.",
     "bbs.ui.forms.editors.particle_group.start": "Tick mulai",

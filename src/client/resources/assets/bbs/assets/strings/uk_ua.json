@@ -3870,6 +3870,7 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Емітери",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Перейти до емітера номер",
+    "bbs.ui.forms.editors.particle_group.options": "Параметри групи",
     "bbs.ui.forms.editors.particle_group.pager": "Емітер %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Показує по одному емітеру: його значення тут і всі його доріжки на таймлайні. Решта й далі відтворюються зі своїми ключами.",
     "bbs.ui.forms.editors.particle_group.start": "Тік початку",
