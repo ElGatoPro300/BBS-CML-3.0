@@ -248,6 +248,7 @@ public final class MobMotionSync
         mob.setBodyYaw(0F);
         /* setPos alone leaves the bounding box where the mob was, and the game draws its hitbox (F3 + B) from that box */
         mob.setPosition(source.getX(), source.getY(), source.getZ());
+
         mob.setOnGround(source.isOnGround());
         mob.setSneaking(source.isSneaking());
         mob.setSprinting(source.isSprinting());

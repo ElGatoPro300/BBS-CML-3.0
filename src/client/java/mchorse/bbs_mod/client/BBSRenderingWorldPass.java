@@ -11,7 +11,6 @@ import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.mob.BoatMaskQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -273,11 +272,9 @@ final class BBSRenderingWorldPass
             return;
         }
 
-        try (RenderPassState state = new RenderPassState();
-            FluidDrawQueue.Scope fluidScope = BBSModClient.getFluidDraws().open())
+        try (RenderPassState state = new RenderPassState())
         {
             renderCoolStuffBody(worldRenderContext, effectsRenderer);
-            fluidScope.flush();
         }
     }
 

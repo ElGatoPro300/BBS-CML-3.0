@@ -6,6 +6,8 @@ import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.model.Dilation;
@@ -44,10 +46,14 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
 
         model.resetPose();
 
-        /* The pose the model asks for while it sneaks goes under everything that is added on top of it */
-        if (target.isSneaking())
+        /* A model with a sneaking pose of its own (the player models carry one that copies vanilla) sneaks with it instead of
+         * the vanilla sneak, so both are not added together. A model without one keeps the vanilla sneak */
+        Pose sneakingPose = armature.getSneakingPose();
+        boolean ownSneak = target.isSneaking() && this.hasPose(sneakingPose);
+
+        if (ownSneak)
         {
-            model.applyPose(armature.getSneakingPose());
+            model.applyPose(sneakingPose);
         }
 
         if (this.basePre != null)
@@ -55,7 +61,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             this.basePre.apply(target, model, transition, 1F, false);
         }
 
-        this.prepareBiped(target, transition);
+        this.prepareBiped(target, transition, ownSneak);
         boolean legNudge = armature.keepsProceduralLegNudge();
 
         this.applyPart(model, "head", this.biped.head, legNudge);
@@ -79,7 +85,20 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         return true;
     }
 
-    private void prepareBiped(IEntity target, float transition)
+    private boolean hasPose(Pose pose)
+    {
+        for (PoseTransform transform : pose.transforms.values())
+        {
+            if (!transform.isDefault())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void prepareBiped(IEntity target, float transition, boolean ownSneak)
     {
         /* Vanilla leaves some pivots untouched in individual poses. Start each
          * evaluation from the model's own neutral pivots, including after seeking. */
@@ -91,6 +110,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         this.biped.leftLeg.resetTransform();
 
         this.renderState.prepare(this.entity, target, transition);
+        this.renderState.isInSneakingPose = this.entity.isSneaking() && !ownSneak;
         this.biped.setAngles(this.renderState);
     }
 

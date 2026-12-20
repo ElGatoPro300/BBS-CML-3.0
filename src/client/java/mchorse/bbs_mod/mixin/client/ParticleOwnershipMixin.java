@@ -23,6 +23,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Shadow protected float blue;
     @Shadow protected float alpha;
     @Shadow protected boolean collidesWithWorld;
+    @Shadow protected int age;
     @Unique private float bbs$red;
     @Unique private float bbs$green;
     @Unique private float bbs$blue;
@@ -84,6 +85,45 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
         this.green = this.bbs$green * green;
         this.blue = this.bbs$blue * blue;
         this.alpha = this.bbs$alpha * alpha;
+    }
+
+    @Override
+    public float bbs$baseRed()
+    {
+        return this.bbs$red;
+    }
+
+    @Override
+    public float bbs$baseGreen()
+    {
+        return this.bbs$green;
+    }
+
+    @Override
+    public float bbs$baseBlue()
+    {
+        return this.bbs$blue;
+    }
+
+    @Override
+    public float bbs$baseAlpha()
+    {
+        return this.bbs$alpha;
+    }
+
+    @Override
+    public int bbs$getAge()
+    {
+        return this.age;
+    }
+
+    @Override
+    public void bbs$setColor(float red, float green, float blue, float alpha)
+    {
+        this.red = red;
+        this.green = green;
+        this.blue = blue;
+        this.alpha = alpha;
     }
 
     @Inject(method = "getBrightness", at = @At("HEAD"), cancellable = true)

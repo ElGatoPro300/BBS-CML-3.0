@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsTable;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 
 /**
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.modifiers.rope.RopeTable;
  * @param outline         the Visual outlines, or {@code null} when none outlines anything
  * @param outlineGeometry the Geometry outlines, or {@code null} when none outlines anything
  * @param rope            the ropes, or {@code null} when no rope modifier draws one
+ * @param particleEffects the particle emitters, or {@code null} when no Particle effects modifier gives any
  */
 public record ModifierCapabilityTables(
     ColorPassPlan color,
@@ -24,9 +26,10 @@ public record ModifierCapabilityTables(
     MaterialTable material,
     OutlineTable outline,
     OutlineGeometryTable outlineGeometry,
-    RopeTable rope
+    RopeTable rope,
+    ParticleEffectsTable particleEffects
 )
 {
     /** A form no modifier of these capabilities reaches. */
-    public static final ModifierCapabilityTables NONE = new ModifierCapabilityTables(ColorPassPlan.EMPTY, null, null, null, null, null);
+    public static final ModifierCapabilityTables NONE = new ModifierCapabilityTables(ColorPassPlan.EMPTY, null, null, null, null, null, null);
 }

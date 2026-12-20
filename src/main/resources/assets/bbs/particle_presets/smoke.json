@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "category": "ambient",
+  "translation": "bbs.ui.forms.editors.modifiers.particle_effects.preset.smoke",
+  "emitters": [
+    {
+      "particle": "minecraft:smoke",
+      "count": 1,
+      "frequency": 2,
+      "hitbox": true,
+      "velocity": [0, 0.02, 0],
+      "scatter": 0.01
+    }
+  ]
+}

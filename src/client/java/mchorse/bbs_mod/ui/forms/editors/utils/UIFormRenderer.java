@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
@@ -65,7 +67,11 @@ public class UIFormRenderer extends UIModelRenderer
             .modelRenderer()
             .equipment(BBSSettings.previewEquipment.get());
 
-        CopyPreviewRenderer.renderCopies(this.form, formContext);
-        FormUtilsClient.render(this.form, formContext);
+        /* Translucent parts are drawn back to front over the rest, as in the world */
+        try (SoftTransparency.PreviewScope scope = BBSModClient.getSoftTransparency().openPreview())
+        {
+            CopyPreviewRenderer.renderCopies(this.form, formContext);
+            FormUtilsClient.render(this.form, formContext);
+        }
     }
 }

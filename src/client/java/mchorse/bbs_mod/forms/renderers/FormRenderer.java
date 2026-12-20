@@ -12,10 +12,12 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsPreview;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FormLightingRender;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
+import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -62,6 +64,8 @@ import java.util.function.Supplier;
 public abstract class FormRenderer <T extends Form>
 {
     protected T form;
+    /** The particles of the Particle effects modifiers of the form in the editor preview, made when the first one is drawn. */
+    private ParticleEffectsPreview particleEffectsPreview;
     /** Trail history of a live entity wearing this form (see CopyLiveRenderer). */
     public final TrailLiveState trailLive = new TrailLiveState();
     /** What a Step Interpolation holds of a live entity wearing this form (see StepLiveHold). */
@@ -257,6 +261,11 @@ public abstract class FormRenderer <T extends Form>
 
             /* The ropes of the modifiers leave from this form: after it and outside its outlines */
             RopeRenderer.render(this.form, context, formSpace);
+
+            if (context.modelRenderer && !isPicking && !shadowCaster)
+            {
+                this.renderParticleEffectsPreview(context, formSpace);
+            }
         }
         finally
         {
@@ -272,6 +281,19 @@ public abstract class FormRenderer <T extends Form>
         context.light = light;
 
         this.form.unapplyStates();
+    }
+
+    private void renderParticleEffectsPreview(FormRenderingContext context, Matrix4f formSpace)
+    {
+        if (this.particleEffectsPreview == null && ModifierFrameTables.of(this.form).particleEffects() != null)
+        {
+            this.particleEffectsPreview = new ParticleEffectsPreview();
+        }
+
+        if (this.particleEffectsPreview != null)
+        {
+            this.particleEffectsPreview.render(this.form, context, formSpace);
+        }
     }
 
     /**

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.fluid;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -41,11 +40,12 @@ public final class FluidMeshRenderer
         boolean picking
     )
     {
-        draw(surface, stack, shader, overlay, light, texture, color, sphere, picking, ColorEffects.DEFAULT);
+        draw(surface, stack, shader, overlay, light, texture, color, sphere, picking, false);
     }
 
+    /** @param queued whether the draw is replayed from the soft queue, which sets the depth mask of the entry itself */
     public static void draw(FluidSurface surface, MatrixStack stack, Supplier<ShaderProgram> shader, int overlay,
-        int light, Link texture, Color color, boolean sphere, boolean picking, ColorEffects effects)
+        int light, Link texture, Color color, boolean sphere, boolean picking, boolean queued)
     {
         try (RenderPassState state = new RenderPassState())
         {
@@ -61,7 +61,11 @@ public final class FluidMeshRenderer
             ShaderProgram program = shader.get();
             RenderSystem.setShader(program);
             RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
+
+            if (!queued)
+            {
+                RenderSystem.depthMask(true);
+            }
 
             if (sphere)
             {
