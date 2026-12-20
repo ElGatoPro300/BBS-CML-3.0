@@ -10,6 +10,7 @@ public final class ParticleEmitterTrackView
     public static final int BUTTONS = 6;
 
     private String picked = "";
+    private String removed = "";
 
     /** @return whether {@code count} emitters are few enough for a button each */
     public static boolean fewEmitters(int count)
@@ -31,5 +32,21 @@ public final class ParticleEmitterTrackView
     public void pick(String id)
     {
         this.picked = id == null ? "" : id;
+        this.removed = "";
+    }
+
+    /**
+     * Remembers the emitter that was just removed: if it is there again (an undo) it is the shown one, as it was, and not the one that took
+     * its place. Picking an emitter forgets it.
+     */
+    public void removed(String id)
+    {
+        this.removed = id == null ? "" : id;
+    }
+
+    /** @return the id of the emitter that was removed and not replaced by another pick, or an empty text */
+    public String removed()
+    {
+        return this.removed;
     }
 }

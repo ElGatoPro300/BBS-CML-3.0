@@ -264,12 +264,16 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         List<ParticleEmitterEntry> entries = this.form.emitters.entries();
         int index = entries.indexOf(this.picked);
+        String id = this.picked.getId();
 
         this.form.emitters.removeEntry(this.picked);
 
         entries = this.form.emitters.entries();
         this.picked = entries.isEmpty() ? null : entries.get(Math.min(index, entries.size() - 1));
         this.syncTimeline();
+
+        /* After the pick, which forgets it: an undo brings this emitter back as the shown one */
+        this.form.emitters.view().removed(id);
         this.rebuild();
     }
 

@@ -54,6 +54,15 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
     {
         List<ParticleEmitterEntry> entries = this.entries();
 
+        /* An emitter that was removed and is back (an undo) is shown again, not the one that took its place */
+        for (ParticleEmitterEntry entry : entries)
+        {
+            if (!this.view.removed().isEmpty() && entry.getId().equals(this.view.removed()))
+            {
+                return entry;
+            }
+        }
+
         for (ParticleEmitterEntry entry : entries)
         {
             if (entry.getId().equals(this.view.picked()))
