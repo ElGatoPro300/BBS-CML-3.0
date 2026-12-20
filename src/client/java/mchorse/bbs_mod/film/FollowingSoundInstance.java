@@ -28,7 +28,8 @@ public final class FollowingSoundInstance extends MovingSoundInstance
         this.moves = moves;
         this.curve = curve;
         this.lifetime = lifetime;
-        this.volume = volume;
+        /* It starts at the volume of its first tick, not at the loudest one: the curve is only asked again from the next tick */
+        this.volume = curve == null ? volume : curve.at(0);
         this.pitch = pitch;
         this.x = x;
         this.y = y;
