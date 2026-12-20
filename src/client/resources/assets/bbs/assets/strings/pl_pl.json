@@ -994,6 +994,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "Dźwięk jest ucinany, gdy klip się kończy, niezależnie od jego długości. Po wyłączeniu gra do końca swojego pliku.",
     "bbs.ui.actions.sound.follow": "Podąża za formą",
     "bbs.ui.actions.sound.follow-tooltip": "Dźwięk podąża za formą, dopóki trwa, zamiast zostać w miejscu, w którym się zaczął. Do toczenia się wagonika.",
+    "bbs.ui.actions.sound.loop": "Odtwarzaj w pętli",
+    "bbs.ui.actions.sound.loop-tooltip": "Gdy dźwięk się kończy, od razu zaczyna się od nowa, aż klip się skończy i go utnie. Powtarza się tylko w klipach odtwarzanych tutaj, nie w tych, które odtwarza serwer.",
     "bbs.ui.actions.sound.pitch": "Wysokość dźwięku",
     "bbs.ui.actions.use.captured_drops": "Oddzielne upuszczone przedmioty",
     "bbs.ui.actions.use.captured_projectiles": "Oddzielne pociski",

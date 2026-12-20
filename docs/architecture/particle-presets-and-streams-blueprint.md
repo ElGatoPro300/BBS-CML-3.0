@@ -825,3 +825,17 @@ The check (`CaptureDomainCheck.rollingSound`) is rewritten for the chained clips
 **SV3 ✅ (compiled and checked; not run in game): capture of the changing volume.** The capture samples the volume of each sound every tick it plays (the instance's own volume for a heard sound, the game's loop for a cart) and turns the samples into a clip volume and a track (`VolumeKeys.fit`, pure): the clip's `volume` is the **loudest** sample and the track holds the factor `sample / loudest`, thinned (Douglas-Peucker, tolerance 0.02) so a straight ramp is two keys. A sound whose volume does not change (every factor within the tolerance of 1) keeps one volume and **no animation** (`animate_volume` stays off, as the idea asked). A cart's chained clips (section 38) each get their own curve instead of the average, so the volume is continuous across clips. The samples are applied when the sound stops, when the next rolling clip starts, and at the end of the take (`MobCaptureRecorder.flushSounds`). Limits: the volume is sampled once a tick and does not include the distance; a sound the game does not tick (a plain one-shot) is constant by nature.
 
 **SV3 fix: the first tick of an animated sound.** A `FollowingSoundInstance` was built with the clip's volume (the loudest sample) and only asked its curve from its first `tick()` on, so the first tick of a clip sounded at the loudest volume instead of the value of its first key (a cart that starts rolling is quiet at first). It is now built at `curve.at(0)`. Not run in game.
+
+## 40. Looping sound clips (series LP1-LP3; LP1 built here)
+
+**Why.** The cart's rolling was made again as clips one after another (section 38), and the file is not exactly a whole number of ticks long, so there is a small gap between clips. The game plays the rolling as one sound with `repeat = true`, which the audio engine loops with no gap. A clip option **Play in a loop** does the same.
+
+**Phases (one per request).**
+1. **LP1 ✅ (compiled; not run in game):** the option `loop` and its playback and editor toggle.
+2. **LP2:** the capture makes one clip per stretch of rolling (one curve of volume for all of it, section 39), ignoring the settings of real duration and one tick when it animates the volume, as a cut sound already does.
+3. **LP3:** start inside a looping clip, taking the idea of the audio clip (`AudioClientClip`): the phase is `(tick - start + offset) mod length of the file`, only while the film plays and not when the cursor is dragged, with `AL_SEC_OFFSET` as `SoundPlayer` does. Where the file is streamed (the offset does not work) the sound starts from the beginning of the file with the time that is left. The same transport rule would pause a sound when the film is paused, which it does not today. The camera Audio clip uses its own OpenAL player with `Link` assets, not sound events, so only its technique is reused.
+
+**LP1 decisions.**
+- `loop` is off when the data has no value. A looping clip always cuts its sound when the clip ends (its duration, one tick included), whatever `fit` and the setting of one-tick clips say: a loop never ends by itself.
+- It plays through `FollowingSoundInstance` (the only sound the clip holds), built repeatable with no delay. The volume curve of section 39 applies to it as to any other.
+- A server-played clip (actor replays) cannot loop, as it cannot cut or animate the volume. A sound repeats its one variant, as the game's own loops do.

@@ -994,6 +994,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "Klip bitəndə səs, müddətindən asılı olmayaraq kəsilir. Söndürülübsə, faylının sonuna qədər çalır.",
     "bbs.ui.actions.sound.follow": "Formanı izləyir",
     "bbs.ui.actions.sound.follow-tooltip": "Səs səslənərkən başladığı yerdə qalmaq əvəzinə formanın getdiyi yerə gedir. Vaqonetin yuvarlanması üçün.",
+    "bbs.ui.actions.sound.loop": "Dövrədə oxut",
+    "bbs.ui.actions.sound.loop-tooltip": "Səs bitəndə dərhal yenidən başlayır, klip bitib onu kəsənə qədər. Yalnız burada oxudulan kliplərdə təkrarlanır, serverin oxutduqlarında təkrarlanmır.",
     "bbs.ui.actions.sound.pitch": "Səs yüksəkliyi",
     "bbs.ui.actions.use.captured_drops": "Ayrı atılan əşyalar",
     "bbs.ui.actions.use.captured_projectiles": "Ayrı mərmilər",

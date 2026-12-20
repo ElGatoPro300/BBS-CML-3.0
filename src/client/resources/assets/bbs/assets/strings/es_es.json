@@ -1002,6 +1002,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "El sonido se corta cuando acaba el clip, sea cual sea su duración. Desactivado, suena hasta el final de su archivo.",
     "bbs.ui.actions.sound.follow": "Sigue a la forma",
     "bbs.ui.actions.sound.follow-tooltip": "El sonido va donde va la forma mientras suena, en vez de quedarse donde empezó. Para el rodar de una vagoneta.",
+    "bbs.ui.actions.sound.loop": "Reproducir en bucle",
+    "bbs.ui.actions.sound.loop-tooltip": "Cuando el sonido termina vuelve a empezar de inmediato, hasta que acaba el clip y lo corta. Solo se repite en los clips que se reproducen aquí, no en los que reproduce el servidor.",
     "bbs.ui.actions.sound.pitch": "Tono del sonido",
     "bbs.ui.actions.use.captured_drops": "Dropeos separados",
     "bbs.ui.actions.use.captured_projectiles": "Proyectiles separados",

@@ -20,12 +20,14 @@ public final class FollowingSoundInstance extends MovingSoundInstance
     private final ClientSoundBridge.VolumeCurve curve;
     private int age;
 
-    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, boolean moves, double x, double y, double z, float volume, ClientSoundBridge.VolumeCurve curve, float pitch, Random random, int lifetime)
+    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, ClientSoundBridge.VolumeCurve curve, float pitch, Random random, int lifetime)
     {
         super(event, category, random);
 
         this.entity = entity;
         this.moves = moves;
+        this.repeat = loop;
+        this.repeatDelay = 0;
         this.curve = curve;
         this.lifetime = lifetime;
         /* It starts at the volume of its first tick, not at the loudest one: the curve is only asked again from the next tick */

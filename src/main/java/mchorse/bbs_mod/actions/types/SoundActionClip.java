@@ -50,6 +50,8 @@ public final class SoundActionClip extends ActionClip
      * file). Off when the data has no value, so a film made before the option plays as it did; a new clip takes it from the setting.
      */
     public final ValueBoolean fit = new ValueBoolean("fit", false);
+    /** Whether the sound starts again as soon as its file ends, until the clip ends and cuts it. Off when the data has no value. */
+    public final ValueBoolean loop = new ValueBoolean("loop", false);
     /** Keyframes of a factor for the volume along the clip (in ticks from its start); the volume is multiplied by it while the clip is animated. */
     public final KeyframeChannel<Double> volumeTrack = new KeyframeChannel<>("volume_track", KeyframeFactories.DOUBLE);
     /** Whether the volume follows its track. Off at first, so a clip has one volume for all of it unless it is animated. */
@@ -79,6 +81,7 @@ public final class SoundActionClip extends ActionClip
         this.add(this.seed);
         this.add(this.follow);
         this.add(this.fit);
+        this.add(this.loop);
         this.add(this.volumeTrack);
         this.add(this.animateVolume);
     }
@@ -132,14 +135,15 @@ public final class SoundActionClip extends ActionClip
             boolean legacy = id.equals(SoundEvents.ENTITY_MINECART_RIDING.getId());
             int length = this.duration.get();
             boolean fitted = this.fit.get() && (length > 1 || !BBSSettings.recordingSoundOneTickWhole.get());
-            int lifetime = fitted || length > 1 && (this.follow.get() || legacy) ? length : 0;
+            /* A loop never ends by itself, so the clip always cuts it, even a clip of one tick */
+            int lifetime = this.loop.get() || fitted || length > 1 && (this.follow.get() || legacy) ? length : 0;
 
             /* The same seed picks the same variant of the sound as it did when it was recorded */
             ClientSoundBridge.VolumeCurve curve = this.volumeCurve();
 
-            if (lifetime > 0 || this.follow.get() || curve != null)
+            if (lifetime > 0 || this.follow.get() || curve != null || this.loop.get())
             {
-                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), point.x, point.y, point.z, this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime);
+                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), point.x, point.y, point.z, this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime);
             }
             else
             {

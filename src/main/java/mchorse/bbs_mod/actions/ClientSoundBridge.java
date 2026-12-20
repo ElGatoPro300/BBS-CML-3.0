@@ -29,7 +29,7 @@ public final class ClientSoundBridge
     /** Plays a sound that is cut after some ticks, and that goes where an entity of the film goes while it sounds or stays at a place. */
     public interface Follower
     {
-        void follow(World world, SoundEvent event, SoundCategory category, IEntity entity, boolean moves, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime);
+        void follow(World world, SoundEvent event, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime);
     }
 
     private static volatile Player player;
@@ -50,8 +50,8 @@ public final class ClientSoundBridge
         follower = value;
     }
 
-    /** Plays a sound that is cut after {@code lifetime} ticks (0 lets it end with its file), following an entity or at a place; where the client cannot do that, it plays as a plain sound. */
-    public static void follow(World world, Identifier id, SoundCategory category, IEntity entity, boolean moves, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime)
+    /** Plays a sound that is cut after {@code lifetime} ticks (0 lets it end with its file) and starts again when its file ends if it loops, following an entity or at a place; where the client cannot do that, it plays as a plain sound. */
+    public static void follow(World world, Identifier id, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime)
     {
         Follower current = follower;
 
@@ -66,7 +66,7 @@ public final class ClientSoundBridge
 
         try
         {
-            current.follow(world, SoundEvent.of(id), category, entity, moves, x, y, z, volume, curve, pitch, seed, lifetime);
+            current.follow(world, SoundEvent.of(id), category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime);
         }
         finally
         {

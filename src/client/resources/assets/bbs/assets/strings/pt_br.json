@@ -994,6 +994,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "O som é cortado quando o clipe termina, seja qual for a duração. Desativado, ele toca até o fim do arquivo.",
     "bbs.ui.actions.sound.follow": "Segue a forma",
     "bbs.ui.actions.sound.follow-tooltip": "O som vai para onde a forma vai enquanto toca, em vez de ficar no lugar onde começou. Para o rodar de um carrinho de mina.",
+    "bbs.ui.actions.sound.loop": "Reproduzir em loop",
+    "bbs.ui.actions.sound.loop-tooltip": "Quando o som termina, ele recomeça de imediato, até o clipe acabar e cortá-lo. Só se repete nos clipes tocados aqui, não nos que o servidor toca.",
     "bbs.ui.actions.sound.pitch": "Tom do som",
     "bbs.ui.actions.use.captured_drops": "Itens soltos separados",
     "bbs.ui.actions.use.captured_projectiles": "Projéteis separados",

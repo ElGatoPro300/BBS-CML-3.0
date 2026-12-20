@@ -994,6 +994,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "وقتی کلیپ تمام شود صدا قطع می‌شود، هر مدتی که داشته باشد. در حالت خاموش تا انتهای فایلش پخش می‌شود.",
     "bbs.ui.actions.sound.follow": "دنبال‌کردن فرم",
     "bbs.ui.actions.sound.follow-tooltip": "صدا تا وقتی پخش می‌شود همراه فرم حرکت می‌کند و در جایی که شروع شده نمی‌ماند. برای صدای غلتیدن واگن معدن.",
+    "bbs.ui.actions.sound.loop": "پخش تکراری",
+    "bbs.ui.actions.sound.loop-tooltip": "وقتی صدا تمام شود بلافاصله دوباره شروع می‌شود، تا زمانی که کلیپ تمام شود و آن را قطع کند. فقط در کلیپ‌هایی که اینجا پخش می‌شوند تکرار می‌شود، نه در آن‌هایی که سرور پخش می‌کند.",
     "bbs.ui.actions.sound.pitch": "زیر و بمی صدا",
     "bbs.ui.actions.use.captured_drops": "آیتم‌های انداخته‌شدهٔ جداگانه",
     "bbs.ui.actions.use.captured_projectiles": "پرتابه‌های جداگانه",

@@ -994,6 +994,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "Suara dipotong saat klip berakhir, berapa pun durasinya. Jika dimatikan, suara diputar sampai akhir filenya.",
     "bbs.ui.actions.sound.follow": "Mengikuti form",
     "bbs.ui.actions.sound.follow-tooltip": "Suara bergerak mengikuti form selama berbunyi, bukan tetap di tempat awalnya. Untuk bunyi lori tambang yang berguling.",
+    "bbs.ui.actions.sound.loop": "Putar berulang",
+    "bbs.ui.actions.sound.loop-tooltip": "Saat suara berakhir, suara langsung dimulai lagi sampai klip berakhir dan memotongnya. Hanya berulang pada klip yang diputar di sini, bukan yang diputar server.",
     "bbs.ui.actions.sound.pitch": "Nada suara",
     "bbs.ui.actions.use.captured_drops": "Item jatuh terpisah",
     "bbs.ui.actions.use.captured_projectiles": "Proyektil terpisah",

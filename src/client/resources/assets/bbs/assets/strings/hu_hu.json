@@ -994,6 +994,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "A hang a klip végén megszakad, bármilyen hosszú is. Kikapcsolva a fájl végéig szól.",
     "bbs.ui.actions.sound.follow": "Követi a formát",
     "bbs.ui.actions.sound.follow-tooltip": "A hang a formával együtt mozog, amíg szól, ahelyett hogy ott maradna, ahol elindult. Egy csille gurulásához.",
+    "bbs.ui.actions.sound.loop": "Lejátszás ismétléssel",
+    "bbs.ui.actions.sound.loop-tooltip": "Amikor a hang véget ér, azonnal újra kezdődik, amíg a klip véget nem ér és meg nem szakítja. Csak a itt lejátszott klipekben ismétlődik, a szerver által lejátszottakban nem.",
     "bbs.ui.actions.sound.pitch": "Hangmagasság",
     "bbs.ui.actions.use.captured_drops": "Külön eldobott tárgyak",
     "bbs.ui.actions.use.captured_projectiles": "Külön lövedékek",

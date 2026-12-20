@@ -994,6 +994,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "Der Ton wird abgeschnitten, wenn der Clip endet, egal wie lang er ist. Ausgeschaltet läuft er bis zum Ende seiner Datei.",
     "bbs.ui.actions.sound.follow": "Folgt der Form",
     "bbs.ui.actions.sound.follow-tooltip": "Der Ton geht mit der Form mit, solange er klingt, statt am Startort zu bleiben. Für das Rollen einer Lore.",
+    "bbs.ui.actions.sound.loop": "In Schleife abspielen",
+    "bbs.ui.actions.sound.loop-tooltip": "Wenn der Ton endet, beginnt er sofort von vorn, bis der Clip endet und ihn abschneidet. Er wiederholt sich nur in hier abgespielten Clips, nicht in denen, die der Server abspielt.",
     "bbs.ui.actions.sound.pitch": "Tonhöhe",
     "bbs.ui.actions.use.captured_drops": "Separate fallengelassene Gegenstände",
     "bbs.ui.actions.use.captured_projectiles": "Separate Projektile",

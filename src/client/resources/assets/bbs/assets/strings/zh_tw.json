@@ -994,6 +994,8 @@
     "bbs.ui.actions.sound.fit-tooltip": "剪輯結束時聲音會被截斷，無論剪輯多長。關閉後，聲音會播放到檔案結尾。",
     "bbs.ui.actions.sound.follow": "跟隨形態",
     "bbs.ui.actions.sound.follow-tooltip": "聲音在播放期間跟隨形態移動，而不是停留在起始位置。適用於礦車行駛的聲音。",
+    "bbs.ui.actions.sound.loop": "循環播放",
+    "bbs.ui.actions.sound.loop-tooltip": "聲音結束時會立即重新開始，直到剪輯結束並將其截斷。只在此處播放的剪輯中重複，伺服器播放的剪輯不會重複。",
     "bbs.ui.actions.sound.pitch": "音調",
     "bbs.ui.actions.use.captured_drops": "獨立掉落物",
     "bbs.ui.actions.use.captured_projectiles": "獨立投射物",
