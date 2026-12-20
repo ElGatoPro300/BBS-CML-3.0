@@ -260,6 +260,15 @@ public final class GlState
         return CULL_ENABLED.get();
     }
 
+    /**
+     * The culling state to save before a draw and put back after it: OpenGL asks the driver (a mixin or Iris may have changed it
+     * without this class), the other backends read the tracked state that picks the double-sided variant of their pipelines.
+     */
+    public static boolean queryCullEnabled()
+    {
+        return isOpenGl() ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : isCullEnabled();
+    }
+
     public static int getCullFace()
     {
         return CULL_FACE.get();

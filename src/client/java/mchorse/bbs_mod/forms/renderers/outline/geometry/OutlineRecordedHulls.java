@@ -305,7 +305,7 @@ public final class OutlineRecordedHulls
         int bound = ShaderDrawScope.getShaderTexture(0);
         boolean openGl = GlState.isOpenGl();
         int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
-        boolean culling = openGl ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : GlState.isCullEnabled();
+        boolean culling = GlState.queryCullEnabled();
 
         ShaderDrawScope.setShaderTexture(0, layer.style().alphaMask() ? atlas() : ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE));
         GlState._enableCull();

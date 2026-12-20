@@ -56,8 +56,6 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 
-import org.lwjgl.opengl.GL11;
-
 import org.slf4j.Logger;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
@@ -343,7 +341,7 @@ public class FormUtilsClient
             return;
         }
 
-        boolean cull = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = GlState.queryCullEnabled();
 
         try (RenderPassState.Depth depth = new RenderPassState.Depth())
         {

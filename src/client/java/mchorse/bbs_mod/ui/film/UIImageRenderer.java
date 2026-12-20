@@ -23,6 +23,7 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
@@ -135,6 +136,9 @@ public class UIImageRenderer
                     BBSUniforms.IMAGE_OVERLAY.set("Premultiplied", overlay.premultipliedTexture ? 1 : 0);
                 }
 
+                /* On the other backends the blend is an override of the pipeline: the one in place before the overlay is put back after it */
+                BlendFunction previousBlend = GlState.getBlendFunctionOverride();
+
                 if (overlay.blendMode != 0)
                 {
                     batcher.flush();
@@ -149,7 +153,15 @@ public class UIImageRenderer
                 if (overlay.blendMode != 0)
                 {
                     batcher.flush();
-                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+                    if (GlState.isOpenGl())
+                    {
+                        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    }
+                    else
+                    {
+                        GlState.setBlendFunctionOverride(previousBlend);
+                    }
                 }
 
                 batcher.flush();
@@ -175,37 +187,45 @@ public class UIImageRenderer
 
     private static void configureBlendMode(int mode)
     {
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
         switch (mode)
         {
             case 1: /* Multiply */
-                GL11.glBlendFunc(GL11.GL_DST_COLOR, GL11.GL_ZERO);
+                blendFunc(GL11.GL_DST_COLOR, GL11.GL_ZERO);
                 break;
             case 2: /* Screen */
-                GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR);
+                blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR);
                 break;
             case 3: /* Add / Linear Dodge */
-                GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
+                blendFunc(GL11.GL_ONE, GL11.GL_ONE);
                 break;
             case 4: /* Saturation */
-                GL11.glBlendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                blendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
                 break;
             case 5: /* Incrustation (Silhouette Luma) */
-                GL11.glBlendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
+                blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
                 break;
             case 6: /* Exclusion */
-                GL11.glBlendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                blendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
                 break;
             case 7: /* Overlay */
-                GL11.glBlendFunc(GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR);
+                blendFunc(GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR);
                 break;
             case 8: /* Color Dodge */
-                GL11.glBlendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE);
+                blendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE);
                 break;
+        }
+    }
+
+    /** The same factors for color and alpha: the call of OpenGL itself there, the blend override of the pipeline on the other backends. */
+    private static void blendFunc(int source, int destination)
+    {
+        if (GlState.isOpenGl())
+        {
+            GL11.glBlendFunc(source, destination);
+        }
+        else
+        {
+            GlState._blendFuncSeparate(source, destination, source, destination);
         }
     }
 

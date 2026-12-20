@@ -303,7 +303,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
         boolean openGl = GlState.isOpenGl();
-        boolean savedCullEnabled = openGl ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : GlState.isCullEnabled();
+        boolean savedCullEnabled = GlState.queryCullEnabled();
         int savedCullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */

@@ -25,8 +25,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -223,7 +221,7 @@ public final class SceneModel extends BOBJModel
     {
         if (this.vaos.isEmpty()) return;
         int texture = ShaderDrawScope.getShaderTexture(0);
-        boolean culling = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean culling = GlState.queryCullEnabled();
         stack.pushPose();
 
         try

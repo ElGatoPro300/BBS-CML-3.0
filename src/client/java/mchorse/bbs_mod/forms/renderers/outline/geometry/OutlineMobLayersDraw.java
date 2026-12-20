@@ -25,8 +25,6 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -61,7 +59,7 @@ final class OutlineMobLayersDraw
 
         int bound = ShaderDrawScope.getShaderTexture(0);
         int white = ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE);
-        boolean culling = GlState.isOpenGl() ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : GlState.isCullEnabled();
+        boolean culling = GlState.queryCullEnabled();
 
         GlState._enableCull();
 

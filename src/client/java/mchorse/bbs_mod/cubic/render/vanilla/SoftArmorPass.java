@@ -17,8 +17,6 @@ import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.Collections;
 import java.util.List;
 
@@ -44,7 +42,7 @@ final class SoftArmorPass
      */
     static void render(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, PalettedTextureManager.Handle trim, boolean glint)
     {
-        boolean cull = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = GlState.queryCullEnabled();
 
         if (SoftArmorDebug.ON)
         {

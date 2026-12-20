@@ -22,8 +22,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.Map;
 
 /** One material per group on both CPU and VAO paths; transforms and draw order stay shared. */
@@ -75,7 +73,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
 
         MaterialDrawSettings.Entry material = this.materials.get(materialName);
         MaterialCulling culling = this.materials.table() == null ? MaterialCulling.MODEL : this.materials.table().resolveCulling(materialName, group.id);
-        boolean previousCulling = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCulling = GlState.queryCullEnabled();
 
         /* The face culling of the Material modifier holds only for the draw of this group */
         if (culling != MaterialCulling.MODEL)

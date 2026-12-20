@@ -78,7 +78,7 @@ public final class ModelFormDrawPipeline
      */
     public void renderModel(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
     {
-        boolean previousCulling = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCulling = GlState.queryCullEnabled();
 
         try
         {

@@ -27,7 +27,7 @@ final class SoftFaceReplay
     /** One draw with the culling of the model, as the live path does it. */
     static void runPlain(boolean culling, Runnable draw)
     {
-        boolean cullWasEnabled = GlState.isOpenGl() && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cullWasEnabled = GlState.queryCullEnabled();
 
         if (culling)
         {

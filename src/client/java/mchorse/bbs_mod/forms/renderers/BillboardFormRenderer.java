@@ -99,7 +99,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         int light = context.isPicking() ? context.getPickingIndex() : context.light;
         boolean inventory = context.type == FormRenderType.ITEM_INVENTORY && !context.framebufferContent;
         boolean openGl = GlState.isOpenGl();
-        boolean culling = openGl ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : GlState.isCullEnabled();
+        boolean culling = GlState.queryCullEnabled();
         int cullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
 
         try
