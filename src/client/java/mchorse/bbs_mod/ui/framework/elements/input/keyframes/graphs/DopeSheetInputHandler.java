@@ -43,7 +43,8 @@ final class DopeSheetInputHandler
         {
             if (context.mouseX > keyframes.area.x + keyframes.getLabelWidth())
             {
-                return false;
+                /* The pager of a group is drawn across the tracks, so it takes its clicks before they go to the graph */
+                return this.clickPagers(context, this.owner.getElements(), this.owner.getDopeSheetY());
             }
 
             return this.clickElements(context, this.owner.getElements(), 0, this.owner.getDopeSheetY());
@@ -127,6 +128,38 @@ final class DopeSheetInputHandler
 
         this.owner.setTick(tick, false);
         keyframes.triggerChange();
+    }
+
+    /** Gives a click on the keyframe area to the pager of the group header row under the mouse, if there is one. */
+    private boolean clickPagers(UIContext context, List<UIKeyframeElement> elements, int y)
+    {
+        UIKeyframes keyframes = this.owner.getKeyframes();
+        double trackHeight = this.owner.getTrackHeight();
+
+        for (UIKeyframeElement element : elements)
+        {
+            if (element instanceof UIKeyframeGroup group)
+            {
+                if (group.pager != null && trackHeight >= UIKeyframeGroupPager.MIN_HEIGHT
+                    && group.pager.click(context, keyframes.area.x + keyframes.getLabelWidth() + 6, y, (int) trackHeight))
+                {
+                    return true;
+                }
+
+                if (this.clickPagers(context, group.getVisibleChildren(), y + (int) trackHeight))
+                {
+                    return true;
+                }
+            }
+            else if (element instanceof UIKeyframeSheet sheet && !this.hierarchy.isVisible(sheet))
+            {
+                continue;
+            }
+
+            y += this.hierarchy.getElementHeight(element);
+        }
+
+        return false;
     }
 
     private boolean clickElements(UIContext context, List<UIKeyframeElement> elements, int offset, int y)
