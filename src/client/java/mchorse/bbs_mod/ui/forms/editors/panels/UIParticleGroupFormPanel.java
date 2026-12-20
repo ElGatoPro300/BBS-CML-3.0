@@ -288,9 +288,15 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         if (!this.filling && !entries.isEmpty())
         {
-            this.picked = entries.get(ParticleEmitterTrackView.clamp(index, entries.size()));
-            this.syncTimeline();
-            this.rebuild();
+            ParticleEmitterEntry entry = entries.get(ParticleEmitterTrackView.clamp(index, entries.size()));
+
+            /* Changing the emitter lists the controls again, and the field to jump is one of them while it is handling its own input, so it waits */
+            this.getContext().defer(() ->
+            {
+                this.picked = entry;
+                this.syncTimeline();
+                this.rebuild();
+            });
         }
     }
 
@@ -349,12 +355,21 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         }
 
         this.details.removeFromParent();
-        this.pager.removeFromParent();
+
+        if (few)
+        {
+            this.pager.removeFromParent();
+        }
 
         if (!few)
         {
             this.updatePager(entries);
-            this.options.add(this.pager);
+
+            /* The pager stays where it is while it is in use: taking the field out and putting it back would end a drag on it */
+            if (this.pager.getParent() == null)
+            {
+                this.options.add(this.pager);
+            }
         }
 
         if (this.picked != null)

@@ -64,7 +64,7 @@ public final class UIParticleTransferMenu
                 go(context, film, source, move, destination, send);
             }
         });
-        UISearchList<String> search = new UISearchList<>(list);
+        UISearchList<String> search = new UISearchList<>(list).label(UIKeys.GENERAL_SEARCH);
 
         panel[0] = new UIOverlayPanel(move ? UIKeys.PARTICLE_TRANSFER_MOVE : UIKeys.PARTICLE_TRANSFER_COPY)
         {
