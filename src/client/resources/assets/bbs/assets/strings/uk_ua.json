@@ -981,6 +981,8 @@
     "bbs.ui.actions.item.velocity": "Напрямок предмету",
     "bbs.ui.actions.mute_damage_sound": "Вимкнути звук шкоди",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Звуки, які удар видає під час відтворення фільму, як-от звуки шкоди та смерті, не відтворюються. Увімкніть, якщо вони вже є у звуковому кліпі.",
+    "bbs.ui.actions.sound.follow": "Слідує за реплікою",
+    "bbs.ui.actions.sound.follow-tooltip": "Звук рухається разом із реплікою, поки лунає, а не лишається там, де почався. Для кочення вагонетки.",
     "bbs.ui.actions.sound.pitch": "Висота звуку",
     "bbs.ui.actions.use.captured_drops": "Окремі викинуті предмети",
     "bbs.ui.actions.use.captured_projectiles": "Окремі снаряди",

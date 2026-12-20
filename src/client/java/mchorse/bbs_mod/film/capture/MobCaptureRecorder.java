@@ -29,6 +29,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.vehicle.AbstractMinecartEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 import net.minecraft.particle.ParticleEffect;
@@ -833,6 +834,7 @@ public final class MobCaptureRecorder
             clip.volume.set(sound.volume());
             clip.pitch.set(sound.pitch());
             clip.seed.set(sound.seed());
+            clip.follow.set(sound.follow());
             actions.addClip(clip);
         });
     }
@@ -1081,6 +1083,11 @@ public final class MobCaptureRecorder
     {
         /* A minecart is read with the turn it is drawn with on its rail, which on a curve is ahead of the one its entity holds */
         MCEntity wrapper = this.rails.read(entity);
+
+        if (entity instanceof AbstractMinecartEntity cart)
+        {
+            CartDebugLog.recorded(tick, cart, wrapper);
+        }
 
         wrapper.update();
 

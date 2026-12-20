@@ -63,6 +63,7 @@
         "ClientPlayerInteractionManagerMixin",
         "FireworkRocketEntityAccessor",
         "EntityTrackingSoundInstanceAccessor",
+        "SoundSystemAccessor",
         "LivingEntityRendererMixin",
         "FeatureRendererMixin",
         "SheepAnimationAccessor",

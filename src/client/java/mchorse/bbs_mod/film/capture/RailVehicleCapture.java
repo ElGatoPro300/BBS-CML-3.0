@@ -38,19 +38,24 @@ final class RailVehicleCapture
         double x = cart.getX();
         double y = cart.getY();
         double z = cart.getZ();
-        float[] angles = RailAngles.of(place(cart.snapPositionToRail(x, y, z)), place(cart.snapPositionToRailWithOffset(x, y, z, REACH)),
-            place(cart.snapPositionToRailWithOffset(x, y, z, -REACH)));
+        Vec3d snapped = cart.snapPositionToRail(x, y, z);
+        Vec3d ahead = cart.snapPositionToRailWithOffset(x, y, z, REACH);
+        Vec3d behind = cart.snapPositionToRailWithOffset(x, y, z, -REACH);
+        float[] angles = RailAngles.of(place(snapped), place(ahead), place(behind));
+
+        /* The renderer draws the cart on its rail: the place is the one on the rail, and its height the middle of the two points along it */
+        Vec3d onRail = snapped == null ? null : new Vec3d(snapped.x, ((ahead == null ? snapped : ahead).y + (behind == null ? snapped : behind).y) / 2D, snapped.z);
 
         if (angles == null)
         {
-            return new MCEntity(entity);
+            return onRail == null ? new MCEntity(entity) : new RailVehicleEntity(entity, cart.getYaw(), cart.getPitch(), onRail);
         }
 
         float yaw = RailAngles.unwrap(angles[0], this.last.getOrDefault(cart, cart.getYaw()));
 
         this.last.put(cart, yaw);
 
-        return new RailVehicleEntity(entity, yaw, angles[1]);
+        return new RailVehicleEntity(entity, yaw, angles[1], onRail);
     }
 
     private static double[] place(Vec3d point)

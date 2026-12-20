@@ -981,6 +981,8 @@
     "bbs.ui.actions.item.velocity": "Скорость предмета",
     "bbs.ui.actions.mute_damage_sound": "Отключить звук урона",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Звуки, которые удар издаёт при воспроизведении фильма, например звуки урона и смерти, не проигрываются. Включите, если они уже есть в звуковом клипе.",
+    "bbs.ui.actions.sound.follow": "Следует за репликой",
+    "bbs.ui.actions.sound.follow-tooltip": "Звук перемещается вместе с репликой, пока звучит, а не остаётся там, где начался. Для качения вагонетки.",
     "bbs.ui.actions.sound.pitch": "Высота звука",
     "bbs.ui.actions.use.captured_drops": "Отдельные выброшенные предметы",
     "bbs.ui.actions.use.captured_projectiles": "Отдельные снаряды",

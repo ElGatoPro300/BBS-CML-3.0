@@ -1,9 +1,14 @@
 package mchorse.bbs_mod.film.capture;
 
+import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
+import mchorse.bbs_mod.mixin.client.SoundSystemAccessor;
+
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.OggAudioStream;
 import net.minecraft.client.sound.Sound;
+import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.sound.SoundManager;
+import net.minecraft.client.sound.SoundSystem;
 import net.minecraft.client.sound.WeightedSoundSet;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.vehicle.AbstractMinecartEntity;
@@ -25,6 +30,8 @@ import java.util.function.Consumer;
  */
 final class RollingSoundCapture
 {
+    /** How far, in blocks, the loop the game plays may be from the cart to be the cart's. */
+    private static final double MAX_DISTANCE = 1.5D;
     /** The ticks a sound is taken to last when its file cannot be read. */
     private static final int FALLBACK_PERIOD = 80;
     /** The most floats of a file that are counted, so a broken one cannot hold the game. */
@@ -48,13 +55,50 @@ final class RollingSoundCapture
         }
 
         RollingSoundPlan plan = this.plans.computeIfAbsent(cart, (key) -> new RollingSoundPlan(this.period()));
-        float volume = plan.step(tick, cart.getVelocity().horizontalLength());
+        float real = realVolume(cart);
+        double speed = cart.getVelocity().horizontalLength();
+
+        /* The loop the game plays for the cart says the volume it is heard at; when it cannot be found, the speed gives the volume the game would */
+        float volume = real >= 0F ? plan.stepVolume(tick, real) : plan.step(tick, speed);
+
+        CartDebugLog.sound(tick, cart, real, speed, volume);
 
         if (volume > 0F)
         {
             sink.accept(new RecordedSound(cart.getId(), tick, SoundEvents.ENTITY_MINECART_RIDING.getId().toString(), SoundCategory.NEUTRAL.name(),
-                cart.getX(), cart.getY(), cart.getZ(), volume, 1F, 0L));
+                cart.getX(), cart.getY(), cart.getZ(), volume, 1F, 0L, true));
         }
+    }
+
+    /** The volume of the loop the game is playing for a cart, or a negative number when there is none near it. */
+    private static float realVolume(AbstractMinecartEntity cart)
+    {
+        SoundSystem system = ((SoundManagerAccessor) MinecraftClient.getInstance().getSoundManager()).bbs$getSoundSystem();
+        Identifier id = SoundEvents.ENTITY_MINECART_RIDING.getId();
+        double nearest = MAX_DISTANCE * MAX_DISTANCE;
+        float volume = -1F;
+
+        for (SoundInstance instance : ((SoundSystemAccessor) system).bbs$getSources().keySet())
+        {
+            if (!instance.isRepeatable() || !instance.getId().equals(id))
+            {
+                continue;
+            }
+
+            double dx = instance.getX() - cart.getX();
+            double dy = instance.getY() - cart.getY();
+            double dz = instance.getZ() - cart.getZ();
+            double distance = dx * dx + dy * dy + dz * dz;
+
+            /* The loop of a cart is at the cart: the nearest one within a block is its own */
+            if (distance <= nearest)
+            {
+                nearest = distance;
+                volume = instance.getVolume();
+            }
+        }
+
+        return volume;
     }
 
     /** How many ticks the rolling sound lasts, read from its file the first time. */

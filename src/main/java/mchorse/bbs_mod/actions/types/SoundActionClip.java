@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueLong;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -34,6 +35,8 @@ public final class SoundActionClip extends ActionClip
     public final ValueFloat volume = new ValueFloat("volume", 1F, 0F, 16F);
     public final ValueFloat pitch = new ValueFloat("pitch", 1F, 0F, 4F);
     public final ValueLong seed = new ValueLong("seed", 0L);
+    /** Whether the sound goes where the entity of the replay goes while it sounds, and not only where it was at the start (a minecart that rolls). */
+    public final ValueBoolean follow = new ValueBoolean("follow", false);
 
     /** What each entity already played at the tick the film is parked on, so a parked playhead does not repeat a sound. */
     private static final Map<IEntity, Played> CLIENT_PLAYED = new WeakHashMap<>();
@@ -57,6 +60,7 @@ public final class SoundActionClip extends ActionClip
         this.add(this.volume);
         this.add(this.pitch);
         this.add(this.seed);
+        this.add(this.follow);
     }
 
     /**
@@ -105,7 +109,14 @@ public final class SoundActionClip extends ActionClip
             Point point = this.position.get();
 
             /* The same seed picks the same variant of the sound as it did when it was recorded */
-            ClientSoundBridge.play(world, id, SoundCategory.valueOf(this.category.get()), point.x, point.y, point.z, this.volume.get(), this.pitch.get(), this.seed.get());
+            if (this.follow.get())
+            {
+                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.volume.get(), this.pitch.get(), this.seed.get());
+            }
+            else
+            {
+                ClientSoundBridge.play(world, id, SoundCategory.valueOf(this.category.get()), point.x, point.y, point.z, this.volume.get(), this.pitch.get(), this.seed.get());
+            }
         }
         catch (IllegalArgumentException exception)
         {}

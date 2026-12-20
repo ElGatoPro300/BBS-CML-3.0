@@ -981,6 +981,8 @@
     "bbs.ui.actions.item.velocity": "ความเร็วของไอเทม",
     "bbs.ui.actions.mute_damage_sound": "ปิดเสียงความเสียหาย",
     "bbs.ui.actions.mute_damage_sound-tooltip": "เสียงที่เกิดจากการโจมตีขณะเล่นภาพยนตร์ เช่น เสียงบาดเจ็บและเสียงตาย จะไม่ถูกเล่น เปิดใช้เมื่อมีคลิปเสียงที่มีเสียงเหล่านี้อยู่แล้ว",
+    "bbs.ui.actions.sound.follow": "ตามรีเพลย์",
+    "bbs.ui.actions.sound.follow-tooltip": "เสียงจะเคลื่อนที่ไปกับรีเพลย์ขณะเล่น แทนที่จะอยู่ที่จุดเริ่มต้น ใช้กับเสียงรถรางเหมืองที่กำลังวิ่ง",
     "bbs.ui.actions.sound.pitch": "ระดับเสียงสูงต่ำ",
     "bbs.ui.actions.use.captured_drops": "ไอเทมที่ทิ้งแยก",
     "bbs.ui.actions.use.captured_projectiles": "โพรเจกไทล์แยก",

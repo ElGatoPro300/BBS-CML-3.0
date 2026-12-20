@@ -981,6 +981,8 @@
     "bbs.ui.actions.item.velocity": "آئٹم کی رفتار",
     "bbs.ui.actions.mute_damage_sound": "نقصان کی آواز بند کریں",
     "bbs.ui.actions.mute_damage_sound-tooltip": "فلم چلاتے وقت ضرب سے پیدا ہونے والی آوازیں، جیسے زخمی ہونے اور مرنے کی آوازیں، نہیں چلتیں۔ جب کسی ساؤنڈ کلپ میں یہ پہلے سے ہوں تو اسے آن کریں۔",
+    "bbs.ui.actions.sound.follow": "ریپلے کے ساتھ چلتا ہے",
+    "bbs.ui.actions.sound.follow-tooltip": "آواز چلتے وقت ریپلے کے ساتھ حرکت کرتی ہے، اس جگہ نہیں رہتی جہاں سے شروع ہوئی تھی۔ مائن کارٹ کے لڑھکنے کی آواز کے لیے۔",
     "bbs.ui.actions.sound.pitch": "آواز کی زیر و بم",
     "bbs.ui.actions.use.captured_drops": "الگ گرائے گئے آئٹمز",
     "bbs.ui.actions.use.captured_projectiles": "الگ پرتابے",

@@ -35,6 +35,7 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.FollowingSoundInstance;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
@@ -93,6 +94,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.Window;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.util.math.random.Random;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -475,6 +477,9 @@ public class BBSModClient implements ClientModInitializer
         /* The game plays a positioned sound with a seed in a client world only for the local player */
         ClientSoundBridge.setPlayer((world, event, category, x, y, z, volume, pitch, seed) ->
             world.playSound(MinecraftClient.getInstance().player, x, y, z, RegistryEntry.of(event), category, volume, pitch, seed));
+
+        ClientSoundBridge.setFollower((world, event, category, entity, volume, pitch, seed) ->
+            MinecraftClient.getInstance().getSoundManager().play(new FollowingSoundInstance(event, category, entity, volume, pitch, Random.create(seed))));
 
         videos = new VideoManager();
         fonts = new BBSFontManager();

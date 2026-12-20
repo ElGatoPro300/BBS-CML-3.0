@@ -981,6 +981,8 @@
     "bbs.ui.actions.item.velocity": "سرعت آیتم",
     "bbs.ui.actions.mute_damage_sound": "بی‌صدا کردن صدای آسیب",
     "bbs.ui.actions.mute_damage_sound-tooltip": "صداهایی که ضربه هنگام پخش فیلم تولید می‌کند، مانند صدای آسیب و مرگ، پخش نمی‌شوند. وقتی یک کلیپ صوتی از قبل آن‌ها را دارد، روشنش کنید.",
+    "bbs.ui.actions.sound.follow": "دنبال‌کردن بازیابی",
+    "bbs.ui.actions.sound.follow-tooltip": "صدا تا وقتی پخش می‌شود همراه بازیابی حرکت می‌کند و در جایی که شروع شده نمی‌ماند. برای صدای غلتیدن واگن معدن.",
     "bbs.ui.actions.sound.pitch": "زیر و بمی صدا",
     "bbs.ui.actions.use.captured_drops": "آیتم‌های انداخته‌شدهٔ جداگانه",
     "bbs.ui.actions.use.captured_projectiles": "پرتابه‌های جداگانه",

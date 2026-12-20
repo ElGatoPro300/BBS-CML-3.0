@@ -989,6 +989,8 @@
     "bbs.ui.actions.item.velocity": "Velocidad del item",
     "bbs.ui.actions.mute_damage_sound": "Silenciar sonido del daño",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Los sonidos que produce el golpe al reproducir la película, como los de daño y muerte, no suenan. Actívalo cuando un clip de sonido ya los lleve.",
+    "bbs.ui.actions.sound.follow": "Sigue a la réplica",
+    "bbs.ui.actions.sound.follow-tooltip": "El sonido va donde va la réplica mientras suena, en vez de quedarse donde empezó. Para el rodar de una vagoneta.",
     "bbs.ui.actions.sound.pitch": "Tono del sonido",
     "bbs.ui.actions.use.captured_drops": "Dropeos separados",
     "bbs.ui.actions.use.captured_projectiles": "Proyectiles separados",

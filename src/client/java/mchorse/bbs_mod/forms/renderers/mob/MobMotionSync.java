@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.film.capture.CartDebugLog;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
@@ -20,6 +21,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.vehicle.AbstractMinecartEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
@@ -248,6 +250,12 @@ public final class MobMotionSync
         mob.setBodyYaw(0F);
         /* setPos alone leaves the bounding box where the mob was, and the game draws its hitbox (F3 + B) from that box */
         mob.setPosition(source.getX(), source.getY(), source.getZ());
+
+        if (mob instanceof AbstractMinecartEntity cart)
+        {
+            CartDebugLog.synced(cart, source.getX(), source.getY(), source.getZ(), source.getYaw(), source.getHeadYaw(), source.getBodyYaw(), source.getPitch());
+        }
+
         mob.setOnGround(source.isOnGround());
         mob.setSneaking(source.isSneaking());
         mob.setSprinting(source.isSprinting());

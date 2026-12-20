@@ -981,6 +981,8 @@
     "bbs.ui.actions.item.velocity": "Kecepatan item",
     "bbs.ui.actions.mute_damage_sound": "Bisukan suara damage",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Suara yang dihasilkan pukulan saat film diputar, seperti suara terluka dan mati, tidak diputar. Aktifkan jika klip suara sudah memuatnya.",
+    "bbs.ui.actions.sound.follow": "Mengikuti replika",
+    "bbs.ui.actions.sound.follow-tooltip": "Suara bergerak mengikuti replika selama berbunyi, bukan tetap di tempat awalnya. Untuk bunyi lori tambang yang berguling.",
     "bbs.ui.actions.sound.pitch": "Nada suara",
     "bbs.ui.actions.use.captured_drops": "Item jatuh terpisah",
     "bbs.ui.actions.use.captured_projectiles": "Proyektil terpisah",
