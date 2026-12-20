@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.film.clips.actions;
 
 import mchorse.bbs_mod.actions.types.SoundActionClip;
+import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.film.capture.SoundFileLength;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
@@ -15,9 +17,12 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UISoundEventOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 public class UISoundActionClip extends UIActionClip<SoundActionClip>
 {
@@ -32,6 +37,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     private UITrackpad z;
     private UIToggle follow;
     private UIToggle fit;
+    private UIButton extend;
 
     public UISoundActionClip(SoundActionClip clip, IUIClipsDelegate editor)
     {
@@ -73,14 +79,53 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.follow.tooltip(UIKeys.ACTIONS_SOUND_FOLLOW_TOOLTIP);
         this.fit = new UIToggle(UIKeys.ACTIONS_SOUND_FIT, (b) -> this.editor.editMultiple(this.clip.fit, field -> field.set(b.getValue())));
         this.fit.tooltip(UIKeys.ACTIONS_SOUND_FIT_TOOLTIP);
+        this.extend = new UIButton(UIKeys.ACTIONS_SOUND_EXTEND, (b) -> this.extendToSound());
+        this.extend.tooltip(UIKeys.ACTIONS_SOUND_EXTEND_TOOLTIP);
     }
 
     @Override
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch), this.fit),
+        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch), this.fit, this.extend),
             new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z), this.follow));
+    }
+
+    /**
+     * Lengthens the clip to the length of its sound, up to where the next clip of its row starts. It is one change of the value, so it is one
+     * step of undo and redo.
+     */
+    private void extendToSound()
+    {
+        Identifier id = Identifier.tryParse(this.clip.sound.get());
+        int sound = id == null ? 0 : SoundFileLength.ticksOf(id, this.clip.seed.get(), this.clip.pitch.get());
+        int start = this.clip.tick.get();
+        int limit = Integer.MAX_VALUE;
+
+        if (this.clip.getParent() instanceof Clips clips)
+        {
+            for (Clip other : clips.get())
+            {
+                if (other != this.clip && other.layer.get().equals(this.clip.layer.get()) && other.tick.get() > start)
+                {
+                    limit = Math.min(limit, other.tick.get());
+                }
+            }
+        }
+
+        int duration = limit == Integer.MAX_VALUE ? sound : Math.min(sound, limit - start);
+
+        if (duration <= this.clip.duration.get())
+        {
+            this.getContext().notifyError(UIKeys.ACTIONS_SOUND_EXTEND_NONE);
+
+            return;
+        }
+
+        this.editor.markLastUndoNoMerging();
+        this.editor.editMultiple(this.clip.duration, duration);
+        this.editor.markLastUndoNoMerging();
+        this.duration.setValue(TimeUtils.toTime(this.clip.duration.get()));
     }
 
     @Override
