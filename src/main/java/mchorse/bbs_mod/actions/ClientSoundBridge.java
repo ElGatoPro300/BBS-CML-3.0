@@ -27,6 +27,11 @@ public final class ClientSoundBridge
     {
         void stop();
 
+        /** Holds the sound where it is, to go on from there with {@link #resume()}. */
+        void pause();
+
+        void resume();
+
         boolean isActive();
     }
 

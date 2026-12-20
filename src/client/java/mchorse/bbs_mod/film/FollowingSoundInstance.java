@@ -29,6 +29,10 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
 {
     /** The ticks the sound system is waited for to give the sound its source, before the phase is given up. */
     private static final int PHASE_TRIES = 40;
+    /** A volume nobody hears: the sound system does not start a sound whose volume is exactly zero. */
+    private static final float SILENT = 1.0E-4F;
+    /** The ticks a stop is asked again for. */
+    private static final int STOP_TICKS = 10;
 
     private final IEntity entity;
     /** The ticks it sounds for before it is cut, or 0 to let it end with its file. */
@@ -41,9 +45,20 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     private final int phase;
     /** Asked every tick: the sound is cut when it says no. */
     private final BooleanSupplier alive;
+    /** The volume it has when the curve says nothing (the one it was built with). */
+    private final float startVolume;
     private int age;
     private int tries;
     private boolean phased;
+    /** Set on the sound thread once the offset reached a source that was playing. */
+    private volatile boolean offsetApplied;
+    /** A stop was asked for: it is asked again every tick until the sound system has really stopped it. */
+    private boolean stopping;
+    private int stopTicks;
+    /** A pause was asked for; the age and the lifetime of the sound do not advance meanwhile. */
+    private volatile boolean paused;
+    /** Set on the sound thread once the source was really paused. */
+    private volatile boolean pauseApplied;
 
     public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, ClientSoundBridge.VolumeCurve curve, float pitch, Random random, int lifetime, int phase, BooleanSupplier alive)
     {
@@ -59,7 +74,9 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         this.alive = alive;
         this.phased = phase <= 0;
         /* It starts at the volume of its first tick, not at the loudest one: the curve is only asked again from the next tick */
-        this.volume = curve == null ? volume : curve.at(0);
+        this.startVolume = curve == null ? volume : curve.at(0);
+        /* A sound that starts in the middle is silent until its source is playing and has been moved, or its beginning would be heard */
+        this.volume = this.phased ? this.startVolume : SILENT;
         this.pitch = pitch;
         this.x = x;
         this.y = y;
@@ -78,17 +95,81 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         this.z = this.entity.getZ();
     }
 
+    /**
+     * A sound whose file the game had not loaded yet is started by the sound system when the load ends, which can be after a stop asked for
+     * right away: so the sound is silenced and the stop is asked again every tick for a few ticks, instead of finishing the sound at once.
+     */
     @Override
     public void stop()
     {
-        this.setDone();
+        this.stopping = true;
+        this.volume = 0F;
         MinecraftClient.getInstance().getSoundManager().stop(this);
+    }
+
+    /**
+     * Pauses the source of the sound, so it goes on from the same place when it is resumed, whatever the kind of sound it is (no offset is
+     * worked out). A source that is not playing yet (its file is still loading) is paused when it starts: it is tried again every tick.
+     */
+    @Override
+    public void pause()
+    {
+        this.paused = true;
+        this.pauseApplied = false;
+        this.applyPause();
+    }
+
+    @Override
+    public void resume()
+    {
+        boolean applied = this.pauseApplied;
+
+        this.paused = false;
+        this.pauseApplied = false;
+
+        Channel.SourceManager source = this.source();
+
+        if (applied && source != null)
+        {
+            source.run((handle) -> AL10.alSourcePlay(((SourceAccessor) handle).bbs$getPointer()));
+        }
+    }
+
+    private Channel.SourceManager source()
+    {
+        return ((SoundSystemAccessor) ((SoundManagerAccessor) MinecraftClient.getInstance().getSoundManager()).bbs$getSoundSystem()).bbs$getSources().get(this);
+    }
+
+    private void applyPause()
+    {
+        Channel.SourceManager source = this.source();
+
+        if (source == null)
+        {
+            return;
+        }
+
+        source.run((handle) ->
+        {
+            int pointer = ((SourceAccessor) handle).bbs$getPointer();
+
+            if (this.paused && AL10.alGetSourcei(pointer, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING)
+            {
+                AL10.alSourcePause(pointer);
+                this.pauseApplied = true;
+            }
+        });
     }
 
     @Override
     public boolean isActive()
     {
-        return !this.isDone() && MinecraftClient.getInstance().getSoundManager().isPlaying(this);
+        if (this.paused)
+        {
+            return !this.stopping && !this.isDone();
+        }
+
+        return !this.stopping && !this.isDone() && MinecraftClient.getInstance().getSoundManager().isPlaying(this);
     }
 
     /**
@@ -107,7 +188,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         double seconds = SoundFileLength.secondsOf(sound);
         double played = this.phase * 0.05D * this.pitch;
 
-        return seconds > 0D ? played % seconds : played;
+        return seconds > 0D && this.repeat ? played % seconds : played;
     }
 
     /**
@@ -116,6 +197,13 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
      */
     private void applyPhase()
     {
+        if (this.offsetApplied)
+        {
+            this.phased = true;
+
+            return;
+        }
+
         Sound sound = this.getSound();
 
         /* The sound system has not given the sound its source yet: it is waited for, for a while */
@@ -138,24 +226,76 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
             return;
         }
 
-        this.phased = true;
-
         double seconds = SoundFileLength.secondsOf(sound);
 
         if (sound.isStreamed() || seconds <= 0D)
         {
+            /* A streamed sound was already given its start by the loader of its stream */
+            this.phased = true;
+
             return;
         }
 
-        float offset = (float) ((this.phase * 0.05D * this.pitch) % seconds);
+        double played = this.phase * 0.05D * this.pitch;
 
-        source.run((handle) -> AL10.alSourcef(((SourceAccessor) handle).bbs$getPointer(), AL11.AL_SEC_OFFSET, offset));
+        /* A sound that is not a loop and has already ended where the clip is joined is not heard */
+        if (!this.repeat && played >= seconds)
+        {
+            this.phased = true;
+            this.stop();
+
+            return;
+        }
+
+        float offset = (float) (played % seconds);
+
+        /* The source only has its sound once the game has loaded the file, and the offset is lost before that: it is tried again until it is playing */
+        source.run((handle) ->
+        {
+            int pointer = ((SourceAccessor) handle).bbs$getPointer();
+
+            if (AL10.alGetSourcei(pointer, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING)
+            {
+                AL10.alSourcef(pointer, AL11.AL_SEC_OFFSET, offset);
+                this.offsetApplied = true;
+            }
+        });
     }
 
     @Override
     public void tick()
     {
+        if (this.paused && !this.stopping)
+        {
+            if (this.alive != null && !this.alive.getAsBoolean())
+            {
+                this.setDone();
+
+                return;
+            }
+
+            if (!this.pauseApplied)
+            {
+                this.applyPause();
+            }
+
+            return;
+        }
+
         this.age += 1;
+
+        if (this.stopping)
+        {
+            this.volume = 0F;
+            MinecraftClient.getInstance().getSoundManager().stop(this);
+
+            if (++this.stopTicks >= STOP_TICKS)
+            {
+                this.setDone();
+            }
+
+            return;
+        }
 
         if (this.alive != null && !this.alive.getAsBoolean() || this.lifetime > 0 && this.age >= this.lifetime)
         {
@@ -169,10 +309,9 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
             this.applyPhase();
         }
 
-        if (this.curve != null)
-        {
-            this.volume = this.curve.at(this.age);
-        }
+        float target = this.curve != null ? this.curve.at(this.age) : this.startVolume;
+
+        this.volume = this.phased ? target : SILENT;
 
         if (this.moves)
         {

@@ -109,8 +109,11 @@ public final class SoundActionClip extends ActionClip
     private static final class Running
     {
         ClientSoundBridge.Handle handle;
-        /** The film tick it started at and when (nanoseconds), to see that the playhead jumped. */
-        int startTick;
+        /** The film tick of the last time the clip was asked and the one it was paused at, to see that the playhead jumped. */
+        int lastTick;
+        int pausedTick;
+        boolean paused;
+        /** When it started (nanoseconds). */
         long startedAt;
         /** The last time the clip asked for it, so a film that stopped asking lets it go. */
         long seen;
@@ -122,8 +125,10 @@ public final class SoundActionClip extends ActionClip
     private static final long KEEP_NANOS = 1_000_000_000L;
     /** How long it is given to start before a sound that does not sound is taken to have failed. */
     private static final long START_NANOS = 500_000_000L;
-    /** How far, in ticks, the playhead may be from where the sound has got to before it is started again at the new place. */
+    /** How far, in ticks, the playhead may move from one tick to the next before the sound is started again at the new place. */
     private static final int DRIFT_TICKS = 10;
+    /** How far, in ticks, from where it was paused the playhead may be for the sound to go on instead of starting again. */
+    private static final int RESUME_TICKS = 3;
 
     /** The sound also plays on the client, for the replays the server does not play (the ones that are not actors). */
     @Override
@@ -135,7 +140,8 @@ public final class SoundActionClip extends ActionClip
     @Override
     public boolean spansClip()
     {
-        return this.loop.get();
+        /* A clip of one tick has nothing to pause or to join in the middle: it plays its sound once, at its start */
+        return this.loop.get() || this.duration.get() > 1;
     }
 
     @Override
@@ -187,20 +193,61 @@ public final class SoundActionClip extends ActionClip
         {
             state.seen = now;
 
-            long ticksPassed = (now - state.startedAt) / 50_000_000L;
-            boolean failed = !state.handle.isActive() && now - state.startedAt > START_NANOS;
-            boolean jumped = Math.abs(tick - (state.startTick + ticksPassed)) > DRIFT_TICKS;
-
-            if (!playing || failed || jumped)
+            if (state.paused)
             {
+                /* Parked, paused or dragged: it stays held where it was */
+                if (!playing)
+                {
+                    return;
+                }
+
+                if (Math.abs(tick - state.pausedTick) <= RESUME_TICKS && state.handle.isActive())
+                {
+                    state.handle.resume();
+
+                    state.paused = false;
+                    state.lastTick = tick;
+
+                    return;
+                }
+
                 state.handle.stop();
                 running.remove(this);
 
                 state = null;
             }
+            else if (!playing)
+            {
+                state.handle.pause();
+
+                state.paused = true;
+                state.pausedTick = tick;
+
+                return;
+            }
+            else
+            {
+                boolean jumped = Math.abs(tick - state.lastTick) > DRIFT_TICKS;
+                boolean failed = !state.handle.isActive() && now - state.startedAt > START_NANOS;
+
+                state.lastTick = tick;
+
+                if (jumped || failed && this.loop.get())
+                {
+                    state.handle.stop();
+                    running.remove(this);
+
+                    state = null;
+                }
+                else
+                {
+                    /* It sounds, or it is a sound that is not a loop and has ended: it is not started again until the film is paused or the playhead jumps */
+                    return;
+                }
+            }
         }
 
-        if (!playing || state != null)
+        if (!playing)
         {
             return;
         }
@@ -209,14 +256,18 @@ public final class SoundActionClip extends ActionClip
         int relative = tick - this.tick.get();
         Point point = this.position.get();
 
-        next.startTick = tick;
+        next.lastTick = tick;
         next.startedAt = now;
         next.seen = now;
 
         try
         {
-            next.handle = ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), true, point.x, point.y, point.z,
-                this.volume.get(), this.volumeCurve(relative), this.pitch.get(), this.seed.get(), Math.max(1, this.duration.get() - relative), relative + this.offset.get(),
+            /* The clip cuts the sound at its end when it is asked to (a loop always is); otherwise the sound ends with its file */
+            int length = this.duration.get();
+            boolean cut = this.loop.get() || this.fit.get() || this.follow.get() || id.equals(SoundEvents.ENTITY_MINECART_RIDING.getId());
+
+            next.handle = ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), point.x, point.y, point.z,
+                this.volume.get(), this.volumeCurve(relative), this.pitch.get(), this.seed.get(), cut ? Math.max(1, length - relative) : 0, relative + this.offset.get(),
                 () -> System.nanoTime() - next.seen < KEEP_NANOS);
         }
         catch (IllegalArgumentException exception)
@@ -233,8 +284,8 @@ public final class SoundActionClip extends ActionClip
     @Override
     protected void applyClientAction(IEntity entity, Film film, Replay replay, int tick)
     {
-        /* A looping clip is played over all its ticks (applyClientSpan) */
-        if (this.loop.get())
+        /* A clip that is a loop or lasts more than a tick is played over all its ticks (applyClientSpan) */
+        if (this.spansClip())
         {
             return;
         }
