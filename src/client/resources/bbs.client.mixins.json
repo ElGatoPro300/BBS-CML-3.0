@@ -65,6 +65,8 @@
         "EntityTrackingSoundInstanceAccessor",
         "SoundSystemAccessor",
         "SourceAccessor",
+        "SoundSystemPlayMixin",
+        "SoundLoaderStreamMixin",
         "LivingEntityRendererMixin",
         "FeatureRendererMixin",
         "SheepAnimationAccessor",

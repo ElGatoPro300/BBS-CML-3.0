@@ -92,6 +92,25 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     }
 
     /**
+     * The seconds of its file a sound that is streamed (a music disc) has to skip to start where the loop is, which the loader of the stream
+     * asks for while the sound system starts it; 0 for a sound that is not streamed (see {@link #applyPhase}) or that starts at the beginning.
+     */
+    public double streamSkipSeconds()
+    {
+        Sound sound = this.getSound();
+
+        if (this.phase <= 0 || sound == null || !sound.isStreamed())
+        {
+            return 0D;
+        }
+
+        double seconds = SoundFileLength.secondsOf(sound);
+        double played = this.phase * 0.05D * this.pitch;
+
+        return seconds > 0D ? played % seconds : played;
+    }
+
+    /**
      * Puts the sound where it would be in its file if it had been playing since the clip started: the offset of its source, once the sound
      * system has made one. It needs a sound that is not streamed; for the others it starts from the beginning of its file.
      */
@@ -99,10 +118,16 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     {
         Sound sound = this.getSound();
 
-        if (sound == null || this.tries++ > PHASE_TRIES)
+        /* The sound system has not given the sound its source yet: it is waited for, for a while */
+        if (this.tries++ > PHASE_TRIES)
         {
             this.phased = true;
 
+            return;
+        }
+
+        if (sound == null)
+        {
             return;
         }
 
