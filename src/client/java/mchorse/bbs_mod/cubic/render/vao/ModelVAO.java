@@ -51,6 +51,9 @@ public class ModelVAO implements IModelVAO
     private ModelVAOData cpuData;
     private byte[] cpuVertexColors;
     private float[] cpuUvOverride;
+    /* The packed vertices kept on the GPU on the backends without VAOs; the version goes up when the arrays are written in place */
+    private RetainedModelMesh retained;
+    private int retainedVersion;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -82,6 +85,12 @@ public class ModelVAO implements IModelVAO
             this.count = 0;
             this.cpuVertexColors = null;
             this.cpuUvOverride = null;
+
+            if (this.retained != null)
+            {
+                this.retained.close();
+                this.retained = null;
+            }
 
             if (this.formUv != null)
             {
@@ -502,6 +511,9 @@ public class ModelVAO implements IModelVAO
             this.cpuData = new ModelVAOData(vertices, normals, this.cpuData.tangents(), this.cpuData.texCoords());
         }
 
+        /* The callers fill the same arrays again every frame */
+        this.retainedVersion++;
+
         if (!GlState.isOpenGl())
         {
             return;
@@ -586,9 +598,14 @@ public class ModelVAO implements IModelVAO
             {
                 float[] uv = this.cpuUvOverride != null ? this.cpuUvOverride : this.cpuData.texCoords();
 
+                if (this.retained == null)
+                {
+                    this.retained = new RetainedModelMesh();
+                }
+
                 RenderPearlModelMesh.drawTriangles(
-                    this.cpuData.vertices(), this.cpuData.normals(), uv,
-                    this.cpuVertexColors, null, format, null, null,
+                    new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null),
+                    this.retained, this.retainedVersion, format, null, null,
                     r, g, b, a, light, overlay, first, count
                 );
             }

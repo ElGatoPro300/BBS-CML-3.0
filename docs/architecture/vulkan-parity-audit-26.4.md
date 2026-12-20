@@ -151,10 +151,13 @@ viewport when one is set, otherwise the target that is drawn into.
   elements and relies on Iris filling the extended ones. Check normal maps and POM of a PBR pack on BBS
   models.
 - `supports()` of `ColorLayerUniformScope`, `ColorMaskUniformScope`, `PackBodyMask`, `PackEmission` and
-  `GlintAlphaMask` returns `true` on Vulkan. On OpenGL a pack program that did not get the patch falls back
-  (a grade of the texture, no mask); on Vulkan the effect would silently do nothing.
-- `GizmoGeometryPass` clears the whole depth buffer on Vulkan instead of the depth-range trick of OpenGL;
-  anything drawn in that target after the gizmo loses the scene depth.
+  `GlintAlphaMask` returns `true` on Vulkan (there is no `GlProgram` to ask). Checked in a Vulkan log: the
+  patches land on every `entities_*` program of the pack (`BBS/PackPatch`), so it holds in practice. Low risk
+  left: a pack whose programs refuse a patch gets no fallback on Vulkan. A real check would need the Iris
+  program behind each pipeline.
+- `GizmoGeometryPass` cleared the whole depth buffer on Vulkan (fixed): it now clears the depth under the
+  handles only, as the depth range trick of OpenGL does, by drawing them with no color and a projection
+  that puts them at the far plane.
 
 ## Second pass: checked and fine
 
@@ -171,6 +174,16 @@ readback, framebuffers, render buffers, texture upload, filtering and wrapping.
   `RenderPearlModelMesh.drawTriangles`, which allocates a `ByteBufferBuilder` and repacks every vertex
   each draw. Heavy models and many-limb scenes cost far more than with the persistent VAOs of OpenGL.
   Persistent GPU buffers for static attributes (UV, normals, picking) would remove most of it.
+  Phase 1 done: `RetainedModelMesh` keeps the packed vertices of `ModelVAO` and `BOBJModelVAO` in a GPU
+  buffer (two variants a model) and packs again only when the arrays, their version, the format, the color,
+  the light or the overlay change; the texture ranges of a BOBJ model share one upload.
+  Phase 2 done: `ModelVertexPacker` writes the vanilla formats (entity, position-texture and its color and
+  lightmap variants) straight into a reused scratch buffer, byte for byte what `BufferBuilder` writes, with no
+  allocation a draw; the immediate path uploads it to the transient ring. The extended formats of Iris still
+  go through `BufferBuilder`, which Iris hooks to fill the tangents and the middle of the texture.
+- GPU skinning on Vulkan is not possible through RenderPearl (no compute, no transform feedback, no storage
+  buffers); skinning in the vertex shader would need its own vertex format, which the pack programs of Iris
+  do not read.
 
 ## Risks (not confirmed)
 

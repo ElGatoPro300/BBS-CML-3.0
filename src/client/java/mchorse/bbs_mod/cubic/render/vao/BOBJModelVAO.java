@@ -68,6 +68,9 @@ public class BOBJModelVAO
     private final BOBJSkinning skinning;
     /* The bone index of every vertex as UV2 (the light buffer of OpenGL), for bone picking on non-OpenGL backends; built on first use */
     private int[] pickingLight;
+    /* The packed vertices kept on the GPU on the backends without VAOs; the version goes up when the skinning or the alphas write into their arrays */
+    private RetainedModelMesh retained;
+    private int retainedVersion;
     private boolean tangentsValid;
     private float[] tmpTangents;
     private BOBJGpuSkinning gpuSkinning;
@@ -189,6 +192,12 @@ public class BOBJModelVAO
     {
         if (!GlState.isOpenGl())
         {
+            if (this.retained != null)
+            {
+                this.retained.close();
+                this.retained = null;
+            }
+
             return;
         }
 
@@ -233,6 +242,7 @@ public class BOBJModelVAO
                 this.geometryOnGPU = false;
                 this.tangentsValid = false;
                 this.geometryDirty = false;
+                this.retainedVersion++;
             }
 
             return;
@@ -328,6 +338,7 @@ public class BOBJModelVAO
             this.everyVertexHidden = this.vertexAlphas.length > 0 && BOBJVertexAlpha.highest(this.vertexAlphas) <= SoftOpacityPolicy.MIN_VISIBLE;
             this.lastBoneAlphas = this.boneAlphas.clone();
             this.colorValid = false;
+            this.retainedVersion++;
         }
 
         this.vertexAlphaActive = true;
@@ -692,11 +703,8 @@ public class BOBJModelVAO
 
             if (textures.isEmpty() && this.boneFilter == null && !perBoneCulling)
             {
-                RenderPearlModelMesh.drawTriangles(
-                    this.tmpVertices, this.tmpNormals, this.data.texData,
-                    null, perVertexAlpha, perVertexLight, DefaultVertexFormat.ENTITY, basePipeline, modelView,
-                    r, g, b, a, effectiveLight, overlay, 0, this.count
-                );
+                RenderPearlModelMesh.drawTriangles(this.meshArrays(perVertexAlpha, perVertexLight), this.retainedMesh(), this.retainedVersion,
+                    DefaultVertexFormat.ENTITY, basePipeline, modelView, r, g, b, a, effectiveLight, overlay, 0, this.count);
 
                 return;
             }
@@ -774,11 +782,23 @@ public class BOBJModelVAO
         boolean cull = culling == MaterialCulling.MODEL ? basePipeline.isCull() : culling.resolve(basePipeline.isCull());
         RenderPipeline pipeline = !cull ? PipelineVariants.doubleSided(basePipeline) : basePipeline;
 
-        RenderPearlModelMesh.drawTriangles(
-            this.tmpVertices, this.tmpNormals, this.data.texData,
-            null, perVertexAlpha, perVertexLight, DefaultVertexFormat.ENTITY, pipeline, modelView,
-            r, g, b, a, light, overlay, first, count
-        );
+        RenderPearlModelMesh.drawTriangles(this.meshArrays(perVertexAlpha, perVertexLight), this.retainedMesh(), this.retainedVersion,
+            DefaultVertexFormat.ENTITY, pipeline, modelView, r, g, b, a, light, overlay, first, count);
+    }
+
+    private RenderPearlModelMesh.MeshArrays meshArrays(float[] perVertexAlpha, int[] perVertexLight)
+    {
+        return new RenderPearlModelMesh.MeshArrays(this.tmpVertices, this.tmpNormals, this.data.texData, null, perVertexAlpha, perVertexLight);
+    }
+
+    private RetainedModelMesh retainedMesh()
+    {
+        if (this.retained == null)
+        {
+            this.retained = new RetainedModelMesh();
+        }
+
+        return this.retained;
     }
 
     private int[] getPickingLight()

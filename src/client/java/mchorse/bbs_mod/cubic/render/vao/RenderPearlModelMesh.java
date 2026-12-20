@@ -5,17 +5,21 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.TransientBufferRing;
 import mchorse.bbs_mod.utils.iris.IrisCustomPass;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
 import java.util.List;
@@ -77,6 +81,35 @@ public final class RenderPearlModelMesh
         int count
     )
     {
+        drawTriangles(new MeshArrays(vertices, normals, texCoords, perVertexRgba, perVertexAlpha, perVertexLight), null, 0,
+            requestedFormat, requestedPipeline, modelView, r, g, b, a, light, overlay, first, count);
+    }
+
+    /**
+     * Draws through a mesh kept on the GPU: the vertices are packed again only when what goes into them changed (the
+     * arrays, {@code version}, the format, the color, the light or the overlay); a null {@code retained} packs every draw.
+     *
+     * @param version what the owner bumps whenever it writes into one of the arrays in place
+     */
+    public static void drawTriangles(
+        MeshArrays arrays,
+        RetainedModelMesh retained,
+        int version,
+        VertexFormat requestedFormat,
+        RenderPipeline requestedPipeline,
+        Matrix4f modelView,
+        float r,
+        float g,
+        float b,
+        float a,
+        int light,
+        int overlay,
+        int first,
+        int count
+    )
+    {
+        float[] vertices = arrays.vertices();
+
         if (vertices == null || count <= 0)
         {
             return;
@@ -111,12 +144,16 @@ public final class RenderPearlModelMesh
             && RenderPearlDraw.isMainTarget()
             && IrisUtils.hasShaderOverride(pipeline);
 
+        VertexFormat format = formatOf(pipeline, requestedFormat);
+        Runnable draw = retained != null
+            ? () -> retained.draw(arrays, version, format, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount)
+            : () -> packAndDraw(arrays, format, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount);
+
         if (!useIris && BBSRendering.isIrisLoaded())
         {
             IrisCustomPass.run(() ->
             {
-                packAndDraw(vertices, normals, texCoords, perVertexRgba, perVertexAlpha, perVertexLight,
-                    requestedFormat, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount);
+                draw.run();
 
                 return null;
             });
@@ -124,37 +161,63 @@ public final class RenderPearlModelMesh
             return;
         }
 
-        packAndDraw(vertices, normals, texCoords, perVertexRgba, perVertexAlpha, perVertexLight,
-            requestedFormat, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount);
+        draw.run();
     }
 
-    private static void packAndDraw(
-        float[] vertices,
-        float[] normals,
-        float[] texCoords,
-        byte[] perVertexRgba,
-        float[] perVertexAlpha,
-        int[] perVertexLight,
-        VertexFormat requestedFormat,
-        RenderPipeline pipeline,
-        Matrix4f modelView,
-        float r,
-        float g,
-        float b,
-        float a,
-        int light,
-        int overlay,
-        int first,
-        int drawCount
-    )
+    /** The format the pipeline reads: the one of its first vertex buffer, else the one asked for, else the entity one. */
+    private static VertexFormat formatOf(RenderPipeline pipeline, VertexFormat requestedFormat)
     {
         VertexFormat format = pipeline.getVertexFormatBinding(0);
 
-        if (format == null)
+        if (format != null)
         {
-            format = requestedFormat != null ? requestedFormat : DefaultVertexFormat.ENTITY;
+            return format;
         }
 
+        return requestedFormat != null ? requestedFormat : DefaultVertexFormat.ENTITY;
+    }
+
+    private static void packAndDraw(MeshArrays arrays, VertexFormat format, RenderPipeline pipeline, Matrix4f modelView,
+        float r, float g, float b, float a, int light, int overlay, int first, int drawCount)
+    {
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (device != null && ModelVertexPacker.supports(format))
+        {
+            GpuBufferSlice slice = TransientBufferRing.uploadVertices(device, ModelVertexPacker.pack(arrays, format, r, g, b, a, light, overlay, first, drawCount));
+
+            if (slice != null)
+            {
+                RenderPearlDraw.drawVertices(slice, 0, drawCount, pipeline, modelView, null, true);
+
+                return;
+            }
+        }
+
+        try (ByteBufferBuilder byteBuffer = ByteBufferBuilder.exactlySized(Math.max(1, drawCount * format.getVertexSize())))
+        {
+            MeshData mesh = pack(byteBuffer, arrays, format, r, g, b, a, light, overlay, first, drawCount);
+
+            if (mesh != null)
+            {
+                RenderPearlDraw.draw(mesh, pipeline, List.of(), modelView, null, true);
+            }
+        }
+    }
+
+    /**
+     * Packs a run of vertices in the given format into the builder (which keeps the memory: the mesh is only valid
+     * while it is open).
+     */
+    static MeshData pack(ByteBufferBuilder byteBuffer, MeshArrays arrays, VertexFormat format,
+        float r, float g, float b, float a, int light, int overlay, int first, int drawCount)
+    {
+        float[] vertices = arrays.vertices();
+        float[] normals = arrays.normals();
+        float[] texCoords = arrays.texCoords();
+        byte[] perVertexRgba = arrays.rgba();
+        float[] perVertexAlpha = arrays.alpha();
+        int[] perVertexLight = arrays.light();
         boolean posTexOnly = format == DefaultVertexFormat.POSITION_TEX;
         boolean posTexColor = format == DefaultVertexFormat.POSITION_TEX_COLOR;
         boolean posTexLightColor = format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
@@ -167,87 +230,86 @@ public final class RenderPearlModelMesh
         int baseB = toColorByte(b);
         int baseA = toColorByte(a);
 
-        try (ByteBufferBuilder byteBuffer = ByteBufferBuilder.exactlySized(Math.max(1, drawCount * format.getVertexSize())))
+        BufferBuilder builder = new BufferBuilder(byteBuffer, PrimitiveTopology.TRIANGLES, format);
+
+        for (int tIdx = 0; tIdx < drawCount; tIdx++)
         {
-            BufferBuilder builder = new BufferBuilder(byteBuffer, PrimitiveTopology.TRIANGLES, format);
+            int i = first + tIdx;
+            int p = i * 3;
+            int t = i * 2;
+            float x = vertices[p];
+            float y = vertices[p + 1];
+            float z = vertices[p + 2];
+            float u = texCoords != null && t + 1 < texCoords.length ? texCoords[t] : 0F;
+            float v = texCoords != null && t + 1 < texCoords.length ? texCoords[t + 1] : 0F;
 
-            for (int tIdx = 0; tIdx < drawCount; tIdx++)
+            if (posTexOnly)
             {
-                int i = first + tIdx;
-                int p = i * 3;
-                int t = i * 2;
-                float x = vertices[p];
-                float y = vertices[p + 1];
-                float z = vertices[p + 2];
-                float u = texCoords != null && t + 1 < texCoords.length ? texCoords[t] : 0F;
-                float v = texCoords != null && t + 1 < texCoords.length ? texCoords[t + 1] : 0F;
-
-                if (posTexOnly)
-                {
-                    builder.addVertex(x, y, z).setUv(u, v);
-                    continue;
-                }
-
-                int vr = baseR;
-                int vg = baseG;
-                int vb = baseB;
-                int va = baseA;
-
-                if (perVertexRgba != null && i * 4 + 3 < perVertexRgba.length)
-                {
-                    vr = perVertexRgba[i * 4] & 0xFF;
-                    vg = perVertexRgba[i * 4 + 1] & 0xFF;
-                    vb = perVertexRgba[i * 4 + 2] & 0xFF;
-                    va = perVertexRgba[i * 4 + 3] & 0xFF;
-                }
-                else if (perVertexAlpha != null && i < perVertexAlpha.length)
-                {
-                    va = toColorByte(a * perVertexAlpha[i]);
-                }
-
-                int vLightU = lightU;
-                int vLightV = lightV;
-
-                if (perVertexLight != null && i * 2 + 1 < perVertexLight.length)
-                {
-                    vLightU = perVertexLight[i * 2];
-                    vLightV = perVertexLight[i * 2 + 1];
-                }
-
-                if (posTexColor)
-                {
-                    builder.addVertex(x, y, z).setUv(u, v).setColor(vr, vg, vb, va);
-                }
-                else if (posTexLightColor)
-                {
-                    builder.addVertex(x, y, z).setUv(u, v).setUv2(vLightU, vLightV).setColor(vr, vg, vb, va);
-                }
-                else
-                {
-                    float nx = normals != null && p + 2 < normals.length ? normals[p] : 0F;
-                    float ny = normals != null && p + 2 < normals.length ? normals[p + 1] : 1F;
-                    float nz = normals != null && p + 2 < normals.length ? normals[p + 2] : 0F;
-
-                    builder.addVertex(x, y, z)
-                        .setColor(vr, vg, vb, va)
-                        .setUv(u, v)
-                        .setUv1(overlayU, overlayV)
-                        .setUv2(vLightU, vLightV)
-                        .setNormal(nx, ny, nz);
-                }
+                builder.addVertex(x, y, z).setUv(u, v);
+                continue;
             }
 
-            MeshData mesh = builder.build();
+            int vr = baseR;
+            int vg = baseG;
+            int vb = baseB;
+            int va = baseA;
 
-            if (mesh != null)
+            if (perVertexRgba != null && i * 4 + 3 < perVertexRgba.length)
             {
-                RenderPearlDraw.draw(mesh, pipeline, List.of(), modelView, null, true);
+                vr = perVertexRgba[i * 4] & 0xFF;
+                vg = perVertexRgba[i * 4 + 1] & 0xFF;
+                vb = perVertexRgba[i * 4 + 2] & 0xFF;
+                va = perVertexRgba[i * 4 + 3] & 0xFF;
+            }
+            else if (perVertexAlpha != null && i < perVertexAlpha.length)
+            {
+                va = toColorByte(a * perVertexAlpha[i]);
+            }
+
+            int vLightU = lightU;
+            int vLightV = lightV;
+
+            if (perVertexLight != null && i * 2 + 1 < perVertexLight.length)
+            {
+                vLightU = perVertexLight[i * 2];
+                vLightV = perVertexLight[i * 2 + 1];
+            }
+
+            if (posTexColor)
+            {
+                builder.addVertex(x, y, z).setUv(u, v).setColor(vr, vg, vb, va);
+            }
+            else if (posTexLightColor)
+            {
+                builder.addVertex(x, y, z).setUv(u, v).setUv2(vLightU, vLightV).setColor(vr, vg, vb, va);
+            }
+            else
+            {
+                float nx = normals != null && p + 2 < normals.length ? normals[p] : 0F;
+                float ny = normals != null && p + 2 < normals.length ? normals[p + 1] : 1F;
+                float nz = normals != null && p + 2 < normals.length ? normals[p + 2] : 0F;
+
+                builder.addVertex(x, y, z)
+                    .setColor(vr, vg, vb, va)
+                    .setUv(u, v)
+                    .setUv1(overlayU, overlayV)
+                    .setUv2(vLightU, vLightV)
+                    .setNormal(nx, ny, nz);
             }
         }
+
+        return builder.build();
     }
 
-    private static int toColorByte(float value)
+    static int toColorByte(float value)
     {
         return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
     }
+
+    /**
+     * The arrays a mesh is packed from: three floats a vertex for the positions and the normals, two for the texture,
+     * and the optional per-vertex color (four bytes), alpha and light (two ints).
+     */
+    public record MeshArrays(float[] vertices, float[] normals, float[] texCoords, byte[] rgba, float[] alpha, int[] light)
+    {}
 }

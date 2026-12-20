@@ -157,7 +157,8 @@ public final class RenderPearlDraw
         drawSequential(device, vertices, state.primitiveTopology(), state.indexCount(), state.vertexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, false);
     }
 
-    public static void drawVertices(GpuBufferSlice vertices, int firstVertex, int vertexCount, RenderPipeline pipeline, Matrix4f modelView, Matrix4f textureMatrix)
+    /** Draws vertices that live in a GPU buffer; {@code preserveBlend} as in {@link #draw(MeshData, RenderPipeline, List, Matrix4f, Matrix4f, boolean)}. */
+    public static void drawVertices(GpuBufferSlice vertices, int firstVertex, int vertexCount, RenderPipeline pipeline, Matrix4f modelView, Matrix4f textureMatrix, boolean preserveBlend)
     {
         if (vertices == null || vertexCount <= 0 || pipeline == null)
         {
@@ -175,15 +176,15 @@ public final class RenderPearlDraw
 
         if (topology == PrimitiveTopology.QUADS)
         {
-            drawSequential(device, vertices, topology, (vertexCount / 4) * 6, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
+            drawSequential(device, vertices, topology, (vertexCount / 4) * 6, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, preserveBlend);
         }
         else if (turnsWinding(pipeline, topology))
         {
-            drawUnindexed(device, vertices, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
+            drawUnindexed(device, vertices, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, preserveBlend);
         }
         else
         {
-            executePass(device, vertices, null, null, 0, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
+            executePass(device, vertices, null, null, 0, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, preserveBlend);
         }
     }
 

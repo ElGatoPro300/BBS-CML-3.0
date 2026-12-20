@@ -350,7 +350,7 @@ final class OutlineMobMask
             {
                 if (mesh.gpuBuffer != null && !mesh.gpuBuffer.isClosed())
                 {
-                    RenderPearlDraw.drawVertices(mesh.gpuBuffer.slice(), 0, mesh.vertexCount, PipelineVariants.doubleSided(PipelineVariants.asTriangles(BBSShaders.outlineGeometryPipeline)), modelView, null);
+                    RenderPearlDraw.drawVertices(mesh.gpuBuffer.slice(), 0, mesh.vertexCount, PipelineVariants.doubleSided(PipelineVariants.asTriangles(BBSShaders.outlineGeometryPipeline)), modelView, null, false);
                 }
 
                 return;
