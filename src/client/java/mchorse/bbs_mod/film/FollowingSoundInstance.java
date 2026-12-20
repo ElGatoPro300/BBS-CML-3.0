@@ -116,6 +116,8 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     {
         this.paused = true;
         this.pauseApplied = false;
+        /* Silent as well as held: the game resumes every held sound when a screen closes, and this one must not be heard then */
+        this.volume = 0F;
         this.applyPause();
     }
 
@@ -126,6 +128,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
 
         this.paused = false;
         this.pauseApplied = false;
+        this.volume = this.curve != null ? this.curve.at(this.age) : this.startVolume;
 
         Channel.SourceManager source = this.source();
 
@@ -267,17 +270,17 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     {
         if (this.paused && !this.stopping)
         {
+            /* Nobody asks for it any more (the film was left): it is stopped now, not left held */
             if (this.alive != null && !this.alive.getAsBoolean())
             {
-                this.setDone();
+                this.stop();
 
                 return;
             }
 
-            if (!this.pauseApplied)
-            {
-                this.applyPause();
-            }
+            /* Held again every tick: the game resumes the held sounds when a screen closes */
+            this.volume = 0F;
+            this.applyPause();
 
             return;
         }
