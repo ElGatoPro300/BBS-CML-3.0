@@ -36,8 +36,9 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
 {
     private static final int PAGE_SIZE = 8;
     private static final int PADDING = 6;
-    private static final int ICON = 24;
-    private static final int PAGER_HALF = 70;
+    private static final int ICON = 28;
+    private static final int ICON_GAP = 8;
+    private static final int PAGER_HALF = 76;
 
     private final List<ParticleEmitterEntry> all;
     private final ParticleEmitterEntry shown;
@@ -69,7 +70,7 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
      */
     public static void open(UIContext context, List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback)
     {
-        UIOverlay.addOverlay(context, new UIParticleEmitterPickOverlay(all, shown, callback), 320, 330);
+        UIOverlay.addOverlay(context, new UIParticleEmitterPickOverlay(all, shown, callback), 320, 360);
     }
 
     private UIParticleEmitterPickOverlay(List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback)
@@ -90,8 +91,12 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
         UIElement picks = new UIElement();
         UIElement pager = new UIElement();
 
-        picks.h(UIConstants.CONTROL_HEIGHT);
-        pager.h(UIConstants.CONTROL_HEIGHT);
+        picks.h(UIConstants.CONTROL_HEIGHT + 4);
+        pager.h(UIConstants.CONTROL_HEIGHT + 4);
+
+        /* Each strip sits on a soft plate of its own */
+        picks.add(new UIRenderable((context) -> context.batcher.box(picks.area.x, picks.area.y, picks.area.ex(), picks.area.ey(), Colors.A12)));
+        pager.add(new UIRenderable((context) -> context.batcher.box(pager.area.x, pager.area.y, pager.area.ex(), pager.area.ey(), Colors.A12)));
 
         /* Four icons, centered, each with its name as a tip: a text would be cut with the width there is */
         this.place(picks, this.icon(Icons.VISIBLE, UIKeys.PARTICLE_TRANSFER_PICK_SHOWN, this::pickShown), 0);
@@ -107,11 +112,9 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
         UIIcon previous = this.icon(Icons.ARROW_LEFT, UIKeys.PRESETS_PAGE_PREVIOUS, () -> this.turn(-1));
         UIIcon next = this.icon(Icons.ARROW_RIGHT, UIKeys.PRESETS_PAGE_NEXT, () -> this.turn(1));
 
-        previous.relative(pager).x(0.5F, -PAGER_HALF).w(ICON).h(UIConstants.CONTROL_HEIGHT);
-        next.relative(pager).x(0.5F, PAGER_HALF - ICON).w(ICON).h(UIConstants.CONTROL_HEIGHT);
-        this.pageLabel.labelAnchor(0.5F, 0.5F).relative(pager).x(0.5F, -PAGER_HALF + ICON).w(2 * PAGER_HALF - 2 * ICON).h(UIConstants.CONTROL_HEIGHT);
-        pager.add(new UIRenderable((context) -> context.batcher.box(this.pageLabel.area.x, this.pageLabel.area.y, this.pageLabel.area.ex(), this.pageLabel.area.ey(),
-            Colors.A25)));
+        previous.relative(pager).x(0.5F, -PAGER_HALF).y(2).w(ICON).h(UIConstants.CONTROL_HEIGHT);
+        next.relative(pager).x(0.5F, PAGER_HALF - ICON).y(2).w(ICON).h(UIConstants.CONTROL_HEIGHT);
+        this.pageLabel.labelAnchor(0.5F, 0.5F).relative(pager).x(0.5F, -PAGER_HALF + ICON).y(2).w(2 * PAGER_HALF - 2 * ICON).h(UIConstants.CONTROL_HEIGHT);
         pager.add(previous, this.pageLabel, next);
 
         this.pickedLabel.labelAnchor(0.5F, 0.5F);
@@ -145,7 +148,7 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
     /** Puts an icon in the strip of icons, which is centered: {@code slot} counts from the left. */
     private void place(UIElement strip, UIIcon icon, int slot)
     {
-        icon.relative(strip).x(0.5F, (slot - 2) * (ICON + 2) + 1).w(ICON).h(UIConstants.CONTROL_HEIGHT);
+        icon.relative(strip).x(0.5F, (slot - 2) * (ICON + ICON_GAP) + ICON_GAP / 2).y(2).w(ICON).h(UIConstants.CONTROL_HEIGHT);
         strip.add(icon);
     }
 

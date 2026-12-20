@@ -6,7 +6,7 @@ package mchorse.bbs_mod.forms.forms.particlegroup;
  */
 public final class ParticleEmitterTrackView
 {
-    /** Up to this many emitters the panel has a button for each; with more it has a pager and a strip of this many buttons. */
+    /** Up to this many emitters the panel has a button for each; with more it has a pager. */
     public static final int BUTTONS = 6;
 
     private String picked = "";
@@ -21,12 +21,6 @@ public final class ParticleEmitterTrackView
     public static int clamp(int index, int count)
     {
         return Math.max(0, Math.min(index, count - 1));
-    }
-
-    /** @return the index of the first button of a strip of {@link #BUTTONS} that has the emitter at {@code index} near its middle */
-    public static int stripStart(int index, int count)
-    {
-        return Math.max(0, Math.min(index - BUTTONS / 2, count - BUTTONS));
     }
 
     public String picked()

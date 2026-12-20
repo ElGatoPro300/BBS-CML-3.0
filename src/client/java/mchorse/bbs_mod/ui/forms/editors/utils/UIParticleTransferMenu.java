@@ -7,9 +7,11 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Function;
 
 /**
@@ -27,19 +29,41 @@ public final class UIParticleTransferMenu
      */
     public static void open(UIContext context, Film film, Form source, boolean move, Function<ParticleTransfer.Destination, ParticleTransfer.Outcome> send)
     {
-        context.replaceContextMenu((menu) ->
+        /* A list with a search and a scroll, since a film can have many groups and streams: a menu would run off the screen */
+        Map<String, ParticleTransfer.Destination> choices = new LinkedHashMap<>();
+
+        choices.put(UIKeys.PARTICLE_TRANSFER_NEW_STREAM.get(), new ParticleTransfer.Destination(null, true));
+        choices.put(UIKeys.PARTICLE_TRANSFER_NEW_GROUP.get(), new ParticleTransfer.Destination(null, false));
+
+        for (ParticleTransfer.Destination destination : ParticleTransfer.destinations(film, source))
         {
-            menu.action(Icons.ADD, UIKeys.PARTICLE_TRANSFER_NEW_STREAM, () -> go(context, film, source, move, new ParticleTransfer.Destination(null, true), send));
-            menu.action(Icons.ADD, UIKeys.PARTICLE_TRANSFER_NEW_GROUP, () -> go(context, film, source, move, new ParticleTransfer.Destination(null, false), send));
+            IKey kind = destination.stream() ? UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TITLE : UIKeys.FORMS_EDITORS_PARTICLE_GROUP_TITLE;
+            String label = UIKeys.PARTICLE_TRANSFER_TARGET.format(kind.get(), destination.replay().label.get()).get();
+            String unique = label;
 
-            for (ParticleTransfer.Destination destination : ParticleTransfer.destinations(film, source))
+            /* Replays can share a name, and the list tells its rows apart by their text */
+            for (int copy = 2; choices.containsKey(unique); copy++)
             {
-                IKey kind = destination.stream() ? UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TITLE : UIKeys.FORMS_EDITORS_PARTICLE_GROUP_TITLE;
+                unique = label + " (" + copy + ")";
+            }
 
-                menu.action(Icons.CONVERT, UIKeys.PARTICLE_TRANSFER_TARGET.format(kind.get(), destination.replay().label.get()),
-                    () -> go(context, film, source, move, destination, send));
+            choices.put(unique, destination);
+        }
+
+        UIListOverlayPanel panel = new UIListOverlayPanel(move ? UIKeys.PARTICLE_TRANSFER_MOVE : UIKeys.PARTICLE_TRANSFER_COPY, null);
+
+        panel.addValues(choices.keySet());
+        panel.callback((picked) ->
+        {
+            ParticleTransfer.Destination destination = picked.isEmpty() ? null : choices.get(picked.get(0));
+
+            if (destination != null)
+            {
+                panel.close();
+                go(context, film, source, move, destination, send);
             }
         });
+        UIOverlay.addOverlay(context, panel, 320, 280);
     }
 
     private static void go(UIContext context, Film film, Form source, boolean move, ParticleTransfer.Destination destination,

@@ -35,14 +35,15 @@ import java.util.function.Consumer;
 /** The emitters of a Particle group: the list, with the buttons that add, copy and remove one, and the values of the picked one. */
 public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 {
+    private static final int JUMP_WIDTH = 56;
+    private static final int ICON_GAP = 4;
+
     private final UIElement list = UI.column(2);
     private final UIElement details = UI.column(5, 0);
-    /** Goes through the emitters one by one, shown when the group has more than a button each: the arrows, the number and a field to jump. */
+    /** Goes through the emitters one by one, shown when the group has more than a button each: the arrows, the number and a field to jump, in one line. */
     private final UILabel pagerLabel = UI.label(IKey.EMPTY);
-    private final UIElement pager = UI.row(2, 0, UIConstants.CONTROL_HEIGHT);
+    private final UIElement pager = UI.row(4, 0, UIConstants.CONTROL_HEIGHT);
     private final UITrackpad jump;
-    /** The buttons around the picked emitter, with more emitters than a button each. */
-    private final UIElement strip = UI.row(2, 0, UIConstants.CONTROL_HEIGHT);
     private final UIParticleSettings settings;
     private final UITrackpad start;
     private final UIToggle enabled;
@@ -126,13 +127,22 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         previous.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP);
         next.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP);
-        this.pager.add(previous, this.pagerLabel, next);
-
         this.jump = new UITrackpad((v) -> this.select(v.intValue() - 1)).integer().limit(1, 1);
         this.jump.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_JUMP);
+        this.jump.w(JUMP_WIDTH);
+        previous.w(UIConstants.CONTROL_HEIGHT);
+        next.w(UIConstants.CONTROL_HEIGHT);
+        this.pagerLabel.labelAnchor(0.5F, 0.5F);
+        this.pager.add(previous, this.pagerLabel, next, this.jump);
+
+        for (UIIcon icon : new UIIcon[] {add, duplicate, remove})
+        {
+            icon.w(UIConstants.CONTROL_HEIGHT);
+        }
 
         UIIcon groupOptions = new UIIcon(Icons.GEAR, (b) -> this.getContext().replaceContextMenu((menu) -> this.actions.addTo(menu)));
 
+        groupOptions.w(UIConstants.CONTROL_HEIGHT);
         groupOptions.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OPTIONS);
         add.tooltip(UIKeys.GENERAL_ADD);
         duplicate.tooltip(UIKeys.GENERAL_DUPE);
@@ -149,7 +159,7 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         this.options.add(
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS),
-            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, add, duplicate, remove, groupOptions),
+            UI.row(ICON_GAP, 0, UIConstants.CONTROL_HEIGHT, add, duplicate, remove, groupOptions),
             this.list,
             this.details
         );
@@ -279,11 +289,10 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.refreshTimeline();
     }
 
-    /** Fills in the controls that go through the emitters: the number, the field to jump and the strip of buttons around the picked one. */
+    /** Fills in the controls that go through the emitters: the number and the field to jump, held between the first and the last emitter. */
     private void updatePager(List<ParticleEmitterEntry> entries)
     {
         int index = entries.indexOf(this.picked);
-        int first = ParticleEmitterTrackView.stripStart(index, entries.size());
 
         this.filling = true;
 
@@ -298,12 +307,6 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         }
 
         this.pagerLabel.label = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER.format(index + 1, entries.size());
-        this.strip.removeAll();
-
-        for (int i = first; i < first + ParticleEmitterTrackView.BUTTONS && i < entries.size(); i++)
-        {
-            this.strip.add(this.emitterButton(entries.get(i), i));
-        }
     }
 
     /** The tracks of the film are listed again, when the film is open, so the page and the picked emitter show in them. */
@@ -336,13 +339,11 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         this.details.removeFromParent();
         this.pager.removeFromParent();
-        this.jump.removeFromParent();
-        this.strip.removeFromParent();
 
         if (!few)
         {
             this.updatePager(entries);
-            this.options.add(this.pager, this.jump, this.strip);
+            this.options.add(this.pager);
         }
 
         if (this.picked != null)

@@ -70,7 +70,10 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
     {
         ParticleEmitterEntry entry = new ParticleEmitterEntry(this.freeId());
 
+        /* The group tells its listeners, or an editor cannot undo the emitter that is added */
+        this.preNotify();
         this.add(entry);
+        this.postNotify();
 
         return entry;
     }
@@ -81,14 +84,18 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
         ParticleEmitterEntry entry = new ParticleEmitterEntry(this.freeId());
 
         entry.fromData(source.toData());
+        this.preNotify();
         this.add(entry);
+        this.postNotify();
 
         return entry;
     }
 
     public void removeEntry(ParticleEmitterEntry entry)
     {
+        this.preNotify();
         this.remove(entry);
+        this.postNotify();
     }
 
     private String freeId()
