@@ -1949,6 +1949,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_STREAM_EMPTY = L10n.lang("bbs.ui.forms.editors.particle_group.stream_empty");
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_STREAM_CUT = L10n.lang("bbs.ui.forms.editors.particle_group.stream_cut");
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_STREAM_NO_FILM = L10n.lang("bbs.ui.forms.editors.particle_group.stream_no_film");
+    public static final IKey PARTICLE_TRANSFER_SUBMENU = L10n.lang("bbs.ui.particle_transfer.submenu");
     public static final IKey PARTICLE_TRANSFER_MOVE = L10n.lang("bbs.ui.particle_transfer.move");
     public static final IKey PARTICLE_TRANSFER_COPY = L10n.lang("bbs.ui.particle_transfer.copy");
     public static final IKey PARTICLE_TRANSFER_TIP = L10n.lang("bbs.ui.particle_transfer.tip");
@@ -1958,6 +1959,7 @@ public class UIKeys
     public static final IKey PARTICLE_TRANSFER_WARN = L10n.lang("bbs.ui.particle_transfer.warn");
     public static final IKey PARTICLE_TRANSFER_DONE = L10n.lang("bbs.ui.particle_transfer.done");
     public static final IKey PARTICLE_TRANSFER_NOTHING = L10n.lang("bbs.ui.particle_transfer.nothing");
+    public static final IKey PARTICLE_TRANSFER_SCOPE_MENU = L10n.lang("bbs.ui.particle_transfer.scope_menu");
     public static final IKey PARTICLE_TRANSFER_SCOPE_SHOWN = L10n.lang("bbs.ui.particle_transfer.scope_shown");
     public static final IKey PARTICLE_TRANSFER_SCOPE_ALL = L10n.lang("bbs.ui.particle_transfer.scope_all");
     public static final IKey PARTICLE_TRANSFER_SCOPE_TYPE = L10n.lang("bbs.ui.particle_transfer.scope_type");

@@ -17,7 +17,10 @@ import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
 import mchorse.bbs_mod.particles.preset.ParticlePresetRecorder;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.context.UISubmenuAction;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.ArrayList;
@@ -49,9 +52,41 @@ public final class ParticleGroupActions
         menu.action(Icons.SAVE, UIKeys.PARTICLE_PRESETS_RECORD, this::record);
         menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ALL, () -> this.makeStream(false));
         menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ONE, () -> this.makeStream(true));
-        menu.action(Icons.FILTER, scopes[this.form.emitters.view().scope()], () -> this.form.emitters.view().nextScope());
-        menu.action(Icons.MOVE_TO, UIKeys.PARTICLE_TRANSFER_MOVE, () -> this.send(true));
-        menu.action(Icons.COPY, UIKeys.PARTICLE_TRANSFER_COPY, () -> this.send(false));
+
+        /* Move and Copy go together with the scope that says which emitters they take, under one entry that opens on hover */
+        UIDropdown.UIDropdownList root = this.cascadeRoot(menu);
+
+        menu.action(new UISubmenuAction(root, Icons.MOVE_TO, UIKeys.PARTICLE_TRANSFER_SUBMENU, (sub) ->
+        {
+            /* The scope is a list to choose from, with a mark on the one that is on */
+            sub.action(new UISubmenuAction(this.cascadeRoot(sub), Icons.FILTER, UIKeys.PARTICLE_TRANSFER_SCOPE_MENU, (scope) ->
+            {
+                for (int i = 0; i < scopes.length; i++)
+                {
+                    int value = i;
+
+                    scope.action(this.form.emitters.view().scope() == i ? Icons.CHECKMARK : Icons.NONE, scopes[i], () -> this.form.emitters.view().setScope(value));
+                }
+            }));
+            sub.action(Icons.MOVE_TO, UIKeys.PARTICLE_TRANSFER_MOVE, () -> this.send(true));
+            sub.action(Icons.COPY, UIKeys.PARTICLE_TRANSFER_COPY, () -> this.send(false));
+        }));
+    }
+
+    /** The menu a submenu hangs off: the one the manager has when it is already a list that can cascade, else a new one at the mouse. */
+    private UIDropdown.UIDropdownList cascadeRoot(ContextMenuManager menu)
+    {
+        if (menu.menu instanceof UIDropdown.UIDropdownList list)
+        {
+            return list;
+        }
+
+        UIContext context = this.host.context();
+        UIDropdown.UIDropdownList root = new UIDropdown.UIDropdownList(new Area(context.mouseX, context.mouseY, 0, 0), true);
+
+        menu.custom(root);
+
+        return root;
     }
 
     /** Adds the emitters of a preset to the group, and shows the first of them. */

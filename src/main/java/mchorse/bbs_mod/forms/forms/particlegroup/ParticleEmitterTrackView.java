@@ -53,9 +53,9 @@ public final class ParticleEmitterTrackView
         return this.scope;
     }
 
-    /** Goes to the next scope, and back to the first after the last. */
-    public void nextScope()
+    /** Sets what Move to and Copy to take, held to the {@code SCOPE_} values. */
+    public void setScope(int scope)
     {
-        this.scope = (this.scope + 1) % 3;
+        this.scope = clamp(scope, 3);
     }
 }
