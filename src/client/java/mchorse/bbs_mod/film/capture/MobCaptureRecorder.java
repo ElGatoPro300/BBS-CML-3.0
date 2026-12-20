@@ -65,8 +65,8 @@ public final class MobCaptureRecorder
     private final MobNbtCapture nbtTracks = new MobNbtCapture();
     private final RailVehicleCapture rails = new RailVehicleCapture();
     private final RollingSoundCapture rolling = new RollingSoundCapture();
-    /** The clips of the rolling sound that may still be sounding, for each cart, which are cut when it stops. */
-    private final Map<Integer, List<SoundActionClip>> rollingClips = new HashMap<>();
+    /** The looping clip of the stretch of rolling each cart is in, which gets its length and volume when the cart stops. */
+    private final Map<Integer, SoundActionClip> rollingClips = new HashMap<>();
     /** The NBT keys that do not become tracks in this take; {@code null} until the overlay says, which leaves the saved choice. */
     private Set<String> excludedNbtKeys;
     private final ConversionTracker conversions = new ConversionTracker();
@@ -533,7 +533,7 @@ public final class MobCaptureRecorder
 
             if (entity != null)
             {
-                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound, BBSSettings.recordingSoundRealDuration.get() ? this.rolling.length() : 1, BBSSettings.recordingSoundRealDuration.get()), (id, at) -> this.cutRolling(film, id, at), (id, samples) -> this.setRollingVolume(film, id, samples));
+                this.rolling.note(entity, tick, (sound) -> this.startRolling(film, sound), (id, at, samples) -> this.endRolling(film, id, at, samples));
             }
         }
 
@@ -834,7 +834,7 @@ public final class MobCaptureRecorder
         int expected = (int) Math.round(SoundFileLength.ticks(heard.instance().getSound()) / Math.max(0.01D, heard.pitch()));
         RecordedSound sound = new RecordedSound(owner, tick, heard.soundId(), heard.category(), heard.x(), heard.y(), heard.z(), heard.volume(), heard.pitch(), heard.seed());
         boolean fits = real && expected > 1;
-        SoundActionClip clip = this.addSoundClip(film, sound, fits ? expected : 1, fits);
+        SoundActionClip clip = this.addSoundClip(film, sound, fits ? expected : 1, fits, false);
 
         if (clip != null)
         {
@@ -852,7 +852,7 @@ public final class MobCaptureRecorder
     private void flushSounds(Film film)
     {
         this.applySounds(film, this.soundTracker.finish());
-        this.rolling.flush((id, samples) -> this.setRollingVolume(film, id, samples));
+        this.rolling.flush(this.lastTick + 1, (id, at, samples) -> this.endRolling(film, id, at, samples));
     }
 
     private void applySounds(Film film, List<RecordedSoundTracker.Stopped> sounds)
@@ -909,7 +909,7 @@ public final class MobCaptureRecorder
     }
 
     /** The sound becomes a clip on the replay of its entity, with the seed that keeps its variant. */
-    private SoundActionClip addSoundClip(Film film, RecordedSound sound, int duration, boolean fit)
+    private SoundActionClip addSoundClip(Film film, RecordedSound sound, int duration, boolean fit, boolean loop)
     {
         int index = this.sessions.replayIndexFor(sound.entityId());
 
@@ -924,14 +924,10 @@ public final class MobCaptureRecorder
         {
             SoundActionClip clip = new SoundActionClip();
 
-            if (sound.follow())
-            {
-                this.rollingClips.computeIfAbsent(sound.entityId(), (key) -> new ArrayList<>()).add(clip);
-            }
-
             clip.tick.set(sound.tick());
             clip.duration.set(duration);
             clip.fit.set(fit);
+            clip.loop.set(loop);
             clip.sound.set(sound.soundId());
             clip.category.set(sound.category());
             clip.position.set(new Point(sound.x(), sound.y(), sound.z()));
@@ -947,55 +943,38 @@ public final class MobCaptureRecorder
         return made[0];
     }
 
-    /** The last rolling clip of a cart takes the volume the loop had over the time the clip covers. */
-    private void setRollingVolume(Film film, int entityId, float[] samples)
+    /** The loop of a cart is heard: its clip starts, a loop that lasts until the cart stops (it has the length of the sound until then). */
+    private void startRolling(Film film, RecordedSound sound)
     {
-        List<SoundActionClip> clips = this.rollingClips.get(entityId);
-        int index = this.sessions.replayIndexFor(entityId);
+        SoundActionClip clip = this.addSoundClip(film, sound, this.rolling.length(), true, true);
 
-        if (clips == null || clips.isEmpty() || samples.length == 0 || index < 0 || index >= film.replays.getList().size())
+        if (clip != null)
         {
-            return;
+            this.rollingClips.put(sound.entityId(), clip);
         }
-
-        SoundActionClip clip = clips.get(clips.size() - 1);
-
-        BaseValue.edit(film.replays.getList().get(index).actions, (actions) -> this.fitVolume(clip, samples));
     }
 
     /**
-     * The loop of a cart went quiet at a tick: the clips of its rolling that would still be sounding are cut there, as the loop of the game
-     * stops with the cart, so the sound does not run on to the end of its file.
+     * The loop of a cart went quiet at a tick (or the take ended): its clip lasts until then, and its volume is the loudest the loop was with
+     * a curve of the rest. The settings of real durations do not apply: this is how the game plays it, as one sound that is cut.
      */
-    private void cutRolling(Film film, int entityId, int tick)
+    private void endRolling(Film film, int entityId, int tick, float[] samples)
     {
-        List<SoundActionClip> clips = this.rollingClips.remove(entityId);
+        SoundActionClip clip = this.rollingClips.remove(entityId);
         int index = this.sessions.replayIndexFor(entityId);
 
-        if (clips == null || index < 0 || index >= film.replays.getList().size())
+        if (clip == null || index < 0 || index >= film.replays.getList().size())
         {
             return;
         }
 
-        int length = this.rolling.length();
-
         BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
         {
-            for (SoundActionClip clip : clips)
-            {
-                if (clip.tick.get() + length > tick)
-                {
-                    clip.duration.set(Math.max(2, tick - clip.tick.get()));
-                    clip.fit.set(true);
-                }
-            }
-
-            /* A cut clip lasts longer now: each goes to the first row where it overlaps none, in the order they started */
-            for (SoundActionClip clip : clips)
-            {
-                clip.layer.set(0);
-                clip.layer.set(actions.findFreeLayer(clip));
-            }
+            clip.duration.set(Math.max(RecordedSoundTracker.MIN_CUT, tick - clip.tick.get()));
+            clip.fit.set(true);
+            this.fitVolume(clip, samples);
+            clip.layer.set(0);
+            clip.layer.set(actions.findFreeLayer(clip));
         });
     }
 

@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 /**
  * The rolling sound of the minecarts of a take. The game plays it with a loop that belongs to the cart (and that a take that starts after
  * the cart was made never hears start), so it is not heard as a sound: it is made again from the speed of the cart, with the volume the game
- * gives it, as a clip each time the sound ends.
+ * gives it, as one looping clip for each stretch of rolling.
  */
 final class RollingSoundCapture
 {
@@ -39,28 +39,32 @@ final class RollingSoundCapture
     private final Set<Entity> sounding = Collections.newSetFromMap(new IdentityHashMap<>());
     private int period = -1;
 
-    /** Told that the loop of a cart went quiet. */
-    interface Ended
+    /** Told that the rolling of a cart ended, at a tick, with the volume the loop had at each tick of the stretch. */
+    interface Stretch
     {
-        void ended(int entityId, int tick);
+        void closed(int entityId, int tick, float[] samples);
     }
 
-    /** Told the volume the loop of a cart had at each tick of its last clip, once the time it covers is known. */
-    interface Volumes
-    {
-        void volumes(int entityId, float[] samples);
-    }
-
-    /** @return the ticks the sound of a clip lasts */
+    /** @return the ticks the sound of the loop lasts, to give a clip a length until its stretch ends */
     int length()
     {
         return Math.max(RollingSoundPlan.MIN_PERIOD, this.period());
     }
 
-    /** Gives the volumes of the clip each cart is still sounding at the end of a take. */
-    void flush(Volumes volumes)
+    /** Ends the stretch of each cart that is still rolling at the end of a take. */
+    void flush(int tick, Stretch stretch)
     {
-        this.plans.forEach((cart, plan) -> volumes.volumes(cart.getId(), plan.samples()));
+        for (Entity cart : this.sounding)
+        {
+            RollingSoundPlan plan = this.plans.get(cart);
+
+            if (plan != null)
+            {
+                stretch.closed(cart.getId(), tick, plan.end());
+            }
+        }
+
+        this.sounding.clear();
     }
 
     void clear()
@@ -70,45 +74,39 @@ final class RollingSoundCapture
         this.period = -1;
     }
 
-    /** Notes the cart at a tick, and gives the clip to {@code sink} when its sound has to start. */
-    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Ended ended, Volumes volumes)
+    /**
+     * Notes the cart at a tick: a stretch of rolling starts when the loop is heard, and gives the clip to {@code sink}; it ends when the loop
+     * goes quiet (the game's loop stops at once when the cart does), and {@code stretch} gets the volumes the loop had.
+     */
+    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Stretch stretch)
     {
         if (!(entity instanceof AbstractMinecartEntity cart) || cart.isSilent())
         {
             return;
         }
 
-        RollingSoundPlan plan = this.plans.computeIfAbsent(cart, (key) -> new RollingSoundPlan(this.period()));
+        RollingSoundPlan plan = this.plans.computeIfAbsent(cart, (key) -> new RollingSoundPlan());
         float real = realVolume(cart);
-        double speed = cart.getVelocity().horizontalLength();
 
         /* The loop the game plays for the cart says the volume it is heard at; when it cannot be found, the speed gives the volume the game would */
-        float volume = real >= 0F ? plan.stepVolume(tick, real) : plan.step(tick, speed);
-        float[] closed = plan.takeClosed();
-
-        /* The clip that ended takes the volume the loop had over its time, not the one it had when it started */
-        if (closed != null)
-        {
-            volumes.volumes(cart.getId(), closed);
-        }
-
-        /* The game's loop stops at once when the cart does, so the clips that are still sounding are cut there */
-        float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(speed);
+        float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(cart.getVelocity().horizontalLength());
 
         if (heard >= RollingSoundPlan.MIN_VOLUME)
         {
-            this.sounding.add(cart);
+            if (this.sounding.add(cart))
+            {
+                plan.begin(tick, heard);
+                sink.accept(new RecordedSound(cart.getId(), tick, SoundEvents.ENTITY_MINECART_RIDING.getId().toString(), SoundCategory.NEUTRAL.name(),
+                    cart.getX(), cart.getY(), cart.getZ(), heard, 1F, 0L, true));
+            }
+            else
+            {
+                plan.sample(tick, heard);
+            }
         }
         else if (this.sounding.remove(cart))
         {
-            volumes.volumes(cart.getId(), plan.samples());
-            ended.ended(cart.getId(), tick);
-        }
-
-        if (volume > 0F)
-        {
-            sink.accept(new RecordedSound(cart.getId(), tick, SoundEvents.ENTITY_MINECART_RIDING.getId().toString(), SoundCategory.NEUTRAL.name(),
-                cart.getX(), cart.getY(), cart.getZ(), volume, 1F, 0L, true));
+            stretch.closed(cart.getId(), tick, plan.end());
         }
     }
 
