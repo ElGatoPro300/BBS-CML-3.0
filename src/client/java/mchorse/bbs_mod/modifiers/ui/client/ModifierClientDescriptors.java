@@ -34,6 +34,7 @@ import mchorse.bbs_mod.modifiers.types.overlay.OverlayPoseModifierClientDescript
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayTextureModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayTransformModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.TransitionTextureModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.particleeffects.ParticleEffectsModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.rope.RopeModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.step.StepModifierClientDescriptor;
@@ -61,6 +62,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new ShakeModifierClientDescriptor());
         INSTANCE.register(new RopeModifierClientDescriptor(LeashModifier.ID, Icons.LINK, 0x8a6a45));
         INSTANCE.register(new RopeModifierClientDescriptor(FishingLineModifier.ID, Icons.CURVES, 0x4a7f95));
+        INSTANCE.register(new ParticleEffectsModifierClientDescriptor());
         INSTANCE.register(new FormulaModifierClientDescriptor(MathModifierType.ID, Icons.GRAPH, 0x6820ad));
         INSTANCE.register(new FormulaModifierClientDescriptor(ReplaceModifierType.ID, Icons.REFRESH, 0xc13f9b));
         INSTANCE.register(new VariablesModifierClientDescriptor());

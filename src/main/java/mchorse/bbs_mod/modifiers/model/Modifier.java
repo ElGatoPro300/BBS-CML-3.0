@@ -56,6 +56,12 @@ public abstract class Modifier extends ValueGroup
      * The names the user gave the modifier, one per language (see {@link ModifierNames}); left out of the stored data while empty. Not animatable.
      */
     public final ValueString names = new ValueString("names", "");
+    /**
+     * Whether the modifier does nothing on a replay that is an actor (or the player of a first person replay), which is a real entity
+     * that may already do what the modifier does. Left out of the stored data while off and not animatable. Only the types that
+     * declare it show it.
+     */
+    public final ValueBoolean disableOnActors = new ValueBoolean("disable_on_actors", false);
     public final ModifierTargetFilter targetFilter = new ModifierTargetFilter("target");
     /**
      * Transform-channel mask for DATA-style modifiers. Always persisted; UI is
@@ -88,6 +94,7 @@ public abstract class Modifier extends ValueGroup
         this.add(this.runsAfter);
         this.add(this.group);
         this.add(this.names);
+        this.add(this.disableOnActors);
         this.add(this.targetFilter);
         this.add(this.componentMask);
         this.add(this.replayBindings);
@@ -116,6 +123,11 @@ public abstract class Modifier extends ValueGroup
         if (value == this.names)
         {
             return !this.names.get().isEmpty();
+        }
+
+        if (value == this.disableOnActors)
+        {
+            return this.disableOnActors.get();
         }
 
         return value != this.renderLayers || !this.renderLayers.isDefault();

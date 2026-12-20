@@ -10,11 +10,11 @@ import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
-import mchorse.bbs_mod.modifiers.rope.FishingMotion;
 import mchorse.bbs_mod.modifiers.rope.FishingParticles;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
+import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
@@ -210,7 +210,7 @@ final class FishingParticlePlayback
             return;
         }
 
-        Random random = Random.create(FishingMotion.scramble(Objects.hash(particles.seed(), entry.instanceId()) * MIX ^ tick));
+        Random random = Random.create(ParticleSeeds.scramble(Objects.hash(particles.seed(), entry.instanceId()) * MIX ^ tick));
 
         for (Vector3d place : popped)
         {

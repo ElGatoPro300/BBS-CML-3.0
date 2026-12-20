@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroupPager;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.Scale;
@@ -141,6 +142,12 @@ final class DopeSheetInputHandler
             {
                 if (context.mouseY >= y && context.mouseY < y + trackHeight)
                 {
+                    if (group.pager != null && trackHeight >= UIKeyframeGroupPager.MIN_HEIGHT
+                        && group.pager.click(context, keyframes.area.x + labelWidth + 6, y, (int) trackHeight))
+                    {
+                        return true;
+                    }
+
                     if (group.action != null && this.isGroupActionHit(context, group, y, labelWidth))
                     {
                         group.action.run();

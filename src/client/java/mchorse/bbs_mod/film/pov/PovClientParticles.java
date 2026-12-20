@@ -35,14 +35,20 @@ public final class PovClientParticles
         return DataToString.toString(data, true);
     }
 
+    /** The id and arguments of a particle effect of the game, as the settings that give it back. */
     @SuppressWarnings("unchecked")
-    public static String capture(ParticleEffect effect)
+    public static ParticleSettings settingsOf(ParticleEffect effect)
     {
         ParticleSettings settings = new ParticleSettings();
         settings.particle = Registries.PARTICLE_TYPE.getId(effect.getType());
         settings.arguments = ((MapCodec<ParticleEffect>) effect.getType().getCodec()).codec()
             .encodeStart(JsonOps.INSTANCE, effect).getOrThrow(false, s -> {}).toString();
-        return capture(settings);
+        return settings;
+    }
+
+    public static String capture(ParticleEffect effect)
+    {
+        return capture(settingsOf(effect));
     }
 
     private PovClientParticles()
