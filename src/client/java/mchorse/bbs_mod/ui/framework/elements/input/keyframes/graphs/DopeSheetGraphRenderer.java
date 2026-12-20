@@ -346,7 +346,7 @@ final class DopeSheetGraphRenderer
 
         if (group.pager != null && th >= UIKeyframeGroupPager.MIN_HEIGHT)
         {
-            group.pager.render(context, area.x + this.owner.getKeyframes().getLabelWidth() + 6, y, th);
+            group.pager.render(context, area.x, area.w, y, th);
         }
     }
 

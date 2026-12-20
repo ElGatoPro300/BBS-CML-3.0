@@ -141,7 +141,7 @@ final class DopeSheetInputHandler
             if (element instanceof UIKeyframeGroup group)
             {
                 if (group.pager != null && trackHeight >= UIKeyframeGroupPager.MIN_HEIGHT
-                    && group.pager.click(context, keyframes.area.x + keyframes.getLabelWidth() + 6, y, (int) trackHeight))
+                    && group.pager.click(context, keyframes.graphArea.x, keyframes.graphArea.w, y, (int) trackHeight))
                 {
                     return true;
                 }
@@ -176,7 +176,7 @@ final class DopeSheetInputHandler
                 if (context.mouseY >= y && context.mouseY < y + trackHeight)
                 {
                     if (group.pager != null && trackHeight >= UIKeyframeGroupPager.MIN_HEIGHT
-                        && group.pager.click(context, keyframes.area.x + labelWidth + 6, y, (int) trackHeight))
+                        && group.pager.click(context, keyframes.graphArea.x, keyframes.graphArea.w, y, (int) trackHeight))
                     {
                         return true;
                     }

@@ -69,10 +69,19 @@ public final class UIKeyframeGroupPager
         return new int[] {x, number, next, box, box + BOX + PAD + font.getWidth(this.optionLabel.get())};
     }
 
-    public void render(UIContext context, int x, int y, int height)
+    /** @return where the control starts to be centered in the span of {@code width} from {@code areaX}; it starts at the edge when it does not fit */
+    private int start(FontRenderer font, int areaX, int width)
+    {
+        int[] zones = this.zones(font, 0);
+
+        return areaX + Math.max(0, (width - zones[4]) / 2);
+    }
+
+    /** Draws the control centered in the span of {@code width} that starts at {@code areaX}. */
+    public void render(UIContext context, int areaX, int width, int y, int height)
     {
         FontRenderer font = context.batcher.getFont();
-        int[] zones = this.zones(font, x);
+        int[] zones = this.zones(font, this.start(font, areaX, width));
         int middle = y + height / 2;
         boolean row = context.mouseY >= y && context.mouseY < y + height;
         int idle = Colors.mulRGB(Colors.WHITE, 0.55F);
@@ -96,14 +105,14 @@ public final class UIKeyframeGroupPager
     }
 
     /** @return whether the click was on a part of the control and was taken */
-    public boolean click(UIContext context, int x, int y, int height)
+    public boolean click(UIContext context, int areaX, int width, int y, int height)
     {
         if (context.mouseY < y || context.mouseY >= y + height)
         {
             return false;
         }
 
-        int[] zones = this.zones(context.batcher.getFont(), x);
+        int[] zones = this.zones(context.batcher.getFont(), this.start(context.batcher.getFont(), areaX, width));
 
         if (this.inside(context, zones[0], zones[1]))
         {
