@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "category": "blocks",
+  "translation": "bbs.ui.particle_presets.names.soul_torch",
+  "emitters": [
+    {
+      "particle": "minecraft:soul_fire_flame",
+      "count": 1,
+      "frequency": 1,
+      "chance": 0.02,
+      "shape": "point",
+      "area": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.7,
+        0
+      ]
+    },
+    {
+      "particle": "minecraft:smoke",
+      "count": 1,
+      "frequency": 1,
+      "chance": 0.02,
+      "shape": "point",
+      "area": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.7,
+        0
+      ]
+    }
+  ]
+}

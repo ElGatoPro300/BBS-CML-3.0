@@ -12,10 +12,12 @@ import mchorse.bbs_mod.modifiers.effects.IGlintModifier;
 import mchorse.bbs_mod.modifiers.effects.IMaterialModifier;
 import mchorse.bbs_mod.modifiers.effects.IOutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.effects.IOutlineModifier;
+import mchorse.bbs_mod.modifiers.effects.IParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.effects.IRopeModifier;
 import mchorse.bbs_mod.modifiers.effects.MaterialTarget;
 import mchorse.bbs_mod.modifiers.effects.OutlineGeometryTarget;
 import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
+import mchorse.bbs_mod.modifiers.effects.ParticleEffectsTarget;
 import mchorse.bbs_mod.modifiers.effects.RopeTarget;
 import mchorse.bbs_mod.modifiers.glint.GlintClock;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -26,6 +28,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsTable;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 
 /**
@@ -41,6 +44,7 @@ public final class ModifierCapabilityCollect
     private static final int OUTLINE = 1 << 3;
     private static final int OUTLINE_GEOMETRY = 1 << 4;
     private static final int ROPE = 1 << 5;
+    private static final int PARTICLE_EFFECTS = 1 << 6;
 
     private ModifierCapabilityCollect()
     {}
@@ -108,6 +112,7 @@ public final class ModifierCapabilityCollect
         OutlineTable outline = new OutlineTable();
         OutlineGeometryTable outlineGeometry = new OutlineGeometryTable();
         RopeTable rope = new RopeTable();
+        ParticleEffectsTable particleEffects = new ParticleEffectsTable();
         float reference = Float.isNaN(realTick) ? tick : realTick;
 
         int reached = ModifierStackWalk.walkMask(form, context, maps, tick, contextModifiers, ModifierCapabilityCollect::bits, (modifier, prefix, env) ->
@@ -150,6 +155,11 @@ public final class ModifierCapabilityCollect
             {
                 ropeModifier.contributeRope(new RopeTarget(form, rope, prefix), env);
             }
+
+            if (modifier instanceof IParticleEffectsModifier particleModifier)
+            {
+                particleModifier.contributeParticleEffects(new ParticleEffectsTarget(form, particleEffects, prefix), env);
+            }
         });
 
         ModifierCapabilityTables tables = reached == 0 ? ModifierCapabilityTables.NONE : new ModifierCapabilityTables(
@@ -158,7 +168,8 @@ public final class ModifierCapabilityCollect
             (reached & MATERIAL) != 0 && !material.isEmpty() ? material : null,
             (reached & OUTLINE) != 0 && !outline.isEmpty() ? outline : null,
             (reached & OUTLINE_GEOMETRY) != 0 && !outlineGeometry.isEmpty() ? outlineGeometry : null,
-            (reached & ROPE) != 0 && !rope.isEmpty() ? rope : null
+            (reached & ROPE) != 0 && !rope.isEmpty() ? rope : null,
+            (reached & PARTICLE_EFFECTS) != 0 && !particleEffects.isEmpty() ? particleEffects : null
         );
 
         ModifierProfiler.end(ModifierProfiler.Section.CAPABILITY_WALK, start);
@@ -199,6 +210,11 @@ public final class ModifierCapabilityCollect
         if (modifier instanceof IRopeModifier)
         {
             bits |= ROPE;
+        }
+
+        if (modifier instanceof IParticleEffectsModifier)
+        {
+            bits |= PARTICLE_EFFECTS;
         }
 
         return bits;

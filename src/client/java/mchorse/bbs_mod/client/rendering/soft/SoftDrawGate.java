@@ -16,6 +16,7 @@ public class SoftDrawGate
 {
     private final SoftDrawQueue queue;
     private final SoftDrawQueue postComposite;
+    private boolean previewOpen;
 
     public SoftDrawGate(SoftDrawQueue queue, SoftDrawQueue postComposite)
     {
@@ -23,9 +24,21 @@ public class SoftDrawGate
         this.postComposite = postComposite;
     }
 
+    /** Whether an editor viewport is drawing inside its soft transparency scope. */
+    public boolean isPreviewOpen()
+    {
+        return this.previewOpen;
+    }
+
+    /** Only {@link SoftTransparency#openPreview} opens and closes the scope. */
+    void setPreviewOpen(boolean previewOpen)
+    {
+        this.previewOpen = previewOpen;
+    }
+
     /**
      * @param alpha   the effective alpha of the draw
-     * @param preview a form editor, model block or inventory draw, which never defers
+     * @param preview a form editor, model block or inventory draw, which only defers inside the scope of an editor viewport
      * @param picking a picking pass, which never defers
      * @return {@code true} if the draw must be queued instead of drawn now
      */
@@ -76,7 +89,13 @@ public class SoftDrawGate
             return false;
         }
 
-        if (preview || picking || this.queue.isFlushing())
+        if (picking || this.queue.isFlushing())
+        {
+            return false;
+        }
+
+        /* A preview only queues inside the scope of an editor viewport, which flushes the queue into the viewport when it is done (see SoftTransparency#openPreview); a thumbnail stays live */
+        if (preview && !this.previewOpen)
         {
             return false;
         }
@@ -90,6 +109,12 @@ public class SoftDrawGate
         if (BBSSettings.irisImprovements != null && !BBSSettings.irisImprovements.get())
         {
             return false;
+        }
+
+        /* Everything an editor viewport draws is queued for its own flush, whether or not its entity says it renders in the UI */
+        if (this.previewOpen)
+        {
+            return true;
         }
 
         /* Casters must reach the shadow map live: the queue never writes shadows. */

@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "category": "blocks",
+  "translation": "bbs.ui.particle_presets.names.furnace",
+  "emitters": [
+    {
+      "particle": "minecraft:flame",
+      "count": 1,
+      "frequency": 1,
+      "chance": 0.02,
+      "shape": "box",
+      "area": [
+        0.3,
+        0.19,
+        0
+      ],
+      "offset": [
+        0,
+        0.19,
+        0.52
+      ]
+    },
+    {
+      "particle": "minecraft:smoke",
+      "count": 1,
+      "frequency": 1,
+      "chance": 0.02,
+      "shape": "box",
+      "area": [
+        0.3,
+        0.19,
+        0
+      ],
+      "offset": [
+        0,
+        0.19,
+        0.52
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "category": "animals",
+  "translation": "bbs.ui.particle_presets.names.tame_failed",
+  "emitters": [
+    {
+      "particle": "minecraft:smoke",
+      "burst": true,
+      "count": 7,
+      "hitbox": true,
+      "offset": [
+        0,
+        0.5,
+        0
+      ],
+      "scatter": 0.035
+    }
+  ]
+}

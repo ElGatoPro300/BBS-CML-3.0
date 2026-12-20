@@ -13,6 +13,7 @@
         "ArmorStandEntityMixin",
         "FishingBobberEntityAccessor",
         "WorldMixin",
+        "LivingEntityAccessor",
         "LivingEntityMixin",
         "MobEntityMixin",
         "ServerPlayerEntityMixin",

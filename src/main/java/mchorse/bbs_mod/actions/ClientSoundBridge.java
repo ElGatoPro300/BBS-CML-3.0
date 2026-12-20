@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.actions;
 
+import mchorse.bbs_mod.forms.entities.IEntity;
+
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
@@ -18,7 +20,14 @@ public final class ClientSoundBridge
         void play(World world, SoundEvent event, SoundCategory category, double x, double y, double z, float volume, float pitch, long seed);
     }
 
+    /** Plays a sound that goes where an entity of the film goes while it sounds. */
+    public interface Follower
+    {
+        void follow(World world, SoundEvent event, SoundCategory category, IEntity entity, float volume, float pitch, long seed, int lifetime);
+    }
+
     private static volatile Player player;
+    private static volatile Follower follower;
     /** True while a clip is playing its sound, so the mob capture does not record what the film itself plays. */
     private static volatile boolean playing;
 
@@ -28,6 +37,35 @@ public final class ClientSoundBridge
     public static void setPlayer(Player value)
     {
         player = value;
+    }
+
+    public static void setFollower(Follower value)
+    {
+        follower = value;
+    }
+
+    /** Plays a sound that follows an entity; where the client cannot do that, it plays at the place the entity is at now. */
+    public static void follow(World world, Identifier id, SoundCategory category, IEntity entity, float volume, float pitch, long seed, int lifetime)
+    {
+        Follower current = follower;
+
+        if (current == null)
+        {
+            play(world, id, category, entity.getX(), entity.getY(), entity.getZ(), volume, pitch, seed);
+
+            return;
+        }
+
+        playing = true;
+
+        try
+        {
+            current.follow(world, SoundEvent.of(id), category, entity, volume, pitch, seed, lifetime);
+        }
+        finally
+        {
+            playing = false;
+        }
     }
 
     public static void play(World world, Identifier id, SoundCategory category, double x, double y, double z, float volume, float pitch, long seed)

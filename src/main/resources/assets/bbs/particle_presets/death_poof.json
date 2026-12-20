@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "category": "combat",
+  "translation": "bbs.ui.particle_presets.names.death_poof",
+  "emitters": [
+    {
+      "particle": "minecraft:poof",
+      "burst": true,
+      "count": 20,
+      "hitbox": true,
+      "scatter": 0.035
+    }
+  ]
+}

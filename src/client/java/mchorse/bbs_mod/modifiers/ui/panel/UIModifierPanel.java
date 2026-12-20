@@ -63,6 +63,7 @@ public abstract class UIModifierPanel extends UIElement
     /** The render layers: the first section of the inspector, shown only by the types that draw or repaint. */
     private final UIModifierRenderLayersSection renderLayers = new UIModifierRenderLayersSection(this::relayoutInspector);
     private boolean hasRenderLayers;
+    private boolean hasActorGate;
 
     protected Form form;
     protected Modifier modifier;
@@ -337,6 +338,19 @@ public abstract class UIModifierPanel extends UIElement
 
         this.renderLayers.bind(this.modifier, role, this::hostModifiers);
         this.hasRenderLayers = this.modifier != null && role.hasSection();
+    }
+
+    private void syncActorGate()
+    {
+        IModifierType type = this.modifier == null ? null : ModifierRegistry.INSTANCE.get(this.modifier.getType());
+
+        this.hasActorGate = type != null && type.supportsActorGate();
+    }
+
+    /** Whether the header shows the option to do nothing on actors: the type declares it. */
+    public boolean hasActorGate()
+    {
+        return this.hasActorGate;
     }
 
     public boolean hasRenderLayers()
@@ -785,6 +799,7 @@ public abstract class UIModifierPanel extends UIElement
             this.envelope.setValue(this.readEnvelope());
             this.syncEnvelopeRow();
             this.syncRenderLayers();
+            this.syncActorGate();
             this.scopeChrome.refreshScopeChrome();
             this.fillTypeFields();
         }

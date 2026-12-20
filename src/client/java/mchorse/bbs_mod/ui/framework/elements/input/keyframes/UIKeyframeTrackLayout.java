@@ -50,6 +50,12 @@ public final class UIKeyframeTrackLayout
         }
     }
 
+    /** @return a group of tracks that something outside the arrangement fills, such as the emitters of a Particle group */
+    public static TrackGroup customGroup(String id, IKey title, int color, boolean collapsed)
+    {
+        return new TrackGroup(id, title, color, collapsed);
+    }
+
     /** The id of the group of the NBT tracks of a mob. */
     public static final String NBT_GROUP = ":" + KeyframeTrackCatalog.Family.NBT.id();
 

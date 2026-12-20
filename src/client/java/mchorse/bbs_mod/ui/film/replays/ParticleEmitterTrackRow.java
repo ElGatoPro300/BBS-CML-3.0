@@ -1,0 +1,135 @@
+package mchorse.bbs_mod.ui.film.replays;
+
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroupPager;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
+import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The emitters group of the timeline of a Particle group replay: the tracks of the emitters of the form are taken out of the groups the
+ * arrangement put them in and set under one group, whose header row has the control that goes through the emitters one at a time.
+ */
+final class ParticleEmitterTrackRow
+{
+    /** The id of the group of the emitters. */
+    static final String GROUP = ":particle_emitters";
+
+    /** The start of the id of a track of an emitter of the form of the replay. */
+    private static final String PREFIX = "emitters/";
+
+    private ParticleEmitterTrackRow()
+    {}
+
+    static void add(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed, UIReplaysEditor editor, Replay replay, UIReplaysEditor.ReplayCategory category)
+    {
+        boolean shown = category == UIReplaysEditor.ReplayCategory.ALL || category == UIReplaysEditor.ReplayCategory.MODEL;
+
+        if (!shown || replay == null || replay.isGroup.get() || !(replay.form.get() instanceof ParticleGroupForm form))
+        {
+            return;
+        }
+
+        List<UIKeyframeSheet> sheets = new ArrayList<>();
+
+        take(elements, sheets);
+
+        if (sheets.isEmpty())
+        {
+            return;
+        }
+
+        UIKeyframeGroup group = UIKeyframeTrackLayout.customGroup(GROUP, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS,
+            KeyframeTrackCatalog.Family.PARTICLES.color, collapsed.getOrDefault(GROUP, false));
+
+        sheets.forEach(group::add);
+        group.pager = new UIKeyframeGroupPager(
+            () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, form, index), () -> ask(editor, form),
+            () -> form.emitters.view().others(), () -> toggleOthers(editor, form),
+            UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OTHERS);
+        elements.add(0, group);
+    }
+
+    /** Takes the tracks of the emitters out of the groups they are in, and the groups that stay without anything. */
+    private static void take(List<UIKeyframeElement> elements, List<UIKeyframeSheet> taken)
+    {
+        Iterator<UIKeyframeElement> it = elements.iterator();
+
+        while (it.hasNext())
+        {
+            UIKeyframeElement element = it.next();
+
+            if (element instanceof UIKeyframeSheet sheet && sheet.id.startsWith(PREFIX))
+            {
+                taken.add(sheet);
+                it.remove();
+            }
+            else if (element instanceof UIKeyframeGroup group)
+            {
+                take(group.children, taken);
+
+                if (group.children.isEmpty() && group.packageSheet == null && group.emptyHint == null)
+                {
+                    it.remove();
+                }
+            }
+        }
+    }
+
+    private static int index(ParticleGroupForm form)
+    {
+        return Math.max(0, form.emitters.entries().indexOf(form.emitters.shown()));
+    }
+
+    /** Shows the emitter at {@code index}, held inside the emitters there are, and lists the tracks again. */
+    private static void select(UIReplaysEditor editor, ParticleGroupForm form, int index)
+    {
+        List<ParticleEmitterEntry> entries = form.emitters.entries();
+
+        if (!entries.isEmpty())
+        {
+            form.emitters.view().pick(entries.get(ParticleEmitterTrackView.clamp(index, entries.size())).getId());
+            editor.updateChannelsList();
+        }
+    }
+
+    private static void toggleOthers(UIReplaysEditor editor, ParticleGroupForm form)
+    {
+        ParticleEmitterTrackView view = form.emitters.view();
+
+        view.setOthers(!view.others());
+        editor.updateChannelsList();
+    }
+
+    /** Asks for the number of the emitter to show. */
+    private static void ask(UIReplaysEditor editor, ParticleGroupForm form)
+    {
+        UIPromptOverlayPanel panel = new UIPromptOverlayPanel(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_JUMP, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP, (text) ->
+        {
+            try
+            {
+                select(editor, form, Integer.parseInt(text.trim()) - 1);
+            }
+            catch (NumberFormatException e)
+            {
+                /* Not a number: the emitter that is shown stays */
+            }
+        });
+
+        panel.text.setText(String.valueOf(index(form) + 1));
+        UIOverlay.addOverlay(editor.getContext(), panel, 300, 0.25F);
+    }
+}

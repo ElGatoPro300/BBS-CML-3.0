@@ -26,6 +26,7 @@ public class UIModifierInspectorFrame extends UIElement
     private final UIElement helpRow;
     private final UIIcon help;
     private final UIIcon layersIcon;
+    private final UIIcon actorsIcon;
     private boolean layersOpen;
     private boolean showingCatalog;
     /* Editors of the host that go under the panel and, like it, give way to the catalog of the "?" */
@@ -53,8 +54,14 @@ public class UIModifierInspectorFrame extends UIElement
         this.layersIcon.relative(this.helpRow).x(1F, -ROW_HEIGHT * 2).y(0).wh(ROW_HEIGHT, ROW_HEIGHT);
         panel.getRenderLayers().setRelayout(this::relayout);
 
+        /* A switch, not a section: lit while the modifier does nothing on actors, one slot to the left of the render layers */
+        this.actorsIcon = new UIIcon(Icons.USER, (b) -> this.toggleActors());
+        this.actorsIcon.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_DISABLE_ON_ACTORS);
+        this.actorsIcon.highlight(() -> this.panel.getModifier() != null && this.panel.getModifier().disableOnActors.get(), Direction.BOTTOM);
+        this.actorsIcon.relative(this.helpRow).x(1F, -ROW_HEIGHT * (panel.hasRenderLayers() ? 3 : 2)).y(0).wh(ROW_HEIGHT, ROW_HEIGHT);
+
         /* Icon, name and id of the modifier at the left of the same row */
-        int icons = panel.hasRenderLayers() ? 2 : 1;
+        int icons = 1 + (panel.hasRenderLayers() ? 1 : 0) + (panel.hasActorGate() ? 1 : 0);
         UIModifierTitle title = new UIModifierTitle(panel.getModifier(), ROW_HEIGHT * icons);
 
         title.relative(this.helpRow).x(0).y(0).w(1F).h(ROW_HEIGHT);
@@ -63,6 +70,11 @@ public class UIModifierInspectorFrame extends UIElement
         if (panel.hasRenderLayers())
         {
             this.helpRow.add(this.layersIcon);
+        }
+
+        if (panel.hasActorGate())
+        {
+            this.helpRow.add(this.actorsIcon);
         }
 
         this.column(4).vertical().stretch();
@@ -108,6 +120,14 @@ public class UIModifierInspectorFrame extends UIElement
     public UIModifierPanel getPanel()
     {
         return this.panel;
+    }
+
+    private void toggleActors()
+    {
+        if (this.panel.getModifier() != null)
+        {
+            this.panel.getModifier().disableOnActors.set(!this.panel.getModifier().disableOnActors.get());
+        }
     }
 
     private void toggleLayers()

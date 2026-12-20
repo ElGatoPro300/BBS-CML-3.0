@@ -180,7 +180,7 @@ public final class RopeCheck
 
         for (int tick = 0; tick < 400; tick++)
         {
-            if (new java.util.Random(FishingMotion.scramble(123456789L ^ tick)).nextFloat() < 0.15F)
+            if (new java.util.Random(mchorse.bbs_mod.particles.emission.ParticleSeeds.scramble(123456789L ^ tick)).nextFloat() < 0.15F)
             {
                 splashes += 1;
             }
