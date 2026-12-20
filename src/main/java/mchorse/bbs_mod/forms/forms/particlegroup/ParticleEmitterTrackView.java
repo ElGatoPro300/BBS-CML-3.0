@@ -9,15 +9,7 @@ public final class ParticleEmitterTrackView
     /** Up to this many emitters the panel has a button for each; with more it has a pager and a strip of this many buttons. */
     public static final int BUTTONS = 6;
 
-    /** What Move to and Copy to take: the shown emitter. */
-    public static final int SCOPE_SHOWN = 0;
-    /** What Move to and Copy to take: all the emitters. */
-    public static final int SCOPE_ALL = 1;
-    /** What Move to and Copy to take: the emitters of the particle of the shown one. */
-    public static final int SCOPE_TYPE = 2;
-
     private String picked = "";
-    private int scope = SCOPE_SHOWN;
 
     /** @return whether {@code count} emitters are few enough for a button each */
     public static boolean fewEmitters(int count)
@@ -45,17 +37,5 @@ public final class ParticleEmitterTrackView
     public void pick(String id)
     {
         this.picked = id == null ? "" : id;
-    }
-
-    /** @return what Move to and Copy to take, one of the {@code SCOPE_} values */
-    public int scope()
-    {
-        return this.scope;
-    }
-
-    /** Sets what Move to and Copy to take, held to the {@code SCOPE_} values. */
-    public void setScope(int scope)
-    {
-        this.scope = clamp(scope, 3);
     }
 }
