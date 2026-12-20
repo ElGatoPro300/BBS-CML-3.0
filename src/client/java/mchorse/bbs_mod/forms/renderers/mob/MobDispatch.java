@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import mchorse.bbs_mod.film.capture.CartDebugLog;
 import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
 
 import net.minecraft.client.MinecraftClient;
@@ -48,11 +47,6 @@ public final class MobDispatch
 
         try
         {
-            if (cart)
-            {
-                CartDebugLog.frame((AbstractMinecartEntity) entity, tickDelta);
-            }
-
             dispatcher.render(entity, 0D, 0D, 0D, 0F, tickDelta, stack, consumers, light);
         }
         finally

@@ -78,8 +78,6 @@ final class RollingSoundCapture
         /* The loop the game plays for the cart says the volume it is heard at; when it cannot be found, the speed gives the volume the game would */
         float volume = real >= 0F ? plan.stepVolume(tick, real) : plan.step(tick, speed);
 
-        CartDebugLog.sound(tick, cart, real, speed, volume);
-
         /* The game's loop stops at once when the cart does, so the clips that are still sounding are cut there */
         float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(speed);
 
