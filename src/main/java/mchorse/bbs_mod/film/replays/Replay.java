@@ -119,6 +119,9 @@ public class Replay extends ValueGroup
     public final ValueTrackColors trackColors = new ValueTrackColors("sheet_colors");
     private long actionRevision;
     private long indexedActions = -1L;
+    /** The clips the index was made from, and the tick and duration each had: an undo or a redo puts values back without telling the replay. */
+    private final List<Clip> indexedClips = new ArrayList<>();
+    private int[] indexedTimes = new int[0];
     private final Map<Integer, List<Clip>> pointActions = new HashMap<>();
     private final List<Clip> rangedActions = new ArrayList<>();
     private final HandBobbingTimeline handBobbing = new HandBobbingTimeline();
@@ -281,12 +284,45 @@ public class Replay extends ValueGroup
         return this.actionRevision;
     }
 
+    /** Whether the clips that the index holds are still the clips of the actions, at the same time: they are not after an undo or a redo of an edit. */
+    private boolean indexIsCurrent()
+    {
+        List<Clip> now = this.actions.get();
+
+        if (now.size() != this.indexedClips.size())
+        {
+            return false;
+        }
+
+        for (int i = 0; i < now.size(); i++)
+        {
+            Clip clip = now.get(i);
+
+            if (clip != this.indexedClips.get(i) || clip.tick.get() != this.indexedTimes[i * 2] || clip.duration.get() != this.indexedTimes[i * 2 + 1])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private List<Clip> getEventClips(int tick)
     {
-        if (this.indexedActions != this.actionRevision)
+        if (this.indexedActions != this.actionRevision || !this.indexIsCurrent())
         {
             this.pointActions.clear();
             this.rangedActions.clear();
+            this.indexedClips.clear();
+            this.indexedClips.addAll(this.actions.get());
+            this.indexedTimes = new int[this.indexedClips.size() * 2];
+
+            for (int i = 0; i < this.indexedClips.size(); i++)
+            {
+                this.indexedTimes[i * 2] = this.indexedClips.get(i).tick.get();
+                this.indexedTimes[i * 2 + 1] = this.indexedClips.get(i).duration.get();
+            }
+
             for (Clip clip : this.actions.get())
             {
                 if (clip instanceof WorldItemActionClip)
