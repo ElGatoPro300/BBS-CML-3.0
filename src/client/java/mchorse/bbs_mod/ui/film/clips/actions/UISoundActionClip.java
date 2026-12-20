@@ -42,6 +42,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     private UIToggle follow;
     private UIToggle fit;
     private UIToggle loop;
+    private UITrackpad offset;
     private UIButton extend;
     private UIToggle animateVolume;
     private UIKeyframeEditor keyframes;
@@ -103,6 +104,8 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.animateVolume.tooltip(UIKeys.ACTIONS_SOUND_ANIMATE_VOLUME_TOOLTIP);
         this.fit = new UIToggle(UIKeys.ACTIONS_SOUND_FIT, (b) -> this.editor.editMultiple(this.clip.fit, field -> field.set(b.getValue())));
         this.fit.tooltip(UIKeys.ACTIONS_SOUND_FIT_TOOLTIP);
+        this.offset = new UITrackpad((value) -> this.editor.editMultiple(this.clip.offset, value.intValue()));
+        this.offset.integer().tooltip(UIKeys.CAMERA_PANELS_AUDIO_OFFSET);
         this.loop = new UIToggle(UIKeys.ACTIONS_SOUND_LOOP, (b) -> this.editor.editMultiple(this.clip.loop, field -> field.set(b.getValue())));
         this.loop.tooltip(UIKeys.ACTIONS_SOUND_LOOP_TOOLTIP);
         this.extend = new UIButton(UIKeys.ACTIONS_SOUND_EXTEND, (b) -> this.extendToSound());
@@ -113,7 +116,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch), this.fit, this.loop, this.extend),
+        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch), this.offset, this.fit, this.loop, this.extend),
             new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.animateVolume, new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) -> this.editor.embedView(this.keyframes))),
             new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z), this.follow));
     }
@@ -125,7 +128,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     private void extendToSound()
     {
         Identifier id = Identifier.tryParse(this.clip.sound.get());
-        int sound = id == null ? 0 : SoundFileLength.ticksOf(id, this.clip.seed.get(), this.clip.pitch.get());
+        int sound = id == null ? 0 : SoundFileLength.ticksOf(id, this.clip.seed.get(), this.clip.pitch.get()) - this.clip.offset.get();
         int start = this.clip.tick.get();
         int limit = Integer.MAX_VALUE;
 
@@ -207,6 +210,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.follow.setValue(this.clip.follow.get());
         this.fit.setValue(this.clip.fit.get());
         this.loop.setValue(this.clip.loop.get());
+        this.offset.setValue(this.clip.offset.get());
         this.animateVolume.setValue(this.clip.animateVolume.get());
 
         if (this.keyframes.view.getGraph().getSheets().isEmpty())

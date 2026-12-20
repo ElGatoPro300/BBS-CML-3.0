@@ -54,7 +54,10 @@ public final class SoundActionClip extends ActionClip
     public final ValueBoolean fit = new ValueBoolean("fit", false);
     /** Whether the sound starts again as soon as its file ends, until the clip ends and cuts it. Off when the data has no value. */
     public final ValueBoolean loop = new ValueBoolean("loop", false);
-    /** Ticks of its file a looping clip has already played at its start (as the offset of the Audio clip), so trimming or splitting it keeps the phase. */
+    /**
+     * Ticks of its file the sound has already played at the start of the clip (as the offset of the Audio clip): the sound starts that far into
+     * its file. A negative one holds the sound back that long inside the clip. Trimming or splitting the clip keeps the phase through it.
+     */
     public final ValueInt offset = new ValueInt("offset", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
     /** Keyframes of a factor for the volume along the clip (in ticks from its start); the volume is multiplied by it while the clip is animated. */
     public final KeyframeChannel<Double> volumeTrack = new KeyframeChannel<>("volume_track", KeyframeFactories.DOUBLE);
@@ -293,8 +296,15 @@ public final class SoundActionClip extends ActionClip
             return;
         }
 
-        Running next = new Running();
         int relative = tick - this.tick.get();
+
+        /* A negative offset holds the sound back: it starts when the clip has gone on for that long */
+        if (relative + this.offset.get() < 0)
+        {
+            return;
+        }
+
+        Running next = new Running();
         Point point = this.position.get();
 
         next.signature = this.signature();
@@ -362,9 +372,12 @@ public final class SoundActionClip extends ActionClip
             /* The same seed picks the same variant of the sound as it did when it was recorded */
             ClientSoundBridge.VolumeCurve curve = this.volumeCurve(0);
 
-            if (lifetime > 0 || this.follow.get() || curve != null || this.loop.get())
+            /* A clip of one tick that has an offset starts its sound that far into the file (a negative one has no room to hold it back there) */
+            int phase = Math.max(0, this.offset.get());
+
+            if (lifetime > 0 || this.follow.get() || curve != null || this.loop.get() || phase > 0)
             {
-                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), point.x, point.y, point.z, this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime);
+                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), point.x, point.y, point.z, this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime, phase, null);
             }
             else
             {
@@ -381,7 +394,7 @@ public final class SoundActionClip extends ActionClip
         Point point = this.position.get();
 
         return this.sound.get() + "|" + this.category.get() + "|" + this.seed.get() + "|" + this.pitch.get() + "|" + this.loop.get() + "|" + this.follow.get()
-            + "|" + this.fit.get() + "|" + point.x + "|" + point.y + "|" + point.z;
+            + "|" + this.fit.get() + "|" + this.offset.get() + "|" + point.x + "|" + point.y + "|" + point.z;
     }
 
     /** @return the volume along the clip, for a sound that starts {@code startTick} ticks into it, when it is animated and its track has keyframes (only a sound the clip holds can change its volume), or null */
