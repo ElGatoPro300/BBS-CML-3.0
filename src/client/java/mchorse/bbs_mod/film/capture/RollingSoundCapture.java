@@ -45,16 +45,22 @@ final class RollingSoundCapture
         void ended(int entityId, int tick);
     }
 
-    /** Told the volume the last clip of a cart should have, once the time it covers is known. */
-    interface Averaged
+    /** Told the volume the loop of a cart had at each tick of its last clip, once the time it covers is known. */
+    interface Volumes
     {
-        void averaged(int entityId, float volume);
+        void volumes(int entityId, float[] samples);
     }
 
     /** @return the ticks the sound of a clip lasts */
     int length()
     {
         return Math.max(RollingSoundPlan.MIN_PERIOD, this.period());
+    }
+
+    /** Gives the volumes of the clip each cart is still sounding at the end of a take. */
+    void flush(Volumes volumes)
+    {
+        this.plans.forEach((cart, plan) -> volumes.volumes(cart.getId(), plan.samples()));
     }
 
     void clear()
@@ -65,7 +71,7 @@ final class RollingSoundCapture
     }
 
     /** Notes the cart at a tick, and gives the clip to {@code sink} when its sound has to start. */
-    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Ended ended, Averaged averaged)
+    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Ended ended, Volumes volumes)
     {
         if (!(entity instanceof AbstractMinecartEntity cart) || cart.isSilent())
         {
@@ -78,12 +84,12 @@ final class RollingSoundCapture
 
         /* The loop the game plays for the cart says the volume it is heard at; when it cannot be found, the speed gives the volume the game would */
         float volume = real >= 0F ? plan.stepVolume(tick, real) : plan.step(tick, speed);
-        float closed = plan.takeClosed();
+        float[] closed = plan.takeClosed();
 
         /* The clip that ended takes the volume the loop had over its time, not the one it had when it started */
-        if (closed > 0F)
+        if (closed != null)
         {
-            averaged.averaged(cart.getId(), closed);
+            volumes.volumes(cart.getId(), closed);
         }
 
         /* The game's loop stops at once when the cart does, so the clips that are still sounding are cut there */
@@ -95,7 +101,7 @@ final class RollingSoundCapture
         }
         else if (this.sounding.remove(cart))
         {
-            averaged.averaged(cart.getId(), plan.average());
+            volumes.volumes(cart.getId(), plan.samples());
             ended.ended(cart.getId(), tick);
         }
 

@@ -23,16 +23,46 @@ final class RecordedSoundTracker
     private final List<Tracked> tracked = new ArrayList<>();
 
     /** A sound that stopped, and how long it lasted; {@code cut} when it did not reach the end of its file (or its end is not known). */
-    record Stopped(int entityId, SoundActionClip clip, int duration, boolean cut)
+    record Stopped(int entityId, SoundActionClip clip, int duration, boolean cut, float[] volumes)
     {}
 
-    private record Tracked(int entityId, SoundActionClip clip, SoundInstance instance, int start, int expected)
+    private record Tracked(int entityId, SoundActionClip clip, SoundInstance instance, int start, int expected, List<Float> volumes)
     {}
 
     /** @param expected the ticks its file lasts at its own pitch, or 0 when that is not known */
-    void add(int entityId, SoundActionClip clip, SoundInstance instance, int start, int expected)
+    void add(int entityId, SoundActionClip clip, SoundInstance instance, int start, int expected, float volume)
     {
-        this.tracked.add(new Tracked(entityId, clip, instance, start, expected));
+        List<Float> volumes = new ArrayList<>();
+
+        volumes.add(volume);
+        this.tracked.add(new Tracked(entityId, clip, instance, start, expected, volumes));
+    }
+
+    /** @return the sounds still playing at the end of a take, with the volumes they had, none of them cut */
+    List<Stopped> finish()
+    {
+        List<Stopped> rest = new ArrayList<>();
+
+        for (Tracked entry : this.tracked)
+        {
+            rest.add(new Stopped(entry.entityId(), entry.clip(), entry.clip().duration.get(), false, toArray(entry.volumes())));
+        }
+
+        this.tracked.clear();
+
+        return rest;
+    }
+
+    private static float[] toArray(List<Float> list)
+    {
+        float[] result = new float[list.size()];
+
+        for (int i = 0; i < result.length; i++)
+        {
+            result[i] = list.get(i);
+        }
+
+        return result;
     }
 
     void clear()
@@ -47,15 +77,28 @@ final class RecordedSoundTracker
 
         this.tracked.removeIf((entry) ->
         {
-            if (tick <= entry.start() || MinecraftClient.getInstance().getSoundManager().isPlaying(entry.instance()))
+            if (tick <= entry.start())
             {
+                return false;
+            }
+
+            if (MinecraftClient.getInstance().getSoundManager().isPlaying(entry.instance()))
+            {
+                /* The volume the game gives the sound now, one sample a tick */
+                while (entry.volumes().size() < tick - entry.start())
+                {
+                    entry.volumes().add(entry.volumes().get(entry.volumes().size() - 1));
+                }
+
+                entry.volumes().add(entry.instance().getVolume());
+
                 return false;
             }
 
             int lasted = Math.max(MIN_CUT, tick - entry.start());
             boolean cut = entry.expected() <= 0 || lasted < entry.expected() - TOLERANCE;
 
-            stopped.add(new Stopped(entry.entityId(), entry.clip(), lasted, cut));
+            stopped.add(new Stopped(entry.entityId(), entry.clip(), lasted, cut, toArray(entry.volumes())));
 
             return true;
         });

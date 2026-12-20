@@ -533,7 +533,7 @@ public final class MobCaptureRecorder
 
             if (entity != null)
             {
-                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound, BBSSettings.recordingSoundRealDuration.get() ? this.rolling.length() : 1, BBSSettings.recordingSoundRealDuration.get()), (id, at) -> this.cutRolling(film, id, at), (id, volume) -> this.setRollingVolume(film, id, volume));
+                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound, BBSSettings.recordingSoundRealDuration.get() ? this.rolling.length() : 1, BBSSettings.recordingSoundRealDuration.get()), (id, at) -> this.cutRolling(film, id, at), (id, samples) -> this.setRollingVolume(film, id, samples));
             }
         }
 
@@ -838,29 +838,73 @@ public final class MobCaptureRecorder
 
         if (clip != null)
         {
-            this.soundTracker.add(owner, clip, heard.instance(), tick, expected);
+            this.soundTracker.add(owner, clip, heard.instance(), tick, expected, heard.volume());
         }
     }
 
     /** The sounds that stopped before their file ends get the time they lasted, with the sound fitted to it, whatever the setting says. */
     private void applyStopped(Film film, int tick)
     {
-        for (RecordedSoundTracker.Stopped stopped : this.soundTracker.poll(tick))
+        this.applySounds(film, this.soundTracker.poll(tick));
+    }
+
+    /** The sounds and the carts that are still sounding when the take ends get the volume they had. */
+    private void flushSounds(Film film)
+    {
+        this.applySounds(film, this.soundTracker.finish());
+        this.rolling.flush((id, samples) -> this.setRollingVolume(film, id, samples));
+    }
+
+    private void applySounds(Film film, List<RecordedSoundTracker.Stopped> sounds)
+    {
+        for (RecordedSoundTracker.Stopped stopped : sounds)
         {
             int index = this.sessions.replayIndexFor(stopped.entityId());
 
-            if (!stopped.cut() || index < 0 || index >= film.replays.getList().size())
+            if (index < 0 || index >= film.replays.getList().size())
             {
                 continue;
             }
 
             BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
             {
-                stopped.clip().duration.set(stopped.duration());
-                stopped.clip().fit.set(true);
-                stopped.clip().layer.set(0);
-                stopped.clip().layer.set(actions.findFreeLayer(stopped.clip()));
+                SoundActionClip clip = stopped.clip();
+
+                if (stopped.cut())
+                {
+                    clip.duration.set(stopped.duration());
+                    clip.fit.set(true);
+                    clip.layer.set(0);
+                    clip.layer.set(actions.findFreeLayer(clip));
+                }
+
+                this.fitVolume(clip, stopped.volumes());
             });
+        }
+    }
+
+    /** The volume of the clip is the loudest the sound was; a sound whose volume changed gets keyframes of the factor of it. */
+    private void fitVolume(SoundActionClip clip, float[] samples)
+    {
+        VolumeKeys.Curve curve = VolumeKeys.fit(samples, clip.duration.get() + 1);
+
+        if (curve == null)
+        {
+            return;
+        }
+
+        clip.volume.set(curve.base());
+
+        if (curve.animated())
+        {
+            clip.volumeTrack.removeAll();
+
+            for (int i = 0; i < curve.ticks().length; i++)
+            {
+                clip.volumeTrack.insert(curve.ticks()[i], (double) curve.factors()[i]);
+            }
+
+            clip.animateVolume.set(true);
         }
     }
 
@@ -903,20 +947,20 @@ public final class MobCaptureRecorder
         return made[0];
     }
 
-    /** The last rolling clip of a cart takes the average volume of the loop over the time the clip covers. */
-    private void setRollingVolume(Film film, int entityId, float volume)
+    /** The last rolling clip of a cart takes the volume the loop had over the time the clip covers. */
+    private void setRollingVolume(Film film, int entityId, float[] samples)
     {
         List<SoundActionClip> clips = this.rollingClips.get(entityId);
         int index = this.sessions.replayIndexFor(entityId);
 
-        if (clips == null || clips.isEmpty() || volume <= 0F || index < 0 || index >= film.replays.getList().size())
+        if (clips == null || clips.isEmpty() || samples.length == 0 || index < 0 || index >= film.replays.getList().size())
         {
             return;
         }
 
         SoundActionClip clip = clips.get(clips.size() - 1);
 
-        BaseValue.edit(film.replays.getList().get(index).actions, (actions) -> clip.volume.set(volume));
+        BaseValue.edit(film.replays.getList().get(index).actions, (actions) -> this.fitVolume(clip, samples));
     }
 
     /**
@@ -1032,6 +1076,7 @@ public final class MobCaptureRecorder
             this.entityParticles.finish();
             this.emitters.finish();
             this.finishPackets(film);
+            this.flushSounds(film);
 
             for (CaptureSession session : this.sessions.list())
             {

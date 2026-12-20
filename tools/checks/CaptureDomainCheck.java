@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.capture.DeathTimeline.Phase;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Step;
 import mchorse.bbs_mod.film.capture.RailAngles;
 import mchorse.bbs_mod.film.capture.RollingSoundPlan;
+import mchorse.bbs_mod.film.capture.VolumeKeys;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -254,14 +255,31 @@ public final class CaptureDomainCheck
         expect("a still cart starts nothing", plan.step(0, 0D) < 0F);
         expect("a rolling cart starts the sound at once, at its volume", Math.abs(plan.step(5, 0.3D) - 0.21F) < 1E-5F);
         expect("and not again until the clip has ended, so the clips follow one another", plan.step(10, 0.3D) < 0F && plan.step(44, 0.3D) < 0F);
-        expect("the clip that ends takes the average volume of its time", plan.step(45, 0.1D) > 0F && Math.abs(plan.takeClosed() - 0.21F) < 1E-4F && plan.takeClosed() < 0F);
+        float[] closed;
+
+        expect("the clip that ends gives back the volume of each of its ticks", plan.step(45, 0.1D) > 0F && (closed = plan.takeClosed()) != null && closed.length == 40
+            && Math.abs(closed[0] - 0.21F) < 1E-5F && Math.abs(closed[5] - 0.21F) < 1E-5F && Math.abs(closed[39] - 0.21F) < 1E-5F && closed[20] == 0F && plan.takeClosed() == null);
         expect("a cart that stops waits and starts when it rolls", plan.step(60, 0D) < 0F && plan.step(90, 0.1D) > 0F);
 
         RollingSoundPlan heard = new RollingSoundPlan(40);
 
         expect("a loop that is not heard starts nothing", heard.stepVolume(0, 0F) < 0F && heard.stepVolume(1, 0.001F) < 0F);
         expect("a loop that is heard starts a clip at its own volume", Math.abs(heard.stepVolume(22, 0.035F) - 0.035F) < 1E-6F);
-        expect("a louder loop does not start a clip before the first ends", heard.stepVolume(26, 0.34F) < 0F && Math.abs(heard.average() - 0.1875F) < 1E-5F);
+        expect("a louder loop does not start a clip before the first ends", heard.stepVolume(26, 0.34F) < 0F && heard.samples().length == 5 && Math.abs(heard.samples()[4] - 0.34F) < 1E-6F);
+
+        float[] ramp = new float[41];
+
+        for (int i = 0; i < ramp.length; i++)
+        {
+            ramp[i] = 0.1F + i * 0.015F;
+        }
+
+        VolumeKeys.Curve line = VolumeKeys.fit(ramp, ramp.length);
+
+        expect("a straight ramp of volume is two keys of its loudest", line != null && line.animated() && line.ticks().length == 2 && Math.abs(line.base() - 0.7F) < 1E-5F
+            && line.ticks()[0] == 0 && line.ticks()[1] == 40 && Math.abs(line.factors()[1] - 1F) < 1E-5F);
+        expect("a volume that stays gives one volume and no keys", !VolumeKeys.fit(new float[] {0.4F, 0.4F, 0.4F}, 3).animated() && VolumeKeys.fit(new float[] {0F, 0F}, 2) == null);
+        expect("a bump is kept", VolumeKeys.fit(new float[] {0.2F, 0.2F, 1F, 0.2F, 0.2F}, 5).ticks().length >= 3);
 
         RollingSoundPlan shortSound = new RollingSoundPlan(1);
 

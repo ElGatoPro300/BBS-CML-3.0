@@ -1,11 +1,14 @@
 package mchorse.bbs_mod.film.capture;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * When the film has to play again the rolling sound of a minecart. The game plays it as a loop that never stops while the cart exists, its
  * volume following the speed and the sound following the cart; a clip of the film plays a sound once at one volume, so the loop is made
  * again with clips one after another in a single row, each starting when the one before ends (and following the cart). A clip has one
- * volume for its whole length, so it takes the average of the loop's volume over the time it covers, which the plan gives back when the
- * clip is closed. Pure Java.
+ * volume for its whole length, so the plan gives back the loop's volume at each tick of the time a clip covers when the clip is closed, to be
+ * written as the clip's volume and a curve of it. Pure Java.
  */
 public final class RollingSoundPlan
 {
@@ -22,9 +25,9 @@ public final class RollingSoundPlan
 
     private final int period;
     private int nextAt = Integer.MIN_VALUE;
-    private float sum;
-    private int count;
-    private float closed = -1F;
+    private int start;
+    private final List<Float> samples = new ArrayList<>();
+    private float[] closed;
 
     /** @param period the ticks the sound lasts */
     public RollingSoundPlan(int period)
@@ -49,18 +52,18 @@ public final class RollingSoundPlan
         return (float) (Math.min(speed, MAX_SPEED) * TOP_VOLUME);
     }
 
-    /** @return the average volume heard since the clip that is sounding started, or a negative number when none is */
-    public float average()
+    /** @return the volume heard at each tick since the clip that is sounding started (the first is its start), empty when none is */
+    public float[] samples()
     {
-        return this.count > 0 ? this.sum / this.count : -1F;
+        return toArray(this.samples);
     }
 
-    /** @return the average volume of the clip that the last start closed, or a negative number when none was closed; it is given once */
-    public float takeClosed()
+    /** @return the volumes of the clip that the last start closed, or null when none was closed; it is given once */
+    public float[] takeClosed()
     {
-        float result = this.closed;
+        float[] result = this.closed;
 
-        this.closed = -1F;
+        this.closed = null;
 
         return result;
     }
@@ -73,25 +76,51 @@ public final class RollingSoundPlan
      */
     public float stepVolume(int tick, float volume)
     {
-        if (volume < MIN_VOLUME)
-        {
-            return -1F;
-        }
+        float heard = volume < MIN_VOLUME ? 0F : volume;
 
         if (tick < this.nextAt)
         {
-            this.sum += volume;
-            this.count += 1;
+            this.record(tick, heard);
 
             return -1F;
         }
 
-        this.closed = this.average();
-        this.sum = volume;
-        this.count = 1;
+        if (heard <= 0F)
+        {
+            return -1F;
+        }
+
+        this.closed = this.samples.isEmpty() ? null : toArray(this.samples);
+        this.samples.clear();
+        this.start = tick;
+        this.samples.add(heard);
         this.nextAt = tick + this.period;
 
-        return volume;
+        return heard;
+    }
+
+    private void record(int tick, float heard)
+    {
+        int index = tick - this.start;
+
+        while (this.samples.size() <= index)
+        {
+            this.samples.add(0F);
+        }
+
+        this.samples.set(index, heard);
+    }
+
+    private static float[] toArray(List<Float> list)
+    {
+        float[] result = new float[list.size()];
+
+        for (int i = 0; i < result.length; i++)
+        {
+            result[i] = list.get(i);
+        }
+
+        return result;
     }
 
     /** Notes the cart at a tick from its speed; see {@link #stepVolume(int, float)}. */
