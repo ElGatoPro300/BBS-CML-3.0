@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.forms.entities.IEntity;
 
 import net.minecraft.client.sound.MovingSoundInstance;
@@ -15,14 +16,17 @@ public final class FollowingSoundInstance extends MovingSoundInstance
     private final int lifetime;
     /** Whether it goes where the entity goes, and not only where it was at the start. */
     private final boolean moves;
+    /** What the volume is at each tick of the sound, or null when it stays as it started. */
+    private final ClientSoundBridge.VolumeCurve curve;
     private int age;
 
-    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, boolean moves, double x, double y, double z, float volume, float pitch, Random random, int lifetime)
+    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, boolean moves, double x, double y, double z, float volume, ClientSoundBridge.VolumeCurve curve, float pitch, Random random, int lifetime)
     {
         super(event, category, random);
 
         this.entity = entity;
         this.moves = moves;
+        this.curve = curve;
         this.lifetime = lifetime;
         this.volume = volume;
         this.pitch = pitch;
@@ -53,6 +57,11 @@ public final class FollowingSoundInstance extends MovingSoundInstance
             this.setDone();
 
             return;
+        }
+
+        if (this.curve != null)
+        {
+            this.volume = this.curve.at(this.age);
         }
 
         if (this.moves)

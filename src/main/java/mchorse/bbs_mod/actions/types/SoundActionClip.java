@@ -3,6 +3,7 @@ package mchorse.bbs_mod.actions.types;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
+import mchorse.bbs_mod.camera.clips.hud.HudProperty;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.film.Film;
@@ -13,6 +14,8 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueLong;
 import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -47,6 +50,10 @@ public final class SoundActionClip extends ActionClip
      * file). Off when the data has no value, so a film made before the option plays as it did; a new clip takes it from the setting.
      */
     public final ValueBoolean fit = new ValueBoolean("fit", false);
+    /** Keyframes of a factor for the volume along the clip (in ticks from its start); the volume is multiplied by it while the clip is animated. */
+    public final KeyframeChannel<Double> volumeTrack = new KeyframeChannel<>("volume_track", KeyframeFactories.DOUBLE);
+    /** Whether the volume follows its track. Off at first, so a clip has one volume for all of it unless it is animated. */
+    public final ValueBoolean animateVolume = new ValueBoolean("animate_volume", false);
 
     /** What each entity already played at the tick the film is parked on, so a parked playhead does not repeat a sound. */
     private static final Map<IEntity, Played> CLIENT_PLAYED = new WeakHashMap<>();
@@ -72,6 +79,8 @@ public final class SoundActionClip extends ActionClip
         this.add(this.seed);
         this.add(this.follow);
         this.add(this.fit);
+        this.add(this.volumeTrack);
+        this.add(this.animateVolume);
     }
 
     /**
@@ -126,9 +135,11 @@ public final class SoundActionClip extends ActionClip
             int lifetime = fitted || length > 1 && (this.follow.get() || legacy) ? length : 0;
 
             /* The same seed picks the same variant of the sound as it did when it was recorded */
-            if (lifetime > 0 || this.follow.get())
+            ClientSoundBridge.VolumeCurve curve = this.volumeCurve();
+
+            if (lifetime > 0 || this.follow.get() || curve != null)
             {
-                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), point.x, point.y, point.z, this.volume.get(), this.pitch.get(), this.seed.get(), lifetime);
+                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), point.x, point.y, point.z, this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime);
             }
             else
             {
@@ -137,6 +148,17 @@ public final class SoundActionClip extends ActionClip
         }
         catch (IllegalArgumentException exception)
         {}
+    }
+
+    /** @return the volume along the clip when it is animated and its track has keyframes (only a sound the clip holds can change its volume), or null */
+    private ClientSoundBridge.VolumeCurve volumeCurve()
+    {
+        if (!this.animateVolume.get() || this.volumeTrack.isEmpty())
+        {
+            return null;
+        }
+
+        return (age) -> this.volume.get() * HudProperty.sampleTrack(this.volumeTrack, 1D, age, true, false).floatValue();
     }
 
     /** Whether the same sound of the same replay was played in this tick or the one before, by another entity of the film. */

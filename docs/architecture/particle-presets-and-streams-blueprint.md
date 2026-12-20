@@ -804,3 +804,18 @@ The scope of a group is a button that goes through **the shown emitter**, **all 
 **Distance.** Nothing to add: a clip that follows the form plays through `FollowingSoundInstance`, a moving sound with the game's linear attenuation, and a clip that does not follow plays at its place by the world's own sound call, which is positional too. Both fade with the distance to the listener as any sound of the game does; the volume recorded is the loop's own, without the distance.
 
 The check (`CaptureDomainCheck.rollingSound`) is rewritten for the chained clips.
+
+## 39. Animated volume of a sound clip (series SV1-SV3; SV1 built here)
+
+**Idea.** A sound clip keeps its **one volume** and can also have a **track of keyframes** for the volume, as the subtitle clip has for its values ("one value for the whole clip" or "values along the clip"). Phases, one per request:
+1. **SV1 ✅ (compiled; not run in game):** the track and the playback.
+2. **SV2:** the "Edit keyframes" button and the embedded view in `UISoundActionClip`, as `UISubtitleClip` does.
+3. **SV3:** the capture records the changing volume of a sound (the cart's rolling included, which then stops using the average per clip of section 38).
+
+**Decisions.**
+- `volume` stays a flat float (the stored format does not change). `HudProperty` keeps its value inside a group, which would move `volume` and break saved films, so what is shared is its sampling: `HudProperty.sampleTrack(track, base, tick, animated, discrete)` is now a static helper that `HudProperty.sample` uses too, and the sound clip uses it.
+- New values: `volume_track` (keyframes, relative to the start of the clip) and `animate_volume` (off by default, like `animate_content`). With the flag off or an empty track the clip plays as it did.
+- **The track multiplies the slider**: volume at a tick = `volume` × the track (1 where there is no track). The slider stays the general volume.
+- **Only a sound the clip keeps hold of can change its volume**, so a clip with an animated volume always plays through `FollowingSoundInstance` (as the game's own loops do): it asks the curve for the volume each tick (`ClientSoundBridge.VolumeCurve`). A server-played clip (actor replays) cannot animate it, as it cannot cut either.
+
+**SV1 built.** `HudProperty.sampleTrack`; `SoundActionClip.volumeTrack`, `animateVolume` and `volumeCurve()`; `ClientSoundBridge.follow` and `Follower` take the curve; `FollowingSoundInstance` sets its volume from it every tick. No interface yet (SV2) and no capture (SV3), so nothing creates a track but the data.
