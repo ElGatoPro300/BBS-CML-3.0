@@ -3890,8 +3890,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Emisores",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Ir al emisor número",
-    "bbs.ui.forms.editors.particle_group.others": "Pistas con claves de los demás",
-    "bbs.ui.forms.editors.particle_group.others_tip": "Lista también en el timeline las pistas con claves de los emisores que no se muestran.",
     "bbs.ui.forms.editors.particle_group.pager": "Emisor %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Muestra un emisor a la vez: sus valores aquí y todas sus pistas en el timeline. Los demás se siguen reproduciendo con sus claves.",
     "bbs.ui.forms.editors.particle_group.start": "Tick de inicio",

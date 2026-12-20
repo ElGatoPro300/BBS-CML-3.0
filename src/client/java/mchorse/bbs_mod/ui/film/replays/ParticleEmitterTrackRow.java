@@ -58,8 +58,7 @@ final class ParticleEmitterTrackRow
         sheets.forEach(group::add);
         group.pager = new UIKeyframeGroupPager(
             () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, form, index), () -> ask(editor, form),
-            () -> form.emitters.view().others(), () -> toggleOthers(editor, form),
-            UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OTHERS);
+            UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER);
         elements.add(0, group);
     }
 
@@ -104,14 +103,6 @@ final class ParticleEmitterTrackRow
             form.emitters.view().pick(entries.get(ParticleEmitterTrackView.clamp(index, entries.size())).getId());
             editor.updateChannelsList();
         }
-    }
-
-    private static void toggleOthers(UIReplaysEditor editor, ParticleGroupForm form)
-    {
-        ParticleEmitterTrackView view = form.emitters.view();
-
-        view.setOthers(!view.others());
-        editor.updateChannelsList();
     }
 
     /** Asks for the number of the emitter to show. */

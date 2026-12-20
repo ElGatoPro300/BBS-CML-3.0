@@ -135,7 +135,7 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
             {
                 String path = entry.getId() + "/" + channel.getId();
 
-                if (channel.isVisible() && this.view.shows(entry.getId(), shownId, hasKeys.test(path)))
+                if (channel.isVisible() && entry.getId().equals(shownId))
                 {
                     paths.add(path);
                 }

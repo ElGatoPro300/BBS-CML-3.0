@@ -3870,8 +3870,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "发射器",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "跳转到发射器编号",
-    "bbs.ui.forms.editors.particle_group.others": "其他发射器中带关键帧的轨道",
-    "bbs.ui.forms.editors.particle_group.others_tip": "同时在时间轴中列出未显示发射器里带关键帧的轨道。",
     "bbs.ui.forms.editors.particle_group.pager": "发射器 %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "一次只显示一个发射器：其数值显示在此处，其全部轨道显示在时间轴中。其余发射器仍会按各自的关键帧播放。",
     "bbs.ui.forms.editors.particle_group.start": "起始刻",

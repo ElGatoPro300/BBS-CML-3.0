@@ -1934,8 +1934,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_PAGER = L10n.lang("bbs.ui.forms.editors.particle_group.pager");
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP = L10n.lang("bbs.ui.forms.editors.particle_group.pager_tip");
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_JUMP = L10n.lang("bbs.ui.forms.editors.particle_group.jump");
-    public static final IKey FORMS_EDITORS_PARTICLE_GROUP_OTHERS = L10n.lang("bbs.ui.forms.editors.particle_group.others");
-    public static final IKey FORMS_EDITORS_PARTICLE_GROUP_OTHERS_TIP = L10n.lang("bbs.ui.forms.editors.particle_group.others_tip");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_PART = L10n.lang("bbs.ui.forms.editors.particle_stream.part");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_PART_ALL = L10n.lang("bbs.ui.forms.editors.particle_stream.part_all");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_PART_TIP = L10n.lang("bbs.ui.forms.editors.particle_stream.part_tip");

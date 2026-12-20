@@ -54,7 +54,6 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
     private final UILabel pagerLabel = UI.label(IKey.EMPTY);
     private final UIElement pager = UI.row(2, 0, UIConstants.CONTROL_HEIGHT);
     private final UITrackpad jump;
-    private final UIToggle others;
     /** The buttons around the picked emitter, with more emitters than a button each. */
     private final UIElement strip = UI.row(2, 0, UIConstants.CONTROL_HEIGHT);
     private final UIParticleSettings settings;
@@ -146,8 +145,6 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.jump = new UITrackpad((v) -> this.select(v.intValue() - 1)).integer().limit(1, 1);
         this.jump.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_JUMP);
 
-        this.others = new UIToggle(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OTHERS, false, (b) -> this.setOthers(b.getValue()));
-        this.others.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OTHERS_TIP);
         add.tooltip(UIKeys.GENERAL_ADD);
         duplicate.tooltip(UIKeys.GENERAL_DUPE);
         remove.tooltip(UIKeys.GENERAL_REMOVE);
@@ -425,16 +422,6 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         }
     }
 
-    /** The option that lists the tracks with keys of the emitters that are not shown. */
-    private void setOthers(boolean others)
-    {
-        if (!this.filling)
-        {
-            this.form.emitters.view().setOthers(others);
-            this.refreshTimeline();
-        }
-    }
-
     /** Tells the timeline which emitter is shown. */
     private void syncTimeline()
     {
@@ -501,18 +488,11 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.pager.removeFromParent();
         this.jump.removeFromParent();
         this.strip.removeFromParent();
-        this.others.removeFromParent();
 
         if (!few)
         {
             this.updatePager(entries);
             this.options.add(this.pager, this.jump, this.strip);
-        }
-
-        if (entries.size() > 1)
-        {
-            this.updateOthers();
-            this.options.add(this.others);
         }
 
         if (this.picked != null)
@@ -523,20 +503,6 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         this.options.resize();
         this.resize();
-    }
-
-    private void updateOthers()
-    {
-        this.filling = true;
-
-        try
-        {
-            this.others.setValue(this.form.emitters.view().others());
-        }
-        finally
-        {
-            this.filling = false;
-        }
     }
 
     private UIButton emitterButton(ParticleEmitterEntry entry, int index)

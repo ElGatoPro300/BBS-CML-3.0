@@ -3870,8 +3870,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Эмиттеры",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Перейти к эмиттеру номер",
-    "bbs.ui.forms.editors.particle_group.others": "Дорожки с ключами остальных",
-    "bbs.ui.forms.editors.particle_group.others_tip": "Также показывает на таймлайне дорожки с ключами эмиттеров, которые не отображаются.",
     "bbs.ui.forms.editors.particle_group.pager": "Эмиттер %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Показывает по одному эмиттеру: его значения здесь и все его дорожки на таймлайне. Остальные продолжают воспроизводиться со своими ключами.",
     "bbs.ui.forms.editors.particle_group.start": "Тик начала",

@@ -3870,8 +3870,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Pemancar",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Buka pemancar nomor",
-    "bbs.ui.forms.editors.particle_group.others": "Trek berkeyframe milik yang lain",
-    "bbs.ui.forms.editors.particle_group.others_tip": "Juga menampilkan di lini masa trek berkeyframe dari pemancar yang tidak ditampilkan.",
     "bbs.ui.forms.editors.particle_group.pager": "Pemancar %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Menampilkan satu pemancar sekaligus: nilainya di sini dan semua treknya di lini masa. Sisanya tetap diputar dengan keyframe-nya.",
     "bbs.ui.forms.editors.particle_group.start": "Tick mulai",

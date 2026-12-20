@@ -3870,8 +3870,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "Emissores",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "Ir para o emissor número",
-    "bbs.ui.forms.editors.particle_group.others": "Faixas com quadros-chave dos outros",
-    "bbs.ui.forms.editors.particle_group.others_tip": "Também lista na linha do tempo as faixas com quadros-chave dos emissores que não são mostrados.",
     "bbs.ui.forms.editors.particle_group.pager": "Emissor %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "Mostra um emissor por vez: seus valores aqui e todas as suas faixas na linha do tempo. Os demais continuam sendo reproduzidos com seus quadros-chave.",
     "bbs.ui.forms.editors.particle_group.start": "Tick de início",

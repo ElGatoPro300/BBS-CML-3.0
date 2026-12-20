@@ -3870,8 +3870,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "الباعثات",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "الانتقال إلى الباعث رقم",
-    "bbs.ui.forms.editors.particle_group.others": "مسارات المفاتيح للباقي",
-    "bbs.ui.forms.editors.particle_group.others_tip": "يعرض أيضًا في الجدول الزمني المسارات ذات المفاتيح للباعثات غير المعروضة.",
     "bbs.ui.forms.editors.particle_group.pager": "الباعث %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "يعرض باعثًا واحدًا في كل مرة: قيمه هنا وجميع مساراته في الجدول الزمني. أما الباقي فيستمر في التشغيل بمفاتيحه.",
     "bbs.ui.forms.editors.particle_group.start": "تكّة البداية",

@@ -3870,8 +3870,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "ตัวปล่อย",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "ไปยังตัวปล่อยหมายเลข",
-    "bbs.ui.forms.editors.particle_group.others": "แทร็กที่มีคีย์ของตัวอื่น",
-    "bbs.ui.forms.editors.particle_group.others_tip": "แสดงแทร็กที่มีคีย์ของตัวปล่อยที่ไม่ได้แสดงอยู่ในไทม์ไลน์ด้วย",
     "bbs.ui.forms.editors.particle_group.pager": "ตัวปล่อย %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "แสดงตัวปล่อยทีละตัว: ค่าของมันอยู่ตรงนี้ และแทร็กทั้งหมดของมันอยู่ในไทม์ไลน์ ส่วนที่เหลือยังเล่นต่อไปตามคีย์ของแต่ละตัว",
     "bbs.ui.forms.editors.particle_group.start": "ทิกเริ่มต้น",

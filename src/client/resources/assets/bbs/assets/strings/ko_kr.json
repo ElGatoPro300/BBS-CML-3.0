@@ -3870,8 +3870,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "방출기",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "방출기 번호로 이동",
-    "bbs.ui.forms.editors.particle_group.others": "나머지 방출기의 키가 있는 트랙",
-    "bbs.ui.forms.editors.particle_group.others_tip": "표시되지 않는 방출기 중 키가 있는 트랙도 타임라인에 함께 나열합니다.",
     "bbs.ui.forms.editors.particle_group.pager": "방출기 %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "한 번에 방출기 하나만 표시합니다. 값은 여기에, 모든 트랙은 타임라인에 나타납니다. 나머지는 키와 함께 계속 재생됩니다.",
     "bbs.ui.forms.editors.particle_group.start": "시작 틱",

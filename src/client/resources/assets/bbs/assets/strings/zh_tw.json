@@ -3870,8 +3870,6 @@
     "bbs.ui.forms.editors.particle_group.emitters": "發射器",
     "bbs.ui.forms.editors.particle_group.fold": "%s (%s)",
     "bbs.ui.forms.editors.particle_group.jump": "跳到發射器編號",
-    "bbs.ui.forms.editors.particle_group.others": "其他發射器中有關鍵影格的軌道",
-    "bbs.ui.forms.editors.particle_group.others_tip": "同時在時間軸中列出未顯示發射器裡有關鍵影格的軌道。",
     "bbs.ui.forms.editors.particle_group.pager": "發射器 %s / %s",
     "bbs.ui.forms.editors.particle_group.pager_tip": "一次只顯示一個發射器：其數值顯示在此處，其全部軌道顯示在時間軸中。其餘發射器仍會依各自的關鍵影格播放。",
     "bbs.ui.forms.editors.particle_group.start": "起始刻",
