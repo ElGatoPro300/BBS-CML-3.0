@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.ui.film.clips.actions;
 
 import mchorse.bbs_mod.actions.types.SoundActionClip;
+import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.capture.SoundFileLength;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -81,10 +83,14 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.volume.limit(0D, 16D).tooltip(UIKeys.CAMERA_PANELS_AUDIO_VOLUME);
         this.pitch = new UITrackpad(value -> this.editor.editMultiple(this.clip.pitch, field -> field.set(value.floatValue())));
         this.pitch.limit(0D, 4D).tooltip(UIKeys.ACTIONS_SOUND_PITCH);
-        this.x = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().x = value));
-        this.y = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().y = value));
-        this.z = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().z = value));
-        this.follow = new UIToggle(UIKeys.ACTIONS_SOUND_FOLLOW, (b) -> this.editor.editMultiple(this.clip.follow, field -> field.set(b.getValue())));
+        this.x = new UITrackpad(value -> this.editor.editMultiple(this.originValue(), field -> field.get().x = value));
+        this.y = new UITrackpad(value -> this.editor.editMultiple(this.originValue(), field -> field.get().y = value));
+        this.z = new UITrackpad(value -> this.editor.editMultiple(this.originValue(), field -> field.get().z = value));
+        this.follow = new UIToggle(UIKeys.ACTIONS_SOUND_FOLLOW, (b) ->
+        {
+            this.editor.editMultiple(this.clip.follow, field -> field.set(b.getValue()));
+            this.fillOrigin();
+        });
         this.follow.tooltip(UIKeys.ACTIONS_SOUND_FOLLOW_TOOLTIP);
         this.keyframes = UIClip.inspect(new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
         this.keyframes.sidePanelOnDemand();
@@ -120,7 +126,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch), this.offset, this.fit, this.loop, this.extend),
             new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.animateVolume, new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) -> this.embedKeyframes(this.keyframes))),
-            new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z), this.follow));
+            new UISection(UIKeys.ACTIONS_SOUND_ORIGIN, new UITransformRow(this.x, this.y, this.z), this.follow));
     }
 
     /**
@@ -188,6 +194,21 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         return this.keyframes;
     }
 
+    /** The origin that the fields edit: the offset from the form when the sound follows it, and the place otherwise; each keeps its own value. */
+    private ValuePoint originValue()
+    {
+        return this.clip.follow.get() ? this.clip.followOffset : this.clip.position;
+    }
+
+    private void fillOrigin()
+    {
+        Point point = this.originValue().get();
+
+        this.x.setValue(point.x);
+        this.y.setValue(point.y);
+        this.z.setValue(point.z);
+    }
+
     @Override
     public void fillData()
     {
@@ -206,9 +227,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.category.setValue(category);
         this.volume.setValue(this.clip.volume.get());
         this.pitch.setValue(this.clip.pitch.get());
-        this.x.setValue(this.clip.position.get().x);
-        this.y.setValue(this.clip.position.get().y);
-        this.z.setValue(this.clip.position.get().z);
+        this.fillOrigin();
         this.follow.setValue(this.clip.follow.get());
         this.fit.setValue(this.clip.fit.get());
         this.loop.setValue(this.clip.loop.get());

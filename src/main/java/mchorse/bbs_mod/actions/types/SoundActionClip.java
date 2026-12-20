@@ -54,6 +54,8 @@ public final class SoundActionClip extends ActionClip
     public final ValueBoolean fit = new ValueBoolean("fit", false);
     /** Whether the sound starts again as soon as its file ends, until the clip ends and cuts it. Off when the data has no value. */
     public final ValueBoolean loop = new ValueBoolean("loop", false);
+    /** Where the sound is from the form that it follows (with {@link #follow}), in blocks; the position is the place of a sound that does not follow. Nothing when the data has none. */
+    public final ValuePoint followOffset = new ValuePoint("follow_offset", new Point(0D, 0D, 0D));
     /**
      * Ticks of its file the sound has already played at the start of the clip (as the offset of the Audio clip): the sound starts that far into
      * its file. A negative one holds the sound back that long inside the clip. Trimming or splitting the clip keeps the phase through it.
@@ -89,6 +91,7 @@ public final class SoundActionClip extends ActionClip
         this.add(this.follow);
         this.add(this.fit);
         this.add(this.loop);
+        this.add(this.followOffset);
         this.add(this.offset);
         this.add(this.volumeTrack);
         this.add(this.animateVolume);
@@ -318,7 +321,7 @@ public final class SoundActionClip extends ActionClip
             int length = this.duration.get();
             boolean cut = this.loop.get() || this.fit.get() || this.follow.get() || id.equals(SoundEvents.ENTITY_MINECART_RIDING.getId());
 
-            next.handle = ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), point.x, point.y, point.z,
+            next.handle = ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), this.originX(point), this.originY(point), this.originZ(point),
                 this.volume.get(), this.volumeCurve(relative), this.pitch.get(), this.seed.get(), cut ? Math.max(1, length - relative) : 0, relative + this.offset.get(),
                 () -> System.nanoTime() - next.seen < KEEP_NANOS);
         }
@@ -377,7 +380,7 @@ public final class SoundActionClip extends ActionClip
 
             if (lifetime > 0 || this.follow.get() || curve != null || this.loop.get() || phase > 0)
             {
-                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), point.x, point.y, point.z, this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime, phase, null);
+                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), this.originX(point), this.originY(point), this.originZ(point), this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime, phase, null);
             }
             else
             {
@@ -388,13 +391,29 @@ public final class SoundActionClip extends ActionClip
         {}
     }
 
+    /* What the sound is given as its x, y and z: the offset from the form when it follows one, and the place when it does not. */
+    private double originX(Point point)
+    {
+        return this.follow.get() ? this.followOffset.get().x : point.x;
+    }
+
+    private double originY(Point point)
+    {
+        return this.follow.get() ? this.followOffset.get().y : point.y;
+    }
+
+    private double originZ(Point point)
+    {
+        return this.follow.get() ? this.followOffset.get().z : point.z;
+    }
+
     /** What a sound that plays over the clip is started with and cannot be changed afterwards (the volume and its curve are read while it sounds). */
     private String signature()
     {
         Point point = this.position.get();
 
         return this.sound.get() + "|" + this.category.get() + "|" + this.seed.get() + "|" + this.pitch.get() + "|" + this.loop.get() + "|" + this.follow.get()
-            + "|" + this.fit.get() + "|" + this.offset.get() + "|" + point.x + "|" + point.y + "|" + point.z;
+            + "|" + this.fit.get() + "|" + this.offset.get() + "|" + this.followOffset.get().x + "|" + this.followOffset.get().y + "|" + this.followOffset.get().z + "|" + point.x + "|" + point.y + "|" + point.z;
     }
 
     /** @return the volume along the clip, for a sound that starts {@code startTick} ticks into it, when it is animated and its track has keyframes (only a sound the clip holds can change its volume), or null */
@@ -464,7 +483,11 @@ public final class SoundActionClip extends ActionClip
         }
 
         Point point = this.position.get();
-        player.getServerWorld().playSound(null, point.x, point.y, point.z, RegistryEntry.of(SoundEvent.of(id)), category, this.volume.get(), this.pitch.get(), this.seed.get());
+        double x = this.follow.get() ? actor.getX() + this.followOffset.get().x : point.x;
+        double y = this.follow.get() ? actor.getY() + this.followOffset.get().y : point.y;
+        double z = this.follow.get() ? actor.getZ() + this.followOffset.get().z : point.z;
+
+        player.getServerWorld().playSound(null, x, y, z, RegistryEntry.of(SoundEvent.of(id)), category, this.volume.get(), this.pitch.get(), this.seed.get());
     }
 
     @Override

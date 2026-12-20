@@ -72,6 +72,7 @@ public final class ClientSoundBridge
     }
 
     /**
+     * @param x the place of the sound, or its offset from the entity when it {@code moves} (the same for y and z)
      * @param phase the ticks of its file the sound has already played, for a loop that starts in the middle
      * @param alive asked every tick: the sound is cut when it says no, so a sound nobody asks for any more does not go on
      * @return the sound that started, or null when the client cannot start one
@@ -82,7 +83,7 @@ public final class ClientSoundBridge
 
         if (current == null)
         {
-            play(world, id, category, moves ? entity.getX() : x, moves ? entity.getY() : y, moves ? entity.getZ() : z, curve == null ? volume : curve.at(0), pitch, seed);
+            play(world, id, category, moves ? entity.getX() + x : x, moves ? entity.getY() + y : y, moves ? entity.getZ() + z : z, curve == null ? volume : curve.at(0), pitch, seed);
 
             return null;
         }

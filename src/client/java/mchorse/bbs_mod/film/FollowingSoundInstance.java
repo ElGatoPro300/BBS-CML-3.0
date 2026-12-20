@@ -47,6 +47,10 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     private final BooleanSupplier alive;
     /** The volume it has when the curve says nothing (the one it was built with). */
     private final float startVolume;
+    /** Where it is from the entity it follows (nothing when it was given no offset). */
+    private final double offsetX;
+    private final double offsetY;
+    private final double offsetZ;
     private int age;
     private int tries;
     private boolean phased;
@@ -78,6 +82,9 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         /* A sound that starts in the middle is silent until its source is playing and has been moved, or its beginning would be heard */
         this.volume = this.phased ? this.startVolume : SILENT;
         this.pitch = pitch;
+        this.offsetX = moves ? x : 0D;
+        this.offsetY = moves ? y : 0D;
+        this.offsetZ = moves ? z : 0D;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -90,9 +97,9 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
 
     private void follow()
     {
-        this.x = this.entity.getX();
-        this.y = this.entity.getY();
-        this.z = this.entity.getZ();
+        this.x = this.entity.getX() + this.offsetX;
+        this.y = this.entity.getY() + this.offsetY;
+        this.z = this.entity.getZ() + this.offsetZ;
     }
 
     /**

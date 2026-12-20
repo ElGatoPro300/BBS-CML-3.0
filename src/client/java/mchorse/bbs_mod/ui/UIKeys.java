@@ -211,6 +211,7 @@ public class UIKeys
     public static final IKey ACTIONS_SOUND_FIT_TOOLTIP = L10n.lang("bbs.ui.actions.sound.fit-tooltip");
     public static final IKey ACTIONS_SOUND_ANIMATE_VOLUME = L10n.lang("bbs.ui.actions.sound.animate_volume");
     public static final IKey ACTIONS_SOUND_ANIMATE_VOLUME_TOOLTIP = L10n.lang("bbs.ui.actions.sound.animate_volume-tooltip");
+    public static final IKey ACTIONS_SOUND_ORIGIN = L10n.lang("bbs.ui.actions.sound.origin");
     public static final IKey ACTIONS_SOUND_LOOP = L10n.lang("bbs.ui.actions.sound.loop");
     public static final IKey ACTIONS_SOUND_LOOP_TOOLTIP = L10n.lang("bbs.ui.actions.sound.loop-tooltip");
     public static final IKey ACTIONS_SOUND_EXTEND = L10n.lang("bbs.ui.actions.sound.extend");
