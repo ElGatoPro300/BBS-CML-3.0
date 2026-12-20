@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
@@ -20,7 +21,10 @@ public final class TextPassState
     {
         if (!GlState.isOpenGl())
         {
-            return () -> {};
+            /* The other backends keep the blend and the depth function of the pass as overrides of GlState */
+            GlOverrides overrides = GlOverrides.capture();
+
+            return overrides::restore;
         }
 
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);

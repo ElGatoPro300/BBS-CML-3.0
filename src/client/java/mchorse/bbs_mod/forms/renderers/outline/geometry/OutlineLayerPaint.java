@@ -260,20 +260,24 @@ final class OutlineLayerPaint
         {
             GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
         }
-        else
+        else if (openGl)
         {
-            if (openGl)
-            {
-                GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-            }
+            GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
             GlState._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         }
+        else
+        {
+            /* RenderPearl sets no blend constant (it stays 0): the mix goes in the alpha of the vertices, which the constant ignores on OpenGL */
+            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+        }
+
+        boolean mixed = !openGl && style.textureMode() != OutlineTextureMode.ADD && style.textureMode() != OutlineTextureMode.SCREEN;
 
         this.multiplying = true;
 
         try
         {
-            this.paintLayer(stack, shell, meshed, style.textureOnly(), inflate, opacity);
+            this.paintLayer(stack, shell, meshed, style.textureOnly(), inflate, mixed ? style.textureMix() : opacity);
         }
         finally
         {

@@ -37,7 +37,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 import java.util.function.Consumer;
 
@@ -106,7 +105,7 @@ public final class LabelGlowPass
                 return;
             }
 
-            if (VanillaFormColorPass.usesPack() && GlState.isOpenGl() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO && !FlatQuadGlow.isCapturing())
+            if (VanillaFormColorPass.usesPack() && GlState.queryBlendSourceZero() && !FlatQuadGlow.isCapturing())
             {
                 return;
             }
@@ -121,7 +120,7 @@ public final class LabelGlowPass
     {
         Runnable state = TextPassState.capture();
         boolean capture = FlatQuadGlow.isCapturing();
-        boolean additive = !capture && (!GlState.isOpenGl() || GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO);
+        boolean additive = !capture && !GlState.queryBlendSourceZero();
 
         boolean masked = !capture && ModelSurfaceColorPass.redrawingMasked() && VanillaFormColorPass.usesPack() && MaskedModelColorPass.supportsRedraw(effect);
         GlProgram pack = masked

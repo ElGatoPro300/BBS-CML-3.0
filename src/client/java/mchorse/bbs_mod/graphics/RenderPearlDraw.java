@@ -102,11 +102,19 @@ public final class RenderPearlDraw
             }
 
             ByteBuffer indexBytes = buffer.indexBuffer();
+            PrimitiveTopology topology = state.primitiveTopology();
+            boolean hasCustomIndices = indexBytes != null && indexBytes.remaining() > 0;
+
+            /* Front-face culling turns the triangles: the indices of the mesh are its own (it is released after this draw) */
+            if (hasCustomIndices && turnsWinding(pipeline, topology))
+            {
+                FrontFaceWinding.reverse(indexBytes, state.indexType());
+            }
+
             GpuBufferSlice vertexSlice = TransientBufferRing.uploadVertices(device, vertexBytes);
             GpuBuffer fallbackVertices = vertexSlice == null
                 ? device.createBuffer(() -> "bbs:immediate_vb", GpuBuffer.USAGE_VERTEX, vertexBytes)
                 : null;
-            boolean hasCustomIndices = indexBytes != null && indexBytes.remaining() > 0;
             GpuBufferSlice indexSlice = hasCustomIndices ? TransientBufferRing.uploadIndices(device, indexBytes) : null;
             GpuBuffer fallbackIndices = hasCustomIndices && indexSlice == null
                 ? device.createBuffer(() -> "bbs:immediate_ib", GpuBuffer.USAGE_INDEX, indexBytes)
@@ -115,7 +123,6 @@ public final class RenderPearlDraw
             try (GpuBuffer ownedVertices = fallbackVertices; GpuBuffer ownedIndices = fallbackIndices)
             {
                 GpuBufferSlice activeVertices = vertexSlice != null ? vertexSlice : ownedVertices.slice();
-                PrimitiveTopology topology = state.primitiveTopology();
 
                 if (indexSlice != null || ownedIndices != null)
                 {
@@ -125,20 +132,9 @@ public final class RenderPearlDraw
 
                     executePass(device, activeVertices, indexBuffer, state.indexType(), firstIndex, state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
                 }
-                else if (topology == PrimitiveTopology.QUADS || topology == PrimitiveTopology.LINES)
-                {
-                    RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(topology);
-                    GpuBuffer indices = sequential.getBuffer(state.indexCount());
-
-                    executePass(device, activeVertices, indices, sequential.type(), 0, state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
-                }
                 else
                 {
-                    RenderPipeline effective = topology == PrimitiveTopology.TRIANGLES
-                        ? PipelineVariants.asTriangles(pipeline)
-                        : pipeline;
-
-                    executePass(device, activeVertices, null, null, 0, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix, preserveBlend);
+                    drawSequential(device, activeVertices, topology, state.indexCount(), state.vertexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
                 }
             }
         }
@@ -158,23 +154,7 @@ public final class RenderPearlDraw
             return;
         }
 
-        PrimitiveTopology topology = state.primitiveTopology();
-
-        if (topology == PrimitiveTopology.QUADS || topology == PrimitiveTopology.LINES)
-        {
-            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(topology);
-            GpuBuffer indices = sequential.getBuffer(state.indexCount());
-
-            executePass(device, vertices, indices, sequential.type(), 0, state.indexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, false);
-        }
-        else
-        {
-            RenderPipeline effective = topology == PrimitiveTopology.TRIANGLES
-                ? PipelineVariants.asTriangles(pipeline)
-                : pipeline;
-
-            executePass(device, vertices, null, null, 0, state.vertexCount(), 0, effective, layerTextures, modelView, textureMatrix, false);
-        }
+        drawSequential(device, vertices, state.primitiveTopology(), state.indexCount(), state.vertexCount(), 0, pipeline, layerTextures, modelView, textureMatrix, false);
     }
 
     public static void drawVertices(GpuBufferSlice vertices, int firstVertex, int vertexCount, RenderPipeline pipeline, Matrix4f modelView, Matrix4f textureMatrix)
@@ -191,18 +171,77 @@ public final class RenderPearlDraw
             return;
         }
 
-        if (pipeline.getPrimitiveTopology() == PrimitiveTopology.QUADS)
-        {
-            int indexCount = (vertexCount / 4) * 6;
-            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-            GpuBuffer indices = sequential.getBuffer(indexCount);
+        PrimitiveTopology topology = pipeline.getPrimitiveTopology();
 
-            executePass(device, vertices, indices, sequential.type(), 0, indexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
+        if (topology == PrimitiveTopology.QUADS)
+        {
+            drawSequential(device, vertices, topology, (vertexCount / 4) * 6, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
+        }
+        else if (turnsWinding(pipeline, topology))
+        {
+            drawUnindexed(device, vertices, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
         }
         else
         {
             executePass(device, vertices, null, null, 0, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, false);
         }
+    }
+
+    /** Whether a draw of this topology has to turn its triangles for front-face culling (lines and points have no faces). */
+    private static boolean turnsWinding(RenderPipeline pipeline, PrimitiveTopology topology)
+    {
+        return (topology == PrimitiveTopology.TRIANGLES || topology == PrimitiveTopology.QUADS) && FrontFaceWinding.active(pipeline);
+    }
+
+    /** A draw with no indices of its own: quads and lines through the sequential buffer of the game, the rest as they come. */
+    private static void drawSequential(GpuDevice device, GpuBufferSlice vertices, PrimitiveTopology topology, int indexCount, int vertexCount, int firstVertex,
+        RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures, Matrix4f modelView, Matrix4f textureMatrix, boolean preserveBlend)
+    {
+        if (topology == PrimitiveTopology.QUADS || topology == PrimitiveTopology.LINES)
+        {
+            GpuBufferSlice turned = topology == PrimitiveTopology.QUADS && turnsWinding(pipeline, topology) ? FrontFaceWinding.quads(device, indexCount) : null;
+
+            if (turned != null)
+            {
+                executePass(device, vertices, turned.buffer(), IndexType.INT, FrontFaceWinding.firstIndex(turned), indexCount, firstVertex, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
+
+                return;
+            }
+
+            RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(topology);
+            GpuBuffer indices = sequential.getBuffer(indexCount);
+
+            executePass(device, vertices, indices, sequential.type(), 0, indexCount, firstVertex, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
+
+            return;
+        }
+
+        RenderPipeline effective = topology == PrimitiveTopology.TRIANGLES ? PipelineVariants.asTriangles(pipeline) : pipeline;
+
+        if (turnsWinding(effective, topology))
+        {
+            drawUnindexed(device, vertices, vertexCount, firstVertex, effective, layerTextures, modelView, textureMatrix, preserveBlend);
+
+            return;
+        }
+
+        executePass(device, vertices, null, null, 0, vertexCount, firstVertex, effective, layerTextures, modelView, textureMatrix, preserveBlend);
+    }
+
+    /** Triangles with no indices, drawn through indices that turn each one; as they come when those do not fit the ring. */
+    private static void drawUnindexed(GpuDevice device, GpuBufferSlice vertices, int vertexCount, int firstVertex,
+        RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures, Matrix4f modelView, Matrix4f textureMatrix, boolean preserveBlend)
+    {
+        GpuBufferSlice turned = FrontFaceWinding.triangles(device, vertexCount);
+
+        if (turned == null)
+        {
+            executePass(device, vertices, null, null, 0, vertexCount, firstVertex, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
+
+            return;
+        }
+
+        executePass(device, vertices, turned.buffer(), IndexType.INT, FrontFaceWinding.firstIndex(turned), vertexCount / 3 * 3, firstVertex, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
     }
 
     private static void executePass(GpuDevice device, GpuBufferSlice vertices, GpuBuffer indexBuffer, IndexType indexType,
@@ -670,6 +709,27 @@ public final class RenderPearlDraw
         }
 
         return null;
+    }
+
+    /**
+     * The size in pixels of the area a draw fills right now, as {@code {width, height}}: the viewport when one is set,
+     * otherwise the whole target; null when there is no target to draw into.
+     */
+    public static int[] targetSize()
+    {
+        TargetViews target = resolveTarget();
+        GpuTextureView color = target != null && !target.colors.isEmpty() ? target.colors.get(0) : null;
+
+        if (color == null || color.isClosed())
+        {
+            return null;
+        }
+
+        int width = color.getWidth(0);
+        int height = color.getHeight(0);
+        int[] viewport = resolveClampedViewport(width, height);
+
+        return viewport != null ? new int[] {viewport[2], viewport[3]} : new int[] {width, height};
     }
 
     public static boolean isMainTarget()

@@ -2,7 +2,6 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -172,11 +171,9 @@ public final class RenderPearlModelMesh
         {
             BufferBuilder builder = new BufferBuilder(byteBuffer, PrimitiveTopology.TRIANGLES, format);
 
-            boolean reverseWinding = GlState.isFrontFaceCulled() && (drawCount % 3 == 0);
-
             for (int tIdx = 0; tIdx < drawCount; tIdx++)
             {
-                int i = first + (reverseWinding ? swapTriangleIndex(tIdx) : tIdx);
+                int i = first + tIdx;
                 int p = i * 3;
                 int t = i * 2;
                 float x = vertices[p];
@@ -247,23 +244,6 @@ public final class RenderPearlModelMesh
                 RenderPearlDraw.draw(mesh, pipeline, List.of(), modelView, null, true);
             }
         }
-    }
-
-    private static int swapTriangleIndex(int index)
-    {
-        int mod = index % 3;
-
-        if (mod == 1)
-        {
-            return index + 1;
-        }
-
-        if (mod == 2)
-        {
-            return index - 1;
-        }
-
-        return index;
     }
 
     private static int toColorByte(float value)

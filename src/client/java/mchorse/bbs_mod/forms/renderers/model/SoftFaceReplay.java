@@ -76,10 +76,7 @@ final class SoftFaceReplay
     {
         if (!GlState.isOpenGl())
         {
-            if (front || back)
-            {
-                draw.run();
-            }
+            cullOverrides(back, front, flipWinding, draw);
 
             return;
         }
@@ -109,6 +106,46 @@ final class SoftFaceReplay
         {
             GL11.glCullFace(savedCullFace);
             GL11.glFrontFace(savedFrontFace);
+
+            if (cullWasEnabled)
+            {
+                GlState._enableCull();
+            }
+            else
+            {
+                GlState._disableCull();
+            }
+        }
+    }
+
+    /**
+     * The same passes on the backends that keep culling as overrides of {@link GlState}: there is no front-face winding
+     * to set, so a mirrored transform swaps the face that is culled instead.
+     */
+    private static void cullOverrides(boolean back, boolean front, boolean flipWinding, Runnable draw)
+    {
+        boolean cullWasEnabled = GlState.isCullEnabled();
+        int savedCullFace = GlState.getCullFace();
+
+        GlState._enableCull();
+
+        try
+        {
+            if (back)
+            {
+                GlState._cullFace(flipWinding ? GL11.GL_BACK : GL11.GL_FRONT);
+                draw.run();
+            }
+
+            if (front)
+            {
+                GlState._cullFace(flipWinding ? GL11.GL_FRONT : GL11.GL_BACK);
+                draw.run();
+            }
+        }
+        finally
+        {
+            GlState._cullFace(savedCullFace);
 
             if (cullWasEnabled)
             {

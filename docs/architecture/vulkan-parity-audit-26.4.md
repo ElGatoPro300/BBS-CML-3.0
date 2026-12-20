@@ -93,52 +93,56 @@ Vulkan (which also gives back the blend of `OutlineFlatPass` and `OutlineLayerPa
 `GlOverrides.reset()` clears every override at the start of each frame (`GameRendererMixin.render`), so a
 pass that still leaks one only affects the rest of that frame.
 
-### 5. Front-face culling only works for model meshes
+### 5. Front-face culling only worked for model meshes (fixed)
 
-`GlState._cullFace(GL_FRONT)` is emulated on Vulkan only by `RenderPearlModelMesh` (line 175), which
-reverses the winding. `RenderPearlDraw` ignores the cull face, so every other draw culls back faces.
-The inverted-hull outline shells (`OutlineGeometryRenderer`, `OutlineRecordedHulls`,
-`OutlineRecordedHullEffects`, `OutlineMeshShellDraw`, `OutlineBobjHull`) and `SoftFaceReplay` rely on
-front culling; the shells drawn through `ModelVAORenderer` are fine, the others are not.
+`GlState._cullFace(GL_FRONT)` was emulated on Vulkan only by `RenderPearlModelMesh`, which reversed the
+winding; every other draw culled back faces, the inverted-hull outline shells included.
 
-Fix: apply the cull face in `RenderPearlDraw` (reverse the index order, or a front-cull pipeline variant
-if RenderPearl offers one).
+Fixed: RenderPearl pipelines can only cull back faces, so `RenderPearlDraw` turns the triangles of every
+draw that asks for front faces (`FrontFaceWinding`): the indices of a mesh are reversed in place, quads and
+plain triangles get reversed indices from the transient ring. `RenderPearlModelMesh` no longer reverses its
+own, which would turn them twice.
 
-### 6. Translucent models skip the back-then-front face passes
 
-`SoftFaceReplay.cull` draws back faces then front faces on OpenGL (a translucent shell shows its
-interior in order), and only the back faces when the camera is inside a piece. On Vulkan it draws once
-with the current culling. Two-sided translucent models lose their interior or sort wrong, and a camera
-inside a piece sees the front faces. Depends on 5.
+### 6. Translucent models skipped the back-then-front face passes (fixed)
 
-### 7. Blend constant missing (outline texture "mix" mode)
+`SoftFaceReplay.cull` drew once on Vulkan with the current culling.
 
-`OutlineLayerPaint` and `OutlineMobMesh` blend the outline texture with `CONSTANT_ALPHA` and set the
-constant with `glBlendColor` only on OpenGL. RenderPearl has no blend constant in this code, so on Vulkan
-the mix amount is undefined.
+Fixed: it draws the same passes through the `GlState` cull face (now honoured, see 5). There is no front-face
+winding to set, so a mirrored transform swaps the culled face instead.
 
-Fix: give the mix through the vertex or uniform alpha and blend with `SRC_ALPHA`.
 
-### 8. Negative glow of labels drawn as a positive glow
+### 7. Blend constant missing (outline texture "mix" mode) (fixed)
 
-`LabelGlowPass` (lines 109 and 124) tells the darkening pass apart by reading `GL_BLEND_SRC_RGB == ZERO`
-on OpenGL. On Vulkan it always assumes the additive pass, so a negative glow on a label brightens.
+RenderPearl has no way to set the blend constant and its Vulkan backend never writes one, so
+`CONSTANT_ALPHA` was 0 and the "mix" mode drew nothing of the image.
 
-Fix: a `GlState` helper that reads the source factor from the blend override on Vulkan.
+Fixed: on Vulkan `OutlineLayerPaint` and `OutlineMobMesh` give the mix as the alpha of the vertices and blend
+with `SRC_ALPHA`. Difference left: where the image has alpha below 1 the alpha of the texture scales the mix
+(the constant ignores it on OpenGL).
 
-### 9. Mipmaps are never generated on Vulkan
 
-`Texture.generateMipmap` only calls `glGenerateMipmap` on OpenGL, and textures are allocated with one
-level. The mipmap option (image overlays, model textures) does nothing on Vulkan: minified textures
-alias and shimmer.
+### 8. Negative glow of labels drawn as a positive glow (fixed)
 
-Fix: allocate the full chain and build the levels (CPU downscale on upload, or a blit pass).
+`LabelGlowPass` read `GL_BLEND_SRC_RGB == ZERO` on OpenGL only and always assumed the additive pass on
+Vulkan; `TextPassState.capture` gave back nothing there.
 
-### 10. Rope thickness ignores offscreen targets (minor)
+Fixed: `GlState.queryBlendSourceZero()` reads the blend override on Vulkan, and `TextPassState` gives back
+the overrides through `GlOverrides`.
 
-`RopeMesh` (line 328) uses the window size as viewport on Vulkan, not the viewport of the target, so the
-thread width is off in previews and framebuffer forms. `UIUtils` (line 104) already uses
-`GlState.getViewport()`.
+
+### 9. Mipmaps (not a parity gap)
+
+`Texture` allocates one level on both backends (every `ensureAllocated` call asks for 1), so
+`generateMipmap` never builds levels on OpenGL either. RenderPearl has no mipmap generation. If mipmaps are
+wanted, it is a feature for both: allocate the chain and build the levels on upload (CPU downscale).
+
+
+### 10. Rope thickness ignored offscreen targets (fixed)
+
+`RopeMesh` measured the thread on the window on Vulkan. It now uses `RenderPearlDraw.targetSize()`: the
+viewport when one is set, otherwise the target that is drawn into.
+
 
 ## Second pass: risks to check in game
 

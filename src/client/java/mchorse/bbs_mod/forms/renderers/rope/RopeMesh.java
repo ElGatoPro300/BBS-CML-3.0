@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
@@ -331,10 +332,11 @@ final class RopeMesh
         }
         else
         {
+            int[] size = RenderPearlDraw.targetSize();
             Minecraft mc = Minecraft.getInstance();
 
-            viewport[2] = mc.getWindow().getWidth();
-            viewport[3] = mc.getWindow().getHeight();
+            viewport[2] = size != null ? size[0] : mc.getWindow().getWidth();
+            viewport[3] = size != null ? size[1] : mc.getWindow().getHeight();
         }
 
         float pixels = Math.max(THREAD_PIXELS, viewport[2] / THREAD_SCREEN * THREAD_PIXELS);

@@ -269,6 +269,22 @@ public final class GlState
         return isOpenGl() ? GL11.glIsEnabled(GL11.GL_CULL_FACE) : isCullEnabled();
     }
 
+    /**
+     * Whether the blend in place drops the source color (its source factor is 0), as the darkening of a negative glow sets it:
+     * OpenGL asks the driver, the other backends read the blend override (none means the blend of the pipeline, never that one).
+     */
+    public static boolean queryBlendSourceZero()
+    {
+        if (isOpenGl())
+        {
+            return GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO;
+        }
+
+        BlendFunction blend = BLEND_FUNCTION_OVERRIDE.get();
+
+        return blend != null && blend.color().sourceFactor() == BlendFactor.ZERO;
+    }
+
     public static int getCullFace()
     {
         return CULL_FACE.get();
