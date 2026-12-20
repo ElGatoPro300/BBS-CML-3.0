@@ -7,6 +7,8 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * Lets sound clips play on the client without the shared code touching client classes. The game
  * only plays a positioned sound with a seed in a client world when the sound comes from the
@@ -20,6 +22,14 @@ public final class ClientSoundBridge
         void play(World world, SoundEvent event, SoundCategory category, double x, double y, double z, float volume, float pitch, long seed);
     }
 
+    /** A sound that was started, to be stopped or asked if it still sounds. */
+    public interface Handle
+    {
+        void stop();
+
+        boolean isActive();
+    }
+
     /** The volume of a sound while it plays: what the sound is told each tick, from the ticks it has sounded for. */
     public interface VolumeCurve
     {
@@ -29,7 +39,7 @@ public final class ClientSoundBridge
     /** Plays a sound that is cut after some ticks, and that goes where an entity of the film goes while it sounds or stays at a place. */
     public interface Follower
     {
-        void follow(World world, SoundEvent event, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime);
+        Handle follow(World world, SoundEvent event, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime, int phase, BooleanSupplier alive);
     }
 
     private static volatile Player player;
@@ -51,7 +61,17 @@ public final class ClientSoundBridge
     }
 
     /** Plays a sound that is cut after {@code lifetime} ticks (0 lets it end with its file) and starts again when its file ends if it loops, following an entity or at a place; where the client cannot do that, it plays as a plain sound. */
-    public static void follow(World world, Identifier id, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime)
+    public static Handle follow(World world, Identifier id, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime)
+    {
+        return follow(world, id, category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime, 0, null);
+    }
+
+    /**
+     * @param phase the ticks of its file the sound has already played, for a loop that starts in the middle
+     * @param alive asked every tick: the sound is cut when it says no, so a sound nobody asks for any more does not go on
+     * @return the sound that started, or null when the client cannot start one
+     */
+    public static Handle follow(World world, Identifier id, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime, int phase, BooleanSupplier alive)
     {
         Follower current = follower;
 
@@ -59,14 +79,14 @@ public final class ClientSoundBridge
         {
             play(world, id, category, moves ? entity.getX() : x, moves ? entity.getY() : y, moves ? entity.getZ() : z, curve == null ? volume : curve.at(0), pitch, seed);
 
-            return;
+            return null;
         }
 
         playing = true;
 
         try
         {
-            current.follow(world, SoundEvent.of(id), category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime);
+            return current.follow(world, SoundEvent.of(id), category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime, phase, alive);
         }
         finally
         {

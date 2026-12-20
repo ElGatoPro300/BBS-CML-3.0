@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.numeric.ValueLong;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -52,6 +53,8 @@ public final class SoundActionClip extends ActionClip
     public final ValueBoolean fit = new ValueBoolean("fit", false);
     /** Whether the sound starts again as soon as its file ends, until the clip ends and cuts it. Off when the data has no value. */
     public final ValueBoolean loop = new ValueBoolean("loop", false);
+    /** Ticks of its file a looping clip has already played at its start (as the offset of the Audio clip), so trimming or splitting it keeps the phase. */
+    public final ValueInt offset = new ValueInt("offset", 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
     /** Keyframes of a factor for the volume along the clip (in ticks from its start); the volume is multiplied by it while the clip is animated. */
     public final KeyframeChannel<Double> volumeTrack = new KeyframeChannel<>("volume_track", KeyframeFactories.DOUBLE);
     /** Whether the volume follows its track. Off at first, so a clip has one volume for all of it unless it is animated. */
@@ -82,6 +85,7 @@ public final class SoundActionClip extends ActionClip
         this.add(this.follow);
         this.add(this.fit);
         this.add(this.loop);
+        this.add(this.offset);
         this.add(this.volumeTrack);
         this.add(this.animateVolume);
     }
@@ -101,6 +105,26 @@ public final class SoundActionClip extends ActionClip
         }
     }
 
+    /** What a looping clip keeps for the sound it has started for an entity. */
+    private static final class Running
+    {
+        ClientSoundBridge.Handle handle;
+        /** The film tick it started at and when (nanoseconds), to see that the playhead jumped. */
+        int startTick;
+        long startedAt;
+        /** The last time the clip asked for it, so a film that stopped asking lets it go. */
+        long seen;
+    }
+
+    /** The looping sounds that sound now, for each entity. */
+    private static final Map<IEntity, Map<SoundActionClip, Running>> RUNNING = new WeakHashMap<>();
+    /** How long a looping sound goes on without the film asking for it. */
+    private static final long KEEP_NANOS = 1_000_000_000L;
+    /** How long it is given to start before a sound that does not sound is taken to have failed. */
+    private static final long START_NANOS = 500_000_000L;
+    /** How far, in ticks, the playhead may be from where the sound has got to before it is started again at the new place. */
+    private static final int DRIFT_TICKS = 10;
+
     /** The sound also plays on the client, for the replays the server does not play (the ones that are not actors). */
     @Override
     public boolean isClient()
@@ -109,8 +133,112 @@ public final class SoundActionClip extends ActionClip
     }
 
     @Override
+    public boolean spansClip()
+    {
+        return this.loop.get();
+    }
+
+    @Override
+    public void shiftLeft(int tick, boolean direct)
+    {
+        super.shiftLeft(tick, direct);
+
+        int offset = this.offset.get() - (this.tick.get() - tick);
+
+        if (direct)
+        {
+            this.offset.setDirect(offset);
+        }
+        else
+        {
+            this.offset.set(offset);
+        }
+    }
+
+    @Override
+    protected void breakDownClip(Clip original, int offset)
+    {
+        super.breakDownClip(original, offset);
+
+        this.offset.set(this.offset.get() + offset);
+    }
+
+    /**
+     * A looping clip is a function of the tick of the film and of whether it plays: while it plays the sound sounds in the phase of that
+     * tick (started in the middle if the playback began inside the clip, or the playhead jumped); when it is parked, paused or dragged it
+     * is silent, and when it plays again the sound goes on in phase.
+     */
+    @Override
+    protected void applyClientSpan(IEntity entity, Film film, Replay replay, int tick, boolean playing)
+    {
+        World world = entity.getWorld();
+        Identifier id = Identifier.tryParse(this.sound.get());
+
+        if (world == null || !world.isClient() || id == null || replay.actor.get() || replay.fp.get())
+        {
+            return;
+        }
+
+        Map<SoundActionClip, Running> running = RUNNING.computeIfAbsent(entity, (key) -> new IdentityHashMap<>());
+        Running state = running.get(this);
+        long now = System.nanoTime();
+
+        if (state != null)
+        {
+            state.seen = now;
+
+            long ticksPassed = (now - state.startedAt) / 50_000_000L;
+            boolean failed = !state.handle.isActive() && now - state.startedAt > START_NANOS;
+            boolean jumped = Math.abs(tick - (state.startTick + ticksPassed)) > DRIFT_TICKS;
+
+            if (!playing || failed || jumped)
+            {
+                state.handle.stop();
+                running.remove(this);
+
+                state = null;
+            }
+        }
+
+        if (!playing || state != null)
+        {
+            return;
+        }
+
+        Running next = new Running();
+        int relative = tick - this.tick.get();
+        Point point = this.position.get();
+
+        next.startTick = tick;
+        next.startedAt = now;
+        next.seen = now;
+
+        try
+        {
+            next.handle = ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), true, point.x, point.y, point.z,
+                this.volume.get(), this.volumeCurve(relative), this.pitch.get(), this.seed.get(), Math.max(1, this.duration.get() - relative), relative + this.offset.get(),
+                () -> System.nanoTime() - next.seen < KEEP_NANOS);
+        }
+        catch (IllegalArgumentException exception)
+        {
+            return;
+        }
+
+        if (next.handle != null)
+        {
+            running.put(this, next);
+        }
+    }
+
+    @Override
     protected void applyClientAction(IEntity entity, Film film, Replay replay, int tick)
     {
+        /* A looping clip is played over all its ticks (applyClientSpan) */
+        if (this.loop.get())
+        {
+            return;
+        }
+
         World world = entity.getWorld();
         Identifier id = Identifier.tryParse(this.sound.get());
 
@@ -139,7 +267,7 @@ public final class SoundActionClip extends ActionClip
             int lifetime = this.loop.get() || fitted || length > 1 && (this.follow.get() || legacy) ? length : 0;
 
             /* The same seed picks the same variant of the sound as it did when it was recorded */
-            ClientSoundBridge.VolumeCurve curve = this.volumeCurve();
+            ClientSoundBridge.VolumeCurve curve = this.volumeCurve(0);
 
             if (lifetime > 0 || this.follow.get() || curve != null || this.loop.get())
             {
@@ -154,15 +282,15 @@ public final class SoundActionClip extends ActionClip
         {}
     }
 
-    /** @return the volume along the clip when it is animated and its track has keyframes (only a sound the clip holds can change its volume), or null */
-    private ClientSoundBridge.VolumeCurve volumeCurve()
+    /** @return the volume along the clip, for a sound that starts {@code startTick} ticks into it, when it is animated and its track has keyframes (only a sound the clip holds can change its volume), or null */
+    private ClientSoundBridge.VolumeCurve volumeCurve(int startTick)
     {
         if (!this.animateVolume.get() || this.volumeTrack.isEmpty())
         {
             return null;
         }
 
-        return (age) -> this.volume.get() * HudProperty.sampleTrack(this.volumeTrack, 1D, age, true, false).floatValue();
+        return (age) -> this.volume.get() * HudProperty.sampleTrack(this.volumeTrack, 1D, startTick + age, true, false).floatValue();
     }
 
     /** Whether the same sound of the same replay was played in this tick or the one before, by another entity of the film. */

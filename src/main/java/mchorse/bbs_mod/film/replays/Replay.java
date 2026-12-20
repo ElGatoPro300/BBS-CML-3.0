@@ -430,7 +430,7 @@ public class Replay extends ValueGroup
         }
     }
 
-    public void applyClientActions(int tick, IEntity entity, Film film)
+    public void applyClientActions(int tick, IEntity entity, Film film, boolean playing)
     {
         tick = this.getTick(tick);
 
@@ -443,7 +443,7 @@ public class Replay extends ValueGroup
         {
             if (clip instanceof ActionClip actionClip && actionClip.isClient())
             {
-                actionClip.applyClient(entity, film, this, tick);
+                actionClip.applyClient(entity, film, this, tick, playing);
             }
         }
     }

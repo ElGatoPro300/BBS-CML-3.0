@@ -64,6 +64,7 @@
         "FireworkRocketEntityAccessor",
         "EntityTrackingSoundInstanceAccessor",
         "SoundSystemAccessor",
+        "SourceAccessor",
         "LivingEntityRendererMixin",
         "FeatureRendererMixin",
         "SheepAnimationAccessor",
