@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
@@ -14,6 +15,8 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -55,8 +58,7 @@ final class GizmoGeometryPass
         }
         else
         {
-            /* Overlay gizmos draw after the 3D scene; clear depth so handles stay visible over models while self-occluding. */
-            DepthConvention.clearDepth();
+            clearUnderAxes(stack, layout, currentGesture, rings);
         }
 
         GlState._enableBlend(0);
@@ -70,6 +72,32 @@ final class GizmoGeometryPass
         GlState._depthMask(true);
 
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+    }
+
+    /**
+     * The depth range trick of OpenGL on the backends that have none: the handles are drawn with no color and with a
+     * projection that puts every pixel at the far plane, so the depth of the scene is cleared under them only and the
+     * handles then occlude each other but not the models.
+     */
+    private static void clearUnderAxes(PoseStack stack, GizmoHandleLayout.Layout layout, TransformGesture currentGesture, GizmoRings rings)
+    {
+        ProjectionType projectionType = RenderSystem.getProjectionType();
+        Matrix4f projection = new Matrix4f(BBSRendering.getProjectionMatrix());
+        /* A clip z of 0 is the far plane with the reversed depth and the 0..1 range of these backends */
+        Matrix4f far = new Matrix4f(projection).m02(0F).m12(0F).m22(0F).m32(0F);
+
+        BBSRendering.setProjectionMatrix(far, projectionType);
+        GlState._depthFunc(GL11.GL_ALWAYS);
+
+        try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
+        {
+            drawAxes(stack, layout, currentGesture, rings);
+        }
+        finally
+        {
+            BBSRendering.setProjectionMatrix(projection, projectionType);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        }
     }
 
     static void drawAxes(
