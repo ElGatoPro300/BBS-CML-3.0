@@ -40,7 +40,6 @@ import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.FormCategories;
-import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.graphics.FramebufferManager;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -111,7 +110,6 @@ public class BBSModClient implements ClientModInitializer
     private static final SoftTransparency softTransparency = new SoftTransparency();
     private static final ShadowCasters shadowCasters = new ShadowCasters();
     private static final FluidLiveManager liveFluids = new FluidLiveManager();
-    private static final FluidDrawQueue fluidDraws = new FluidDrawQueue();
     private static final DetachedWindowManager windows = new DetachedWindowManager();
     private static final ClientVideoExportController videoExport = new ClientVideoExportController();
     private static final GradualFilmConverter filmConverter = new GradualFilmConverter();
@@ -173,11 +171,6 @@ public class BBSModClient implements ClientModInitializer
     public static FluidLiveManager getLiveFluids()
     {
         return liveFluids;
-    }
-
-    public static FluidDrawQueue getFluidDraws()
-    {
-        return fluidDraws;
     }
 
     public static DetachedWindowManager getWindows()
