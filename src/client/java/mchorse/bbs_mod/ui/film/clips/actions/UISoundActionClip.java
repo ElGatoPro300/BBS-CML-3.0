@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.capture.SoundFileLength;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -85,7 +86,8 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.z = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().z = value));
         this.follow = new UIToggle(UIKeys.ACTIONS_SOUND_FOLLOW, (b) -> this.editor.editMultiple(this.clip.follow, field -> field.set(b.getValue())));
         this.follow.tooltip(UIKeys.ACTIONS_SOUND_FOLLOW_TOOLTIP);
-        this.keyframes = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes = UIClip.inspect(new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
+        this.keyframes.sidePanelOnDemand();
         this.keyframes.setUndoId("sound_volume_keyframes");
         this.keyframes.view.duration(() -> this.clip.duration.get());
         this.animateVolume = new UIToggle(UIKeys.ACTIONS_SOUND_ANIMATE_VOLUME, (b) ->

@@ -280,6 +280,24 @@ public abstract class UIClip <T extends Clip> extends UIElement
     {}
 
     /**
+     * Makes the panel of a keyframe picked in an embedded editor go where the film editor shows properties (the side panel or the Inspector tab,
+     * as its layout has it), over the panel of the clip, as the keyframe editor of the replays does; with no key picked the panel of the clip is
+     * seen again. Where the editor has no such area the panel stays beside the view.
+     */
+    public static UIKeyframeEditor inspect(UIKeyframeEditor keyframes, IUIClipsDelegate delegate)
+    {
+        UIElement target = delegate.getInspectorTarget();
+
+        if (target == null)
+        {
+            return keyframes;
+        }
+
+        return keyframes.target(target).editPanelTopOffset(delegate::getInspectorTopOffset).pickListener(delegate::focusInspector)
+            .mountListener((panel) -> delegate.setInspectorBaseVisible(false)).unmountListener(() -> delegate.setInspectorBaseVisible(true));
+    }
+
+    /**
      * Embeddable numeric keyframe editor for Clip-modifier binding pick (C3).
      * Subclasses with a keyframe embed override this.
      */

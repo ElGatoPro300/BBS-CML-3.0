@@ -53,7 +53,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
         this.flags = new LinkedHashMap<>();
         this.groups = new LinkedHashMap<>();
         this.layout = new UIHudLayout(this.clip, this.editor, this::fillData);
-        this.keyframes = new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes = UIClip.inspect(new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
         this.keyframes.setUndoId("subtitle_keyframes");
         this.keyframes.view.duration(() -> this.clip.duration.get());
         this.animateContent = new UIToggle(UIKeys.HOTBAR.get("animate_content"), button ->

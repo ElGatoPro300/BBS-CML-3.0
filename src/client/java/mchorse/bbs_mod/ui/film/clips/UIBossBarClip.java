@@ -50,7 +50,7 @@ public final class UIBossBarClip extends UIClip<BossBarClip>
     protected void registerUI()
     {
         this.layout = new UIHudLayout(this.clip, this.editor, this::fillData);
-        this.keyframes = new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes = UIClip.inspect(new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
         this.keyframes.setUndoId("boss_bar_keyframes");
         this.keyframes.view.duration(() -> this.clip.duration.get());
         this.animateContent = new UIToggle(UIKeys.HOTBAR.get("animate_content"), button ->
