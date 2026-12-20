@@ -7,23 +7,33 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.random.Random;
 
-/** A sound that plays once and goes where an entity of the film goes while it sounds, as the game's own sounds do for the entity that makes them. */
+/** A sound that plays once, is cut after a number of ticks if it has one, and goes where an entity of the film goes while it sounds (as the game's own sounds do for the entity that makes them) or stays at its place. */
 public final class FollowingSoundInstance extends MovingSoundInstance
 {
     private final IEntity entity;
     /** The ticks it sounds for before it is cut, or 0 to let it end with its file. */
     private final int lifetime;
+    /** Whether it goes where the entity goes, and not only where it was at the start. */
+    private final boolean moves;
     private int age;
 
-    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, float volume, float pitch, Random random, int lifetime)
+    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, boolean moves, double x, double y, double z, float volume, float pitch, Random random, int lifetime)
     {
         super(event, category, random);
 
         this.entity = entity;
+        this.moves = moves;
         this.lifetime = lifetime;
         this.volume = volume;
         this.pitch = pitch;
-        this.follow();
+        this.x = x;
+        this.y = y;
+        this.z = z;
+
+        if (moves)
+        {
+            this.follow();
+        }
     }
 
     private void follow()
@@ -45,6 +55,9 @@ public final class FollowingSoundInstance extends MovingSoundInstance
             return;
         }
 
-        this.follow();
+        if (this.moves)
+        {
+            this.follow();
+        }
     }
 }

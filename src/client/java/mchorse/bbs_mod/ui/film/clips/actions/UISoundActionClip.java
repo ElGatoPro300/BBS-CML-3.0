@@ -31,6 +31,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     private UITrackpad y;
     private UITrackpad z;
     private UIToggle follow;
+    private UIToggle fit;
 
     public UISoundActionClip(SoundActionClip clip, IUIClipsDelegate editor)
     {
@@ -70,13 +71,15 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.z = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().z = value));
         this.follow = new UIToggle(UIKeys.ACTIONS_SOUND_FOLLOW, (b) -> this.editor.editMultiple(this.clip.follow, field -> field.set(b.getValue())));
         this.follow.tooltip(UIKeys.ACTIONS_SOUND_FOLLOW_TOOLTIP);
+        this.fit = new UIToggle(UIKeys.ACTIONS_SOUND_FIT, (b) -> this.editor.editMultiple(this.clip.fit, field -> field.set(b.getValue())));
+        this.fit.tooltip(UIKeys.ACTIONS_SOUND_FIT_TOOLTIP);
     }
 
     @Override
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch)),
+        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch), this.fit),
             new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z), this.follow));
     }
 
@@ -102,5 +105,6 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.y.setValue(this.clip.position.get().y);
         this.z.setValue(this.clip.position.get().z);
         this.follow.setValue(this.clip.follow.get());
+        this.fit.setValue(this.clip.fit.get());
     }
 }

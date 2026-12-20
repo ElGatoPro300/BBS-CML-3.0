@@ -109,6 +109,7 @@ public final class MobCaptureRecorder
     private List<Replay> finishedReplays = new ArrayList<>();
     private final MobSoundDetector soundDetector = new MobSoundDetector();
     private final SoundDedup soundDedup = new SoundDedup();
+    private final RecordedSoundTracker soundTracker = new RecordedSoundTracker();
 
     /** Whether the capture of mobs is on and a take of a film is running. */
     public static boolean isEnabled()
@@ -532,9 +533,11 @@ public final class MobCaptureRecorder
 
             if (entity != null)
             {
-                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound), (id, at) -> this.cutRolling(film, id, at));
+                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound, BBSSettings.recordingSoundRealDuration.get() ? this.rolling.length() : 1, BBSSettings.recordingSoundRealDuration.get()), (id, at) -> this.cutRolling(film, id, at));
             }
         }
+
+        this.applyStopped(film, tick);
 
         List<MobSoundDetector.Heard> heard = this.soundDetector.drain();
 
@@ -576,7 +579,7 @@ public final class MobCaptureRecorder
 
             if (owner >= 0 && this.soundDedup.accept(tick, owner, sound.soundId()))
             {
-                this.addSoundClip(film, new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
+                this.recordHeard(film, tick, owner, sound);
             }
         }
     }
@@ -821,15 +824,57 @@ public final class MobCaptureRecorder
         return this.takingParticle;
     }
 
+    /**
+     * A heard sound becomes a clip: as long as its sound with the setting of real durations on, one tick with it off. Either way it is followed
+     * until it stops, to give the clip the time it lasted when the sound is cut short.
+     */
+    private void recordHeard(Film film, int tick, int owner, MobSoundDetector.Heard heard)
+    {
+        boolean real = BBSSettings.recordingSoundRealDuration.get();
+        int expected = (int) Math.round(SoundFileLength.ticks(heard.instance().getSound()) / Math.max(0.01D, heard.pitch()));
+        RecordedSound sound = new RecordedSound(owner, tick, heard.soundId(), heard.category(), heard.x(), heard.y(), heard.z(), heard.volume(), heard.pitch(), heard.seed());
+        boolean fits = real && expected > 1;
+        SoundActionClip clip = this.addSoundClip(film, sound, fits ? expected : 1, fits);
+
+        if (clip != null)
+        {
+            this.soundTracker.add(owner, clip, heard.instance(), tick, expected);
+        }
+    }
+
+    /** The sounds that stopped before their file ends get the time they lasted, with the sound fitted to it, whatever the setting says. */
+    private void applyStopped(Film film, int tick)
+    {
+        for (RecordedSoundTracker.Stopped stopped : this.soundTracker.poll(tick))
+        {
+            int index = this.sessions.replayIndexFor(stopped.entityId());
+
+            if (!stopped.cut() || index < 0 || index >= film.replays.getList().size())
+            {
+                continue;
+            }
+
+            BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
+            {
+                stopped.clip().duration.set(stopped.duration());
+                stopped.clip().fit.set(true);
+                stopped.clip().layer.set(0);
+                stopped.clip().layer.set(actions.findFreeLayer(stopped.clip()));
+            });
+        }
+    }
+
     /** The sound becomes a clip on the replay of its entity, with the seed that keeps its variant. */
-    private void addSoundClip(Film film, RecordedSound sound)
+    private SoundActionClip addSoundClip(Film film, RecordedSound sound, int duration, boolean fit)
     {
         int index = this.sessions.replayIndexFor(sound.entityId());
 
         if (index < 0 || index >= film.replays.getList().size())
         {
-            return;
+            return null;
         }
+
+        SoundActionClip[] made = new SoundActionClip[1];
 
         BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
         {
@@ -841,8 +886,8 @@ public final class MobCaptureRecorder
             }
 
             clip.tick.set(sound.tick());
-            /* The rolling sound lasts what its file lasts (it is cut shorter when the cart stops); any other sound is one tick, which lets it end with its file */
-            clip.duration.set(sound.follow() ? this.rolling.length() : 1);
+            clip.duration.set(duration);
+            clip.fit.set(fit);
             clip.sound.set(sound.soundId());
             clip.category.set(sound.category());
             clip.position.set(new Point(sound.x(), sound.y(), sound.z()));
@@ -852,7 +897,10 @@ public final class MobCaptureRecorder
             clip.follow.set(sound.follow());
             clip.layer.set(actions.findFreeLayer(clip));
             actions.addClip(clip);
+            made[0] = clip;
         });
+
+        return made[0];
     }
 
     /**
@@ -878,6 +926,7 @@ public final class MobCaptureRecorder
                 if (clip.tick.get() + length > tick)
                 {
                     clip.duration.set(Math.max(2, tick - clip.tick.get()));
+                    clip.fit.set(true);
                 }
             }
 
@@ -1069,6 +1118,7 @@ public final class MobCaptureRecorder
         this.playerMountCleared = false;
         this.soundDetector.stop();
         this.soundDedup.clear();
+        this.soundTracker.clear();
     }
 
     private boolean canCapture(Entity target)

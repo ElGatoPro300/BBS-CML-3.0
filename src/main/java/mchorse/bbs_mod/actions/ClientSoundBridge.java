@@ -20,10 +20,10 @@ public final class ClientSoundBridge
         void play(World world, SoundEvent event, SoundCategory category, double x, double y, double z, float volume, float pitch, long seed);
     }
 
-    /** Plays a sound that goes where an entity of the film goes while it sounds. */
+    /** Plays a sound that is cut after some ticks, and that goes where an entity of the film goes while it sounds or stays at a place. */
     public interface Follower
     {
-        void follow(World world, SoundEvent event, SoundCategory category, IEntity entity, float volume, float pitch, long seed, int lifetime);
+        void follow(World world, SoundEvent event, SoundCategory category, IEntity entity, boolean moves, double x, double y, double z, float volume, float pitch, long seed, int lifetime);
     }
 
     private static volatile Player player;
@@ -44,14 +44,14 @@ public final class ClientSoundBridge
         follower = value;
     }
 
-    /** Plays a sound that follows an entity; where the client cannot do that, it plays at the place the entity is at now. */
-    public static void follow(World world, Identifier id, SoundCategory category, IEntity entity, float volume, float pitch, long seed, int lifetime)
+    /** Plays a sound that is cut after {@code lifetime} ticks (0 lets it end with its file), following an entity or at a place; where the client cannot do that, it plays as a plain sound. */
+    public static void follow(World world, Identifier id, SoundCategory category, IEntity entity, boolean moves, double x, double y, double z, float volume, float pitch, long seed, int lifetime)
     {
         Follower current = follower;
 
         if (current == null)
         {
-            play(world, id, category, entity.getX(), entity.getY(), entity.getZ(), volume, pitch, seed);
+            play(world, id, category, moves ? entity.getX() : x, moves ? entity.getY() : y, moves ? entity.getZ() : z, volume, pitch, seed);
 
             return;
         }
@@ -60,7 +60,7 @@ public final class ClientSoundBridge
 
         try
         {
-            current.follow(world, SoundEvent.of(id), category, entity, volume, pitch, seed, lifetime);
+            current.follow(world, SoundEvent.of(id), category, entity, moves, x, y, z, volume, pitch, seed, lifetime);
         }
         finally
         {

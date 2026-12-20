@@ -207,6 +207,8 @@ public class UIKeys
     public static final IKey ACTIONS_MUTE_DAMAGE_SOUND_TOOLTIP = L10n.lang("bbs.ui.actions.mute_damage_sound-tooltip");
     public static final IKey ACTIONS_SOUND_FOLLOW = L10n.lang("bbs.ui.actions.sound.follow");
     public static final IKey ACTIONS_SOUND_FOLLOW_TOOLTIP = L10n.lang("bbs.ui.actions.sound.follow-tooltip");
+    public static final IKey ACTIONS_SOUND_FIT = L10n.lang("bbs.ui.actions.sound.fit");
+    public static final IKey ACTIONS_SOUND_FIT_TOOLTIP = L10n.lang("bbs.ui.actions.sound.fit-tooltip");
     public static final IKey ACTIONS_SOUND_PITCH = L10n.lang("bbs.ui.actions.sound.pitch");
     public static final IKey ACTIONS_ITEM_CONSUMED = L10n.lang("bbs.ui.actions.item.consumed");
     public static final IKey ACTIONS_ENTITY_TARGET = L10n.lang("bbs.ui.actions.entity.target");

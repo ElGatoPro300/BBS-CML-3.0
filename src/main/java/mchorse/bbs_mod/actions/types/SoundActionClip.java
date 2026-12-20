@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.actions.types;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.camera.data.Point;
@@ -41,6 +42,11 @@ public final class SoundActionClip extends ActionClip
      * rolls). Such a sound is cut when the clip ends if the clip lasts more than a tick; a clip of one tick lets it end with its file.
      */
     public final ValueBoolean follow = new ValueBoolean("follow", false);
+    /**
+     * Whether the sound is cut when the clip ends, whatever its length (the setting of one-tick clips can let a clip of one tick end with its
+     * file). Off when the data has no value, so a film made before the option plays as it did; a new clip takes it from the setting.
+     */
+    public final ValueBoolean fit = new ValueBoolean("fit", false);
 
     /** What each entity already played at the tick the film is parked on, so a parked playhead does not repeat a sound. */
     private static final Map<IEntity, Played> CLIENT_PLAYED = new WeakHashMap<>();
@@ -65,6 +71,7 @@ public final class SoundActionClip extends ActionClip
         this.add(this.pitch);
         this.add(this.seed);
         this.add(this.follow);
+        this.add(this.fit);
     }
 
     /**
@@ -112,11 +119,16 @@ public final class SoundActionClip extends ActionClip
         {
             Point point = this.position.get();
 
+            /* The rolling of a cart recorded before the options existed has a length and neither of them: it is cut at its length too, or it sounds to the end of its file */
+            boolean legacy = id.equals(SoundEvents.ENTITY_MINECART_RIDING.getId());
+            int length = this.duration.get();
+            boolean fitted = this.fit.get() && (length > 1 || !BBSSettings.recordingSoundOneTickWhole.get());
+            int lifetime = fitted || length > 1 && (this.follow.get() || legacy) ? length : 0;
+
             /* The same seed picks the same variant of the sound as it did when it was recorded */
-            /* The rolling of a cart recorded before the option existed has a length and no follow: it is cut at its length too, or it sounds to the end of its file */
-            if (this.follow.get() || this.duration.get() > 1 && id.equals(SoundEvents.ENTITY_MINECART_RIDING.getId()))
+            if (lifetime > 0 || this.follow.get())
             {
-                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.volume.get(), this.pitch.get(), this.seed.get(), this.duration.get() > 1 ? this.duration.get() : 0);
+                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), point.x, point.y, point.z, this.volume.get(), this.pitch.get(), this.seed.get(), lifetime);
             }
             else
             {
