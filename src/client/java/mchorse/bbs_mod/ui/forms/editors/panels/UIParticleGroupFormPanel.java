@@ -117,9 +117,9 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.scatter = this.number((e, v) -> e.scatter.set(v.floatValue()), UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SCATTER).limit(0, 4).increment(0.05D);
         this.seed = this.number((e, v) -> e.seed.set(v.intValue()), L10n.lang("bbs.ui.forms.editors.modifiers.rope.particle_seed")).integer().limit(0, 1000000);
 
-        UIIcon add = new UIIcon(Icons.ADD, (b) -> this.add());
-        UIIcon duplicate = new UIIcon(Icons.DUPE, (b) -> this.duplicate());
-        UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.remove());
+        UIIcon add = new UIIcon(Icons.ADD, (b) -> this.actions.add());
+        UIIcon duplicate = new UIIcon(Icons.DUPE, (b) -> this.actions.duplicate());
+        UIIcon remove = new UIIcon(Icons.REMOVE, (b) -> this.actions.remove());
 
         UIIcon previous = new UIIcon(Icons.ARROW_LEFT, (b) -> this.step(-1));
         UIIcon next = new UIIcon(Icons.ARROW_RIGHT, (b) -> this.step(1));
@@ -236,45 +236,6 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
             entry.particle.set(this.shown.particle == null ? "" : this.shown.particle.toString());
             entry.arguments.set(this.shown.arguments == null ? "" : this.shown.arguments);
         });
-    }
-
-    private void add()
-    {
-        this.picked = this.form.emitters.addEntry();
-        this.syncTimeline();
-        this.rebuild();
-    }
-
-    private void duplicate()
-    {
-        if (this.picked != null)
-        {
-            this.picked = this.form.emitters.duplicate(this.picked);
-            this.syncTimeline();
-            this.rebuild();
-        }
-    }
-
-    private void remove()
-    {
-        if (this.picked == null)
-        {
-            return;
-        }
-
-        List<ParticleEmitterEntry> entries = this.form.emitters.entries();
-        int index = entries.indexOf(this.picked);
-        String id = this.picked.getId();
-
-        this.form.emitters.removeEntry(this.picked);
-
-        entries = this.form.emitters.entries();
-        this.picked = entries.isEmpty() ? null : entries.get(Math.min(index, entries.size() - 1));
-        this.syncTimeline();
-
-        /* After the pick, which forgets it: an undo brings this emitter back as the shown one */
-        this.form.emitters.view().removed(id);
-        this.rebuild();
     }
 
     /** Picks the emitter before or after the picked one, held inside the emitters there are. */

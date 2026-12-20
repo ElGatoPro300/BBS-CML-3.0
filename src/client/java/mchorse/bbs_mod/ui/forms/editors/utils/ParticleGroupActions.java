@@ -41,11 +41,54 @@ public final class ParticleGroupActions
     /** Adds the options of the group to a context menu. */
     public void addTo(ContextMenuManager menu)
     {
-        menu.action(Icons.GALLERY, UIKeys.GENERAL_PRESETS, () -> UIParticlePresetOverlay.open(this.host.context(), this::addPreset));
+        menu.action(Icons.ADD, UIKeys.GENERAL_ADD, this::add);
+        menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this::duplicate);
+        menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this::remove);
+        menu.action(Icons.GALLERY, UIKeys.GENERAL_PRESETS, () -> UIParticlePresetOverlay.open(this.host.context(), this::addPreset)).separatorBefore();
         menu.action(Icons.SAVE, UIKeys.PARTICLE_PRESETS_RECORD, this::record);
         menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ALL, () -> this.makeStream(false));
         menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ONE, () -> this.makeStream(true));
         menu.action(Icons.MOVE_TO, UIKeys.PARTICLE_TRANSFER_SUBMENU, this::pickToSend);
+    }
+
+    /** Adds an emitter with the values of a new one, and shows it. */
+    public void add()
+    {
+        this.host.show(this.form.emitters.addEntry());
+    }
+
+    /** Adds a copy of the shown emitter, and shows it. */
+    public void duplicate()
+    {
+        ParticleEmitterEntry shown = this.host.shown();
+
+        if (shown != null)
+        {
+            this.host.show(this.form.emitters.duplicate(shown));
+        }
+    }
+
+    /** Removes the shown emitter, and shows the one that takes its place. */
+    public void remove()
+    {
+        ParticleEmitterEntry shown = this.host.shown();
+
+        if (shown == null)
+        {
+            return;
+        }
+
+        List<ParticleEmitterEntry> entries = this.form.emitters.entries();
+        int index = entries.indexOf(shown);
+        String id = shown.getId();
+
+        this.form.emitters.removeEntry(shown);
+
+        entries = this.form.emitters.entries();
+        this.host.show(entries.isEmpty() ? null : entries.get(Math.min(index, entries.size() - 1)));
+
+        /* After the pick, which forgets it: an undo brings this emitter back as the shown one */
+        this.form.emitters.view().removed(id);
     }
 
     /** Adds the emitters of a preset to the group, and shows the first of them. */
