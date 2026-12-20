@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "Prędkość przedmiotu",
     "bbs.ui.actions.mute_damage_sound": "Wycisz dźwięk obrażeń",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Dźwięki wydawane przez uderzenie podczas odtwarzania filmu, np. obrażeń i śmierci, nie są odtwarzane. Włącz, gdy zawiera je już klip dźwiękowy.",
+    "bbs.ui.actions.sound.animate_volume": "Animuj głośność",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "Głośność podąża za klatkami kluczowymi wzdłuż klipu, mnożona przez głośność powyżej. Dźwięk gra wtedy jak ten, który idzie za formą, aby jego głośność mogła się zmieniać podczas odtwarzania.",
     "bbs.ui.actions.sound.extend": "Wydłuż do czasu trwania dźwięku",
     "bbs.ui.actions.sound.extend-none": "Klipu nie można wydłużyć: już obejmuje swój dźwięk, następny klip stoi na przeszkodzie lub nie można odczytać pliku dźwięku.",
     "bbs.ui.actions.sound.extend-tooltip": "Wydłuża klip do długości jego dźwięku, najwyżej do miejsca, w którym zaczyna się następny klip w jego wierszu.",

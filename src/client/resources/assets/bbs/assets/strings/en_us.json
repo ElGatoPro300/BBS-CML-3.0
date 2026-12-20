@@ -993,6 +993,8 @@
     "bbs.ui.actions.item.velocity": "Item velocity",
     "bbs.ui.actions.mute_damage_sound": "Mute damage sound",
     "bbs.ui.actions.mute_damage_sound-tooltip": "The sounds the hit makes when the film plays, like the hurt and death sounds, are not played. Turn it on when a sound clip already carries them.",
+    "bbs.ui.actions.sound.animate_volume": "Animate the volume",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "The volume follows the keyframes along the clip, multiplied by the volume above. The sound then plays as one that goes where the form goes, so its volume can change while it sounds.",
     "bbs.ui.actions.sound.extend": "Extend to the sound duration",
     "bbs.ui.actions.sound.extend-none": "The clip cannot be longer: it already covers its sound, the next clip is in the way, or the sound file cannot be read.",
     "bbs.ui.actions.sound.extend-tooltip": "Lengthens the clip to the length of its sound, up to where the next clip of its row starts.",

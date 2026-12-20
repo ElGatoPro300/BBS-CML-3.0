@@ -2,10 +2,12 @@ package mchorse.bbs_mod.ui.film.clips.actions;
 
 import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.capture.SoundFileLength;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
@@ -13,6 +15,8 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UISoundEventOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -38,6 +42,8 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     private UIToggle follow;
     private UIToggle fit;
     private UIButton extend;
+    private UIToggle animateVolume;
+    private UIKeyframeEditor keyframes;
 
     public UISoundActionClip(SoundActionClip clip, IUIClipsDelegate editor)
     {
@@ -77,6 +83,23 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.z = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().z = value));
         this.follow = new UIToggle(UIKeys.ACTIONS_SOUND_FOLLOW, (b) -> this.editor.editMultiple(this.clip.follow, field -> field.set(b.getValue())));
         this.follow.tooltip(UIKeys.ACTIONS_SOUND_FOLLOW_TOOLTIP);
+        this.keyframes = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes.setUndoId("sound_volume_keyframes");
+        this.keyframes.view.duration(() -> this.clip.duration.get());
+        this.animateVolume = new UIToggle(UIKeys.ACTIONS_SOUND_ANIMATE_VOLUME, (b) ->
+        {
+            this.editor.editMultiple(this.clip.animateVolume, (field) ->
+            {
+                /* The first time it is turned on the track gets a key at the start, so there is a point to edit; the keys stay when it is turned off */
+                if (b.getValue() && field.getParent() instanceof SoundActionClip sound && sound.volumeTrack.isEmpty())
+                {
+                    sound.volumeTrack.insert(0F, 1D);
+                }
+
+                field.set(b.getValue());
+            });
+        });
+        this.animateVolume.tooltip(UIKeys.ACTIONS_SOUND_ANIMATE_VOLUME_TOOLTIP);
         this.fit = new UIToggle(UIKeys.ACTIONS_SOUND_FIT, (b) -> this.editor.editMultiple(this.clip.fit, field -> field.set(b.getValue())));
         this.fit.tooltip(UIKeys.ACTIONS_SOUND_FIT_TOOLTIP);
         this.extend = new UIButton(UIKeys.ACTIONS_SOUND_EXTEND, (b) -> this.extendToSound());
@@ -88,6 +111,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     {
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch), this.fit, this.extend),
+            new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.animateVolume, new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) -> this.editor.embedView(this.keyframes))),
             new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z), this.follow));
     }
 
@@ -129,6 +153,34 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     }
 
     @Override
+    public void collectUndoData(MapType data)
+    {
+        super.collectUndoData(data);
+
+        if (this.keyframes.hasParent())
+        {
+            data.putString("embed", "sound_volume_keyframes");
+        }
+    }
+
+    @Override
+    public void applyUndoData(MapType data)
+    {
+        super.applyUndoData(data);
+
+        if (data.getString("embed").equals("sound_volume_keyframes"))
+        {
+            this.editor.embedView(this.keyframes);
+        }
+    }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
+
+    @Override
     public void fillData()
     {
         super.fillData();
@@ -151,5 +203,12 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.z.setValue(this.clip.position.get().z);
         this.follow.setValue(this.clip.follow.get());
         this.fit.setValue(this.clip.fit.get());
+        this.animateVolume.setValue(this.clip.animateVolume.get());
+
+        if (this.keyframes.view.getGraph().getSheets().isEmpty())
+        {
+            this.keyframes.view.addSheet(new UIKeyframeSheet("sound/volume", UIKeys.CAMERA_PANELS_AUDIO_VOLUME, 0x55CCAA, false, this.clip.volumeTrack, null));
+            this.keyframes.view.organizeTracks();
+        }
     }
 }

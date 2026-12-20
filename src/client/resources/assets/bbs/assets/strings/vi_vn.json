@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "Tốc độ vật phẩm",
     "bbs.ui.actions.mute_damage_sound": "Tắt âm thanh sát thương",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Các âm thanh do đòn đánh tạo ra khi phát phim, như tiếng bị thương và tiếng chết, sẽ không phát. Bật khi đã có clip âm thanh chứa chúng.",
+    "bbs.ui.actions.sound.animate_volume": "Hoạt họa âm lượng",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "Âm lượng đi theo các keyframe dọc clip, nhân với âm lượng ở trên. Âm thanh khi đó phát như âm thanh đi theo hình dạng, để âm lượng có thể thay đổi khi đang phát.",
     "bbs.ui.actions.sound.extend": "Kéo dài đến thời lượng âm thanh",
     "bbs.ui.actions.sound.extend-none": "Không thể kéo dài clip hơn: nó đã bao trọn âm thanh, clip kế tiếp đang chắn đường hoặc không đọc được tệp âm thanh.",
     "bbs.ui.actions.sound.extend-tooltip": "Kéo dài clip đến độ dài âm thanh của nó, tối đa đến chỗ clip kế tiếp trong hàng của nó bắt đầu.",

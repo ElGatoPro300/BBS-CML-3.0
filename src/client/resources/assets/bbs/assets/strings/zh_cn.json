@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "物品速度",
     "bbs.ui.actions.mute_damage_sound": "静音受伤声音",
     "bbs.ui.actions.mute_damage_sound-tooltip": "播放影片时，攻击产生的声音（如受伤和死亡声）不会播放。当声音片段已包含这些声音时请开启。",
+    "bbs.ui.actions.sound.animate_volume": "为音量设置动画",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "音量沿剪辑跟随关键帧，并与上方的音量相乘。此时声音会作为跟随形态移动的声音播放，因此音量可以在播放时变化。",
     "bbs.ui.actions.sound.extend": "延长到声音时长",
     "bbs.ui.actions.sound.extend-none": "无法再延长剪辑：它已覆盖其声音、下一个剪辑挡在前面，或无法读取声音文件。",
     "bbs.ui.actions.sound.extend-tooltip": "将剪辑延长到其声音的长度，最多延长到同一行下一个剪辑开始的位置。",

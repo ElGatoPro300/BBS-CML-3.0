@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "Kecepatan item",
     "bbs.ui.actions.mute_damage_sound": "Bisukan suara damage",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Suara yang dihasilkan pukulan saat film diputar, seperti suara terluka dan mati, tidak diputar. Aktifkan jika klip suara sudah memuatnya.",
+    "bbs.ui.actions.sound.animate_volume": "Animasikan volume",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "Volume mengikuti keyframe sepanjang klip, dikalikan dengan volume di atas. Suara lalu diputar sebagai suara yang pergi ke mana bentuk pergi, agar volumenya bisa berubah saat berbunyi.",
     "bbs.ui.actions.sound.extend": "Perpanjang sesuai durasi suara",
     "bbs.ui.actions.sound.extend-none": "Klip tidak bisa lebih panjang: sudah mencakup suaranya, klip berikutnya menghalangi, atau file suara tidak bisa dibaca.",
     "bbs.ui.actions.sound.extend-tooltip": "Memperpanjang klip sesuai panjang suaranya, paling jauh sampai klip berikutnya di barisnya dimulai.",

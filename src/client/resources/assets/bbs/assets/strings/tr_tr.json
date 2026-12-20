@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "Eşya hızı",
     "bbs.ui.actions.mute_damage_sound": "Hasar sesini kapat",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Film oynatılırken vuruşun çıkardığı hasar ve ölüm gibi sesler çalınmaz. Bunlar zaten bir ses klibinde varsa açın.",
+    "bbs.ui.actions.sound.animate_volume": "Ses seviyesini canlandır",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "Ses seviyesi klip boyunca anahtar kareleri izler ve yukarıdaki ses seviyesiyle çarpılır. Ses bu durumda formun gittiği yere giden bir ses gibi çalınır; böylece çalarken seviyesi değişebilir.",
     "bbs.ui.actions.sound.extend": "Sesin süresine uzat",
     "bbs.ui.actions.sound.extend-none": "Klip daha uzun olamaz: sesini zaten kapsıyor, sonraki klip engel oluyor ya da ses dosyası okunamıyor.",
     "bbs.ui.actions.sound.extend-tooltip": "Klibi sesinin uzunluğuna kadar uzatır, en fazla satırındaki sonraki klibin başladığı yere kadar.",

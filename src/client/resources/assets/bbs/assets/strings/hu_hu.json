@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "Tárgy sebessége",
     "bbs.ui.actions.mute_damage_sound": "Sebzés hangjának némítása",
     "bbs.ui.actions.mute_damage_sound-tooltip": "A film lejátszásakor az ütés keltette hangok, például a sérülés és a halál hangja, nem szólalnak meg. Kapcsold be, ha egy hangklip már tartalmazza őket.",
+    "bbs.ui.actions.sound.animate_volume": "Hangerő animálása",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "A hangerő a klip mentén a kulcskockákat követi, megszorozva a fenti hangerővel. A hang ilyenkor úgy szól, mint ami az űrlappal együtt mozog, így a hangereje változhat, miközben szól.",
     "bbs.ui.actions.sound.extend": "Kiterjesztés a hang hosszára",
     "bbs.ui.actions.sound.extend-none": "A klip nem lehet hosszabb: már lefedi a hangját, a következő klip útban van, vagy a hangfájl nem olvasható.",
     "bbs.ui.actions.sound.extend-tooltip": "A klipet a hangja hosszára nyújtja, legfeljebb addig, ahol a sorában a következő klip kezdődik.",

@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "Item Geschwindigkeit",
     "bbs.ui.actions.mute_damage_sound": "Schadensgeräusch stummschalten",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Die Geräusche, die der Treffer beim Abspielen erzeugt, etwa Schmerz- und Todesgeräusche, werden nicht abgespielt. Aktivieren, wenn bereits ein Soundclip sie enthält.",
+    "bbs.ui.actions.sound.animate_volume": "Lautstärke animieren",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "Die Lautstärke folgt den Keyframes entlang des Clips, multipliziert mit der Lautstärke oben. Der Ton spielt dann wie einer, der mit der Form mitgeht, damit sich seine Lautstärke während des Klingens ändern kann.",
     "bbs.ui.actions.sound.extend": "Auf Tondauer verlängern",
     "bbs.ui.actions.sound.extend-none": "Der Clip kann nicht länger werden: Er deckt seinen Ton schon ab, der nächste Clip steht im Weg oder die Tondatei ist nicht lesbar.",
     "bbs.ui.actions.sound.extend-tooltip": "Verlängert den Clip auf die Länge seines Tons, höchstens bis dort, wo der nächste Clip seiner Zeile beginnt.",

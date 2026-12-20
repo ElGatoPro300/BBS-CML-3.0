@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "מהירות פריט",
     "bbs.ui.actions.mute_damage_sound": "השתקת צליל הנזק",
     "bbs.ui.actions.mute_damage_sound-tooltip": "הצלילים שהמכה משמיעה בזמן ניגון הסרט, כמו צלילי פגיעה ומוות, לא מושמעים. יש להפעיל כשקליפ צליל כבר מכיל אותם.",
+    "bbs.ui.actions.sound.animate_volume": "הנפשת עוצמת הקול",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "עוצמת הקול עוקבת אחרי הפריימים לאורך הקליפ, מוכפלת בעוצמה שלמעלה. הצליל מתנגן אז כצליל שהולך עם הצורה, כך שהעוצמה שלו יכולה להשתנות בזמן שהוא מתנגן.",
     "bbs.ui.actions.sound.extend": "הארכה למשך הצליל",
     "bbs.ui.actions.sound.extend-none": "אי אפשר להאריך את הקליפ: הוא כבר מכסה את הצליל, הקליפ הבא חוסם, או שלא ניתן לקרוא את קובץ הצליל.",
     "bbs.ui.actions.sound.extend-tooltip": "מאריך את הקליפ לאורך הצליל שלו, לכל היותר עד המקום שבו מתחיל הקליפ הבא בשורה שלו.",

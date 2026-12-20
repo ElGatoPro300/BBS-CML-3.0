@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "Əşya sürəti",
     "bbs.ui.actions.mute_damage_sound": "Zədə səsini bağla",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Film oxudulanda zərbənin yaratdığı zədə və ölüm kimi səslər səsləndirilmir. Onlar artıq səs klipində varsa, aktiv edin.",
+    "bbs.ui.actions.sound.animate_volume": "Səs səviyyəsini animasiya et",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "Səs səviyyəsi klip boyunca açar kadrları izləyir və yuxarıdakı səs səviyyəsinə vurulur. Səs onda formanın getdiyi yerə gedən səs kimi çalınır ki, çalarkən səviyyəsi dəyişə bilsin.",
     "bbs.ui.actions.sound.extend": "Səsin müddətinə qədər uzat",
     "bbs.ui.actions.sound.extend-none": "Klip daha uzun ola bilməz: artıq səsini əhatə edir, növbəti klip maneə olur və ya səs faylı oxuna bilmir.",
     "bbs.ui.actions.sound.extend-tooltip": "Klipi səsinin uzunluğuna qədər uzadır, ən çoxu cərgəsindəki növbəti klipin başladığı yerə qədər.",

@@ -993,6 +993,8 @@
     "bbs.ui.actions.item.velocity": "Velocidad del item",
     "bbs.ui.actions.mute_damage_sound": "Silenciar sonido del daño",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Los sonidos que produce el golpe al reproducir la película, como los de daño y muerte, no suenan. Actívalo cuando un clip de sonido ya los lleve.",
+    "bbs.ui.actions.sound.animate_volume": "Animar el volumen",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "El volumen sigue los keyframes a lo largo del clip, multiplicado por el volumen de arriba. El sonido se reproduce entonces como uno que va donde va la forma, para que su volumen pueda cambiar mientras suena.",
     "bbs.ui.actions.sound.extend": "Alargar a la duración del sonido",
     "bbs.ui.actions.sound.extend-none": "El clip no puede alargarse más: ya cubre su sonido, el siguiente clip está en medio o no se puede leer el archivo del sonido.",
     "bbs.ui.actions.sound.extend-tooltip": "Alarga el clip hasta la duración de su sonido, como mucho hasta donde empieza el siguiente clip de su fila.",

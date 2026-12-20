@@ -985,6 +985,8 @@
     "bbs.ui.actions.item.velocity": "Velocidade do Item",
     "bbs.ui.actions.mute_damage_sound": "Silenciar som do dano",
     "bbs.ui.actions.mute_damage_sound-tooltip": "Os sons que o golpe produz ao reproduzir o filme, como os de dano e morte, não são tocados. Ative quando um clipe de som já os incluir.",
+    "bbs.ui.actions.sound.animate_volume": "Animar o volume",
+    "bbs.ui.actions.sound.animate_volume-tooltip": "O volume segue os keyframes ao longo do clipe, multiplicado pelo volume acima. O som passa a tocar como um que vai para onde a forma vai, para que o volume possa mudar enquanto soa.",
     "bbs.ui.actions.sound.extend": "Estender à duração do som",
     "bbs.ui.actions.sound.extend-none": "O clipe não pode ser mais longo: já cobre o seu som, o clipe seguinte está no caminho ou o ficheiro do som não pode ser lido.",
     "bbs.ui.actions.sound.extend-tooltip": "Estende o clipe até à duração do seu som, no máximo até onde começa o clipe seguinte da sua linha.",
