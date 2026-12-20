@@ -15,8 +15,9 @@ Every branch was classified with a script:
 | Ternary | 18 | `isOpenGl() ? glQuery : fallback` |
 | Other | 192 | Two full implementations side by side |
 
-The 62 early returns and the 18 ternaries were read one by one. Of the 192 "other" branches, only the
-ones in picking, culling and post-processing files were read; the rest still needs a pass.
+Every branch was read: the 62 early returns and the 18 ternaries in the first pass, the 192 "other"
+branches in the second one (same day), grouped by subsystem (models and forms, color effects, glint,
+outlines, UI and film, capture and Iris, textures and framebuffers).
 
 ## Confirmed gaps
 
@@ -62,6 +63,103 @@ Fixed: `GlState.queryCullEnabled()` holds that ternary and every site above, the
 
 Fixed in `1ad6306ce`: the RenderPearl path now passes the per-vertex bone index as UV2.
 
+## Second pass: confirmed gaps
+
+### 4. GlState overrides leak on Vulkan (fixed)
+
+On Vulkan the state calls of `GlState` (`_enableDepthTest`, `_depthFunc`, `_enableBlend`,
+`_blendFuncSeparate`, `_cullFace`...) set thread-local overrides that `RenderPearlDraw` applies to every
+later draw (`applyBlendOverrides`, line 381 for depth). Nothing clears them per frame: only
+`RenderPassState` saves and restores them (its `Depth` does it right, from line 498). Several "save then
+restore" helpers save fixed values on Vulkan instead of the overrides, so their restore leaves an override
+that was not there:
+
+- `OutlineGlState.capture` returns `blend = true, depthTest = true, depthFunc = CLOSER_OR_EQUAL,
+  depthMask = true`; `restore()` then sets those overrides. Used by most outline passes.
+- `SoftEntryRunner.run` saves `depthTest = true` and restores it with `_enableDepthTest()`.
+- `UIItemEditorPreview` saves `depthTest = false` and `depthFunc = CLOSER_OR_EQUAL`, then disables the
+  depth test on restore.
+- `OutlineFlatPass`, `OutlineLayerPaint` (two passes) and `OutlineMobMesh` save the blend only on
+  OpenGL (`blend = openGl ? ... : null`), so on Vulkan the multiply / add / screen blend they set stays.
+
+Effect, unless an outer `RenderPassState` restores them: a depth test or depth func override turns
+pipelines built with `ALWAYS_PASS` (UI, overlays, fullscreen passes) into depth-tested ones; a leftover
+blend override changes the blend of later draws.
+
+Fixed: `GlOverrides` takes a snapshot of every override (depth test and func, blend and its function,
+polygon offset, culling and its face, forced double-sided) and gives it back. `OutlineGlState` uses it on
+Vulkan (which also gives back the blend of `OutlineFlatPass` and `OutlineLayerPaint`), as do
+`SoftEntryRunner` and `UIItemEditorPreview`; `OutlineMobMesh` gives back its blend function.
+`GlOverrides.reset()` clears every override at the start of each frame (`GameRendererMixin.render`), so a
+pass that still leaks one only affects the rest of that frame.
+
+### 5. Front-face culling only works for model meshes
+
+`GlState._cullFace(GL_FRONT)` is emulated on Vulkan only by `RenderPearlModelMesh` (line 175), which
+reverses the winding. `RenderPearlDraw` ignores the cull face, so every other draw culls back faces.
+The inverted-hull outline shells (`OutlineGeometryRenderer`, `OutlineRecordedHulls`,
+`OutlineRecordedHullEffects`, `OutlineMeshShellDraw`, `OutlineBobjHull`) and `SoftFaceReplay` rely on
+front culling; the shells drawn through `ModelVAORenderer` are fine, the others are not.
+
+Fix: apply the cull face in `RenderPearlDraw` (reverse the index order, or a front-cull pipeline variant
+if RenderPearl offers one).
+
+### 6. Translucent models skip the back-then-front face passes
+
+`SoftFaceReplay.cull` draws back faces then front faces on OpenGL (a translucent shell shows its
+interior in order), and only the back faces when the camera is inside a piece. On Vulkan it draws once
+with the current culling. Two-sided translucent models lose their interior or sort wrong, and a camera
+inside a piece sees the front faces. Depends on 5.
+
+### 7. Blend constant missing (outline texture "mix" mode)
+
+`OutlineLayerPaint` and `OutlineMobMesh` blend the outline texture with `CONSTANT_ALPHA` and set the
+constant with `glBlendColor` only on OpenGL. RenderPearl has no blend constant in this code, so on Vulkan
+the mix amount is undefined.
+
+Fix: give the mix through the vertex or uniform alpha and blend with `SRC_ALPHA`.
+
+### 8. Negative glow of labels drawn as a positive glow
+
+`LabelGlowPass` (lines 109 and 124) tells the darkening pass apart by reading `GL_BLEND_SRC_RGB == ZERO`
+on OpenGL. On Vulkan it always assumes the additive pass, so a negative glow on a label brightens.
+
+Fix: a `GlState` helper that reads the source factor from the blend override on Vulkan.
+
+### 9. Mipmaps are never generated on Vulkan
+
+`Texture.generateMipmap` only calls `glGenerateMipmap` on OpenGL, and textures are allocated with one
+level. The mipmap option (image overlays, model textures) does nothing on Vulkan: minified textures
+alias and shimmer.
+
+Fix: allocate the full chain and build the levels (CPU downscale on upload, or a blit pass).
+
+### 10. Rope thickness ignores offscreen targets (minor)
+
+`RopeMesh` (line 328) uses the window size as viewport on Vulkan, not the viewport of the target, so the
+thread width is off in previews and framebuffer forms. `UIUtils` (line 104) already uses
+`GlState.getViewport()`.
+
+## Second pass: risks to check in game
+
+- Iris extended attributes: on OpenGL `ModelVAO` and `BOBJModelVAO` feed `at_tangent` and
+  `mc_midTexCoord` from their own buffers; on Vulkan `RenderPearlModelMesh` only writes the standard
+  elements and relies on Iris filling the extended ones. Check normal maps and POM of a PBR pack on BBS
+  models.
+- `supports()` of `ColorLayerUniformScope`, `ColorMaskUniformScope`, `PackBodyMask`, `PackEmission` and
+  `GlintAlphaMask` returns `true` on Vulkan. On OpenGL a pack program that did not get the patch falls back
+  (a grade of the texture, no mask); on Vulkan the effect would silently do nothing.
+- `GizmoGeometryPass` clears the whole depth buffer on Vulkan instead of the depth-range trick of OpenGL;
+  anything drawn in that target after the gizmo loses the scene depth.
+
+## Second pass: checked and fine
+
+Models (`ModelVAO` face colors and UV overrides, `BOBJModelVAO`, `EmoticonArmorVAO`, `FormRenderer`
+picking target), color effects (layers, masks, glow composite), glint (every blend mode, MIN / MAX /
+REVERSE_SUBTRACT included), outline targets, fields, silhouettes and text alpha, HUD and subtitles,
+thumbnails, POV depth, detached windows, video recording (staging buffers), Iris depth bridge, picking
+readback, framebuffers, render buffers, texture upload, filtering and wrapping.
+
 ## Performance gaps (no missing feature)
 
 - `BOBJGpuSkinning.create` returns `null` on Vulkan: BOBJ/FBX skinning always runs on the CPU.
@@ -93,7 +191,3 @@ its own implementation:
   `EffectsDepthCapture`), detached windows (`DetachedWindowPresenter` uses the GPU surface), picking
   readback (`StencilFormFramebuffer.readRenderPearlRegion`), cubic picking (per-limb draw index).
 
-## Next pass
-
-The 192 "other" branches outside the files above (outlines, color effects, glint, framebuffers, Iris
-bridge) are still to be compared one by one.

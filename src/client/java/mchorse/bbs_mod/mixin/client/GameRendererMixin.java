@@ -16,6 +16,7 @@ import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.TransientBufferRing;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
@@ -220,6 +221,8 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     private void bbs$beginModelPreviewFrame(CallbackInfo info)
     {
         TransientBufferRing.beginFrame();
+        /* What a pass left in the overrides of GlState by mistake does not reach the next frame */
+        GlOverrides.reset();
         ModifierFrameClock.advance();
         TextureTweenManager.get().beginFrame();
         if (BBSModClient.getTextures() != null) BBSModClient.getTextures().getModelPreviews().beginFrame();

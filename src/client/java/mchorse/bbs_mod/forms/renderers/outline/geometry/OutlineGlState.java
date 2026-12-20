@@ -1,18 +1,22 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 
-/** The state that the shell passes change, to put back when they are done. */
-record OutlineGlState(boolean cull, boolean blend, boolean depthTest, int depthFunc, boolean depthMask, boolean polygonOffset, float offsetFactor, float offsetUnits)
+/**
+ * The state that the shell passes change, to put back when they are done: what the driver has on OpenGL, the overrides of
+ * {@link GlState} on the other backends ({@code overrides}, null on OpenGL).
+ */
+record OutlineGlState(boolean cull, boolean blend, boolean depthTest, int depthFunc, boolean depthMask, boolean polygonOffset, float offsetFactor, float offsetUnits,
+    GlOverrides overrides)
 {
     static OutlineGlState capture()
     {
         if (!GlState.isOpenGl())
         {
-            return new OutlineGlState(GlState.isCullEnabled(), true, true, DepthConvention.CLOSER_OR_EQUAL, true, false, 0F, 0F);
+            return new OutlineGlState(GlState.isCullEnabled(), false, false, 0, true, false, 0F, 0F, GlOverrides.capture());
         }
 
         return new OutlineGlState(
@@ -23,12 +27,20 @@ record OutlineGlState(boolean cull, boolean blend, boolean depthTest, int depthF
             GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK),
             GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL),
             GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_FACTOR),
-            GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_UNITS)
+            GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_UNITS),
+            null
         );
     }
 
     void restore()
     {
+        if (this.overrides != null)
+        {
+            this.overrides.restore();
+
+            return;
+        }
+
         if (this.cull)
         {
             GlState._enableCull();

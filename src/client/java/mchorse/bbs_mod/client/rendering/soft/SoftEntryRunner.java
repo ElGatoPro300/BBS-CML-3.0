@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
@@ -36,7 +37,9 @@ public class SoftEntryRunner
     public void run(SoftDrawSpec spec, SoftDrawEntry entry, boolean depthTest)
     {
         boolean openGl = GlState.isOpenGl();
-        boolean savedDepthTest = !openGl || GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean savedDepthTest = openGl && GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        /* The other backends keep the depth test and the blend as overrides of GlState: the ones in place are given back as they were */
+        GlOverrides savedOverrides = GlOverrides.capture();
         ProjectionType savedProjectionType = RenderSystem.getProjectionType();
         Matrix4f savedProjection = new Matrix4f(BBSRendering.getProjectionMatrix());
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
@@ -85,7 +88,11 @@ public class SoftEntryRunner
                 RenderSystem.setShaderLights(savedLights);
             }
 
-            if (savedDepthTest)
+            if (!openGl)
+            {
+                savedOverrides.restore();
+            }
+            else if (savedDepthTest)
             {
                 GlState._enableDepthTest();
             }

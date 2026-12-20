@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -120,10 +121,12 @@ public class UIItemEditorPreview extends UIElement
         context.batcher.flush();
         context.batcher.clip(this.viewport, context);
         boolean openGl = GlState.isOpenGl();
-        int previousDepthFunction = openGl ? GL11.glGetInteger(GL11.GL_DEPTH_FUNC) : DepthConvention.CLOSER_OR_EQUAL;
+        int previousDepthFunction = openGl ? GL11.glGetInteger(GL11.GL_DEPTH_FUNC) : 0;
         boolean previousDepthTest = openGl && GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean previousDepthMask = !openGl || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean previousUI = consumers.isUI();
+        /* The other backends keep the depth test as an override of GlState: the one in place is given back as it was */
+        GlOverrides previousOverrides = GlOverrides.capture();
 
         matrices.pushMatrix();
 
@@ -147,15 +150,23 @@ public class UIItemEditorPreview extends UIElement
             matrices.popMatrix();
             context.batcher.unclip(context);
             GlState._depthMask(previousDepthMask);
-            GlState._depthFunc(previousDepthFunction);
 
-            if (previousDepthTest)
+            if (!openGl)
             {
-                GlState._enableDepthTest();
+                previousOverrides.restore();
             }
             else
             {
-                GlState._disableDepthTest();
+                GlState._depthFunc(previousDepthFunction);
+
+                if (previousDepthTest)
+                {
+                    GlState._enableDepthTest();
+                }
+                else
+                {
+                    GlState._disableDepthTest();
+                }
             }
         }
     }

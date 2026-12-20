@@ -19,6 +19,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
@@ -159,6 +160,8 @@ final class OutlineMobMesh
         int[] blend = openGl
             ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
             : null;
+        /* The other backends keep the blend as an override of GlState: the one in place is given back as it was */
+        BlendFunction overrideBlend = openGl ? null : GlState.getBlendFunctionOverride();
         float[] blendColor = new float[4];
         boolean mask = !openGl || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
@@ -229,6 +232,10 @@ final class OutlineMobMesh
             {
                 GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
                 GL14.glBlendColor(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
+            }
+            else
+            {
+                GlState.setBlendFunctionOverride(overrideBlend);
             }
             GlState._depthMask(mask);
         }
