@@ -37,7 +37,19 @@ final class ParticleEmitterTrackRow
     private ParticleEmitterTrackRow()
     {}
 
-    static void add(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed, UIReplaysEditor editor, Replay replay, UIReplaysEditor.ReplayCategory category)
+    /**
+     * Gives a Particle group the emitter that its replay showed, when it has none picked: the view is a state of the interface that the form
+     * does not keep, so a form that replaces the one of the replay (the form editor closes, an undo) would show the first emitter again.
+     */
+    static void restore(Map<String, String> remembered, Replay replay)
+    {
+        if (replay != null && replay.form.get() instanceof ParticleGroupForm form && form.emitters.view().picked().isEmpty())
+        {
+            form.emitters.view().pick(remembered.get(replay.getId()));
+        }
+    }
+
+    static void add(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed, UIReplaysEditor editor, Map<String, String> remembered, Replay replay, UIReplaysEditor.ReplayCategory category)
     {
         boolean shown = category == UIReplaysEditor.ReplayCategory.ALL || category == UIReplaysEditor.ReplayCategory.MODEL;
 
@@ -60,16 +72,16 @@ final class ParticleEmitterTrackRow
 
         sheets.forEach(group::add);
         group.pager = new UIKeyframeGroupPager(
-            () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, form, index), () -> ask(editor, form),
+            () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, remembered, replay, form, index), () -> ask(editor, remembered, replay, form),
             UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER);
         group.actionIcon = Icons.GEAR;
         group.actionTooltip = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OPTIONS;
-        group.action = () -> editor.getContext().replaceContextMenu(new ParticleGroupActions(form, host(editor, form))::addTo);
+        group.action = () -> editor.getContext().replaceContextMenu(new ParticleGroupActions(form, host(editor, remembered, replay, form))::addTo);
         elements.add(0, group);
     }
 
     /** What the options of the group need here: the emitter the timeline shows, and the tracks listed again when the emitters change. */
-    private static ParticleGroupActions.Host host(UIReplaysEditor editor, ParticleGroupForm form)
+    private static ParticleGroupActions.Host host(UIReplaysEditor editor, Map<String, String> remembered, Replay replay, ParticleGroupForm form)
     {
         return new ParticleGroupActions.Host()
         {
@@ -89,6 +101,7 @@ final class ParticleEmitterTrackRow
             public void show(ParticleEmitterEntry entry)
             {
                 form.emitters.view().pick(entry == null ? "" : entry.getId());
+                remembered.put(replay.getId(), entry == null ? "" : entry.getId());
                 editor.updateChannelsList();
             }
         };
@@ -126,25 +139,28 @@ final class ParticleEmitterTrackRow
     }
 
     /** Shows the emitter at {@code index}, held inside the emitters there are, and lists the tracks again. */
-    private static void select(UIReplaysEditor editor, ParticleGroupForm form, int index)
+    private static void select(UIReplaysEditor editor, Map<String, String> remembered, Replay replay, ParticleGroupForm form, int index)
     {
         List<ParticleEmitterEntry> entries = form.emitters.entries();
 
         if (!entries.isEmpty())
         {
-            form.emitters.view().pick(entries.get(ParticleEmitterTrackView.clamp(index, entries.size())).getId());
+            String id = entries.get(ParticleEmitterTrackView.clamp(index, entries.size())).getId();
+
+            form.emitters.view().pick(id);
+            remembered.put(replay.getId(), id);
             editor.updateChannelsList();
         }
     }
 
     /** Asks for the number of the emitter to show. */
-    private static void ask(UIReplaysEditor editor, ParticleGroupForm form)
+    private static void ask(UIReplaysEditor editor, Map<String, String> remembered, Replay replay, ParticleGroupForm form)
     {
         UIPromptOverlayPanel panel = new UIPromptOverlayPanel(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_JUMP, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP, (text) ->
         {
             try
             {
-                select(editor, form, Integer.parseInt(text.trim()) - 1);
+                select(editor, remembered, replay, form, Integer.parseInt(text.trim()) - 1);
             }
             catch (NumberFormatException e)
             {
