@@ -251,25 +251,21 @@ public final class CaptureDomainCheck
 
         RollingSoundPlan plan = new RollingSoundPlan(40);
 
-        expect("a sound of 40 ticks starts a clip every 10", plan.stride() == 10);
         expect("a still cart starts nothing", plan.step(0, 0D) < 0F);
-        expect("a rolling cart starts the sound at once, at half the volume of four that overlap", Math.abs(plan.step(5, 0.3D) - 0.105F) < 1E-5F);
-        expect("and not again before a stride has passed", plan.step(10, 0.3D) < 0F && plan.step(14, 0.3D) < 0F);
-        expect("but again then, at the volume of that tick", Math.abs(plan.step(15, 0.4D) - 0.14F) < 1E-5F);
-        expect("a cart that stops waits and starts when it rolls", plan.step(60, 0D) < 0F && plan.step(70, 0.1D) > 0F);
+        expect("a rolling cart starts the sound at once, at its volume", Math.abs(plan.step(5, 0.3D) - 0.21F) < 1E-5F);
+        expect("and not again until the clip has ended, so the clips follow one another", plan.step(10, 0.3D) < 0F && plan.step(44, 0.3D) < 0F);
+        expect("the clip that ends takes the average volume of its time", plan.step(45, 0.1D) > 0F && Math.abs(plan.takeClosed() - 0.21F) < 1E-4F && plan.takeClosed() < 0F);
+        expect("a cart that stops waits and starts when it rolls", plan.step(60, 0D) < 0F && plan.step(90, 0.1D) > 0F);
 
         RollingSoundPlan heard = new RollingSoundPlan(40);
 
         expect("a loop that is not heard starts nothing", heard.stepVolume(0, 0F) < 0F && heard.stepVolume(1, 0.001F) < 0F);
-        expect("a loop that is heard starts a clip at its own volume over two", Math.abs(heard.stepVolume(22, 0.035F) - 0.0175F) < 1E-6F);
-        expect("a loop that gets much louder starts a clip before its time", Math.abs(heard.stepVolume(26, 0.34F) - 0.17F) < 1E-6F);
-        expect("but not one that is only a little louder", heard.stepVolume(30, 0.36F) < 0F);
-        expect("and not before the least ticks have passed", heard.stepVolume(27, 1F) < 0F);
+        expect("a loop that is heard starts a clip at its own volume", Math.abs(heard.stepVolume(22, 0.035F) - 0.035F) < 1E-6F);
+        expect("a louder loop does not start a clip before the first ends", heard.stepVolume(26, 0.34F) < 0F && Math.abs(heard.average() - 0.1875F) < 1E-5F);
 
         RollingSoundPlan shortSound = new RollingSoundPlan(1);
 
-        expect("a sound shorter than the least is held to it, with a clip at a time", shortSound.step(0, 0.3D) > 0F && Math.abs(shortSound.step(5, 0.3D) - 0.21F) < 1E-5F
-            && shortSound.step(7, 0.3D) < 0F);
+        expect("a sound shorter than the least is held to it", shortSound.period() == RollingSoundPlan.MIN_PERIOD && shortSound.step(0, 0.3D) > 0F && shortSound.step(3, 0.3D) < 0F);
     }
 
     private static void expect(String name, boolean condition)

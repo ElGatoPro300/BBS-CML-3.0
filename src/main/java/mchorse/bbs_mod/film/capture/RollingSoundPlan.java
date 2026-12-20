@@ -3,10 +3,9 @@ package mchorse.bbs_mod.film.capture;
 /**
  * When the film has to play again the rolling sound of a minecart. The game plays it as a loop that never stops while the cart exists, its
  * volume following the speed and the sound following the cart; a clip of the film plays a sound once at one volume, so the loop is made
- * again with clips that start every {@link #OVERLAP}th of the sound and overlap, each at the volume of its moment (and following the cart),
- * for as long as the cart is rolling; a clip also starts at once when the loop gets much louder than the last clip, so a cart that sets off
- * does not roll for the length of the file on the clip it started with. The sounds that overlap add up, so each is made quieter by the
- * square root of how many there are (the rumble is noise, which adds in power). Pure Java.
+ * again with clips one after another in a single row, each starting when the one before ends (and following the cart). A clip has one
+ * volume for its whole length, so it takes the average of the loop's volume over the time it covers, which the plan gives back when the
+ * clip is closed. Pure Java.
  */
 public final class RollingSoundPlan
 {
@@ -20,35 +19,23 @@ public final class RollingSoundPlan
     public static final float MIN_VOLUME = 0.005F;
     /** The shortest sound that is made again; a shorter one would make a clip every tick. */
     public static final int MIN_PERIOD = 4;
-    /** How many clips are sounding at once, at most. */
-    public static final int OVERLAP = 4;
-    /** The fewest ticks between two clips that start on their time. */
-    public static final int MIN_STRIDE = 5;
-    /** A louder loop than the last clip started at (by this factor, and this much) starts a clip before its time. */
-    private static final float LOUDER = 1.5F;
-    private static final float LOUDER_BY = 0.05F;
-    /** The fewest ticks between a clip and one that starts early because the loop got louder. */
-    private static final int MIN_EARLY = 3;
 
-    private final int stride;
-    private final float gain;
+    private final int period;
     private int nextAt = Integer.MIN_VALUE;
-    private int lastAt = Integer.MIN_VALUE;
-    private float lastVolume;
+    private float sum;
+    private int count;
+    private float closed = -1F;
 
     /** @param period the ticks the sound lasts */
     public RollingSoundPlan(int period)
     {
-        int length = Math.max(MIN_PERIOD, period);
-
-        this.stride = Math.max(MIN_STRIDE, length / OVERLAP);
-        this.gain = (float) (1D / Math.sqrt(Math.max(1D, (double) length / this.stride)));
+        this.period = Math.max(MIN_PERIOD, period);
     }
 
-    /** @return the ticks between two clips that start on their time */
-    public int stride()
+    /** @return the ticks between the start of a clip and the start of the next */
+    public int period()
     {
-        return this.stride;
+        return this.period;
     }
 
     /** @return the volume of the game's loop at a speed, which is nothing under {@link #MIN_SPEED} */
@@ -62,10 +49,27 @@ public final class RollingSoundPlan
         return (float) (Math.min(speed, MAX_SPEED) * TOP_VOLUME);
     }
 
+    /** @return the average volume heard since the clip that is sounding started, or a negative number when none is */
+    public float average()
+    {
+        return this.count > 0 ? this.sum / this.count : -1F;
+    }
+
+    /** @return the average volume of the clip that the last start closed, or a negative number when none was closed; it is given once */
+    public float takeClosed()
+    {
+        float result = this.closed;
+
+        this.closed = -1F;
+
+        return result;
+    }
+
     /**
      * Notes the cart at a tick, with the volume the game's own loop has then, which is read from the loop and not worked out from the speed.
      *
-     * @return the volume to play a clip at from this tick, or a negative number when none is to start now
+     * @return the volume to start a clip at, or a negative number when none is to start now: the loop is not heard, or the clip that
+     *         sounds has not ended
      */
     public float stepVolume(int tick, float volume)
     {
@@ -74,26 +78,23 @@ public final class RollingSoundPlan
             return -1F;
         }
 
-        boolean early = this.lastAt != Integer.MIN_VALUE && tick - this.lastAt >= MIN_EARLY && volume > this.lastVolume * LOUDER + LOUDER_BY;
-
-        if (tick < this.nextAt && !early)
+        if (tick < this.nextAt)
         {
+            this.sum += volume;
+            this.count += 1;
+
             return -1F;
         }
 
-        this.nextAt = tick + this.stride;
-        this.lastAt = tick;
-        this.lastVolume = volume;
+        this.closed = this.average();
+        this.sum = volume;
+        this.count = 1;
+        this.nextAt = tick + this.period;
 
-        return volume * this.gain;
+        return volume;
     }
 
-    /**
-     * Notes the cart at a tick.
-     *
-     * @return the volume to play a clip at from this tick, or a negative number when none is to start now: the cart is silent, or the last
-     *         clip started less than a stride ago
-     */
+    /** Notes the cart at a tick from its speed; see {@link #stepVolume(int, float)}. */
     public float step(int tick, double speed)
     {
         return this.stepVolume(tick, volumeAt(speed));

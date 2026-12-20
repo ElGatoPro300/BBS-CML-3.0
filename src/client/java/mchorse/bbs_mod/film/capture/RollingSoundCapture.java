@@ -45,6 +45,12 @@ final class RollingSoundCapture
         void ended(int entityId, int tick);
     }
 
+    /** Told the volume the last clip of a cart should have, once the time it covers is known. */
+    interface Averaged
+    {
+        void averaged(int entityId, float volume);
+    }
+
     /** @return the ticks the sound of a clip lasts */
     int length()
     {
@@ -59,7 +65,7 @@ final class RollingSoundCapture
     }
 
     /** Notes the cart at a tick, and gives the clip to {@code sink} when its sound has to start. */
-    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Ended ended)
+    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Ended ended, Averaged averaged)
     {
         if (!(entity instanceof AbstractMinecartEntity cart) || cart.isSilent())
         {
@@ -72,6 +78,13 @@ final class RollingSoundCapture
 
         /* The loop the game plays for the cart says the volume it is heard at; when it cannot be found, the speed gives the volume the game would */
         float volume = real >= 0F ? plan.stepVolume(tick, real) : plan.step(tick, speed);
+        float closed = plan.takeClosed();
+
+        /* The clip that ended takes the volume the loop had over its time, not the one it had when it started */
+        if (closed > 0F)
+        {
+            averaged.averaged(cart.getId(), closed);
+        }
 
         /* The game's loop stops at once when the cart does, so the clips that are still sounding are cut there */
         float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(speed);
@@ -82,6 +95,7 @@ final class RollingSoundCapture
         }
         else if (this.sounding.remove(cart))
         {
+            averaged.averaged(cart.getId(), plan.average());
             ended.ended(cart.getId(), tick);
         }
 

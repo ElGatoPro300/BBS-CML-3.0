@@ -533,7 +533,7 @@ public final class MobCaptureRecorder
 
             if (entity != null)
             {
-                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound, BBSSettings.recordingSoundRealDuration.get() ? this.rolling.length() : 1, BBSSettings.recordingSoundRealDuration.get()), (id, at) -> this.cutRolling(film, id, at));
+                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound, BBSSettings.recordingSoundRealDuration.get() ? this.rolling.length() : 1, BBSSettings.recordingSoundRealDuration.get()), (id, at) -> this.cutRolling(film, id, at), (id, volume) -> this.setRollingVolume(film, id, volume));
             }
         }
 
@@ -901,6 +901,22 @@ public final class MobCaptureRecorder
         });
 
         return made[0];
+    }
+
+    /** The last rolling clip of a cart takes the average volume of the loop over the time the clip covers. */
+    private void setRollingVolume(Film film, int entityId, float volume)
+    {
+        List<SoundActionClip> clips = this.rollingClips.get(entityId);
+        int index = this.sessions.replayIndexFor(entityId);
+
+        if (clips == null || clips.isEmpty() || volume <= 0F || index < 0 || index >= film.replays.getList().size())
+        {
+            return;
+        }
+
+        SoundActionClip clip = clips.get(clips.size() - 1);
+
+        BaseValue.edit(film.replays.getList().get(index).actions, (actions) -> clip.volume.set(volume));
     }
 
     /**
