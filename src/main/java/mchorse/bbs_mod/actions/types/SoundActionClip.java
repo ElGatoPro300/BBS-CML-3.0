@@ -35,7 +35,10 @@ public final class SoundActionClip extends ActionClip
     public final ValueFloat volume = new ValueFloat("volume", 1F, 0F, 16F);
     public final ValueFloat pitch = new ValueFloat("pitch", 1F, 0F, 4F);
     public final ValueLong seed = new ValueLong("seed", 0L);
-    /** Whether the sound goes where the entity of the replay goes while it sounds, and not only where it was at the start (a minecart that rolls). */
+    /**
+     * Whether the sound goes where the entity of the replay goes while it sounds, and not only where it was at the start (a minecart that
+     * rolls). Such a sound is cut when the clip ends if the clip lasts more than a tick; a clip of one tick lets it end with its file.
+     */
     public final ValueBoolean follow = new ValueBoolean("follow", false);
 
     /** What each entity already played at the tick the film is parked on, so a parked playhead does not repeat a sound. */
@@ -111,7 +114,7 @@ public final class SoundActionClip extends ActionClip
             /* The same seed picks the same variant of the sound as it did when it was recorded */
             if (this.follow.get())
             {
-                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.volume.get(), this.pitch.get(), this.seed.get());
+                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.volume.get(), this.pitch.get(), this.seed.get(), this.duration.get() > 1 ? this.duration.get() : 0);
             }
             else
             {

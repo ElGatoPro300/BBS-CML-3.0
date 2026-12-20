@@ -64,6 +64,8 @@ public final class MobCaptureRecorder
     private final MobNbtCapture nbtTracks = new MobNbtCapture();
     private final RailVehicleCapture rails = new RailVehicleCapture();
     private final RollingSoundCapture rolling = new RollingSoundCapture();
+    /** The clips of the rolling sound that may still be sounding, for each cart, which are cut when it stops. */
+    private final Map<Integer, List<SoundActionClip>> rollingClips = new HashMap<>();
     /** The NBT keys that do not become tracks in this take; {@code null} until the overlay says, which leaves the saved choice. */
     private Set<String> excludedNbtKeys;
     private final ConversionTracker conversions = new ConversionTracker();
@@ -529,7 +531,7 @@ public final class MobCaptureRecorder
 
             if (entity != null)
             {
-                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound));
+                this.rolling.note(entity, tick, (sound) -> this.addSoundClip(film, sound), (id, at) -> this.cutRolling(film, id, at));
             }
         }
 
@@ -826,6 +828,11 @@ public final class MobCaptureRecorder
         {
             SoundActionClip clip = new SoundActionClip();
 
+            if (sound.follow())
+            {
+                this.rollingClips.computeIfAbsent(sound.entityId(), (key) -> new ArrayList<>()).add(clip);
+            }
+
             clip.tick.set(sound.tick());
             clip.duration.set(1);
             clip.sound.set(sound.soundId());
@@ -836,6 +843,34 @@ public final class MobCaptureRecorder
             clip.seed.set(sound.seed());
             clip.follow.set(sound.follow());
             actions.addClip(clip);
+        });
+    }
+
+    /**
+     * The loop of a cart went quiet at a tick: the clips of its rolling that would still be sounding are cut there, as the loop of the game
+     * stops with the cart, so the sound does not run on to the end of its file.
+     */
+    private void cutRolling(Film film, int entityId, int tick)
+    {
+        List<SoundActionClip> clips = this.rollingClips.remove(entityId);
+        int index = this.sessions.replayIndexFor(entityId);
+
+        if (clips == null || index < 0 || index >= film.replays.getList().size())
+        {
+            return;
+        }
+
+        int length = this.rolling.length();
+
+        BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
+        {
+            for (SoundActionClip clip : clips)
+            {
+                if (clip.tick.get() + length > tick)
+                {
+                    clip.duration.set(Math.max(2, tick - clip.tick.get()));
+                }
+            }
         });
     }
 
@@ -991,6 +1026,7 @@ public final class MobCaptureRecorder
         this.nbtTracks.clear();
         this.rails.clear();
         this.rolling.clear();
+        this.rollingClips.clear();
         this.excludedNbtKeys = null;
         this.capturedReplays.clear();
         this.conversions.clear();

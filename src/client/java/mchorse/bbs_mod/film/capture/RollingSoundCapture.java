@@ -19,8 +19,10 @@ import net.minecraft.util.math.random.Random;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -38,16 +40,31 @@ final class RollingSoundCapture
     private static final int READ_LIMIT = 1 << 20;
 
     private final Map<Entity, RollingSoundPlan> plans = new IdentityHashMap<>();
+    /** The carts whose loop was heard at the last tick, so the tick it goes quiet at is known. */
+    private final Set<Entity> sounding = Collections.newSetFromMap(new IdentityHashMap<>());
     private int period = -1;
+
+    /** Told that the loop of a cart went quiet. */
+    interface Ended
+    {
+        void ended(int entityId, int tick);
+    }
+
+    /** @return the ticks the sound of a clip lasts */
+    int length()
+    {
+        return Math.max(RollingSoundPlan.MIN_PERIOD, this.period());
+    }
 
     void clear()
     {
+        this.sounding.clear();
         this.plans.clear();
         this.period = -1;
     }
 
     /** Notes the cart at a tick, and gives the clip to {@code sink} when its sound has to start. */
-    void note(Entity entity, int tick, Consumer<RecordedSound> sink)
+    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Ended ended)
     {
         if (!(entity instanceof AbstractMinecartEntity cart) || cart.isSilent())
         {
@@ -62,6 +79,18 @@ final class RollingSoundCapture
         float volume = real >= 0F ? plan.stepVolume(tick, real) : plan.step(tick, speed);
 
         CartDebugLog.sound(tick, cart, real, speed, volume);
+
+        /* The game's loop stops at once when the cart does, so the clips that are still sounding are cut there */
+        float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(speed);
+
+        if (heard >= RollingSoundPlan.MIN_VOLUME)
+        {
+            this.sounding.add(cart);
+        }
+        else if (this.sounding.remove(cart))
+        {
+            ended.ended(cart.getId(), tick);
+        }
 
         if (volume > 0F)
         {

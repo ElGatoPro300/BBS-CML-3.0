@@ -478,8 +478,8 @@ public class BBSModClient implements ClientModInitializer
         ClientSoundBridge.setPlayer((world, event, category, x, y, z, volume, pitch, seed) ->
             world.playSound(MinecraftClient.getInstance().player, x, y, z, RegistryEntry.of(event), category, volume, pitch, seed));
 
-        ClientSoundBridge.setFollower((world, event, category, entity, volume, pitch, seed) ->
-            MinecraftClient.getInstance().getSoundManager().play(new FollowingSoundInstance(event, category, entity, volume, pitch, Random.create(seed))));
+        ClientSoundBridge.setFollower((world, event, category, entity, volume, pitch, seed, lifetime) ->
+            MinecraftClient.getInstance().getSoundManager().play(new FollowingSoundInstance(event, category, entity, volume, pitch, Random.create(seed), lifetime)));
 
         videos = new VideoManager();
         fonts = new BBSFontManager();

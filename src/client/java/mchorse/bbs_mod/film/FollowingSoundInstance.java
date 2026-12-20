@@ -11,12 +11,16 @@ import net.minecraft.util.math.random.Random;
 public final class FollowingSoundInstance extends MovingSoundInstance
 {
     private final IEntity entity;
+    /** The ticks it sounds for before it is cut, or 0 to let it end with its file. */
+    private final int lifetime;
+    private int age;
 
-    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, float volume, float pitch, Random random)
+    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, float volume, float pitch, Random random, int lifetime)
     {
         super(event, category, random);
 
         this.entity = entity;
+        this.lifetime = lifetime;
         this.volume = volume;
         this.pitch = pitch;
         this.follow();
@@ -32,6 +36,15 @@ public final class FollowingSoundInstance extends MovingSoundInstance
     @Override
     public void tick()
     {
+        this.age += 1;
+
+        if (this.lifetime > 0 && this.age >= this.lifetime)
+        {
+            this.setDone();
+
+            return;
+        }
+
         this.follow();
     }
 }

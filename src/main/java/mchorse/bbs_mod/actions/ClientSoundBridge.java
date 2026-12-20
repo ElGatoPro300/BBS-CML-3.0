@@ -23,7 +23,7 @@ public final class ClientSoundBridge
     /** Plays a sound that goes where an entity of the film goes while it sounds. */
     public interface Follower
     {
-        void follow(World world, SoundEvent event, SoundCategory category, IEntity entity, float volume, float pitch, long seed);
+        void follow(World world, SoundEvent event, SoundCategory category, IEntity entity, float volume, float pitch, long seed, int lifetime);
     }
 
     private static volatile Player player;
@@ -45,7 +45,7 @@ public final class ClientSoundBridge
     }
 
     /** Plays a sound that follows an entity; where the client cannot do that, it plays at the place the entity is at now. */
-    public static void follow(World world, Identifier id, SoundCategory category, IEntity entity, float volume, float pitch, long seed)
+    public static void follow(World world, Identifier id, SoundCategory category, IEntity entity, float volume, float pitch, long seed, int lifetime)
     {
         Follower current = follower;
 
@@ -60,7 +60,7 @@ public final class ClientSoundBridge
 
         try
         {
-            current.follow(world, SoundEvent.of(id), category, entity, volume, pitch, seed);
+            current.follow(world, SoundEvent.of(id), category, entity, volume, pitch, seed, lifetime);
         }
         finally
         {
