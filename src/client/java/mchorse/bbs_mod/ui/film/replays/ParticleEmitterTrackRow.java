@@ -5,6 +5,8 @@ import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.forms.editors.utils.ParticleGroupActions;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroupPager;
@@ -13,6 +15,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayo
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -59,7 +62,36 @@ final class ParticleEmitterTrackRow
         group.pager = new UIKeyframeGroupPager(
             () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, form, index), () -> ask(editor, form),
             UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER);
+        group.actionIcon = Icons.GEAR;
+        group.actionTooltip = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OPTIONS;
+        group.action = () -> editor.getContext().replaceContextMenu(new ParticleGroupActions(form, host(editor, form))::addTo);
         elements.add(0, group);
+    }
+
+    /** What the options of the group need here: the emitter the timeline shows, and the tracks listed again when the emitters change. */
+    private static ParticleGroupActions.Host host(UIReplaysEditor editor, ParticleGroupForm form)
+    {
+        return new ParticleGroupActions.Host()
+        {
+            @Override
+            public UIContext context()
+            {
+                return editor.getContext();
+            }
+
+            @Override
+            public ParticleEmitterEntry shown()
+            {
+                return form.emitters.shown();
+            }
+
+            @Override
+            public void show(ParticleEmitterEntry entry)
+            {
+                form.emitters.view().pick(entry == null ? "" : entry.getId());
+                editor.updateChannelsList();
+            }
+        };
     }
 
     /** Takes the tracks of the emitters out of the groups they are in, and the groups that stay without anything. */
