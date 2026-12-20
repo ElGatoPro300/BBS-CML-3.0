@@ -124,7 +124,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
         this.panels.add(this.groups.get("text"), this.layout.transform, this.layout.opacity, this.groups.get("background"),
             this.groups.get("shadow"), this.groups.get("image"),
             new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.layout.animate, this.animateContent,
-                new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.editor.embedView(this.keyframes))));
+                new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.embedKeyframes(this.keyframes))));
     }
 
     @Override

@@ -59,7 +59,7 @@ public final class UIBossBarClip extends UIClip<BossBarClip>
             this.fillData();
         });
         this.animationSection = new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.layout.animate, this.animateContent,
-            new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.editor.embedView(this.keyframes)));
+            new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.embedKeyframes(this.keyframes)));
         this.text = new UITextbox(1000, value -> HudPropertyBinding.write(this.editor, this.clip.content.text, value));
         this.text.tooltip(UIKeys.BOSS_BAR.get("text"));
         this.progress = new UITrackpad(value -> this.write(this.clip.content.progress, value / 100D)).limit(0D, 100D);

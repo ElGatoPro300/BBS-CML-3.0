@@ -119,7 +119,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     {
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch), this.offset, this.fit, this.loop, this.extend),
-            new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.animateVolume, new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) -> this.editor.embedView(this.keyframes))),
+            new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.animateVolume, new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) -> this.embedKeyframes(this.keyframes))),
             new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z), this.follow));
     }
 
