@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "Senin",
     "bbs.ui.particle_transfer.copy": "Şuraya kopyala…",
     "bbs.ui.particle_transfer.done": "%s gönderildi, %s yerinde kaldı (tikleri 0'dan önce olurdu), %s yaklaşık",
+    "bbs.ui.particle_transfer.filters": "Seçim filtreleri:",
     "bbs.ui.particle_transfer.move": "Şuraya taşı…",
     "bbs.ui.particle_transfer.new_group": "Yeni grup",
     "bbs.ui.particle_transfer.new_stream": "Yeni akış",

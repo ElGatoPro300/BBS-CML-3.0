@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "Milikmu",
     "bbs.ui.particle_transfer.copy": "Salin ke…",
     "bbs.ui.particle_transfer.done": "%s terkirim, %s tetap di tempat (tick-nya akan sebelum 0), %s perkiraan",
+    "bbs.ui.particle_transfer.filters": "Filter pilihan:",
     "bbs.ui.particle_transfer.move": "Pindahkan ke…",
     "bbs.ui.particle_transfer.new_group": "Grup baru",
     "bbs.ui.particle_transfer.new_stream": "Aliran baru",

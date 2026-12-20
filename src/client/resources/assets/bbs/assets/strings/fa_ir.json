@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "شما",
     "bbs.ui.particle_transfer.copy": "کپی به…",
     "bbs.ui.particle_transfer.done": "%s ارسال شد، %s سر جایش ماند (تیکش پیش از ۰ می‌شد)، %s تقریبی",
+    "bbs.ui.particle_transfer.filters": "فیلترهای انتخاب:",
     "bbs.ui.particle_transfer.move": "انتقال به…",
     "bbs.ui.particle_transfer.new_group": "گروه جدید",
     "bbs.ui.particle_transfer.new_stream": "جریان جدید",

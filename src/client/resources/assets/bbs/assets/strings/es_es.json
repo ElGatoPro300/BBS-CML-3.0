@@ -4717,6 +4717,7 @@
     "bbs.ui.particle_presets.yours": "Tuyo",
     "bbs.ui.particle_transfer.copy": "Copiar a…",
     "bbs.ui.particle_transfer.done": "%s enviados, %s se quedaron en su sitio (su tick sería anterior a 0), %s aproximados",
+    "bbs.ui.particle_transfer.filters": "Filtros de selección:",
     "bbs.ui.particle_transfer.move": "Mover a…",
     "bbs.ui.particle_transfer.new_group": "Grupo nuevo",
     "bbs.ui.particle_transfer.new_stream": "Flujo nuevo",

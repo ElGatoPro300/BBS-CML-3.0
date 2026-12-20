@@ -1950,6 +1950,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_STREAM_CUT = L10n.lang("bbs.ui.forms.editors.particle_group.stream_cut");
     public static final IKey FORMS_EDITORS_PARTICLE_GROUP_STREAM_NO_FILM = L10n.lang("bbs.ui.forms.editors.particle_group.stream_no_film");
     public static final IKey PARTICLE_TRANSFER_SUBMENU = L10n.lang("bbs.ui.particle_transfer.submenu");
+    public static final IKey PARTICLE_TRANSFER_FILTERS = L10n.lang("bbs.ui.particle_transfer.filters");
     public static final IKey PARTICLE_TRANSFER_PICK_SHOWN = L10n.lang("bbs.ui.particle_transfer.pick_shown");
     public static final IKey PARTICLE_TRANSFER_PICK_TYPE = L10n.lang("bbs.ui.particle_transfer.pick_type");
     public static final IKey PARTICLE_TRANSFER_PICK_ALL = L10n.lang("bbs.ui.particle_transfer.pick_all");

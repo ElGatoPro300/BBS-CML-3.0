@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "Eigenes",
     "bbs.ui.particle_transfer.copy": "Kopieren nach…",
     "bbs.ui.particle_transfer.done": "%s gesendet, %s blieben an Ort und Stelle (ihr Tick läge vor 0), %s angenähert",
+    "bbs.ui.particle_transfer.filters": "Auswahlfilter:",
     "bbs.ui.particle_transfer.move": "Verschieben nach…",
     "bbs.ui.particle_transfer.new_group": "Neue Partikelgruppe",
     "bbs.ui.particle_transfer.new_stream": "Neuer Partikelstrom",

@@ -36,6 +36,12 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
 {
     private static final int PAGE_SIZE = 8;
     private static final int PADDING = 6;
+    private static final int GAP = 5;
+    private static final int LABEL_HEIGHT = 14;
+    private static final int STRIP_HEIGHT = UIConstants.CONTROL_HEIGHT + 4;
+    private static final int ROW_HEIGHT = UIConstants.CONTROL_HEIGHT;
+    private static final int ROW_GAP = 2;
+    private static final int TITLE_HEIGHT = 20;
     private static final int ICON = 28;
     private static final int ICON_GAP = 8;
     private static final int PAGER_HALF = 76;
@@ -46,9 +52,9 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
     private final Set<ParticleEmitterEntry> picked = new LinkedHashSet<>();
     private final List<ParticleEmitterEntry> found = new ArrayList<>();
     private final UITextbox search = new UITextbox(null);
-    private final UIElement rows = UI.column(2);
+    private final UIElement rows = UI.column(ROW_GAP);
     private final UILabel pageLabel = UI.label(UIKeys.GENERAL_NONE);
-    private final UILabel pickedLabel = UI.label(UIKeys.GENERAL_NONE);
+    private final UILabel pickedLabel = UI.label(UIKeys.GENERAL_NONE, LABEL_HEIGHT);
     private final UIElement body;
     private final UIButton move;
     private final UIButton copy;
@@ -70,7 +76,16 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
      */
     public static void open(UIContext context, List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback)
     {
-        UIOverlay.addOverlay(context, new UIParticleEmitterPickOverlay(all, shown, callback), 320, 360);
+        UIOverlay.addOverlay(context, new UIParticleEmitterPickOverlay(all, shown, callback), 320, height());
+    }
+
+    /** The height the window needs: the title, then the column of the search, the label, the two strips, the page of rows, the count and the buttons. */
+    private static int height()
+    {
+        int rows = PAGE_SIZE * ROW_HEIGHT + (PAGE_SIZE - 1) * ROW_GAP;
+        int controls = UIConstants.CONTROL_HEIGHT + LABEL_HEIGHT + STRIP_HEIGHT + rows + STRIP_HEIGHT + LABEL_HEIGHT + UIConstants.CONTROL_HEIGHT;
+
+        return TITLE_HEIGHT + 2 * PADDING + controls + 6 * GAP;
     }
 
     private UIParticleEmitterPickOverlay(List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback)
@@ -91,8 +106,8 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
         UIElement picks = new UIElement();
         UIElement pager = new UIElement();
 
-        picks.h(UIConstants.CONTROL_HEIGHT + 4);
-        pager.h(UIConstants.CONTROL_HEIGHT + 4);
+        picks.h(STRIP_HEIGHT);
+        pager.h(STRIP_HEIGHT);
 
         /* Each strip sits on a soft plate of its own */
         picks.add(new UIRenderable((context) -> context.batcher.box(picks.area.x, picks.area.y, picks.area.ex(), picks.area.ey(), Colors.A12)));
@@ -122,8 +137,9 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
         this.move = new UIButton(UIKeys.PARTICLE_TRANSFER_MOVE, (b) -> this.finish(true));
         this.copy = new UIButton(UIKeys.PARTICLE_TRANSFER_COPY, (b) -> this.finish(false));
 
-        this.body = UI.column(5, PADDING,
+        this.body = UI.column(GAP, PADDING,
             this.search,
+            UI.label(UIKeys.PARTICLE_TRANSFER_FILTERS, LABEL_HEIGHT),
             picks,
             this.rows,
             pager,
@@ -261,6 +277,8 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
 
                     this.refreshCounts();
                 });
+
+            row.h(ROW_HEIGHT);
 
             /* The shown emitter is the one in the color of the interface */
             if (entry == this.shown)

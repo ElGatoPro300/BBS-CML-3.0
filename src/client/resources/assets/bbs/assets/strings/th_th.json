@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "ของคุณ",
     "bbs.ui.particle_transfer.copy": "คัดลอกไปที่…",
     "bbs.ui.particle_transfer.done": "ส่งแล้ว %s, อยู่ที่เดิม %s (ทิกจะน้อยกว่า 0), ค่าโดยประมาณ %s",
+    "bbs.ui.particle_transfer.filters": "ตัวกรองการเลือก:",
     "bbs.ui.particle_transfer.move": "ย้ายไปที่…",
     "bbs.ui.particle_transfer.new_group": "กลุ่มใหม่",
     "bbs.ui.particle_transfer.new_stream": "สตรีมใหม่",

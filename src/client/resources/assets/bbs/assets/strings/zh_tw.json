@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "自製",
     "bbs.ui.particle_transfer.copy": "複製到…",
     "bbs.ui.particle_transfer.done": "已傳送 %s 個，%s 個留在原處（其刻會早於 0），%s 個為近似",
+    "bbs.ui.particle_transfer.filters": "選取篩選：",
     "bbs.ui.particle_transfer.move": "移動到…",
     "bbs.ui.particle_transfer.new_group": "新粒子組",
     "bbs.ui.particle_transfer.new_stream": "新粒子流",

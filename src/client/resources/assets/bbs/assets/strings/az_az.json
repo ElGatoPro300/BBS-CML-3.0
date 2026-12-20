@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "Sənin",
     "bbs.ui.particle_transfer.copy": "Bura kopyala…",
     "bbs.ui.particle_transfer.done": "%s göndərildi, %s yerində qaldı (tikləri 0-dan əvvəl olardı), %s təxmini",
+    "bbs.ui.particle_transfer.filters": "Seçim filtrləri:",
     "bbs.ui.particle_transfer.move": "Bura köçür…",
     "bbs.ui.particle_transfer.new_group": "Yeni qrup",
     "bbs.ui.particle_transfer.new_stream": "Yeni axın",

@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "내 것",
     "bbs.ui.particle_transfer.copy": "복사…",
     "bbs.ui.particle_transfer.done": "%s개 보냄, %s개는 제자리에 남음(틱이 0보다 앞서게 됨), %s개는 근사값",
+    "bbs.ui.particle_transfer.filters": "선택 필터:",
     "bbs.ui.particle_transfer.move": "이동…",
     "bbs.ui.particle_transfer.new_group": "새 그룹",
     "bbs.ui.particle_transfer.new_stream": "새 스트림",

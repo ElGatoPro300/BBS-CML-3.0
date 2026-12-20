@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "Ваш",
     "bbs.ui.particle_transfer.copy": "Копировать в…",
     "bbs.ui.particle_transfer.done": "Отправлено: %s, осталось на месте: %s (их тик был бы меньше 0), приблизительных: %s",
+    "bbs.ui.particle_transfer.filters": "Фильтры выбора:",
     "bbs.ui.particle_transfer.move": "Переместить в…",
     "bbs.ui.particle_transfer.new_group": "Новая группа",
     "bbs.ui.particle_transfer.new_stream": "Новый поток",

@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "שלך",
     "bbs.ui.particle_transfer.copy": "העתקה אל…",
     "bbs.ui.particle_transfer.done": "%s נשלחו, %s נשארו במקומם (הטיק שלהם היה לפני 0), %s בקירוב",
+    "bbs.ui.particle_transfer.filters": "מסנני בחירה:",
     "bbs.ui.particle_transfer.move": "העברה אל…",
     "bbs.ui.particle_transfer.new_group": "קבוצה חדשה",
     "bbs.ui.particle_transfer.new_stream": "זרם חדש",

@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "آپ کا",
     "bbs.ui.particle_transfer.copy": "یہاں کاپی کریں…",
     "bbs.ui.particle_transfer.done": "%s بھیجے گئے، %s اپنی جگہ رہے (ان کا ٹک 0 سے پہلے ہوتا)، %s تقریبی",
+    "bbs.ui.particle_transfer.filters": "انتخاب کے فلٹرز:",
     "bbs.ui.particle_transfer.move": "یہاں منتقل کریں…",
     "bbs.ui.particle_transfer.new_group": "نیا گروپ",
     "bbs.ui.particle_transfer.new_stream": "نیا اسٹریم",

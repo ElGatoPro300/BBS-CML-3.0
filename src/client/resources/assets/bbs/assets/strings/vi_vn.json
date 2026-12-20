@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "Của bạn",
     "bbs.ui.particle_transfer.copy": "Sao chép đến…",
     "bbs.ui.particle_transfer.done": "Đã gửi %s, %s giữ nguyên tại chỗ (tick sẽ nhỏ hơn 0), %s gần đúng",
+    "bbs.ui.particle_transfer.filters": "Bộ lọc lựa chọn:",
     "bbs.ui.particle_transfer.move": "Chuyển đến…",
     "bbs.ui.particle_transfer.new_group": "Nhóm mới",
     "bbs.ui.particle_transfer.new_stream": "Luồng mới",

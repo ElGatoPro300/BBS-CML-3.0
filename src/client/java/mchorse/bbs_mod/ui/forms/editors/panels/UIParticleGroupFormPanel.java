@@ -36,7 +36,6 @@ import java.util.function.Consumer;
 public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 {
     private static final int JUMP_WIDTH = 56;
-    private static final int ICON_GAP = 4;
 
     private final UIElement list = UI.column(2);
     private final UIElement details = UI.column(5, 0);
@@ -127,7 +126,8 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         previous.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP);
         next.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP);
-        this.jump = new UITrackpad((v) -> this.select(v.intValue() - 1)).integer().limit(1, 1);
+        /* Only a minimum: with a maximum too a trackpad draws a slider, and the number is held to the emitters there are when it is picked */
+        this.jump = new UITrackpad((v) -> this.select(v.intValue() - 1)).integer().limit(1);
         this.jump.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_JUMP);
         this.jump.w(JUMP_WIDTH);
         previous.w(UIConstants.CONTROL_HEIGHT);
@@ -135,14 +135,8 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.pagerLabel.labelAnchor(0.5F, 0.5F);
         this.pager.add(previous, this.pagerLabel, next, this.jump);
 
-        for (UIIcon icon : new UIIcon[] {add, duplicate, remove})
-        {
-            icon.w(UIConstants.CONTROL_HEIGHT);
-        }
-
         UIIcon groupOptions = new UIIcon(Icons.GEAR, (b) -> this.getContext().replaceContextMenu((menu) -> this.actions.addTo(menu)));
 
-        groupOptions.w(UIConstants.CONTROL_HEIGHT);
         groupOptions.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OPTIONS);
         add.tooltip(UIKeys.GENERAL_ADD);
         duplicate.tooltip(UIKeys.GENERAL_DUPE);
@@ -159,10 +153,28 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         this.options.add(
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS),
-            UI.row(ICON_GAP, 0, UIConstants.CONTROL_HEIGHT, add, duplicate, remove, groupOptions),
+            this.spread(add, duplicate, remove, groupOptions),
             this.list,
             this.details
         );
+    }
+
+    /** A row that gives the icons the same space between them, from the left edge to the right one. */
+    private UIElement spread(UIIcon... icons)
+    {
+        UIElement row = new UIElement();
+
+        row.h(UIConstants.CONTROL_HEIGHT);
+
+        for (int i = 0; i < icons.length; i++)
+        {
+            float at = i / (float) (icons.length - 1);
+
+            icons[i].relative(row).x(at).w(UIConstants.CONTROL_HEIGHT).h(UIConstants.CONTROL_HEIGHT).anchor(at, 0F);
+            row.add(icons[i]);
+        }
+
+        return row;
     }
 
     @Override
@@ -298,7 +310,6 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
 
         try
         {
-            this.jump.limit(1, entries.size());
             this.jump.setValue(index + 1);
         }
         finally

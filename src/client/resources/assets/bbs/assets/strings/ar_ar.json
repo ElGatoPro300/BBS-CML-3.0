@@ -4691,6 +4691,7 @@
     "bbs.ui.particle_presets.yours": "خاص بك",
     "bbs.ui.particle_transfer.copy": "نسخ إلى…",
     "bbs.ui.particle_transfer.done": "أُرسل %s، وبقي %s في مكانه (ستكون تكّته قبل 0)، و%s تقريبي",
+    "bbs.ui.particle_transfer.filters": "عوامل تصفية التحديد:",
     "bbs.ui.particle_transfer.move": "نقل إلى…",
     "bbs.ui.particle_transfer.new_group": "مجموعة جديدة",
     "bbs.ui.particle_transfer.new_stream": "تدفق جديد",
