@@ -29,6 +29,7 @@ import net.minecraft.world.World;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -115,6 +116,8 @@ public final class SoundActionClip extends ActionClip
         boolean paused;
         /** When it started (nanoseconds). */
         long startedAt;
+        /** What the sound was started with (see {@link SoundActionClip#signature}): when it changes the sound is started again. */
+        String signature;
         /** The last time the clip asked for it, so a film that stopped asking lets it go. */
         long seen;
     }
@@ -129,6 +132,35 @@ public final class SoundActionClip extends ActionClip
     private static final int DRIFT_TICKS = 10;
     /** How far, in ticks, from where it was paused the playhead may be for the sound to go on instead of starting again. */
     private static final int RESUME_TICKS = 3;
+
+    /**
+     * Stops the sounds that a clip is playing over its ticks when the clip is not one of the clips of the film at this tick: the playhead left
+     * it, or an undo or a redo put another object in its place (the sound would go on with what the old one said).
+     */
+    public static void releaseOutside(IEntity entity, List<Clip> active)
+    {
+        Map<SoundActionClip, Running> running = RUNNING.get(entity);
+
+        if (running == null || running.isEmpty())
+        {
+            return;
+        }
+
+        running.entrySet().removeIf((entry) ->
+        {
+            for (Clip clip : active)
+            {
+                if (clip == entry.getKey())
+                {
+                    return false;
+                }
+            }
+
+            entry.getValue().handle.stop();
+
+            return true;
+        });
+    }
 
     /** The sound also plays on the client, for the replays the server does not play (the ones that are not actors). */
     @Override
@@ -188,6 +220,15 @@ public final class SoundActionClip extends ActionClip
         Map<SoundActionClip, Running> running = RUNNING.computeIfAbsent(entity, (key) -> new IdentityHashMap<>());
         Running state = running.get(this);
         long now = System.nanoTime();
+
+        /* The sound, its pitch or the other things a sound is started with were edited while it was sounding or held: it is started again */
+        if (state != null && !state.signature.equals(this.signature()))
+        {
+            state.handle.stop();
+            running.remove(this);
+
+            state = null;
+        }
 
         if (state != null)
         {
@@ -256,6 +297,7 @@ public final class SoundActionClip extends ActionClip
         int relative = tick - this.tick.get();
         Point point = this.position.get();
 
+        next.signature = this.signature();
         next.lastTick = tick;
         next.startedAt = now;
         next.seen = now;
@@ -331,6 +373,15 @@ public final class SoundActionClip extends ActionClip
         }
         catch (IllegalArgumentException exception)
         {}
+    }
+
+    /** What a sound that plays over the clip is started with and cannot be changed afterwards (the volume and its curve are read while it sounds). */
+    private String signature()
+    {
+        Point point = this.position.get();
+
+        return this.sound.get() + "|" + this.category.get() + "|" + this.seed.get() + "|" + this.pitch.get() + "|" + this.loop.get() + "|" + this.follow.get()
+            + "|" + this.fit.get() + "|" + point.x + "|" + point.y + "|" + point.z;
     }
 
     /** @return the volume along the clip, for a sound that starts {@code startTick} ticks into it, when it is animated and its track has keyframes (only a sound the clip holds can change its volume), or null */

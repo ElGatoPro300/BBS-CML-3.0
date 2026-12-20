@@ -439,6 +439,8 @@ public class Replay extends ValueGroup
 
         List<Clip> clips = this.getEventClips(tick);
 
+        SoundActionClip.releaseOutside(entity, clips);
+
         for (Clip clip : clips)
         {
             if (clip instanceof ActionClip actionClip && actionClip.isClient())
