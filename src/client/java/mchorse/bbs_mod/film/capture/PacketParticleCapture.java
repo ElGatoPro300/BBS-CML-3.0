@@ -144,6 +144,8 @@ final class PacketParticleCapture
 
         List<String> lines = EmitterJoinReport.lines(this.sorter.cuts(), EmitterJoinReport.links(emitters));
 
+        lines.addAll(this.sorter.joinLines());
+
         if (!lines.isEmpty())
         {
             LOGGER.info("[particle capture] {} emitters, {} lines of how they follow one another", emitters.size(), lines.size());

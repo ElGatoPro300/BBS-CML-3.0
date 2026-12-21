@@ -52,6 +52,7 @@ public final class PacketParticleSorter
     private final PacketEmitterMerger merger;
     private final Map<String, List<Kept>> kept = new LinkedHashMap<>();
     private final Set<String> heavy = new HashSet<>();
+    private List<String> joinLines = List.of();
     private int stored;
     private int refused;
     private boolean warned;
@@ -117,6 +118,12 @@ public final class PacketParticleSorter
         return true;
     }
 
+    /** @return one line for each trail that the last {@link #plan()} joined (PS17); for the log */
+    public List<String> joinLines()
+    {
+        return this.joinLines;
+    }
+
     /** @return the emitters that started next to another of the same particle, with why (PS16); for the log */
     public List<PacketEmitterMerger.Cut> cuts()
     {
@@ -156,6 +163,13 @@ public final class PacketParticleSorter
 
             emitters.addAll(again.finish());
         }
+
+        /* A trail that the capture cut in two is one emitter again (PS17) */
+        EmitterJoin.Result joined = EmitterJoin.join(emitters);
+
+        emitters.clear();
+        emitters.addAll(joined.emitters());
+        this.joinLines = joined.lines();
 
         List<EmitterClusters.Cluster> clusters = EmitterClusters.splitAll(emitters);
         boolean[] isHeavy = new boolean[clusters.size()];
@@ -242,6 +256,7 @@ public final class PacketParticleSorter
         this.merger.clear();
         this.kept.clear();
         this.heavy.clear();
+        this.joinLines = List.of();
         this.stored = 0;
         this.refused = 0;
         this.warned = false;

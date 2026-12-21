@@ -892,7 +892,7 @@ The position of a sound clip is the **Sound origin** (it said "Item position"). 
 
 **43 corrected: the offset has a value of its own.** In game, changing the offset and turning "Follows the form" off and on lost it (turning it on set the position to nothing, and the same field held a place and an offset). `origin_offset` is gone. The clip has **`follow_offset`** (a point, nothing when the data has none) next to `position`: the position is the place of a sound that does not follow, `follow_offset` is where a sound that follows is from the form, and each keeps its value when the toggle changes. The fields of the editor edit the one that applies and are filled again when the toggle changes. The sound, the server and the signature use it; the capture writes the place as before. A film recorded before plays as it did (no `follow_offset`: the sound is at the form); data written by the first version of this (with `origin_offset`) loses nothing but that flag. Not run in game.
 
-## 44. PS16 series: a trail that the capture cut is one emitter again (PS16 built, the rest PLANNED)
+## 44. PS16 series: a trail that the capture cut is one emitter again (PS16 and PS17 built, the rest PLANNED)
 
 **Asked after a recording of a minecart on a small circuit** with a command block that ran `/particle` for clouds above it. The Particle group came out with **4 emitters** of the cloud: two with no moving offset and two with an animated offset, where the first stopped and the second began just as the cart took a curve on a slope. The packet is the same, one source, and nothing moved more than 0.4 blocks a tick, so the step limits of `PacketEmitterMerger` (`STEP_PER_TICK`, `STEP_LIMIT`) are **not** the likely cause. Most likely a rule of the **rhythm** (`fit`: the gap to the last packet is the interval give or take the jitter) or the **exact equality** of the packet (count, offset, speed) failed once, and a failure there starts an emitter of its own wherever the source is. This is **a hypothesis, not measured**: PS16 measures it.
 
@@ -917,7 +917,7 @@ What the author saw in the two emitters that were one trail:
 ### 44.2 Phases (one per request)
 
 1. **PS16 ✅ (section 45):** diagnostic, no change of behaviour. For each emitter of a take, why it was made (gap in ticks, copies or packet different, step too long, ambiguous) and, against the previous emitter of the same kind, the gap in ticks, the distance of the world places and the difference of the decimals per axis. Printed in the log of the take; a check of the pure part.
-2. **PS17:** the join pass for **one trail** (D-PS34, D-PS35, D-PS36 signs 1 to 3, D-PS38), with the margins measured in PS16.
+2. **PS17 ✅ (section 46):** the join pass for **one trail** (D-PS34, D-PS35, D-PS36 signs 1 to 3, D-PS38), with the margins measured in PS16.
 3. **PS18:** the decimals test for several candidates, the absorption of one-shots (D-PS36 sign 4, D-PS37, D-PS39).
 4. **PS19:** closure: README row, notes, checklist in game (the cart circuit forward and backward, a tornado that must **not** join, a command block with two separate clouds).
 
@@ -944,3 +944,25 @@ Pure Java in `film/capture` next to `PacketEmitterMerger` (no `net.minecraft.*`)
 **Decimals, to keep in mind:** the offsets of the keys are relative to the whole block of the first packet of the replay, the same for all the emitters of a group. Two emitters that describe one trail therefore share decimals **only** if the cart's place does; on a straight rail the cross axis keeps one decimal for the whole run, so equal decimals can come from the rail and not from the trail. That is why D-PS36 keeps them as a confirmation only.
 
 **PS16 result in game (author, two takes of the cart circuit):** in both takes the clouds stayed **one emitter**; no cut happened, so the split of the first recording was **not reproduced** and its cause is still unknown (the hypothesis of lag or a changed packet is neither confirmed nor ruled out). Consequence for the series: D-PS40 (measure before tuning) has no real cut to measure yet, so PS17 and PS18 are **defensive**: they only join what several signs confirm, and the margins are those of D-PS35 to D-PS37 until a real cut shows up in the `[particle capture]` log. The author keeps the log on for later takes; a cut that appears is read there before the margins are touched.
+
+## 46. PS17 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+**Where the pass lives (the question left open in 44.2):** it works on the **finished `PacketEmitterMerger.Emitter`s, before they are clustered and written** (`PacketParticleSorter.plan()`, right after the emitters of the take and of the effects merged again are put together). So the writer, the pool, the clusters and the heavy test see the joined emitters; nothing in `ParticleGroupStreams` or `ParticleEffectsCaptureWriter` changes. The Convert action of a stream (`ParticleStreamBridge`) does **not** run it yet.
+
+**`EmitterJoin`** (pure, `film/capture`): for each emitter A with at least 2 packets and each emitter B, they are joined when **all** hold:
+
+1. The same packet (the same values but the place) and the same copies.
+2. **Relay of ticks:** B starts after A's last packet; the gap is a whole number of A's intervals, give or take 1 tick (`JITTER`), with at most `MAX_FILL` = 4 packets missing between them (so up to 4 ticks of lag are bridged). B's own rhythm, when it has one, equals A's.
+3. **Near places:** the distance from A's last place to B's first is at most the steps taken times twice A's mean step (at least 0.5 blocks a step), capped at 16 blocks.
+4. **Nobody else:** no other emitter of the same particle (with its arguments) was alive between A's first and B's last tick. This is what keeps a tornado, or two separate clouds, from being joined, and it is the single-trail rule of D-PS37.
+
+A join is one emitter with A's start and rhythm and the places of A, the **drawn** places of the packets that never came (a straight line between the two) and the places of B; its ticks stay on A's rhythm, so the hole in `enabled` is gone (D-PS38). Chains join (A+B, then AB+C). Each join writes a `join ...` line in the log with the ticks, the missing packets and the distance. The signs of D-PS36 not used yet: the shared tick of the offset keys (a thing of the written path, not of the emitters) and the decimals (PS18).
+
+**Added particles:** the packets drawn for the missing ticks **add** particles that the take did not read (at most 4 for a join). They are what the trail would have given had the packets not been lost; it is the one place where the take gives more than it read, and it is said here on purpose.
+
+**Probe (scratch):** a cart cloud with 4 ticks of lag is **one emitter** of 60 packets (4 drawn); with 8 ticks of lag, with a changed count, or with a second cloud alive in the middle, nothing is joined.
+
+**Limits:**
+
+- The single-trail rule also stops a join when **any** emitter of that particle is alive in between, including the one-shots that the capture left on the trail (the "empty" emitters of the author's first recording). Those are the case of PS18 (D-PS39), so the first recording may still not be fixed by PS17 alone.
+- `MAX_FILL`, `MIN_STEP`, `STEP_FACTOR` and `STEP_LIMIT` are **not measured** on a real cut (the author's two takes did not cut); they are the first values written.
