@@ -142,7 +142,7 @@ final class PacketParticleCapture
 
         plan.groups().forEach((cluster) -> emitters.addAll(cluster.emitters()));
 
-        List<String> lines = EmitterJoinReport.lines(this.sorter.cuts(), EmitterJoinReport.links(emitters));
+        List<String> lines = EmitterJoinReport.lines(this.sorter.cuts(), EmitterJoinReport.links(emitters), emitters);
 
         lines.addAll(this.sorter.joinLines());
 
