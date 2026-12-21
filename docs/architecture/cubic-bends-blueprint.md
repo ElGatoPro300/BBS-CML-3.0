@@ -145,6 +145,8 @@ IK that solves the elbow by itself is a series of its own: the solvers work on b
    Proposed: follow the bent half always, like held items.
 3. **Default bends:** should the bundled cubic player models get elbows and knees configured?
    Proposed: no; each model opts in.
+   Changed on request (2026-12-21): `player/steve`, `alex`, `steve_3d` and `alex_3d` have elbows and knees, 0 to 150 degrees, where a
+   positive angle folds each one its natural way. The body has none: the head and the arms are not children of the torso.
 
 ## 10. BD0: domain
 
