@@ -891,3 +891,40 @@ The `offset` of the sound clip (ticks of its file already played at the start of
 The position of a sound clip is the **Sound origin** (it said "Item position"). With **Follows the form** the position used to be ignored (the sound went to the form). New value `origin_offset` (off when the data has none, so what was recorded with an absolute place keeps its sound at the form): when it is on **and** the clip follows, the position is an **offset from the form**, in blocks, in world axes (it does not turn with the form). `FollowingSoundInstance` adds it to the place of the entity each tick; `ClientSoundBridge.follow` takes x, y, z as the offset when the sound `moves`; the server (actor replays) plays at the actor plus the offset. `shift` (moving a film) leaves an offset as it is. **Where it is turned on:** the follow toggle of the editor sets `origin_offset` to the toggle and, when turning it on, the position to nothing (turning it off leaves the place as it was); the capture writes follow clips (the cart's rolling) as `origin_offset` with a position of nothing; the offset is part of the signature of a sounding clip. The tooltip of the follow toggle says it (22 languages; `sound.origin` for the section name). **Limit:** a film recorded before has `follow` without `origin_offset`: its position is still ignored, until the toggle is turned off and on. Not run in game.
 
 **43 corrected: the offset has a value of its own.** In game, changing the offset and turning "Follows the form" off and on lost it (turning it on set the position to nothing, and the same field held a place and an offset). `origin_offset` is gone. The clip has **`follow_offset`** (a point, nothing when the data has none) next to `position`: the position is the place of a sound that does not follow, `follow_offset` is where a sound that follows is from the form, and each keeps its value when the toggle changes. The fields of the editor edit the one that applies and are filled again when the toggle changes. The sound, the server and the signature use it; the capture writes the place as before. A film recorded before plays as it did (no `follow_offset`: the sound is at the form); data written by the first version of this (with `origin_offset`) loses nothing but that flag. Not run in game.
+
+## 44. PS16 series: a trail that the capture cut is one emitter again (PLANNED, nothing implemented)
+
+**Asked after a recording of a minecart on a small circuit** with a command block that ran `/particle` for clouds above it. The Particle group came out with **4 emitters** of the cloud: two with no moving offset and two with an animated offset, where the first stopped and the second began just as the cart took a curve on a slope. The packet is the same, one source, and nothing moved more than 0.4 blocks a tick, so the step limits of `PacketEmitterMerger` (`STEP_PER_TICK`, `STEP_LIMIT`) are **not** the likely cause. Most likely a rule of the **rhythm** (`fit`: the gap to the last packet is the interval give or take the jitter) or the **exact equality** of the packet (count, offset, speed) failed once, and a failure there starts an emitter of its own wherever the source is. This is **a hypothesis, not measured**: PS16 measures it.
+
+What the author saw in the two emitters that were one trail:
+
+- The first one's `enabled` track goes to false and the second one's goes to true **one tick later**, not at the same tick.
+- The last row of offset keys of the first and the first row of the second are **at the same tick** (the same column).
+- The offset keys do not match in number between the two, but the **decimals** of the values coincide although the origins differ.
+
+### 44.1 Decisions
+
+| # | Decision |
+|---|---|
+| D-PS34 | **A pass after the take, over the finished emitters** (a join pass), not a looser rule inside `commit`. The tracking keeps its strict rule of "when in doubt, it is not merged"; the pass joins only what several independent signs confirm. The strict rules stay for several sources (a tornado). |
+| D-PS35 | **Where a join is considered.** Two emitters A and B of the **same particle kind** (`kindKey`, the same copies) where B starts at or just after the end of A: the relay of ticks is **A.last to B.start within 1 tick** (the author saw one tick of gap in `enabled`). Emitters that are sisters of one packet split by `MAX_COUNT` (they share their ticks on purpose) are never candidates. |
+| D-PS36 | **The signs, strongest first.** (1) The relay of ticks (D-PS35). (2) The **last key of A and the first key of B are at the same tick**, so the joined path has no hole. (3) The **world places** (origin plus offset) are near at the relay, within a distance taken from the speed the trail had, not a fixed radius. (4) The **decimals** of the offsets coincide on every axis within a small margin; the number of keys does **not** have to match. The decimals are a confirmation and a tie-break, **never the only condition**: an origin at whole blocks makes them coincide always. |
+| D-PS37 | **One candidate or a clear winner.** With a single trail of that kind active, the relay of ticks plus the nearness of places is enough. With several candidates, only the one that passes the decimals test and is clearly nearer (as `AMBIGUITY`) is joined; otherwise nothing is joined. |
+| D-PS38 | **What a join does.** The path of A goes on with the places of B (one emitter, one continuous `enabled`), so the one tick of gap in `enabled` disappears: a cart that goes on rolling must not switch its clouds off for a tick. Particles are never lost: the packets are the same, only the emitter that holds them is. |
+| D-PS39 | **One-shots on the trail are absorbed.** The no-path emitters left on the route of a trail (the "empty" ones of the recording) are taken into it as points of its path when they sit at its places and ticks; the ones that do not stay as they are for the pool. |
+| D-PS40 | **Measure before tuning.** No margin (ticks, distance, decimals) is fixed before PS16 prints the reason of each cut on the author's recording of the cart; the numbers come from that data. |
+
+### 44.2 Phases (one per request)
+
+1. **PS16:** diagnostic, no change of behaviour. For each emitter of a take, why it was made (gap in ticks, copies or packet different, step too long, ambiguous) and, against the previous emitter of the same kind, the gap in ticks, the distance of the world places and the difference of the decimals per axis. Printed in the log of the take; a check of the pure part.
+2. **PS17:** the join pass for **one trail** (D-PS34, D-PS35, D-PS36 signs 1 to 3, D-PS38), with the margins measured in PS16.
+3. **PS18:** the decimals test for several candidates, the absorption of one-shots (D-PS36 sign 4, D-PS37, D-PS39).
+4. **PS19:** closure: README row, notes, checklist in game (the cart circuit forward and backward, a tornado that must **not** join, a command block with two separate clouds).
+
+Pure Java in `film/capture` next to `PacketEmitterMerger` (no `net.minecraft.*`); whether the pass works on `PacketEmitterMerger.Emitter` before they become group entries or on the entries after is decided in PS16 after reading `ParticleGroupStreams` and `ParticleEffectsCaptureWriter`, and written here before PS17.
+
+### 44.3 Limits and risks
+
+- **The decimals may say nothing** when the origins are whole blocks; hence D-PS36 and D-PS37.
+- **Two real trails that hand over** (one cloud ends, another of the same kind begins where it stopped) look like a cut trail. With one source they are the same emitter anyway; with several, D-PS37 keeps them apart when it is not clear.
+- **The cause is not proven.** If PS16 shows the cut was a changed count or offset of the command and not a timing failure, the signs of D-PS36 still apply, but the margins of the ticks change.
