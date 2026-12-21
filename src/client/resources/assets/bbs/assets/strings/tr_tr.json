@@ -5489,7 +5489,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "Dosya seç...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "Bu işletim sistemi için otomatik indirme kullanılamıyor",
     "bbs.ui.welcome.ffmpeg_verifying": "Bütünlük doğrulanıyor...",
-    "bbs.ui.welcome.intro_quote": "Bir gün hepimiz yeniden bir araya geleceğiz...",
+    "bbs.ui.welcome.intro_quote": "Hikâyeniz burada başlıyor. Haydi BBS'inizi kuralım.",
     "bbs.ui.welcome.intro_skip": "Geçmek için tıklayın veya herhangi bir tuşa basın",
     "bbs.ui.welcome.keybinds_hint": "F9 — tüm düzenleyicilerde kısayol tuşları",
     "bbs.ui.welcome.layout.default": "Varsayılan",

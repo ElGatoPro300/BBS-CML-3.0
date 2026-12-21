@@ -5489,7 +5489,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "Datei auswählen...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "Der automatische Download ist für dieses Betriebssystem nicht verfügbar",
     "bbs.ui.welcome.ffmpeg_verifying": "Integrität wird überprüft...",
-    "bbs.ui.welcome.intro_quote": "Eines Tages werden wir alle wieder vereint sein...",
+    "bbs.ui.welcome.intro_quote": "Deine Geschichte beginnt hier. Lass uns dein BBS einrichten.",
     "bbs.ui.welcome.intro_skip": "Klicken oder beliebige Taste drücken zum Überspringen",
     "bbs.ui.welcome.keybinds_hint": "F9 — alle Tastenkombinationen in jedem Editor",
     "bbs.ui.welcome.layout.default": "Standard",

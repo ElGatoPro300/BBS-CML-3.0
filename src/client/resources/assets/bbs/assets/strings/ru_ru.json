@@ -5489,7 +5489,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "Выбрать файл...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "Автоматическая загрузка недоступна для этой ОС",
     "bbs.ui.welcome.ffmpeg_verifying": "Проверка целостности...",
-    "bbs.ui.welcome.intro_quote": "Однажды мы все снова будем вместе...",
+    "bbs.ui.welcome.intro_quote": "Ваша история начинается здесь. Давайте настроим BBS.",
     "bbs.ui.welcome.intro_skip": "Нажмите любую клавишу или кнопку мыши, чтобы пропустить",
     "bbs.ui.welcome.keybinds_hint": "F9 — все горячие клавиши в любом редакторе",
     "bbs.ui.welcome.layout.default": "По умолчанию",

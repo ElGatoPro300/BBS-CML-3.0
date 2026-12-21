@@ -5489,7 +5489,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "เลือกไฟล์...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "ไม่รองรับการดาวน์โหลดอัตโนมัติสำหรับระบบปฏิบัติการนี้",
     "bbs.ui.welcome.ffmpeg_verifying": "กำลังตรวจสอบความสมบูรณ์ของไฟล์...",
-    "bbs.ui.welcome.intro_quote": "สักวันหนึ่ง เราทุกคนจะได้กลับมารวมกันอีกครั้ง...",
+    "bbs.ui.welcome.intro_quote": "เรื่องราวของคุณเริ่มต้นที่นี่ มาตั้งค่า BBS ของคุณกันเถอะ",
     "bbs.ui.welcome.intro_skip": "คลิกหรือกดปุ่มใดก็ได้เพื่อข้าม",
     "bbs.ui.welcome.keybinds_hint": "F9 — คีย์ลัดทั้งหมดในทุกตัวแก้ไข",
     "bbs.ui.welcome.layout.default": "ค่าเริ่มต้น",
