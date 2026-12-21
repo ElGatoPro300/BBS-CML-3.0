@@ -1,24 +1,22 @@
 package mchorse.bbs_mod.film.pov;
 
-import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderBackend;
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.window.MeshMode;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
-
-import org.lwjgl.opengl.GL13;
 
 /** Reuses the exact vanilla mesh and the part transforms sampled by the first-person renderer. */
 public record PovVanillaArmMesh(Part arm, ModelPart sleeve, Identifier skin, boolean sleeveVisible)
@@ -30,16 +28,21 @@ public record PovVanillaArmMesh(Part arm, ModelPart sleeve, Identifier skin, boo
 
     public void draw(PoseStack stack, int light)
     {
-        if (Minecraft.getInstance().getTextureManager().getTexture(this.skin).textureView().texture() instanceof GlTexture texture)
-        {
-            BufferBuilder buffer = RenderBackend.begin(MeshMode.QUADS, DefaultVertexFormat.ENTITY);
-            this.drawArm(stack, buffer, light, -1, this.sleeveVisible);
+        BufferBuilder buffer = RenderBackend.begin(MeshMode.QUADS, DefaultVertexFormat.ENTITY);
 
-            /* Draw into the framebuffer already bound by the viewport. */
-            GlState._activeTexture(GL13.GL_TEXTURE0);
-            GlState._bindTexture(texture.glId());
-            Draw.flush(buffer, RenderTypes.entityTranslucent(this.skin));
+        this.drawArm(stack, buffer, light, -1, this.sleeveVisible);
+
+        MeshData built = buffer.build();
+
+        if (built == null)
+        {
+            return;
         }
+
+        /* The layer brings the skin, the lightmap and the overlay; the target is the one the viewport has open. */
+        RenderType layer = RenderTypes.entityTranslucent(this.skin);
+
+        ImmediateDraw.draw(built, layer, false, RenderPipelineUtils.pipeline(layer));
     }
 
     public void drawStencil(PoseStack stack, int id)

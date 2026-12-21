@@ -1,15 +1,10 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.Pixels;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.Map;
@@ -84,56 +79,24 @@ public final class ColorMaskImage implements ColorMaskVolume.TextureWeight
             return null;
         }
 
-        if (!GlState.isOpenGl())
+        Pixels pixels = Texture.pixelsFromTexture(texture);
+
+        if (pixels == null)
         {
-            Pixels pixels = Texture.pixelsFromTexture(texture);
-
-            if (pixels == null)
-            {
-                return null;
-            }
-
-            try
-            {
-                ByteBuffer data = pixels.getBuffer();
-                byte[] weights = new byte[width * height];
-
-                for (int i = 0; i < weights.length; i++)
-                {
-                    float red = (data.get(i * 4) & 0xFF) / 255F;
-                    float green = (data.get(i * 4 + 1) & 0xFF) / 255F;
-                    float blue = (data.get(i * 4 + 2) & 0xFF) / 255F;
-                    float alpha = (data.get(i * 4 + 3) & 0xFF) / 255F;
-
-                    weights[i] = (byte) Math.round(Math.min(1F, (red * 0.2126F + green * 0.7152F + blue * 0.0722F) * alpha) * 255F);
-                }
-
-                return new ColorMaskImage(width, height, weights);
-            }
-            finally
-            {
-                pixels.delete();
-            }
+            return null;
         }
-
-        ByteBuffer buffer = MemoryUtil.memAlloc(width * height * 4);
-        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
         try
         {
-            GL11.glBindTexture(texture.target, texture.id);
-            GL11.glGetTexImage(texture.target, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-            GL11.glBindTexture(texture.target, previous);
-
+            ByteBuffer data = pixels.getBuffer();
             byte[] weights = new byte[width * height];
 
             for (int i = 0; i < weights.length; i++)
             {
-                float red = (buffer.get(i * 4) & 0xFF) / 255F;
-                float green = (buffer.get(i * 4 + 1) & 0xFF) / 255F;
-                float blue = (buffer.get(i * 4 + 2) & 0xFF) / 255F;
-                float alpha = (buffer.get(i * 4 + 3) & 0xFF) / 255F;
+                float red = (data.get(i * 4) & 0xFF) / 255F;
+                float green = (data.get(i * 4 + 1) & 0xFF) / 255F;
+                float blue = (data.get(i * 4 + 2) & 0xFF) / 255F;
+                float alpha = (data.get(i * 4 + 3) & 0xFF) / 255F;
 
                 weights[i] = (byte) Math.round(Math.min(1F, (red * 0.2126F + green * 0.7152F + blue * 0.0722F) * alpha) * 255F);
             }
@@ -142,8 +105,7 @@ public final class ColorMaskImage implements ColorMaskVolume.TextureWeight
         }
         finally
         {
-            GL13.glActiveTexture(active);
-            MemoryUtil.memFree(buffer);
+            pixels.delete();
         }
     }
 

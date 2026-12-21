@@ -347,7 +347,7 @@ public class FormUtilsClient
             return;
         }
 
-        boolean cull = GlState.queryCullEnabled();
+        boolean cull = GlState.isCullEnabled();
 
         try (RenderPassState.Depth depth = new RenderPassState.Depth())
         {

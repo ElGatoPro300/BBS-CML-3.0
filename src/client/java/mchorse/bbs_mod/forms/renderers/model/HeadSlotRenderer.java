@@ -92,7 +92,7 @@ public final class HeadSlotRenderer
 
         SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend());
 
             try
             {
@@ -160,7 +160,7 @@ public final class HeadSlotRenderer
 
         SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend());
 
             try
             {

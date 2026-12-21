@@ -35,7 +35,6 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -60,7 +59,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -540,9 +538,9 @@ public class ModelInstance implements IModelInstance
      * program that takes nothing else (the glint of vanilla). The renderers write every element of the entity format; a
      * builder ignores the ones its format does not have.
      */
-    private static VertexFormat formatOf(GlProgram shader)
+    private static VertexFormat formatOf(RenderPipeline shader)
     {
-        if (BBSShaders.isPositionTextureProgram(shader))
+        if (BBSShaders.isPositionTexture(shader))
         {
             return DefaultVertexFormat.POSITION_TEX;
         }
@@ -550,24 +548,19 @@ public class ModelInstance implements IModelInstance
         return DefaultVertexFormat.ENTITY;
     }
 
-    public void render(PoseStack stack, Supplier<GlProgram> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
+    public void render(PoseStack stack, Supplier<RenderPipeline> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
         this.render(stack, programSupplier, color, light, overlay, stencilMap, keys, Map.of(), true);
     }
 
-    public void render(PoseStack stack, Supplier<GlProgram> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    public void render(PoseStack stack, Supplier<RenderPipeline> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
         this.render(stack, programSupplier, color, light, overlay, stencilMap, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
     }
 
-    public void render(PoseStack stack, Supplier<GlProgram> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    public void render(PoseStack stack, Supplier<RenderPipeline> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
-        GlProgram program = programSupplier != null ? programSupplier.get() : BBSShaders.getModel();
-
-        if (GlState.isOpenGl() && (program == null || program.getProgramId() <= 0))
-        {
-            return;
-        }
+        RenderPipeline program = programSupplier != null ? programSupplier.get() : BBSShaders.getModel();
 
         boolean surfacePass = program != null && (program == BBSShaders.getGlowCapture()
             || program == BBSShaders.getSurfaceEmission(false) || program == BBSShaders.getSurfaceEmission(true));
@@ -628,7 +621,7 @@ public class ModelInstance implements IModelInstance
                     /* Offscreen captures select their own shader; world draws retain Iris routing. */
                     if (BBSRendering.isRenderingOffscreen() || surfacePass || (program != null && program != BBSShaders.getModel()))
                     {
-                        ImmediateDraw.draw(built, program != null ? BBSShaders.pipelineOf(program) : BBSShaders.modelPipeline, program, surfacePass);
+                        ImmediateDraw.draw(built, program != null ? BBSShaders.pipelineOf(program) : BBSShaders.modelPipeline, surfacePass);
                     }
                     else
                     {

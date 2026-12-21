@@ -23,8 +23,7 @@ import org.joml.Matrix4fStack;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -81,7 +80,7 @@ public final class PovViewParticleRenderer
         try (VanillaParticleScope scope = VanillaParticleScope.lit(light, true))
         {
             BBSRendering.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F), ProjectionType.PERSPECTIVE);
-            GlState._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(CompareOp.ALWAYS_PASS);
             FormRenderingContext context = new FormRenderingContext();
             context.light = light;
             this.painter.render(particles, context, 0F);

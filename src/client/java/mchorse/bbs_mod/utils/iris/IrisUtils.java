@@ -1,8 +1,6 @@
 package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.graphics.BbsRenderPipelines;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -26,7 +24,6 @@ import net.irisshaders.iris.pipeline.IrisPipelines;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
-import net.irisshaders.iris.pipeline.programs.ShaderKey;
 import net.irisshaders.iris.shaderpack.LanguageMap;
 import net.irisshaders.iris.shaderpack.ShaderPack;
 import net.irisshaders.iris.shaderpack.option.ProfileSet;
@@ -46,20 +43,13 @@ import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 import net.irisshaders.iris.uniforms.custom.cached.FloatCachedUniform;
 import net.irisshaders.iris.uniforms.custom.cached.IntCachedUniform;
 import net.irisshaders.iris.vertices.ImmediateState;
-import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.irisshaders.iris.vertices.NormI8;
 import net.irisshaders.iris.vertices.NormalHelper;
 import net.irisshaders.iris.vertices.views.TriView;
 
-import org.joml.Matrix4f;
-
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import joptsimple.internal.Strings;
 
@@ -319,7 +309,7 @@ public class IrisUtils
      * The PBR companions Iris keeps for a texture of the game: for an atlas (the blocks and the items) a specular and a normal atlas built from the {@code _s} and {@code _n} of the sprites in the
      * resource packs, with the layout of the albedo atlas; for the texture of an entity the {@code _s} and {@code _n} next to it. What Iris gives a texture that has none is a single color texture.
      *
-     * @return the GL ids of the specular and of the normal texture (0 for one that is the default), or {@code null} when the texture has no PBR of its own
+     * @return the texture ids of the specular and of the normal texture (0 for one that is the default), or {@code null} when the texture has no PBR of its own
      */
     public static int[] atlasCompanions(int albedoId)
     {
@@ -398,55 +388,6 @@ public class IrisUtils
         }
     }
 
-    public static GlProgram getEntityProgram()
-    {
-        return getProgram(BbsRenderPipelines.ENTITY_TRANSLUCENT);
-    }
-
-    public static GlProgram getProgram(RenderPipeline renderPipeline)
-    {
-        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
-
-        if (pipeline instanceof IrisRenderingPipeline shaders)
-        {
-            ShaderKey key = IrisPipelines.getPipeline(shaders, renderPipeline);
-
-            return key == null ? null : IrisShaderBridge.resolve(shaders.getShaderMap().getShader(key));
-        }
-
-        return null;
-    }
-
-    public static boolean setupProgram(GlProgram shader, Matrix4f modelView)
-    {
-        return IrisShaderBridge.setupProgram(shader, modelView, null);
-    }
-
-    public static boolean setupProgram(GlProgram shader, Matrix4f modelView, GpuBufferSlice dynamicTransforms)
-    {
-        return IrisShaderBridge.setupProgram(shader, modelView, dynamicTransforms, false);
-    }
-
-    public static boolean setupProgram(GlProgram shader, Matrix4f modelView, GpuBufferSlice dynamicTransforms, boolean preserveUnit0Sampler)
-    {
-        return IrisShaderBridge.setupProgram(shader, modelView, dynamicTransforms, preserveUnit0Sampler);
-    }
-
-    public static void syncAlbedo(int glId)
-    {
-        IrisShaderBridge.syncAlbedo(glId);
-    }
-
-    public static void bindSampler(int unit, int sampler)
-    {
-        IrisShaderBridge.bindSampler(unit, sampler);
-    }
-
-    public static void rebindAlbedo(GlProgram shader, GpuTextureView albedo, GpuSampler sampler)
-    {
-        IrisShaderBridge.rebindAlbedo(shader, albedo, sampler);
-    }
-
     /** Raw BBS draws bypass the command encoder that normally selects Iris's PBR companions. */
     public static void updateAlbedo(GpuTextureView albedo)
     {
@@ -455,28 +396,6 @@ public class IrisUtils
             /* Untracked textures have no companions; clear the previous material instead of inheriting it. */
             pipeline.onSetAlbedoTex(albedo == null ? pipeline.getWhitePixel().getTextureView() : albedo);
         }
-    }
-
-    public static GlProgram getTexturedProgram()
-    {
-        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
-
-        return pipeline instanceof IrisRenderingPipeline shaders ? IrisShaderBridge.resolve(shaders.getShaderMap().getShader(ShaderKey.TEXTURED)) : null;
-    }
-
-    public static boolean isIrisProgram(GlProgram shader)
-    {
-        return IrisShaderBridge.isIrisProgram(shader);
-    }
-
-    /** Whether the format is one Iris extends vanilla formats into while a shader pack is active. */
-    public static boolean isExtendedVertexFormat(VertexFormat format)
-    {
-        return format == IrisVertexFormats.ENTITY
-            || format == IrisVertexFormats.GLYPH
-            || format == IrisVertexFormats.TERRAIN
-            || format == IrisVertexFormats.ENTITY_GLINT_SPECIAL
-            || format == IrisVertexFormats.CLOUDS;
     }
 
     /** Runs a pipeline lookup without Iris intercepting or logging missing custom-pipeline overrides. */
@@ -524,11 +443,6 @@ public class IrisUtils
         return pipeline instanceof IrisRenderingPipeline shaders
             && shaders.shouldOverrideShaders()
             && IrisPipelines.getPipeline(shaders, renderPipeline) != null;
-    }
-
-    public static void clearProgram(GlProgram shader)
-    {
-        IrisShaderBridge.clearProgram(shader);
     }
 
     public static void trackPbrVariant(Texture variant, Link albedo, PbrValues values)
@@ -727,19 +641,12 @@ public class IrisUtils
             offscreenDepth += 1;
             ShadowRenderer.ACTIVE = false;
 
-            if (!GlState.isOpenGl())
-            {
-                IrisCustomPass.run(() ->
-                {
-                    render.run();
-
-                    return null;
-                });
-            }
-            else
+            IrisCustomPass.run(() ->
             {
                 render.run();
-            }
+
+                return null;
+            });
         }
         finally
         {

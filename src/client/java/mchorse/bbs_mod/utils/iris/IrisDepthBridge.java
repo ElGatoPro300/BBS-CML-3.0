@@ -22,10 +22,6 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL43;
 
 import java.util.Collections;
 import java.util.Map;
@@ -38,13 +34,13 @@ import java.util.WeakHashMap;
  */
 public final class IrisDepthBridge
 {
-    private static final Map<GpuTexture, TextureHandle> VULKAN_HANDLES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<GpuTexture, TextureHandle> DEPTH_HANDLES = Collections.synchronizedMap(new WeakHashMap<>());
 
     private IrisDepthBridge()
     {}
 
     /**
-     * @param texture the depth texture id (real GL id on OpenGL, synthetic RenderPearl registry id on Vulkan)
+     * @param texture the depth texture id (the synthetic id of the registry)
      * @param width   its width in pixels
      * @param height  its height in pixels
      */
@@ -119,12 +115,7 @@ public final class IrisDepthBridge
 
     private static int resolveId(GpuTexture source)
     {
-        if (GlState.isOpenGl())
-        {
-            return source instanceof GlTexture gl ? gl.glId() : 0;
-        }
-
-        TextureHandle handle = VULKAN_HANDLES.get(source);
+        TextureHandle handle = DEPTH_HANDLES.get(source);
 
         if (handle == null || handle.textureView() == null || handle.textureView().isClosed())
         {
@@ -151,7 +142,7 @@ public final class IrisDepthBridge
                     return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
                 }
             };
-            VULKAN_HANDLES.put(source, handle);
+            DEPTH_HANDLES.put(source, handle);
         }
 
         return GpuTextureRegistry.idFor(handle);
@@ -162,23 +153,6 @@ public final class IrisDepthBridge
         if (sourceTexture <= 0 || targetDepth == null || targetDepth.isClosed() || width <= 0 || height <= 0)
         {
             return false;
-        }
-
-        if (GlState.isOpenGl())
-        {
-            int targetId = targetDepth instanceof GlTexture texture ? texture.glId() : 0;
-
-            if (targetId <= 0)
-            {
-                return false;
-            }
-
-            if (targetId != sourceTexture)
-            {
-                copyDepth(sourceTexture, targetId, width, height);
-            }
-
-            return true;
         }
 
         GpuDevice device = RenderSystem.tryGetDevice();
@@ -237,22 +211,22 @@ public final class IrisDepthBridge
         boolean savedViewport = GlState.hasViewport();
         int[] savedViewportBox = savedViewport ? GlState.getViewport() : null;
 
-        try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
+        try
         {
             BBSRendering.renderOffscreen(() ->
             {
                 GlState._viewport(0, 0, width, height);
                 GlState._disableScissorTest();
                 GlState._enableDepthTest();
-                GlState._depthFunc(GL11.GL_ALWAYS);
+                GlState._depthFunc(CompareOp.ALWAYS_PASS);
                 GlState.setPolygonOffsetEnabled(false);
-                GlState._disableBlend(0);
+                GlState._disableBlend();
                 GlState._disableCull();
                 ShaderDrawScope.setShaderTexture(0, sourceTexture);
 
-                try
+                try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
                 {
-                    FullscreenPass.draw(BBSShaders.depthCopyPipeline, null);
+                    FullscreenPass.draw(BBSShaders.depthCopyPipeline);
                 }
                 finally
                 {
@@ -291,37 +265,5 @@ public final class IrisDepthBridge
                 GlState._viewport(savedViewportBox[0], savedViewportBox[1], savedViewportBox[2], savedViewportBox[3]);
             }
         }
-    }
-
-    public static void copyDepth(int sourceTexture, int targetTexture, int width, int height)
-    {
-        if (sourceTexture <= 0 || targetTexture <= 0 || width <= 0 || height <= 0)
-        {
-            return;
-        }
-
-        if (!GlState.isOpenGl())
-        {
-            GpuDevice device = RenderSystem.tryGetDevice();
-            GpuTexture src = GpuTextureRegistry.resolveTexture(sourceTexture);
-            GpuTexture dst = GpuTextureRegistry.resolveTexture(targetTexture);
-
-            if (device == null || src == null || src.isClosed() || dst == null || dst.isClosed() || src.getFormat() != dst.getFormat())
-            {
-                return;
-            }
-
-            int w = Math.min(width, Math.min(src.getWidth(0), dst.getWidth(0)));
-            int h = Math.min(height, Math.min(src.getHeight(0), dst.getHeight(0)));
-
-            if (w > 0 && h > 0)
-            {
-                device.createCommandEncoder().copyTextureToTexture(src, dst, 0, 0, 0, 0, 0, w, h);
-            }
-
-            return;
-        }
-
-        GL43.glCopyImageSubData(sourceTexture, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, targetTexture, GL11.GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
     }
 }

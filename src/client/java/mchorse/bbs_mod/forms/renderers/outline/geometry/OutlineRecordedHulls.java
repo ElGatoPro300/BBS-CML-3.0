@@ -28,8 +28,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
@@ -303,13 +301,12 @@ public final class OutlineRecordedHulls
         Shell shell = handle.shell(layer.inflate());
         int count = layer.style().walls() ? handle.hull.vertexCount() : handle.hull.firstWall();
         int bound = ShaderDrawScope.getShaderTexture(0);
-        boolean openGl = GlState.isOpenGl();
-        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
-        boolean culling = GlState.queryCullEnabled();
+        boolean cull = GlState.isFrontFaceCulled();
+        boolean culling = GlState.isCullEnabled();
 
         ShaderDrawScope.setShaderTexture(0, layer.style().alphaMask() ? atlas() : ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE));
         GlState._enableCull();
-        GlState._cullFace(GL11.GL_FRONT);
+        GlState.setFrontFaceCulled(true);
 
         try
         {
@@ -317,7 +314,7 @@ public final class OutlineRecordedHulls
         }
         finally
         {
-            GlState._cullFace(cull);
+            GlState.setFrontFaceCulled(cull);
 
             if (!culling)
             {
@@ -351,7 +348,7 @@ public final class OutlineRecordedHulls
         OutlineFlatContour.captureShells(form, drawStack, flat.quadXY(), uv, image, true);
     }
 
-    /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
+    /** @return the texture id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
     private static int atlas()
     {
         return ShaderDrawScope.getTextureGlId(TextureAtlas.LOCATION_BLOCKS);
@@ -387,12 +384,11 @@ public final class OutlineRecordedHulls
         /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
         int whole = OutlineGroupShells.premask();
         int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
-        boolean openGl = GlState.isOpenGl();
-        int cull = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
+        boolean cull = GlState.isFrontFaceCulled();
         Matrix4f base = new Matrix4f(stack.last().pose());
         int atlas = atlas();
 
-        GlState._cullFace(GL11.GL_FRONT);
+        GlState.setFrontFaceCulled(true);
 
         try
         {
@@ -420,7 +416,7 @@ public final class OutlineRecordedHulls
         }
         finally
         {
-            GlState._cullFace(cull);
+            GlState.setFrontFaceCulled(cull);
 
             if (mask != 0)
             {
@@ -587,7 +583,6 @@ public final class OutlineRecordedHulls
         /* The sprite is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid): the gradient of a flat
          * outline is measured in the rectangle of the sprite, whose matrix is the one of the plane */
         OutlineGradientAnchor anchor = OutlineGroupShells.anchorFor(form, () -> OutlineFlatPass.gradientBounds(flat.quadXY(), 0F), drawStack.last().pose());
-
 
         /* The sheet is made from the exact shape of the sprite with the option on or off (the option decides the walls): the field of the silhouette of the old way is made for a whole image, and a
          * sprite of a few texels does not give the outline a width it can show */

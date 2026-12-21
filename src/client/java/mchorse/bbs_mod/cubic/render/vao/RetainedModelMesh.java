@@ -15,7 +15,7 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import java.nio.ByteBuffer;
 
 /**
- * The packed vertices of a model kept on the GPU between draws, for the backends without the VAOs of OpenGL: a draw
+ * The packed vertices of a model kept on the GPU between draws: a draw
  * whose inputs did not change since the last one reuses them instead of packing and uploading every vertex again.
  * The whole mesh is packed at once, so the runs of it (the texture ranges of a BOBJ model) share one upload.
  *

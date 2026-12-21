@@ -40,11 +40,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.BlendOp;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL20;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.textures.AddressMode;
 
 import java.util.Collections;
 import java.util.Map;
@@ -499,7 +496,7 @@ public final class GlintModelPass
     static boolean hasOwnProgram()
     {
         return (ownForced || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()))
-            && (!GlState.isOpenGl() ? BBSShaders.enchantGlintPipeline != null : BBSShaders.getEnchantGlint() != null);
+            && (BBSShaders.enchantGlintPipeline != null);
     }
 
     /** @return the id of the image the glint of a style reads, bound the way {@link #bindGlintTexture} does */
@@ -522,9 +519,9 @@ public final class GlintModelPass
         /* A shader pack draws the glint with the program of its own, which reads the UV of the model and has no mask,
          * glow in the dark or blend: it gets the program of the game. Without a pack the program of the glint is ours. */
         boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !ownForced;
-        GlProgram own = BBSShaders.getEnchantGlint();
+        RenderPipeline own = BBSShaders.getEnchantGlint();
 
-        if (pack || (GlState.isOpenGl() && own == null))
+        if (pack)
         {
             vanilla(style, family, opacity, modelTexture, light, draw);
         }
@@ -542,7 +539,7 @@ public final class GlintModelPass
         /* The Form mapping is given by the UV the form writes; the size of the UV mapping is estimated from the texture */
         GlintStyle sized = form || explicitUv ? style : GlintUvScale.scaled(style, modelTexture);
 
-        Supplier<GlProgram> program = BBSShaders.vanilla(RenderPipelines.GLINT);
+        Supplier<RenderPipeline> program = BBSShaders.vanilla(RenderPipelines.GLINT);
 
         /* The glint of a model with flat bones tests less or equal, which would leave it over the texels the model leaves transparent: the program of the pack, when the patch of
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
@@ -561,8 +558,8 @@ public final class GlintModelPass
 
         /* The silhouette of the body (the glint over the shells of a body that is translucent or hidden): the program of the pack, when the patch of ColorMaskShaderTransformer / GlintAlphaMask reached
          * it, leaves out what the silhouette covers, so the glint stays in the pass of the pack and the shells keep its bloom. The hull of a recorded mesh sets it by itself */
-        GlProgram glintProgram = program.get();
-        PackBodyMask hiddenBy = bodyMask != 0 && !recordedHull && PackBodyMask.supports(glintProgram) ? new PackBodyMask(glintProgram, bodyMask, 1) : null;
+        RenderPipeline glintProgram = program.get();
+        PackBodyMask hiddenBy = bodyMask != 0 && !recordedHull && PackBodyMask.supports(glintProgram) ? new PackBodyMask(bodyMask) : null;
 
         /* A translucent flat form writes no depth to be equal to, so its glint tests less or equal: without the mask by the alpha of its image the glint covered the whole quad, its
          * transparent texels included */
@@ -570,8 +567,8 @@ public final class GlintModelPass
         {
             facing();
             bindGlintTexture(style, family);
-            GlState._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            GlState._depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? DepthConvention.CLOSER_OR_EQUAL : GL11.GL_EQUAL);
+            GlState._blendFuncSeparate(BlendFactor.SRC_COLOR, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
+            GlState._depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? DepthConvention.CLOSER_OR_EQUAL : CompareOp.EQUAL);
             ShaderDrawScope.setTextureMatrix(GlintUniforms.matrix(sized, family, mirroringFormUv && !form && !explicitUv && style.mapping() == GlintMapping.FORM));
 
             formUv = form && !(mask != null && mask.makesFormMapping());
@@ -597,34 +594,6 @@ public final class GlintModelPass
      *
      * @return the blend to give back to {@link #afterDraw}, or {@code null} when nothing was changed
      */
-    public static int[] beforeDraw()
-    {
-        if (!GlState.isOpenGl() || (!layerOfGame && !GlintContext.isDrawing()))
-        {
-            return null;
-        }
-
-        int[] saved = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA), GL11.glIsEnabled(GL11.GL_BLEND) ? 1 : 0};
-
-        GL11.glEnable(GL11.GL_BLEND);
-        GL14.glBlendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-
-        return saved;
-    }
-
-    public static void afterDraw(int[] saved)
-    {
-        if (saved != null && GlState.isOpenGl())
-        {
-            GL14.glBlendFuncSeparate(saved[0], saved[1], saved[2], saved[3]);
-
-            if (saved[4] == 0)
-            {
-                GL11.glDisable(GL11.GL_BLEND);
-            }
-        }
-    }
-
     /**
      * A flat bone has two faces in one plane, turned opposite ways: the glint draws both (the culling is off for it) and the one of the far side, whose texture is another part of the skin
      * (turned or mirrored), showed through the near one as a ghost. With the culling on only the face that looks at the viewer is drawn, as the closed cubes show their near faces.
@@ -639,7 +608,7 @@ public final class GlintModelPass
     }
 
     /** The own program: limited to the opaque texels of the skin by its alpha, so the depth test only has to hide what is behind. */
-    private static void own(GlintStyle style, GlintFamily family, PoseStack root, int modelTexture, int light, GlProgram program, ModelSurfaceColorPass.Draw draw)
+    private static void own(GlintStyle style, GlintFamily family, PoseStack root, int modelTexture, int light, RenderPipeline program, ModelSurfaceColorPass.Draw draw)
     {
         try (UniformScope scope = new UniformScope(style))
         {
@@ -659,20 +628,20 @@ public final class GlintModelPass
             /* The normals the program receives are in the space of the stack of the form (no view rotation) */
             rootNormal = Math.abs(rootNormal.determinant()) < 1.0E-8F ? new Matrix3f() : rootNormal.invert();
 
-            set(program, "ViewToForm", viewToForm);
-            set(program, "RootNormalInv", rootNormal);
-            set(program, "Mapping", style.mapping() == GlintMapping.FORM ? 1 : 0);
-            set(program, "Darkness", style.darkness());
+            set("ViewToForm", viewToForm);
+            set("RootNormalInv", rootNormal);
+            set("Mapping", style.mapping() == GlintMapping.FORM ? 1 : 0);
+            set("Darkness", style.darkness());
 
             /* Only the UV mapping reads the coordinate the form wrote (the Form mapping reads the world) */
             boolean explicit = explicitUv && style.mapping() != GlintMapping.FORM;
 
-            set(program, "ExplicitUv", explicit ? 1 : 0);
-            set(program, "UseBodyMask", bodyMask != 0 ? 1 : 0);
-            set(program, "DerivedNormal", derivedNormals ? 1 : 0);
+            set("ExplicitUv", explicit ? 1 : 0);
+            set("UseBodyMask", bodyMask != 0 ? 1 : 0);
+            set("DerivedNormal", derivedNormals ? 1 : 0);
             /* The limbs of a cubic model carry their own opacity in the alpha of the vertices (the color of the group), and the bones of a BOBJ one through their weights (see BOBJVertexAlpha): the
              * glint fades with it as the limb does */
-            set(program, "VertexAlpha", cubicModel || bobjModel ? 1 : 0);
+            set("VertexAlpha", cubicModel || bobjModel ? 1 : 0);
 
             if (bodyMask != 0)
             {
@@ -688,12 +657,8 @@ public final class GlintModelPass
 
             try
             {
-                RenderPipeline glintPipeline = GlState.isOpenGl()
-                    ? null
-                    : PipelineVariants.withBlend(BBSShaders.enchantGlintPipeline, blendFunctionOf(style.blend()));
-                Supplier<GlProgram> supplier = GlState.isOpenGl()
-                    ? () -> program
-                    : () -> BBSShaders.getProgram(glintPipeline);
+                RenderPipeline glintPipeline = PipelineVariants.withBlend(BBSShaders.enchantGlintPipeline, blendFunctionOf(style.blend()));
+                Supplier<RenderPipeline> supplier = () -> BBSShaders.program(glintPipeline);
 
                 ModelSurfaceColorPass.redraw(() -> draw.render(supplier, new Color().set(1F, 1F, 1F, 1F), light));
             }
@@ -703,26 +668,16 @@ public final class GlintModelPass
                 GlState._polygonOffset(0F, 0F);
                 ownExplicitUv = false;
 
-                set(program, "ExplicitUv", 0);
-                set(program, "VertexAlpha", 0);
+                set("ExplicitUv", 0);
+                set("VertexAlpha", 0);
             }
-        }
-    }
-
-    /** Puts the blend equation back to the addition, which the rest of the game expects. */
-    static void resetBlendEquation()
-    {
-        if (GlState.isOpenGl())
-        {
-            GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
         }
     }
 
     /**
      * Sets the blend of a glint drawn by the own program.
      *
-     * @param equations whether the blend may change the equation (subtract, maximum, minimum), which the caller then has to put back with
-     *                  {@link #resetBlendEquation()}; off, those modes take the nearest blend without it
+     * @param equations whether the blend may change the equation (subtract, maximum, minimum); off, those modes take the nearest blend without it
      */
     static void blend(GlintBlend blend, boolean equations)
     {
@@ -736,47 +691,7 @@ public final class GlintModelPass
             };
         }
 
-        if (!GlState.isOpenGl())
-        {
-            GlState.setBlendFunctionOverride(blendFunctionOf(blend));
-
-            return;
-        }
-
-        resetBlendEquation();
-
-        switch (blend)
-        {
-            case ALPHA -> GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-            case MULTIPLY -> GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
-            case SUBTRACT ->
-            {
-                if (GlState.isOpenGl())
-                {
-                    GL20.glBlendEquationSeparate(GL14.GL_FUNC_REVERSE_SUBTRACT, GL14.GL_FUNC_ADD);
-                }
-                GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            }
-            case MAXIMUM ->
-            {
-                if (GlState.isOpenGl())
-                {
-                    GL20.glBlendEquationSeparate(GL14.GL_MAX, GL14.GL_FUNC_ADD);
-                }
-                GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            }
-            case MINIMUM ->
-            {
-                if (GlState.isOpenGl())
-                {
-                    GL20.glBlendEquationSeparate(GL14.GL_MIN, GL14.GL_FUNC_ADD);
-                }
-                GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            }
-            case ADDITIVE -> GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            case SCREEN -> GlState._blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            default -> GlState._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-        }
+        GlState.setBlendFunctionOverride(blendFunctionOf(blend));
     }
 
     /** The image of the glint in the first slot: the one of the style (repeating), or the one of vanilla for the family. */
@@ -787,8 +702,7 @@ public final class GlintModelPass
             Texture texture = BBSModClient.getTextures().getTexture(style.texture());
 
             BBSModClient.getTextures().bindTexture(texture);
-            GlState._bindTexture(texture.id);
-            texture.setWrap(GL11.GL_REPEAT);
+            texture.setWrap(AddressMode.REPEAT);
 
             return;
         }
@@ -813,24 +727,24 @@ public final class GlintModelPass
         };
     }
 
-    private static void set(GlProgram program, String name, Matrix3f value)
+    private static void set(String name, Matrix3f value)
     {
-        BBSShaders.uniformMatrix3(program, name, value);
+        BBSShaders.uniformMatrix3(name, value);
     }
 
-    private static void set(GlProgram program, String name, Matrix4f value)
+    private static void set(String name, Matrix4f value)
     {
-        BBSShaders.uniformMatrix4(program, name, value);
+        BBSShaders.uniformMatrix4(name, value);
     }
 
-    private static void set(GlProgram program, String name, int value)
+    private static void set(String name, int value)
     {
-        BBSShaders.uniformInt(program, name, value);
+        BBSShaders.uniformInt(name, value);
     }
 
-    private static void set(GlProgram program, String name, float value)
+    private static void set(String name, float value)
     {
-        BBSShaders.uniform(program, name, value);
+        BBSShaders.uniform(name, value);
     }
 
     /**
@@ -847,8 +761,7 @@ public final class GlintModelPass
             int tint = GlintUniforms.tint(style);
             float scale = GlintContext.strengthScale(style);
 
-            GlState._enableBlend(0);
-            GlState._depthMask(false);
+            GlState._enableBlend();
             GlState._disableCull();
             ShaderDrawScope.setColor(
                 (tint >> 16 & 255) / 255F * scale,
@@ -861,7 +774,6 @@ public final class GlintModelPass
         @Override
         public void close()
         {
-            resetBlendEquation();
             ShaderDrawScope.resetTextureMatrix();
             ShaderDrawScope.setColor(this.previousColor[0], this.previousColor[1], this.previousColor[2], this.previousColor[3]);
             this.state.close();

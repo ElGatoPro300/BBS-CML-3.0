@@ -42,9 +42,9 @@ import net.minecraft.world.item.Items;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.List;
 import java.util.Map;
@@ -73,7 +73,7 @@ final class ModelFormEquipmentPass
         this.headSlot = new HeadSlotRenderer(bones);
     }
 
-    void render(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable)
+    void render(IEntity target, Supplier<RenderPipeline> program, PoseStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable)
     {
         boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
         Runnable held = () ->
@@ -287,7 +287,7 @@ final class ModelFormEquipmentPass
             MatrixStackUtils.applyTransform(stack, armorSlot.transform);
             stack.rotate(Axis.XP.rotationDegrees(180F));
 
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend());
 
             try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
             {
@@ -311,7 +311,7 @@ final class ModelFormEquipmentPass
 
             stack.popPose();
 
-            GlState._enableBlend(0);
+            GlState._enableBlend();
             GlState._enableDepthTest();
         }
     }
@@ -363,7 +363,7 @@ final class ModelFormEquipmentPass
 
                 SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
                 {
-                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
+                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend());
 
                     long heldTint = HeldItemTint.begin(color);
 

@@ -1,10 +1,6 @@
 package mchorse.bbs_mod.forms.particles;
 
-import mchorse.bbs_mod.graphics.GlState;
-
 import net.minecraft.client.Minecraft;
-
-import org.lwjgl.opengl.GL11;
 
 /** A nested simulation/render scope suppresses external side effects and optionally seeds native construction. */
 public final class VanillaParticleScope implements AutoCloseable
@@ -12,7 +8,6 @@ public final class VanillaParticleScope implements AutoCloseable
     private final IsolatedParticleHost host;
     private final VanillaParticleScope previous;
     private final Long seed;
-    private final boolean translucent;
     private final Integer light;
     private long randomState;
 
@@ -46,20 +41,6 @@ public final class VanillaParticleScope implements AutoCloseable
         return new VanillaParticleScope(null, translucent, null);
     }
 
-    public static boolean translucent()
-    {
-        if (!Minecraft.getInstance().isSameThread())
-        {
-            return false;
-        }
-        if (Minecraft.getInstance().particleEngine instanceof IsolatedParticleHost host)
-        {
-            VanillaParticleScope scope = host.bbs$getParticleScope();
-            return scope != null && scope.translucent;
-        }
-        return false;
-    }
-
     public static VanillaParticleScope seeded(long seed)
     {
         return new VanillaParticleScope(seed, false, null);
@@ -73,17 +54,6 @@ public final class VanillaParticleScope implements AutoCloseable
     public static VanillaParticleScope lit(int light, boolean translucent)
     {
         return new VanillaParticleScope(null, translucent, light);
-    }
-
-    public static void applyTransparency()
-    {
-        if (translucent())
-        {
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
-                GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            GlState._depthMask(false);
-        }
     }
 
     public static Double random()
@@ -128,7 +98,6 @@ public final class VanillaParticleScope implements AutoCloseable
         this.host = Minecraft.getInstance().particleEngine instanceof IsolatedParticleHost host ? host : null;
         this.previous = this.host == null ? null : this.host.bbs$getParticleScope();
         this.seed = seed;
-        this.translucent = translucent;
         this.light = light;
         this.randomState = seed == null ? 0L : seed;
         if (this.host != null)

@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 /**
  * UICreatorImage — Image and texture primitive element for UI Creator.
@@ -84,7 +84,7 @@ public class UICreatorImage extends UIElement
             if (tex != null && tex != BBSModClient.getTextures().getError())
             {
                 tex.bind();
-                tex.setFilter(this.pixelArt ? GL11.GL_NEAREST : GL11.GL_LINEAR);
+                tex.setFilter(this.pixelArt ? FilterMode.NEAREST : FilterMode.LINEAR);
 
                 int drawColor = (this.color & 0xFF000000) == 0 ? (Colors.A100 | this.color) : this.color;
 

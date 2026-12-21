@@ -28,9 +28,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.List;
 import java.util.Map;
@@ -231,7 +231,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
     protected void render3D(FormRenderingContext context)
     {
         FluidSurface surface = this.prepare(context);
-        Supplier<GlProgram> shader;
+        Supplier<RenderPipeline> shader;
 
         if (context.isPicking())
         {
@@ -287,7 +287,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
     private void draw(
         FluidSurface surface,
         PoseStack stack,
-        Supplier<GlProgram> shader,
+        Supplier<RenderPipeline> shader,
         int overlay,
         int light,
         int tint,

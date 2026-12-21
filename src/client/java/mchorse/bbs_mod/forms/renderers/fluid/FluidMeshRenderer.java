@@ -20,8 +20,8 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.function.Supplier;
 
@@ -34,7 +34,7 @@ public final class FluidMeshRenderer
     public static void draw(
         FluidSurface surface,
         PoseStack stack,
-        Supplier<GlProgram> shader,
+        Supplier<RenderPipeline> shader,
         int overlay,
         int light,
         Link texture,
@@ -47,7 +47,7 @@ public final class FluidMeshRenderer
     }
 
     /** @param queued whether the draw is replayed from the soft queue, which sets the depth mask of the entry itself */
-    public static void draw(FluidSurface surface, PoseStack stack, Supplier<GlProgram> shader, int overlay,
+    public static void draw(FluidSurface surface, PoseStack stack, Supplier<RenderPipeline> shader, int overlay,
         int light, Link texture, Color color, boolean sphere, boolean picking, boolean queued)
     {
         try (RenderPassState state = new RenderPassState())
@@ -60,13 +60,8 @@ public final class FluidMeshRenderer
             BBSModClient.getTextures().bindTexture(texture);
             FormLighting.get().entity();
 
-            GlProgram program = shader.get();
+            RenderPipeline program = shader.get();
             GlState._enableDepthTest();
-
-            if (!queued)
-            {
-                GlState._depthMask(true);
-            }
 
             if (sphere)
             {
@@ -79,12 +74,12 @@ public final class FluidMeshRenderer
 
             if (picking)
             {
-                GlState._disableBlend(0);
+                GlState._disableBlend();
             }
             else
             {
-                GlState._enableBlend(0);
-                GlState._blendFuncSeparate(770, 771, 1, 0);
+                GlState._enableBlend();
+                GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
             }
 
             float red = FluidParameters.finite(color.r, 1F, 0F, 1F);
@@ -126,7 +121,7 @@ public final class FluidMeshRenderer
                     pipeline = BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL;
                 }
 
-                ImmediateDraw.draw(built, pipeline, program, !picking);
+                ImmediateDraw.draw(built, pipeline, !picking);
             }
         }
     }

@@ -22,8 +22,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -59,7 +59,7 @@ final class OutlineMobLayersDraw
 
         int bound = ShaderDrawScope.getShaderTexture(0);
         int white = ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE);
-        boolean culling = GlState.queryCullEnabled();
+        boolean culling = GlState.isCullEnabled();
 
         GlState._enableCull();
 
@@ -159,7 +159,7 @@ final class OutlineMobLayersDraw
             }
 
             ColorPassPlan steps = OutlineMobEffects.stepsOf(scope.plan, scope.mobBounds, cuboid.bone);
-            GlProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+            RenderPipeline flatProgram = OutlineAfterComposite.usesPackProgram() ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
             try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(flatProgram, steps, scope.mobBounds, scope.root))
             {
@@ -168,7 +168,7 @@ final class OutlineMobLayersDraw
         }
     }
 
-    static void drawLayer(OutlineMobShells.Scope scope, GlProgram program, float grow, float[] color, OutlineGeometryLayer layer)
+    static void drawLayer(OutlineMobShells.Scope scope, RenderPipeline program, float grow, float[] color, OutlineGeometryLayer layer)
     {
         Map<OutlineMobShells.Scope.Batch, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
         List<OutlineMobCuboid> mine = scope.cuboidsOf(layer);
@@ -214,8 +214,8 @@ final class OutlineMobLayersDraw
             ShaderDrawScope.setShaderTexture(3, scope.bodyMask);
         }
 
-        try (PackEmission boost = boosted ? new PackEmission(program, emission) : null;
-             PackBodyMask hidden = pack && scope.bodyMask != 0 && PackBodyMask.supports(program) ? new PackBodyMask(program, scope.bodyMask) : null)
+        try (PackEmission boost = boosted ? new PackEmission(emission) : null;
+             PackBodyMask hidden = pack && scope.bodyMask != 0 && PackBodyMask.supports(program) ? new PackBodyMask(scope.bodyMask) : null)
         {
             for (Map.Entry<OutlineMobShells.Scope.Batch, List<OutlineMobCuboid>> group : groups.entrySet())
             {
@@ -329,8 +329,8 @@ final class OutlineMobLayersDraw
                 OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
                 boolean gradient = spread != null && spread.isVisible() && sideColors == null && !textured;
 
-                try (PackEmission boost = boosted ? new PackEmission(program, emission) : null;
-                     PackBodyMask hidden = pack && masked && PackBodyMask.supports(program) ? new PackBodyMask(program, scope.bodyMask) : null)
+                try (PackEmission boost = boosted ? new PackEmission(emission) : null;
+                     PackBodyMask hidden = pack && masked && PackBodyMask.supports(program) ? new PackBodyMask(scope.bodyMask) : null)
                 {
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
@@ -415,7 +415,7 @@ final class OutlineMobLayersDraw
         });
     }
 
-    private static void drawGroup(OutlineMobShells.Scope scope, GlProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<OutlineMobCuboid> cuboids, int image, int white, Map<OutlineMobCuboid, boolean[]> keep, float alpha)
+    private static void drawGroup(OutlineMobShells.Scope scope, RenderPipeline program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<OutlineMobCuboid> cuboids, int image, int white, Map<OutlineMobCuboid, boolean[]> keep, float alpha)
     {
         OutlineGeometryStyle style = layer.style();
 

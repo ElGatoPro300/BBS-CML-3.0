@@ -1,14 +1,13 @@
 package mchorse.bbs_mod.audio;
 
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +38,7 @@ public class Waveform
     {
         this.delete();
 
-        int maxTextureSize = GlState.isOpenGl() ? GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE) / 2 : 4096;
+        int maxTextureSize = 4096;
         int count = (int) Math.ceil(this.w / (double) maxTextureSize);
         int offset = 0;
         float time = 0;
@@ -102,8 +101,8 @@ public class Waveform
 
             texture.bind();
             texture.uploadTexture(pixels);
-            texture.setFilter(GL11.GL_NEAREST);
-            texture.setParameter(GL11.GL_TEXTURE_WRAP_S, GL13.GL_CLAMP_TO_BORDER);
+            texture.setFilter(FilterMode.NEAREST);
+            texture.setWrap(AddressMode.CLAMP_TO_EDGE);
             texture.unbind();
 
             this.sprites.add(texture);

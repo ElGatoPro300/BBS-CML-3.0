@@ -10,7 +10,7 @@ public final class ColorMaskImages
     private ColorMaskImages()
     {}
 
-    /** @return the GL texture of the image, or 0 when it cannot be had (a missing or unloaded image masks nothing) */
+    /** @return the texture of the image, or 0 when it cannot be had (a missing or unloaded image masks nothing) */
     public static int glTexture(Link link)
     {
         Texture texture = BBSModClient.getTextures().getTexture(link);

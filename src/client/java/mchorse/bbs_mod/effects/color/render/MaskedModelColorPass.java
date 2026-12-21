@@ -4,7 +4,6 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -13,9 +12,9 @@ import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -28,7 +27,7 @@ public final class MaskedModelColorPass
      * are relative to the form. Picking never gets here.
      */
     public static void render(ColorPassPlan plan, ColorBounds bounds, PoseStack root,
-        Supplier<GlProgram> program, Consumer<Supplier<GlProgram>> geometry)
+        Supplier<RenderPipeline> program, Consumer<Supplier<RenderPipeline>> geometry)
     {
         render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, program, ColorShaders.ENTITY, geometry);
     }
@@ -37,7 +36,7 @@ public final class MaskedModelColorPass
      * The effects the shader runs before lighting, for the text layers of vanilla: their vertices have no normal or
      * overlay, so they are drawn with the text variant of the model shader.
      */
-    public static void renderText(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Consumer<Supplier<GlProgram>> geometry)
+    public static void renderText(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Consumer<Supplier<RenderPipeline>> geometry)
     {
         render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, geometry);
     }
@@ -47,19 +46,19 @@ public final class MaskedModelColorPass
      * effect alone, with the masks that restrict it.
      */
     public static void renderSurface(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, PoseStack root,
-        Supplier<GlProgram> program, ColorShaders shaders, Consumer<Supplier<GlProgram>> geometry)
+        Supplier<RenderPipeline> program, ColorShaders shaders, Consumer<Supplier<RenderPipeline>> geometry)
     {
         render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, layers, bounds, root, program, shaders, geometry);
     }
 
     /** @return whether a program can take a redraw of mode 2 or 3 (a glow or a luminous paint): the native ones and the packs that are patched for it */
-    public static boolean supportsRedraw(GlProgram shader)
+    public static boolean supportsRedraw(RenderPipeline shader)
     {
         return shader != null && ColorMaskUniformScope.supports(shader);
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
-        PoseStack root, Supplier<GlProgram> program, ColorShaders shaders, Consumer<Supplier<GlProgram>> geometry)
+        PoseStack root, Supplier<RenderPipeline> program, ColorShaders shaders, Consumer<Supplier<RenderPipeline>> geometry)
     {
         boolean redraw = mode == 2 || mode == 3;
 
@@ -70,21 +69,14 @@ public final class MaskedModelColorPass
             return;
         }
 
-        GlProgram packText = shaders == ColorShaders.TEXT && VanillaFormColorPass.usesPack() ? IrisTextProgram.get() : null;
+        RenderPipeline packText = shaders == ColorShaders.TEXT && VanillaFormColorPass.usesPack() ? IrisTextProgram.get() : null;
         boolean pack = VanillaFormColorPass.usesPack() && (shaders == ColorShaders.ENTITY
             || packText != null && (!redraw || ModelSurfaceColorPass.redrawingMasked() && supportsRedraw(packText)));
         boolean darkening = mode == 2 && surface.intensity() < 0F;
-        Supplier<GlProgram> resolvedSupplier = pack
+        Supplier<RenderPipeline> resolvedSupplier = pack
             ? (shaders == ColorShaders.TEXT ? IrisTextProgram::get : program)
             : redraw ? () -> shaders.emission(darkening) : shaders::base;
-        GlProgram shader = resolvedSupplier.get();
-
-        if (GlState.isOpenGl() && (shader == null || shader.getProgramId() <= 0))
-        {
-            geometry.accept(program);
-
-            return;
-        }
+        RenderPipeline shader = resolvedSupplier.get();
 
         /* CPU geometry already transforms normals; VAO draws replace this with their own matrix. */
         BBSUniforms.MODEL.set("NormalMat", new Matrix3f());
@@ -113,9 +105,9 @@ public final class MaskedModelColorPass
         Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(root.last().pose());
 
         try (ColorMaskUniformScope scope = new ColorMaskUniformScope(effects, rootView, surface, mode);
-            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader, plan, bounds, rootView, ColorWorldView::current))
+            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(plan, bounds, rootView, ColorWorldView::current))
         {
-            geometry.accept(GlState.isOpenGl() ? () -> shader : resolvedSupplier);
+            geometry.accept(resolvedSupplier);
         }
     }
 

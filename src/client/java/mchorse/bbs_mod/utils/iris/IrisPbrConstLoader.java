@@ -2,7 +2,6 @@ package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.modifiers.pbr.LabPbrMath;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
@@ -18,8 +17,7 @@ import net.irisshaders.iris.pbr.loader.PBRTextureLoader;
 import net.irisshaders.iris.pbr.texture.PBRType;
 import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -113,7 +111,7 @@ public class IrisPbrConstLoader implements PBRTextureLoader<TextureHandle>
         pixels.setColor(0, 0, new Color(rgba[0] / 255F, rgba[1] / 255F, rgba[2] / 255F, rgba[3] / 255F));
         pixels.rewindBuffer();
 
-        return Texture.textureFromPixels(pixels, GL11.GL_NEAREST);
+        return Texture.textureFromPixels(pixels, FilterMode.NEAREST);
     }
 
     private Texture makeNormal(Link albedoLink, PbrFormat format, float relief)
@@ -167,16 +165,13 @@ public class IrisPbrConstLoader implements PBRTextureLoader<TextureHandle>
 
             normal.rewindBuffer();
 
-            try (TextureUploadState state = new TextureUploadState())
-            {
-                Texture texture = Texture.textureFromPixels(normal, GL11.GL_NEAREST);
+            Texture texture = Texture.textureFromPixels(normal, FilterMode.NEAREST);
 
-                /* Iris supplies a mipmapped sampler, but procedural relief only defines the base image. */
-                texture.bind();
-                texture.setParameter(GL12.GL_TEXTURE_MAX_LEVEL, 0);
+            /* Iris supplies a mipmapped sampler, but procedural relief only defines the base image. */
+            texture.bind();
+            texture.setMaxMipLevel(0);
 
-                return texture;
-            }
+            return texture;
         }
         catch (Exception e)
         {
@@ -212,7 +207,7 @@ public class IrisPbrConstLoader implements PBRTextureLoader<TextureHandle>
         {}
     }
 
-    /** Owning wrapper whose GL texture is deleted when Iris closes the PBR holder. */
+    /** Owning wrapper whose texture is deleted when Iris closes the PBR holder. */
     public static class StaticTexture extends IrisRawTexture
     {
         private final Texture texture;

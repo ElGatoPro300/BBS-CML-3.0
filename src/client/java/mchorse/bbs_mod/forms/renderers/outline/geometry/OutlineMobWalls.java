@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.renderer.LightTexture;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
@@ -16,14 +15,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.LinkedHashMap;
@@ -42,15 +38,12 @@ final class OutlineMobWalls
     private static final int KEPT_TEXTURES = 8;
     private static final int KEPT_CONTOURS = 64;
 
-
     private static final Map<Integer, Alpha> ALPHAS = new LinkedHashMap<>(KEPT_TEXTURES, 0.75F, true);
     private static final Map<List<Object>, Shape> CONTOURS = new LinkedHashMap<>(KEPT_CONTOURS, 0.75F, true);
-
 
     /** The alpha of the texels of a texture, a byte each. */
     private record Alpha(int width, int height, byte[] values)
     {}
-
 
     /** The boundary of the outline of a rectangle (the walls) and its area (the sheet), in the coordinates of the rectangle: four floats a segment or a rectangle. */
     record Shape(float[] segments, float[] rects)
@@ -58,10 +51,8 @@ final class OutlineMobWalls
         static final Shape EMPTY = new Shape(new float[0], new float[0]);
     }
 
-
     private OutlineMobWalls()
     {}
-
 
     /**
      * The segments of the boundary of the outline of a rectangle, in the coordinates of the rectangle.
@@ -76,7 +67,6 @@ final class OutlineMobWalls
         return shape(image, quadXY, uvXY, grow, false).segments();
     }
 
-
     /** @param hollow whether the sheet leaves out the texels of the part themselves (a form that is translucent) */
     static Shape shape(OutlineFlatImage image, float[] quadXY, float[] uvXY, float grow, boolean hollow)
     {
@@ -85,32 +75,26 @@ final class OutlineMobWalls
         float dx = quadXY[2] - quadXY[0];
         float dy = quadXY[5] - quadXY[1];
 
-
         /* The texels of the region the rectangle shows: u runs along the first edge and v along the second */
         if (Math.abs(du) < 1.0E-7F || Math.abs(dv) < 1.0E-7F || Math.abs(dx) < 1.0E-7F || Math.abs(dy) < 1.0E-7F || Math.abs(uvXY[3] - uvXY[1]) > 1.0E-6F || Math.abs(uvXY[4] - uvXY[0]) > 1.0E-6F)
         {
             return Shape.EMPTY;
         }
 
-
         List<Object> key = List.of(image.id, image.width, image.height, uvXY[0], uvXY[1], uvXY[2], uvXY[5], quadXY[0], quadXY[1], quadXY[2], quadXY[5], grow, hollow);
         Shape kept = CONTOURS.get(key);
-
 
         if (kept != null)
         {
             return kept;
         }
 
-
         Alpha alpha = alphaOf(image);
-
 
         if (alpha == null)
         {
             return Shape.EMPTY;
         }
-
 
         int x0 = Math.max(0, (int) Math.floor(Math.min(uvXY[0], uvXY[2]) * alpha.width() + 1.0E-3F));
         int x1 = Math.min(alpha.width(), (int) Math.ceil(Math.max(uvXY[0], uvXY[2]) * alpha.width() - 1.0E-3F));
@@ -119,15 +103,12 @@ final class OutlineMobWalls
         int width = x1 - x0;
         int height = y1 - y0;
 
-
         if (width <= 0 || height <= 0)
         {
             return Shape.EMPTY;
         }
 
-
         boolean[] opaque = new boolean[width * height];
-
 
         for (int y = 0; y < height; y++)
         {
@@ -137,13 +118,11 @@ final class OutlineMobWalls
             }
         }
 
-
         /* A texel in the units of the rectangle, with the sign of the way the texture runs along each edge */
         float texelX = dx / (du * alpha.width());
         float texelY = dy / (dv * alpha.height());
         float[] segments = OutlineMobContour.boundary(opaque, width, height, grow / Math.abs(texelX), grow / Math.abs(texelY));
         float[] rects = OutlineMobContour.rects(opaque, width, height, grow / Math.abs(texelX), grow / Math.abs(texelY), hollow);
-
 
         /* Texels of the region to the coordinates of the rectangle: the texel at u = x / W is at the first corner plus the way from its u */
         for (float[] points : new float[][] {segments, rects})
@@ -153,12 +132,10 @@ final class OutlineMobWalls
                 float u = (x0 + points[i]) / alpha.width();
                 float v = (y0 + points[i + 1]) / alpha.height();
 
-
                 points[i] = quadXY[0] + (u - uvXY[0]) / du * dx;
                 points[i + 1] = quadXY[1] + (v - uvXY[1]) / dv * dy;
             }
         }
-
 
         /* A mapping that mirrors one axis (the texture runs against the rectangle in one) turns the segments around: they run the other way so the normal still points outward */
         if (texelX * texelY < 0F)
@@ -168,7 +145,6 @@ final class OutlineMobWalls
                 float x = segments[i];
                 float y = segments[i + 1];
 
-
                 segments[i] = segments[i + 2];
                 segments[i + 1] = segments[i + 3];
                 segments[i + 2] = x;
@@ -176,111 +152,61 @@ final class OutlineMobWalls
             }
         }
 
-
         Shape shape = new Shape(segments, rects);
-
 
         if (CONTOURS.size() >= KEPT_CONTOURS)
         {
             CONTOURS.remove(CONTOURS.keySet().iterator().next());
         }
 
-
         CONTOURS.put(key, shape);
-
 
         return shape;
     }
-
 
     /** @return the alpha of the texels of a texture of the game, read once and kept, or {@code null} when it cannot be read */
     private static Alpha alphaOf(OutlineFlatImage image)
     {
         Alpha kept = ALPHAS.get(image.id);
 
-
         if (kept != null && kept.width() == image.width && kept.height() == image.height)
         {
             return kept;
         }
 
+        Pixels pixels = Texture.pixelsFromGpuTexture(GpuTextureRegistry.resolveTexture(image.id));
 
-        if (!GlState.isOpenGl())
+        if (pixels == null)
         {
-            Pixels pixels = Texture.pixelsFromGpuTexture(GpuTextureRegistry.resolveTexture(image.id));
-
-            if (pixels == null)
-            {
-                return new Alpha(0, 0, new byte[0]);
-            }
-
-            try
-            {
-                ByteBuffer data = pixels.getBuffer();
-                byte[] values = new byte[pixels.width * pixels.height];
-
-                for (int i = 0; i < values.length; i++)
-                {
-                    values[i] = data.get(i * 4 + 3);
-                }
-
-                Alpha alpha = new Alpha(pixels.width, pixels.height, values);
-
-                if (ALPHAS.size() >= KEPT_TEXTURES)
-                {
-                    ALPHAS.remove(ALPHAS.keySet().iterator().next());
-                }
-
-                ALPHAS.put(image.id, alpha);
-
-                return alpha;
-            }
-            finally
-            {
-                pixels.delete();
-            }
+            return new Alpha(0, 0, new byte[0]);
         }
-
-        ByteBuffer buffer = MemoryUtil.memAlloc(image.width * image.height * 4);
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-
 
         try
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, image.id);
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-
-
-            byte[] values = new byte[image.width * image.height];
-
+            ByteBuffer data = pixels.getBuffer();
+            byte[] values = new byte[pixels.width * pixels.height];
 
             for (int i = 0; i < values.length; i++)
             {
-                values[i] = buffer.get(i * 4 + 3);
+                values[i] = data.get(i * 4 + 3);
             }
 
-
-            Alpha alpha = new Alpha(image.width, image.height, values);
-
+            Alpha alpha = new Alpha(pixels.width, pixels.height, values);
 
             if (ALPHAS.size() >= KEPT_TEXTURES)
             {
                 ALPHAS.remove(ALPHAS.keySet().iterator().next());
             }
 
-
             ALPHAS.put(image.id, alpha);
-
 
             return alpha;
         }
         finally
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-            MemoryUtil.memFree(buffer);
+            pixels.delete();
         }
     }
-
 
     /** Forgets the texels and the contours that were read (the resources were reloaded). */
     static void clear()
@@ -288,7 +214,6 @@ final class OutlineMobWalls
         ALPHAS.clear();
         CONTOURS.clear();
     }
-
 
     /**
      * Draws the walls of a layer: one quad for each segment, from {@code -depth} to {@code +depth} across the plane of the part, in the color of the layer.
@@ -300,11 +225,10 @@ final class OutlineMobWalls
      * @param toForm   from the space of the draw to the one of the form, which the side of a wall (the Faces mode) is found in
      * @param faces    whether the Faces mode is on: the own program reads the side from the u, a shader pack from the color of the vertices ({@code sideColors}, four floats a side)
      */
-    static void draw(GlProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
+    static void draw(RenderPipeline program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
     {
         draw(program, matrix, toForm, segments, depth, color, light, luminous, faces, sideColors, null);
     }
-
 
     /**
      * The coordinate along a gradient for the texture that holds it: the program of a shader pack reads the UV and the color of the vertices only, so a gradient is given to it
@@ -322,7 +246,6 @@ final class OutlineMobWalls
                 return row.x * x + row.y * y + row.w;
             }
 
-
             @Override
             public float v(float x, float y)
             {
@@ -331,22 +254,19 @@ final class OutlineMobWalls
         };
     }
 
-
     /** @param uv the coordinates of the texture of each corner, or {@code null} for walls that read none */
-    static void draw(GlProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
+    static void draw(RenderPipeline program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
     {
         draw(program, matrix, toForm, segments, depth, color, light, luminous, faces, sideColors, uv, null);
     }
 
-
     /** @param normals the matrix the normals are taken to the space of the draw with (the normal matrix of the stack, which is what lights the form), or {@code null} for {@code matrix} */
-    static void draw(GlProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
+    static void draw(RenderPipeline program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
     {
         if (segments.length == 0)
         {
             return;
         }
-
 
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.ENTITY);
         Vector3f position = new Vector3f();
@@ -359,7 +279,6 @@ final class OutlineMobWalls
         int a = channel(color[3]);
         float[] corners = new float[12];
 
-
         for (int i = 0; i < segments.length; i += 4)
         {
             float x0 = segments[i];
@@ -367,21 +286,17 @@ final class OutlineMobWalls
             float x1 = segments[i + 2];
             float y1 = segments[i + 3];
 
-
             /* The wall faces across its segment: its normal is in the plane of the part, perpendicular to the segment */
             normal.set(y1 - y0, -(x1 - x0), 0F);
-
 
             if (normal.lengthSquared() > 0F)
             {
                 normal.normalize();
             }
 
-
             /* The side of the wall in the space of the form: top is up, the horizontal ones by where the normal points (as the shells of the cuboids). It is taken with the same matrix as the
              * way back to the form (a normal matrix that lacks part of the matrix, as the one of a billboard does, would give the sides of another orientation) */
             int side = faces ? sideOf(toForm, matrix.transformDirection(new Vector3f(normal)).normalize()) : 0;
-
 
             (normals == null ? matrix : normals).transformDirection(normal).normalize();
             corners[0] = x0;
@@ -397,7 +312,6 @@ final class OutlineMobWalls
             corners[10] = y0;
             corners[11] = depth;
 
-
             /* Two triangles for each side of the wall. In the Faces mode the culling is on and each side is its own surface: the inner one (seen from the other side of the part, as the faces of the
              * box of a shell are) has the color of the side the wall is on, and the outer one (seen from outside, where a shell would show nothing) the color of the opposite side, which is what
              * is behind it. So no wall disappears and the colors change with where the form is looked at. Otherwise both sides are one draw (the culling is off). */
@@ -410,7 +324,6 @@ final class OutlineMobWalls
                 int wb = b;
                 int wa = a;
 
-
                 if (faces && sideColors != null)
                 {
                     wr = channel(sideColors[shown * 4]);
@@ -419,10 +332,8 @@ final class OutlineMobWalls
                     wa = channel(sideColors[shown * 4 + 3]);
                 }
 
-
                 /* The front of a triangle is its outer side with the order 0, 1, 2 (when the matrix does not mirror), and its inner side with the other */
                 boolean reversed = faces && inner != mirrored;
-
 
                 for (int corner : reversed ? new int[] {0, 2, 1, 0, 3, 2} : new int[] {0, 1, 2, 0, 2, 3})
                 {
@@ -439,15 +350,12 @@ final class OutlineMobWalls
             }
         }
 
-
         MeshData built = builder.build();
-
 
         if (built == null)
         {
             return;
         }
-
 
         if (faces)
         {
@@ -458,22 +366,11 @@ final class OutlineMobWalls
             GlState._disableCull();
         }
 
-
-        
-
-        if (!luminous)
-        {
-        }
-
-
         boolean hidden = OutlineGeometryPaint.groupMask(program);
-
 
         try
         {
-            FramebufferEmission.onProgram(program);
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
-            FramebufferEmission.afterDraw();
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), true);
         }
         finally
         {
@@ -482,16 +379,9 @@ final class OutlineMobWalls
                 OutlineGeometryPaint.groupMaskOff(program);
             }
 
-
-            if (!luminous)
-            {
-            }
-
-
             GlState._enableCull();
         }
     }
-
 
     /**
      * The sheet of the outline of a part as triangles in the space of the draw, with their normals, for the glint: the same two layers the color is drawn with
@@ -507,7 +397,6 @@ final class OutlineMobWalls
         return sheetMesh(matrix, rects, depth, uvPerBlock, -1);
     }
 
-
     /**
      * @param only the one layer of the two to make (0 the one at {@code -depth}, 1 the one at {@code +depth}), or -1 for both: a glint over the far layer alone cannot show the one that is
      *             not seen, whatever the culling does
@@ -522,7 +411,6 @@ final class OutlineMobWalls
         boolean mirrored = matrix.determinant() < 0F;
         int at = 0;
 
-
         for (int layer = 0; layer < 2; layer++)
         {
             if (only >= 0 && layer != only)
@@ -530,21 +418,17 @@ final class OutlineMobWalls
                 continue;
             }
 
-
             float z = layer == 0 ? -depth : depth;
             Vector3f normal = matrix.transformDirection(new Vector3f(0F, 0F, layer == 0 ? 1F : -1F)).normalize();
             boolean reverse = (layer == 1) != mirrored;
-
 
             for (int i = 0; i < rects.length; i += 4)
             {
                 float[] corners = {rects[i], rects[i + 1], rects[i + 2], rects[i + 1], rects[i + 2], rects[i + 3], rects[i], rects[i + 3]};
 
-
                 for (int k = 0; k < order.length; k++)
                 {
                     int corner = order[reverse ? order.length - 1 - k : k];
-
 
                     matrix.transformPosition(position.set(corners[corner * 2], corners[corner * 2 + 1], z));
                     positions[at * 3] = position.x;
@@ -560,10 +444,8 @@ final class OutlineMobWalls
             }
         }
 
-
         return new float[][] {positions, normals, uvs};
     }
-
 
     /**
      * The walls along the boundary as triangles in the space of the draw, with their normals, for the glint: one quad a segment, from {@code -depth} to {@code +depth}.
@@ -575,7 +457,6 @@ final class OutlineMobWalls
     {
         return wallMesh(matrix, segments, depth, uvPerBlock, false);
     }
-
 
     /**
      * @param planar whether the UV are the position in the plane of the part (as the UV of its sheet), so a pattern that runs over the sheet goes on over the wall without a jump at
@@ -591,7 +472,6 @@ final class OutlineMobWalls
         Vector3f normal = new Vector3f();
         int at = 0;
 
-
         for (int i = 0; i < segments.length; i += 4)
         {
             float x0 = segments[i];
@@ -600,22 +480,17 @@ final class OutlineMobWalls
             float y1 = segments[i + 3];
             float[] corners = {x0, y0, -depth, x1, y1, -depth, x1, y1, depth, x0, y0, depth};
 
-
             normal.set(y1 - y0, -(x1 - x0), 0F);
-
 
             if (normal.lengthSquared() > 0F)
             {
                 normal.normalize();
             }
 
-
             float planarX = normal.x;
             float planarY = normal.y;
 
-
             matrix.transformDirection(normal).normalize();
-
 
             for (int corner : order)
             {
@@ -626,7 +501,6 @@ final class OutlineMobWalls
                 normals[at * 3] = normal.x;
                 normals[at * 3 + 1] = normal.y;
                 normals[at * 3 + 2] = normal.z;
-
 
                 /* Along the wall (its x or its y, whichever it runs along) and across it (the depth) */
                 if (planar)
@@ -642,15 +516,12 @@ final class OutlineMobWalls
                     uvs[at * 2 + 1] = corners[corner * 3 + 2] * uvPerBlock;
                 }
 
-
                 at += 1;
             }
         }
 
-
         return new float[][] {positions, normals, uvs};
     }
-
 
     /**
      * Draws the sheet of the outline of a part: the area of its grown shape, as two layers a little apart across the plane of the part (the front and the back of the box
@@ -658,21 +529,18 @@ final class OutlineMobWalls
      *
      * @param depth how far each layer stands from the plane of the part
      */
-    static void drawSheet(GlProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
+    static void drawSheet(RenderPipeline program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
     {
         drawSheet(program, matrix, toForm, rects, depth, color, light, luminous, faces, sideColors, null);
     }
-
 
     /** Where a point of the rectangle is in the texture a sheet is drawn with: the grown image of the part (see {@link OutlineFlatField}). */
     interface Uv
     {
         float u(float x, float y);
 
-
         float v(float x, float y);
     }
-
 
     /**
      * @param quadXY the corners of the rectangle of the part
@@ -687,12 +555,10 @@ final class OutlineMobWalls
         float dx = quadXY[2] - quadXY[0];
         float dy = quadXY[5] - quadXY[1];
 
-
         if (Math.abs(du) < 1.0E-7F || Math.abs(dv) < 1.0E-7F || Math.abs(dx) < 1.0E-7F || Math.abs(dy) < 1.0E-7F)
         {
             return null;
         }
-
 
         return new Uv()
         {
@@ -702,7 +568,6 @@ final class OutlineMobWalls
                 return field.u(uvXY[0] + (x - quadXY[0]) / dx * du);
             }
 
-
             @Override
             public float v(float x, float y)
             {
@@ -711,22 +576,19 @@ final class OutlineMobWalls
         };
     }
 
-
     /** @param uv the coordinates of the texture of each corner, or {@code null} for a sheet that reads none */
-    static void drawSheet(GlProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
+    static void drawSheet(RenderPipeline program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
     {
         drawSheet(program, matrix, toForm, rects, depth, color, light, luminous, faces, sideColors, uv, null);
     }
 
-
     /** @param normals as in {@link #draw} */
-    static void drawSheet(GlProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
+    static void drawSheet(RenderPipeline program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
     {
         if (rects.length == 0)
         {
             return;
         }
-
 
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.ENTITY);
         Vector3f position = new Vector3f();
@@ -734,7 +596,6 @@ final class OutlineMobWalls
         boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
         boolean mirrored = matrix.determinant() < 0F;
         int[] order = {0, 1, 2, 0, 2, 3};
-
 
         for (int layer = 0; layer < 2; layer++)
         {
@@ -748,7 +609,6 @@ final class OutlineMobWalls
             int b = channel(color[2]);
             int a = channel(color[3]);
 
-
             if (faces && sideColors != null)
             {
                 r = channel(sideColors[side * 4]);
@@ -757,23 +617,18 @@ final class OutlineMobWalls
                 a = channel(sideColors[side * 4 + 3]);
             }
 
-
             /* The shell is wound inward: the layer at -depth is front facing from the +Z side, the other from the -Z side */
             boolean reverse = (layer == 1) != mirrored;
 
-
             normal.set(outward).negate();
-
 
             for (int i = 0; i < rects.length; i += 4)
             {
                 float[] corners = {rects[i], rects[i + 1], rects[i + 2], rects[i + 1], rects[i + 2], rects[i + 3], rects[i], rects[i + 3]};
 
-
                 for (int k = 0; k < order.length; k++)
                 {
                     int corner = order[reverse ? order.length - 1 - k : k];
-
 
                     matrix.transformPosition(position.set(corners[corner * 2], corners[corner * 2 + 1], z));
 
@@ -787,34 +642,20 @@ final class OutlineMobWalls
             }
         }
 
-
         MeshData built = builder.build();
-
 
         if (built == null)
         {
             return;
         }
 
-
         GlState._enableCull();
-
-
-        
-
-        if (!luminous)
-        {
-        }
-
 
         boolean hidden = OutlineGeometryPaint.groupMask(program);
 
-
         try
         {
-            FramebufferEmission.onProgram(program);
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
-            FramebufferEmission.afterDraw();
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), true);
         }
         finally
         {
@@ -822,14 +663,8 @@ final class OutlineMobWalls
             {
                 OutlineGeometryPaint.groupMaskOff(program);
             }
-
-
-            if (!luminous)
-            {
-            }
         }
     }
-
 
     /** The side of the Faces mode a direction points to in the space of the form: front, right, back, left, top, bottom. */
     /** @return the side across the part from a side (north and south, east and west, up and down) */
@@ -838,7 +673,6 @@ final class OutlineMobWalls
         return side == 0 ? 2 : side == 2 ? 0 : side == 1 ? 3 : side == 3 ? 1 : side == 4 ? 5 : 4;
     }
 
-
     private static int sideOf(Matrix4f toForm, Vector3f direction)
     {
         Vector3f form = toForm.transformDirection(new Vector3f(direction));
@@ -846,16 +680,13 @@ final class OutlineMobWalls
         float y = Math.abs(form.y);
         float z = Math.abs(form.z);
 
-
         if (x >= y && x >= z)
         {
             return form.x > 0F ? 1 : 3;
         }
 
-
         return y >= z ? (form.y > 0F ? 4 : 5) : (form.z > 0F ? 2 : 0);
     }
-
 
     private static int channel(float value)
     {

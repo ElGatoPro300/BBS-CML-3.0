@@ -41,7 +41,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GlState.queryCullEnabled();
+        boolean cull = GlState.isCullEnabled();
         SoftDrawSpec spec = new SoftDrawSpec(
             SoftSortKey.of(0D, distanceSq.getAsDouble()),
             depthWrite && SoftOpacityPolicy.writesDepth(alpha)
@@ -66,7 +66,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GlState.queryCullEnabled();
+        boolean cull = GlState.isCullEnabled();
         SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), SoftOpacityPolicy.writesDepth(alpha));
 
         soft.getQueue().submit(spec, () -> replay(textures, cull, draw));
@@ -85,7 +85,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GlState.queryCullEnabled();
+        boolean cull = GlState.isCullEnabled();
 
         soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)), () -> replay(textures, cull, draw));
 
@@ -116,7 +116,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GlState.queryCullEnabled();
+        boolean cull = GlState.isCullEnabled();
         SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest, opaqueDepth);
 
         soft.getPostComposite().submit(spec, () -> replay(textures, cull, draw));
@@ -141,7 +141,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GlState.queryCullEnabled();
+        boolean cull = GlState.isCullEnabled();
 
         soft.getPostComposite().submit(new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), false, depthTest), () -> replay(textures, cull, draw));
 
@@ -186,7 +186,7 @@ public final class SoftFlatDraw
 
     private static void replay(SoftTextureState textures, boolean cull, Runnable draw)
     {
-        boolean previousCull = GlState.queryCullEnabled();
+        boolean previousCull = GlState.isCullEnabled();
 
         textures.apply();
         setCull(cull);

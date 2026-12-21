@@ -1,21 +1,17 @@
 package mchorse.bbs_mod.graphics.uniform;
 
-import mchorse.bbs_mod.graphics.GlState;
-import mchorse.bbs_mod.graphics.ProgramBindings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import org.joml.Matrix3fc;
 import org.joml.Matrix4fc;
 
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
-
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL31;
 
 import java.util.HashMap;
 import java.util.List;
@@ -25,8 +21,7 @@ import java.util.function.Consumer;
 /**
  * The uniform blocks BBS shaders declare, mirroring their {@code bbs:} GLSL includes.
  *
- * <p>Raw OpenGL draws bind them with {@link #bind(GlProgram)} right before drawing;
- * draws through an engine render pass receive them from {@code FrontendRenderPassMixin}.</p>
+ * <p>Every render pass receives them from {@code FrontendRenderPassMixin}.</p>
  */
 public final class BBSUniforms
 {
@@ -194,7 +189,7 @@ public final class BBSUniforms
         .intField("PriorHands")
         .build();
 
-    /** Per-draw uniforms injected into Iris shader pack programs (Vulkan & OpenGL). */
+    /** Per-draw uniforms injected into Iris shader pack programs . */
     public static final UniformBlock PACK_EFFECTS = UniformBlock.builder("BBSPackEffects")
         .mat4("bbsToForm")
         .vec2("bbsMaterialIntensity")
@@ -240,7 +235,7 @@ public final class BBSUniforms
         return colorFx;
     }
 
-    /** Registers a subsystem-owned uniform block so RenderPass and raw GL draws bind it automatically. */
+    /** Registers a subsystem-owned uniform block so render passes bind it automatically. */
     public static void register(UniformBlock block)
     {
         if (block != null)
@@ -280,64 +275,15 @@ public final class BBSUniforms
             .build();
     }
 
-    /** Binds every BBS block the program uses at its binding point, for a raw OpenGL draw. */
-    public static void bind(GlProgram program)
+    /**
+     * @return whether a draw with the pipeline reads the field: its bind groups declare the block, or a shader pack draws it with a
+     *         program of its own and the block is one of those the patches of the packs declare. No pipeline asks for any block.
+     */
+    public static boolean hasField(RenderPipeline pipeline, String field)
     {
-        if (program == null || !GlState.isOpenGl())
-        {
-            return;
-        }
-
-        ProgramBindings bindings = ProgramBindings.get(program);
-
-        for (int attempt = 0; attempt < 2; attempt++)
-        {
-            int generation = UniformRing.generation();
-
-            for (UniformBlock block : BLOCKS.values())
-            {
-                int binding = bindings.block(block.getName());
-
-                if (binding >= 0)
-                {
-                    GpuBufferSlice slice = block.getSlice();
-
-                    GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, binding, UniformRing.id(slice.buffer()), slice.offset(), slice.length());
-                }
-            }
-
-            if (UniformRing.generation() == generation)
-            {
-                return;
-            }
-        }
-    }
-
-    public static boolean hasField(GlProgram program, String field)
-    {
-        if (program == null)
-        {
-            if (GlState.isOpenGl())
-            {
-                return false;
-            }
-
-            for (UniformBlock block : BLOCKS.values())
-            {
-                if (block.hasField(field))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        ProgramBindings bindings = ProgramBindings.get(program);
-
         for (UniformBlock block : BLOCKS.values())
         {
-            if (bindings.block(block.getName()) >= 0 && block.hasField(field))
+            if (block.hasField(field) && (pipeline == null || declares(pipeline, block)))
             {
                 return true;
             }
@@ -346,64 +292,60 @@ public final class BBSUniforms
         return false;
     }
 
-    public static boolean setFloat(GlProgram program, String field, float... values)
+    private static boolean declares(RenderPipeline pipeline, UniformBlock block)
     {
-        return updateBoundBlock(program, field, (block) -> block.set(field, values));
-    }
-
-    public static boolean setInt(GlProgram program, String field, int... values)
-    {
-        return updateBoundBlock(program, field, (block) -> block.setInts(field, values));
-    }
-
-    public static boolean setMatrix3(GlProgram program, String field, Matrix3fc matrix)
-    {
-        return updateBoundBlock(program, field, (block) -> block.set(field, matrix));
-    }
-
-    public static boolean setMatrix4(GlProgram program, String field, Matrix4fc matrix)
-    {
-        return updateBoundBlock(program, field, (block) -> block.set(field, matrix));
-    }
-
-    private static boolean updateBoundBlock(GlProgram program, String field, Consumer<UniformBlock> writer)
-    {
-        if (program == null)
+        if (block == PACK_EFFECTS || block == COLOR_MASK || block == PAINT || block == colorFx)
         {
-            if (GlState.isOpenGl())
+            if (BBSRendering.isIrisWorldShadersEnabled() && IrisUtils.hasShaderOverride(pipeline))
             {
-                return false;
+                return true;
             }
+        }
 
-            boolean updated = false;
-
-            for (UniformBlock block : BLOCKS.values())
+        for (BindGroupLayout layout : pipeline.getBindGroupLayouts())
+        {
+            for (BindGroupLayout.UniformDescription uniform : layout.uniforms())
             {
-                if (block.hasField(field))
+                if (uniform.name().equals(block.getName()))
                 {
-                    writer.accept(block);
-                    updated = true;
+                    return true;
                 }
             }
-
-            return updated;
         }
 
-        ProgramBindings bindings = ProgramBindings.get(program);
-        boolean updated = false;
+        return false;
+    }
 
+    public static void setFloat(String field, float... values)
+    {
+        update(field, (block) -> block.set(field, values));
+    }
+
+    public static void setInt(String field, int... values)
+    {
+        update(field, (block) -> block.setInts(field, values));
+    }
+
+    public static void setMatrix3(String field, Matrix3fc matrix)
+    {
+        update(field, (block) -> block.set(field, matrix));
+    }
+
+    public static void setMatrix4(String field, Matrix4fc matrix)
+    {
+        update(field, (block) -> block.set(field, matrix));
+    }
+
+    /** Several blocks can declare a field with the same name; a draw only reads the ones of its pipeline. */
+    private static void update(String field, Consumer<UniformBlock> writer)
+    {
         for (UniformBlock block : BLOCKS.values())
         {
-            int binding = bindings.block(block.getName());
-
-            if (binding >= 0 && block.hasField(field))
+            if (block.hasField(field))
             {
                 writer.accept(block);
-                updated = true;
             }
         }
-
-        return updated;
     }
 
     /** Hands the pipeline's BBS blocks to an engine render pass before it validates a draw. */

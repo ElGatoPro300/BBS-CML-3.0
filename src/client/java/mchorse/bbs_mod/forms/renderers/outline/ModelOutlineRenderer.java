@@ -20,10 +20,10 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -397,7 +397,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
      */
     public void withBodyMask(int silhouette, Runnable draw)
     {
-        GlProgram mask = BBSShaders.getOutlineMask();
+        RenderPipeline mask = BBSShaders.getOutlineMask();
 
         if (silhouette == 0 || !BBSShaders.hasUniform(mask, "UseMask"))
         {
@@ -409,7 +409,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         int previous = ShaderDrawScope.getShaderTexture(3);
 
         ShaderDrawScope.setShaderTexture(3, silhouette);
-        BBSShaders.uniformInt(mask, "UseMask", 1);
+        BBSShaders.uniformInt("UseMask", 1);
 
         try
         {
@@ -417,7 +417,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
         finally
         {
-            BBSShaders.uniformInt(mask, "UseMask", 0);
+            BBSShaders.uniformInt("UseMask", 0);
             ShaderDrawScope.setShaderTexture(3, previous);
         }
     }

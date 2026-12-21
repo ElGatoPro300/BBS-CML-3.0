@@ -339,7 +339,6 @@ public abstract class UIModelRenderer extends UIElement
     protected void setupViewport(UIContext context)
     {
         GlState._enableDepthTest();
-        GlState._depthMask(true);
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         DepthConvention.clearDepth();
 

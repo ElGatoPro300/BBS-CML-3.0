@@ -24,12 +24,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.function.Supplier;
 
@@ -77,7 +75,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
 
         VertexFormat format = shading || !context.isPicking() ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
-        Supplier<GlProgram> shader = this.getShader(context,
+        Supplier<RenderPipeline> shader = this.getShader(context,
             shading ? BBSShaders.vanilla(BBSShaders.modelPipeline) : BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE),
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
@@ -98,19 +96,13 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;
         boolean inventory = context.type == FormRenderType.ITEM_INVENTORY && !context.framebufferContent;
-        boolean openGl = GlState.isOpenGl();
-        boolean culling = GlState.queryCullEnabled();
-        int cullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+        boolean culling = GlState.isCullEnabled();
 
         try
         {
             if (inventory)
             {
                 /* Iris can leave culling disabled: the opposite normal of the coincident back face would darken the icon. */
-                if (openGl)
-                {
-                    GL11.glCullFace(GL11.GL_BACK);
-                }
                 GlState._enableCull();
             }
 
@@ -118,11 +110,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
         finally
         {
-            if (openGl)
-            {
-                GL11.glCullFace(cullFace);
-            }
-
             if (culling)
             {
                 GlState._enableCull();
@@ -147,7 +134,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         return link == null ? null : BBSModClient.getTextures().getTexture(link);
     }
 
-    private void renderModel(VertexFormat format, Supplier<GlProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
+    private void renderModel(VertexFormat format, Supplier<RenderPipeline> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
     {
         Texture texture = this.getTexture(transition);
 

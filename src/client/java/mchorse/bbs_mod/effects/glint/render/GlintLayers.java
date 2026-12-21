@@ -208,7 +208,7 @@ public final class GlintLayers
             String suffix = (soft ? "_soft" : "_equal") + (cull ? "_cull" : "_nocull");
             RenderPipeline pipeline = BbsRenderPipelines.register(PipelineVariants.copy(RenderPipelines.GLINT, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/bbs_glint" + suffix))
                 .withCull(cull)
-                .withDepthStencilState(new DepthStencilState(soft ? DepthConvention.CLOSER_OR_EQUAL_OP : CompareOp.EQUAL, false))
+                .withDepthStencilState(new DepthStencilState(soft ? DepthConvention.CLOSER_OR_EQUAL : CompareOp.EQUAL, false))
                 .build());
 
             if (BBSRendering.isIrisLoaded())
@@ -220,7 +220,7 @@ public final class GlintLayers
         });
     }
 
-    /** @param maskTexture the GL id of the texture of the layer this one replaces, whose alpha cuts the glint, or {@code 0} */
+    /** @param maskTexture the texture id of the texture of the layer this one replaces, whose alpha cuts the glint, or {@code 0} */
     private static RenderType build(GlintFamily family, boolean soft, int maskTexture)
     {
         boolean item = family == GlintFamily.ITEM;

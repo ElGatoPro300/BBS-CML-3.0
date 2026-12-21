@@ -1,16 +1,12 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.textures.PixelRegion;
 import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import org.lwjgl.opengl.GL11;
-
-import java.nio.ByteBuffer;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 /** Owns the native composite and GPU texture; uploads only invalidated pixels. */
 public final class TextureCanvasSurface
@@ -81,41 +77,17 @@ public final class TextureCanvasSurface
             }
         }
 
-        try (TextureUploadState state = new TextureUploadState())
+        if (allocate)
         {
-            if (GlState.isOpenGl())
-            {
-                GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-                GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-            }
-
-            if (allocate)
-            {
-                this.texture = new Texture();
-                this.texture.setFilter(GL11.GL_NEAREST);
-                this.pixels.rewindBuffer();
-                this.texture.updateTexture(this.pixels);
-            }
-            else if (region.width() > 0 && region.height() > 0)
-            {
-                if (!GlState.isOpenGl())
-                {
-                    this.pixels.rewindBuffer();
-                    this.texture.updateTexture(this.pixels);
-                }
-                else
-                {
-                    ByteBuffer bytes = this.pixels.getBuffer().duplicate();
-                    bytes.clear();
-                    bytes.position((region.x() + region.y() * width) * 4);
-                    this.texture.bind();
-                    GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, width);
-                    GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, region.x(), region.y(), region.width(), region.height(),
-                        GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
-                }
-            }
+            this.texture = new Texture();
+            this.texture.setFilter(FilterMode.NEAREST);
+            this.pixels.rewindBuffer();
+            this.texture.updateTexture(this.pixels);
+        }
+        else if (region.width() > 0 && region.height() > 0)
+        {
+            this.pixels.rewindBuffer();
+            this.texture.updateTexture(this.pixels);
         }
 
         this.dirty = null;

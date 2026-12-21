@@ -20,12 +20,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
-import org.lwjgl.opengl.GL11;
-
 /**
- * Low-level OpenGL pass executor for gizmo visual handles, stencil handles,
+ * Low-level pass executor for gizmo visual handles, stencil handles,
  * depth-occluded layering, and infinite axis guide lines.
  */
 final class GizmoGeometryPass
@@ -43,39 +42,26 @@ final class GizmoGeometryPass
     )
     {
         GlState._enableDepthTest();
-        GlState._depthMask(true);
 
-        if (GlState.isOpenGl())
-        {
-            GL11.glDepthRange(DepthConvention.FARTHEST, DepthConvention.FARTHEST);
-            GlState._depthFunc(GL11.GL_ALWAYS);
-            GlState._colorMask(0);
-            drawAxes(stack, layout, currentGesture, rings);
+        clearUnderAxes(stack, layout, currentGesture, rings);
 
-            GL11.glDepthRange(0D, 1D);
-            GlState._colorMask(15);
-            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        }
-        else
-        {
-            clearUnderAxes(stack, layout, currentGesture, rings);
-        }
-
-        GlState._enableBlend(0);
+        GlState._enableBlend();
         drawAxes(stack, layout, currentGesture, rings);
 
         drawTrackball.run();
 
-        GlState._depthMask(false);
-        GlState._depthFunc(GL11.GL_ALWAYS);
-        GizmoPie.draw(stack, currentGesture, ringDragGesture);
-        GlState._depthMask(true);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
+
+        try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
+        {
+            GizmoPie.draw(stack, currentGesture, ringDragGesture);
+        }
 
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
     }
 
     /**
-     * The depth range trick of OpenGL on the backends that have none: the handles are drawn with no color and with a
+     * The depth range trick without a depth range: the handles are drawn with no color and with a
      * projection that puts every pixel at the far plane, so the depth of the scene is cleared under them only and the
      * handles then occlude each other but not the models.
      */
@@ -83,11 +69,11 @@ final class GizmoGeometryPass
     {
         ProjectionType projectionType = RenderSystem.getProjectionType();
         Matrix4f projection = new Matrix4f(BBSRendering.getProjectionMatrix());
-        /* A clip z of 0 is the far plane with the reversed depth and the 0..1 range of these backends */
+        /* A clip z of 0 is the far plane with the reversed depth and the 0..1 range */
         Matrix4f far = new Matrix4f(projection).m02(0F).m12(0F).m22(0F).m32(0F);
 
         BBSRendering.setProjectionMatrix(far, projectionType);
-        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
 
         try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
         {
@@ -271,7 +257,7 @@ final class GizmoGeometryPass
             Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.setA(Colors.BLUE, alpha));
         }
 
-        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
         Draw.flush(builder, Draw.getPositionColorNoDepthLayer());
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 

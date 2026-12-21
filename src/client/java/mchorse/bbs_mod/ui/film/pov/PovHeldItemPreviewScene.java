@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ItemFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.forms.editors.utils.IFormPreviewScene;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIPickableFormRenderer;
@@ -57,10 +58,9 @@ public final class PovHeldItemPreviewScene implements IFormPreviewScene
         BBSRendering.renderOffscreen(() ->
         {
             StencilMap stencil = context.stencilMap;
-            try (RenderPassState state = new RenderPassState())
+            try (RenderPassState state = new RenderPassState(); GlState.WriteScope writes = stencil == null ? null : GlState.overrideWrites(GlState.getDepthWriteOverride(), false))
             {
                 context.stencilMap = null;
-                if (stencil != null) BBSRendering.colorMask(false, false, false, false);
                 if (this.reference instanceof ModelForm) this.arms.render(this.reference, context);
                 this.draw(this.other, !this.left, context);
             }

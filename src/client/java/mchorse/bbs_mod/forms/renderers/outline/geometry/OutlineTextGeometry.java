@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -27,8 +28,8 @@ import mchorse.bbs_mod.utils.colors.Color;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -219,7 +220,7 @@ public final class OutlineTextGeometry
                     ShaderDrawScope.setShaderTexture(0, OutlineGradientTexture.of(spread));
                 }
 
-                try (PackEmission boost = boosted ? new PackEmission(program, emission) : null; OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, thick(box, BEHIND + LAYER * count + width / 2F + SLAB), root))
+                try (PackEmission boost = boosted ? new PackEmission(emission) : null; OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, thick(box, BEHIND + LAYER * count + width / 2F + SLAB), root))
                 {
                     OutlineMobWalls.drawSheet(program, placed, toForm, shape.rects(), SLAB, tinted, light, style.luminous(), faces, sideColors, along);
 
@@ -279,7 +280,7 @@ public final class OutlineTextGeometry
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, false), plan);
         boolean pack = OutlineAfterComposite.usesPackProgram();
         boolean emitted = pack && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
-        Supplier<GlProgram> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+        Supplier<RenderPipeline> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
         boolean front = frontOf(matrix);
         float reach = 0F;
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -308,7 +309,7 @@ public final class OutlineTextGeometry
         keys = luminous;
 
         ColorBounds thick = thick(box, reach);
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
 
         try
         {
@@ -327,7 +328,7 @@ public final class OutlineTextGeometry
                 {
                     ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), thick, root, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                     {
-                        GlProgram shader = selected.get();
+                        RenderPipeline shader = selected.get();
 
                         /* The brightness is the bloom of the layer under a pack that takes it: only the halo (the capture) is drawn here */
                         if (shader == null || emitted && intensity > 0F && !FlatQuadGlow.isCapturing())
@@ -363,7 +364,7 @@ public final class OutlineTextGeometry
 
                 ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), thick, root, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                 {
-                    GlProgram shader = selected.get();
+                    RenderPipeline shader = selected.get();
 
                     if (shader == null)
                     {
@@ -400,7 +401,7 @@ public final class OutlineTextGeometry
     }
 
     /** One layer of a redraw: its sheet and walls in the color of the layer times the tint and the brightness of the pass, at full light. */
-    private static void redrawLayer(GlProgram program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, Matrix4f toForm, float opacity, Color shade, int tint)
+    private static void redrawLayer(RenderPipeline program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, Matrix4f toForm, float opacity, Color shade, int tint)
     {
         OutlineGeometryStyle style = layer.style();
         float[] base = OutlineGeometryPaint.flat(style, opacity);
@@ -477,14 +478,14 @@ public final class OutlineTextGeometry
             glintLayers(selected.get(), grid, layers, front, matrix, tint.r, tint.g, tint.b, illumination, opacity)));
     }
 
-    private static void glintLayers(GlProgram program, OutlineTextGrid grid, List<OutlineGeometryLayer> layers, boolean front, Matrix4f matrix, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(RenderPipeline program, OutlineTextGrid grid, List<OutlineGeometryLayer> layers, boolean front, Matrix4f matrix, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {
             return;
         }
 
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
         int white = ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE);
 
         /* The glint of a mob tests the depth the color wrote for an equal one; another program rounds the position of a vertex differently, and the layers of the sheet are a

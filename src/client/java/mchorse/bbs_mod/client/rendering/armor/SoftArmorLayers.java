@@ -81,7 +81,7 @@ public final class SoftArmorLayers
     private static RenderPipeline variant(RenderPipeline source, String name, boolean cull)
     {
         RenderPipeline.Builder builder = PipelineVariants.copy(source, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/" + name))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, false)).withCull(cull);
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, false)).withCull(cull);
 
         RenderPipeline pipeline = BbsRenderPipelines.register(builder.build());
 

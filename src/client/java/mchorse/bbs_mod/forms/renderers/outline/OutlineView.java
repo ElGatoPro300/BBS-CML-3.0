@@ -8,9 +8,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 /** A frame's mask, visibility filter and final composition, independent of model traversal. */
 final class OutlineView implements AutoCloseable
@@ -139,14 +137,8 @@ final class OutlineView implements AutoCloseable
             this.targets.copySceneDepth(state.draw, state.viewport[0], state.viewport[1]);
             GlState._disableScissorTest();
             GlState._disableDepthTest();
-            GlState._depthMask(false);
-            GlState._disableBlend(0);
+            GlState._disableBlend();
             GlState._disableCull();
-            GlState._colorMask(15);
-            if (GlState.isOpenGl())
-            {
-                GL11.glDisable(GL11.GL_STENCIL_TEST);
-            }
 
             /* The film preview of a shader pack shows the target squeezed on one axis, and the outline is longer there by what the squeeze takes */
             float[] stretch = BBSRendering.getPreviewStretch(this.targets.width, this.targets.height);
@@ -154,22 +146,20 @@ final class OutlineView implements AutoCloseable
             this.buildTiles(stretch);
             this.targets.horizontal.apply();
 
-            GlProgram horizontal = BBSShaders.getOutlineHorizontal();
             ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(1).id);
             ShaderDrawScope.setShaderTexture(1, this.targets.mask.textures.get(2).id);
             ShaderDrawScope.setShaderTexture(2, this.targets.sceneDepth.id);
             ShaderDrawScope.setShaderTexture(3, this.targets.tilesNear.getMainTexture().id);
-            BBSShaders.uniformInt(horizontal, "Radius", (int) Math.ceil(this.radius));
-            BBSShaders.uniformInt(horizontal, "SceneSampleRadius", this.sceneSampleRadius);
-            BBSShaders.uniform(horizontal, "Stretch", stretch[0], stretch[1]);
-            FullscreenPass.draw(BBSShaders.outlineHorizontalPipeline, horizontal);
+            BBSShaders.uniformInt("Radius", (int) Math.ceil(this.radius));
+            BBSShaders.uniformInt("SceneSampleRadius", this.sceneSampleRadius);
+            BBSShaders.uniform("Stretch", stretch[0], stretch[1]);
+            FullscreenPass.draw(BBSShaders.outlineHorizontalPipeline);
 
             state.restoreTarget();
             state.restoreViewport();
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
 
-            GlProgram composite = BBSShaders.getOutlineComposite();
             ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(0).id);
             ShaderDrawScope.setShaderTexture(1, this.targets.mask.textures.get(1).id);
             ShaderDrawScope.setShaderTexture(2, this.targets.mask.textures.get(2).id);
@@ -178,10 +168,10 @@ final class OutlineView implements AutoCloseable
             ShaderDrawScope.setShaderTexture(5, this.targets.tilesNear.getMainTexture().id);
             /* Without a gradient nothing reads the table: any texture fills the slot */
             ShaderDrawScope.setShaderTexture(6, this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
-            BBSShaders.uniformInt(composite, "Radius", (int) Math.ceil(this.radius));
-            BBSShaders.uniform(composite, "Stretch", stretch[0], stretch[1]);
-            BBSShaders.uniform(composite, "Seconds", Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
-            FullscreenPass.draw(BBSShaders.outlineCompositePipeline, composite);
+            BBSShaders.uniformInt("Radius", (int) Math.ceil(this.radius));
+            BBSShaders.uniform("Stretch", stretch[0], stretch[1]);
+            BBSShaders.uniform("Seconds", Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
+            FullscreenPass.draw(BBSShaders.outlineCompositePipeline);
         }
     }
 
@@ -192,22 +182,21 @@ final class OutlineView implements AutoCloseable
      */
     private void buildTiles(float[] stretch)
     {
-        GlProgram tiles = BBSShaders.getOutlineTiles();
         int radius = (int) Math.ceil(this.radius);
         int reachX = (int) Math.ceil((radius + 0.5F) * stretch[0]) - 1;
         int reachY = (int) Math.ceil((radius + 0.5F) * stretch[1]) - 1;
 
         this.targets.tiles.apply();
         ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(1).id);
-        BBSShaders.uniformInt(tiles, "Pass", 0);
-        BBSShaders.uniformInt(tiles, "TileReach", Math.max(1, (reachX + OutlineTargets.TILE - 1) / OutlineTargets.TILE),
+        BBSShaders.uniformInt("Pass", 0);
+        BBSShaders.uniformInt("TileReach", Math.max(1, (reachX + OutlineTargets.TILE - 1) / OutlineTargets.TILE),
             Math.max(1, (reachY + OutlineTargets.TILE - 1) / OutlineTargets.TILE));
-        FullscreenPass.draw(BBSShaders.outlineTilesPipeline, tiles);
+        FullscreenPass.draw(BBSShaders.outlineTilesPipeline);
 
         this.targets.tilesNear.apply();
         ShaderDrawScope.setShaderTexture(0, this.targets.tiles.getMainTexture().id);
-        BBSShaders.uniformInt(tiles, "Pass", 1);
-        FullscreenPass.draw(BBSShaders.outlineTilesPipeline, tiles);
+        BBSShaders.uniformInt("Pass", 1);
+        FullscreenPass.draw(BBSShaders.outlineTilesPipeline);
     }
 
     @Override

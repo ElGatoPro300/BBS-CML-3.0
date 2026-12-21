@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -27,11 +28,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 /**
  * Paints one layer of an outline on a shell that something else draws: the color (solid, gradient, rainbow, the sides of the Faces mode), the image and its six modes, the two passes of
@@ -47,10 +46,10 @@ final class OutlineLayerPaint
     @FunctionalInterface
     interface ShellDraw
     {
-        void draw(GlProgram program, PoseStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces);
+        void draw(RenderPipeline program, PoseStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces);
     }
 
-    private final GlProgram program;
+    private final RenderPipeline program;
     /** Whether the program is the vanilla one of a shader pack: no uniforms of its own, so the color is the one of the vertices. */
     private final boolean pack;
     /** The box of the form, where the gradient is measured. */
@@ -76,7 +75,7 @@ final class OutlineLayerPaint
     /** Whether the draw in course is the second of a gradient that multiplies a texture (see {@link #drawLayer}): full light, and no boost. */
     private boolean multiplying;
 
-    OutlineLayerPaint(GlProgram program, boolean pack, ColorBounds bounds, boolean color, Color tint, OutlineGeometryRenderer.Redraw redraw, int mask, int light, Link texture, int gameTexture, Matrix4f base, boolean hull)
+    OutlineLayerPaint(RenderPipeline program, boolean pack, ColorBounds bounds, boolean color, Color tint, OutlineGeometryRenderer.Redraw redraw, int mask, int light, Link texture, int gameTexture, Matrix4f base, boolean hull)
     {
         this.program = program;
         this.pack = pack;
@@ -185,7 +184,7 @@ final class OutlineLayerPaint
     void drawLayer(PoseStack stack, OutlineLayerPaint.ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
     {
         /* A program of a shader pack that reads the silhouette of the body leaves out the fragments the body covers */
-        try (PackBodyMask body = this.pack && this.mask != 0 && PackBodyMask.supports(this.program) ? new PackBodyMask(this.program, this.mask) : null)
+        try (PackBodyMask body = this.pack && this.mask != 0 && PackBodyMask.supports(this.program) ? new PackBodyMask(this.mask) : null)
         {
             if (this.multipliesTexture(style))
             {
@@ -239,39 +238,24 @@ final class OutlineLayerPaint
     {
         this.paintLayer(stack, shell, meshed, style.withoutTexture(), inflate, opacity);
 
-        OutlineGlState saved = OutlineGlState.capture();
-        boolean openGl = GlState.isOpenGl();
-        int[] blend = openGl
-            ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
-            : null;
-        float[] color = new float[4];
+        GlOverrides saved = GlOverrides.capture();
 
-        if (openGl)
-        {
-            GL11.glGetFloatv(0x8005, color);
-        }
-        GlState._enableBlend(0);
+        GlState._enableBlend();
 
         if (style.textureMode() == OutlineTextureMode.ADD)
         {
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
         }
         else if (style.textureMode() == OutlineTextureMode.SCREEN)
         {
-            GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState._blendFuncSeparate(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ZERO, BlendFactor.ONE);
         }
-        else if (openGl)
-        {
-            GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-            GlState._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-        }
-        else
-        {
-            /* RenderPearl sets no blend constant (it stays 0): the mix goes in the alpha of the vertices, which the constant ignores on OpenGL */
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+        else {
+            /* RenderPearl sets no blend constant (it stays 0): the mix goes in the alpha of the vertices */
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE);
         }
 
-        boolean mixed = !openGl && style.textureMode() != OutlineTextureMode.ADD && style.textureMode() != OutlineTextureMode.SCREEN;
+        boolean mixed = style.textureMode() != OutlineTextureMode.ADD && style.textureMode() != OutlineTextureMode.SCREEN;
 
         this.multiplying = true;
 
@@ -283,12 +267,6 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-
-            if (openGl)
-            {
-                GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
-                GL14.glBlendColor(color[0], color[1], color[2], color[3]);
-            }
         }
     }
 
@@ -300,14 +278,10 @@ final class OutlineLayerPaint
     {
         this.paintLayer(stack, shell, meshed, style.withoutColors(), inflate, opacity);
 
-        OutlineGlState saved = OutlineGlState.capture();
-        boolean openGl = GlState.isOpenGl();
-        int[] blend = openGl
-            ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
-            : null;
+        GlOverrides saved = GlOverrides.capture();
 
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.DST_COLOR, BlendFactor.ZERO, BlendFactor.ZERO, BlendFactor.ONE);
         this.multiplying = true;
 
         try
@@ -318,11 +292,6 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-
-            if (blend != null)
-            {
-                GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
-            }
         }
     }
 
@@ -408,53 +377,42 @@ final class OutlineLayerPaint
             /* The glow leaves out the texels the texture leaves transparent, as the color does: the silhouette (white with the alpha of the atlas) is the image of the draw */
             int cut = this.glowSilhouette(style);
 
-
-            boolean useCapture = BBSShaders.isPipeline(this.program, BBSShaders.glowCapturePipeline) && OutlineGeometryPaint.varies(style, meshed);
-            GlProgram capture = useCapture ? BBSShaders.getOutlineGeometryCapture() : null;
+            boolean useCapture = this.program == BBSShaders.glowCapturePipeline && OutlineGeometryPaint.varies(style, meshed);
+            RenderPipeline capture = useCapture ? BBSShaders.getOutlineGeometryCapture() : null;
 
             /* The capture of the halo of a layer whose color varies: the own program, so the halo has the color of each fragment */
-            if (useCapture && (capture != null || !GlState.isOpenGl()))
+            if (useCapture)
             {
-                try
+                float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), this.bounds);
+
+                if (own != null)
                 {
-                    float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), this.bounds);
+                    OutlineGeometryPaint.noTexture(capture);
 
-                    if (own != null)
+                    if (cut != 0)
                     {
-                        OutlineGeometryPaint.noTexture(capture);
-
-                        if (cut != 0)
-                        {
-                            OutlineGeometryPaint.clip(capture);
-                        }
-
-                        OutlineGeometryPaint.lit(capture, false);
-                        OutlineGeometryPaint.capture(capture, true);
-
-                        if (cut != 0)
-                        {
-                            ShaderDrawScope.setShaderTexture(0, cut);
-                        }
-                        else
-                        {
-                            ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-                        }
-
-                        try
-                        {
-                            shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
-                        }
-                        finally
-                        {
-                            OutlineGeometryPaint.capture(capture, false);
-                        }
+                        OutlineGeometryPaint.clip(capture);
                     }
-                }
-                finally
-                {
-                    if (!GlState.isOpenGl())
+
+                    OutlineGeometryPaint.lit(capture, false);
+                    OutlineGeometryPaint.capture(capture, true);
+
+                    if (cut != 0)
                     {
-                        BBSShaders.recordPipeline(BBSShaders.glowCapturePipeline);
+                        ShaderDrawScope.setShaderTexture(0, cut);
+                    }
+                    else
+                    {
+                        ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                    }
+
+                    try
+                    {
+                        shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+                    }
+                    finally
+                    {
+                        OutlineGeometryPaint.capture(capture, false);
                     }
                 }
 
@@ -598,7 +556,7 @@ final class OutlineLayerPaint
                     shown[2] *= (style.glowTint() & 255) / 255F;
                 }
 
-                try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
+                try (PackEmission boost = boosted ? new PackEmission(emission) : null)
                 {
                     shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.NO_OVERLAY, faces);
                 }
@@ -650,7 +608,7 @@ final class OutlineLayerPaint
             return;
         }
 
-        try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
+        try (PackEmission boost = boosted ? new PackEmission(emission) : null)
         {
             /* With the bloom of the pack the glow is the color of what is drawn: the tint of the glow tints the outline too */
             float scale = boosted && (this.vertices == null || this.vertices.byTexture()) && faces == null ? 1F : 0F;

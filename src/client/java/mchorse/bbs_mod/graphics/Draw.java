@@ -24,9 +24,6 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL13;
 
 public class Draw
 {
@@ -44,7 +41,7 @@ public class Draw
             .withFragmentShader("core/position_color")
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new ColorTargetState(BLEND))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .build()
     );
@@ -68,7 +65,7 @@ public class Draw
             .withFragmentShader("core/position_color")
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.DEBUG_LINES)
             .withColorTargetState(new ColorTargetState(BLEND))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .build()
     );
@@ -117,18 +114,16 @@ public class Draw
         return positionColorLinesLayer;
     }
 
-    public static void texturedQuad(PoseStack matrices, RenderPipeline pipeline, GlProgram shader,
+    public static void texturedQuad(PoseStack matrices, RenderPipeline pipeline, RenderPipeline shader,
         int texture, int color, float x, float y, float width, float height, float u1, float v1, float u2, float v2)
     {
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        GlState._bindTexture(texture);
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         Matrix4f matrix = matrices.last().pose();
         builder.addVertex(matrix, x, y, 0F).setUv(u1, v1).setColor(color);
         builder.addVertex(matrix, x, y + height, 0F).setUv(u1, v2).setColor(color);
         builder.addVertex(matrix, x + width, y + height, 0F).setUv(u2, v2).setColor(color);
         builder.addVertex(matrix, x + width, y, 0F).setUv(u2, v1).setColor(color);
-        ImmediateDraw.draw(builder.buildOrThrow(), pipeline, shader, true);
+        ImmediateDraw.draw(builder.buildOrThrow(), pipeline, true);
     }
 
     public static void flush(BufferBuilder builder)

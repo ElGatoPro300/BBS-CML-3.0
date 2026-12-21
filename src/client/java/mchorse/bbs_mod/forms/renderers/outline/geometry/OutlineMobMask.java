@@ -4,7 +4,6 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.renderer.LightTexture;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.PipelineVariants;
@@ -15,23 +14,15 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlConst;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
 
 import java.util.List;
 
@@ -54,17 +45,13 @@ final class OutlineMobMask
     /** The faces of a mask kept in a buffer of the GPU, in the space they were recorded in: drawn with the matrix of the form, so a frame costs no transform, no upload. */
     static final class Mesh
     {
-        private final int vbo;
         private final GpuBuffer gpuBuffer;
         private final int vertexCount;
-        private final VertexFormat format;
 
         private Mesh(int vbo, GpuBuffer gpuBuffer, int vertexCount, VertexFormat format)
         {
-            this.vbo = vbo;
             this.gpuBuffer = gpuBuffer;
             this.vertexCount = vertexCount;
-            this.format = format;
         }
 
         /** Frees the buffer. */
@@ -73,11 +60,6 @@ final class OutlineMobMask
             if (this.gpuBuffer != null)
             {
                 this.gpuBuffer.close();
-            }
-
-            if (this.vbo != 0 && GlState.isOpenGl())
-            {
-                GL15.glDeleteBuffers(this.vbo);
             }
         }
     }
@@ -96,28 +78,16 @@ final class OutlineMobMask
         {
             MeshData.DrawState params = built.drawState();
 
-            if (!GlState.isOpenGl())
+            GpuDevice device = RenderSystem.tryGetDevice();
+
+            if (device == null || built.vertexBuffer() == null || built.vertexBuffer().remaining() == 0)
             {
-                GpuDevice device = RenderSystem.tryGetDevice();
-
-                if (device == null || built.vertexBuffer() == null || built.vertexBuffer().remaining() == 0)
-                {
-                    return null;
-                }
-
-                GpuBuffer buffer = device.createBuffer(() -> "bbs:outline_mob_mask", GpuBuffer.USAGE_VERTEX, built.vertexBuffer());
-
-                return new Mesh(0, buffer, params.vertexCount(), DefaultVertexFormat.ENTITY);
+                return null;
             }
 
-            int vbo = GL15.glGenBuffers();
-            int prev = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+            GpuBuffer buffer = device.createBuffer(() -> "bbs:outline_mob_mask", GpuBuffer.USAGE_VERTEX, built.vertexBuffer());
 
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, built.vertexBuffer(), GL15.GL_STATIC_DRAW);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prev);
-
-            return new Mesh(vbo, null, params.vertexCount(), DefaultVertexFormat.ENTITY);
+            return new Mesh(0, buffer, params.vertexCount(), DefaultVertexFormat.ENTITY);
         }
     }
 
@@ -128,12 +98,7 @@ final class OutlineMobMask
      */
     static int render(Mesh mesh, int texture, Matrix4f model)
     {
-        GlProgram program = BBSShaders.getOutlineGeometry();
-
-        if (program == null && GlState.isOpenGl())
-        {
-            return 0;
-        }
+        RenderPipeline program = BBSShaders.getOutlineGeometry();
 
         return OutlineBodyMask.render(() ->
         {
@@ -156,12 +121,7 @@ final class OutlineMobMask
      */
     static void drawInto(Mesh mesh, int texture, Matrix4f model)
     {
-        GlProgram program = BBSShaders.getOutlineGeometry();
-
-        if (program == null && GlState.isOpenGl())
-        {
-            return;
-        }
+        RenderPipeline program = BBSShaders.getOutlineGeometry();
 
         prepare(program);
 
@@ -181,9 +141,9 @@ final class OutlineMobMask
      */
     static void drawInto(List<Part> parts)
     {
-        GlProgram program = BBSShaders.getOutlineGeometry();
+        RenderPipeline program = BBSShaders.getOutlineGeometry();
 
-        if ((program == null && GlState.isOpenGl()) || parts.isEmpty())
+        if (parts.isEmpty())
         {
             return;
         }
@@ -206,9 +166,9 @@ final class OutlineMobMask
     /** @return the id of the texture of the mask, or 0 when it could not be made */
     static int render(List<Part> parts)
     {
-        GlProgram program = BBSShaders.getOutlineGeometry();
+        RenderPipeline program = BBSShaders.getOutlineGeometry();
 
-        if ((program == null && GlState.isOpenGl()) || parts.isEmpty())
+        if (parts.isEmpty())
         {
             return 0;
         }
@@ -231,9 +191,9 @@ final class OutlineMobMask
         });
     }
 
-    private static void prepare(GlProgram program)
+    private static void prepare(RenderPipeline program)
     {
-        BBSShaders.uniformMatrix3(program, "ViewRotationMat", InverseView.get());
+        BBSShaders.uniformMatrix3("ViewRotationMat", InverseView.get());
         OutlineGeometryPaint.plain(program);
         OutlineGeometryPaint.lit(program, false);
         OutlineGeometryPaint.mask(program, false);
@@ -241,7 +201,7 @@ final class OutlineMobMask
         GlState._disableCull();
     }
 
-    private static void finish(GlProgram program)
+    private static void finish(RenderPipeline program)
     {
         OutlineGeometryPaint.noTexture(program);
         ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
@@ -266,43 +226,22 @@ final class OutlineMobMask
         return builder.build();
     }
 
-    private static void draw(GlProgram program, Part part)
+    private static void draw(RenderPipeline program, Part part)
     {
-        if (!GlState.isOpenGl())
-        {
-            MeshData built = build(part);
+        MeshData built = build(part);
 
-            if (built == null)
-            {
-                return;
-            }
-
-            try (built)
-            {
-                submitMesh(program, built, part.texture(), new Matrix4f(BBSRendering.getModelViewMatrix()));
-            }
-
-            return;
-        }
-
-        Mesh mesh = keep(part);
-
-        if (mesh == null)
+        if (built == null)
         {
             return;
         }
 
-        try
+        try (built)
         {
-            submit(program, mesh, part.texture(), new Matrix4f(BBSRendering.getModelViewMatrix()));
-        }
-        finally
-        {
-            mesh.delete();
+            submitMesh(program, built, part.texture(), new Matrix4f(BBSRendering.getModelViewMatrix()));
         }
     }
 
-    private static void submitMesh(GlProgram program, MeshData built, int texture, Matrix4f modelView)
+    private static void submitMesh(RenderPipeline program, MeshData built, int texture, Matrix4f modelView)
     {
         OutlineGeometryPaint.noTexture(program);
 
@@ -316,9 +255,6 @@ final class OutlineMobMask
         {
             ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         }
-
-        FramebufferEmission.afterDraw();
-        GlState._colorMask(15);
 
         try (ShaderDrawScope scope = new ShaderDrawScope(program, modelView, false))
         {
@@ -326,7 +262,7 @@ final class OutlineMobMask
         }
     }
 
-    private static void submit(GlProgram program, Mesh mesh, int texture, Matrix4f modelView)
+    private static void submit(RenderPipeline program, Mesh mesh, int texture, Matrix4f modelView)
     {
         OutlineGeometryPaint.noTexture(program);
 
@@ -341,64 +277,14 @@ final class OutlineMobMask
             ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         }
 
-        FramebufferEmission.afterDraw();
-        GlState._colorMask(15);
-
         try (ShaderDrawScope scope = new ShaderDrawScope(program, modelView, false))
         {
-            if (!GlState.isOpenGl())
+            if (mesh.gpuBuffer != null && !mesh.gpuBuffer.isClosed())
             {
-                if (mesh.gpuBuffer != null && !mesh.gpuBuffer.isClosed())
-                {
-                    RenderPearlDraw.drawVertices(mesh.gpuBuffer.slice(), 0, mesh.vertexCount, PipelineVariants.doubleSided(PipelineVariants.asTriangles(BBSShaders.outlineGeometryPipeline)), modelView, null, false);
-                }
-
-                return;
+                RenderPearlDraw.drawVertices(mesh.gpuBuffer.slice(), 0, mesh.vertexCount, PipelineVariants.doubleSided(PipelineVariants.asTriangles(BBSShaders.outlineGeometryPipeline)), modelView, null, false);
             }
 
-            /* Binding the program may leave the GL color mask disabled under a shader pack; enforce it before draw. */
-            GL11.glColorMask(true, true, true, true);
-
-            int vao = GL30.glGenVertexArrays();
-
-            try
-            {
-                GL30.glBindVertexArray(vao);
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, mesh.vbo);
-
-                for (VertexFormatElement element : mesh.format.getElements())
-                {
-                    int index = GL20.glGetAttribLocation(program.getProgramId(), element.name());
-
-                    if (index < 0)
-                    {
-                        continue;
-                    }
-
-                    GpuFormat gpuFormat = element.format();
-                    int type = GlConst.toGlType(gpuFormat);
-                    int externalId = GlConst.toGlExternalId(gpuFormat);
-
-                    if (GlConst.isGlFormatInteger(externalId))
-                    {
-                        GL30.glVertexAttribIPointer(index, gpuFormat.componentCount(), type, mesh.format.getVertexSize(), element.offset());
-                    }
-                    else
-                    {
-                        boolean normalized = GlConst.isFormatNormalized(gpuFormat);
-
-                        GL20.glVertexAttribPointer(index, gpuFormat.componentCount(), type, normalized, mesh.format.getVertexSize(), element.offset());
-                    }
-
-                    GL20.glEnableVertexAttribArray(index);
-                }
-
-                GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, mesh.vertexCount);
-            }
-            finally
-            {
-                GL30.glDeleteVertexArrays(vao);
-            }
+            return;
         }
     }
 }

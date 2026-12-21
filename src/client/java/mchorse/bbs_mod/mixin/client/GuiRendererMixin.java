@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.hud.HudGuiRenderer;
-import mchorse.bbs_mod.graphics.GlState;
 
 import net.minecraft.client.gui.render.GuiRenderer;
 
@@ -14,8 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-
-import org.lwjgl.opengl.GL11;
 
 @Mixin(GuiRenderer.class)
 public abstract class GuiRendererMixin implements HudGuiRenderer.Target
@@ -63,10 +60,6 @@ public abstract class GuiRendererMixin implements HudGuiRenderer.Target
     private void bbs$submitPendingGuiCommands(CallbackInfo callback)
     {
         /* Multiple GUI passes can reuse all three buffers before the frame's swap submits their fences. */
-        if (GlState.isOpenGl())
-        {
-            GL11.glFlush();
-        }
     }
 
     @ModifyArgs(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/Projection;setupOrtho(FFFFZ)V"))

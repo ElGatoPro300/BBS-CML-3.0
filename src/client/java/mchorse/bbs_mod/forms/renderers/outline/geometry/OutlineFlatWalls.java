@@ -7,6 +7,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -22,8 +23,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.List;
 
@@ -79,7 +80,7 @@ final class OutlineFlatWalls
      * @param grow   the width, in the units of the rectangle
      * @param color  the color of the layer
      */
-    static void draw(GlProgram program, boolean pack, Matrix4f matrix, Matrix4f normals, float[] quadXY, float[] uvXY, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
+    static void draw(RenderPipeline program, boolean pack, Matrix4f matrix, Matrix4f normals, float[] quadXY, float[] uvXY, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
     {
         /* The outline is in the plane of the image, so it is only the ring around it: nothing of it under the image, where it would fight with it for the depth */
         boolean hollow = true;
@@ -112,7 +113,7 @@ final class OutlineFlatWalls
             OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
             boolean gradient = spread != null && spread.isVisible() && sideColors == null && !textured;
 
-            try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
+            try (PackEmission boost = boosted ? new PackEmission(emission) : null)
             {
                 OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, hollow);
 
@@ -190,7 +191,7 @@ final class OutlineFlatWalls
      * The sheet and the walls of a layer for a glow or a redraw, in the color of a pass at full light and pulled a little toward the viewer: they share the plane of the layer, which they
      * would fight with otherwise.
      */
-    static void redraw(GlProgram program, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, float opacity, float grow, float[] color)
+    static void redraw(RenderPipeline program, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, float opacity, float grow, float[] color)
     {
         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
         Matrix4f toForm = new Matrix4f(matrix).invert();
@@ -282,14 +283,14 @@ final class OutlineFlatWalls
         }
     }
 
-    private static void glintLayers(GlProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(RenderPipeline program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {
             return;
         }
 
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
         int white = ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE);
 
         GlState._disableCull();
@@ -363,7 +364,7 @@ final class OutlineFlatWalls
         }
     }
 
-    private static void mesh(GlProgram program, float[][] mesh, float r, float g, float b, float alpha, int light)
+    private static void mesh(RenderPipeline program, float[][] mesh, float r, float g, float b, float alpha, int light)
     {
         int count = mesh[0].length / 3;
 

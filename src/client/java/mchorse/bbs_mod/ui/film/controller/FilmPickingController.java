@@ -57,8 +57,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -483,7 +482,7 @@ public class FilmPickingController implements GizmoViewport
         GlState._depthFunc(DepthConvention.CLOSER);
 
         this.renderPickingPass(context, area, altPressed);
-        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
 
         return true;
     }

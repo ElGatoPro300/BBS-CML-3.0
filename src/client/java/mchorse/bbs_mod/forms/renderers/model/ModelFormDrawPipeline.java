@@ -37,10 +37,9 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.BoneTextures;
 import mchorse.bbs_mod.utils.pose.Pose;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -67,7 +66,7 @@ public final class ModelFormDrawPipeline
         this.equipmentPass = new ModelFormEquipmentPass(form, bones, animator, this.softDraw);
     }
 
-    public void renderModel(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
+    public void renderModel(IEntity target, Supplier<RenderPipeline> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
         this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition, true);
     }
@@ -76,9 +75,9 @@ public final class ModelFormDrawPipeline
      * @param formOpacity the opacity of the form before the Color Alpha modifiers: the shells of the outline take their own alphas from it (render layers)
      * @param poseAlphas  the opacity the pose gave each limb before the limb alphas that reach the body were written into it, or {@code null}
      */
-    public void renderModel(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
+    public void renderModel(IEntity target, Supplier<RenderPipeline> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
     {
-        boolean previousCulling = GlState.queryCullEnabled();
+        boolean previousCulling = GlState.isCullEnabled();
 
         try
         {
@@ -114,10 +113,10 @@ public final class ModelFormDrawPipeline
         model.captureMatrices(this.bones);
     }
 
-    private void renderGeometry(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
+    private void renderGeometry(IEntity target, Supplier<RenderPipeline> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
     {
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
 
         PoseStack newStack = new PoseStack();
 
@@ -224,7 +223,7 @@ public final class ModelFormDrawPipeline
             ModelPhysicsDebug.render(newStack, model.model, this.form, target == null ? 0 : target.getAge(), "");
         }
 
-        GlState._disableBlend(0);
+        GlState._disableBlend();
 
         this.captureMatrices(model);
 

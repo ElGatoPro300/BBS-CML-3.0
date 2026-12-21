@@ -15,11 +15,11 @@ import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
  */
 public final class FramebufferSpecularTexture extends IrisRawTexture
 {
-    /** The GL id of the color texture of the buffer, which is what the pack binds when it draws the quad. */
+    /** The texture id of the color texture of the buffer, which is what the pack binds when it draws the quad. */
     public final int colorId;
-    /** The GL id of the attachment that holds the specular channels. */
+    /** The texture id of the attachment that holds the specular channels. */
     public final int specularId;
-    /** The GL id of the attachment that holds the normal. */
+    /** The texture id of the attachment that holds the normal. */
     public final int normalId;
     /** Whether the attachment holds what the last fill wrote; when it does not (a fill that left it out) the pack gets the default specular texture and not an old picture. */
     public boolean valid;

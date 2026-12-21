@@ -1,10 +1,9 @@
 package mchorse.bbs_mod.graphics.texture;
 
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Offloads PNG disk reads and STB decoding onto a bounded low-priority pool and
- * paces OpenGL texture uploads to at most one per frame to prevent render hitches.
+ * paces texture uploads to at most one per frame to prevent render hitches.
  */
 final class AsyncTextureQueue
 {
@@ -42,7 +41,7 @@ final class AsyncTextureQueue
     private int generation;
     private long lastUploadNanos;
 
-    public Texture pollOrRequest(Link link, int filter, TextureManager manager)
+    public Texture pollOrRequest(Link link, FilterMode filter, TextureManager manager)
     {
         Pixels pixels = null;
         boolean shouldSchedule = false;
@@ -153,7 +152,7 @@ final class AsyncTextureQueue
             }
             else
             {
-                uploadTexture(link, GL11.GL_NEAREST, pixels, manager);
+                uploadTexture(link, FilterMode.NEAREST, pixels, manager);
             }
         }
     }
@@ -210,39 +209,13 @@ final class AsyncTextureQueue
         }
     }
 
-    private static Texture uploadTexture(Link link, int filter, Pixels pixels, TextureManager manager)
+    private static Texture uploadTexture(Link link, FilterMode filter, Pixels pixels, TextureManager manager)
     {
-        if (!GlState.isOpenGl())
-        {
-            Texture texture = Texture.textureFromPixels(pixels, filter);
+        Texture texture = Texture.textureFromPixels(pixels, filter);
 
-            manager.textures.put(link, texture);
+        manager.textures.put(link, texture);
 
-            return texture;
-        }
-
-        int previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
-        int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
-        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
-        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-
-        try
-        {
-            Texture texture = Texture.textureFromPixels(pixels, filter);
-
-            manager.textures.put(link, texture);
-
-            return texture;
-        }
-        finally
-        {
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
-            GlState._bindTexture(previousBinding == 0 || GL11.glIsTexture(previousBinding) ? previousBinding : 0);
-        }
+        return texture;
     }
 
     public void invalidate(Link link)

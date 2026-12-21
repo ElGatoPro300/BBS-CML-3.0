@@ -2,7 +2,6 @@ package mchorse.bbs_mod.graphics;
 
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.pipeline.RenderPipelines.DebugPrimitiveParameters;
 import net.minecraft.client.renderer.pipeline.RenderPipelines.EntityParameters;
@@ -14,11 +13,8 @@ import net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant;
 import net.minecraft.client.renderer.pipeline.variant.LineRenderPipelineVariant;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 
 /**
  * Mod-owned render pipelines and GUI pipeline aliases for Minecraft 26.4.
@@ -90,16 +86,6 @@ public final class BbsRenderPipelines
 
     private BbsRenderPipelines()
     {}
-
-    public static RenderPassLayout.Subpass colorDepthSubpass()
-    {
-        return RenderPassLayouts.COLOR_DEPTH.subpass(0);
-    }
-
-    public static CompiledRenderPipeline compiled(RenderPipeline pipeline)
-    {
-        return pipeline == null ? null : RenderSystem.getCompiledPipelineNullable(pipeline, colorDepthSubpass());
-    }
 
     public static RenderPipeline register(RenderPipeline pipeline)
     {

@@ -2,8 +2,6 @@ package mchorse.bbs_mod.graphics.window;
 
 import com.mojang.renderpearl.api.device.GpuSurface;
 
-import org.lwjgl.opengl.GLCapabilities;
-
 /**
  * Per-window native ownership. Callbacks use stable BBS input codes on every backend.
  */
@@ -36,8 +34,6 @@ public interface NativeWindowSurface extends AutoCloseable
     }
 
     long handle();
-
-    GLCapabilities capabilities();
 
     default GpuSurface gpuSurface()
     {

@@ -23,7 +23,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -96,10 +96,6 @@ public final class VanillaMeshPass
             consumers.endBatch();
             consumers.setSubstitute(null);
         }
-        finally
-        {
-            FramebufferEmission.afterDraw();
-        }
     }
 
     /** Draws vanilla layers once with the program an effect chose ({@code null}: vanilla's own). */
@@ -108,7 +104,7 @@ public final class VanillaMeshPass
         Color color,
         int illumination,
         int overlay,
-        GlProgram effect,
+        RenderPipeline effect,
         SoftDrawMode mode,
         Consumer<RenderType> pack,
         MeshDraw draw
@@ -125,15 +121,13 @@ public final class VanillaMeshPass
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                FramebufferEmission.coverOpacity(color.a);
-                GlState._enableBlend(0);
+                GlState._enableBlend();
 
                 if (mode.queued())
                 {
                     /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
-                    GlState._blendFuncSeparate(770, 771, 1, 0);
+                    GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
                     ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
-                    GlState._depthMask(true);
                 }
 
                 /* The effects of a pass of a shader pack go into the program the layer chose, after the state of the draw. */
@@ -153,7 +147,6 @@ public final class VanillaMeshPass
             {
                 ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
             }
-            FramebufferEmission.afterDraw();
         }
     }
 

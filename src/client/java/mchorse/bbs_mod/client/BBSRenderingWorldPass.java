@@ -58,8 +58,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import org.slf4j.Logger;
 
@@ -300,10 +299,8 @@ final class BBSRenderingWorldPass
 
     static void restoreWorldRenderState()
     {
-        GlState._depthMask(true);
-        GlState._colorMask(15);
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
         GlState._enableDepthTest();
         DepthConvention.depthCloserOrEqual();
@@ -367,7 +364,6 @@ final class BBSRenderingWorldPass
         /* Depth state is whatever the last engine pass left (with chroma terrain hidden, possibly
          * the previous frame's UI at GL_ALWAYS); replays must depth test against each other. */
         GlState._enableDepthTest();
-        GlState._depthMask(true);
         DepthConvention.depthCloserOrEqual();
 
         if (LevelRenderContexts.poseStack(worldRenderContext) == null && worldRenderContext instanceof LevelRenderContextImpl impl)

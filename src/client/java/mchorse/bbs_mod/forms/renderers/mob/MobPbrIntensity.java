@@ -3,7 +3,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -19,7 +19,7 @@ final class MobPbrIntensity implements AutoCloseable
 {
     private final float normal;
     private final float specular;
-    private final Set<Integer> programs = new HashSet<>();
+    private final Set<RenderPipeline> programs = new HashSet<>();
     private final Deque<MaterialUniformScope> scopes = new ArrayDeque<>();
 
     MobPbrIntensity(MobForm form)
@@ -28,11 +28,11 @@ final class MobPbrIntensity implements AutoCloseable
         this.specular = form.pbrSpecularIntensity.get();
     }
 
-    void apply(GlProgram program)
+    void apply(RenderPipeline program)
     {
-        if (program != null && this.programs.add(program.getProgramId()))
+        if (program != null && this.programs.add(program))
         {
-            this.scopes.push(new MaterialUniformScope(program, this.normal, this.specular));
+            this.scopes.push(new MaterialUniformScope(this.normal, this.specular));
         }
     }
 

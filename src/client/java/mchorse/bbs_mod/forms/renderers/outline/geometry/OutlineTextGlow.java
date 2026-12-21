@@ -11,8 +11,8 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,7 +32,7 @@ public final class OutlineTextGlow
     @FunctionalInterface
     public interface Redraw
     {
-        void run(Supplier<GlProgram> program, Color tint, boolean restricted, Copies copies);
+        void run(Supplier<RenderPipeline> program, Color tint, boolean restricted, Copies copies);
     }
 
     /** Draws the copies of the layers and flushes them, with the factor each channel of their color is multiplied by (the brightness is in the color of the program, or in the emission of a pack). */

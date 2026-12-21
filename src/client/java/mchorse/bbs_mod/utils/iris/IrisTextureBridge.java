@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.utils.iris;
 
-import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.mixin.client.iris.TextureTrackerAccessor;
 
@@ -10,14 +9,12 @@ import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 
 import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Bridges BBS OpenGL texture IDs to Iris 1.12's {@link GpuTexture}-keyed
+ * Bridges BBS texture ids to Iris 1.12's {@link GpuTexture}-keyed
  * {@link TextureTracker} and {@link PBRTextureManager}, keeping strong references
  * so tracked wrappers are not evicted from Iris's weak maps.
  */
@@ -123,69 +120,12 @@ final class IrisTextureBridge
         return findTrackedGpuTexture(glId);
     }
 
-    static TextureHandle getTrackedTexture(int glId)
-    {
-        if (glId <= 0)
-        {
-            return null;
-        }
-
-        IrisRawTexture wrapper = WRAPPERS.get(glId);
-
-        if (wrapper != null)
-        {
-            return wrapper;
-        }
-
-        GpuTexture texture = findTrackedGpuTexture(glId);
-
-        if (texture == null)
-        {
-            return null;
-        }
-
-        Object tracked = TextureTracker.INSTANCE.getTexture(texture);
-
-        return tracked instanceof TextureHandle handle ? handle : null;
-    }
-
-    /** Returns a non-owning {@link GpuTextureView} for any live GL texture ID, tracked or untracked. */
-    static GpuTextureView resolveView(int glId)
-    {
-        if (glId <= 0)
-        {
-            return null;
-        }
-
-        TextureHandle tracked = getTrackedTexture(glId);
-
-        if (tracked != null)
-        {
-            return tracked.textureView();
-        }
-
-        GpuTextureView registered = GpuTextureRegistry.resolveView(glId);
-
-        if (registered != null && !registered.isClosed())
-        {
-            return registered;
-        }
-
-        TextureHandle borrowed = BORROWED_VIEWS.computeIfAbsent(glId, (id) -> AdoptedTexture.borrow(id, 1, 1));
-
-        return borrowed == null ? null : borrowed.textureView();
-    }
-
     private static GpuTexture findTrackedGpuTexture(int glId)
     {
         Map<GpuTexture, TextureHandle> textures = ((TextureTrackerAccessor) (Object) TextureTracker.INSTANCE).bbs$getTextures();
 
         for (GpuTexture texture : textures.keySet())
         {
-            if (texture instanceof GlTexture gl && gl.glId() == glId)
-            {
-                return texture;
-            }
         }
 
         return null;

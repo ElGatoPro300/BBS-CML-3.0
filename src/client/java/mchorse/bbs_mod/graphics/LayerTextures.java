@@ -11,11 +11,6 @@ import net.minecraft.client.renderer.texture.TextureHandle;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlSampler;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
-
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL33;
 
 import java.util.List;
 import java.util.function.IntUnaryOperator;
@@ -35,15 +30,6 @@ public final class LayerTextures
 
         return setup.prepareTextures(mc.getTextureManager(), RenderSystem.getSamplerCache(),
             mc.gameRenderer.overlayTexture().getTextureView(), mc.gameRenderer.lightmap());
-    }
-
-    /**
-     * Binds each SamplerN texture and sampler to the unit the program samples it from.
-     * Since 26.3 pipeline programs pack sampler units, so SamplerN is not necessarily unit N.
-     */
-    public static void bind(List<PreparedRenderType.Texture> textures, IntUnaryOperator units)
-    {
-        bind(textures, true, units);
     }
 
     private static void bind(List<PreparedRenderType.Texture> textures, boolean samplers, IntUnaryOperator units)
@@ -73,21 +59,8 @@ public final class LayerTextures
                 }
             });
 
-            if (!GlState.isOpenGl() || !(texture.textureView().texture() instanceof GlTexture glTexture))
-            {
-                continue;
-            }
-
-            GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
-            GlState._bindTexture(glTexture.glId());
-
-            if (samplers && texture.sampler() instanceof GlSampler sampler)
-            {
-                GL33.glBindSampler(unit, sampler.getId());
-            }
+            continue;
         }
-
-        GlState._activeTexture(GL13.GL_TEXTURE0);
     }
 
     /** Binds only the layer's Sampler0 texture, leaving sampler objects to the caller's draw scope. */

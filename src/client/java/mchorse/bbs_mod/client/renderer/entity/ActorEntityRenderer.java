@@ -119,7 +119,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
 
             this.setupTransforms(state, matrices);
 
-            GlState._enableBlend(0);
+            GlState._enableBlend();
             GlState._enableDepthTest();
 
             if (state.form != null)
@@ -141,7 +141,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
             }
 
             GlState._disableDepthTest();
-            GlState._disableBlend(0);
+            GlState._disableBlend();
 
             matrices.popPose();
         }

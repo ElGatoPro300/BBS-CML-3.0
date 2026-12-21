@@ -20,8 +20,6 @@ import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix3x2fStack;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.function.BooleanSupplier;
 
 /** Displays the world capture or the item's actual inventory rendering inside a 16:9 frame. */
@@ -124,12 +122,8 @@ public class UIItemEditorPreview extends UIElement
 
         context.batcher.flush();
         context.batcher.clip(this.viewport, context);
-        boolean openGl = GlState.isOpenGl();
-        int previousDepthFunction = openGl ? GL11.glGetInteger(GL11.GL_DEPTH_FUNC) : 0;
-        boolean previousDepthTest = openGl && GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean previousDepthMask = !openGl || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean previousUI = consumers.isUI();
-        /* The other backends keep the depth test as an override of GlState: the one in place is given back as it was */
+        /* The depth test is an override of GlState: the one in place is given back as it was */
         GlOverrides previousOverrides = GlOverrides.capture();
 
         matrices.pushMatrix();
@@ -143,7 +137,6 @@ public class UIItemEditorPreview extends UIElement
             consumers.setUI(false);
             GlState._enableDepthTest();
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlState._depthMask(true);
             DepthConvention.clearDepth();
             ItemInventoryPreview.items(draw, this.stack, originX, originY, scale);
 
@@ -163,25 +156,7 @@ public class UIItemEditorPreview extends UIElement
             consumers.setUI(previousUI);
             matrices.popMatrix();
             context.batcher.unclip(context);
-            GlState._depthMask(previousDepthMask);
-
-            if (!openGl)
-            {
-                previousOverrides.restore();
-            }
-            else
-            {
-                GlState._depthFunc(previousDepthFunction);
-
-                if (previousDepthTest)
-                {
-                    GlState._enableDepthTest();
-                }
-                else
-                {
-                    GlState._disableDepthTest();
-                }
-            }
+            previousOverrides.restore();
         }
     }
 }

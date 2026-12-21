@@ -5,8 +5,8 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 /**
  * The colour modifiers on the text of a Label form: the executor of the text layers of vanilla. Their glyph quads carry
@@ -29,7 +29,7 @@ public final class TextColorPass
             return false;
         }
 
-        GlProgram program = IrisTextProgram.get();
+        RenderPipeline program = IrisTextProgram.get();
 
         return program != null && ColorMaskUniformScope.supports(program);
     }

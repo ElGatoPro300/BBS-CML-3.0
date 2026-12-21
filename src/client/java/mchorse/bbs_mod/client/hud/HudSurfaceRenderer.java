@@ -19,9 +19,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.function.Consumer;
 
@@ -36,9 +35,9 @@ public final class HudSurfaceRenderer
         return BBSModClient.getFramebuffers().getFramebuffer(link, framebuffer ->
         {
             Texture texture = BBSModClient.getTextures().createTexture(link);
-            texture.setFilter(GL11.GL_NEAREST);
+            texture.setFilter(FilterMode.NEAREST);
             framebuffer.deleteTextures();
-            framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+            framebuffer.attach(texture);
             framebuffer.attach(new Renderbuffer());
             framebuffer.unbind();
         });
@@ -65,16 +64,10 @@ public final class HudSurfaceRenderer
                 framebuffer.resize(width * HudDrawContext.SCALE, height * HudDrawContext.SCALE);
             }
             GlState._disableScissorTest();
-            GlState._depthMask(true);
-            BBSRendering.colorMask(true, true, true, true);
-            if (GlState.isOpenGl())
-            {
-                GL11.glClearColor(0F, 0F, 0F, 0F);
-            }
             framebuffer.applyClear();
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             scope.bindSurface(framebuffer);
             FormRenderCommands.get().getHudGui().render(framebuffer, width, height, local -> painter.accept(local.getContext()));

@@ -33,9 +33,6 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.util.ScissorState;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -174,7 +171,6 @@ public final class FormRenderCommands implements AutoCloseable
         }
         else
         {
-            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
             GlState._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         }
 
@@ -259,19 +255,11 @@ public final class FormRenderCommands implements AutoCloseable
         try
         {
             submit.accept(storage);
-            /* Callers change GL state directly; a repeated pipeline such as the shadow one
-             * would otherwise keep that state and draw without its depth test. */
-            RenderPassState.invalidateEncoderState();
             this.featureDepth++;
             RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-            boolean openGl = GlState.isOpenGl();
-            int framebuffer = openGl ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
+            int framebuffer = 0;
             int[] viewport = new int[4];
 
-            if (openGl)
-            {
-                GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-            }
             try
             {
                 /* Preparing draws routed geometry and uploads textures, which 26.3 rejects inside a render pass. */

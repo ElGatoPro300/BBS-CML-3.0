@@ -41,14 +41,12 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -88,7 +86,6 @@ public class ParticleEmitter
 
     /** When set, applied to the colour of every particle while {@link #render} draws it (the colour modifiers of the form). */
     public ParticleColorAdjust colorAdjust;
-
 
     /**
      * Set while the glint of the form is drawn: the particles are written again into whatever program the glint pass gives, which has
@@ -534,7 +531,7 @@ public class ParticleEmitter
     /**
      * Render all the particles in this particle emitter
      */
-    public void render(VertexFormat format, Supplier<GlProgram> program, PoseStack stack, int overlay, float transition)
+    public void render(VertexFormat format, Supplier<RenderPipeline> program, PoseStack stack, int overlay, float transition)
     {
         if (this.scheme == null)
         {
@@ -565,7 +562,7 @@ public class ParticleEmitter
         }
     }
 
-    private void renderParticles(VertexFormat format, Supplier<GlProgram> program, PoseStack stack, int overlay, float transition, List<Particle> drawn, ParticleStepHold hold)
+    private void renderParticles(VertexFormat format, Supplier<RenderPipeline> program, PoseStack stack, int overlay, float transition, List<Particle> drawn, ParticleStepHold hold)
     {
         List<IComponentParticleRender> renders = this.scheme.particleRender;
 
@@ -624,7 +621,7 @@ public class ParticleEmitter
     }
 
     /** Writes every particle into one buffer and draws it; {@code redraw} puts the state of the selected redraw of the colour adjust on it. */
-    private void drawBatch(VertexFormat format, Supplier<GlProgram> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
+    private void drawBatch(VertexFormat format, Supplier<RenderPipeline> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
     {
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, format);
 
@@ -685,21 +682,21 @@ public class ParticleEmitter
         }
 
         /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
-        GlProgram shader = (redraw ? this.colorAdjust.redrawProgram(program) : program).get();
+        RenderPipeline shader = (redraw ? this.colorAdjust.redrawProgram(program) : program).get();
 
         if (!this.glintPass)
         {
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
             GlState._disableCull();
 
             if (this.postMode == 1 && !redraw)
             {
-                GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(BlendFactor.DST_COLOR, BlendFactor.ZERO, BlendFactor.ZERO, BlendFactor.ONE);
             }
             else if (this.postMode == 2 && !redraw)
             {
-                GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
             }
         }
 
@@ -710,7 +707,7 @@ public class ParticleEmitter
 
         try
         {
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(shader), shader, true);
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(shader), true);
         }
         finally
         {
@@ -722,7 +719,7 @@ public class ParticleEmitter
             if (!this.glintPass)
             {
                 GlState._enableCull();
-                GlState._disableBlend(0);
+                GlState._disableBlend();
             }
         }
     }
@@ -740,7 +737,7 @@ public class ParticleEmitter
         return false;
     }
 
-    /** @return the GL id of the texture the particles draw with (the glint pass reads its alpha to limit itself to the sprite) */
+    /** @return the texture id of the texture the particles draw with (the glint pass reads its alpha to limit itself to the sprite) */
     public int textureId()
     {
         return BBSModClient.getTextures().getTexture(this.texture == null ? this.scheme.texture : this.texture).id;

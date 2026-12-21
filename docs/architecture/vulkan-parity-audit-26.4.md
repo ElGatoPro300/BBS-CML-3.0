@@ -4,6 +4,19 @@ Audit of the `GlState.isOpenGl()` branches on `26.4` (2026-12-19): 291 occurrenc
 The OpenGL branch is treated as the specification; a gap is something the OpenGL branch does that the
 Vulkan (RenderPearl) branch silently skips or loses.
 
+## Status: OpenGL removed (2026-12-21)
+
+The OpenGL branches described below no longer exist. The client of `26.4` draws through RenderPearl only: no file imports
+`org.lwjgl.opengl.*` or `com.mojang.renderpearl.backend.opengl.*`, and `GlState.isOpenGl()` is gone. The rest of this
+document is the record of the audit that came before; the classes and lines it names may have been removed.
+
+Gaps found while removing them, all fixed in code and still to be confirmed in game:
+
+- `_depthMask` and `_colorMask` did nothing on Vulkan. The passes that relied on them now use `GlState.overrideWrites`
+  (soft entries, depth stamps, hidden outline bodies, glow and luminous paints, armor trim, gizmos).
+- `EmoticonArmor` bound its textures only when they were a `GlTexture`, so the armor drew without its own texture.
+- `PovVanillaArmMesh.draw` had the same condition, so the vanilla arm of the POV hand editor was not drawn.
+
 ## Method
 
 Every branch was classified with a script:

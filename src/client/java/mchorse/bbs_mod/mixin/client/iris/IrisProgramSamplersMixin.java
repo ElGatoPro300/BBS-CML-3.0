@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Registers BBS custom draw-scoped samplers ({@code bbsBodyMask}, {@code bbsMaskTexture}, {@code bbsMask})
- * with Iris 1.12's {@link ProgramSamplers} so both Vulkan and OpenGL shader pack programs bind them natively.
+ * with Iris 1.12's {@link ProgramSamplers} so shader pack programs bind them natively.
  */
 @Mixin(ProgramSamplers.class)
 public abstract class IrisProgramSamplersMixin

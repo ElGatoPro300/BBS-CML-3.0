@@ -37,9 +37,9 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -404,8 +404,8 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             {
                 BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
                 GlState._disableCull();
-                GlState._enableBlend(0);
-                GlState._blendFuncSeparate(770, 771, 1, 0);
+                GlState._enableBlend();
+                GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
 
                 this.renderGrid(view, bounds);
                 this.renderModelMesh(view, extracted);
@@ -458,7 +458,6 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         int steps = 6;
         float step = (half * 2F) / steps;
 
-        
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int i = 0; i <= steps; i++)
@@ -546,33 +545,30 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float r = ((accentRgb >>> 16) & 0xFF) / 255F;
         float g = ((accentRgb >>> 8) & 0xFF) / 255F;
         float b = (accentRgb & 0xFF) / 255F;
+        try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
+        {
+            /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
+            GlState._depthFunc(CompareOp.GREATER_THAN);
+            drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.32F);
+            drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.24F);
 
-        
-
-        /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
-        GlState._depthMask(false);
-        GlState._depthFunc(GL11.GL_GREATER);
-        drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.32F);
-        drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.24F);
-
-        /* Pass 2: crisp visible marker in front of model geometry. */
-        GlState._depthFunc(GL11.GL_LEQUAL);
-        drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.95F);
-        drawDiamond(view, wx, wy, wz, coreRadius * 0.55F, 1F, 1F, 1F, 0.95F);
-        drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.85F);
-        GlState._depthMask(true);
+            /* Pass 2: crisp visible marker in front of model geometry. */
+            GlState._depthFunc(CompareOp.LESS_THAN_OR_EQUAL);
+            drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.95F);
+            drawDiamond(view, wx, wy, wz, coreRadius * 0.55F, 1F, 1F, 1F, 0.95F);
+            drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.85F);
+        }
     }
 
     private void renderHoverMarker3D(Matrix4f view, ModelBindingGeometry.Bounds bounds, Vector3f hitPoint)
     {
         float maxExtent = Math.max(0.5F, Math.max(bounds.extentX(), Math.max(bounds.extentY(), bounds.extentZ())));
         float radius = Math.max(0.02F, maxExtent * 0.022F);
-
-        
-        GlState._depthMask(false);
-        GlState._depthFunc(GL11.GL_LEQUAL);
-        drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);
-        GlState._depthMask(true);
+        try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
+        {
+            GlState._depthFunc(CompareOp.LESS_THAN_OR_EQUAL);
+            drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);
+        }
     }
 
     private void renderOverlayChrome(UIContext context)

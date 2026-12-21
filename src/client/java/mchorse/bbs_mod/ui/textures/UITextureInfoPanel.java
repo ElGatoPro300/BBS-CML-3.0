@@ -19,8 +19,7 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.io.File;
 import java.util.List;
@@ -61,15 +60,8 @@ public class UITextureInfoPanel extends UIElement
         {
             if (this.texture != null)
             {
-                int filter = b.getValue() ? GL11.GL_LINEAR : GL11.GL_NEAREST;
-
-                if (this.texture.isReallyMipmap())
-                {
-                    filter = b.getValue() ? GL30.GL_LINEAR_MIPMAP_NEAREST : GL30.GL_NEAREST_MIPMAP_NEAREST;
-                }
-
                 this.texture.bind();
-                this.texture.setFilter(filter);
+                this.texture.setFilter(b.getValue() ? FilterMode.LINEAR : FilterMode.NEAREST);
             }
         });
 
@@ -84,7 +76,7 @@ public class UITextureInfoPanel extends UIElement
                     this.texture.generateMipmap();
                 }
 
-                this.texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, b.getValue() ? 4 : 0);
+                this.texture.setMaxMipLevel(b.getValue() ? 4 : 0);
             }
         });
 

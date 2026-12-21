@@ -42,8 +42,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -243,9 +243,9 @@ final class ModelFormShellPass
     }
 
     /** Runs a draw of the outline with the silhouette of the body set in the program it is given (when that program reads one), and puts it back. */
-    static void withBodyMask(Supplier<GlProgram> selected, int mask, Runnable draw)
+    static void withBodyMask(Supplier<RenderPipeline> selected, int mask, Runnable draw)
     {
-        GlProgram program = mask != 0 ? selected.get() : null;
+        RenderPipeline program = mask != 0 ? selected.get() : null;
 
         if (program == null || !BBSShaders.hasUniform(program, "UseBodyMask"))
         {
@@ -257,7 +257,7 @@ final class ModelFormShellPass
         int previous = ShaderDrawScope.getShaderTexture(3);
 
         ShaderDrawScope.setShaderTexture(3, mask);
-        BBSShaders.uniformInt(program, "UseBodyMask", 1);
+        BBSShaders.uniformInt("UseBodyMask", 1);
 
         try
         {
@@ -265,7 +265,7 @@ final class ModelFormShellPass
         }
         finally
         {
-            BBSShaders.uniformInt(program, "UseBodyMask", 0);
+            BBSShaders.uniformInt("UseBodyMask", 0);
             ShaderDrawScope.setShaderTexture(3, previous);
         }
     }
@@ -374,7 +374,7 @@ final class ModelFormShellPass
      * The outline of a form drawn in pieces: its color, and its glow. When the render layers give the groups of shells other effects or
      * opacities than the body's, each group is drawn with its own.
      */
-    Runnable shellPieces(ModelInstance model, PoseStack stack, OutlineGeometryTable shells, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<GlProgram> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
+    Runnable shellPieces(ModelInstance model, PoseStack stack, OutlineGeometryTable shells, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<RenderPipeline> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
     {
         Runnable draw = () ->
         {
@@ -432,7 +432,7 @@ final class ModelFormShellPass
      * The outline of a form with color effects (tint, paint, grade) that is drawn after the depth stamp of a soft form made of pieces, which cannot have it inside the draw of each piece (they
      * leave depth alone): the outline of the first draw, through the effects, with nothing of the body. With the front surfaces of the form in the depth buffer only its rim shows.
      */
-    private int shellEffects(ModelInstance model, PoseStack stack, OutlineGeometryTable shells, ColorPassPlan plan, ColorBounds bounds, Supplier<GlProgram> program, Color color, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Predicate<OutlineGeometryStyle> limit)
+    private int shellEffects(ModelInstance model, PoseStack stack, OutlineGeometryTable shells, ColorPassPlan plan, ColorBounds bounds, Supplier<RenderPipeline> program, Color color, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Predicate<OutlineGeometryStyle> limit)
     {
         /* The body is translucent: it cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part), so they are discarded where the silhouette of the
          * body is, as the outline of a form with no color effect does (see shellColor). The model program reads it; the program of a pack does not (nothing is hidden there) */

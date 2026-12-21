@@ -2,15 +2,12 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.bobj.ArmorHinge;
 import mchorse.bbs_mod.bobj.BOBJLoader;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 
 import net.minecraft.client.resources.palette.PalettedTextureManager;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL15;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -31,7 +28,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
     }
 
     /** Renders the armor template over the sidecar with the exact trim-atlas UV transform. */
-    public void renderTrim(PalettedTextureManager.Handle texture, PoseStack stack, Supplier<GlProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
+    public void renderTrim(PalettedTextureManager.Handle texture, PoseStack stack, Supplier<RenderPipeline> shader, float red, float green, float blue, float alpha, int light, int overlay)
     {
         float[] originalUvs = this.data.texData;
         float[] trimUvs = originalUvs.clone();
@@ -41,39 +38,10 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
             trimUvs[index + 1] = texture.getV(trimUvs[index + 1]);
         }
 
-        if (!GlState.isOpenGl())
-        {
-            this.data.texData = trimUvs;
+        this.data.texData = trimUvs;
 
-            try
-            {
-                for (float scale : ArmorTrimShells.scales())
-                {
-                    stack.pushPose();
-                    try
-                    {
-                        stack.scale(scale, scale, scale);
-                        this.render(shader.get(), stack, red, green, blue, alpha, null, light, overlay);
-                    }
-                    finally
-                    {
-                        stack.popPose();
-                    }
-                }
-            }
-            finally
-            {
-                this.data.texData = originalUvs;
-            }
-
-            return;
-        }
-
-        int originalBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         try
         {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.texCoordBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, trimUvs, GL15.GL_DYNAMIC_DRAW);
             for (float scale : ArmorTrimShells.scales())
             {
                 stack.pushPose();
@@ -90,9 +58,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
         }
         finally
         {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.texCoordBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, originalUvs, GL15.GL_STATIC_DRAW);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, originalBuffer);
+            this.data.texData = originalUvs;
         }
     }
 
@@ -100,11 +66,4 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
     protected void processData(float[] positions, float[] normals)
     {
         for (ArmorHinge hinge : this.hinges) hinge.apply(this.data, positions, normals);
-    }
-
-    @Override
-    protected boolean supportsGpuSkinning()
-    {
-        return false;
-    }
-}
+    }}

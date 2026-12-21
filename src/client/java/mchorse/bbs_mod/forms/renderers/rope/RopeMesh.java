@@ -4,7 +4,6 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -24,8 +23,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-
-import org.lwjgl.opengl.GL11;
 
 /**
  * Builds and draws one rope between two points that are already resolved. The ribbon is the one of
@@ -326,18 +323,11 @@ final class RopeMesh
     {
         int[] viewport = new int[4];
 
-        if (GlState.isOpenGl())
-        {
-            GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-        }
-        else
-        {
-            int[] size = RenderPearlDraw.targetSize();
-            Minecraft mc = Minecraft.getInstance();
+        int[] size = RenderPearlDraw.targetSize();
+        Minecraft mc = Minecraft.getInstance();
 
-            viewport[2] = size != null ? size[0] : mc.getWindow().getWidth();
-            viewport[3] = size != null ? size[1] : mc.getWindow().getHeight();
-        }
+        viewport[2] = size != null ? size[0] : mc.getWindow().getWidth();
+        viewport[3] = size != null ? size[1] : mc.getWindow().getHeight();
 
         float pixels = Math.max(THREAD_PIXELS, viewport[2] / THREAD_SCREEN * THREAD_PIXELS);
 

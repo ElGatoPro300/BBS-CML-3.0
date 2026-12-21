@@ -21,9 +21,9 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -206,22 +206,22 @@ public final class SceneModel extends BOBJModel
         else this.rig.applyAdditive(clip, tick / 20F);
     }
 
-    public void render(PoseStack stack, GlProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes)
+    public void render(PoseStack stack, RenderPipeline shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes)
     {
         this.render(stack, shader, color, light, overlay, picking, shapes, Map.of());
     }
 
-    public void render(PoseStack stack, GlProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
+    public void render(PoseStack stack, RenderPipeline shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
     {
         this.render(stack, () -> shader, color, light, overlay, picking, shapes, overrides, true, MaterialDrawSettings.defaults());
     }
 
-    public void render(PoseStack stack, Supplier<GlProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
+    public void render(PoseStack stack, Supplier<RenderPipeline> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
                        Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
     {
         if (this.vaos.isEmpty()) return;
         int texture = ShaderDrawScope.getShaderTexture(0);
-        boolean culling = GlState.queryCullEnabled();
+        boolean culling = GlState.isCullEnabled();
         stack.pushPose();
 
         try
@@ -271,8 +271,8 @@ public final class SceneModel extends BOBJModel
                 if (override.resolve(modelCulls)) GlState._enableCull();
                 else GlState._disableCull();
 
-                GlProgram program = shader.get();
-                try (MaterialUniformScope uniforms = new MaterialUniformScope(program, entry.normal(), entry.specular()))
+                RenderPipeline program = shader.get();
+                try (MaterialUniformScope uniforms = new MaterialUniformScope(entry.normal(), entry.specular()))
                 {
                     vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides);
                 }

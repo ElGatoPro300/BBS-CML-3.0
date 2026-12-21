@@ -3,6 +3,11 @@
 > **Branch:** `26.4-vulkan` (branched from `26.4` at `6ac9db4b8`, where OpenGL + Iris 1.12.4 already runs cleanly).
 > **Strategy:** **Option 2 — Backend-agnostic RenderPearl API + stable Adapter facade** so a single codebase in `26.4+` runs on both **Vulkan** (MC 26.4 default) and **OpenGL** (MC 26.4 fallback), while keeping hierarchical merges (`1.21.1 -> ... -> 26.3 -> 26.4`) low-conflict.
 
+> **Update (2026-12-21):** the strategy above is superseded on `26.4`: the OpenGL path was removed and only RenderPearl
+> remains. `GlState` keeps its name and its `_method` names so merges from `26.3` stay simple, but it only holds
+> thread-local overrides (native `CompareOp` and `BlendFunction`) that `RenderPearlDraw` turns into pipeline variants.
+> A merge from `26.3` that brings raw GL calls has to be translated to these APIs.
+
 ---
 
 ## 1. Architectural Rationale

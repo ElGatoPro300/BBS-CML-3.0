@@ -14,10 +14,8 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -110,13 +108,13 @@ public final class OutlineBobjHull
      * @param painted the gradient for a program that only reads the color of the vertices (a shader pack, an effect): the coordinate of each vertex along it as the UV (the texture of the gradient
      *                gives the exact color of each pixel) or its color, or {@code null}
      */
-    public void draw(GlProgram program, PoseStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted, boolean walls)
+    public void draw(RenderPipeline program, PoseStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted, boolean walls)
     {
         Shell shell = this.shell(width);
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
-        int cull = GlState.isOpenGl() ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
+        boolean cull = GlState.isFrontFaceCulled();
 
-        GlState._cullFace(GL11.GL_FRONT);
+        GlState.setFrontFaceCulled(true);
 
         boolean byUv = painted != null && faces == null && painted.byTexture();
 
@@ -217,11 +215,11 @@ public final class OutlineBobjHull
                 shell.vao.clearFaceColors();
             }
 
-            GlState._cullFace(cull);
+            GlState.setFrontFaceCulled(cull);
         }
     }
 
-    private void drawRun(GlProgram program, Shell shell, PoseStack stack, BoneImages images, String bone, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
+    private void drawRun(RenderPipeline program, Shell shell, PoseStack stack, BoneImages images, String bone, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
     {
         if (images != null)
         {

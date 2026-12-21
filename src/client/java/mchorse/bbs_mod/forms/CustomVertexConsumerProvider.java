@@ -28,9 +28,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.SequencedMap;
 import java.util.function.Consumer;
@@ -132,7 +130,6 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     {
         if (this.drawState != null && (!BBSRendering.isIrisWorldShadersEnabled() || BBSRendering.isRenderingIsolatedContent()))
         {
-            GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawState.draw);
             this.drawState.restoreViewport();
         }
     }
@@ -309,12 +306,15 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
                     this.restoreDrawTarget();
                     RenderPipeline pipeline = this.resolvePipeline(RenderPipelineUtils.pipeline(layer));
-                    GlState._colorMask(pipeline.getColorTargetStates().get(0).writeMask());
-                    ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
+
+                    /* The depth a layer scope asks for wins over the one of the pass around it; color stays closed when either closes it */
+                    try (GlState.WriteScope writes = this.depthWriteOverride == null ? null : GlState.overrideWrites(this.depthWriteOverride, GlState.getColorWriteOverride()))
+                    {
+                        ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
+                    }
                 }
                 finally
                 {
-                    FramebufferEmission.afterDraw();
                     GlintLayers.endDraw(layer);
                 }
             }
@@ -335,7 +335,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             /* Force back the depth func because it seems like stuff rendered by a vertex
              * consumer is resetting the depth func to GL_LESS, and since this vertex consumer
              * is designed  */
-            GlState._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(CompareOp.ALWAYS_PASS);
         }
     }
 }

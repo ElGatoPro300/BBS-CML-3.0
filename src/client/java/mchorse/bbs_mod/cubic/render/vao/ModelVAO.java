@@ -1,31 +1,17 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
-import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
-import mchorse.bbs_mod.graphics.GlState;
-import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
-import org.lwjgl.opengl.GL30;
-
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.util.Arrays;
 import java.util.function.Consumer;
 
 public class ModelVAO implements IModelVAO
 {
     private final Vector3f minimum = new Vector3f();
     private final Vector3f maximum = new Vector3f();
-    private int vao;
-    private int vao2;
-    private final int[] buffers = new int[5];
     private int count;
     /* Vertex ranges of the pieces of the limb (a cube each, then the meshes together) and their centers, in limb space. */
     private int[] pieceFirst = new int[0];
@@ -36,35 +22,22 @@ public class ModelVAO implements IModelVAO
     private ModelVAO formUv;
     /* The side (0 to 5) each vertex belongs to, for the shells that are colored by side; null for any other VAO */
     private byte[] sides;
-    private int colorBuffer;
-    private ByteBuffer colorBytes;
-    private float[] colorFaces;
     /* The positions of the vertices, for the shells whose colors depend on where a vertex is; null for any other VAO */
     private float[] positions;
     /** The walls of a shell (a flat bone), drawn after it with the visibility of each wall by the side it is seen from; see {@link #getPlanes()}. */
     private ModelVAO walls;
     private float[] planes;
-    private byte[] vertexColorKey;
-    private int uvBuffer;
-    private float[] uvKey;
 
     private ModelVAOData cpuData;
     private byte[] cpuVertexColors;
     private float[] cpuUvOverride;
-    /* The packed vertices kept on the GPU on the backends without VAOs; the version goes up when the arrays are written in place */
+    /* The packed vertices kept on the GPU; the version goes up when the arrays are written in place */
     private RetainedModelMesh retained;
     private int retainedVersion;
 
     public ModelVAO(ModelVAOData data)
     {
-        int currentVAO = GlState.isOpenGl() ? GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) : 0;
-
         this.upload(data);
-
-        if (GlState.isOpenGl())
-        {
-            GL30.glBindVertexArray(currentVAO);
-        }
     }
 
     public ModelVAOData getCpuData()
@@ -80,62 +53,14 @@ public class ModelVAO implements IModelVAO
             this.walls = null;
         }
 
-        if (!GlState.isOpenGl())
-        {
-            this.count = 0;
-            this.cpuVertexColors = null;
-            this.cpuUvOverride = null;
-
-            if (this.retained != null)
-            {
-                this.retained.close();
-                this.retained = null;
-            }
-
-            if (this.formUv != null)
-            {
-                this.formUv.delete();
-                this.formUv = null;
-            }
-
-            return;
-        }
-
-        if (this.vao != 0)
-        {
-            GL30.glDeleteVertexArrays(this.vao);
-            this.vao = 0;
-        }
-
-        if (this.vao2 != 0)
-        {
-            GL30.glDeleteVertexArrays(this.vao2);
-            this.vao2 = 0;
-        }
-
-        for (int i = 0; i < this.buffers.length; i++)
-        {
-            if (this.buffers[i] != 0)
-            {
-                GL30.glDeleteBuffers(this.buffers[i]);
-                this.buffers[i] = 0;
-            }
-        }
-
         this.count = 0;
+        this.cpuVertexColors = null;
+        this.cpuUvOverride = null;
 
-        if (this.uvBuffer != 0)
+        if (this.retained != null)
         {
-            GL30.glDeleteBuffers(this.uvBuffer);
-            this.uvBuffer = 0;
-            this.uvKey = null;
-        }
-
-        if (this.colorBuffer != 0)
-        {
-            GL30.glDeleteBuffers(this.colorBuffer);
-            this.colorBuffer = 0;
-            this.colorFaces = null;
+            this.retained.close();
+            this.retained = null;
         }
 
         if (this.formUv != null)
@@ -169,68 +94,6 @@ public class ModelVAO implements IModelVAO
             this.minimum.min(point);
             this.maximum.max(point);
         }
-        this.count = data.vertices().length / 3;
-
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
-        this.vao = GL30.glGenVertexArrays();
-        this.vao2 = GL30.glGenVertexArrays();
-
-        GL30.glBindVertexArray(this.vao);
-
-        int vertexBuffer = this.buffers[0] = GL30.glGenBuffers();
-        int normalBuffer = this.buffers[1] = GL30.glGenBuffers();
-        int tangentsBuffer = this.buffers[2] = GL30.glGenBuffers();
-        int texCoordBuffer = this.buffers[3] = GL30.glGenBuffers();
-        int midTexCoordBuffer = this.buffers[4] = GL30.glGenBuffers();
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, vertexBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.vertices(), GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.POSITION, 3, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, normalBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.normals(), GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.NORMAL, 3, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, texCoordBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.texCoords(), GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, tangentsBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.tangents(), GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribPointer(IrisVertexAttributes.TANGENTS, 4, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, midTexCoordBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, computeMidTexCoords(data.vertices(), data.texCoords()), GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribPointer(IrisVertexAttributes.MID_TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glEnableVertexAttribArray(Attributes.POSITION);
-        GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
-        GL30.glEnableVertexAttribArray(Attributes.NORMAL);
-
-        GL30.glDisableVertexAttribArray(Attributes.COLOR);
-        GL30.glDisableVertexAttribArray(Attributes.OVERLAY_UV);
-        GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
-        GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
-        GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
-
-        /* DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR */
-        GL30.glBindVertexArray(this.vao2);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, vertexBuffer);
-        GL30.glVertexAttribPointer(0, 3, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, texCoordBuffer);
-        GL30.glVertexAttribPointer(1, 2, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glEnableVertexAttribArray(0);
-        GL30.glEnableVertexAttribArray(1);
-        GL30.glDisableVertexAttribArray(2);
-        GL30.glDisableVertexAttribArray(3);
-
         this.count = data.vertices().length / 3;
     }
 
@@ -290,48 +153,7 @@ public class ModelVAO implements IModelVAO
             return;
         }
 
-        if (!GlState.isOpenGl())
-        {
-            this.cpuVertexColors = rgba.clone();
-
-            return;
-        }
-
-        if (this.vao == 0)
-        {
-            return;
-        }
-
-        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
-
-        GL30.glBindVertexArray(this.vao);
-
-        if (this.colorBuffer == 0)
-        {
-            this.colorBuffer = GL30.glGenBuffers();
-            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
-            this.colorFaces = null;
-            this.vertexColorKey = null;
-        }
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
-
-        /* Only what changed is sent again: the colors of a shell that does not move are the same frame after frame */
-        if (!Arrays.equals(rgba, this.vertexColorKey))
-        {
-            this.colorBytes.clear();
-            this.colorBytes.put(rgba);
-            this.colorBytes.rewind();
-            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.colorBytes, GL30.GL_DYNAMIC_DRAW);
-            this.vertexColorKey = rgba.clone();
-            this.colorFaces = null;
-        }
-
-        GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
-        GL30.glEnableVertexAttribArray(Attributes.COLOR);
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
-        GL30.glBindVertexArray(previousVao);
+        this.cpuVertexColors = rgba.clone();
     }
 
     /** @return the side of every vertex, or {@code null} */
@@ -360,66 +182,19 @@ public class ModelVAO implements IModelVAO
             return;
         }
 
-        if (!GlState.isOpenGl())
-        {
-            byte[] colors = new byte[this.count * 4];
+        byte[] colors = new byte[this.count * 4];
 
-            for (int i = 0; i < this.count; i++)
+        for (int i = 0; i < this.count; i++)
+        {
+            int side = this.sides[i] * 4;
+
+            for (int channel = 0; channel < 4; channel++)
             {
-                int side = this.sides[i] * 4;
-
-                for (int channel = 0; channel < 4; channel++)
-                {
-                    colors[i * 4 + channel] = (byte) Math.round(Math.max(0F, Math.min(1F, faces[side + channel])) * 255F);
-                }
+                colors[i * 4 + channel] = (byte) Math.round(Math.max(0F, Math.min(1F, faces[side + channel])) * 255F);
             }
-
-            this.cpuVertexColors = colors;
-
-            return;
         }
 
-        if (this.vao == 0)
-        {
-            return;
-        }
-
-        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
-
-        GL30.glBindVertexArray(this.vao);
-
-        if (this.colorBuffer == 0)
-        {
-            this.colorBuffer = GL30.glGenBuffers();
-            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
-            this.colorFaces = null;
-        }
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
-
-        if (!Arrays.equals(faces, this.colorFaces))
-        {
-            for (int i = 0; i < this.count; i++)
-            {
-                int side = this.sides[i] * 4;
-
-                for (int channel = 0; channel < 4; channel++)
-                {
-                    this.colorBytes.put(i * 4 + channel, (byte) Math.round(Math.max(0F, Math.min(1F, faces[side + channel])) * 255F));
-                }
-            }
-
-            this.colorBytes.rewind();
-            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.colorBytes, GL30.GL_DYNAMIC_DRAW);
-            this.colorFaces = faces.clone();
-            this.vertexColorKey = null;
-        }
-
-        GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
-        GL30.glEnableVertexAttribArray(Attributes.COLOR);
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
-        GL30.glBindVertexArray(previousVao);
+        this.cpuVertexColors = colors;
     }
 
     /** Gives every vertex its own UV (two floats each) in place of the ones it was made with. Stays on until {@link #clearVertexUv()}. */
@@ -430,77 +205,19 @@ public class ModelVAO implements IModelVAO
             return;
         }
 
-        if (!GlState.isOpenGl())
-        {
-            this.cpuUvOverride = uv.clone();
-
-            return;
-        }
-
-        if (this.vao == 0)
-        {
-            return;
-        }
-
-        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
-
-        GL30.glBindVertexArray(this.vao);
-
-        if (this.uvBuffer == 0)
-        {
-            this.uvBuffer = GL30.glGenBuffers();
-            this.uvKey = null;
-        }
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.uvBuffer);
-
-        if (!Arrays.equals(uv, this.uvKey))
-        {
-            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, uv, GL30.GL_DYNAMIC_DRAW);
-            this.uvKey = uv.clone();
-        }
-
-        GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
-        GL30.glBindVertexArray(previousVao);
+        this.cpuUvOverride = uv.clone();
     }
 
     /** Goes back to the UV the VAO was made with. */
     public void clearVertexUv()
     {
         this.cpuUvOverride = null;
-
-        if (!GlState.isOpenGl() || this.uvBuffer == 0 || this.vao == 0)
-        {
-            return;
-        }
-
-        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
-
-        GL30.glBindVertexArray(this.vao);
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[3]);
-        GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
-        GL30.glBindVertexArray(previousVao);
     }
 
     /** Goes back to the one color a draw sets. */
     public void clearFaceColors()
     {
         this.cpuVertexColors = null;
-
-        if (!GlState.isOpenGl() || this.colorBuffer == 0 || this.vao == 0)
-        {
-            return;
-        }
-
-        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-
-        GL30.glBindVertexArray(this.vao);
-        GL30.glDisableVertexAttribArray(Attributes.COLOR);
-        GL30.glBindVertexArray(previousVao);
     }
 
     /** Replaces the positions and the normals of the VAO (the same number of vertices), for a mesh that changes every frame. */
@@ -513,19 +230,6 @@ public class ModelVAO implements IModelVAO
 
         /* The callers fill the same arrays again every frame */
         this.retainedVersion++;
-
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
-        int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[0]);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, vertices, GL30.GL_DYNAMIC_DRAW);
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[1]);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, normals, GL30.GL_DYNAMIC_DRAW);
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
     }
 
     /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
@@ -592,126 +296,20 @@ public class ModelVAO implements IModelVAO
     /** Draws a run of vertices, whatever the pieces are: the hull of a mesh joins the pieces that are drawn alike into one draw. */
     public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
-        if (!GlState.isOpenGl())
+        if (this.cpuData != null)
         {
-            if (this.cpuData != null)
+            float[] uv = this.cpuUvOverride != null ? this.cpuUvOverride : this.cpuData.texCoords();
+
+            if (this.retained == null)
             {
-                float[] uv = this.cpuUvOverride != null ? this.cpuUvOverride : this.cpuData.texCoords();
-
-                if (this.retained == null)
-                {
-                    this.retained = new RetainedModelMesh();
-                }
-
-                RenderPearlModelMesh.drawTriangles(
-                    new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null),
-                    this.retained, this.retainedVersion, format, null, null,
-                    r, g, b, a, light, overlay, first, count
-                );
+                this.retained = new RetainedModelMesh();
             }
 
-            return;
+            RenderPearlModelMesh.drawTriangles(
+                new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null),
+                this.retained, this.retainedVersion, format, null, null,
+                r, g, b, a, light, overlay, first, count
+            );
         }
-
-        boolean hasShaders = isShadersEnabled();
-        /* Match the program layout even when Iris is installed: simple programs do not use entity attribute slots. */
-        boolean positionTexture = format == DefaultVertexFormat.POSITION_TEX;
-        boolean positionTextureColor = format == DefaultVertexFormat.POSITION_TEX_COLOR;
-        int vao = positionTexture || positionTextureColor || format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR ? this.vao2 : this.vao;
-
-        GL30.glBindVertexArray(vao);
-
-        if (vao == this.vao)
-        {
-            GL30.glVertexAttrib4f(Attributes.COLOR, r, g, b, a);
-            GL30.glVertexAttribI2i(Attributes.OVERLAY_UV, overlay & '\uffff', overlay >> 16 & '\uffff');
-            GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, light & '\uffff', light >> 16 & '\uffff');
-        }
-        else if (positionTextureColor)
-        {
-            GL30.glVertexAttrib4f(2, r, g, b, a);
-        }
-        else if (!positionTexture)
-        {
-            GL30.glVertexAttribI2i(2, light & '\uffff', light >> 16 & '\uffff');
-            GL30.glVertexAttrib4f(3, r, g, b, a);
-        }
-
-        /* Only the entity layout has the buffers of these two attributes */
-        boolean irisAttributes = hasShaders && vao == this.vao;
-
-        if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
-        else GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
-
-        if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
-        else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
-
-        int[] glintBlend = GlintModelPass.beforeDraw();
-
-        GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
-        GlintModelPass.afterDraw(glintBlend);
-
-        GL30.glBindVertexArray(0);
-    }
-
-    public static boolean isShadersEnabled()
-    {
-        return BBSRendering.isIrisShadersEnabled();
-    }
-
-    /**
-     * Computes per-face center UVs for Iris's {@code mc_midTexCoord} attribute.
-     * Detects paired cube quad triangles {@code (0,1,2) + (0,2,3)} so both halves share one exact
-     * quad midpoint (avoiding POM diagonal seams); falls back to triangle centroid for meshes.
-     */
-    private static float[] computeMidTexCoords(float[] vertices, float[] texCoords)
-    {
-        int vertexCount = texCoords.length / 2;
-        float[] mid = new float[texCoords.length];
-
-        for (int v = 0; v + 2 < vertexCount; )
-        {
-            if (v + 5 < vertexCount && sameVertex(vertices, v, v + 3) && sameVertex(vertices, v + 2, v + 4))
-            {
-                float mu = (texCoords[v * 2] + texCoords[(v + 1) * 2] + texCoords[(v + 2) * 2] + texCoords[(v + 5) * 2]) * 0.25F;
-                float mv = (texCoords[v * 2 + 1] + texCoords[(v + 1) * 2 + 1] + texCoords[(v + 2) * 2 + 1] + texCoords[(v + 5) * 2 + 1]) * 0.25F;
-
-                for (int k = 0; k < 6; k++)
-                {
-                    mid[(v + k) * 2] = mu;
-                    mid[(v + k) * 2 + 1] = mv;
-                }
-
-                v += 6;
-            }
-            else
-            {
-                float mu = (texCoords[v * 2] + texCoords[(v + 1) * 2] + texCoords[(v + 2) * 2]) / 3F;
-                float mv = (texCoords[v * 2 + 1] + texCoords[(v + 1) * 2 + 1] + texCoords[(v + 2) * 2 + 1]) / 3F;
-
-                for (int k = 0; k < 3; k++)
-                {
-                    mid[(v + k) * 2] = mu;
-                    mid[(v + k) * 2 + 1] = mv;
-                }
-
-                v += 3;
-            }
-        }
-
-        return mid;
-    }
-
-    private static boolean sameVertex(float[] vertices, int a, int b)
-    {
-        int ia = a * 3;
-        int ib = b * 3;
-
-        if (ia + 2 >= vertices.length || ib + 2 >= vertices.length)
-        {
-            return false;
-        }
-
-        return vertices[ia] == vertices[ib] && vertices[ia + 1] == vertices[ib + 1] && vertices[ia + 2] == vertices[ib + 2];
     }
 }

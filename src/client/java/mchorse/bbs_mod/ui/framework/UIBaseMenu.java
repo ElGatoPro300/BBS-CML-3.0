@@ -19,7 +19,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderCont
 
 import net.minecraft.client.Minecraft;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 /**
  * Base class for GUI screens using this framework
@@ -302,7 +302,7 @@ public abstract class UIBaseMenu
             mouseX = mouseY = -1;
         }
 
-        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
 
         this.context.runDeferred();
         this.context.resetMatrix();

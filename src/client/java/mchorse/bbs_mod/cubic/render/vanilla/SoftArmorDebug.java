@@ -7,7 +7,7 @@ import org.slf4j.Logger;
 /**
  * Opt-in trace of the soft armor draws, for hunting artifacts: start the game with
  * {@code -Dbbs.softArmorDebug=true} or with the environment variable {@code BBS_SOFT_ARMOR_DEBUG} set to anything. It logs every piece queued (so a piece submitted twice for the same wearer in one
- * flush shows up) and every entry replayed with the GL state it runs under. Capped, so it cannot flood the log.
+ * flush shows up) and every entry replayed with the draw state it runs under. Capped, so it cannot flood the log.
  */
 public final class SoftArmorDebug
 {

@@ -59,14 +59,12 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import java.util.List;
 import java.util.Map;
@@ -82,7 +80,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withShaderDefine("BBS_PICK_TEXTURE")
             .withColorTargetState(ColorTargetState.DEFAULT)
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
@@ -103,7 +101,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withShaderDefine("BBS_FX_DEF", BBSShaders.getColorLimits().shaderEffects())
             .withShaderDefine("BBS_FX_MASKS_DEF", BBSShaders.getColorLimits().masksPerEffect())
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
@@ -114,7 +112,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
@@ -126,7 +124,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withFragmentShader("core/position_tex_color")
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
@@ -278,7 +276,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 .inUI());
 
             stack.popPose();
-            GlState._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(CompareOp.ALWAYS_PASS);
         }
     }
 
@@ -302,9 +300,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
-        boolean openGl = GlState.isOpenGl();
-        boolean savedCullEnabled = GlState.queryCullEnabled();
-        int savedCullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
+        boolean savedCullEnabled = GlState.isCullEnabled();
 
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */
         this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.last().pose()));
@@ -324,7 +320,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             VertexFormat format = shading || context.isPicking()
                 ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
-            Supplier<GlProgram> shader = context.isPicking()
+            Supplier<RenderPipeline> shader = context.isPicking()
                 ? BBSShaders.vanilla(PICK_COMPOSITE)
                 : shading ? BBSShaders.vanilla(irisPack ? COMPOSITE : LIT_COMPOSITE)
                 : BBSShaders.vanilla(UNLIT_COMPOSITE);
@@ -368,15 +364,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             {
                 GlState._disableCull();
             }
-
-            if (openGl)
-            {
-                GL11.glCullFace(savedCullFace);
-            }
         }
     }
 
-    /** Restores the caller's GL state after emission cleanup, before drawing the buffer in the world. */
+    /** Restores the caller's draw state after emission cleanup, before drawing the buffer in the world. */
     private void fillFramebuffer(FormRenderingContext context, Framebuffer framebuffer, boolean bakeWorldLighting, boolean emissive)
     {
         try (RenderPassState state = new RenderPassState(BBSRendering.isIrisShadersEnabled()))
@@ -503,7 +494,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
-    private void renderModel(Texture texture, VertexFormat format, Supplier<GlProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission)
+    private void renderModel(Texture texture, VertexFormat format, Supplier<RenderPipeline> shader, PoseStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission)
     {
         float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
         float sizeY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentY.get());
@@ -550,8 +541,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         private final FormRenderingContext context;
         private final int prevLight;
         private final RenderPassState state;
-        private final boolean openGl;
-        private final int cullFace;
         private final boolean prevForceDoubleSided;
 
         private OffscreenScope(FormRenderingContext context, Framebuffer framebuffer, float halfX, float halfY, boolean bakeWorldLighting, FramebufferLookAtState lookAt)
@@ -559,19 +548,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.context = context;
             this.prevLight = context.light;
             this.state = new RenderPassState();
-            this.openGl = GlState.isOpenGl();
-            this.cullFace = this.openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GL11.GL_BACK;
             this.prevForceDoubleSided = GlState.isForceDoubleSided();
 
-            if (this.openGl)
-            {
-                GL30.glCullFace(GL30.GL_FRONT);
-            }
-            else
-            {
-                /* Flipped ortho Y reverses triangle winding; RenderPearl pipelines use back-face culling so disable culling for the fill. */
-                GlState.setForceDoubleSided(true);
-            }
+            /* Flipped ortho Y reverses triangle winding; RenderPearl pipelines use back-face culling so disable culling for the fill. */
+            GlState.setForceDoubleSided(true);
 
             prepareContentLighting(bakeWorldLighting, lookAt);
 
@@ -582,19 +562,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             framebuffer.apply();
             GlState._disableScissorTest();
             RenderTypeDrawScissor.disable();
-            GlState._colorMask(15);
-            if (this.openGl)
-            {
-                /* Clear uses the indexed mask even if Minecraft cached the scalar mask as open. */
-                GL11.glColorMask(true, true, true, true);
-                GlState._depthMask(true);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                DepthConvention.clearDepthAttachment();
-            }
-            else
-            {
-                DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
-            }
+            DepthConvention.clearColorAndDepth();
 
             context.stack.pushPose();
             context.stack.last().pose().identity();
@@ -610,8 +578,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 context.light = LightTexture.FULL_BRIGHT;
             }
 
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
             GlState._enableDepthTest();
             DepthConvention.depthCloserOrEqual();
         }
@@ -622,14 +590,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.context.light = this.prevLight;
             this.context.stack.popPose();
             RenderSystem.getModelViewStack().popMatrix();
-            if (this.openGl)
-            {
-                GL11.glCullFace(this.cullFace);
-            }
-            else
-            {
-                GlState.setForceDoubleSided(this.prevForceDoubleSided);
-            }
+            GlState.setForceDoubleSided(this.prevForceDoubleSided);
             this.state.close();
         }
     }

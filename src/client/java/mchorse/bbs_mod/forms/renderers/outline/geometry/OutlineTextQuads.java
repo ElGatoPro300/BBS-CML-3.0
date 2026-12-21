@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -11,9 +10,6 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -118,7 +114,7 @@ public final class OutlineTextQuads
             return quads;
         }
 
-        /** @return the GL id of the texture the layer binds when it starts to draw, or 0 */
+        /** @return the texture id of the texture the layer binds when it starts to draw, or 0 */
         private static int textureOf(RenderType layer)
         {
             return ShaderDrawScope.getLayerTextureId(layer);
@@ -223,54 +219,28 @@ public final class OutlineTextQuads
                     return new Alpha(0, 0, new byte[0]);
                 }
 
-                if (!GlState.isOpenGl())
+                Pixels pixels = Texture.pixelsFromGpuTexture(GpuTextureRegistry.resolveTexture(id));
+
+                if (pixels == null)
                 {
-                    Pixels pixels = Texture.pixelsFromGpuTexture(GpuTextureRegistry.resolveTexture(id));
-
-                    if (pixels == null)
-                    {
-                        return new Alpha(0, 0, new byte[0]);
-                    }
-
-                    try
-                    {
-                        ByteBuffer data = pixels.getBuffer();
-                        byte[] values = new byte[pixels.width * pixels.height];
-
-                        for (int i = 0; i < values.length; i++)
-                        {
-                            values[i] = data.get(i * 4 + 3);
-                        }
-
-                        return new Alpha(pixels.width, pixels.height, values);
-                    }
-                    finally
-                    {
-                        pixels.delete();
-                    }
+                    return new Alpha(0, 0, new byte[0]);
                 }
-
-                ByteBuffer buffer = MemoryUtil.memAlloc(image.width * image.height * 4);
-                int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
                 try
                 {
-                    GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
-                    GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-
-                    byte[] values = new byte[image.width * image.height];
+                    ByteBuffer data = pixels.getBuffer();
+                    byte[] values = new byte[pixels.width * pixels.height];
 
                     for (int i = 0; i < values.length; i++)
                     {
-                        values[i] = buffer.get(i * 4 + 3);
+                        values[i] = data.get(i * 4 + 3);
                     }
 
-                    return new Alpha(image.width, image.height, values);
+                    return new Alpha(pixels.width, pixels.height, values);
                 }
                 finally
                 {
-                    GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-                    MemoryUtil.memFree(buffer);
+                    pixels.delete();
                 }
             });
         }

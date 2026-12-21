@@ -6,8 +6,9 @@ import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+
 import org.lwjgl.system.MemoryUtil;
 
 import java.io.File;
@@ -622,10 +623,10 @@ public class VideoPlayer
         }
 
         buffer.rewind();
-        this.texture.setFilter(GL11.GL_LINEAR);
-        this.texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+        this.texture.setFilter(FilterMode.LINEAR);
+        this.texture.setWrap(AddressMode.CLAMP_TO_EDGE);
         this.texture.setFormat(TextureFormat.RGBA_U8);
-        this.texture.uploadTexture(GL11.GL_TEXTURE_2D, 0, this.width, this.height, buffer);
+        this.texture.uploadTexture(0, this.width, this.height, buffer);
         this.textureAllocated = true;
 
         if (this.texture.isMipmap())

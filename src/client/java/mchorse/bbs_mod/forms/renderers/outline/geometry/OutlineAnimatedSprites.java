@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -17,7 +16,6 @@ import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -198,69 +196,7 @@ final class OutlineAnimatedSprites
             return 0;
         }
 
-        if (!GlState.isOpenGl())
-        {
-            return makeFromAtlasRenderPearl(sprite, atlas, width, height);
-        }
-
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        ByteBuffer whole = null;
-        ByteBuffer data = null;
-
-        try
-        {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, atlas);
-
-            int atlasWidth = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-            int atlasHeight = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-
-            if (atlasWidth <= 0 || atlasHeight <= 0)
-            {
-                return 0;
-            }
-
-            whole = MemoryUtil.memAlloc(atlasWidth * atlasHeight * 4);
-            data = MemoryUtil.memAlloc(width * height * 4);
-
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, whole);
-
-            int x0 = Math.round(sprite.getU0() * atlasWidth);
-            int y0 = Math.round(sprite.getV0() * atlasHeight);
-
-            for (int y = 0; y < height; y++)
-            {
-                for (int x = 0; x < width; x++)
-                {
-                    int from = ((y0 + y) * atlasWidth + x0 + x) * 4;
-                    int at = (y * width + x) * 4;
-
-                    for (int channel = 0; channel < 4; channel++)
-                    {
-                        data.put(at + channel, from + channel < whole.limit() ? whole.get(from + channel) : 0);
-                    }
-                }
-            }
-
-            return OutlineSilhouette.upload(data, width, height);
-        }
-        catch (RuntimeException exception)
-        {
-            return 0;
-        }
-        finally
-        {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-
-            if (whole != null)
-            {
-                MemoryUtil.memFree(whole);
-            }
-
-            if (data != null)
-            {
-                MemoryUtil.memFree(data);
-            }
-        }
+        return makeFromAtlasRenderPearl(sprite, atlas, width, height);
     }
 
     private static int makeFromAtlasRenderPearl(TextureAtlasSprite sprite, int atlas, int width, int height)

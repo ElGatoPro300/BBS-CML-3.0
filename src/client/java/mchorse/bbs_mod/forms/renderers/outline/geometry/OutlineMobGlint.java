@@ -4,7 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -19,11 +19,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -123,14 +123,14 @@ final class OutlineMobGlint
         GlintModelPass.withBodyMask(scope.bodyMask, planes);
     }
 
-    private static void shells(OutlineMobShells.Scope scope, GlProgram program, float r, float g, float b, int light, String bone, boolean restricted)
+    private static void shells(OutlineMobShells.Scope scope, RenderPipeline program, float r, float g, float b, int light, String bone, boolean restricted)
     {
         if (program == null)
         {
             return;
         }
 
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
 
         /* The shells are seen from inside: the faces that look at the camera are left out */
         GlState._enableCull();
@@ -192,7 +192,7 @@ final class OutlineMobGlint
      * The flat parts that the pass of the flat forms outlines (a sheet, not a box): their sheet is drawn with the program of the glint too, its UV reading the silhouette of the part
      * grown by the width, which goes in the slot 1 so the glint stays inside the outline (and inside the texture of the part, where it is opaque).
      */
-    private static void flatSheets(OutlineMobShells.Scope scope, GlProgram program, OutlineGeometryLayer layer, float r, float g, float b, int light, String bone, boolean restricted)
+    private static void flatSheets(OutlineMobShells.Scope scope, RenderPipeline program, OutlineGeometryLayer layer, float r, float g, float b, int light, String bone, boolean restricted)
     {
         int at = scope.layers.indexOf(layer);
 
@@ -267,9 +267,9 @@ final class OutlineMobGlint
     }
 
     /** Draws a mesh with the program of the glint: position and UV when that is its format (the color is the one of the program), the format of the shells otherwise. */
-    static void draw(GlProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
+    static void draw(RenderPipeline program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
     {
-        boolean positionOnly = BBSShaders.isPositionTextureProgram(program);
+        boolean positionOnly = BBSShaders.isPositionTexture(program);
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, positionOnly ? DefaultVertexFormat.POSITION_TEX : DefaultVertexFormat.ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
@@ -305,9 +305,7 @@ final class OutlineMobGlint
 
         try
         {
-            FramebufferEmission.onProgram(program);
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
-            FramebufferEmission.afterDraw();
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), true);
         }
         finally
         {

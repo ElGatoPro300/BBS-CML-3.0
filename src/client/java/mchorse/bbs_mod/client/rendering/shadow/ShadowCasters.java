@@ -1,11 +1,7 @@
 package mchorse.bbs_mod.client.rendering.shadow;
 
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
-import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
-
-import org.lwjgl.opengl.GL20;
 
 /**
  * Tells the shader pack shadow programs whether the fragment being drawn comes
@@ -33,22 +29,5 @@ public class ShadowCasters
     public boolean isActive()
     {
         return this.depth > 0;
-    }
-
-    /** Called right after a program is bound in the shadow pass; programs without the uniform are skipped. */
-    public void onProgramBound(int program)
-    {
-        /* The uniform only exists in programs patched by the shadow dither. */
-        if (!GlState.isOpenGl() || !ShadowDitherProcessor.isEnabled())
-        {
-            return;
-        }
-
-        int location = GL20.glGetUniformLocation(program, ShadowDitherSource.UNIFORM);
-
-        if (location >= 0)
-        {
-            GL20.glUniform1f(location, this.isActive() ? 1F : 0F);
-        }
     }
 }

@@ -29,8 +29,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.EnumSet;
 import java.util.function.Supplier;
@@ -450,7 +449,7 @@ public class Gizmo
         GlState._viewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
         MatrixStackUtils.restoreMatrices();
 
-        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
     }
 
     public void updateSpherePlacement()

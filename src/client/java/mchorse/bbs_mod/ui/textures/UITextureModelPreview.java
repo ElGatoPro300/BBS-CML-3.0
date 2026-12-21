@@ -14,7 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -93,7 +93,7 @@ public final class UITextureModelPreview extends UIElement
                 Pixels pixels = Pixels.fromSize(visible.width(), visible.height());
                 pixels.drawPixels(editor.getPixels(), 0, 0, visible.width(), visible.height(), visible.x(), visible.y(),
                     visible.x() + visible.width(), visible.y() + visible.height());
-                this.frameTexture = Texture.textureFromPixels(pixels, GL11.GL_NEAREST);
+                this.frameTexture = Texture.textureFromPixels(pixels, FilterMode.NEAREST);
                 this.seen = editor;
                 this.generation = version;
                 this.region = visible;

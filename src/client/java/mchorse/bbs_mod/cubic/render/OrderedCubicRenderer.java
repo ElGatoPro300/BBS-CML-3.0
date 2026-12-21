@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.cubic.render;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
@@ -57,14 +56,12 @@ final class OrderedCubicRenderer
                 stack.last().normal().set(frames.normals[group.index]);
 
                 /* Mine-imator depth-mask cutout bones (e.g. color_alpha = 0.01 at depth < 0) punch eye/mouth sockets
-                 * into the depth buffer without tinting color; boost alpha under colorMask(false) so vanilla/Iris
-                 * alpha-test shaders (>= 0.1) do not discard the depth mask. The color write override carries the
-                 * same mask to RenderPearl backends (Vulkan), where the imperative color mask is a no-op. */
+                 * into the depth buffer without tinting color; boost alpha with the color writes closed so vanilla/Iris
+                 * alpha-test shaders (>= 0.1) do not discard the depth mask. */
                 if (!picking && builder == null && group.color.a <= DEPTH_MASK_MAX_ALPHA)
                 {
                     float savedAlpha = group.color.a;
 
-                    BBSRendering.colorMask(false, false, false, false);
                     group.color.a = 1F;
 
                     try (GlState.WriteScope writes = GlState.overrideWrites(GlState.getDepthWriteOverride(), false))
@@ -77,7 +74,6 @@ final class OrderedCubicRenderer
                     finally
                     {
                         group.color.a = savedAlpha;
-                        BBSRendering.colorMask(true, true, true, true);
                     }
 
                     continue;

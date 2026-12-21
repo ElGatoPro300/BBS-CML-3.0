@@ -85,10 +85,6 @@ public final class PovScreenEffectCapture
 
     private void vignette(Minecraft client, float phase, int tick)
     {
-        if (false)
-        {
-            return;
-        }
         WorldBorder border = client.level.getWorldBorder();
         double warning = Math.max(border.getWarningBlocks(), Math.min(border.getLerpSpeed() * border.getWarningTime() * 1000D,
             Math.abs(border.getLerpTarget() - border.getSize())));

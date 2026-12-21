@@ -20,9 +20,9 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 /**
  * Billboard padlock drawn inside a locked model block's F3 debug outline.
@@ -53,7 +53,7 @@ public final class ModelBlockLockRenderer
 
     private static void render(PoseStack matrices, Camera camera)
     {
-        Texture texture = BBSModClient.getTextures().getTexture(Icons.ATLAS, GL11.GL_NEAREST, true);
+        Texture texture = BBSModClient.getTextures().getTexture(Icons.ATLAS, FilterMode.NEAREST, true);
 
         if (texture == null || !texture.isValid())
         {
@@ -75,8 +75,8 @@ public final class ModelBlockLockRenderer
             Matrix4f matrix = matrices.last().pose();
             BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(770, 771, 1, 0);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
             GlState._disableCull();
             GlState._disableDepthTest();
             BBSModClient.getTextures().bindTexture(texture);

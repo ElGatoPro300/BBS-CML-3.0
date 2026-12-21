@@ -67,7 +67,7 @@ public final class ModelPhysicsDebug
         }
 
         GlState._disableCull();
-        GlState._enableBlend(0);
+        GlState._enableBlend();
 
         stack.pushPose();
 

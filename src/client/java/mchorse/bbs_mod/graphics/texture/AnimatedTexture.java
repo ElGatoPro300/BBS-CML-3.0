@@ -11,7 +11,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -42,7 +42,7 @@ public class AnimatedTexture
             newPixels.drawPixels(pixels, 0, 0, w, h, 0, i * h, w, i * h + h);
             newPixels.rewindBuffer();
 
-            Texture e = Texture.textureFromPixels(newPixels, GL11.GL_NEAREST);
+            Texture e = Texture.textureFromPixels(newPixels, FilterMode.NEAREST);
 
             texture.textures.add(e);
             e.setParent(texture);

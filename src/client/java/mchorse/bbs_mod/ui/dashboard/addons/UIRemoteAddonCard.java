@@ -19,7 +19,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -214,7 +214,7 @@ final class UIRemoteAddonCard extends UIElement
 
             if (imageLink != null)
             {
-                Texture texture = BBSModClient.getTextures().getTexture(imageLink, GL11.GL_LINEAR, true);
+                Texture texture = BBSModClient.getTextures().getTexture(imageLink, FilterMode.LINEAR, true);
 
                 if (texture != null && texture != BBSModClient.getTextures().getError() && texture.width > 0)
                 {

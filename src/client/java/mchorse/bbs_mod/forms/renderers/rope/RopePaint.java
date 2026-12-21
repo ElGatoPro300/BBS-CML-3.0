@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -29,7 +30,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.function.Supplier;
 
@@ -97,12 +97,12 @@ final class RopePaint
         }
 
         ColorBounds bounds = strip.bounds();
-        Supplier<GlProgram> base = BBSRendering::getEntityTranslucentProgram;
+        Supplier<RenderPipeline> base = BBSRendering::getEntityTranslucentProgram;
 
         /* The strip goes through the program of the effect, or the one of the entities that blend, over the picture of the element */
         VanillaFormColorPass.run(this.plan.forLimb(null).visibleIn(bounds), bounds, root, Color.white(), light, base, (program, shade, illumination) ->
         {
-            GlProgram shader = VanillaFormColorPass.isPlain(program) ? base.get() : program.get();
+            RenderPipeline shader = VanillaFormColorPass.isPlain(program) ? base.get() : program.get();
 
             ShaderDrawScope.setShaderTexture(0, texture);
             emit(strip, shader, DefaultVertexFormat.ENTITY, matrix, shade, illumination == light ? -1 : illumination, ModelSurfaceColorPass.isRedrawing());
@@ -112,7 +112,7 @@ final class RopePaint
         {
             GlintModelPass.render(this.glint, opacity, GlintFamily.ENTITY, null, root, texture, light, (program, tint, illumination) ->
             {
-                GlProgram shader = program.get();
+                RenderPipeline shader = program.get();
 
                 emit(strip, shader, BBSShaders.formatOf(shader), matrix, null, illumination, true);
             });
@@ -123,7 +123,7 @@ final class RopePaint
      * @param shade what the colors of the strip are multiplied by, {@code null} for white (the glint takes no color of the element)
      * @param light one light for all the strip, or -1 for the one of each vertex
      */
-    private static void emit(RopeStrip strip, GlProgram shader, VertexFormat format, Matrix4f matrix, Color shade, int light, boolean preserveBlend)
+    private static void emit(RopeStrip strip, RenderPipeline shader, VertexFormat format, Matrix4f matrix, Color shade, int light, boolean preserveBlend)
     {
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, format);
         Matrix4f place = matrix == null ? new Matrix4f() : matrix;
@@ -142,7 +142,7 @@ final class RopePaint
 
         if (built != null)
         {
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(shader), shader, preserveBlend);
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(shader), preserveBlend);
         }
     }
 

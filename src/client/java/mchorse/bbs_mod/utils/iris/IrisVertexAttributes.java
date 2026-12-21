@@ -10,9 +10,6 @@ package mchorse.bbs_mod.utils.iris;
  */
 public final class IrisVertexAttributes
 {
-    public static final int ENTITY_ID = 6;
-    public static final int MID_TEXTURE_UV = 7;
-    public static final int TANGENTS = 8;
 
     private IrisVertexAttributes()
     {}

@@ -24,7 +24,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -200,24 +200,10 @@ public final class ModelPreviewCache
 
             context.batcher.flush();
 
-            boolean openGl = GlState.isOpenGl();
-            float[] clearColor = new float[4];
-
-            if (openGl)
-            {
-                GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, clearColor);
-            }
-
             try (RenderPassState state = new RenderPassState())
             {
                 framebuffer.apply();
                 GlState._disableScissorTest();
-                if (openGl)
-                {
-                    GL11.glClearColor(0F, 0F, 0F, 0F);
-                    GlState._depthMask(true);
-                    GL11.glColorMask(true, true, true, true);
-                }
                 framebuffer.clear();
                 /* Keep the existing UI projection and model matrices, cropping this card at pixelScale. */
                 GlState._viewport(
@@ -247,13 +233,6 @@ public final class ModelPreviewCache
             {
                 this.buffers.release(framebuffer);
                 throw exception;
-            }
-            finally
-            {
-                if (openGl)
-                {
-                    GL11.glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
-                }
             }
 
             this.trim();
@@ -338,10 +317,10 @@ public final class ModelPreviewCache
 
     private void draw(UIContext context, Texture texture, int x, int y, int width, int height)
     {
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
         context.batcher.texturedBox(texture, Colors.WHITE, x, y, width, height, 0, texture.height, texture.width, 0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
     }
 
     private void storePersistent(String key, Framebuffer framebuffer)

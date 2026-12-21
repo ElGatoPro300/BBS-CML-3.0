@@ -14,9 +14,8 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.function.UnaryOperator;
 
@@ -196,50 +195,28 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     {
         this.prepare();
 
-        GlState._colorMask(0);
-
-        try
+        try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
         {
             SoftFaceReplay.run(SoftFaceMode.ONE_SIDED, this.flipWinding, mesh);
-        }
-        finally
-        {
-            GlState._colorMask(15);
         }
     }
 
     /** The matrices and the state of depth and blend that the queue gave the entry: put back before the second pass of a form drawn once per pass. */
-    private record PassState(Matrix4f modelView, Matrix4f projection, ProjectionType projectionType, boolean depthMask, int depthFunc, boolean blend, int[] blendFunc)
+    private record PassState(Matrix4f modelView, Matrix4f projection, ProjectionType projectionType, CompareOp depthFunc)
     {
         static PassState capture()
         {
-            if (!GlState.isOpenGl())
-            {
-                return new PassState(new Matrix4f(RenderSystem.getModelViewMatrixCopy()), new Matrix4f(BBSRendering.getProjectionMatrix()), RenderSystem.getProjectionType(),
-                    true, DepthConvention.CLOSER_OR_EQUAL, true, new int[] {GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO});
-            }
-
-            return new PassState(new Matrix4f(RenderSystem.getModelViewMatrixCopy()), new Matrix4f(BBSRendering.getProjectionMatrix()), RenderSystem.getProjectionType(), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glGetInteger(GL11.GL_DEPTH_FUNC),
-                GL11.glIsEnabled(GL11.GL_BLEND), new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)});
+            return new PassState(new Matrix4f(RenderSystem.getModelViewMatrixCopy()), new Matrix4f(BBSRendering.getProjectionMatrix()), RenderSystem.getProjectionType(),
+                DepthConvention.CLOSER_OR_EQUAL);
         }
 
         void restore()
         {
             RenderSystem.getModelViewStack().set(this.modelView);
             BBSRendering.setProjectionMatrix(this.projection, this.projectionType);
-            GlState._depthMask(this.depthMask);
             GlState._depthFunc(this.depthFunc);
-
-            if (this.blend)
-            {
-                GlState._enableBlend(0);
-            }
-            else
-            {
-                GlState._disableBlend(0);
-            }
-
-            GlState._blendFuncSeparate(this.blendFunc[0], this.blendFunc[1], this.blendFunc[2], this.blendFunc[3]);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         }
     }
 

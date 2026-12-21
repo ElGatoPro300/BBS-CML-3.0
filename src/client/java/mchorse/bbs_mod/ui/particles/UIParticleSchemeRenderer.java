@@ -79,11 +79,11 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         stack.setIdentity();
         stack.mulPose(new Matrix4f(InverseView.get()).invert());
 
-        GlState._enableBlend(0);
+        GlState._enableBlend();
         GlState._enableDepthTest();
         this.emitter.render(DefaultVertexFormat.PARTICLE, BBSShaders.vanilla(ParticleFormRenderer.PARTICLE_PIPELINE), stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
         GlState._disableDepthTest();
-        GlState._disableBlend(0);
+        GlState._disableBlend();
 
         stack.popPose();
 

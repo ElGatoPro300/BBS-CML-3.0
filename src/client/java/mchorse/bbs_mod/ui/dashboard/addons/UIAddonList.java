@@ -11,7 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -46,7 +46,7 @@ public final class UIAddonList extends UIList<AddonCatalog.Entry>
     @Override
     protected void renderElementPart(UIContext context, AddonCatalog.Entry entry, int i, int x, int y, boolean hover, boolean selected)
     {
-        Texture texture = BBSModClient.getTextures().getTexture(new Link(AddonIconSourcePack.PREFIX, entry.metadata().id()), GL11.GL_NEAREST, true);
+        Texture texture = BBSModClient.getTextures().getTexture(new Link(AddonIconSourcePack.PREFIX, entry.metadata().id()), FilterMode.NEAREST, true);
 
         if (texture != BBSModClient.getTextures().getError())
         {

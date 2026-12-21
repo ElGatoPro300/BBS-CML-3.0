@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.graphics.uniform;
 
-import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
-
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
@@ -12,8 +10,8 @@ import java.nio.ByteBuffer;
  * Streams BBS uniform block contents into a rotating ring of host-mapped uniform buffers.
  *
  * <p>Uses {@link GpuBuffer#map(long, long, boolean, boolean)} so uploads work on both
- * Vulkan and OpenGL without touching a command encoder (safe even while a render pass
- * is open) and without raw OpenGL buffer calls.</p>
+ * Vulkan without touching a command encoder (safe even while a render pass
+ * is open).</p>
  */
 public final class UniformRing
 {
@@ -75,11 +73,6 @@ public final class UniformRing
         }
 
         return current;
-    }
-
-    public static int id(GpuBuffer buffer)
-    {
-        return buffer instanceof GlGpuBufferAccessor accessor ? accessor.bbs$getId() : 0;
     }
 
     private UniformRing()

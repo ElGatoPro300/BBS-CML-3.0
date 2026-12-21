@@ -11,8 +11,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 /** Vanilla previews keep authored emission even when no shader pack interprets the LabPBR maps. */
 final class SceneEmissionPass
@@ -21,9 +20,8 @@ final class SceneEmissionPass
     {
         try (RenderPassState state = new RenderPassState())
         {
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
-            GlState._depthMask(false);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ONE);
             BBSModClient.getTextures().bindTexture(new Link(diffuse.source, StringUtils.removeExtension(diffuse.path) + "_e.png"));
             ModelSurfaceColorPass.redraw(() -> vao.render(BBSShaders.getSurfaceEmission(false), stack, color.r, color.g, color.b, color.a, null, light, overlay));
         }

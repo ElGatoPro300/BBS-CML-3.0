@@ -30,10 +30,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.function.Supplier;
 
@@ -110,13 +109,11 @@ public final class ModelFormUiPreview
 
             FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
             GlState._enableDepthTest();
-            GlState._depthMask(true);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             GlState._enableDepthTest();
-            GlState._depthMask(true);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
-            Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+            Supplier<RenderPipeline> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
                 : BBSShaders::getModel;
 
@@ -136,7 +133,7 @@ public final class ModelFormUiPreview
             }
             stack.popPose();
 
-            GlState._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(CompareOp.ALWAYS_PASS);
         }
     }
 }

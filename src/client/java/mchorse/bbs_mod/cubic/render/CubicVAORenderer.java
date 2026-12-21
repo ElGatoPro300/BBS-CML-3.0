@@ -22,11 +22,10 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 public class CubicVAORenderer extends CubicCubeRenderer
 {
-    private GlProgram program;
+    private RenderPipeline program;
     private ModelInstance model;
     private ShaderDrawScope drawScope;
 
@@ -35,7 +34,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
         this.drawScope = drawScope;
     }
 
-    public CubicVAORenderer(GlProgram program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys)
+    public CubicVAORenderer(RenderPipeline program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys)
     {
         super(light, overlay, stencilMap, shapeKeys);
 
@@ -77,7 +76,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
                     VertexFormat format = pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
 
                     this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
-                    ModelVAORenderer.setupUniforms(stack, this.program);
+                    ModelVAORenderer.setupUniforms(stack);
                     modelVAO.render(format, r, g, b, a, lit, this.overlay, group.piece);
                 }
                 else

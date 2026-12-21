@@ -17,6 +17,6 @@ public final class MobPickingDraw
         LayerTextures.bindSampler0(layer);
 
         CustomVertexConsumerProvider.drawLayer(layer);
-        ImmediateDraw.draw(buffer, BBSShaders.pickerModelsPipeline, BBSShaders.getPickerModelsProgram());
+        ImmediateDraw.draw(buffer, BBSShaders.pickerModelsPipeline);
     }
 }

@@ -46,8 +46,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -257,7 +257,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         });
     }
 
-    private void drawBlocks(Color shade, int illumination, GlProgram effect, Consumer<RenderType> hook, PoseStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active, StructureFilter filter)
+    private void drawBlocks(Color shade, int illumination, RenderPipeline effect, Consumer<RenderType> hook, PoseStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active, StructureFilter filter)
     {
         /* Fast GPU VBO path for opaque unfiltered vanilla draws without shader effects or Iris hijack. */
         boolean canUseGpu = shade.a >= 0.999F && !picking && !active && effect == null && hook == null
@@ -277,8 +277,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                GlState._enableBlend(0);
-                FramebufferEmission.coverOpacity(shade.a);
+                GlState._enableBlend();
                 MobPackColorPass.applyGain(effectGain);
             });
         }
@@ -293,7 +292,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         if (hasDiffuse)
         {
-            BBSShaders.uniform(effect, "NoDiffuse", 1F);
+            BBSShaders.uniform("NoDiffuse", 1F);
         }
 
         /* The picker must write encoded object IDs instead of the layer's shaded block colors. */
@@ -308,10 +307,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             if (hasDiffuse)
             {
-                BBSShaders.uniform(effect, "NoDiffuse", 0F);
+                BBSShaders.uniform("NoDiffuse", 0F);
             }
-
-            FramebufferEmission.afterDraw();
 
             if (effectGain != 1F)
             {

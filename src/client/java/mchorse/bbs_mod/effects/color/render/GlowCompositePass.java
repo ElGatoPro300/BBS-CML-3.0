@@ -11,10 +11,8 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 /** Shared scratch targets filter occluded sources before a separable, half-resolution blur. */
 final class GlowCompositePass implements AutoCloseable
@@ -61,44 +59,31 @@ final class GlowCompositePass implements AutoCloseable
                     {
                         this.sceneDepth.delete();
                     }
-                    this.sceneDepth = OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
+                    this.sceneDepth = OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, FilterMode.NEAREST);
                 }
                 OffscreenTextures.copyDepth(this.sceneDepth, state.draw, state.viewport[0], state.viewport[1]);
                 GlState._disableScissorTest();
                 GlState._disableDepthTest();
-                GlState._depthMask(false);
-                GlState._disableBlend(0);
+                GlState._disableBlend();
                 GlState._disableCull();
-                BBSRendering.colorMask(true, true, true, true);
-                if (GlState.isOpenGl())
-                {
-                    GL11.glDisable(GL11.GL_STENCIL_TEST);
-                }
                 this.visible.buffer.apply();
-                GlProgram visibility = BBSShaders.getGlowVisibility();
                 ShaderDrawScope.setShaderTexture(0, view.targets.buffer.getMainTexture().id);
                 ShaderDrawScope.setShaderTexture(1, view.targets.buffer.textures.get(1).id);
                 ShaderDrawScope.setShaderTexture(2, this.sceneDepth.id);
                 BBSUniforms.SCREEN_PASS.set("SceneSampleRadius", jittered ? 1 : 0);
-                FullscreenPass.draw(BBSShaders.glowVisibilityPipeline, visibility);
+                FullscreenPass.draw(BBSShaders.glowVisibilityPipeline);
                 this.horizontal.buffer.apply();
-                GlProgram blur = BBSShaders.getGlowBlur();
                 ShaderDrawScope.setShaderTexture(0, this.visible.buffer.getMainTexture().id);
                 BBSUniforms.SCREEN_PASS.set("Direction", radius / width, 0F);
-                FullscreenPass.draw(BBSShaders.glowBlurPipeline, blur);
+                FullscreenPass.draw(BBSShaders.glowBlurPipeline);
                 state.restoreTarget();
                 state.restoreViewport();
-                GlState._enableBlend(0);
-                if (GlState.isOpenGl())
-                {
-                    GL14.glBlendEquation(GL14.GL_FUNC_ADD);
-                }
-                GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-                GlProgram composite = BBSShaders.getGlowComposite();
+                GlState._enableBlend();
+                GlState._blendFuncSeparate(BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
                 ShaderDrawScope.setShaderTexture(0, this.horizontal.buffer.getMainTexture().id);
                 BBSUniforms.SCREEN_PASS.set("Direction", 0F, radius / height);
                 BBSUniforms.SCREEN_PASS.set("Fade", fade(radius));
-                FullscreenPass.draw(BBSShaders.glowCompositePipeline, composite);
+                FullscreenPass.draw(BBSShaders.glowCompositePipeline);
             }
         });
     }

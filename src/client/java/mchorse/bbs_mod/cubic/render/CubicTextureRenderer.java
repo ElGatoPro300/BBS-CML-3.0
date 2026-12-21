@@ -15,12 +15,12 @@ import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.Map;
 
@@ -32,12 +32,12 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     private final Map<String, Link> defaults;
     private final int original;
     private final boolean vao;
-    private final GlProgram program;
+    private final RenderPipeline program;
     private final boolean surfacePass;
     private final MaterialDrawSettings materials;
     private final Map<String, String> names;
 
-    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, GlProgram program, boolean surfacePass, MaterialDrawSettings materials, Map<String, String> names)
+    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, RenderPipeline program, boolean surfacePass, MaterialDrawSettings materials, Map<String, String> names)
     {
         super(0, 0, null, null);
         this.renderer = renderer;
@@ -73,7 +73,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
 
         MaterialDrawSettings.Entry material = this.materials.get(materialName);
         MaterialCulling culling = this.materials.table() == null ? MaterialCulling.MODEL : this.materials.table().resolveCulling(materialName, group.id);
-        boolean previousCulling = GlState.queryCullEnabled();
+        boolean previousCulling = GlState.isCullEnabled();
 
         /* The face culling of the Material modifier holds only for the draw of this group */
         if (culling != MaterialCulling.MODEL)
@@ -81,7 +81,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             this.setCulling(culling.resolve(previousCulling));
         }
 
-        try (MaterialUniformScope scope = new MaterialUniformScope(this.program, material.normal(), material.specular()))
+        try (MaterialUniformScope scope = new MaterialUniformScope(material.normal(), material.specular()))
         {
             if (this.vao) return this.renderer.renderGroup(null, stack, group, model);
             BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.ENTITY);
@@ -93,11 +93,11 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
                 {
                     if (GlintModelPass.isDrawingLayer())
                     {
-                        ImmediateDraw.draw(buffer, BBSShaders.pipelineOf(this.program), this.program, true);
+                        ImmediateDraw.draw(buffer, BBSShaders.pipelineOf(this.program), true);
                     }
                     else if (BBSRendering.isRenderingOffscreen() || this.surfacePass)
                     {
-                        ImmediateDraw.draw(buffer, BBSShaders.modelPipeline, this.program, this.surfacePass);
+                        ImmediateDraw.draw(buffer, BBSShaders.modelPipeline, this.surfacePass);
                     }
                     else
                     {

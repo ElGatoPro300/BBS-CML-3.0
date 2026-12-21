@@ -225,7 +225,6 @@ public final class FilmPovHandEditor
             GlState._disableScissorTest();
             GlState._enableDepthTest();
             DepthConvention.depthCloserOrEqual();
-            GlState._depthMask(true);
             map.setup();
             map.setIncrement(true);
             stencil.apply();

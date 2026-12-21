@@ -25,7 +25,7 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -272,14 +272,14 @@ final class OutlineCaptureGroup
             });
         }
 
-        void uniforms(GlProgram shader, float depthSampleRadius, float opacity, int id)
+        void uniforms(RenderPipeline shader, float depthSampleRadius, float opacity, int id)
         {
-            BBSShaders.uniform(shader, "OutlineColor", this.color.r, this.color.g, this.color.b, this.color.a * opacity);
-            BBSShaders.uniform(shader, "OutlineStyle", (float) id, this.thickness, this.speed, this.scale);
-            BBSShaders.uniform(shader, "DepthSampleRadius", depthSampleRadius);
+            BBSShaders.uniform("OutlineColor", this.color.r, this.color.g, this.color.b, this.color.a * opacity);
+            BBSShaders.uniform("OutlineStyle", (float) id, this.thickness, this.speed, this.scale);
+            BBSShaders.uniform("DepthSampleRadius", depthSampleRadius);
 
             /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */
-            BBSShaders.uniform(shader, "SolidAlpha", this.output.equals(RenderLayerSet.BASE) ? 0F : 1F);
+            BBSShaders.uniform("SolidAlpha", this.output.equals(RenderLayerSet.BASE) ? 0F : 1F);
         }
     }
 }

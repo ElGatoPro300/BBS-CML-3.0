@@ -13,9 +13,6 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,12 +27,10 @@ import java.util.List;
 public final class DepthConvention
 {
     /** Depth func that passes fragments closer than or at the stored depth. */
-    public static final int CLOSER_OR_EQUAL = GL11.GL_GEQUAL;
+    public static final CompareOp CLOSER_OR_EQUAL = CompareOp.GREATER_THAN_OR_EQUAL;
 
     /** Depth func that passes fragments strictly closer than the stored depth. */
-    public static final int CLOSER = GL11.GL_GREATER;
-
-    public static final CompareOp CLOSER_OR_EQUAL_OP = CompareOp.GREATER_THAN_OR_EQUAL;
+    public static final CompareOp CLOSER = CompareOp.GREATER_THAN;
 
     /** Depth value of an empty depth buffer, which is also the farthest depth. */
     public static final double FARTHEST = RenderSystem.DEFAULT_DEPTH_CLEAR_VALUE;
@@ -56,41 +51,22 @@ public final class DepthConvention
     /** Clears the bound depth buffer to the farthest depth. */
     public static void clearDepth()
     {
-        clear(GL11.GL_DEPTH_BUFFER_BIT);
+        clear(false, true);
     }
 
-    /** Clears the given buffers, ensuring depth clears to the farthest depth. */
-    public static void clear(int mask)
+    /** Clears the color of the bound target to transparent. */
+    public static void clearColor()
     {
-        if (!GlState.isOpenGl())
-        {
-            clearRenderPearl((mask & GL11.GL_COLOR_BUFFER_BIT) != 0, (mask & GL11.GL_DEPTH_BUFFER_BIT) != 0);
-
-            return;
-        }
-
-        if ((mask & GL11.GL_DEPTH_BUFFER_BIT) != 0)
-        {
-            GL11.glClearDepth(FARTHEST);
-        }
-
-        GL11.glClear(mask);
+        clear(true, false);
     }
 
-    /** Clears the depth attachment of the bound draw framebuffer to the farthest depth. */
-    public static void clearDepthAttachment()
+    /** Clears the color of the bound target to transparent and its depth to the farthest one. */
+    public static void clearColorAndDepth()
     {
-        if (!GlState.isOpenGl())
-        {
-            clearRenderPearl(false, true);
-
-            return;
-        }
-
-        GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) FARTHEST});
+        clear(true, true);
     }
 
-    private static void clearRenderPearl(boolean clearColor, boolean clearDepth)
+    private static void clear(boolean clearColor, boolean clearDepth)
     {
         GpuDevice device = RenderSystem.tryGetDevice();
 

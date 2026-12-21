@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
@@ -22,16 +23,13 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * The effects of the colour modifiers over a mob drawn with a shader pack. The pack draws each layer of the mob with a program of its own
@@ -46,11 +44,11 @@ public final class MobPackColorPass implements AutoCloseable
     private final ColorEffects effects;
     private final SurfaceColor surface;
     private final int mode;
-    private final int blendSource;
-    private final int blendDestination;
+    private final BlendFactor blendSource;
+    private final BlendFactor blendDestination;
     private final boolean redraw;
     private final float gain;
-    private final Set<Integer> programs = new HashSet<>();
+    private boolean applied;
     private final List<ColorMaskUniformScope> masks = new ArrayList<>();
     private final List<ColorLayerUniformScope> layers = new ArrayList<>();
     private final List<PackEmission> boosts = new ArrayList<>();
@@ -74,7 +72,7 @@ public final class MobPackColorPass implements AutoCloseable
         return VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
     }
 
-    private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, PoseStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination, float gain)
+    private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, PoseStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, BlendFactor blendSource, BlendFactor blendDestination, float gain)
     {
         this.plan = plan;
         this.bounds = bounds;
@@ -95,7 +93,7 @@ public final class MobPackColorPass implements AutoCloseable
      */
     public static MobPackColorPass shaderSteps(ColorPassPlan plan, ColorBounds bounds, PoseStack root)
     {
-        return new MobPackColorPass(plan, bounds, root, ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, false, 0, 0, 1F);
+        return new MobPackColorPass(plan, bounds, root, ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, false, BlendFactor.ONE, BlendFactor.ZERO, 1F);
     }
 
     /**
@@ -105,7 +103,7 @@ public final class MobPackColorPass implements AutoCloseable
      * @param layers the effect alone, with the masks that restrict it
      * @param gain   the brightness the colour of the layers is multiplied by, which the colour of a vertex cannot hold (see {@link #gainOf})
      */
-    public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, PoseStack root, int blendSource, int blendDestination, float gain)
+    public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, PoseStack root, BlendFactor blendSource, BlendFactor blendDestination, float gain)
     {
         return new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination, gain);
     }
@@ -124,7 +122,7 @@ public final class MobPackColorPass implements AutoCloseable
     /** Called when a layer of the mob starts to draw, with its program already set. */
     public void layer(RenderType layer)
     {
-        GlProgram shader = BBSRendering.getImmediateProgram(RenderPipelineUtils.pipeline(layer));
+        RenderPipeline shader = BBSShaders.program(RenderPipelineUtils.pipeline(layer));
 
         if (shader == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {
@@ -136,9 +134,8 @@ public final class MobPackColorPass implements AutoCloseable
         if (this.redraw)
         {
             /* The layer set its own state when it started: the redraw is added over the mob, not drawn into it */
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(this.blendSource, this.blendDestination, GL11.GL_ONE, GL11.GL_ZERO);
-            GlState._depthMask(false);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(this.blendSource, this.blendDestination, BlendFactor.ONE, BlendFactor.ZERO);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         }
 
@@ -147,28 +144,25 @@ public final class MobPackColorPass implements AutoCloseable
             return;
         }
 
-        int program = shader != null ? shader.getProgramId() : 0;
-
-        if (!this.programs.add(program) || !ColorMaskUniformScope.supports(shader)
+        if (this.applied || !ColorMaskUniformScope.supports(shader)
             || (!this.plan.isEmpty() && !ColorLayerUniformScope.supports(shader))
             || (this.mode != 0 && !BBSUniforms.hasField(shader, "bbsSurfaceMode")))
         {
             return;
         }
 
+        this.applied = true;
         this.masks.add(new ColorMaskUniformScope(this.effects, this.rootView, this.surface, this.mode));
 
         if (this.emission > 0F && PackEmission.supports(shader))
         {
-            this.boosts.add(new PackEmission(shader, this.emission));
+            this.boosts.add(new PackEmission(this.emission));
         }
 
         if (!this.plan.isEmpty())
         {
-            this.layers.add(new ColorLayerUniformScope(shader, this.plan, this.bounds, this.rootView, ColorWorldView::current));
+            this.layers.add(new ColorLayerUniformScope(this.plan, this.bounds, this.rootView, ColorWorldView::current));
         }
-
-        BBSUniforms.bind(shader);
     }
 
     /** @return whether the pass is a redraw over the mob, which brings its own blend */

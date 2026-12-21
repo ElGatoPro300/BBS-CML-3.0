@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
@@ -15,12 +14,7 @@ import net.minecraft.client.renderer.fog.FogRenderer;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
-
-import java.nio.ByteBuffer;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 /**
  * The silhouette of the body of a form, in a texture of the size of the frame: the alpha is set where the body covers the pixel. A
@@ -38,10 +32,6 @@ public final class OutlineBodyMask
      */
     public static final int SLOTS = 8;
 
-    /** The texture units of the game's shaders that the mask puts back (the texture, the overlay, the lightmap and the ones after them). */
-    private static final int SHADER_TEXTURES = 12;
-
-    private static final int[] framebuffer = new int[SLOTS];
     private static final Framebuffer[] gpuFramebuffers = new Framebuffer[SLOTS];
     private static final int[] texture = new int[SLOTS];
     private static final int[] width = new int[SLOTS];
@@ -99,90 +89,7 @@ public final class OutlineBodyMask
 
         RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 
-        if (!GlState.isOpenGl())
-        {
-            return renderRenderPearl(body, slot, main.width, main.height);
-        }
-
-        if (!ensure(slot, main.width, main.height))
-        {
-            return 0;
-        }
-
-        int previous = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int[] viewport = new int[4];
-        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        GpuBufferSlice savedFog = RenderSystem.getShaderFog();
-        OutlineGlState saved = OutlineGlState.capture();
-        int[] shaderTextures = new int[SHADER_TEXTURES];
-        float[] shaderColor = ShaderDrawScope.getColorArray();
-
-        /* The mask is made when a draw reads it, in the middle of the draw of a body: the textures the game hands the program, its color, and the lightmap and the overlay that the forms drawn into the mask leave off, are put back for it */
-        for (int i = 0; i < shaderTextures.length; i++)
-        {
-            shaderTextures[i] = ShaderDrawScope.getShaderTexture(i);
-        }
-
-
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-
-        try
-        {
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer[slot]);
-            GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            GlState._colorMask(15);
-            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
-            FramebufferEmission.afterDraw();
-
-            /* The cache of the game says the color mask is on already while the GL holds the one a shader pack set (nothing), so the call above does nothing: set it on the GL itself */
-            GL11.glColorMask(true, true, true, true);
-            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
-            FramebufferEmission.afterDraw();
-            GlState._depthMask(false);
-            GlState._disableDepthTest();
-            GlState._disableBlend(0);
-            GL11.glClearColor(0F, 0F, 0F, 0F);
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-
-            /* The fog fades the alpha of the body with the distance: the silhouette is the same at any distance */
-            RenderSystem.setShaderFog(((GameRendererAccessor) Minecraft.getInstance().gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
-
-            drawing = true;
-
-            try
-            {
-                /* Drawn as an offscreen draw: under a shader pack the draws of the mask that use a program of the game (the picture of a framebuffer form) would otherwise be taken by the pack, which binds its own
-                 * framebuffer, as soon as a framebuffer form inside it gives the pack back the main target; the picking colours then landed on the screen and not in the mask */
-                BBSRendering.renderOffscreen(body);
-            }
-            finally
-            {
-                drawing = false;
-            }
-        }
-        finally
-        {
-            RenderSystem.setShaderFog(savedFog);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previous);
-            GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-
-            if (scissor)
-            {
-                GL11.glEnable(GL11.GL_SCISSOR_TEST);
-            }
-
-            saved.restore();
-
-            for (int i = 0; i < shaderTextures.length; i++)
-            {
-                ShaderDrawScope.setShaderTexture(i, shaderTextures[i]);
-            }
-
-            ShaderDrawScope.setColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
-        }
-
-        return texture[slot];
+        return renderRenderPearl(body, slot, main.width, main.height);
     }
 
     private static int renderRenderPearl(Runnable body, int slot, int w, int h)
@@ -201,7 +108,7 @@ public final class OutlineBodyMask
 
             Framebuffer buffer = new Framebuffer().deleteTextures();
 
-            buffer.attach(OffscreenTextures.create(w, h, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
+            buffer.attach(OffscreenTextures.create(w, h, TextureFormat.RGBA_U8, FilterMode.NEAREST));
             gpuFramebuffers[slot] = buffer;
             texture[slot] = buffer.getMainTexture().id;
             width[slot] = w;
@@ -226,18 +133,21 @@ public final class OutlineBodyMask
             }
 
             GlState._disableScissorTest();
-            GlState._colorMask(15);
-            FramebufferEmission.afterDraw();
-            GlState._depthMask(false);
             GlState._disableDepthTest();
-            GlState._disableBlend(0);
+            GlState._disableBlend();
             gpuFramebuffers[slot].clear();
             RenderSystem.setShaderFog(((GameRendererAccessor) Minecraft.getInstance().gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
             drawing = true;
 
-            try (GlState.WriteScope writes = GlState.overrideWrites(false, true))
+            try
             {
-                BBSRendering.renderOffscreen(body);
+                BBSRendering.renderOffscreen(() ->
+                {
+                    try (GlState.WriteScope writes = GlState.overrideWrites(false, true))
+                    {
+                        body.run();
+                    }
+                });
             }
             finally
             {
@@ -247,58 +157,5 @@ public final class OutlineBodyMask
         }
 
         return texture[slot];
-    }
-
-    /** Makes the texture and the framebuffer of the mask for a size, or keeps the ones it has. */
-    private static boolean ensure(int slot, int w, int h)
-    {
-        if (w <= 0 || h <= 0)
-        {
-            return false;
-        }
-
-        if (framebuffer[slot] != 0 && width[slot] == w && height[slot] == h)
-        {
-            return true;
-        }
-
-        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int previousFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-
-        if (framebuffer[slot] != 0)
-        {
-            GL30.glDeleteFramebuffers(framebuffer[slot]);
-            GL11.glDeleteTextures(texture[slot]);
-        }
-
-        texture[slot] = GL11.glGenTextures();
-        framebuffer[slot] = GL30.glGenFramebuffers();
-        width[slot] = w;
-        height[slot] = h;
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture[slot]);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL30.GL_CLAMP_TO_EDGE);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL30.GL_CLAMP_TO_EDGE);
-
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer[slot]);
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture[slot], 0);
-
-        boolean complete = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
-
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-
-        if (!complete)
-        {
-            GL30.glDeleteFramebuffers(framebuffer[slot]);
-            GL11.glDeleteTextures(texture[slot]);
-            framebuffer[slot] = 0;
-            texture[slot] = 0;
-        }
-
-        return complete;
     }
 }

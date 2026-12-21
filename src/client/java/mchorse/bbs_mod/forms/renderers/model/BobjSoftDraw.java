@@ -16,8 +16,8 @@ import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -88,7 +88,7 @@ final class BobjSoftDraw
         return false;
     }
 
-    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<GlProgram> program, float alpha)
+    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<RenderPipeline> program, float alpha)
     {
         boolean soft = SoftOpacityPolicy.isSoft(alpha);
         double distance = SoftFlatDraw.eyeDistanceSq(request.stack());

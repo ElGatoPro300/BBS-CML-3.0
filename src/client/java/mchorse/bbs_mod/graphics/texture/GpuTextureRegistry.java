@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Maps BBS and vanilla texture integer handles to their RenderPearl {@link Texture} or {@link TextureHandle} instances.
- * On OpenGL the handle is the real GL texture ID; on Vulkan it is a synthetic positive handle.
+ * The handle is a synthetic positive id, not a native texture name.
  */
 public final class GpuTextureRegistry
 {
@@ -248,12 +248,5 @@ public final class GpuTextureRegistry
         GpuTextureView view = handle == null ? null : handle.textureView();
 
         return view == null ? null : view.texture();
-    }
-
-    public static GpuTextureView resolveView(int id)
-    {
-        TextureHandle handle = getHandle(id);
-
-        return handle == null ? null : handle.textureView();
     }
 }

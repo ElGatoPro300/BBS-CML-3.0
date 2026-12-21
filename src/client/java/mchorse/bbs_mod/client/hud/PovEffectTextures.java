@@ -14,9 +14,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-
-import org.lwjgl.opengl.GL13;
 
 /** Existing resource/animation ownership, explicitly sampled by film time. */
 public final class PovEffectTextures
@@ -34,12 +33,10 @@ public final class PovEffectTextures
     public static void quad(Matrix4f matrix, Texture texture, float x, float y, float width, float height, float z,
         float u, float v, float uw, float vh, Color color)
     {
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        GlState._bindTexture(texture.id);
         /* Apply opacity after vanilla's vertex-alpha cutout test, including the faint water overlay. */
         ShaderDrawScope.setColor(color.r, color.g, color.b, color.a);
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(770, 771, 1, 771);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
         GlState._disableDepthTest();
         GlState._disableCull();
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);

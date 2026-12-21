@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -12,8 +11,7 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -375,61 +373,11 @@ final class TextureRuntimeSlots
 
     private static void uploadPixels(TextureManager textures, Link link, Pixels pixels)
     {
-        if (!GlState.isOpenGl())
-        {
-            Texture texture = textures.createTexture(link, GL11.GL_NEAREST);
-
-            pixels.rewindBuffer();
-            texture.setFormat(TextureFormat.RGBA_U8);
-            texture.uploadTexture(pixels);
-            pixels.rewindBuffer();
-
-            return;
-        }
-
-        int previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        Texture texture = textures.createTexture(link, GL11.GL_NEAREST);
+        Texture texture = textures.createTexture(link, FilterMode.NEAREST);
 
         pixels.rewindBuffer();
-        texture.bind();
-
-        try (TextureUploadState ignored = TextureUploadState.push())
-        {
-            TextureUploadState.ensureSingleLevelParameters();
-
-            if (texture.width == pixels.width && texture.height == pixels.height && texture.isValid())
-            {
-                GL11.glTexSubImage2D(
-                    GL11.GL_TEXTURE_2D,
-                    0,
-                    0,
-                    0,
-                    pixels.width,
-                    pixels.height,
-                    TextureFormat.RGBA_U8.format,
-                    TextureFormat.RGBA_U8.type,
-                    pixels.getBuffer()
-                );
-            }
-            else
-            {
-                texture.setFormat(TextureFormat.RGBA_U8);
-                texture.setSize(pixels.width, pixels.height);
-                GL11.glTexImage2D(
-                    GL11.GL_TEXTURE_2D,
-                    0,
-                    TextureFormat.RGBA_U8.internal,
-                    pixels.width,
-                    pixels.height,
-                    0,
-                    TextureFormat.RGBA_U8.format,
-                    TextureFormat.RGBA_U8.type,
-                    pixels.getBuffer()
-                );
-            }
-        }
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousBinding);
+        texture.setFormat(TextureFormat.RGBA_U8);
+        texture.uploadTexture(pixels);
         pixels.rewindBuffer();
     }
 }

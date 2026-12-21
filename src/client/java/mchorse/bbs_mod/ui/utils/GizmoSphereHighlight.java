@@ -20,9 +20,7 @@ import org.joml.Vector2f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 /**
  * Projects the gizmo trackball sphere to screen space and renders its frosted overlay
@@ -121,8 +119,6 @@ final class GizmoSphereHighlight
         float pixelScale = fbWidth / (float) Math.max(1, context.menu.width);
         int pw = Math.max(1, Math.min(512, Math.round(rw * pixelScale)));
         int ph = Math.max(1, Math.min(512, Math.round(rh * pixelScale)));
-        float scaleX = pw / (float) rw;
-        float scaleY = ph / (float) rh;
 
         Texture texture;
 
@@ -152,39 +148,19 @@ final class GizmoSphereHighlight
                 GlState._disableScissorTest();
                 RenderTypeDrawScissor.disable();
                 this.sphereHighlight.getFramebuffer().apply();
-                GlState._colorMask(15);
-                if (GlState.isOpenGl())
-                {
-                    GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                }
-                else
-                {
-                    DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT);
-                }
+                DepthConvention.clearColor();
 
                 Matrix4f drawProjection = projection;
 
-                if (GlState.isOpenGl())
-                {
-                    GlState._viewport(
-                        Math.round(-(rectX - area.x) * scaleX),
-                        Math.round(-(area.ey() - rectY - rh) * scaleY),
-                        Math.round(area.w * scaleX),
-                        Math.round(area.h * scaleY)
-                    );
-                }
-                else
-                {
-                    /* Vulkan viewports cannot use negative offsets; apply the exact NDC sub-rect crop to projection instead. */
-                    GlState._viewport(0, 0, pw, ph);
+                /* Vulkan viewports cannot use negative offsets; apply the exact NDC sub-rect crop to projection instead. */
+                GlState._viewport(0, 0, pw, ph);
 
-                    float sx = area.w / (float) rw;
-                    float tx = (area.w - 2F * (rectX - area.x) - rw) / (float) rw;
-                    float sy = area.h / (float) rh;
-                    float ty = (area.h - 2F * (area.ey() - rectY - rh) - rh) / (float) rh;
+                float sx = area.w / (float) rw;
+                float tx = (area.w - 2F * (rectX - area.x) - rw) / (float) rw;
+                float sy = area.h / (float) rh;
+                float ty = (area.h - 2F * (area.ey() - rectY - rh) - rh) / (float) rh;
 
-                    drawProjection = new Matrix4f().translate(tx, ty, 0F).scale(sx, sy, 1F).mul(projection);
-                }
+                drawProjection = new Matrix4f().translate(tx, ty, 0F).scale(sx, sy, 1F).mul(projection);
 
                 GlState._disableDepthTest();
 
@@ -226,16 +202,18 @@ final class GizmoSphereHighlight
         float alpha = lit ? 0.48F : 0.14F;
         float shade = lit ? 1.0F : 0.92F;
 
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GlState._depthMask(false);
-        rings.drawSphere(
-            stack.last().pose(),
-            BBSRendering.getProjectionMatrix(),
-            shade, shade, shade, alpha * opacity,
-            lastSphereLocalRadius / baseRing
-        );
-        GlState._depthMask(true);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
+
+        try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
+        {
+            rings.drawSphere(
+                stack.last().pose(),
+                BBSRendering.getProjectionMatrix(),
+                shade, shade, shade, alpha * opacity,
+                lastSphereLocalRadius / baseRing
+            );
+        }
     }
 
     private boolean projectSpherePoint(

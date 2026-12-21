@@ -5,8 +5,7 @@ import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 /**
  * Shared HDR mip-chain framebuffer pyramid for multi-pass post-processing
@@ -73,9 +72,9 @@ final class PostProcessMipPyramid
     private Framebuffer createMipFbo(int width, int height)
     {
         Framebuffer fbo = new Framebuffer().deleteTextures();
-        Texture tex = OffscreenTextures.create(width, height, TextureFormat.RGBA_F16, GL11.GL_LINEAR);
+        Texture tex = OffscreenTextures.create(width, height, TextureFormat.RGBA_F16, FilterMode.LINEAR);
 
-        fbo.attach(tex, GL30.GL_COLOR_ATTACHMENT0);
+        fbo.attach(tex);
         fbo.unbind();
 
         return fbo;

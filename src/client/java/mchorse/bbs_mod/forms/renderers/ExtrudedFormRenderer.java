@@ -39,10 +39,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.Set;
 import java.util.function.Supplier;
@@ -74,7 +74,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
         /* The matrix of the card mirrors Y, which turns the winding of the faces: with the culling on only the back ones would show */
-        boolean cull = GlState.queryCullEnabled();
+        boolean cull = GlState.isCullEnabled();
 
         GlState._disableCull();
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
@@ -88,7 +88,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
         finally
         {
-            GlState._depthFunc(GL11.GL_ALWAYS);
+            GlState._depthFunc(CompareOp.ALWAYS_PASS);
 
             if (cull)
             {
@@ -102,7 +102,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     @Override
     protected void render3D(FormRenderingContext context)
     {
-        Supplier<GlProgram> shader = context.isPicking()
+        Supplier<RenderPipeline> shader = context.isPicking()
             ? BBSShaders::getPickerModelsProgram
             : (BBSRendering.useIrisWorldEntityShader(true) ? BBSRendering::getEntityTranslucentProgram : BBSShaders::getModel);
 
@@ -120,7 +120,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
     }
 
-    private void renderModel(Supplier<GlProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
+    private void renderModel(Supplier<RenderPipeline> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
     {
         Link texture = this.form.texture.get();
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(texture);
@@ -224,18 +224,10 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
              * first, so what stands behind them is hidden (the colors are not touched) */
                 SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
                 {
-                    GlState._colorMask(0);
-                    GlState._depthMask(true);
-
-                    try
+                    try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
                     {
                         OutlineFlatPass.drawDepth(this.form, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
                         this.drawEffects(ColorPassPlan.EMPTY, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay);
-                    }
-                    finally
-                    {
-                        GlState._colorMask(15);
-                        GlState._depthMask(false);
                     }
                 }));
             }
@@ -264,7 +256,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     }
 
     /** The form once per pass of the colour effects; with none it is the one draw there always was. */
-    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<GlProgram> shader, ModelVAO data, PoseStack drawStack, Color tint, int light, int overlay)
+    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<RenderPipeline> shader, ModelVAO data, PoseStack drawStack, Color tint, int light, int overlay)
     {
         VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, shader, (program, shade, illumination) ->
         {
@@ -281,29 +273,29 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }));
     }
 
-    private void drawModel(Supplier<GlProgram> shader, ModelVAO data, PoseStack matrices, float r, float g, float b, float a, int light, int overlay)
+    private void drawModel(Supplier<RenderPipeline> shader, ModelVAO data, PoseStack matrices, float r, float g, float b, float a, int light, int overlay)
     {
         /* A redraw of an effect (a glow adds, a darkening one multiplies) brings its own blend, which this must not put the default one over */
         boolean redrawing = ModelSurfaceColorPass.isRedrawing();
 
-        GlState._enableBlend(0);
+        GlState._enableBlend();
 
         if (!redrawing)
         {
-            GlState._blendFuncSeparate(770, 771, 1, 0);
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         }
 
-        GlProgram program = shader.get();
+        RenderPipeline program = shader.get();
 
         /* The normal and specular intensity of the form in the program that draws it, as a model form does with its materials */
-        try (MaterialUniformScope intensity = new MaterialUniformScope(program, this.form.pbrNormalIntensity.get(), this.form.pbrSpecularIntensity.get()))
+        try (MaterialUniformScope intensity = new MaterialUniformScope(this.form.pbrNormalIntensity.get(), this.form.pbrSpecularIntensity.get()))
         {
             ModelVAORenderer.render(program, data, matrices, r, g, b, a, light, overlay);
         }
 
         if (!redrawing)
         {
-            GlState._disableBlend(0);
+            GlState._disableBlend();
         }
     }
 }

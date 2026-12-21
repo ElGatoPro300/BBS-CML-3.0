@@ -6,7 +6,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -26,7 +25,6 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;
-import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
 import java.io.File;
@@ -198,34 +196,17 @@ public class VideoRecorder implements AutoCloseable
 
             this.pboIndex = 0;
 
-            if (GlState.isOpenGl())
+            GpuDevice device = RenderSystem.getDevice();
+            int rgbaSize = Math.multiplyExact(Math.multiplyExact(width, height), 4);
+
+            this.gpuStaging = new GpuBuffer[2];
+            this.gpuFences = new GpuFence[2];
+
+            for (int i = 0; i < 2; i++)
             {
-                this.pbos = new int[2];
+                int slot = i;
 
-                for (int i = 0; i < 2; i++)
-                {
-                    this.pbos[i] = GL30.glGenBuffers();
-
-                    GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[i]);
-                    GL30.glBufferData(GL30.GL_PIXEL_PACK_BUFFER, size, GL30.GL_STREAM_READ);
-                }
-
-                GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
-            }
-            else
-            {
-                GpuDevice device = RenderSystem.getDevice();
-                int rgbaSize = Math.multiplyExact(Math.multiplyExact(width, height), 4);
-
-                this.gpuStaging = new GpuBuffer[2];
-                this.gpuFences = new GpuFence[2];
-
-                for (int i = 0; i < 2; i++)
-                {
-                    int slot = i;
-
-                    this.gpuStaging[i] = device.createBuffer(() -> "bbs:video_staging_" + slot, GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, rgbaSize);
-                }
+                this.gpuStaging[i] = device.createBuffer(() -> "bbs:video_staging_" + slot, GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, rgbaSize);
             }
 
             ProcessBuilder builder = new ProcessBuilder(args);
@@ -439,17 +420,6 @@ public class VideoRecorder implements AutoCloseable
             this.gameAudio = null;
         }
 
-        if (this.pbos != null)
-        {
-            if (GlState.isOpenGl())
-            {
-                for (int pbo : this.pbos)
-                {
-                    GL30.glDeleteBuffers(pbo);
-                }
-            }
-        }
-
         if (this.gpuFences != null)
         {
             for (int i = 0; i < this.gpuFences.length; i++)
@@ -475,7 +445,6 @@ public class VideoRecorder implements AutoCloseable
             }
         }
 
-        this.pbos = null;
         this.gpuStaging = null;
         this.gpuFences = null;
         this.textureId = -1;
@@ -530,38 +499,7 @@ public class VideoRecorder implements AutoCloseable
 
     private void writePbo(int index) throws IOException
     {
-        if (!GlState.isOpenGl())
-        {
-            this.writeStagingRenderPearl(index);
-
-            return;
-        }
-
-        int packBuffer = GL30.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
-        GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[index]);
-        ByteBuffer mappedBuffer = GL30.glMapBuffer(GL30.GL_PIXEL_PACK_BUFFER, GL30.GL_READ_ONLY);
-
-        try
-        {
-            if (mappedBuffer == null)
-            {
-                throw new IOException("Cannot read video frame buffer");
-            }
-
-            while (mappedBuffer.hasRemaining())
-            {
-                this.channel.write(mappedBuffer);
-            }
-        }
-        finally
-        {
-            if (mappedBuffer != null)
-            {
-                GL30.glUnmapBuffer(GL30.GL_PIXEL_PACK_BUFFER);
-            }
-
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
-        }
+        this.writeStagingRenderPearl(index);
     }
 
     private void writeStagingRenderPearl(int index) throws IOException
@@ -611,46 +549,7 @@ public class VideoRecorder implements AutoCloseable
 
     private void captureTexture(int pbo) throws IOException
     {
-        if (!GlState.isOpenGl())
-        {
-            this.captureTextureRenderPearl(pbo);
-
-            return;
-        }
-
-        int texture = GL30.glGetInteger(GL30.GL_TEXTURE_BINDING_2D);
-        int packBuffer = GL30.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
-        int alignment = GL30.glGetInteger(GL30.GL_PACK_ALIGNMENT);
-        int rowLength = GL30.glGetInteger(GL30.GL_PACK_ROW_LENGTH);
-        int skipPixels = GL30.glGetInteger(GL30.GL_PACK_SKIP_PIXELS);
-        int skipRows = GL30.glGetInteger(GL30.GL_PACK_SKIP_ROWS);
-
-        try
-        {
-            GlState._bindTexture(this.textureId);
-
-            if (GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_2D, 0, GL30.GL_TEXTURE_WIDTH) != this.textureWidth
-                || GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_2D, 0, GL30.GL_TEXTURE_HEIGHT) != this.textureHeight)
-            {
-                throw new IOException("Video frame dimensions do not match the export dimensions");
-            }
-
-            GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, 1);
-            GL30.glPixelStorei(GL30.GL_PACK_ROW_LENGTH, 0);
-            GL30.glPixelStorei(GL30.GL_PACK_SKIP_PIXELS, 0);
-            GL30.glPixelStorei(GL30.GL_PACK_SKIP_ROWS, 0);
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[pbo]);
-            GL30.glGetTexImage(GL30.GL_TEXTURE_2D, 0, GL30.GL_BGR, GL30.GL_UNSIGNED_BYTE, 0L);
-        }
-        finally
-        {
-            GlState._bindTexture(texture);
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
-            GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, alignment);
-            GL30.glPixelStorei(GL30.GL_PACK_ROW_LENGTH, rowLength);
-            GL30.glPixelStorei(GL30.GL_PACK_SKIP_PIXELS, skipPixels);
-            GL30.glPixelStorei(GL30.GL_PACK_SKIP_ROWS, skipRows);
-        }
+        this.captureTextureRenderPearl(pbo);
     }
 
     private void captureTextureRenderPearl(int slot) throws IOException
@@ -708,7 +607,7 @@ public class VideoRecorder implements AutoCloseable
 
         try
         {
-            int slotCount = this.pbos != null ? this.pbos.length : this.gpuStaging.length;
+            int slotCount = this.gpuStaging.length;
             int pbo = this.pboIndex;
             int nextPbo = (this.pboIndex + 1) % slotCount;
 

@@ -7,7 +7,7 @@ import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 /**
  * The Gradient mode for the program of the shell: the colors and positions of the gradient as uniforms, and the row that takes a position
@@ -115,7 +115,7 @@ public final class OutlineGradientPaint
     }
 
     /** Sets the uniforms of the gradient on the program of the shell (the mode is the caller's). */
-    static void upload(GlProgram program, OutlineGradient gradient, ColorBounds bounds, Matrix4f groupToModel)
+    static void upload(RenderPipeline program, OutlineGradient gradient, ColorBounds bounds, Matrix4f groupToModel)
     {
         float[] positions = new float[8];
         int count = gradient.stops().size();
@@ -125,20 +125,20 @@ public final class OutlineGradientPaint
             OutlineGradient.Stop stop = gradient.stops().get(i);
 
             positions[i] = stop.position();
-            set(program, "GradientColor" + i, (stop.argb() >> 16 & 255) / 255F, (stop.argb() >> 8 & 255) / 255F, (stop.argb() & 255) / 255F, (stop.argb() >>> 24) / 255F);
+            set("GradientColor" + i, (stop.argb() >> 16 & 255) / 255F, (stop.argb() >> 8 & 255) / 255F, (stop.argb() & 255) / 255F, (stop.argb() >>> 24) / 255F);
         }
 
-        set(program, "GradientPos0", positions[0], positions[1], positions[2], positions[3]);
-        set(program, "GradientPos1", positions[4], positions[5], positions[6], positions[7]);
-        BBSShaders.uniformInt(program, "GradientCount", count);
+        set("GradientPos0", positions[0], positions[1], positions[2], positions[3]);
+        set("GradientPos1", positions[4], positions[5], positions[6], positions[7]);
+        BBSShaders.uniformInt("GradientCount", count);
 
         Vector4f row = row(gradient, bounds, groupToModel);
 
-        set(program, "GradientRow", row.x, row.y, row.z, row.w);
+        set("GradientRow", row.x, row.y, row.z, row.w);
     }
 
-    private static void set(GlProgram program, String name, float x, float y, float z, float w)
+    private static void set(String name, float x, float y, float z, float w)
     {
-        BBSShaders.uniform(program, name, x, y, z, w);
+        BBSShaders.uniform(name, x, y, z, w);
     }
 }

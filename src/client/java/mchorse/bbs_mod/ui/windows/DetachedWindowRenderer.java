@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.ui.windows;
 
-import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
 import mchorse.bbs_mod.utils.window.WindowViewport;
@@ -9,9 +7,6 @@ import mchorse.bbs_mod.utils.window.WindowViewport;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 /**
  * Render BBS on the main context; only framebuffer presentation uses the window's context.
@@ -75,17 +70,7 @@ public final class DetachedWindowRenderer implements AutoCloseable
             RenderBackend.setShaderColor(1F, 1F, 1F, 1F);
 
             WindowUiRenderer.render(this.window.getMenu(), viewport, this.framebuffer);
-
-            if (GlState.isOpenGl())
-            {
-                Framebuffer.bindMinecraft(this.framebuffer);
-                int fbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-                this.presenter.publish(fbo, viewport.pixelWidth(), viewport.pixelHeight());
-            }
-            else
-            {
-                this.presenter.publish(this.framebuffer.getColorTextureView(), viewport.pixelWidth(), viewport.pixelHeight());
-            }
+            this.presenter.publish(this.framebuffer.getColorTextureView(), viewport.pixelWidth(), viewport.pixelHeight());
         }
 
         this.nextFrame = now + 1000000000L / 60L;

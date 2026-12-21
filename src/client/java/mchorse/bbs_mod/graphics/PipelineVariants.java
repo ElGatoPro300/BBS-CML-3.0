@@ -264,7 +264,7 @@ public final class PipelineVariants
             DepthStencilState depth = source.getDepthStencilState();
             DepthStencilState scopedDepth = depth == null && !depthWrite && depthTest == null ? null
                 : new DepthStencilState(depthTest == null ? depth == null ? CompareOp.ALWAYS_PASS : depth.depthTest()
-                    : depthTest ? DepthConvention.CLOSER_OR_EQUAL_OP : CompareOp.ALWAYS_PASS, depthWrite,
+                    : depthTest ? DepthConvention.CLOSER_OR_EQUAL : CompareOp.ALWAYS_PASS, depthWrite,
                     depth == null ? 0F : depth.depthBiasScaleFactor(), depth == null ? 0F : depth.depthBiasConstant());
             ColorTargetState color = primaryColorTarget(contract);
             VertexFormat sourceFormat = BBSRendering.isIrisLoaded()

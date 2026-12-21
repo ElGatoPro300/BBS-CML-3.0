@@ -3,15 +3,11 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
-import mchorse.bbs_mod.graphics.GlState;
-import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import org.joml.Matrix4f;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL20;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 /** Color mask parameters; no active effect is stored outside this draw scope. */
 public final class ColorMaskUniformScope implements AutoCloseable
@@ -19,16 +15,9 @@ public final class ColorMaskUniformScope implements AutoCloseable
     private final byte[] previous = BBSUniforms.COLOR_MASK.snapshot();
     private final PaintUniformScope paint;
 
-    public static boolean supports(GlProgram program)
+    public static boolean supports(RenderPipeline pipeline)
     {
-        if (!GlState.isOpenGl())
-        {
-            return true;
-        }
-
-        return program != null && program.getProgramId() > 0
-            && (ProgramBindings.get(program).block(BBSUniforms.COLOR_MASK.getName()) >= 0
-                || GL20.glGetUniformLocation(program.getProgramId(), "bbsColorMaskEnabled") >= 0);
+        return BBSUniforms.hasField(pipeline, "bbsColorMaskEnabled");
     }
 
     public ColorMaskUniformScope(ColorEffects effects, Matrix4f rootView)

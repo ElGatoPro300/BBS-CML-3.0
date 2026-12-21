@@ -1,8 +1,5 @@
 package mchorse.bbs_mod.utils.iris;
 
-import mchorse.bbs_mod.graphics.GlState;
-import mchorse.bbs_mod.graphics.RenderPassState;
-import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 
 import net.minecraft.client.renderer.texture.TextureHandle;
@@ -10,8 +7,6 @@ import net.minecraft.client.renderer.texture.TextureHandle;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-
-import org.lwjgl.opengl.GL11;
 
 /** Non-owning bridge from BBS texture IDs to the texture objects used by Iris. */
 public abstract class IrisRawTexture implements TextureHandle, AutoCloseable
@@ -52,19 +47,6 @@ public abstract class IrisRawTexture implements TextureHandle, AutoCloseable
             this.borrowed = registered;
 
             return;
-        }
-
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
-        try (RenderPassState state = new RenderPassState())
-        {
-            GlState._bindTexture(id);
-            int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-            int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-            this.borrowed = AdoptedTexture.borrow(id, width, height);
         }
     }
 

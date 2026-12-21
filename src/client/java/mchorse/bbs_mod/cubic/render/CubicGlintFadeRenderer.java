@@ -7,12 +7,12 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.function.Supplier;
 
@@ -23,10 +23,10 @@ import java.util.function.Supplier;
 public final class CubicGlintFadeRenderer extends CubicCubeRenderer
 {
     private final CubicCubeRenderer renderer;
-    private final Supplier<GlProgram> shader;
+    private final Supplier<RenderPipeline> shader;
     private final VertexFormat format;
 
-    public CubicGlintFadeRenderer(CubicCubeRenderer renderer, Supplier<GlProgram> shader, VertexFormat format)
+    public CubicGlintFadeRenderer(CubicCubeRenderer renderer, Supplier<RenderPipeline> shader, VertexFormat format)
     {
         super(0, 0, null, null);
 
@@ -44,7 +44,7 @@ public final class CubicGlintFadeRenderer extends CubicCubeRenderer
 
         if (built != null)
         {
-            GlintModelPass.fadedByLimb(group.color.a, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(this.shader.get()), this.shader.get(), true));
+            GlintModelPass.fadedByLimb(group.color.a, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(this.shader.get()), true));
         }
 
         return result;

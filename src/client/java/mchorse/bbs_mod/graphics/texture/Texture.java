@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.graphics.texture;
 
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
@@ -18,19 +17,13 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 
 /**
  * RenderPearl-backed texture managing a {@link GpuTexture}, {@link GpuTextureView}, and {@link GpuSampler}.
- * Works identically on Vulkan and OpenGL; keeps {@link #id} synchronized with the GL handle when OpenGL is active.
  */
 public class Texture implements TextureHandle
 {
@@ -40,7 +33,6 @@ public class Texture implements TextureHandle
         | GpuTexture.USAGE_RENDER_ATTACHMENT;
 
     public int id;
-    public int target = GL11.GL_TEXTURE_2D;
 
     public int width;
     public int height;
@@ -51,9 +43,8 @@ public class Texture implements TextureHandle
 
     private AnimatedTexture parent;
     private TextureFormat format = TextureFormat.RGBA_U8;
-    private int filter = GL11.GL_NEAREST;
-    private int wrap = GL11.GL_REPEAT;
-    private AddressMode wrapMode = AddressMode.REPEAT;
+    private FilterMode filter = FilterMode.NEAREST;
+    private AddressMode wrap = AddressMode.REPEAT;
 
     private GpuTexture gpuTexture;
     private GpuTextureView gpuTextureView;
@@ -144,7 +135,7 @@ public class Texture implements TextureHandle
         device.createCommandEncoder().writeToTexture(this.gpuTexture, data, 0, 0, 0, w, h, 0);
     }
 
-    public static Texture textureFromPixels(Pixels pixels, int filter)
+    public static Texture textureFromPixels(Pixels pixels, FilterMode filter)
     {
         Texture texture = new Texture();
 
@@ -157,11 +148,8 @@ public class Texture implements TextureHandle
 
     public Texture()
     {
-        if (!GlState.isOpenGl())
-        {
-            this.id = GpuTextureRegistry.allocateSyntheticId();
-            GpuTextureRegistry.register(this.id, this);
-        }
+        this.id = GpuTextureRegistry.allocateSyntheticId();
+        GpuTextureRegistry.register(this.id, this);
     }
 
     public GpuTexture getGpuTexture()
@@ -185,9 +173,7 @@ public class Texture implements TextureHandle
     @Override
     public GpuSampler sampler()
     {
-        FilterMode mode = this.isLinear() ? FilterMode.LINEAR : FilterMode.NEAREST;
-
-        return RenderSystem.getSamplerCache().getSampler(this.wrapMode, this.wrapMode, mode, mode, this.isReallyMipmap());
+        return RenderSystem.getSamplerCache().getSampler(this.wrap, this.wrap, this.filter, this.filter, this.isReallyMipmap());
     }
 
     public void setParent(AnimatedTexture parent)
@@ -233,45 +219,21 @@ public class Texture implements TextureHandle
     public void bind()
     {
         ShaderDrawScope.setBoundTexture(0, this);
-
-        if (GlState.isOpenGl())
-        {
-            this.getGpuTexture();
-            GlState._bindTexture(this.id);
-        }
     }
 
     public void bind(int unit)
     {
         ShaderDrawScope.setBoundTexture(unit, this);
-
-        if (GlState.isOpenGl())
-        {
-            this.getGpuTexture();
-            GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
-            GlState._bindTexture(this.id);
-        }
     }
 
     public void unbind()
     {
         ShaderDrawScope.setBoundTexture(0, null);
-
-        if (GlState.isOpenGl())
-        {
-            GlState._bindTexture(0);
-        }
     }
 
     public void unbind(int unit)
     {
         ShaderDrawScope.setBoundTexture(unit, null);
-
-        if (GlState.isOpenGl())
-        {
-            GlState._activeTexture(GL13.GL_TEXTURE0 + unit);
-            GlState._bindTexture(0);
-        }
     }
 
     public void setFormat(TextureFormat format)
@@ -279,103 +241,36 @@ public class Texture implements TextureHandle
         this.format = format;
     }
 
-    public int getFilter()
-    {
-        return this.filter;
-    }
-
     public boolean isLinear()
     {
-        return this.filter == GL11.GL_LINEAR || this.filter == GL11.GL_LINEAR_MIPMAP_NEAREST || this.filter == GL11.GL_LINEAR_MIPMAP_LINEAR;
-    }
-
-    public int getParameter(int parameter)
-    {
-        if (parameter == GL30.GL_TEXTURE_MAX_LEVEL)
-        {
-            return this.maxMipLevel;
-        }
-
-        if (parameter == GL11.GL_TEXTURE_MIN_FILTER || parameter == GL11.GL_TEXTURE_MAG_FILTER)
-        {
-            return this.filter;
-        }
-
-        if (parameter == GL11.GL_TEXTURE_WRAP_S || parameter == GL11.GL_TEXTURE_WRAP_T)
-        {
-            return this.wrap;
-        }
-
-        if (GlState.isOpenGl() && this.id > 0)
-        {
-            this.bind();
-
-            return GL11.glGetTexParameteri(this.target, parameter);
-        }
-
-        return 0;
+        return this.filter == FilterMode.LINEAR;
     }
 
     public void setFilterMipmap(boolean linear, boolean mipmap)
     {
-        int filter = linear ? GL11.GL_LINEAR : GL11.GL_NEAREST;
-
-        this.setFilter(filter);
+        this.setFilter(linear ? FilterMode.LINEAR : FilterMode.NEAREST);
 
         if (!this.isMipmap() && mipmap)
         {
             this.generateMipmap();
         }
 
-        this.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, mipmap ? 4 : 0);
+        this.setMaxMipLevel(mipmap ? 4 : 0);
     }
 
-    public void setFilter(int filter)
+    public void setFilter(FilterMode filter)
     {
         this.filter = filter;
-
-        if (GlState.isOpenGl() && this.id > 0)
-        {
-            this.bind();
-            GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_MAG_FILTER, filter);
-            GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_MIN_FILTER, filter);
-        }
     }
 
-    public void setWrap(int mode)
+    public void setWrap(AddressMode wrap)
     {
-        this.wrap = mode;
-        this.wrapMode = mode == GL12.GL_CLAMP_TO_EDGE ? AddressMode.CLAMP_TO_EDGE : AddressMode.REPEAT;
-
-        if (GlState.isOpenGl() && this.id > 0)
-        {
-            this.bind();
-            GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_WRAP_S, mode);
-            GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_WRAP_T, mode);
-        }
+        this.wrap = wrap;
     }
 
-    public void setParameter(int param, int value)
+    public void setMaxMipLevel(int level)
     {
-        if (param == GL30.GL_TEXTURE_MAX_LEVEL)
-        {
-            this.maxMipLevel = value;
-        }
-        else if (param == GL11.GL_TEXTURE_MIN_FILTER || param == GL11.GL_TEXTURE_MAG_FILTER)
-        {
-            this.filter = value;
-        }
-        else if (param == GL11.GL_TEXTURE_WRAP_S || param == GL11.GL_TEXTURE_WRAP_T)
-        {
-            this.wrap = value;
-            this.wrapMode = value == GL12.GL_CLAMP_TO_EDGE ? AddressMode.CLAMP_TO_EDGE : AddressMode.REPEAT;
-        }
-
-        if (GlState.isOpenGl() && this.id > 0)
-        {
-            this.bind();
-            GL11.glTexParameteri(this.target, param, value);
-        }
+        this.maxMipLevel = level;
     }
 
     public void delete()
@@ -401,33 +296,18 @@ public class Texture implements TextureHandle
 
     public void updateTexture(Pixels pixels)
     {
-        this.updateTexture(this.target, pixels);
-    }
-
-    public void updateTexture(int target, Pixels pixels)
-    {
-        this.uploadTexture(target, 0, pixels.width, pixels.height, pixels.getBuffer());
+        this.uploadTexture(0, pixels.width, pixels.height, pixels.getBuffer());
     }
 
     public void uploadTexture(Pixels pixels)
     {
-        this.uploadTexture(this.target, pixels);
-    }
-
-    public void uploadTexture(int target, Pixels pixels)
-    {
-        this.uploadTexture(target, 0, pixels);
-    }
-
-    public void uploadTexture(int target, int level, Pixels pixels)
-    {
         this.setFormat(pixels.bits == 4 ? TextureFormat.RGBA_U8 : TextureFormat.RGB_U8);
-        this.uploadTexture(target, level, pixels.width, pixels.height, pixels.getBuffer());
+        this.uploadTexture(0, pixels.width, pixels.height, pixels.getBuffer());
 
         pixels.delete();
     }
 
-    public void uploadTexture(int target, int level, int w, int h, ByteBuffer buffer)
+    public void uploadTexture(int level, int w, int h, ByteBuffer buffer)
     {
         int safeW = Math.max(1, w);
         int safeH = Math.max(1, h);
@@ -504,17 +384,6 @@ public class Texture implements TextureHandle
     {
         this.mipmap = true;
         this.maxMipLevel = 4;
-
-        if (GlState.isOpenGl() && this.id > 0)
-        {
-            this.bind();
-            GL11.glTexParameteri(this.target, GL30.GL_TEXTURE_MAX_LEVEL, this.allocatedMipLevels > 1 ? this.allocatedMipLevels - 1 : 0);
-
-            if (this.allocatedMipLevels > 1)
-            {
-                GL30.glGenerateMipmap(this.target);
-            }
-        }
     }
 
     private void ensureAllocated(int w, int h, int mipLevels)
@@ -540,11 +409,6 @@ public class Texture implements TextureHandle
             return;
         }
 
-        if (this.id > 0 && GlState.isOpenGl())
-        {
-            GpuTextureRegistry.unregister(this.id, this);
-        }
-
         this.releaseGpuResources();
 
         this.gpuTexture = device.createTexture("bbs_texture", DEFAULT_USAGE, gpuFormat, safeW, safeH, 1, safeMips);
@@ -554,32 +418,12 @@ public class Texture implements TextureHandle
         this.allocatedFormat = gpuFormat;
         this.allocatedMipLevels = safeMips;
 
-        if (this.gpuTexture instanceof GlTexture gl)
-        {
-            this.id = gl.glId();
-            this.syncLegacyGlParameters();
-        }
-        else if (this.id <= 0)
+        if (this.id <= 0)
         {
             this.id = GpuTextureRegistry.allocateSyntheticId();
         }
 
         GpuTextureRegistry.register(this.id, this);
-    }
-
-    private void syncLegacyGlParameters()
-    {
-        if (!GlState.isOpenGl() || this.id <= 0)
-        {
-            return;
-        }
-
-        GlState._bindTexture(this.id);
-        GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_MAG_FILTER, this.filter);
-        GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_MIN_FILTER, this.filter);
-        GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_WRAP_S, this.wrap);
-        GL11.glTexParameteri(this.target, GL11.GL_TEXTURE_WRAP_T, this.wrap);
-        GL11.glTexParameteri(this.target, GL30.GL_TEXTURE_MAX_LEVEL, this.allocatedMipLevels > 1 ? this.maxMipLevel : 0);
     }
 
     private void releaseGpuResources()

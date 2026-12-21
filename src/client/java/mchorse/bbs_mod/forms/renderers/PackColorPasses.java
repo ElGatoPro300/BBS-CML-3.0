@@ -14,10 +14,9 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.function.Consumer;
 
@@ -42,7 +41,7 @@ public final class PackColorPasses
     @FunctionalInterface
     public interface ShadedDraw
     {
-        void render(GlProgram effect, Color shade, int illumination);
+        void render(RenderPipeline effect, Color shade, int illumination);
     }
 
     private PackColorPasses()
@@ -92,7 +91,7 @@ public final class PackColorPasses
 
             float gain = MobPackColorPass.gainOf(emission);
 
-            redraw(MobPackColorPass.redraw(glow, 2, layers, bounds, root, glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, gain),
+            redraw(MobPackColorPass.redraw(glow, 2, layers, bounds, root, glow.intensity() > 0F ? BlendFactor.SRC_ALPHA : BlendFactor.ZERO, glow.intensity() > 0F ? BlendFactor.ONE : BlendFactor.ONE_MINUS_SRC_ALPHA, gain),
                 MobPackColorPass.unitOf(emission, gain), pack);
         }
 
@@ -101,7 +100,7 @@ public final class PackColorPasses
         {
             SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
 
-            redraw(MobPackColorPass.redraw(paint, 3, ColorPassPlan.of(step), bounds, root, GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1F).emitting(1F), new Color().set(1F, 1F, 1F, base.a), pack);
+            redraw(MobPackColorPass.redraw(paint, 3, ColorPassPlan.of(step), bounds, root, BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, 1F).emitting(1F), new Color().set(1F, 1F, 1F, base.a), pack);
         }
     }
 

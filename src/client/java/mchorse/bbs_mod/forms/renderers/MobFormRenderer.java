@@ -88,8 +88,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -106,7 +105,6 @@ import java.util.function.Predicate;
  */
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
-
     public static final GameProfile WIDE = new GameProfile(UUID.fromString("b99a2400-28a8-4288-92dc-924beafbf756"), "McHorseYT");
     public static final GameProfile SLIM = new GameProfile(UUID.fromString("5477bd28-e672-4f87-a209-c03cf75f3606"), "osmiq");
 
@@ -568,7 +566,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             FormLighting.get().entity();
             GlState._enableDepthTest();
-            GlState._depthMask(true);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             consumers.setUI(true);
             MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
@@ -591,13 +588,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         finally
         {
             CustomVertexConsumerProvider.clearRunnables();
-            BBSRendering.clearTextureUnit0();
             stack.popPose();
         }
 
         /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
         DepthConvention.clearDepth();
-        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
     }
 
     /** For editor previews and thumbnails: the hitbox of the game (F3 + B) belongs to the world, not to the mob drawn there. */

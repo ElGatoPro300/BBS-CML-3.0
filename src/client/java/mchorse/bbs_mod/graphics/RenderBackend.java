@@ -24,14 +24,11 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -73,36 +70,28 @@ public final class RenderBackend
     {
         Framebuffer.bindMinecraft(target);
 
-        if (!GlState.isOpenGl())
+        if (target == null)
         {
-            if (target == null)
-            {
-                return;
-            }
-
-            GpuDevice device = RenderSystem.tryGetDevice();
-            GpuTexture color = target.getColorTexture();
-            GpuTexture depth = target.getDepthTexture();
-
-            if (device != null && color != null && !color.isClosed())
-            {
-                CommandEncoder encoder = device.createCommandEncoder();
-
-                if (depth != null && !depth.isClosed())
-                {
-                    encoder.clearColorAndDepthTextures(color, new Vector4f(red, green, blue, alpha), depth, DepthConvention.FARTHEST);
-                }
-                else
-                {
-                    encoder.clearColorTexture(color, new Vector4f(red, green, blue, alpha));
-                }
-            }
-
             return;
         }
 
-        GL11.glClearColor(red, green, blue, alpha);
-        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GpuDevice device = RenderSystem.tryGetDevice();
+        GpuTexture color = target.getColorTexture();
+        GpuTexture depth = target.getDepthTexture();
+
+        if (device != null && color != null && !color.isClosed())
+        {
+            CommandEncoder encoder = device.createCommandEncoder();
+
+            if (depth != null && !depth.isClosed())
+            {
+                encoder.clearColorAndDepthTextures(color, new Vector4f(red, green, blue, alpha), depth, DepthConvention.FARTHEST);
+            }
+            else
+            {
+                encoder.clearColorTexture(color, new Vector4f(red, green, blue, alpha));
+            }
+        }
     }
 
     public static void projection(Matrix4f matrix, boolean orthographic)
@@ -113,18 +102,18 @@ public final class RenderBackend
     public static void applyModelView()
     {}
 
-    public static void bindShader(GlProgram shader)
+    public static void bindShader(RenderPipeline shader)
     {}
 
     public static void colorShader()
     {}
 
-    public static GlProgram entityShader()
+    public static RenderPipeline entityShader()
     {
-        return BBSShaders.getProgram(BbsRenderPipelines.ENTITY_TRANSLUCENT);
+        return BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT);
     }
 
-    public static Supplier<GlProgram> fluidShader(FormRenderingContext context, Consumer<GlProgram> target)
+    public static Supplier<RenderPipeline> fluidShader(FormRenderingContext context, Consumer<RenderPipeline> target)
     {
         if (context.isPicking())
         {
@@ -162,15 +151,10 @@ public final class RenderBackend
             return 0;
         }
 
-        if (!GlState.isOpenGl())
-        {
-            return GpuTextureRegistry.idForView(
-                target.getColorTextureView(),
-                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
-            );
-        }
-
-        return target.getColorTexture() instanceof GlTexture gl ? gl.glId() : 0;
+        return GpuTextureRegistry.idForView(
+            target.getColorTextureView(),
+            RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
+        );
     }
 
     public static final class ColorState implements AutoCloseable
@@ -186,16 +170,9 @@ public final class RenderBackend
 
     public static final class ProgramState implements AutoCloseable
     {
-        private final boolean openGl = GlState.isOpenGl();
-        private final int program = this.openGl ? GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) : 0;
-
         @Override
         public void close()
         {
-            if (this.openGl)
-            {
-                GlState._glUseProgram(this.program);
-            }
         }
     }
 
@@ -221,17 +198,17 @@ public final class RenderBackend
 
     public static void enableBlend()
     {
-        GlState._enableBlend(0);
+        GlState._enableBlend();
     }
 
     public static void disableBlend()
     {
-        GlState._disableBlend(0);
+        GlState._disableBlend();
     }
 
     public static void defaultBlendFunc()
     {
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
     }
 
     public static void disableScissor()
@@ -239,12 +216,7 @@ public final class RenderBackend
         GlState._disableScissorTest();
     }
 
-    public static void depthMask(boolean enabled)
-    {
-        GlState._depthMask(enabled);
-    }
-
-    public static void depthFunc(int function)
+    public static void depthFunc(CompareOp function)
     {
         GlState._depthFunc(function);
     }
@@ -276,13 +248,13 @@ public final class RenderBackend
         }
     }
 
-    public static void drawFluidBuffer(BufferBuilder builder, GlProgram shader, boolean picking)
+    public static void drawFluidBuffer(BufferBuilder builder, RenderPipeline shader, boolean picking)
     {
         MeshData built = builder.build();
 
         if (built != null)
         {
-            ImmediateDraw.draw(built, picking ? BBSShaders.pickerBillboardPipeline : BBSShaders.modelPipeline, shader);
+            ImmediateDraw.draw(built, picking ? BBSShaders.pickerBillboardPipeline : BBSShaders.modelPipeline);
         }
     }
 

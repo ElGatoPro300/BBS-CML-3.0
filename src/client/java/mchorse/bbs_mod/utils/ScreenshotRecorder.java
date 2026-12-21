@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTarget;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -14,8 +13,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import java.awt.Image;
 import java.awt.Toolkit;
@@ -79,57 +76,7 @@ public class ScreenshotRecorder
             throw new IllegalArgumentException("Screenshot dimensions must be positive");
         }
 
-        if (!GlState.isOpenGl())
-        {
-            return this.readPixelsRenderPearl(texture, width, height);
-        }
-
-        ByteBuffer pixels = BufferUtils.createByteBuffer(Math.multiplyExact(Math.multiplyExact(width, height), 4));
-        int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int packBuffer = GL11.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
-        int[] parameters = {GL11.GL_PACK_ALIGNMENT, GL11.GL_PACK_ROW_LENGTH, GL11.GL_PACK_SKIP_PIXELS, GL11.GL_PACK_SKIP_ROWS};
-        int[] saved = new int[parameters.length];
-        for (int i = 0; i < parameters.length; i++)
-        {
-            saved[i] = GL11.glGetInteger(parameters[i]);
-        }
-
-        try
-        {
-            if (texture != -1)
-            {
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-                if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != width
-                    || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != height)
-                {
-                    throw new IllegalArgumentException("Screenshot dimensions do not match the source texture");
-                }
-            }
-
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
-            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
-            GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_PACK_SKIP_PIXELS, 0);
-            GL11.glPixelStorei(GL11.GL_PACK_SKIP_ROWS, 0);
-            if (texture == -1)
-            {
-                GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-            }
-            else
-            {
-                GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-            }
-            return pixels;
-        }
-        finally
-        {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, binding);
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
-            for (int i = 0; i < parameters.length; i++)
-            {
-                GL11.glPixelStorei(parameters[i], saved[i]);
-            }
-        }
+        return this.readPixelsRenderPearl(texture, width, height);
     }
 
     private ByteBuffer readPixelsRenderPearl(int texture, int width, int height)

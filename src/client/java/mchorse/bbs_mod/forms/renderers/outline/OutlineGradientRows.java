@@ -1,16 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-import org.lwjgl.opengl.GL15;
-import org.lwjgl.opengl.GL21;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -87,64 +84,7 @@ final class OutlineGradientRows implements AutoCloseable
     /** @return the id of the texture with one row for each style id, written now */
     int upload()
     {
-        if (!GlState.isOpenGl())
-        {
-            return this.uploadRenderPearl();
-        }
-
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-
-        if (this.texture == 0)
-        {
-            this.texture = GL11.glGenTextures();
-        }
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.texture);
-
-        int height = Math.max(1, this.rows.size());
-        FloatBuffer pixels = MemoryUtil.memAllocFloat(WIDTH * height * 4);
-        /* The state of the upload that another piece of code may have left set (see OutlineGradientTexture): saved, cleared for this upload and restored */
-        int unpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
-        int[] unpack = {GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT), GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS),
-            GL11.glGetInteger(GL12.GL_UNPACK_IMAGE_HEIGHT), GL11.glGetInteger(GL12.GL_UNPACK_SKIP_IMAGES)};
-
-        GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-        GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, 0);
-        GL11.glPixelStorei(GL12.GL_UNPACK_SKIP_IMAGES, 0);
-
-        try
-        {
-            for (int row = 0; row < height; row++)
-            {
-                this.write(pixels, row < this.rows.size() ? this.rows.get(row) : null, row < this.frames.size() ? this.frames.get(row) : null);
-            }
-
-            pixels.flip();
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, WIDTH, height, 0, GL11.GL_RGBA, GL11.GL_FLOAT, pixels);
-        }
-        finally
-        {
-            MemoryUtil.memFree(pixels);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, unpack[0]);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, unpack[1]);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, unpack[2]);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, unpack[3]);
-            GL11.glPixelStorei(GL12.GL_UNPACK_IMAGE_HEIGHT, unpack[4]);
-            GL11.glPixelStorei(GL12.GL_UNPACK_SKIP_IMAGES, unpack[5]);
-            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
-        }
-
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-
-        return this.texture;
+        return this.uploadRenderPearl();
     }
 
     /** One row: see the class comment. A row nothing reads is zeros. */
@@ -194,8 +134,8 @@ final class OutlineGradientRows implements AutoCloseable
         {
             this.gpuTexture = new Texture();
             this.gpuTexture.setFormat(TextureFormat.RGBA_F32);
-            this.gpuTexture.setFilter(GL11.GL_NEAREST);
-            this.gpuTexture.setWrap(GL12.GL_CLAMP_TO_EDGE);
+            this.gpuTexture.setFilter(FilterMode.NEAREST);
+            this.gpuTexture.setWrap(AddressMode.CLAMP_TO_EDGE);
         }
 
         ByteBuffer bytes = MemoryUtil.memAlloc(WIDTH * height * 16);
@@ -231,11 +171,6 @@ final class OutlineGradientRows implements AutoCloseable
 
         if (this.texture != 0)
         {
-            if (GlState.isOpenGl())
-            {
-                GL11.glDeleteTextures(this.texture);
-            }
-
             this.texture = 0;
         }
     }

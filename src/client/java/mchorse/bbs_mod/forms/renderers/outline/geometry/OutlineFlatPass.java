@@ -13,6 +13,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -31,15 +32,12 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -68,14 +66,11 @@ public final class OutlineFlatPass
     private static final float PUSH_SLOPE = 1F;
     private static final float PUSH_UNITS = 2F;
 
-
     /** How many cells a side of a face is cut into when a gradient is given to the vertices. */
     private static final int GRADIENT_DIVISIONS = 16;
 
-
     private OutlineFlatPass()
     {}
-
 
     /**
      * The outline of a flat form is only the ring around the image, whatever its opacity: it stands in the plane of the image (no distance), so nothing of it may be under the image, where it
@@ -86,11 +81,9 @@ public final class OutlineFlatPass
         return true;
     }
 
-
     /** The sheet of a layer as triangles in the space of the draw (three floats and two UV a vertex) and the texture its UV read (the silhouette, or white). */
     record Sheet(float[] positions, float[] normals, float[] uvs, int count, int texture)
     {}
-
 
     /**
      * The sheet of a layer for a draw that is not this pass (the glint over the outline of a flat part): the mesh of the silhouette grown by the width, the UV that read it
@@ -103,47 +96,30 @@ public final class OutlineFlatPass
     {
         int previous = ShaderDrawScope.getShaderTexture(0);
 
-
         /* The passes of the field draw into their own buffers with the state they find: the glint that asks for this sheet has set the blend of its own, which keeps the alpha
          * of the buffer (the coverage) at what it was cleared to: the field is made with the plain state, and the one of the caller is put back */
-        OutlineGlState saved = OutlineGlState.capture();
-        boolean openGl = GlState.isOpenGl();
-        int[] blend = openGl
-            ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
-            : null;
+        GlOverrides saved = GlOverrides.capture();
         Prepared prepared;
-
 
         try
         {
-            GlState._disableBlend(0);
-            GlState._colorMask(15);
+            GlState._disableBlend();
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
-            FramebufferEmission.afterDraw();
             prepared = prepare(null, true, false, hollow, null, quadXY, uvXY, image, still, grow, 1, rim, null);
         }
         finally
         {
             saved.restore();
-
-            if (blend != null)
-            {
-                GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
-            }
         }
-
 
         int texture = ShaderDrawScope.getShaderTexture(0);
 
-
         ShaderDrawScope.setShaderTexture(0, previous);
-
 
         OutlineFlatShell.Mesh mesh = prepared.mesh();
         float[] positions = new float[mesh.count() * 3];
         float[] normals = new float[mesh.count() * 3];
         Vector3f position = new Vector3f();
-
 
         for (int i = 0; i < mesh.count(); i++)
         {
@@ -152,26 +128,21 @@ public final class OutlineFlatPass
             positions[i * 3 + 1] = position.y;
             positions[i * 3 + 2] = position.z;
 
-
             /* The normal the shell has (into the box) in the space of the draw: the glint reads it (a zero one would make its projections NaN) */
             matrix.transformDirection(position.set(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]));
-
 
             if (position.lengthSquared() > 0F)
             {
                 position.normalize();
             }
 
-
             normals[i * 3] = position.x;
             normals[i * 3 + 1] = position.y;
             normals[i * 3 + 2] = position.z;
         }
 
-
         return new Sheet(positions, normals, mesh.texCoords(), mesh.count(), texture);
     }
-
 
     /**
      * Gives the faces of a mesh the sides the caller says (the side each face of the box has in the space of the form, for the Faces mode of a part of a mob).
@@ -185,14 +156,11 @@ public final class OutlineFlatPass
             return;
         }
 
-
         for (int i = 0; i < mesh.count(); i++)
         {
             int old = mesh.sides()[i];
 
-
             mesh.sides()[i] = (byte) sideMap[old];
-
 
             if (encoded)
             {
@@ -201,11 +169,9 @@ public final class OutlineFlatPass
         }
     }
 
-
     /** A mesh made for a layer and whether it uses the silhouette of the image (and so a texture is bound for it). */
     record Prepared(OutlineFlatShell.Mesh mesh, boolean silhouette)
     {}
-
 
     /**
      * @param drawStack the stack of the draw, with the matrix of the rectangle (already turned to the camera for a billboard)
@@ -239,17 +205,13 @@ public final class OutlineFlatPass
             BBSRendering.setupMatchingWorldDiffuseLighting();
         }
 
-
         OutlineFlatImage image = texture == null ? null : OutlineFlatImage.of(texture);
-
 
         /* The tint, paint and grade of the form (with their masks, measured in the rectangle) are run by the program of the outline, as the shells of a mob take them */
         ColorPassPlan steps = formPlan == null || formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(VanillaFormColorPass.quadBounds(quadXY)).shaderSteps();
 
-
         /* The form is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid) */
         OutlineGradientAnchor anchor = own.isEmpty() ? null : OutlineGroupShells.anchorFor(form, () -> gradientBounds(quadXY, 0F), drawStack.last().pose());
-
 
         OutlineGradientAnchor.with(anchor, () ->
         {
@@ -257,7 +219,6 @@ public final class OutlineFlatPass
             restricted(own, formPlan, drawStack, quadXY, uvXY, image, still, opacity);
         });
     }
-
 
     /**
      * The layers of the outline with no glow, for a draw that only writes the depth (the caller masks the colors): what is drawn after the frame is composed tests it, and a soft form wrote none.
@@ -269,10 +230,8 @@ public final class OutlineFlatPass
             return;
         }
 
-
         drawLayers(OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, texture == null ? null : OutlineFlatImage.of(texture), still, light, opacity, false, null, null, ColorPassPlan.EMPTY, false);
     }
-
 
     /**
      * The same for the layers it is given (outermost first), and a texture of the game that has no {@link Texture} (the outline of a flat part of a mob).
@@ -284,12 +243,10 @@ public final class OutlineFlatPass
             return;
         }
 
-
         /* A draw replayed from a queue leaves depth to the order of the queue */
         boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
         Matrix4f matrix = new Matrix4f(drawStack.last().pose());
         boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
-
 
         /* The space the gradient and the hue of the rainbow are measured in: the rectangle of the form, in its own units (the geometry is drawn in the space of
          * the stack, so the way back to the form is the inverse of its matrix) */
@@ -302,14 +259,12 @@ public final class OutlineFlatPass
                 return toForm;
             }
 
-
             @Override
             public ColorBounds bounds(float grow)
             {
                 return gradientBounds(quadXY, grow);
             }
         };
-
 
         /* A part of a mob measures the gradient and the Rainbow over the whole mob, not over its own rectangle */
         OutlineImmediateLayers.Space measured = formSpace != null ? formSpace : space;
@@ -324,7 +279,6 @@ public final class OutlineFlatPass
         /* The outline is in the plane of the image: the depth test pushes it behind the image (it is not moved), so it starts where the image does */
         GlState._enablePolygonOffset();
         GlState._polygonOffset(PUSH_SLOPE, PUSH_UNITS);
-
 
         try
         {
@@ -343,13 +297,11 @@ public final class OutlineFlatPass
             GlState._polygonOffset(0F, 0F);
         }
 
-
         if (glows)
         {
             glow(layers, drawStack, matrix, quadXY, uvXY, texture, still, opacity, pack, rimAllowed);
         }
     }
-
 
     /**
      * The glow of a color modifier that reaches the whole form is made by the outline too, with its own glow (as the outline of a model does): its intensity,
@@ -362,11 +314,9 @@ public final class OutlineFlatPass
             return layers;
         }
 
-
         float intensity = 0F;
         float radius = 0F;
         float[] weighted = new float[3];
-
 
         for (ColorPassPlan.Step step : formPlan.passes(ColorPassPlan.Kind.GLOW))
         {
@@ -380,34 +330,27 @@ public final class OutlineFlatPass
             }
         }
 
-
         if (intensity <= 0F)
         {
             return layers;
         }
 
-
         int tint = 0;
-
 
         for (int i = 0; i < 3; i++)
         {
             tint |= Math.round(Math.max(0F, Math.min(1F, weighted[i] / intensity)) * 255F) << (16 - i * 8);
         }
 
-
         List<OutlineGeometryLayer> summed = new ArrayList<>();
-
 
         for (OutlineGeometryLayer layer : layers)
         {
             summed.add(new OutlineGeometryLayer(layer.style().withExtraGlow(intensity, radius, tint), layer.inflate(), layer.membership()));
         }
 
-
         return summed;
     }
-
 
     /**
      * The box the masks of the color effects of the outline are measured in: the box of the form itself (so a mask cuts the outline where it cuts the form, and the fractions of the box
@@ -420,10 +363,8 @@ public final class OutlineFlatPass
         ColorBounds box = VanillaFormColorPass.quadBounds(quadXY);
         double half = Math.max(Math.max(box.maxZ(), -box.minZ()), (2D * grow + OutlineMobShells.SLAB) * 1.25D);
 
-
         return new ColorBounds(box.minX(), box.minY(), -half, box.maxX(), box.maxY(), half);
     }
-
 
     /** The box of the rectangle grown by the width, with a little depth: what the coordinate of the gradient is measured in. */
     static ColorBounds gradientBounds(float[] quadXY, float grow)
@@ -433,10 +374,8 @@ public final class OutlineFlatPass
         double minY = Math.min(Math.min(quadXY[1], quadXY[3]), Math.min(quadXY[5], quadXY[7])) - grow;
         double maxY = Math.max(Math.max(quadXY[1], quadXY[3]), Math.max(quadXY[5], quadXY[7])) + grow;
 
-
         return new ColorBounds(minX, minY, -grow, maxX, maxY, grow);
     }
-
 
     /** @return the image grown by the width (see {@link OutlineFlatField}), or {@code null} when it cannot be made */
     static OutlineFlatField.Result silhouetteOf(OutlineFlatImage texture, float[] quadXY, float[] uvXY, float grow, boolean still, boolean textured, boolean hollow)
@@ -446,14 +385,11 @@ public final class OutlineFlatPass
             return null;
         }
 
-
         float width = Math.max(quadXY[2] - quadXY[0], quadXY[6] - quadXY[4]);
         float texels = Math.abs(uvXY[2] - uvXY[0]) * texture.width;
 
-
         return width <= 0F ? null : OutlineFlatField.grow(texture, uvXY, texels / width, grow, still, textured, hollow);
     }
-
 
     /**
      * Makes the mesh of a layer and sets what its program reads of the texture: the silhouette of the image grown by the width when it can be made, or the
@@ -464,21 +400,16 @@ public final class OutlineFlatPass
      * @param hollow   whether the outline leaves out the image itself (a form that is translucent: the body does not cover it, so the outline would show through)
      * @param style    the style that sets the texture mode of the own program, or {@code null} for a program that reads none of it
      */
-    static Prepared prepare(GlProgram program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float grow, int divisions, boolean rim, int[] sideMap)
+    static Prepared prepare(RenderPipeline program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, float grow, int divisions, boolean rim, int[] sideMap)
     {
         OutlineFlatField.Result silhouette = silhouetteOf(texture, quadXY, uvXY, grow, still, textured, hollow);
-
-
-
 
         if (silhouette != null)
         {
             /* The box with the UV going on past the image, taken to the buffer of the silhouette, which is the image with a margin of the width */
             OutlineFlatShell.Mesh mesh = OutlineFlatShell.build(quadXY, uvXY, grow, Math.min(grow, SILHOUETTE_DEPTH), true, true, divisions, rim);
 
-
             remap(mesh, sideMap, false);
-
 
             for (int i = 0; i < mesh.count(); i++)
             {
@@ -486,9 +417,7 @@ public final class OutlineFlatPass
                 mesh.texCoords()[i * 2 + 1] = silhouette.v(mesh.texCoords()[i * 2 + 1]);
             }
 
-
             ShaderDrawScope.setShaderTexture(0, silhouette.texture());
-
 
             if (!plainUv)
             {
@@ -502,32 +431,25 @@ public final class OutlineFlatPass
                 }
             }
 
-
             return new Prepared(mesh, true);
         }
 
-
         /* The whole box of the rectangle */
         ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-
 
         if (!plainUv)
         {
             OutlineGeometryPaint.noTexture(program);
         }
 
-
         OutlineFlatShell.Mesh whole = OutlineFlatShell.build(quadXY, uvXY, grow, grow, false, false, divisions, rim);
 
-
         remap(whole, sideMap, true);
-
 
         return new Prepared(whole, false);
     }
 
-
-    private static void drawLayer(GlProgram program, boolean pack, PoseStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap)
+    private static void drawLayer(RenderPipeline program, boolean pack, PoseStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap)
     {
         /* The option "Walls in flat parts": the sheet and the walls from the exact shape of the image, as the flat part of a mob has them */
         if (OutlineFlatWalls.eligible(style, texture, still) && formSpace == null && sideMap == null)
@@ -535,14 +457,11 @@ public final class OutlineFlatPass
             /* The normals are lit with the normal matrix of the stack, as the form and the shell are: a stack that has the camera in its position matrix (the editor) has it out of the normals */
             OutlineFlatWalls.draw(program, pack, matrix, new Matrix4f(drawStack.last().normal()), quadXY, uvXY, texture, light, style, opacity, grow, color);
 
-
             return;
         }
 
-
         boolean luminous = style.luminous();
         boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
-
 
         /* Under a pack the program reads only the color of the vertices, so a gradient is given to them: the faces are cut into cells that carry it */
         OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
@@ -550,13 +469,11 @@ public final class OutlineFlatPass
         Prepared prepared = prepare(program, pack, textured, hollow(opacity), style, quadXY, uvXY, texture, still, grow, gradient ? GRADIENT_DIVISIONS : 1, rimAllowed, sideMap);
         OutlineFlatShell.Mesh mesh = prepared.mesh();
 
-
         if (pack && textured && prepared.silhouette())
         {
             /* The program of a pack multiplies the texture by the color of the vertices: the Texture mode asks for white, and the modes it cannot do (Add,
              * Screen, Mix) are the Multiply one */
             color = OutlineGeometryPaint.flat(style, opacity, true);
-
 
             if (color == null)
             {
@@ -564,24 +481,19 @@ public final class OutlineFlatPass
             }
         }
 
-
         byte[] colors = null;
-
 
         /* The Faces mode through the program of a pack: the color of each side is on the vertices */
         float[] sideColors = pack && style.mode() == OutlineGeometryColorMode.FACES ? OutlineGeometryPaint.sides(style, opacity, textured) : null;
-
 
         if (pack && style.mode() == OutlineGeometryColorMode.FACES && sideColors == null)
         {
             return;
         }
 
-
         if (sideColors != null)
         {
             colors = new byte[mesh.count() * 4];
-
 
             for (int i = 0; i < mesh.count(); i++)
             {
@@ -597,22 +509,18 @@ public final class OutlineFlatPass
             Vector4f row = formSpace == null ? OutlineGradientPaint.row(spread, gradientBounds(quadXY, grow), new Matrix4f())
                 : OutlineGradientPaint.row(spread, formSpace.bounds(grow), new Matrix4f(formSpace.toForm()).mul(matrix));
 
-
             colors = OutlineGradientPaint.vertexColors(new OutlineGradientPaint.Vertices(spread, row, opacity, 1F, 1F, 1F, false, true), mesh.vertices());
         }
-
 
         /* Under a pack whose program takes the emission boost, the layer blooms in its own color: the boost is its luminous base and its glow, and the tint of the
          * glow tints the layer (a gradient already has its colors) */
         float emission = pack ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
         boolean boosted = emission > 0F && PackEmission.supports(program);
 
-
         if (boosted && colors == null)
         {
             color = new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
         }
-
 
         /* A layer that is not luminous is lit like the form: the light it is drawn with and its normals; a luminous one ignores both */
         if (!pack)
@@ -620,26 +528,22 @@ public final class OutlineFlatPass
             OutlineGeometryPaint.lit(program, !luminous);
         }
 
-
-        try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
+        try (PackEmission boost = boosted ? new PackEmission(emission) : null)
         {
             emit(program, drawStack, matrix, mesh, colors, color, luminous ? LightTexture.FULL_BRIGHT : light, luminous);
         }
     }
 
-
     /** Draws the mesh in the space of the stack, with the colors of the vertices (or the one color), the light and, when it is lit, its normals. */
-    private static void emit(GlProgram program, PoseStack drawStack, Matrix4f matrix, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
+    private static void emit(RenderPipeline program, PoseStack drawStack, Matrix4f matrix, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
     {
         MeshData built = buffer(drawStack, matrix, mesh, colors, color, vertexLight, luminous);
-
 
         if (built != null)
         {
             draw(program, built, luminous);
         }
     }
-
 
     /** The mesh as a buffer of the vertex format the flat draws use, in the space of the stack; {@code null} when it has no triangle. */
     static MeshData buffer(PoseStack drawStack, Matrix4f matrix, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
@@ -650,17 +554,14 @@ public final class OutlineFlatPass
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.ENTITY);
         Vector3f position = new Vector3f();
 
-
         for (int triangle = 0; triangle < mesh.count() / 3; triangle++)
         {
             for (int corner = 0; corner < 3; corner++)
             {
                 int at = triangle * 3 + (mirrored ? 2 - corner : corner);
 
-
                 position.set(mesh.vertices()[at * 3], mesh.vertices()[at * 3 + 1], mesh.vertices()[at * 3 + 2]);
                 matrix.transformPosition(position);
-
 
                 builder.addVertex(position.x, position.y, position.z)
                     .setColor(colors == null ? channel(color[0]) : colors[at * 4] & 255, colors == null ? channel(color[1]) : colors[at * 4 + 1] & 255,
@@ -672,21 +573,13 @@ public final class OutlineFlatPass
             }
         }
 
-
         return builder.build();
     }
 
-
-    private static void draw(GlProgram program, MeshData built, boolean luminous)
+    private static void draw(RenderPipeline program, MeshData built, boolean luminous)
     {
         /* A layer that is lit reads the lightmap in its program (the texture of the second slot, which the game sets up when its manager is turned on): without
          * it that texture is nothing and the outline is black */
-        
-
-        if (!luminous)
-        {
-        }
-
 
         boolean hidden = OutlineGeometryPaint.groupMask(program);
 
@@ -694,9 +587,7 @@ public final class OutlineFlatPass
 
         try
         {
-            FramebufferEmission.onProgram(program);
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
-            FramebufferEmission.afterDraw();
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), true);
         }
         finally
         {
@@ -704,20 +595,13 @@ public final class OutlineFlatPass
             {
                 OutlineGeometryPaint.groupMaskOff(program);
             }
-
-
-            if (!luminous)
-            {
-            }
         }
     }
-
 
     private static int channel(float value)
     {
         return Math.max(0, Math.min(255, (int) (value * 255F + 0.5F)));
     }
-
 
     /**
      * Draws the image of a flat form, flat, into the silhouette of a group that is being made (see {@link OutlineGroupShells}): the texels it leaves transparent are not in it. The picking draw of
@@ -728,8 +612,7 @@ public final class OutlineFlatPass
         drawIntoMask(drawStack, quadXY, uvXY, texture == null ? 0 : texture.id);
     }
 
-
-    /** The same for a texture of the game given by its GL id (0 for the whole rectangle). */
+    /** The same for a texture of the game given by its texture id (0 for the whole rectangle). */
     public static void drawIntoMask(PoseStack drawStack, float[] quadXY, float[] uvXY, int texture)
     {
         int[] order = {0, 2, 1, 1, 2, 3};
@@ -737,7 +620,6 @@ public final class OutlineFlatPass
         float[] uvs = new float[order.length * 2];
         Matrix4f matrix = new Matrix4f(drawStack.last().pose());
         Vector3f position = new Vector3f();
-
 
         for (int i = 0; i < order.length; i++)
         {
@@ -749,10 +631,8 @@ public final class OutlineFlatPass
             uvs[i * 2 + 1] = uvXY[order[i] * 2 + 1];
         }
 
-
         OutlineMobMask.drawInto(List.of(new OutlineMobMask.Part(texture, drawn, uvs, new int[order.length], order.length)));
     }
-
 
     /**
      * The glint of the modifiers over the outline of the form: the sheet and the walls of the layers drawn by the exact shape, and the sheet of the shell for the others, drawn with the
@@ -763,7 +643,6 @@ public final class OutlineFlatPass
         glint(table, form, drawStack, quadXY, uvXY, texture, still, opacity, light, inert, null);
     }
 
-
     /** @param space where the Form mapping of the glint is measured (see {@link FlatGlintSpace}), or {@code null} for the space of the stack */
     public static void glint(GlintTable table, Form form, PoseStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still, float opacity, int light, boolean inert, FlatGlintSpace space)
     {
@@ -772,11 +651,9 @@ public final class OutlineFlatPass
             return;
         }
 
-
         /* A form of a group is hidden by the silhouette of the whole (0 for a form alone) */
         GlintModelPass.withBodyMask(OutlineGroupShells.premask(), () -> OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light, space));
     }
-
 
     /**
      * The luminous paints and the glows that a mask or a limb restricts, over the layers of the outline: each step of the plan is one pass of the modifier with the program of the effect, which
@@ -790,25 +667,21 @@ public final class OutlineFlatPass
         }
 
         boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
-        Supplier<GlProgram> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+        Supplier<RenderPipeline> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
         Matrix4f matrix = new Matrix4f(drawStack.last().pose());
 
         float reach = 0F;
-
 
         for (OutlineGeometryLayer layer : layers)
         {
             reach = Math.max(reach, layer.inflate() / 16F);
         }
 
-
         ColorBounds box = effectBounds(quadXY, reach);
-
 
         for (ColorPassPlan.Step step : plan.steps())
         {
             boolean glow = step.kind() == ColorPassPlan.Kind.GLOW && !(step.d() > 0F && step.masks().isEmpty() && step.limbs().isEmpty());
-
 
             /* A luminous paint under a pack would be lit again by it: the forms draw theirs after the frame */
             if (!(glow || step.kind() == ColorPassPlan.Kind.LUMINOUS) || !step.reaches(null) || step.d() == 0F || pack && step.kind() == ColorPassPlan.Kind.LUMINOUS)
@@ -816,11 +689,9 @@ public final class OutlineFlatPass
                 continue;
             }
 
-
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), box, drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
             {
-                GlProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
-
+                RenderPipeline shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
 
                 for (OutlineGeometryLayer layer : layers)
                 {
@@ -833,7 +704,6 @@ public final class OutlineFlatPass
         }
     }
 
-
     /**
      * The glow of the layers: every distinct pair of intensity, radius and tint some layer asks for is one pass of the glow of the mod (the halo, captured
      * and added at the end of the frame, and the redraw of the shell at full brightness, or the darkening for a negative intensity), with only the layers
@@ -844,7 +714,6 @@ public final class OutlineFlatPass
         boolean packEmission = pack && PackEmission.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL));
         Set<List<Object>> keys = new LinkedHashSet<>();
         Set<List<Object>> luminous = new LinkedHashSet<>();
-
 
         for (OutlineGeometryLayer layer : layers)
         {
@@ -872,15 +741,14 @@ public final class OutlineFlatPass
             int tint = (Integer) key.get(2);
             boolean base = (Boolean) key.get(3);
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
-            Supplier<GlProgram> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
-
+            Supplier<RenderPipeline> program = pack ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
 
             FramebufferEmission.emissionOnly(base);
             try
             {
                 ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), gradientBounds(quadXY, 0F), drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                 {
-                    GlProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
+                    RenderPipeline shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
 
                     for (OutlineGeometryLayer layer : layers)
                     {
@@ -900,25 +768,21 @@ public final class OutlineFlatPass
         }
     }
 
-
     /** One layer of a glow: its shell in the color of the layer times the tint of the glow and the brightness of the pass. */
-    private static void glowLayer(GlProgram program, PoseStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, OutlineGeometryStyle style, float opacity, float grow, Color shade, boolean rimAllowed, int tint)
+    private static void glowLayer(RenderPipeline program, PoseStack drawStack, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage texture, boolean still, OutlineGeometryStyle style, float opacity, float grow, Color shade, boolean rimAllowed, int tint)
     {
         float[] base = OutlineGeometryPaint.flat(style, opacity);
-
 
         if (base == null)
         {
             return;
         }
 
-
         OutlineFlatShell.Mesh mesh = prepare(program, true, false, hollow(opacity), null, quadXY, uvXY, texture, still, grow, 1, rimAllowed, null).mesh();
         float tr = (tint >> 16 & 255) / 255F;
         float tg = (tint >> 8 & 255) / 255F;
         float tb = (tint & 255) / 255F;
         boolean exact = OutlineFlatWalls.eligible(style, texture, still);
-
 
         /* A glow asks for a color brighter than a vertex holds: the halo is captured in one draw with the brightness as the color of the program, and the
          * redraw (additive) in a pass for every unit of brightness */
@@ -930,12 +794,10 @@ public final class OutlineFlatPass
 
         float modulator = FlatQuadGlow.modulator(single, false, factor);
 
-
         if (modulator > 1F)
         {
             ShaderDrawScope.setColor(modulator, modulator, modulator, 1F);
         }
-
 
         try
         {
@@ -943,7 +805,6 @@ public final class OutlineFlatPass
             {
                 Color weighted = single ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
-
 
                 if (exact)
                 {

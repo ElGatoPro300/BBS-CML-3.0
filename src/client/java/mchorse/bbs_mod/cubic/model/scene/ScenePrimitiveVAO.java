@@ -85,11 +85,4 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
     protected boolean supportsPoseReuse()
     {
         return true;
-    }
-
-    @Override
-    protected boolean supportsGpuSkinning()
-    {
-        return this.mesh.morphs().isEmpty();
-    }
-}
+    }}

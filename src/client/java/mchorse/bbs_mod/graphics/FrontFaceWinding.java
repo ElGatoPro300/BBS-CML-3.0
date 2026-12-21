@@ -10,9 +10,9 @@ import org.lwjgl.system.MemoryUtil;
 import java.nio.ByteBuffer;
 
 /**
- * Front-face culling on the backends whose pipelines only cull back faces: the triangles are drawn with the opposite
- * winding, so the faces that point toward the camera become the culled ones. {@link GlState#_cullFace} with
- * {@code GL_FRONT} asks for it, as it does on OpenGL.
+ * Front-face culling for pipelines, which only cull back faces: the triangles are drawn with the opposite
+ * winding, so the faces that point toward the camera become the culled ones. {@link GlState#setFrontFaceCulled}
+ * asks for it.
  */
 public final class FrontFaceWinding
 {
@@ -22,8 +22,7 @@ public final class FrontFaceWinding
     /** Whether a draw with this pipeline has to turn its winding: front faces asked and the pipeline culls. */
     public static boolean active(RenderPipeline pipeline)
     {
-        return !GlState.isOpenGl()
-            && pipeline != null
+        return pipeline != null
             && pipeline.isCull()
             && GlState.isCullEnabled()
             && !GlState.isForceDoubleSided()

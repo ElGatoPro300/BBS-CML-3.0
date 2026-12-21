@@ -13,8 +13,7 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fStack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 /** Vanilla sprites and centered text, composed through the shared HUD surface. */
 public final class BossBarRenderer
@@ -86,9 +85,9 @@ public final class BossBarRenderer
     {
         if (width > 0)
         {
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
-                GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA,
+                BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
             HudSpriteRenderer.cropped(context, Identifier.withDefaultNamespace("boss_bar/" + name), 0, y, width, 5, BossBarClip.WIDTH, tint);
         }
     }

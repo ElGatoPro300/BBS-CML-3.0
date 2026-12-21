@@ -9,8 +9,6 @@ import mchorse.bbs_mod.utils.window.WindowViewport;
 
 import net.minecraft.client.Minecraft;
 
-import org.lwjgl.opengl.GLCapabilities;
-
 /**
  * One native window. UI is rendered on Minecraft's context and presented on this shared context.
  */
@@ -46,11 +44,6 @@ public final class DetachedWindow
     public long getHandle()
     {
         return this.surface.handle();
-    }
-
-    public GLCapabilities getCapabilities()
-    {
-        return this.surface.capabilities();
     }
 
     public DetachedPanelMenu getMenu()

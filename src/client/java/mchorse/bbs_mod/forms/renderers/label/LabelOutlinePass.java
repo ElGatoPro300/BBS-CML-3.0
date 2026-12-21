@@ -43,8 +43,8 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,11 +103,8 @@ public class LabelOutlinePass
             {
                 if (contour.isActive())
                 {
-                    try (RenderStateGuard guard = new RenderStateGuard())
+                    try (RenderStateGuard guard = new RenderStateGuard(); GlState.WriteScope writes = GlState.overrideWrites(false, false))
                     {
-                        GlState._colorMask(0);
-                        GlState._depthMask(false);
-
                         contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(form, context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint()));
                     }
                 }
@@ -216,7 +213,7 @@ public class LabelOutlinePass
         boolean glowing = !context.isPicking() && root != null;
         ColorBounds glowBounds = TextColorPass.bounds(LabelGlowPass.SCALE, x, y, w, h);
         ColorPassPlan formGlow = glowing ? VanillaFormColorPass.addedEffectsOf(wholePlan, glowBounds) : null;
-        GlProgram emissiveProgram = glowing ? LabelGlowPass.emissiveText() : null;
+        RenderPipeline emissiveProgram = glowing ? LabelGlowPass.emissiveText() : null;
 
         OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) ->
         {
@@ -277,7 +274,7 @@ public class LabelOutlinePass
 
         OutlineTextGlow.glow(form, plan, opacity, false, glowBounds, root, copy, (program, tint, restricted, copies) ->
         {
-            GlProgram effect = VanillaFormColorPass.shaderOf(program);
+            RenderPipeline effect = VanillaFormColorPass.shaderOf(program);
 
             if (VanillaFormColorPass.isPlain(program) || (!restricted && !FlatQuadGlow.isCapturing()))
             {
@@ -313,7 +310,7 @@ public class LabelOutlinePass
         }
     }
 
-    private OutlineTextPass.Flush createFlush(CustomVertexConsumerProvider consumers, GlProgram emissiveProgram)
+    private OutlineTextPass.Flush createFlush(CustomVertexConsumerProvider consumers, RenderPipeline emissiveProgram)
     {
         return (emission, depth) ->
         {
@@ -341,7 +338,7 @@ public class LabelOutlinePass
                 ShaderDrawScope.setColor(1F + emission, 1F + emission, 1F + emission, 1F);
             }
 
-            try (PackEmission boost = emitted ? new PackEmission(emissiveProgram, emission) : null)
+            try (PackEmission boost = emitted ? new PackEmission(emission) : null)
             {
                 consumers.endBatch();
             }

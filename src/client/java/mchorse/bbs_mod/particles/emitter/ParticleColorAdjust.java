@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.particles.emitter;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import java.util.function.Supplier;
 
@@ -37,5 +37,5 @@ public interface ParticleColorAdjust
      * @param program the program of the draw
      * @return the program the selected redraw is drawn with: the one of the draw, unless the redraw needs another
      */
-    public Supplier<GlProgram> redrawProgram(Supplier<GlProgram> program);
+    public Supplier<RenderPipeline> redrawProgram(Supplier<RenderPipeline> program);
 }

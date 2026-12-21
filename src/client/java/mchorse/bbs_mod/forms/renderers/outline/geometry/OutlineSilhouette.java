@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
@@ -9,10 +8,10 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.MultiLink;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -53,97 +52,7 @@ final class OutlineSilhouette
             return 0;
         }
 
-        if (!GlState.isOpenGl())
-        {
-            return ofGameRenderPearl(texture);
-        }
-
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-
-        int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-        int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-        List<Integer> key = List.of(texture, width, height);
-        Integer cached = GAME.get(key);
-
-        if (cached == null)
-        {
-            cached = width > 0 && height > 0 ? makeGame(width, height) : 0;
-            GAME.put(key, cached);
-        }
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-
-        return cached;
-    }
-
-    /** Reads the texels of the texture bound now, and makes the white texture with their alpha. */
-    private static int makeGame(int width, int height)
-    {
-        ByteBuffer data = MemoryUtil.memAlloc(width * height * 4);
-        int[] store = pixelStore();
-
-
-        try
-        {
-            /* The game leaves the pixel store as its last upload or download needed it (a row length, a skip): the texels are read one row after another, none skipped, or the image comes out
-             * sheared and its transparency is somewhere else than the texture's */
-            plainPixelStore();
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
-
-            boolean transparent = false;
-
-            for (int i = 0; i < width * height; i++)
-            {
-                int alpha = data.get(i * 4 + 3) & 255;
-
-                transparent |= alpha < THRESHOLD * 255F;
-                data.put(i * 4, (byte) 255).put(i * 4 + 1, (byte) 255).put(i * 4 + 2, (byte) 255);
-            }
-
-            return transparent ? upload(data, width, height) : 0;
-        }
-        finally
-        {
-            restorePixelStore(store);
-            MemoryUtil.memFree(data);
-        }
-    }
-
-    private static final int[] STORE = {
-        GL11.GL_PACK_ROW_LENGTH, GL11.GL_PACK_SKIP_ROWS, GL11.GL_PACK_SKIP_PIXELS, GL11.GL_PACK_ALIGNMENT,
-        GL11.GL_UNPACK_ROW_LENGTH, GL11.GL_UNPACK_SKIP_ROWS, GL11.GL_UNPACK_SKIP_PIXELS, GL11.GL_UNPACK_ALIGNMENT
-    };
-
-    /** @return the pixel store as it is, to put back */
-    private static int[] pixelStore()
-    {
-        int[] values = new int[STORE.length];
-
-        for (int i = 0; i < STORE.length; i++)
-        {
-            values[i] = GL11.glGetInteger(STORE[i]);
-        }
-
-        return values;
-    }
-
-    /** Puts the pixel store the way a plain image is read and written: whole rows, no skip, a byte alignment. */
-    private static void plainPixelStore()
-    {
-        for (int i = 0; i < STORE.length; i++)
-        {
-            GL11.glPixelStorei(STORE[i], STORE[i] == GL11.GL_PACK_ALIGNMENT || STORE[i] == GL11.GL_UNPACK_ALIGNMENT ? 1 : 0);
-        }
-    }
-
-    private static void restorePixelStore(int[] values)
-    {
-        for (int i = 0; i < STORE.length; i++)
-        {
-            GL11.glPixelStorei(STORE[i], values[i]);
-        }
+        return ofGameRenderPearl(texture);
     }
 
     /** Frees the silhouettes of the textures of the game (a resource reload): they are made again when a form asks. */
@@ -171,11 +80,6 @@ final class OutlineSilhouette
             gpu.delete();
 
             return;
-        }
-
-        if (GlState.isOpenGl())
-        {
-            GL11.glDeleteTextures(id);
         }
     }
 
@@ -232,34 +136,15 @@ final class OutlineSilhouette
 
     static int upload(ByteBuffer data, int width, int height)
     {
-        if (!GlState.isOpenGl())
-        {
-            Texture texture = new Texture();
+        Texture texture = new Texture();
 
-            texture.setFormat(TextureFormat.RGBA_U8);
-            texture.setFilter(GL11.GL_NEAREST);
-            texture.setWrap(GL12.GL_CLAMP_TO_EDGE);
-            texture.uploadRawBytes(data, width, height);
-            GPU_TEXTURES.put(texture.id, texture);
+        texture.setFormat(TextureFormat.RGBA_U8);
+        texture.setFilter(FilterMode.NEAREST);
+        texture.setWrap(AddressMode.CLAMP_TO_EDGE);
+        texture.uploadRawBytes(data, width, height);
+        GPU_TEXTURES.put(texture.id, texture);
 
-            return texture.id;
-        }
-
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int id = GL11.glGenTextures();
-        int[] store = pixelStore();
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
-        plainPixelStore();
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
-        restorePixelStore(store);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-
-        return id;
+        return texture.id;
     }
 
     /** @return the id of the silhouette of the image, or 0 when it has no transparent texel (or cannot be read) and the white texture does the same */

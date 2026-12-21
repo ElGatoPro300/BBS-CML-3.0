@@ -18,7 +18,6 @@ import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FormLightingRender;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.DepthConvention;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
@@ -53,7 +52,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.Collections;
 import java.util.List;
@@ -208,7 +206,7 @@ public abstract class FormRenderer <T extends Form>
         /* The silhouette of the whole group: the tree of a form with body parts drawn once more with the picking pass, flat, into a mask of its own, which the outlines of its forms are cut by */
         Runnable preBody = null;
 
-        boolean hasOutlineShader = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() != null : BBSShaders.outlineGeometryPipeline != null;
+        boolean hasOutlineShader = BBSShaders.outlineGeometryPipeline != null;
 
         if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty()
             && ModifiersFeatures.isEnabled() && hasOutlineShader)
@@ -469,14 +467,11 @@ public abstract class FormRenderer <T extends Form>
         OverlayMath.add(transform, overlay);
     }
 
-    protected RenderPipeline getPipeline(FormRenderingContext context, RenderPipeline normal, RenderPipeline picking, GlProgram pickingProgram)
+    protected RenderPipeline getPipeline(FormRenderingContext context, RenderPipeline normal, RenderPipeline picking, RenderPipeline pickingProgram)
     {
         if (context.isPicking())
         {
-            if (pickingProgram != null || !GlState.isOpenGl())
-            {
-                this.setupTarget(context, pickingProgram);
-            }
+            this.setupTarget(context, pickingProgram);
 
             return picking;
         }
@@ -484,16 +479,13 @@ public abstract class FormRenderer <T extends Form>
         return normal;
     }
 
-    protected Supplier<GlProgram> getShader(FormRenderingContext context, Supplier<GlProgram> normal, Supplier<GlProgram> picking)
+    protected Supplier<RenderPipeline> getShader(FormRenderingContext context, Supplier<RenderPipeline> normal, Supplier<RenderPipeline> picking)
     {
         if (context.isPicking())
         {
-            GlProgram program = picking.get();
+            RenderPipeline program = picking.get();
 
-            if (program != null || !GlState.isOpenGl())
-            {
-                this.setupTarget(context, program);
-            }
+            this.setupTarget(context, program);
 
             return picking;
         }
@@ -501,12 +493,9 @@ public abstract class FormRenderer <T extends Form>
         return normal;
     }
 
-    protected void setupTarget(FormRenderingContext context, GlProgram program)
+    protected void setupTarget(FormRenderingContext context, RenderPipeline program)
     {
-        if (!GlState.isOpenGl() || (program != null && program.getProgramId() > 0))
-        {
-            BBSUniforms.PICKER.set("Target", context.getPickingIndex());
-        }
+        BBSUniforms.PICKER.set("Target", context.getPickingIndex());
     }
 
     protected void updateStencilMap(FormRenderingContext context)

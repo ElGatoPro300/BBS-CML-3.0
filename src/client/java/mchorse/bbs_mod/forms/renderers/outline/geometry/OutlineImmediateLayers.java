@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -16,9 +17,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.Collections;
 import java.util.List;
@@ -40,7 +40,7 @@ public final class OutlineImmediateLayers
          * @param color the color of the layer as the program takes it, with the opacity applied
          * @param layer the layer, for what the geometry needs of its style (whether it is luminous)
          */
-        void draw(GlProgram program, float grow, float[] color, OutlineGeometryLayer layer);
+        void draw(RenderPipeline program, float grow, float[] color, OutlineGeometryLayer layer);
     }
 
     /**
@@ -63,7 +63,7 @@ public final class OutlineImmediateLayers
         /**
          * @param pack whether the program is the vanilla one of a shader pack, which only reads the color of the vertices
          */
-        void draw(GlProgram program, boolean pack, OutlineGeometryLayer layer);
+        void draw(RenderPipeline program, boolean pack, OutlineGeometryLayer layer);
     }
 
     private OutlineImmediateLayers()
@@ -72,7 +72,7 @@ public final class OutlineImmediateLayers
     /** @return the table of the outline of the form, or {@code null} while the draw is inert (picking, the shadow map) or there is none */
     public static OutlineGeometryTable tableOf(Form form, boolean picking)
     {
-        boolean missing = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() == null : BBSShaders.outlineGeometryPipeline == null;
+        boolean missing = BBSShaders.outlineGeometryPipeline == null;
 
         if (picking || BBSRendering.isIrisShadowPass() || missing)
         {
@@ -85,7 +85,7 @@ public final class OutlineImmediateLayers
     /** @return the layers of the Form scope of the form from the outermost to the innermost, or none while the draw is inert (picking, the shadow map) */
     public static List<OutlineGeometryLayer> layersOf(Form form, boolean picking)
     {
-        boolean missing = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() == null : BBSShaders.outlineGeometryPipeline == null;
+        boolean missing = BBSShaders.outlineGeometryPipeline == null;
 
         if (picking || BBSRendering.isIrisShadowPass() || missing)
         {
@@ -120,22 +120,16 @@ public final class OutlineImmediateLayers
 
         /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
-
-        if (program == null && GlState.isOpenGl())
-        {
-            return;
-        }
+        RenderPipeline program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
         int bound = ShaderDrawScope.getShaderTexture(0);
 
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
 
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         GlState._enableDepthTest();
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlState._depthMask(writeDepth);
         GlState._enableCull();
 
         if (pack)
@@ -147,7 +141,7 @@ public final class OutlineImmediateLayers
         {
             if (!pack)
             {
-                BBSShaders.uniformMatrix3(program, "ViewRotationMat", InverseView.get());
+                BBSShaders.uniformMatrix3("ViewRotationMat", InverseView.get());
                 /* These shells are not textured yet */
                 OutlineGeometryPaint.noTexture(program);
                 OutlineGeometryPaint.lit(program, false);
@@ -188,28 +182,22 @@ public final class OutlineImmediateLayers
         }
 
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
-
-        if (program == null && GlState.isOpenGl())
-        {
-            return;
-        }
+        RenderPipeline program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
         int bound = ShaderDrawScope.getShaderTexture(0);
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
 
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         GlState._enableDepthTest();
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlState._depthMask(writeDepth);
         GlState._enableCull();
 
         try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, null))
         {
             if (!pack)
             {
-                BBSShaders.uniformMatrix3(program, "ViewRotationMat", InverseView.get());
+                BBSShaders.uniformMatrix3("ViewRotationMat", InverseView.get());
             }
 
             for (OutlineGeometryLayer layer : layers)

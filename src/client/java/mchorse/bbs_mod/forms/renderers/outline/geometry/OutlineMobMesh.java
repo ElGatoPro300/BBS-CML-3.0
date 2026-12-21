@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.renderer.LightTexture;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -16,15 +15,13 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 import java.util.List;
 import java.util.Map;
@@ -152,23 +149,12 @@ final class OutlineMobMesh
         return builder.build();
     }
 
-    static void drawTwoPass(GlProgram program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha)
+    static void drawTwoPass(RenderPipeline program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha)
     {
         OutlineTextureMode mode = style.textureMode();
         float[] plain = {1F, 1F, 1F, alpha};
-        boolean openGl = GlState.isOpenGl();
-        int[] blend = openGl
-            ? new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)}
-            : null;
-        /* The other backends keep the blend as an override of GlState: the one in place is given back as it was */
-        BlendFunction overrideBlend = openGl ? null : GlState.getBlendFunctionOverride();
-        float[] blendColor = new float[4];
-        boolean mask = !openGl || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-
-        if (openGl)
-        {
-            GL11.glGetFloatv(0x8005, blendColor);
-        }
+        /* The blend is an override of GlState: the one in place is given back as it was */
+        BlendFunction overrideBlend = GlState.getBlendFunctionOverride();
 
         try
         {
@@ -178,8 +164,7 @@ final class OutlineMobMesh
                 submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, light);
 
                 ShaderDrawScope.setShaderTexture(0, OutlineGradientTexture.of(spread));
-                GlState._depthMask(false);
-                GlState._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(BlendFactor.DST_COLOR, BlendFactor.ZERO, BlendFactor.ZERO, BlendFactor.ONE);
 
                 try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
                 {
@@ -200,25 +185,17 @@ final class OutlineMobMesh
                 submit(program, true, drawn, imageUv, faceOf, at, sides, solid, normals, light);
             }
 
-            GlState._depthMask(false);
-
             if (mode == OutlineTextureMode.ADD)
             {
-                GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE);
             }
             else if (mode == OutlineTextureMode.SCREEN)
             {
-                GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState._blendFuncSeparate(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ZERO, BlendFactor.ONE);
             }
-            else if (openGl)
-            {
-                GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-                GlState._blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-            }
-            else
-            {
-                /* RenderPearl sets no blend constant (it stays 0): the mix goes in the alpha of the vertices, which the constant ignores on OpenGL */
-                GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+            else {
+                /* RenderPearl sets no blend constant (it stays 0): the mix goes in the alpha of the vertices */
+                GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE);
                 plain = new float[] {1F, 1F, 1F, style.textureMix()};
             }
 
@@ -231,20 +208,11 @@ final class OutlineMobMesh
         }
         finally
         {
-            if (openGl)
-            {
-                GlState._blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
-                GL14.glBlendColor(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
-            }
-            else
-            {
-                GlState.setBlendFunctionOverride(overrideBlend);
-            }
-            GlState._depthMask(mask);
+            GlState.setBlendFunctionOverride(overrideBlend);
         }
     }
 
-    static void submit(GlProgram program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light)
+    static void submit(RenderPipeline program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light)
     {
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.ENTITY);
 
@@ -267,24 +235,7 @@ final class OutlineMobMesh
 
         if (built != null)
         {
-                        boolean lit = light != LightTexture.FULL_BRIGHT;
-
-            if (lit)
-            {
-            }
-
-            try
-            {
-            FramebufferEmission.onProgram(program);
-                ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
-            FramebufferEmission.afterDraw();
-            }
-            finally
-            {
-                if (lit)
-                {
-                }
-            }
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), true);
         }
     }
 

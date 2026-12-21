@@ -8,6 +8,7 @@ import mchorse.bbs_mod.client.structurepicker.StructurePickerClient;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerRay;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerSession;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.resources.Link;
@@ -36,8 +37,6 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -204,7 +203,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         }
 
         int[] viewport = UIUtils.currentViewport();
-        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean scissor = GlState.isScissorEnabled();
         Matrix4f projection = new Matrix4f(BBSRendering.getProjectionMatrix());
 
         context.batcher.flush();
@@ -213,7 +212,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         try
         {
             BBSRendering.setProjectionMatrix(this.lastProjection, ProjectionType.PERSPECTIVE);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GlState._disableScissorTest();
             this.stencil.setup(Link.bbs("structure_picker_gizmo"));
             this.stencil.resizeGUI(area.w, area.h);
             this.stencil.apply();
@@ -229,11 +228,11 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
 
             if (scissor)
             {
-                GL11.glEnable(GL11.GL_SCISSOR_TEST);
+                GlState._enableScissorTest();
             }
             else
             {
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                GlState._disableScissorTest();
             }
         }
     }

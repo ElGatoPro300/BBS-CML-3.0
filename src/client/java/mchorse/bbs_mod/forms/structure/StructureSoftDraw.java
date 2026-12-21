@@ -13,8 +13,9 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 /**
  * The replay of a soft (translucent) structure, run by the soft draw queue.
@@ -80,7 +81,7 @@ public final class StructureSoftDraw
 
                 if (hasDiffuse)
                 {
-                    BBSShaders.uniform(effect, "NoDiffuse", 1F);
+                    BBSShaders.uniform("NoDiffuse", 1F);
                 }
 
                 try (CustomVertexConsumerProvider.LayerScope effectScope = effect == null ? null : consumers.withLayerState(BBSShaders.pipelineOf(effect), false, true, true))
@@ -93,7 +94,7 @@ public final class StructureSoftDraw
                 {
                     if (hasDiffuse)
                     {
-                        BBSShaders.uniform(effect, "NoDiffuse", 0F);
+                        BBSShaders.uniform("NoDiffuse", 0F);
                     }
                 }
             });
@@ -107,11 +108,9 @@ public final class StructureSoftDraw
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
                 try (CustomVertexConsumerProvider.LayerScope stamp = consumers.withLayerState(null, true, false, true))
                 {
-                    GlState._colorMask(0);
                     baked.renderSoft(stack.last(), consumers, light, tint, view, true, true, filter);
                     consumers.endBatch();
                 }
-                GlState._colorMask(15);
                 CustomVertexConsumerProvider.clearRunnables();
                 glint.run();
             }
@@ -119,24 +118,21 @@ public final class StructureSoftDraw
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
             try (CustomVertexConsumerProvider.LayerScope stamp = consumers.withLayerState(null, true, false, true))
             {
-                GlState._colorMask(0);
                 baked.renderSoft(stack.last(), consumers, light, tint, view, true, noshading || color.active(), filter);
                 consumers.endBatch();
             }
         }
         finally
         {
-            GlState._colorMask(15);
             consumers.setSubstitute(null);
             CustomVertexConsumerProvider.clearRunnables();
         }
     }
 
-    private void prepareLayer(boolean depthWrite, boolean noshading, GlProgram effect)
+    private void prepareLayer(boolean depthWrite, boolean noshading, RenderPipeline effect)
     {
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(770, 771, 1, 0);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
-        GlState._depthMask(depthWrite);
     }
 }

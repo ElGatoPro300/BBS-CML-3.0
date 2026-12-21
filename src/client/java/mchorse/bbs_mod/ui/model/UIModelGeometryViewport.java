@@ -45,8 +45,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 /** Private CPU preview, cube ray picking, selection outlines and shared gizmo integration. */
 final class UIModelGeometryViewport implements GizmoViewport
@@ -243,8 +242,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             {
                 if (this.mode == Mode.XRAY)
                 {
-                    GlState._enableBlend(0);
-                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+                    GlState._enableBlend();
+                    GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
                 }
 
                 this.instance.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, this.mode == Mode.XRAY ? XRAY_ALPHA : 1F), LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, null, null);
@@ -254,7 +253,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         {
             if (this.mode == Mode.XRAY)
             {
-                GlState._disableBlend(0);
+                GlState._disableBlend();
             }
 
             stack.popPose();

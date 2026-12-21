@@ -28,13 +28,12 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.List;
 
@@ -51,10 +50,10 @@ public final class UISubtitleRenderer
         return BBSModClient.getFramebuffers().getFramebuffer(link, framebuffer ->
         {
             Texture texture = BBSModClient.getTextures().createTexture(link);
-            texture.setFilter(GL11.GL_NEAREST);
-            texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+            texture.setFilter(FilterMode.NEAREST);
+            texture.setWrap(AddressMode.CLAMP_TO_EDGE);
             framebuffer.deleteTextures();
-            framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+            framebuffer.attach(texture);
             framebuffer.unbind();
         });
     }
@@ -115,7 +114,7 @@ public final class UISubtitleRenderer
             float unitsH = measured.height() + measured.padding() * 2F;
             subtitle.surfaceWidth = Math.max(legacy ? 0F : (float) subtitle.clip.nativeWidth(), unitsW * subtitle.size);
             subtitle.surfaceHeight = Math.max(legacy ? 0F : (float) subtitle.clip.nativeHeight(), unitsH * subtitle.size);
-            int limit = GlState.isOpenGl() ? Math.min(4096, GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE)) : 4096;
+            int limit = 4096;
             float rasterScale = resolveRasterScale(smooth, subtitle.size, unitsW, unitsH, limit);
             /* Reserve the maximum shadow radius on a fixed texel grid, outside the placement frame. */
             float rasterW = rasterUnits(unitsW, rasterScale);
@@ -129,16 +128,10 @@ public final class UISubtitleRenderer
                 framebuffer.resize(pixelsW, pixelsH);
             }
             texture.bind();
-            texture.setFilter(smooth ? GL11.GL_LINEAR : GL11.GL_NEAREST);
+            texture.setFilter(smooth ? FilterMode.LINEAR : FilterMode.NEAREST);
             GlState._disableScissorTest();
             GlState._disableDepthTest();
             GlState._disableCull();
-            GlState._depthMask(false);
-            BBSRendering.colorMask(true, true, true, true);
-            if (GlState.isOpenGl())
-            {
-                GL11.glClearColor(0F, 0F, 0F, 0F);
-            }
             framebuffer.applyClear();
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, rasterW, 0F, rasterH, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
             blend();
@@ -241,12 +234,12 @@ public final class UISubtitleRenderer
         transition.setupMatrix(matrix);
         bounds(overlay, matrix, fw, fh, width, height);
         BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -10000F, 10000F), ProjectionType.ORTHOGRAPHIC);
-        GlProgram program = BBSShaders.getSubtitles();
+        RenderPipeline program = BBSShaders.getSubtitles();
         BBSUniforms.SUBTITLE.set("Blur", Math.min(MAX_BLUR, subtitle.shadow * rasterScale / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);
         BBSUniforms.SUBTITLE.set("TextureSize", texture.width, texture.height);
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA,
-            GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA,
+            BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
         stack.pushPose();
         try
         {
@@ -283,8 +276,8 @@ public final class UISubtitleRenderer
 
     private static void blend()
     {
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
-            GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA,
+            BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
     }
 }

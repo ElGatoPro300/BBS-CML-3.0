@@ -39,12 +39,11 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -63,7 +62,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .build()
     );
@@ -180,22 +179,21 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         BBSModClient.getTextures().bindTexture(texture);
 
-        try (RenderPassState state = new RenderPassState())
+        try (RenderPassState state = new RenderPassState(); GlState.WriteScope writes = GlState.overrideWrites(!additive, null))
         {
-            GlState._enableBlend(0);
+            GlState._enableBlend();
             GlState._enableDepthTest();
-            GlState._depthMask(!additive);
 
             if (additive)
             {
-                GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+                GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.SRC_ALPHA, BlendFactor.ONE);
             }
             else
             {
-                GlState._blendFuncSeparate(770, 771, 1, 0);
+                GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
             }
 
-            ImmediateDraw.draw(built, TRAIL_PIPELINE, BBSRendering.getImmediateProgram(TRAIL_PIPELINE), true);
+            ImmediateDraw.draw(built, TRAIL_PIPELINE, true);
         }
     }
 
@@ -212,9 +210,11 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         Draw.fillBox(builder, stack, -outlineOffset, -outlineSize, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0F, 0F, 0F);
         Draw.fillBox(builder, stack, -axisOffset, -axisSize, -axisOffset, axisOffset, axisSize, axisOffset, 0F, 1F, 0F);
 
-        GlState._disableDepthTest();
-        Draw.flush(builder);
-        GlState._enableDepthTest();
+        try (RenderPassState.Depth depth = new RenderPassState.Depth())
+        {
+            GlState._disableDepthTest();
+            Draw.flush(builder);
+        }
     }
 
     private Trail sampleTrail(PoseStack stack, Matrix4f camInverse, double baseX, double baseY, double baseZ, float current)

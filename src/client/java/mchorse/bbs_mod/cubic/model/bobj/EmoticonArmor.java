@@ -13,7 +13,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -27,9 +26,9 @@ import net.minecraft.world.item.equipment.trim.ArmorTrim;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -45,15 +44,14 @@ public final class EmoticonArmor
     private final List<EmoticonArmorVAO> vaos = new ArrayList<>();
     private final boolean bend;
 
-    private void renderTrim(EmoticonArmorVAO vao, PalettedTextureManager.Handle texture, PoseStack stack, Supplier<GlProgram> shader,
+    private void renderTrim(EmoticonArmorVAO vao, PalettedTextureManager.Handle texture, PoseStack stack, Supplier<RenderPipeline> shader,
         Color color, float alpha, int light, int overlay, ArmorTrim trim)
     {
-        try (RenderPassState state = new RenderPassState())
+        try (RenderPassState state = new RenderPassState(); GlState.WriteScope writes = GlState.overrideWrites(alpha >= 0.99F, null))
         {
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(770, 771, 1, 0);
-            GlState._depthMask(alpha >= 0.99F);
-            this.bindTexture(texture.textureLocation());
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
+            ShaderDrawScope.setShaderTexture(0, texture.textureLocation());
             IrisArmorHooks.beginTrim(trim);
             try
             {
@@ -127,10 +125,9 @@ public final class EmoticonArmor
         this.vaos.clear();
     }
 
-    public void render(IEntity target, PoseStack stack, Supplier<GlProgram> shader, Color color, float alpha, int light, int overlay)
+    public void render(IEntity target, PoseStack stack, Supplier<RenderPipeline> shader, Color color, float alpha, int light, int overlay)
     {
         if (target == null || alpha <= 0F) return;
-        int original = ShaderDrawScope.getShaderTexture(0);
             stack.pushPose();
         try
         {
@@ -152,10 +149,10 @@ public final class EmoticonArmor
                     boolean leggings = piece.slot() == EquipmentSlot.LEGS;
                     DyedItemColor dyed = equipped.get(DataComponents.DYED_COLOR);
                     int tint = dyed == null ? -1 : dyed.rgb();
-                    this.bindTexture(this.armorTexture(materialName, leggings, null));
+                    ShaderDrawScope.setShaderTexture(0, this.armorTexture(materialName, leggings, null));
                     vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
                         color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
-                    this.bindTexture(this.armorTexture(materialName, leggings, "overlay"));
+                    ShaderDrawScope.setShaderTexture(0, this.armorTexture(materialName, leggings, "overlay"));
                     vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
                     ArmorTrim trim = equipped.get(DataComponents.TRIM);
                     if (trim != null && ActorEntityRenderer.armorRenderer != null)
@@ -169,7 +166,6 @@ public final class EmoticonArmor
         finally
         {
             stack.popPose();
-            GlState._bindTexture(original);
         }
     }
 
@@ -181,13 +177,5 @@ public final class EmoticonArmor
         }
         String layer = leggings ? "humanoid_leggings" : "humanoid";
         return Identifier.fromNamespaceAndPath("minecraft", "textures/entity/equipment/" + layer + "/" + materialName + (overlay == null ? "" : "_" + overlay) + ".png");
-    }
-
-    private void bindTexture(Identifier texture)
-    {
-        if (Minecraft.getInstance().getTextureManager().getTexture(texture).textureView().texture() instanceof GlTexture glTexture)
-        {
-            GlState._bindTexture(glTexture.glId());
-        }
     }
 }

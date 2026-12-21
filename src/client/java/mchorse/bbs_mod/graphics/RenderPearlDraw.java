@@ -44,8 +44,6 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.util.ScissorState;
 
-import org.lwjgl.opengl.GL11;
-
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +54,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Backend-agnostic RenderPearl {@link RenderPass} executor shared by {@link ImmediateDraw},
- * {@link FullscreenPass}, and retained model VAOs on Vulkan (and compatible with OpenGL).
+ * {@link FullscreenPass}, and retained model VAOs.
  */
 public final class RenderPearlDraw
 {
@@ -445,7 +443,7 @@ public final class RenderPearlDraw
         }
         else if (Boolean.TRUE.equals(depthTest) && baseOp == CompareOp.ALWAYS_PASS)
         {
-            targetOp = DepthConvention.CLOSER_OR_EQUAL_OP;
+            targetOp = DepthConvention.CLOSER_OR_EQUAL;
         }
         else
         {
@@ -625,7 +623,7 @@ public final class RenderPearlDraw
             pixels.rewindBuffer();
 
             whitePixel = new Texture();
-            whitePixel.setFilter(GL11.GL_NEAREST);
+            whitePixel.setFilter(FilterMode.NEAREST);
             whitePixel.uploadTexture(pixels);
         }
 

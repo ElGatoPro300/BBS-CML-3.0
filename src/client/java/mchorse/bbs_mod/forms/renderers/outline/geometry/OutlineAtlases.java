@@ -24,7 +24,7 @@ final class OutlineAtlases
     private OutlineAtlases()
     {}
 
-    /** @return whether the GL texture is one of these atlases */
+    /** @return whether the texture is one of these atlases */
     static boolean isAtlas(int texture)
     {
         if (texture <= 0)

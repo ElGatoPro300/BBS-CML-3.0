@@ -42,7 +42,7 @@ final class SoftArmorPass
      */
     static void render(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, PalettedTextureManager.Handle trim, boolean glint)
     {
-        boolean cull = GlState.queryCullEnabled();
+        boolean cull = GlState.isCullEnabled();
 
         if (SoftArmorDebug.ON)
         {

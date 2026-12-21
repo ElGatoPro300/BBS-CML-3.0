@@ -7,11 +7,9 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.resources.Link;
@@ -29,20 +27,10 @@ import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
-import org.lwjgl.opengl.ARBDrawBuffersBlend;
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL40;
-import org.lwjgl.opengl.GLCapabilities;
-import org.lwjgl.system.MemoryStack;
-
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -56,7 +44,7 @@ import java.util.Optional;
  * that attachment, added, with the emission boost of the pack, so only what emits blooms.
  *
  * <p>Only the program of the model and the one of the luminous paints and glows write the second attachment. Any other program leaves an output it does not write undefined, so the mask of that attachment is closed except around each
- * draw of the model program ({@link #onProgram} opens it, {@link #afterDraw} closes it), and every form that draws with something else leaves it clean. Render thread only.</p>
+ * draw of the model program ({@link #prepareVulkanDraw} resolves the masks of every draw). Render thread only.</p>
  */
 public final class FramebufferEmission
 {
@@ -75,13 +63,11 @@ public final class FramebufferEmission
 
     private static final Map<Link, Entry> SPECULARS = new HashMap<>();
     private static final Map<Link, Entry> NORMALS = new HashMap<>();
-    /** The specular texture of each albedo bound by link during the fill, by GL id: looked up when the model draws, so a group that restores the texture of the form finds its own. */
+    /** The specular texture of each albedo bound by link during the fill, by texture id: looked up when the model draws, so a group that restores the texture of the form finds its own. */
     private static final Map<Integer, Integer> BY_ALBEDO = new HashMap<>();
     /** The same for the normal texture. */
     private static final Map<Integer, Integer> NORMAL_BY_ALBEDO = new HashMap<>();
 
-    /** The default normal in the LabPBR format (no change), what the fourth attachment is cleared to. */
-    private static final float[] DEFAULT_NORMAL = {0.5F, 0.5F, 1F, 1F};
     private static final Vector4f DEFAULT_NORMAL_VEC = new Vector4f(0.5F, 0.5F, 1F, 1F);
     private static final BlendFunction EMISSION_OVER_BLEND = new BlendFunction(
         BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA,
@@ -96,13 +82,10 @@ public final class FramebufferEmission
         BlendFactor.ZERO, BlendFactor.ZERO
     );
 
-    private static float coverOpacity = 1F;
     private static boolean emissionOnly;
     private static boolean outlineEmits;
-    private static boolean colorClosed;
     private static boolean active;
     private static boolean found;
-    private static boolean alphaProtected;
     private static int fills;
 
     private FramebufferEmission()
@@ -238,33 +221,31 @@ public final class FramebufferEmission
      * The program of the model drawing a mesh that the game made (a block, an item): the vertices carry the normals turned already and the light, so it is lit by the normal as the layers of vanilla
      * are (not flat as when the form is filled with the models).
      */
-    public static void prepareMeshProgram(GlProgram model)
+    public static void prepareMeshProgram(RenderPipeline model)
     {
-
         boolean unlit = BBSShaders.hasUniform(model, "Unlit");
 
         boolean normals = BBSShaders.hasUniform(model, "NormalMat");
 
         if (unlit)
         {
-            BBSShaders.uniform(model, "Unlit", 0F);
+            BBSShaders.uniform("Unlit", 0F);
         }
 
         if (normals)
         {
-            BBSShaders.uniformMatrix3(model, "NormalMat", new Matrix3f());
+            BBSShaders.uniformMatrix3("NormalMat", new Matrix3f());
         }
     }
 
     /** Tells the program of the model that the vertices of what it draws carry the shade of their faces already (the blocks of a structure): the lightmap stays, the diffuse is not applied again. */
-    public static void setNoDiffuse(GlProgram model, boolean on)
+    public static void setNoDiffuse(RenderPipeline model, boolean on)
     {
-
         boolean uniform = BBSShaders.hasUniform(model, "NoDiffuse");
 
         if (uniform)
         {
-            BBSShaders.uniform(model, "NoDiffuse", on ? 1F : 0F);
+            BBSShaders.uniform("NoDiffuse", on ? 1F : 0F);
         }
     }
 
@@ -283,7 +264,7 @@ public final class FramebufferEmission
             return entry.texture;
         }
 
-        Texture texture = BBSModClient.getTextures().getTexture(PbrLinks.suffixed(link, suffix), GL11.GL_NEAREST, true);
+        Texture texture = BBSModClient.getTextures().getTexture(PbrLinks.suffixed(link, suffix), FilterMode.NEAREST, true);
 
         if (texture == BBSModClient.getTextures().getError())
         {
@@ -305,8 +286,8 @@ public final class FramebufferEmission
     }
 
     /**
-     * Gives the buffer its second attachment (once) and draws to both during the fill. The second one is cleared with the first by the scope of the fill and then closed (see
-     * {@link #afterDraw}): call that first thing in the fill.
+     * Gives the buffer its second attachment (once) and draws to both during the fill. The second one is cleared with the first by the scope of the fill and only the draws
+     * that {@link #prepareVulkanDraw} lets write reach it: call that first thing in the fill.
      */
     public static void begin(Framebuffer framebuffer)
     {
@@ -314,42 +295,29 @@ public final class FramebufferEmission
 
         if (framebuffer.textures.size() < ATTACHMENTS)
         {
-            boolean openGl = GlState.isOpenGl();
-            int draw = openGl ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
-            int read = openGl ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
-
-            try (TextureUploadState textures = new TextureUploadState())
+            while (framebuffer.textures.size() < ATTACHMENTS)
             {
-                while (framebuffer.textures.size() < ATTACHMENTS)
+                Texture texture = new Texture();
+
+                /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
+                if (framebuffer.textures.size() == 1)
                 {
-                    Texture texture = new Texture();
-
-                    /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
-                    if (framebuffer.textures.size() == 1)
-                    {
-                        texture.setFormat(TextureFormat.RGBA_F16);
-                    }
-
-                    texture.setSize(main.width, main.height);
-                    texture.setFilter(GL11.GL_NEAREST);
-                    texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-                    texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-
-                    framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0 + framebuffer.textures.size());
+                    texture.setFormat(TextureFormat.RGBA_F16);
                 }
-            }
 
-            if (openGl)
-            {
-                GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-                GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+                texture.setSize(main.width, main.height);
+                texture.setFilter(FilterMode.NEAREST);
+                texture.setWrap(AddressMode.CLAMP_TO_EDGE);
+                texture.setMaxMipLevel(0);
+
+                framebuffer.attach(texture);
             }
 
             /* The pack reads the roughness and the reflectance of the quad from the third attachment and its normal from the fourth (see FramebufferSpecularTexture) */
             IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id, framebuffer.textures.get(3).id);
         }
 
-        setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT1, GL30.GL_COLOR_ATTACHMENT2, GL30.GL_COLOR_ATTACHMENT3);
+        framebuffer.selectAttachments(0, 1, 2, 3);
         setStrength(1F);
         setSpecularFormat(PackPbrFormat.current() == PbrFormat.SEUS_PBR);
         setNormalFlip();
@@ -369,14 +337,7 @@ public final class FramebufferEmission
         outlineEmits = false;
         active = false;
 
-        setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0);
-
-        if (GlState.isOpenGl())
-        {
-            GlState._colorMask(1, 15);
-            GlState._colorMask(2, 15);
-            GlState._colorMask(3, 15);
-        }
+        framebuffer.selectAttachments(0);
 
         setStrength(0F);
         setSpecularFormat(false);
@@ -388,130 +349,6 @@ public final class FramebufferEmission
     public static Texture texture(Framebuffer framebuffer)
     {
         return framebuffer.textures.size() > 1 ? framebuffer.textures.get(1) : null;
-    }
-
-    /** Called before a program draws while the fill runs: only the program of the model may write the second attachment. */
-    public static void onProgram(GlProgram shader)
-    {
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
-        /* A color effect (a glow, a luminous paint, the darkening of a negative glow) changes the color of the form, never its coverage: the alpha of the buffer is the transparency of the quad and a
-         * blend of the effect (the factors it sets on the way to its program) must not lower it. Whether or not the second attachment is used */
-        if (fills > 0)
-        {
-            /* The program of the outline takes the darkening of a negative glow too (its blend has the source factor 0): that one must not lower the alpha of the buffer either */
-            boolean darkening = shader == BBSShaders.getOutlineGeometry() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO;
-
-            protectAlpha(darkening || shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission());
-        }
-
-        if (active)
-        {
-            boolean body = shader == BBSShaders.getModel();
-            /* The program of the text takes the darkening of a negative glow too, told from a glow by its blend (the factor of the source is 0), and that one emits nothing */
-            /* The outline emits only where it paints: a draw of it that writes the depth alone (the first attachment closed) must not write the white of its plain mode as emission */
-            boolean effect = shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getTextEmission() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO
-                || shader == BBSShaders.getOutlineGeometry() && outlineEmits && colorOpen();
-            /* A negative glow takes light from the emission already written (the buffer is shown with that emission added over it, so a darkening that left it would still glow): the same program,
-             * with a blend that keeps what is there times what the darkening leaves */
-            boolean darken = shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission() && !effect;
-            boolean writes = body || effect || darken;
-            /* A draw of another program covers what was drawn before it: where it paints (and the first attachment is open for it) the emission under it is gone, as the model program leaves none where it
-             * paints. Otherwise the emission of a form (the luminous outline of a billboard, the _s of a model) would bloom through the forms drawn over it */
-            boolean covers = !writes && perBufferBlend() && colorOpen();
-
-            /* The specular texture of the albedo that is bound now, or none (which writes no emission) */
-            Integer specular = BY_ALBEDO.get(ShaderDrawScope.getShaderTexture(0));
-
-            Integer normal = NORMAL_BY_ALBEDO.get(ShaderDrawScope.getShaderTexture(0));
-
-            ShaderDrawScope.setShaderTexture(SLOT, specular == null ? 0 : specular);
-            ShaderDrawScope.setShaderTexture(NORMAL_SLOT, normal == null ? 0 : normal);
-
-            GlState._colorMask(1, writes || covers ? 15 : 0);
-            GlState._colorMask(2, body ? 15 : 0);
-            GlState._colorMask(3, body ? 15 : 0);
-
-            if (body)
-            {
-                /* The specular channels and the normal are data: the body replaces what is there, with no blend */
-                GlState._disableBlend(2);
-                GlState._disableBlend(3);
-
-        boolean hasNormal = BBSShaders.hasUniform(shader, "HasNormal");
-
-                if (hasNormal)
-                {
-                    BBSShaders.uniformInt(shader, "HasNormal", normal == null ? 0 : 1);
-                }
-            }
-
-            if (writes)
-            {
-                blend(body, darken);
-            }
-            else if (covers)
-            {
-                /* The program writes nothing to this attachment: the blend takes the source out of it, so what is left is zero where the draw paints */
-                GlState._enableBlend(1);
-
-                if (coverOpacity >= 0.999F)
-                {
-                    blendFunc(1, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO);
-                }
-                else
-                {
-                    /* A translucent draw leaves the emission under it by what it does not cover: the destination times (1 - opacity), through the constant of the blend */
-                    GL14.glBlendColor(0F, 0F, 0F, 1F - Math.max(0F, coverOpacity));
-                    blendFunc(1, GL11.GL_ZERO, GL14.GL_CONSTANT_ALPHA, GL11.GL_ZERO, GL14.GL_CONSTANT_ALPHA);
-                }
-            }
-
-            /* The redraw of the luminous base of an outline writes the emission only: it is one flat color, which on the first attachment would paint over the gradient or the rainbow of the layer */
-            if (effect && emissionOnly)
-            {
-                colorClosed = true;
-                GlState._colorMask(0, 0);
-            }
-
-            /* A luminous paint or a glow is emission with no specular texture: the form has something to show */
-            if (effect)
-            {
-                found = true;
-            }
-        }
-    }
-
-    /** @return whether the blend can be set for one attachment alone: OpenGL 4.0, or the extension that brings it to older contexts (Minecraft asks for a 3.2 one, and most cards give the extension) */
-    private static boolean perBufferBlend()
-    {
-        GLCapabilities capabilities = GL.getCapabilities();
-
-        return capabilities.OpenGL40 || capabilities.GL_ARB_draw_buffers_blend;
-    }
-
-    private static void blendFunc(int buffer, int srcRgb, int dstRgb, int srcAlpha, int dstAlpha)
-    {
-        if (GL.getCapabilities().OpenGL40)
-        {
-            GL40.glBlendFuncSeparatei(buffer, srcRgb, dstRgb, srcAlpha, dstAlpha);
-        }
-        else
-        {
-            ARBDrawBuffersBlend.glBlendFuncSeparateiARB(buffer, srcRgb, dstRgb, srcAlpha, dstAlpha);
-        }
-    }
-
-    /**
-     * The opacity of the next draw of a program that writes nothing to the second attachment: it takes that much of the emission under it away (see {@link #onProgram}). Given back to 1 after each draw
-     * ({@link #afterDraw}), so a draw that does not say it is opaque.
-     */
-    public static void coverOpacity(float opacity)
-    {
-        coverOpacity = opacity;
     }
 
     /**
@@ -543,113 +380,32 @@ public final class FramebufferEmission
         emissionOnly = value;
     }
 
-    /** @return whether the first attachment takes color now (a draw that only writes the depth closes it, and covers nothing) */
-    private static boolean colorOpen()
-    {
-        try (MemoryStack stack = MemoryStack.stackPush())
-        {
-            ByteBuffer mask = stack.malloc(4);
-
-            GL30.glGetBooleani_v(GL11.GL_COLOR_WRITEMASK, 0, mask);
-
-            return mask.get(0) != 0 || mask.get(1) != 0 || mask.get(2) != 0;
-        }
-    }
-
-    /**
-     * The blend of the second attachment alone (where the card has it, OpenGL 4): the body replaces what is there (the depth keeps the nearest), and a luminous paint or a glow goes over it with the
-     * over operator of premultiplied colors, so the emission of the effect and the one of the {@code _s} compose like the colors do.
-     */
-    private static void blend(boolean body, boolean darken)
-    {
-        if (!perBufferBlend())
-        {
-            return;
-        }
-
-        if (darken)
-        {
-            GlState._enableBlend(1);
-            blendFunc(1, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
-
-            return;
-        }
-
-        if (body)
-        {
-            GlState._disableBlend(1);
-        }
-        else
-        {
-            GlState._enableBlend(1);
-            blendFunc(1, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        }
-    }
-
-    /** Called after each draw of the model program (and at the start of the fill): the second attachment is closed again, so what draws next with another program cannot leave garbage in it. */
-    public static void afterDraw()
-    {
-        coverOpacity = 1F;
-
-        if (colorClosed)
-        {
-            colorClosed = false;
-            GlState._colorMask(0, alphaProtected ? 7 : 15);
-        }
-
-        if (fills > 0)
-        {
-            protectAlpha(false);
-        }
-
-        if (active)
-        {
-            GlState._colorMask(1, 0);
-            GlState._colorMask(2, 0);
-            GlState._colorMask(3, 0);
-        }
-    }
-
     /**
      * First thing in the fill, after the scope cleared the attachments: the normal one goes to the default normal (no change; the clear of the scope leaves it at 0, which would read as a normal
      * leaning to the corner) and every attachment but the first is closed until the model program asks for it.
      */
     public static void startFill()
     {
-        if (!GlState.isOpenGl())
-        {
-            if (active)
-            {
-                Framebuffer fb = Framebuffer.current();
-                GpuDevice device = RenderSystem.tryGetDevice();
-
-                if (fb != null && device != null && fb.textures.size() > 3)
-                {
-                    GpuTexture normalTex = fb.textures.get(3).getGpuTexture();
-
-                    if (normalTex != null && !normalTex.isClosed())
-                    {
-                        device.createCommandEncoder().clearColorTexture(normalTex, DEFAULT_NORMAL_VEC);
-                    }
-                }
-            }
-
-            coverOpacity = 1F;
-
-            return;
-        }
-
         if (active)
         {
-            GL30.glClearBufferfv(GL30.GL_COLOR, 3, DEFAULT_NORMAL);
-        }
+            Framebuffer fb = Framebuffer.current();
+            GpuDevice device = RenderSystem.tryGetDevice();
 
-        afterDraw();
+            if (fb != null && device != null && fb.textures.size() > 3)
+            {
+                GpuTexture normalTex = fb.textures.get(3).getGpuTexture();
+
+                if (normalTex != null && !normalTex.isClosed())
+                {
+                    device.createCommandEncoder().clearColorTexture(normalTex, DEFAULT_NORMAL_VEC);
+                }
+            }
+        }
     }
 
     /**
      * Resolves per-attachment {@link ColorTargetState}s and binds PBR companion samplers for a
-     * RenderPearl draw inside a framebuffer fill (Vulkan MRT parity with {@link #onProgram}).
+     * RenderPearl draw inside a framebuffer fill.
      */
     public static List<ColorTargetState> prepareVulkanDraw(RenderPipeline pipeline, int attachmentCount)
     {
@@ -734,21 +490,19 @@ public final class FramebufferEmission
             targets.add(new ColorTargetState(sharedBlend, maskN));
         }
 
-        coverOpacity = 1F;
-
         return targets;
     }
 
     /** The signs of the normal in the space of the quad: the orientation that was verified in game (none flipped). */
     private static void setNormalFlip()
     {
-        GlProgram model = BBSShaders.getModel();
+        RenderPipeline model = BBSShaders.getModel();
 
         boolean uniform = BBSShaders.hasUniform(model, "NormalFlip");
 
         if (uniform)
         {
-            BBSShaders.uniform(model, "NormalFlip", 1F, 1F);
+            BBSShaders.uniform("NormalFlip", 1F, 1F);
         }
     }
 
@@ -776,59 +530,23 @@ public final class FramebufferEmission
     public static void exitFill()
     {
         fills = Math.max(0, fills - 1);
-
-        if (fills == 0)
-        {
-            protectAlpha(false);
-        }
-    }
-
-    /** Closes (or opens again) the alpha channel of the first attachment; only touched when a color effect draws, so what other passes set for the color mask stays. */
-    private static void protectAlpha(boolean protect)
-    {
-        if (protect != alphaProtected)
-        {
-            alphaProtected = protect;
-
-            GlState._colorMask(0, protect ? 7 : 15);
-        }
     }
 
     /** The format the pack reads its specular textures in: with SEUS the emission is the blue of the {@code _s} (see PackPbrFormat), with LabPBR its alpha. */
     private static void setSpecularFormat(boolean seus)
     {
-        GlProgram model = BBSShaders.getModel();
-        BBSShaders.uniformInt(model, "SpecularSeus", seus ? 1 : 0);
+        BBSShaders.uniformInt("SpecularSeus", seus ? 1 : 0);
     }
 
     private static void setStrength(float value)
     {
-        GlProgram model = BBSShaders.getModel();
+        RenderPipeline model = BBSShaders.getModel();
 
         boolean uniform = BBSShaders.hasUniform(model, "EmissionStrength");
 
         if (uniform)
         {
-            BBSShaders.uniform(model, "EmissionStrength", value);
+            BBSShaders.uniform("EmissionStrength", value);
         }
-    }
-
-    /** Sets the draw buffers of the buffer, leaving the bindings of the draw and the read framebuffer as they were (the scope of the fill records them right after). */
-    private static void setDrawBuffers(Framebuffer framebuffer, int... attachments)
-    {
-        if (!GlState.isOpenGl())
-        {
-            framebuffer.attachments(attachments);
-
-            return;
-        }
-
-        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-
-        framebuffer.bind();
-        framebuffer.attachments(attachments);
-        GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
     }
 }

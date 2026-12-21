@@ -8,7 +8,7 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.util.Util;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.io.InputStream;
 import java.util.Iterator;
@@ -68,7 +68,7 @@ public final class TextureBrowserImages
                 {
                     try (RenderPassState state = new RenderPassState())
                     {
-                        entry.texture = Texture.textureFromPixels(pixels, GL11.GL_NEAREST);
+                        entry.texture = Texture.textureFromPixels(pixels, FilterMode.NEAREST);
                     }
 
                     uploads++;

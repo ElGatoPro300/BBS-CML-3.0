@@ -27,8 +27,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -222,7 +220,7 @@ final class SoftArmorDeferred
             if (SoftArmorDebug.ON)
             {
                 SoftArmorDebug.log("replay layer={} cube={} item={} alpha={} cull(before)={} depthMask={}", layer, cube.id(), piece.stack().getItem(), piece.alpha(),
-                    GlState.queryCullEnabled(), !GlState.isOpenGl() || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK));
+                    GlState.isCullEnabled(), true);
             }
 
             /* The culled layers (RenderPhase.ENABLE_CULLING) do not switch culling on, they only keep it: with the model
@@ -234,7 +232,7 @@ final class SoftArmorDeferred
                 BBSRendering.setupMatchingWorldDiffuseLighting();
             }
 
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend(0));
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState._enableBlend());
 
             if (layer.isTrim())
             {

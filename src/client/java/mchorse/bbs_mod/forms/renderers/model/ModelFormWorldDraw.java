@@ -38,8 +38,8 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -94,7 +94,7 @@ public final class ModelFormWorldDraw
 
         void renderArmParts(FormRenderingContext context, String root);
 
-        Supplier<GlProgram> resolveWorldShader(FormRenderingContext context, Supplier<GlProgram> mainShader);
+        Supplier<RenderPipeline> resolveWorldShader(FormRenderingContext context, Supplier<RenderPipeline> mainShader);
     }
 
     private final Host host;
@@ -211,14 +211,14 @@ public final class ModelFormWorldDraw
                 FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
             }
 
-            Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+            Supplier<RenderPipeline> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
                 : BBSShaders::getModel;
             if (context.captureAlbedo)
             {
                 mainShader = BBSShaders::getModelCapture;
             }
-            Supplier<GlProgram> shader = this.host.resolveWorldShader(context, mainShader);
+            Supplier<RenderPipeline> shader = this.host.resolveWorldShader(context, mainShader);
 
             this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition(), context.renderEquipment);
         }
@@ -294,11 +294,11 @@ public final class ModelFormWorldDraw
                     {
                         FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", slot.group);
                     }
-                    Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                    Supplier<RenderPipeline> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                         ? BBSShaders.vanilla(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
-                    Supplier<GlProgram> shader = this.host.resolveWorldShader(context, mainShader);
+                    Supplier<RenderPipeline> shader = this.host.resolveWorldShader(context, mainShader);
                     GlState._enableDepthTest();
-                    GlState._enableBlend(0);
+                    GlState._enableBlend();
                     this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,
                         context.overlay, color, color.a, null, context.ui, context.stencilMap, context.getTransition(), context.renderEquipment);
                     if (context.isPicking()) model.fillStencilMap(context.stencilMap, form);

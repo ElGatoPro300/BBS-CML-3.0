@@ -3,8 +3,6 @@ package mchorse.bbs_mod.text;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.graphics.GlState;
-import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.resources.Link;
@@ -14,10 +12,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -464,31 +461,14 @@ public final class RtlAwtTextRenderer
 
                 pixels.flip();
 
-                if (!GlState.isOpenGl())
-                {
-                    Texture gpu = new Texture();
+                Texture gpu = new Texture();
 
-                    gpu.setFormat(TextureFormat.RGBA_U8);
-                    gpu.setFilter(GL11.GL_LINEAR);
-                    gpu.setWrap(GL12.GL_CLAMP_TO_EDGE);
-                    gpu.uploadRawBytes(pixels, width, height);
+                gpu.setFormat(TextureFormat.RGBA_U8);
+                gpu.setFilter(FilterMode.LINEAR);
+                gpu.setWrap(AddressMode.CLAMP_TO_EDGE);
+                gpu.uploadRawBytes(pixels, width, height);
 
-                    return new CachedText(null, displayWidth, displayHeight, textureWidth, textureHeight, 0, gpu, gpu.textureView());
-                }
-
-                int glId = GL11.glGenTextures();
-                int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, glId);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL12.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-
-                Identifier id = AdoptedTexture.identifier(glId, textureWidth, textureHeight, true);
-                GpuTextureView textureView = Minecraft.getInstance().getTextureManager().getTexture(id).textureView();
-
-                return new CachedText(id, displayWidth, displayHeight, textureWidth, textureHeight, glId, null, textureView);
+                return new CachedText(null, displayWidth, displayHeight, textureWidth, textureHeight, 0, gpu, gpu.textureView());
             }
         }
         catch (Exception e)
@@ -703,8 +683,6 @@ public final class RtlAwtTextRenderer
 
         private final int textureHeight;
 
-        private final int glId;
-
         private final Texture gpuTexture;
 
         private final GpuTextureView textureView;
@@ -716,7 +694,6 @@ public final class RtlAwtTextRenderer
             this.displayHeight = displayHeight;
             this.textureWidth = textureWidth;
             this.textureHeight = textureHeight;
-            this.glId = glId;
             this.gpuTexture = gpuTexture;
             this.textureView = textureView;
         }
@@ -733,11 +710,6 @@ public final class RtlAwtTextRenderer
                 if (this.textureId != null)
                 {
                     Minecraft.getInstance().getTextureManager().release(this.textureId);
-                }
-
-                if (this.glId != 0 && GlState.isOpenGl())
-                {
-                    GL11.glDeleteTextures(this.glId);
                 }
             }
             catch (Exception e)

@@ -26,7 +26,6 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
@@ -52,9 +51,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -123,11 +120,8 @@ public final class MobEffectDraw
 
     public void drawWithoutBody(MobDrawSpec draw)
     {
-        try (RenderStateGuard guard = new RenderStateGuard())
+        try (RenderStateGuard guard = new RenderStateGuard(); GlState.WriteScope writes = GlState.overrideWrites(false, false))
         {
-            GlState._colorMask(0);
-            GlState._depthMask(false);
-
             ModelOutlineRenderer.get().opacity(1F, () -> this.drawMob(draw));
         }
     }
@@ -147,11 +141,8 @@ public final class MobEffectDraw
             draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion()
         );
 
-        try (RenderStateGuard guard = new RenderStateGuard())
+        try (RenderStateGuard guard = new RenderStateGuard(); GlState.WriteScope writes = GlState.overrideWrites(false, false))
         {
-            GlState._colorMask(0);
-            GlState._depthMask(false);
-
             outline.opacity(opacity, () -> this.drawMob(silhouette));
         }
     }
@@ -271,7 +262,7 @@ public final class MobEffectDraw
         FormRenderingContext picking = draw.picking();
         boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
         boolean[] depthOnly = {false};
-        GlProgram[] effect = new GlProgram[1];
+        RenderPipeline[] effect = new RenderPipeline[1];
 
         MobPbrIntensity intensity = new MobPbrIntensity(this.host.form());
 
@@ -294,21 +285,10 @@ public final class MobEffectDraw
             intensity.close();
 
             /* Gives the alpha of the buffer back (a color effect closes it) and closes the second attachment, with or without a pack */
-            FramebufferEmission.afterDraw();
 
             if (draw.tint() != null)
             {
                 consumers.setSubstitute(null);
-            }
-
-            if (translucent)
-            {
-                GlState._colorMask(15);
-            }
-
-            if (translucent && !draw.depthWrite())
-            {
-                GlState._depthMask(true);
             }
 
             CustomVertexConsumerProvider.clearRunnables();
@@ -317,7 +297,7 @@ public final class MobEffectDraw
         GlState._enableDepthTest();
     }
 
-    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, GlProgram[] effect, MobPbrIntensity intensity)
+    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, RenderPipeline[] effect, MobPbrIntensity intensity)
     {
         if (picking != null)
         {
@@ -352,35 +332,25 @@ public final class MobEffectDraw
 
             if (effect[0] != null)
             {
-                GlState._enableBlend(0);
+                GlState._enableBlend();
             }
 
             /* The program the layer ended up with takes the intensity of the form */
-            intensity.apply(effect[0] != null ? effect[0] : BBSRendering.getImmediateProgram(RenderPipelineUtils.pipeline(layer)));
+            intensity.apply(effect[0] != null ? effect[0] : BBSShaders.program(RenderPipelineUtils.pipeline(layer)));
 
             if (translucent)
             {
-                GlState._enableBlend(0);
+                GlState._enableBlend();
 
                 if (effect[0] == null && (this.packColors == null || !this.packColors.isRedraw()))
                 {
-                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                }
-
-                if (depthOnly[0])
-                {
-                    GlState._colorMask(0);
-                    GlState._depthMask(true);
-                }
-                else if (!draw.depthWrite())
-                {
-                    GlState._depthMask(false);
+                    GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
                 }
             }
         });
     }
 
-    private void executeBodyAndGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, FormRenderingContext picking, boolean translucent, boolean sorted, boolean[] bound, boolean[] depthOnly, GlProgram[] effect)
+    private void executeBodyAndGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, FormRenderingContext picking, boolean translucent, boolean sorted, boolean[] bound, boolean[] depthOnly, RenderPipeline[] effect)
     {
         if (translucent && picking == null && sorted)
         {
@@ -408,7 +378,6 @@ public final class MobEffectDraw
             }
 
             depthOnly[0] = false;
-            GlState._colorMask(15);
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             bound[0] = false;
 
@@ -574,7 +543,7 @@ public final class MobEffectDraw
         return !this.bbsProgram && draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
     }
 
-    private void renderEffects(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, GlProgram[] program, boolean sorted)
+    private void renderEffects(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, RenderPipeline[] program, boolean sorted)
     {
         if (draw.capture() != null)
         {
@@ -598,7 +567,7 @@ public final class MobEffectDraw
         });
     }
 
-    private void renderEffectPasses(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, GlProgram[] program, boolean sorted)
+    private void renderEffectPasses(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, RenderPipeline[] program, boolean sorted)
     {
         if (this.bbsProgram && plan.isEmpty())
         {
@@ -620,16 +589,16 @@ public final class MobEffectDraw
             (selected, shade, illumination) -> this.drawShaded(draw, consumers, bound, program, sorted, selected, shade, illumination));
     }
 
-    private void drawBbsProgram(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, GlProgram[] program, boolean sorted)
+    private void drawBbsProgram(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, RenderPipeline[] program, boolean sorted)
     {
-        GlProgram model = BBSShaders.getModel();
+        RenderPipeline model = BBSShaders.getModel();
 
-        BBSShaders.uniformMatrix3(model, "NormalMat", new Matrix3f());
+        BBSShaders.uniformMatrix3("NormalMat", new Matrix3f());
 
         this.drawShaded(draw, consumers, bound, program, sorted, () -> model, draw.tint() == null ? Color.white() : draw.tint(), draw.light());
     }
 
-    private void renderPackPass(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, GlProgram[] program, boolean sorted)
+    private void renderPackPass(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, RenderPipeline[] program, boolean sorted)
     {
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
@@ -660,8 +629,8 @@ public final class MobEffectDraw
 
             this.drawPackRedraw(draw, consumers, bound, sorted, MobPackColorPass.redraw(
                 glow, 2, layers, draw.bounds(), draw.stack(),
-                glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
-                glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, gain
+                glow.intensity() > 0F ? BlendFactor.SRC_ALPHA : BlendFactor.ZERO,
+                glow.intensity() > 0F ? BlendFactor.ONE : BlendFactor.ONE_MINUS_SRC_ALPHA, gain
             ), MobPackColorPass.unitOf(emission, gain));
         }
 
@@ -671,7 +640,7 @@ public final class MobEffectDraw
 
             this.drawPackRedraw(draw, consumers, bound, sorted, MobPackColorPass.redraw(
                 paint, 3, ColorPassPlan.of(step), draw.bounds(), draw.stack(),
-                GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1F
+                BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, 1F
             ).emitting(1F), new Color().set(1F, 1F, 1F, base.a));
         }
     }
@@ -710,7 +679,7 @@ public final class MobEffectDraw
         }
     }
 
-    private void drawShaded(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, GlProgram[] program, boolean sorted, Supplier<GlProgram> selected, Color shade, int illumination)
+    private void drawShaded(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, RenderPipeline[] program, boolean sorted, Supplier<RenderPipeline> selected, Color shade, int illumination)
     {
         program[0] = VanillaFormColorPass.shaderOf(selected);
         bound[0] = false;
@@ -734,7 +703,6 @@ public final class MobEffectDraw
         finally
         {
             /* The effect that was just drawn closed the alpha of the buffer: it is given back before whatever draws next */
-            FramebufferEmission.afterDraw();
             program[0] = null;
             this.shaderGain = 1F;
             ShaderDrawScope.setColor(1F, 1F, 1F, 1F);

@@ -10,10 +10,7 @@ import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 /** Stateless depth selection/write tracking/merge, sharing one resource-reloaded shader. */
 final class PovHandDepthPass
@@ -29,28 +26,12 @@ final class PovHandDepthPass
     private static void drawScoped(int target, int[] viewport, int stage, int mode, boolean iris, boolean priorHands,
         PovDepthTarget world, PovDepthTarget replays, PovDepthTarget scene, PovDepthTarget hands, PovDepthTarget observed)
     {
-        if (GlState.isOpenGl())
-        {
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target);
-        }
         GlState._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         GlState._disableScissorTest();
         GlState._enableDepthTest();
-        GlState._depthFunc(GL11.GL_ALWAYS);
-        GlState._depthMask(true);
-        BBSRendering.colorMask(false, false, false, false);
-        GlState._disableBlend(0);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
+        GlState._disableBlend();
         GlState._disableCull();
-        if (GlState.isOpenGl())
-        {
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
-            GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
-        }
-        GlProgram shader = BBSShaders.getPovHandDepth();
-        if (GlState.isOpenGl() && (shader == null || shader.getProgramId() <= 0))
-        {
-            return;
-        }
         ShaderDrawScope.setShaderTexture(0, world.texture().id);
         ShaderDrawScope.setShaderTexture(1, replays.texture().id);
         ShaderDrawScope.setShaderTexture(2, scene.texture().id);

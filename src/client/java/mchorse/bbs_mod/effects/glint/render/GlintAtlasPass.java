@@ -18,8 +18,8 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -194,7 +194,7 @@ public final class GlintAtlasPass
          * @param glint   the id of the image of the glint, for the first sampler
          * @param mask    the id of the atlas of the blocks, for the second sampler (the glint stays on what the blocks draw)
          */
-        void draw(GlProgram program, GlintStyle style, int glint, int mask);
+        void draw(RenderPipeline program, GlintStyle style, int glint, int mask);
     }
 
     /** Puts back what {@link #setup} changed, once the form is drawn. */
@@ -208,12 +208,11 @@ public final class GlintAtlasPass
      * Puts the program, the images and the normals of the own program on a layer that starts to draw: the vertices of a
      * block form are already in the space of its stack, so the program takes the normals as they are.
      */
-    public static void setup(GlProgram program, GlintStyle style, int glint, int mask)
+    public static void setup(RenderPipeline program, GlintStyle style, int glint, int mask)
     {
         /* The layer set its own state when it started (no blend, depth written): the glint is added over the blocks, not drawn over them */
-        GlState._enableBlend(0);
+        GlState._enableBlend();
         GlintModelPass.blend(style.blend(), false);
-        GlState._depthMask(false);
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         /* Back faces are culled as in the first draw: the glint layer draws both faces, and the far face of a block (a leaf cube, seen through the texels its near face leaves
          * transparent) is no face the blocks show, so the glint came out on it. The blocks and the structure have no flat part that is drawn from one side only (a cross of a plant
@@ -224,6 +223,6 @@ public final class GlintAtlasPass
         DepthConvention.pullTowardCamera(1F, 5F);
         ShaderDrawScope.setShaderTexture(0, glint);
         ShaderDrawScope.setShaderTexture(1, mask);
-        BBSShaders.uniformMatrix3(program, "NormalMat", new Matrix3f());
+        BBSShaders.uniformMatrix3("NormalMat", new Matrix3f());
     }
 }

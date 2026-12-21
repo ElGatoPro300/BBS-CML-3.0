@@ -28,9 +28,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -160,7 +160,7 @@ public class StructureBlockEntities
                 {
                     if (layer.format() == DefaultVertexFormat.ENTITY)
                     {
-                        GlState._enableBlend(0);
+                        GlState._enableBlend();
                     }
                 });
             }
@@ -351,6 +351,6 @@ public class StructureBlockEntities
     @FunctionalInterface
     private interface BlockEntityPass
     {
-        void run(Color shade, GlProgram effect, Consumer<RenderType> hook);
+        void run(Color shade, RenderPipeline effect, Consumer<RenderType> hook);
     }
 }

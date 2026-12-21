@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.graphics;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -9,17 +8,16 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
-/** Clip-space quad shared by offscreen effects. The caller owns GL state and samplers. */
+/** Clip-space quad shared by offscreen effects. The caller owns the state and the textures. */
 public final class FullscreenPass
 {
     public static void draw(RenderType layer)
     {
-        draw(RenderPipelineUtils.pipeline(layer), BBSRendering.getImmediateProgram(RenderPipelineUtils.pipeline(layer)));
+        draw(RenderPipelineUtils.pipeline(layer));
     }
 
-    public static void draw(RenderPipeline pipeline, GlProgram shader)
+    public static void draw(RenderPipeline pipeline)
     {
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX);
 
@@ -28,7 +26,7 @@ public final class FullscreenPass
         builder.addVertex(1F, 1F, 0F).setUv(1F, 1F);
         builder.addVertex(-1F, 1F, 0F).setUv(0F, 1F);
 
-        ImmediateDraw.draw(builder.buildOrThrow(), pipeline, shader, true);
+        ImmediateDraw.draw(builder.buildOrThrow(), pipeline, true);
     }
 
     private FullscreenPass()

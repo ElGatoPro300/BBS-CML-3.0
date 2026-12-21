@@ -16,7 +16,6 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
@@ -34,9 +33,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.function.Consumer;
 
@@ -81,7 +78,7 @@ public final class LabelGlowPass
 
         TextColorPass.run(colorPlan, bounds, root, color, light, (program, tint, illumination) ->
         {
-            GlProgram effect = VanillaFormColorPass.shaderOf(program);
+            RenderPipeline effect = VanillaFormColorPass.shaderOf(program);
             boolean hasEffect = !VanillaFormColorPass.isPlain(program);
             boolean redraw = hasEffect && (ModelSurfaceColorPass.isRedrawing() || FlatQuadGlow.isCapturing());
 
@@ -93,7 +90,7 @@ public final class LabelGlowPass
 
                     try (CustomVertexConsumerProvider.LayerScope layers = FormUtilsClient.getProvider().withLayerState(effectPipeline, null, null, false))
                     {
-                        CustomVertexConsumerProvider.hijackVertexFormat((layer) -> FramebufferEmission.onProgram(effect));
+                        CustomVertexConsumerProvider.clearRunnables();
                         draw.draw(false, base);
                     }
 
@@ -116,14 +113,14 @@ public final class LabelGlowPass
         });
     }
 
-    public static void redrawGlow(GlProgram effect, Color tint, boolean once, OutlineTextGlow.Copies draw)
+    public static void redrawGlow(RenderPipeline effect, Color tint, boolean once, OutlineTextGlow.Copies draw)
     {
         Runnable state = TextPassState.capture();
         boolean capture = FlatQuadGlow.isCapturing();
         boolean additive = !capture && !GlState.queryBlendSourceZero();
 
         boolean masked = !capture && ModelSurfaceColorPass.redrawingMasked() && VanillaFormColorPass.usesPack() && MaskedModelColorPass.supportsRedraw(effect);
-        GlProgram pack = masked
+        RenderPipeline pack = masked
             ? (PackEmission.supports(effect) ? effect : null)
             : additive ? emissiveText() : null;
         float factor = Math.max(1F, Math.max(tint.r, Math.max(tint.g, tint.b)));
@@ -137,12 +134,11 @@ public final class LabelGlowPass
 
             if (once && !capture)
             {
-                GlState._depthMask(true);
                 GlState._depthFunc(DepthConvention.CLOSER);
 
                 if (additive)
                 {
-                    GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
                 }
             }
         });
@@ -152,8 +148,8 @@ public final class LabelGlowPass
             ShaderDrawScope.setColor(tint.r, tint.g, tint.b, 1F);
         }
 
-        try (CustomVertexConsumerProvider.LayerScope layers = FormUtilsClient.getProvider().withLayerState(effectPipeline, null, null, false);
-             PackEmission boost = pack == null ? null : new PackEmission(pack, factor * Math.min(1F, Math.abs(ModelSurfaceColorPass.redrawingIntensity()))))
+        try (CustomVertexConsumerProvider.LayerScope layers = FormUtilsClient.getProvider().withLayerState(effectPipeline, once && !capture ? true : null, null, false);
+             PackEmission boost = pack == null ? null : new PackEmission(factor * Math.min(1F, Math.abs(ModelSurfaceColorPass.redrawingIntensity()))))
         {
             if (pack == null)
             {
@@ -167,7 +163,6 @@ public final class LabelGlowPass
         finally
         {
             ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
-            FramebufferEmission.afterDraw();
 
             if (previous == null)
             {
@@ -180,14 +175,14 @@ public final class LabelGlowPass
         }
     }
 
-    public static GlProgram emissiveText()
+    public static RenderPipeline emissiveText()
     {
         if (!VanillaFormColorPass.usesPack())
         {
             return null;
         }
 
-        GlProgram program = IrisTextProgram.get();
+        RenderPipeline program = IrisTextProgram.get();
 
         return PackEmission.supports(program) ? program : null;
     }

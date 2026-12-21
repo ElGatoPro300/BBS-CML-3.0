@@ -31,7 +31,6 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
@@ -47,11 +46,8 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL33;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.io.File;
 import java.util.Collections;
@@ -302,12 +298,10 @@ public class BBSRendering
 
     public static void restoreGuiRenderState()
     {
-        GlState._colorMask(15);
-        GlState._depthMask(true);
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         GlState._disableCull();
-        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
         GlState._polygonOffset(0F, 0F);
         GlState._disablePolygonOffset();
     }
@@ -466,11 +460,6 @@ public class BBSRendering
         }
     }
 
-    public static float[] calculateTangents(float[] t, float[] v, float[] n, float[] u)
-    {
-        return iris ? IrisUtils.calculateTangents(t, v, n, u) : t;
-    }
-
     public static float[] calculateTangents(float[] v, float[] n, float[] u)
     {
         return iris ? IrisUtils.calculateTangents(v, n, u) : v;
@@ -603,34 +592,16 @@ public class BBSRendering
         return RenderSystem.getModelViewMatrixCopy();
     }
 
-    public static void clearTextureUnit0()
-    {
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        GlState._bindTexture(0);
-    }
-
     public static void setupGuiEntityDiffuseLighting()
     {
         FormLighting.get().thumbnail();
     }
 
-    public static GlProgram getEntityTranslucentProgram()
+    public static RenderPipeline getEntityTranslucentProgram()
     {
         if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingIsolatedContent())
         {
-            if (!GlState.isOpenGl())
-            {
-                BBSShaders.recordPipeline(BbsRenderPipelines.ENTITY_TRANSLUCENT);
-
-                return null;
-            }
-
-            GlProgram shader = IrisUtils.getEntityProgram();
-
-            if (shader != null)
-            {
-                return shader;
-            }
+            return BbsRenderPipelines.ENTITY_TRANSLUCENT;
         }
 
         return BBSShaders.getModel();
@@ -660,51 +631,6 @@ public class BBSRendering
         return pipeline;
     }
 
-    public static GlProgram getImmediateProgram(RenderPipeline pipeline)
-    {
-        if (isIrisWorldShadersEnabled() && !isRenderingIsolatedContent())
-        {
-            String path = pipeline.getLocation().getPath();
-
-            if (pipeline == BBSShaders.modelPipeline || pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT || pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL || path.equals("pipeline/particle_shaders") || path.equals("pipeline/framebuffer"))
-            {
-                return getEntityTranslucentProgram();
-            }
-
-            if (path.startsWith("pipeline/draw_position_color") || pipeline == RenderPipelines.GLINT)
-            {
-                GlProgram shader = IrisUtils.getProgram(pipeline);
-
-                if (shader != null)
-                {
-                    return shader;
-                }
-            }
-
-            if (path.equals("pipeline/trail"))
-            {
-                GlProgram shader = IrisUtils.getProgram(pipeline);
-
-                if (shader != null)
-                {
-                    return shader;
-                }
-            }
-            if (!BBSMod.MOD_ID.equals(pipeline.getLocation().getNamespace()))
-            {
-                /* Vanilla layers (text, blocks, mob features) used to reach Iris through their
-                 * own render pass; immediate draws must pick the pack's program explicitly. */
-                GlProgram shader = IrisUtils.getProgram(pipeline);
-                if (shader != null)
-                {
-                    return shader;
-                }
-            }
-        }
-
-        return BBSShaders.getProgram(pipeline);
-    }
-
     public static void prepareVanillaEntityLighting()
     {
         Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.LEVEL);
@@ -714,37 +640,12 @@ public class BBSRendering
         return iris && renderingWorld && IrisUtils.shouldOverrideShaders();
     }
 
-    public static void bindSampler(int unit, int sampler)
-    {
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
-        if (iris)
-        {
-            IrisUtils.bindSampler(unit, sampler);
-        }
-        else
-        {
-            GL33.glBindSampler(unit, sampler);
-        }
-    }
-
-    public static void syncIrisAlbedo(int glId)
-    {
-        if (iris)
-        {
-            IrisUtils.syncAlbedo(glId);
-        }
-    }
-
     public static void renderOffscreen(Runnable render)
     {
         boolean world = renderingWorld;
 
-        /* What is drawn into an offscreen buffer is not a world draw: the world-only paths (the deferred queues, the pack program of the world, the world view of the colour effects) stay off, or a draw is replayed after the buffer is closed, in the main framebuffer with the matrices of the buffer */
-        try
+        /* What is drawn into an offscreen buffer is not a world draw: the world-only paths (the deferred queues, the pack program of the world, the world view of the colour effects) stay off, or a draw is replayed after the buffer is closed, in the main framebuffer with the matrices of the buffer . The writes a caller closed (a body drawn for its outline only) are about its own target, so they are open here */
+        try (GlState.WriteScope writes = GlState.overrideWrites(null, null))
         {
             renderingWorld = false;
 
@@ -788,10 +689,5 @@ public class BBSRendering
     public static boolean isIrisLoaded()
     {
         return iris;
-    }
-    public static void colorMask(boolean red, boolean green, boolean blue, boolean alpha)
-    {
-        int mask = (red ? 1 : 0) | (green ? 2 : 0) | (blue ? 4 : 0) | (alpha ? 8 : 0);
-        GlState._colorMask(mask);
     }
 }

@@ -17,8 +17,7 @@ import net.minecraft.world.item.ItemStack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 /** Unbound root accessories use camera space independently of visible arms or held items. */
 public final class PovBodyPartPlayback
@@ -46,8 +45,7 @@ public final class PovBodyPartPlayback
             }
 
             GlState._enableDepthTest();
-            GlState._depthMask(true);
-            GlState._depthFunc(GL11.GL_LEQUAL);
+            GlState._depthFunc(CompareOp.LESS_THAN_OR_EQUAL);
             for (BodyPart part : form.parts.getAllTyped())
             {
                 if (!part.bone.get().isBlank() || part.getForm() == null)

@@ -6,7 +6,6 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.forms.FormAssetCollector;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -18,7 +17,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
+
 import org.lwjgl.system.MemoryUtil;
 
 import org.slf4j.Logger;
@@ -490,25 +490,16 @@ public final class PersistentModelPreviewCache
         buffer.put(image.rgba()).flip();
 
         Pixels pixels = new Pixels(buffer, image.width(), image.height(), 4);
-        boolean openGl = GlState.isOpenGl();
-        int alignment = openGl ? GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT) : 4;
 
         try (RenderPassState state = new RenderPassState())
         {
             Texture texture = new Texture();
 
-            texture.setFilter(GL11.GL_LINEAR);
+            texture.setFilter(FilterMode.LINEAR);
             texture.uploadTexture(pixels);
             texture.unbind();
 
             return texture;
-        }
-        finally
-        {
-            if (openGl)
-            {
-                GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
-            }
         }
     }
 

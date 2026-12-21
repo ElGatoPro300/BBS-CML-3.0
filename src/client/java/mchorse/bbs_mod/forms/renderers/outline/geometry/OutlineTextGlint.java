@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -11,8 +12,8 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -52,7 +53,7 @@ public final class OutlineTextGlint
             glyphs(selected.get(), quads, matrix, tint.r, tint.g, tint.b, illumination, opacity)));
     }
 
-    private static void glyphs(GlProgram program, List<Quad> quads, Matrix4f matrix, float r, float g, float b, int light, float opacity)
+    private static void glyphs(RenderPipeline program, List<Quad> quads, Matrix4f matrix, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {
@@ -69,7 +70,7 @@ public final class OutlineTextGlint
         Vector3f normal = matrix.transformDirection(new Vector3f(0F, 0F, 1F)).normalize();
         Vector3f position = new Vector3f();
         int[] order = {0, 1, 2, 0, 2, 3};
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
 
         /* A glyph is seen from both sides; the glint stays on its opaque texels by the coverage of the slot 1, so the depth test only has to keep what is in front of the text out */
         GlState._disableCull();

@@ -1,13 +1,10 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.HashSet;
 import java.util.Iterator;
@@ -51,23 +48,20 @@ public class FramebufferPool
 
     private Framebuffer create(int width, int height)
     {
-        boolean openGl = GlState.isOpenGl();
-        int previousDraw = openGl ? GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
-        int previousRead = openGl ? GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
         Framebuffer previousFb = Framebuffer.current();
         RenderTarget previousMc = Framebuffer.currentMinecraft();
         Framebuffer framebuffer = new Framebuffer();
 
-        try (TextureUploadState textures = new TextureUploadState())
+        try
         {
             Texture texture = new Texture();
 
             texture.setSize(width, height);
-            texture.setFilter(GL11.GL_NEAREST);
-            texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-            texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
+            texture.setFilter(FilterMode.NEAREST);
+            texture.setWrap(AddressMode.CLAMP_TO_EDGE);
+            texture.setMaxMipLevel(0);
 
-            framebuffer.deleteTextures().attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+            framebuffer.deleteTextures().attach(texture);
 
             if (this.depth)
             {
@@ -87,15 +81,7 @@ public class FramebufferPool
         }
         finally
         {
-            if (openGl)
-            {
-                GlState._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
-                GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
-            }
-            else
-            {
-                Framebuffer.restoreBinding(previousFb, previousMc);
-            }
+            Framebuffer.restoreBinding(previousFb, previousMc);
         }
     }
 

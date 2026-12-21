@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.CollectionUtils;
 import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.io.IOException;
 
@@ -36,7 +36,7 @@ public class IrisTextureWrapper extends IrisRawTexture
 
     public int getGlId()
     {
-        Texture texture = BBSModClient.getTextures().getTexture(this.texture, GL11.GL_NEAREST, true);
+        Texture texture = BBSModClient.getTextures().getTexture(this.texture, FilterMode.NEAREST, true);
 
         if (texture == null || texture == BBSModClient.getTextures().getError())
         {

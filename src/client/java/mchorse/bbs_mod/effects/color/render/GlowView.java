@@ -14,7 +14,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 /** Captures a radius group immediately, preserving animated geometry and model-space masks. */
 final class GlowView implements AutoCloseable
@@ -48,7 +47,6 @@ final class GlowView implements AutoCloseable
                 this.targets.buffer.bind();
                 state.prepareMask(width, height);
                 ShaderDrawScope.setShaderTexture(0, sourceTexture);
-                GlProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(root.last().pose());
                 Color radiance = color.copy();
                 /* Compress radiance before half-float storage; high intensities remain finite. */
@@ -58,7 +56,7 @@ final class GlowView implements AutoCloseable
                 radiance.b *= strength;
                 try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
-                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader, layers, bounds, rootView, ColorWorldView::current))
+                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(layers, bounds, rootView, ColorWorldView::current))
                 {
                     FlatQuadGlow.capturing(() -> draw.render(shaders::capture, radiance, LightTexture.FULL_BRIGHT));
                 }

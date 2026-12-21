@@ -29,9 +29,9 @@ import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -109,10 +109,10 @@ public final class ModelFormSoftDraw
         boolean pieceSort,
         boolean glows,
         boolean glints,
-        Supplier<GlProgram> program,
-        Supplier<GlProgram> bbsProgram,
-        Function<Supplier<GlProgram>, MeshDraw> mesh,
-        Function<Supplier<GlProgram>, Runnable> stamp,
+        Supplier<RenderPipeline> program,
+        Supplier<RenderPipeline> bbsProgram,
+        Function<Supplier<RenderPipeline>, MeshDraw> mesh,
+        Function<Supplier<RenderPipeline>, Runnable> stamp,
         Runnable shell,
         boolean bodyHidden,
         float shellAlpha
@@ -243,7 +243,7 @@ public final class ModelFormSoftDraw
         return false;
     }
 
-    private void deferOrderedForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<GlProgram> program)
+    private void deferOrderedForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<RenderPipeline> program)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
         SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false);
@@ -253,7 +253,7 @@ public final class ModelFormSoftDraw
         queue.submit(new SoftDrawSpec(key, true), () -> pose.during(() -> replay.run(draw)));
     }
 
-    private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<GlProgram> program, boolean soft, boolean postComposite)
+    private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<RenderPipeline> program, boolean soft, boolean postComposite)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
         /* One entry that writes depth with its body, as a BOBJ model is: the draw does what the live path does (the glow of the outline before the body, its depth after it) */
@@ -388,7 +388,7 @@ public final class ModelFormSoftDraw
      * budget (the setting {@code soft_sort_pieces}, so a very detailed model cannot flood the queue) is not spent; otherwise the
      * limb is one unit. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
      */
-    private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<GlProgram> program, boolean trackRanges)
+    private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<RenderPipeline> program, boolean trackRanges)
     {
         if (bones.isEmpty())
         {

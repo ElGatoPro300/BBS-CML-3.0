@@ -45,18 +45,16 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.Set;
 import java.util.function.Supplier;
@@ -156,18 +154,10 @@ public final class TexturedQuadPass
             /* Depth stamp before post-composite draws (e.g. label glint) so a soft quad still occludes what is behind it. */
             SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
             {
-                GlState._colorMask(0);
-                GlState._depthMask(true);
-
                 try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
                 {
                     OutlineFlatPass.drawDepth(form, drawStack, quadXY, uvXY, texture, still, light, color.a, ui || picking);
                     drawEffects(ColorPassPlan.EMPTY, bounds, DefaultVertexFormat.ENTITY, BBSShaders::getModel, drawStack, color, spec);
-                }
-                finally
-                {
-                    GlState._colorMask(15);
-                    GlState._depthMask(false);
                 }
             }));
         }
@@ -212,7 +202,7 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<GlProgram> shader, PoseStack drawStack, Color color, Spec spec)
+    private static void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<RenderPipeline> shader, PoseStack drawStack, Color color, Spec spec)
     {
         ModelSurfaceColorPass.Draw callback = (program, shade, illumination) ->
         {
@@ -245,7 +235,7 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void drawGlintQuad(Supplier<GlProgram> program, PoseStack matrices, FlatGlintSpace space, float[] quadXY, float[] uvXY, int overlay, int light)
+    private static void drawGlintQuad(Supplier<RenderPipeline> program, PoseStack matrices, FlatGlintSpace space, float[] quadXY, float[] uvXY, int overlay, int light)
     {
         Matrix4f matrix = matrices.last().pose();
         PoseStack.Pose entry;
@@ -264,7 +254,7 @@ public final class TexturedQuadPass
         }
 
         Color color = Color.white();
-        GlProgram shader = program.get();
+        RenderPipeline shader = program.get();
         VertexFormat format = BBSShaders.formatOf(shader);
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
@@ -279,7 +269,7 @@ public final class TexturedQuadPass
             fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, -1F);
         }
 
-        ImmediateDraw.draw(builder.buildOrThrow(), BBSShaders.pipelineOf(shader), shader, false);
+        ImmediateDraw.draw(builder.buildOrThrow(), BBSShaders.pipelineOf(shader));
     }
 
     private static double faceDistanceSq(PoseStack drawStack, float[] quadXY)
@@ -312,56 +302,48 @@ public final class TexturedQuadPass
             return;
         }
 
-        GlProgram program = BBSRendering.getEntityTranslucentProgram();
+        RenderPipeline program = BBSRendering.getEntityTranslucentProgram();
         boolean boosted = PackEmission.supports(program);
 
-        emission.setFilter(GL11.GL_NEAREST);
-        emission.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        GlState._bindTexture(emission.id);
+        emission.setFilter(FilterMode.NEAREST);
+        emission.setMaxMipLevel(0);
         ShaderDrawScope.setShaderTexture(0, emission.id);
 
-        try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(program, 1F) : null)
+        try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(1F) : null)
         {
-            GlState._enableBlend(0);
-            GlState._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+            GlState._enableBlend();
+            GlState._blendFuncSeparate(BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ONE);
             GlState._enableDepthTest();
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlState._depthMask(false);
             GlState._enableCull();
             GlState._enablePolygonOffset();
             GlState._polygonOffset(1F, 1F);
 
-            ImmediateDraw.draw(buildQuad(DefaultVertexFormat.ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), quadXY, uvXY, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), BBSShaders.pipelineOf(program), program, true);
-        }
-        finally
-        {
+            ImmediateDraw.draw(buildQuad(DefaultVertexFormat.ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), quadXY, uvXY, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), BBSShaders.pipelineOf(program), true);
         }
     }
 
     /** The normal and specular intensity of a billboard in the program that draws it, as a model form does with its materials. */
-    private static MaterialUniformScope intensityOf(GlProgram program, Spec spec)
+    private static MaterialUniformScope intensityOf(RenderPipeline program, Spec spec)
     {
         if (program == null || !(spec.form() instanceof BillboardForm billboard))
         {
             return null;
         }
 
-        return new MaterialUniformScope(program, billboard.pbrNormalIntensity.get(), billboard.pbrSpecularIntensity.get());
+        return new MaterialUniformScope(billboard.pbrNormalIntensity.get(), billboard.pbrSpecularIntensity.get());
     }
 
-    private static void drawQuad(VertexFormat format, Supplier<GlProgram> shader, PoseStack matrices, Color color, int light, Spec spec)
+    private static void drawQuad(VertexFormat format, Supplier<RenderPipeline> shader, PoseStack matrices, Color color, int light, Spec spec)
     {
         Texture texture = spec.texture();
 
-        GlState._activeTexture(GL13.GL_TEXTURE0);
-        GlState._bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
 
         if (spec.framebufferMode())
         {
-            texture.setFilter(GL11.GL_NEAREST);
-            texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
+            texture.setFilter(FilterMode.NEAREST);
+            texture.setMaxMipLevel(0);
         }
 
         /* A glow or a luminous paint of the image drawn into a framebuffer form filled with its second attachment: the program of BBS that writes it (once, with the whole brightness in the color of the
@@ -378,22 +360,20 @@ public final class TexturedQuadPass
 
         /* The vertices of the quad carry the normal already turned by the matrix of its stack: the program of BBS (the post-composite draw of No shading) must not turn it again with the NormalMat of
          * the last model it drew (a preview of the UI turned by the cursor), nor read the Unlit of the last framebuffer it filled */
-        GlProgram drawn = shader.get();
+        RenderPipeline drawn = shader.get();
 
-        if ((drawn != null || !GlState.isOpenGl()) && BBSShaders.hasUniform(drawn, "NormalMat"))
+        if (BBSShaders.hasUniform(drawn, "NormalMat"))
         {
-            BBSShaders.uniformMatrix3(drawn, "NormalMat", new Matrix3f());
+            BBSShaders.uniformMatrix3("NormalMat", new Matrix3f());
         }
 
-        if ((drawn != null || !GlState.isOpenGl()) && BBSShaders.hasUniform(drawn, "Unlit"))
+        if (BBSShaders.hasUniform(drawn, "Unlit"))
         {
-            BBSShaders.uniform(drawn, "Unlit", BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
+            BBSShaders.uniform("Unlit", BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
         }
 
         if (!spec.framebufferMode())
         {
-            GlState._activeTexture(GL13.GL_TEXTURE0);
-            GlState._bindTexture(texture.id);
             texture.setFilterMipmap(spec.linear(), spec.mipmap());
         }
 
@@ -402,7 +382,7 @@ public final class TexturedQuadPass
         float factor = glow ? FlatQuadGlow.factor(color) : 1F;
         int passes = glow && !capture && !emitting ? FlatQuadGlow.passes(factor) : 1;
 
-        GlProgram boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
+        RenderPipeline boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
         boolean boosted = boostProgram != null && PackEmission.supports(boostProgram);
 
         if (boosted)
@@ -417,7 +397,7 @@ public final class TexturedQuadPass
             ShaderDrawScope.setColor(modulator, modulator, modulator, 1F);
         }
 
-        boolean previousCull = GlState.queryCullEnabled();
+        boolean previousCull = GlState.isCullEnabled();
 
         if (spec.framebufferMode())
         {
@@ -437,29 +417,25 @@ public final class TexturedQuadPass
             GlState._enableCull();
         }
 
-        GlProgram program = shader.get();
+        RenderPipeline program = shader.get();
 
-        try (PackEmission boost = boosted ? new PackEmission(boostProgram, factor) : null; MaterialUniformScope intensity = intensityOf(program, spec))
+        try (PackEmission boost = boosted ? new PackEmission(factor) : null; MaterialUniformScope intensity = intensityOf(program, spec))
         {
             for (int pass = 0; pass < passes; pass++)
             {
                 Color shade = capture || boosted || emitting ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color;
 
-                FramebufferEmission.coverOpacity(color.a);
-
                 if (!glow)
                 {
-                    GlState._blendFuncSeparate(770, 771, 1, 0);
+                    GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
                 }
 
                 if (!capture)
                 {
-                    GlState._enableBlend(0);
+                    GlState._enableBlend();
                 }
 
-            FramebufferEmission.onProgram(program);
-                ImmediateDraw.draw(buildQuad(format, matrices, shade, spec.quadXY(), spec.uvXY(), spec.curve(), spec.overlay(), light, spec.frontNz()), BBSShaders.pipelineOf(program), program, glow || capture);
-            FramebufferEmission.afterDraw();
+                ImmediateDraw.draw(buildQuad(format, matrices, shade, spec.quadXY(), spec.uvXY(), spec.curve(), spec.overlay(), light, spec.frontNz()), BBSShaders.pipelineOf(program), glow || capture);
             }
         }
         finally
@@ -480,7 +456,6 @@ public final class TexturedQuadPass
 
             if (!spec.framebufferMode())
             {
-                GlState._activeTexture(GL13.GL_TEXTURE0);
                 texture.setFilterMipmap(false, false);
             }
         }
@@ -538,7 +513,7 @@ public final class TexturedQuadPass
         Form form,
         VertexFormat format,
         Texture texture,
-        Supplier<GlProgram> shader,
+        Supplier<RenderPipeline> shader,
         PoseStack matrices,
         Color color,
         float[] quadXY,
@@ -561,7 +536,7 @@ public final class TexturedQuadPass
             Form form,
             VertexFormat format,
             Texture texture,
-            Supplier<GlProgram> shader,
+            Supplier<RenderPipeline> shader,
             PoseStack matrices,
             Color color,
             float[] quadXY,

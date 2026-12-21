@@ -7,8 +7,8 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.function.Supplier;
 
@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 public final class VanillaFormColorPass
 {
     /** What a draw receives when no effect changes the shader: the layers of vanilla keep their own. */
-    public static final Supplier<GlProgram> PLAIN = () -> null;
+    public static final Supplier<RenderPipeline> PLAIN = () -> null;
 
     private static boolean nativePrograms;
 
@@ -165,7 +165,7 @@ public final class VanillaFormColorPass
      *
      * @param packProgram the program the form is drawn with under a pack
      */
-    public static void run(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color color, int light, Supplier<GlProgram> packProgram, ModelSurfaceColorPass.Draw draw)
+    public static void run(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color color, int light, Supplier<RenderPipeline> packProgram, ModelSurfaceColorPass.Draw draw)
     {
         if (plan.isEmpty() || !usesPack())
         {
@@ -178,13 +178,13 @@ public final class VanillaFormColorPass
     }
 
     /** @return whether {@code program} is the plain vanilla sentinel (no effect override) */
-    public static boolean isPlain(Supplier<GlProgram> program)
+    public static boolean isPlain(Supplier<RenderPipeline> program)
     {
         return program == PLAIN;
     }
 
     /** @return the shader to set for a draw, or {@code null} when vanilla keeps its own */
-    public static GlProgram shaderOf(Supplier<GlProgram> program)
+    public static RenderPipeline shaderOf(Supplier<RenderPipeline> program)
     {
         return program == PLAIN ? null : program.get();
     }

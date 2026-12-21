@@ -22,6 +22,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -36,12 +37,11 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -108,7 +108,7 @@ public final class OutlineGeometryRenderer
     /** @return whether the model has a shell: the cubes of a cubic model and the mesh of a BOBJ one get one */
     public static boolean supports(ModelInstance instance)
     {
-        boolean hasShader = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() != null : BBSShaders.outlineGeometryPipeline != null;
+        boolean hasShader = BBSShaders.outlineGeometryPipeline != null;
 
         return instance != null && (instance.model instanceof Model || instance.model instanceof BOBJModel bobj && bobj.getVao() != null) && !BBSRendering.isIrisShadowPass() && hasShader;
     }
@@ -137,13 +137,12 @@ public final class OutlineGeometryRenderer
             return;
         }
 
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
 
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         GlState._enableDepthTest();
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlState._depthMask(false);
         GlState._enableCull();
 
         try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
@@ -152,7 +151,7 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
-            GlProgram own = GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() : null;
+            RenderPipeline own = null;
 
             /* The emission with the own colors of the layers ends with them: what the program of the outline draws next (the depth pass of the shells) writes none */
             OutlineGeometryPaint.emissionOff(own);
@@ -181,13 +180,11 @@ public final class OutlineGeometryRenderer
             return;
         }
 
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
 
-        GlState._disableBlend(0);
+        GlState._disableBlend();
         GlState._enableDepthTest();
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlState._depthMask(true);
-        GlState._colorMask(0);
         GlState._enableCull();
 
         try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
@@ -198,13 +195,11 @@ public final class OutlineGeometryRenderer
         {
             if (mask != 0)
             {
-                OutlineGeometryPaint.mask(GlState.isOpenGl() ? BBSShaders.getOutlineGeometry() : null, false);
+                OutlineGeometryPaint.mask(null, false);
                 ShaderDrawScope.setShaderTexture(3, 0);
             }
 
-            GlState._colorMask(15);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
-            FramebufferEmission.afterDraw();
             saved.restore();
         }
     }
@@ -219,7 +214,7 @@ public final class OutlineGeometryRenderer
      * @param light   the light coordinates the effect draws with
      * @param redraw  what the effect asks of the shell: see {@link Redraw}
      */
-    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<GlProgram> program, Color tint, int light, Link texture, Redraw redraw)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<RenderPipeline> program, Color tint, int light, Link texture, Redraw redraw)
     {
         redraw(instance, stack, table, program, tint, light, texture, redraw, null);
     }
@@ -229,13 +224,13 @@ public final class OutlineGeometryRenderer
      * the mod (a halo target, filtered by the depth of the scene, blurred and added after the shader pack), with only the layers that
      * ask for it, each in its own color. Not the emission of the body: the outline is as bright as its own options say.
      */
-    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<GlProgram> program)
+    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<RenderPipeline> program)
     {
         glow(instance, stack, table, opacity, texture, program, 0);
     }
 
     /** @param mask the silhouette of a translucent body, which hides the faces of the outline (and of its halo) where it is set; 0 for none */
-    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<GlProgram> program, int mask)
+    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<RenderPipeline> program, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -394,40 +389,32 @@ public final class OutlineGeometryRenderer
     }
 
     /** The same limited to the layers the predicate accepts ({@code null} for all). */
-    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<GlProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<RenderPipeline> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
     {
         redraw(instance, stack, table, program, tint, light, texture, redraw, only, 0);
     }
 
     /** @param mask the texture of the silhouette of the body that hides the faces of the outline where it is set (0 for none); only a program that reads it (one of a pack that was patched) uses it */
-    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<GlProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<RenderPipeline> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
         }
 
-        GlProgram shader = program.get();
-
-        if (shader == null && GlState.isOpenGl())
-        {
-            return;
-        }
+        RenderPipeline shader = program.get();
 
         Model model = instance.model instanceof Model cubic ? cubic : null;
-        OutlineGlState saved = OutlineGlState.capture();
+        GlOverrides saved = GlOverrides.capture();
         int bound = ShaderDrawScope.getShaderTexture(0);
 
         GlState._enableCull();
 
-        /* The shells of the cubes are inverted boxes: the faces that show are the far ones, with the culling of a draw (the back faces). A redraw inside the passes of the faces of a soft form (the far
-         * faces first) came with the culling of the front faces and drew the near side of the shell: the glint over the outline was on other faces, in another place. The hull of a BOBJ mesh sets its own */
-        boolean openGl = GlState.isOpenGl();
-        int cullFace = openGl ? GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) : GlState.getCullFace();
+        boolean cullFace = GlState.isFrontFaceCulled();
 
         if (instance.model instanceof Model)
         {
-            GlState._cullFace(GL11.GL_BACK);
+            GlState.setFrontFaceCulled(false);
         }
 
         if (redraw == Redraw.FIRST)
@@ -435,7 +422,6 @@ public final class OutlineGeometryRenderer
             /* Like the own pass of the color: it does not write depth (the depth pass does), and the body in front of it hides it */
             GlState._enableDepthTest();
             GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlState._depthMask(false);
         }
 
         /* The silhouette of a translucent body, for a program of ours (the model, the capture of the halo, the emission): it discards where the body is, as the body does where it is opaque and is
@@ -448,19 +434,19 @@ public final class OutlineGeometryRenderer
         if (hiddenUniform != null)
         {
             ShaderDrawScope.setShaderTexture(3, mask);
-            BBSShaders.uniformInt(shader, hiddenUniform, 1);
+            BBSShaders.uniformInt(hiddenUniform, 1);
         }
 
         /* The shells of the first draw and of a paint are drawn inside the pass of the color effects, whose program (a pack's) runs them on the sample: the outline has a white texture and its color
          * in the vertices, so they go on the whole color while bbsFxLate is on, as the outline of the other forms (see ColorMaskShaderTransformer) */
         boolean late = redraw == Redraw.FIRST || redraw == Redraw.PAINT;
 
-        if (late && shader != null)
+        if (late)
         {
-            OutlineMobEffects.late(shader.getProgramId(), 1);
+            OutlineMobEffects.late(1);
         }
 
-        try (GlState.WriteScope writes = redraw == Redraw.FIRST ? GlState.overrideWrites(false, null) : null)
+        try (GlState.WriteScope writes = GlState.overrideWrites(redraw == Redraw.FIRST ? Boolean.FALSE : GlState.getDepthWriteOverride(), null))
         {
             ShellRenderer renderer = new ShellRenderer(shader, true, instance, model, table, tint.a, light, true, stack, texture, tint, redraw, only, mask);
 
@@ -496,16 +482,16 @@ public final class OutlineGeometryRenderer
         {
             if (hiddenUniform != null)
             {
-                BBSShaders.uniformInt(shader, hiddenUniform, 0);
+                BBSShaders.uniformInt(hiddenUniform, 0);
                 ShaderDrawScope.setShaderTexture(3, previousMask);
             }
 
-            if (late && shader != null)
+            if (late)
             {
-                OutlineMobEffects.late(shader.getProgramId(), 0);
+                OutlineMobEffects.late(0);
             }
 
-            GlState._cullFace(cullFace);
+            GlState.setFrontFaceCulled(cullFace);
             ShaderDrawScope.setShaderTexture(0, bound);
             saved.restore();
         }
@@ -518,12 +504,7 @@ public final class OutlineGeometryRenderer
         /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
         boolean pack = VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
-        GlProgram program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
-
-        if (program == null && GlState.isOpenGl())
-        {
-            return;
-        }
+        RenderPipeline program = pack ? BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
         int bound = ShaderDrawScope.getShaderTexture(0);
 
@@ -544,7 +525,7 @@ public final class OutlineGeometryRenderer
      */
     private static final class ShellRenderer implements ICubicRenderer
     {
-        private final GlProgram program;
+        private final RenderPipeline program;
         /** Whether the program is the vanilla one of a shader pack: no uniforms of its own, so the color is the one of the vertices. */
         private final boolean pack;
         private final ModelInstance instance;
@@ -571,10 +552,10 @@ public final class OutlineGeometryRenderer
         private final OutlineLayerPaint painter;
         /** Paints the layers on the hulls of the meshes (the OBJ parts), one per image they are cut by: a hull is not cut to the texels by its geometry (see {@link OutlineMeshShellDraw}). */
         private final Map<Link, OutlineLayerPaint> meshPainters = new HashMap<>();
-        private final GlProgram paintProgram;
+        private final RenderPipeline paintProgram;
         private final int paintLight;
 
-        private ShellRenderer(GlProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, PoseStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
+        private ShellRenderer(RenderPipeline program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, PoseStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
         {
             this.mask = mask;
             this.only = only;
@@ -793,7 +774,7 @@ public final class OutlineGeometryRenderer
          * The walls of the flat bones of a shell: each set of walls follows the silhouette of the texture on one side of its bone, so only the sets whose side the viewer is on are drawn (a
          * piece of the VAO each, with the plane of its face), with whatever program the draw has (the color of the outline, or the glint over it).
          */
-        private void drawWalls(GlProgram program, ModelVAO walls, PoseStack stack, OutlineGradientPaint.Vertices painted, boolean byUv, float[] faces, float r, float g, float b, float a, int light, int overlay)
+        private void drawWalls(RenderPipeline program, ModelVAO walls, PoseStack stack, OutlineGradientPaint.Vertices painted, boolean byUv, float[] faces, float r, float g, float b, float a, int light, int overlay)
         {
             if (walls == null || walls.getPlanes() == null || walls.getPositions() == null || walls.getPieceCount() == 0)
             {

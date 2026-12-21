@@ -56,7 +56,6 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.function.Supplier;
 
@@ -72,7 +71,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER2)
             .withVertexBinding(0, DefaultVertexFormat.PARTICLE).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .build()
     );
@@ -88,7 +87,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
             .withCull(false)
             .build()
     );
@@ -265,7 +264,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             {
                 boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
                 VertexFormat format = shadersEnabled ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.PARTICLE;
-                Supplier<GlProgram> shader = shadersEnabled
+                Supplier<RenderPipeline> shader = shadersEnabled
                     ? this.getShader(context, BBSShaders.vanilla(PARTICLE_SHADERS_PIPELINE), BBSShaders::getPickerBillboardProgram)
                     : this.getShader(context, BBSShaders.vanilla(PARTICLE_PIPELINE), BBSShaders::getPickerParticlesProgram);
 
@@ -294,7 +293,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
                 /* A mask that asks to be read inside each particle needs a shader that reads it at the fragment: a program of ours,
                  * only without a shader pack (the pack draws the particles with its own program, which keeps the centre mode) */
-                GlProgram masked = BBSShaders.getParticleMaskProgram();
+                RenderPipeline masked = BBSShaders.getParticleMaskProgram();
                 boolean vertex = emitter.colorAdjust != null && !context.isPicking() && masked != null
                     && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked);
                 boolean gpu = vertex && !shadersEnabled;
@@ -360,13 +359,13 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      * form: the view of the particles times the offset of the form from the camera times its linear part; one in the world by where
      * the view stands in the world (the camera plus the inverse of the view).
      */
-    private ColorLayerUniformScope maskScope(GlProgram program, Matrix4f formMatrix, Matrix4f particleView, Vector3d camera, ColorBounds bounds, ColorPassPlan plan)
+    private ColorLayerUniformScope maskScope(RenderPipeline program, Matrix4f formMatrix, Matrix4f particleView, Vector3d camera, ColorBounds bounds, ColorPassPlan plan)
     {
         Vector3f offset = formMatrix.getTranslation(new Vector3f());
         Matrix4f rootView = new Matrix4f(particleView).translate(offset).mul(new Matrix4f(this.emitter.rotation));
         Matrix4d viewToWorld = new Matrix4d().translate(camera.x, camera.y, camera.z).mul(new Matrix4d(particleView).invert());
 
-        return new ColorLayerUniformScope(program, plan, bounds, rootView, () -> viewToWorld);
+        return new ColorLayerUniformScope(plan, bounds, rootView, () -> viewToWorld);
     }
 
     /**
@@ -375,7 +374,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      *
      * @return whether it was queued (otherwise the caller draws it live)
      */
-    private boolean deferRender(ParticleEmitter emitter, VertexFormat format, Supplier<GlProgram> shader, ColorPassPlan colors, ColorBounds bounds, boolean adjust,
+    private boolean deferRender(ParticleEmitter emitter, VertexFormat format, Supplier<RenderPipeline> shader, ColorPassPlan colors, ColorBounds bounds, boolean adjust,
         boolean post, FormRenderingContext context, boolean held)
     {
         if (!BBSModClient.getSoftTransparency().getGate().canDefer(context.ui, context.isPicking()))
@@ -426,7 +425,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      * composed the frame, with the program of ours, over what the pack drew (the same shapes, with the effect where the pack had the
      * centre mode). Everything the draw reads is copied now: it runs later, with the matrices and the fog of this moment.
      */
-    private void deferMasked(ParticleEmitter emitter, GlProgram masked, ColorPassPlan colors, ColorBounds bounds, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, boolean held)
+    private void deferMasked(ParticleEmitter emitter, RenderPipeline masked, ColorPassPlan colors, ColorBounds bounds, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, boolean held)
     {
         PoseStack stack = SoftFlatDraw.copyOf(context.stack);
         Matrix4f form = new Matrix4f(formMatrix);

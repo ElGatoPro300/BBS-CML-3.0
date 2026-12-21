@@ -18,9 +18,9 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-
-import org.lwjgl.opengl.GL11;
 
 /**
  * Sweep pie visualization for rotation drags.
@@ -124,9 +124,9 @@ public class GizmoPie
 
         Matrix4f mat = stack.last().pose();
 
-        GlState._enableBlend(0);
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlState._depthFunc(GL11.GL_ALWAYS);
+        GlState._enableBlend();
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
+        GlState._depthFunc(CompareOp.ALWAYS_PASS);
         GlState._disableCull();
 
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
@@ -193,7 +193,7 @@ public class GizmoPie
 
         GlState._enableCull();
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlState._disableBlend(0);
+        GlState._disableBlend();
 
         stack.popPose();
     }

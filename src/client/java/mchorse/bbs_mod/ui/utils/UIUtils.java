@@ -12,8 +12,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 
-import org.lwjgl.opengl.GL30;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -101,11 +99,7 @@ public class UIUtils
     {
         int[] viewport = new int[4];
 
-        if (GlState.isOpenGl())
-        {
-            GL30.glGetIntegerv(GL30.GL_VIEWPORT, viewport);
-        }
-        else if (GlState.hasViewport())
+        if (GlState.hasViewport())
         {
             return GlState.getViewport();
         }

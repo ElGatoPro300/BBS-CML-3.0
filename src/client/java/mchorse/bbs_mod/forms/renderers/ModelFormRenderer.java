@@ -51,9 +51,9 @@ import net.minecraft.world.InteractionHand;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -818,7 +818,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         @Override
-        public Supplier<GlProgram> resolveWorldShader(FormRenderingContext context, Supplier<GlProgram> mainShader)
+        public Supplier<RenderPipeline> resolveWorldShader(FormRenderingContext context, Supplier<RenderPipeline> mainShader)
         {
             return ModelFormRenderer.this.getShader(context, mainShader, BBSShaders::getPickerModelsProgram);
         }

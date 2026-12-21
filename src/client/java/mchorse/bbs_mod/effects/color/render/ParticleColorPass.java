@@ -19,10 +19,8 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -70,8 +68,8 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private boolean post;
     private int selected = -1;
     private RenderPassState.Depth depth;
-    private GlProgram maskedProgram;
-    private Supplier<GlProgram> plainProgram;
+    private RenderPipeline maskedProgram;
+    private Supplier<RenderPipeline> plainProgram;
     private Function<ColorPassPlan, ColorLayerUniformScope> scopes;
     private ColorLayerUniformScope redrawScope;
 
@@ -198,7 +196,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
      * @param plain  the program of the redraws that need no mask inside the particle
      * @param scopes opens the uniforms of a plan on {@code masked}
      */
-    public void useShader(GlProgram masked, Supplier<GlProgram> plain, Function<ColorPassPlan, ColorLayerUniformScope> scopes)
+    public void useShader(RenderPipeline masked, Supplier<RenderPipeline> plain, Function<ColorPassPlan, ColorLayerUniformScope> scopes)
     {
         this.shader = true;
         this.maskedProgram = masked;
@@ -347,16 +345,15 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
         this.depth = new RenderPassState.Depth();
 
-        GlState._depthMask(false);
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
         if (step.kind() == ColorPassPlan.Kind.GLOW)
         {
-            GlState._blendFuncSeparate(step.d() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, step.d() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState._blendFuncSeparate(step.d() > 0F ? BlendFactor.SRC_ALPHA : BlendFactor.ZERO, step.d() > 0F ? BlendFactor.ONE : BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         }
         else
         {
-            GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
         }
 
         if (this.shader && hasVertexMask(step))
@@ -367,11 +364,11 @@ public final class ParticleColorPass implements ParticleColorAdjust
     }
 
     @Override
-    public Supplier<GlProgram> redrawProgram(Supplier<GlProgram> program)
+    public Supplier<RenderPipeline> redrawProgram(Supplier<RenderPipeline> program)
     {
         if (this.shader && this.selected >= 0 && hasVertexMask(this.redraws.get(this.selected)))
         {
-            GlProgram masked = this.maskedProgram;
+            RenderPipeline masked = this.maskedProgram;
 
             return () -> masked;
         }
@@ -431,31 +428,6 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private void setUniform(String name, int value)
     {
         BBSUniforms.PARTICLE_MASK.set(name, value);
-
-        if (!GlState.isOpenGl() || this.maskedProgram == null)
-        {
-            return;
-        }
-
-        int program = this.maskedProgram.getProgramId();
-        int location = GL20.glGetUniformLocation(program, name);
-
-        if (location < 0)
-        {
-            return;
-        }
-
-        int previous = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-
-        try
-        {
-            GL20.glUseProgram(program);
-            GL20.glUniform1i(location, value);
-        }
-        finally
-        {
-            GL20.glUseProgram(previous);
-        }
     }
 
     @Override
@@ -474,7 +446,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
             this.depth = null;
         }
 
-        GlState._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
     }
 
     private float weightOf(ColorPassPlan.Step step)

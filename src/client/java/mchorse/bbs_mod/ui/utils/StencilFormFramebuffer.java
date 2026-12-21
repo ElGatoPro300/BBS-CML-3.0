@@ -2,12 +2,10 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
-import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
 import mchorse.bbs_mod.graphics.Renderbuffer;
@@ -23,12 +21,11 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.GpuFence;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
@@ -52,11 +49,6 @@ public class StencilFormFramebuffer
         {
             activePickTarget.apply();
         }
-    }
-
-    public static boolean isPickPassActive()
-    {
-        return activePickTarget != null;
     }
 
     /** Keeps nested vanilla draws inside the current form's picking capture. */
@@ -151,14 +143,14 @@ public class StencilFormFramebuffer
                 Texture texture = new Texture();
 
                 texture.setSize(2, 2);
-                texture.setFilter(GL11.GL_NEAREST);
-                texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+                texture.setFilter(FilterMode.NEAREST);
+                texture.setWrap(AddressMode.CLAMP_TO_EDGE);
 
                 Renderbuffer renderbuffer = new Renderbuffer();
 
                 renderbuffer.resize(2, 2);
 
-                framebuffer.deleteTextures().attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+                framebuffer.deleteTextures().attach(texture);
                 framebuffer.attach(renderbuffer);
                 framebuffer.unbind();
             });
@@ -190,24 +182,14 @@ public class StencilFormFramebuffer
             this.previousState = new RenderPassState();
         }
         activePickTarget = this.framebuffer;
-        GlState._disableBlend(0);
+        GlState._disableBlend();
         GlState._disableScissorTest();
         RenderTypeDrawScissor.disable();
-        BBSRendering.colorMask(true, true, true, true);
         /* Picking must resolve the nearest surface even when entered from the GUI. */
         GlState._enableDepthTest();
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-        GlState._depthMask(true);
         this.framebuffer.apply();
-        if (GlState.isOpenGl())
-        {
-            GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-            DepthConvention.clearDepthAttachment();
-        }
-        else
-        {
-            DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
-        }
+        DepthConvention.clearColorAndDepth();
     }
 
     public void bindForPick()
@@ -246,15 +228,11 @@ public class StencilFormFramebuffer
     {
         this.bindForPick();
 
-        try (PixelReadScope scope = new PixelReadScope(); MemoryStack stack = MemoryStack.stackPush())
+        try (MemoryStack stack = MemoryStack.stackPush())
         {
             FloatBuffer floats = stack.mallocFloat(4);
 
-            if (GlState.isOpenGl())
-            {
-                GL11.glReadPixels(x, y, 1, 1, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
-            }
-            else if (!this.readRenderPearlRegion(x, y, 1, 1, floats))
+            if (!this.readRenderPearlRegion(x, y, 1, 1, floats))
             {
                 this.index = 0;
 
@@ -317,18 +295,11 @@ public class StencilFormFramebuffer
         FloatBuffer floats = this.pickBuffer;
 
         floats.clear();
-        try (PixelReadScope scope = new PixelReadScope())
+        if (!this.readRenderPearlRegion(x0, y0, w, h, floats))
         {
-            if (GlState.isOpenGl())
-            {
-                GL11.glReadPixels(x0, y0, w, h, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
-            }
-            else if (!this.readRenderPearlRegion(x0, y0, w, h, floats))
-            {
-                this.index = 0;
+            this.index = 0;
 
-                return;
-            }
+            return;
         }
 
         {
@@ -435,7 +406,7 @@ public class StencilFormFramebuffer
             return false;
         }
 
-        /* RenderPearl offscreen color targets already use OpenGL bottom-up row layout (v=0 at row 0), matching pickGUI's y. */
+        /* RenderPearl offscreen color targets use a bottom-up row layout (v=0 at row 0), matching pickGUI's y. */
         long byteSize = (long) w * h * 4L;
 
         try (GpuBuffer staging = device.createBuffer(() -> "bbs:stencil_pick_readback", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, byteSize))

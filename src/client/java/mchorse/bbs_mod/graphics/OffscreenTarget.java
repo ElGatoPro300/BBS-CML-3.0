@@ -1,18 +1,10 @@
 package mchorse.bbs_mod.graphics;
 
-import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
-import com.mojang.renderpearl.backend.opengl.GlDevice;
-
-import org.lwjgl.opengl.GL30;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
 
 /**
  * Engine textures that BBS form draws should land in instead of the main render target.
@@ -44,15 +36,5 @@ public record OffscreenTarget(GpuTexture color, GpuTextureView colorView, GpuTex
     public void bind()
     {
         GlState._viewport(0, 0, this.color.getWidth(0), this.color.getHeight(0));
-
-        if (!GlState.isOpenGl())
-        {
-            return;
-        }
-
-        GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
-        int fbo = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) this.color), (FrameBufferAttachment) this.depth);
-
-        GlState._glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
     }
 }

@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.framework.elements.context;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.DepthConvention;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -145,7 +144,6 @@ public abstract class UIContextMenu extends UIElement
     private void clearDepth(UIContext context)
     {
         context.batcher.flush();
-        GlState._depthMask(true);
         DepthConvention.clearDepth();
     }
 

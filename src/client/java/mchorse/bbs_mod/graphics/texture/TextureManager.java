@@ -17,7 +17,7 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 import mchorse.bbs_mod.utils.watchdog.IWatchDogListener;
 import mchorse.bbs_mod.utils.watchdog.WatchDogEvent;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.io.InputStream;
 import java.nio.file.Path;
@@ -95,7 +95,7 @@ public class TextureManager implements IWatchDogListener
                 pixels.rewindBuffer();
 
                 Texture texture = new Texture();
-                texture.setFilter(GL11.GL_NEAREST);
+                texture.setFilter(FilterMode.NEAREST);
                 texture.uploadTexture(pixels);
                 texture.unbind();
 
@@ -138,11 +138,6 @@ public class TextureManager implements IWatchDogListener
         BBSRendering.trackTexture(texture);
 
         texture.bind(unit);
-
-        if (unit == 0)
-        {
-            BBSRendering.syncIrisAlbedo(texture.id);
-        }
     }
 
     public void bind(Link texture)
@@ -223,7 +218,7 @@ public class TextureManager implements IWatchDogListener
             return this.getError();
         }
 
-        texture = Texture.textureFromPixels(pixels, GL11.GL_NEAREST);
+        texture = Texture.textureFromPixels(pixels, FilterMode.NEAREST);
         byKey.put(key, texture);
 
         Iterator<Texture> iterator = byKey.values().iterator();
@@ -270,10 +265,10 @@ public class TextureManager implements IWatchDogListener
 
     public Texture createTexture(Link link)
     {
-        return this.createTexture(link, GL11.GL_NEAREST);
+        return this.createTexture(link, FilterMode.NEAREST);
     }
 
-    public Texture createTexture(Link link, int filter)
+    public Texture createTexture(Link link, FilterMode filter)
     {
         Texture texture = this.textures.get(link);
 
@@ -313,14 +308,14 @@ public class TextureManager implements IWatchDogListener
 
     public Texture getTextureAsync(Link link)
     {
-        return this.getTextureAsync(link, GL11.GL_NEAREST);
+        return this.getTextureAsync(link, FilterMode.NEAREST);
     }
 
     /**
      * Non-blocking texture lookup for UI banners and remote images.
      * Returns {@code null} while decoding off-thread or waiting for a frame upload slot.
      */
-    public Texture getTextureAsync(Link link, int filter)
+    public Texture getTextureAsync(Link link, FilterMode filter)
     {
         if (link == null)
         {
@@ -391,15 +386,15 @@ public class TextureManager implements IWatchDogListener
 
     public Texture getTexture(Link link)
     {
-        return this.getTexture(link, GL11.GL_NEAREST);
+        return this.getTexture(link, FilterMode.NEAREST);
     }
 
-    public Texture getTexture(Link link, int filter)
+    public Texture getTexture(Link link, FilterMode filter)
     {
         return this.getTexture(link, filter, false);
     }
 
-    public Texture getTexture(Link link, int filter, boolean silent)
+    public Texture getTexture(Link link, FilterMode filter, boolean silent)
     {
         Texture texture = this.get(link);
 

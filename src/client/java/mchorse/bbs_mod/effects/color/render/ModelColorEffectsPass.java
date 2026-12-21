@@ -13,10 +13,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 /** Grades albedo before the existing model shader; Iris still owns lighting and shadows. */
 public final class ModelColorEffectsPass
@@ -74,22 +71,13 @@ public final class ModelColorEffectsPass
     private static void grade(int source, Framebuffer target, ColorTextureSampling sampling,
         ColorEffects effects, SurfaceColor surface, int mode)
     {
-        GlProgram shader = BBSShaders.getColorEffects();
+        RenderPipeline shader = BBSShaders.getColorEffects();
 
         target.apply();
         GlState._disableScissorTest();
         GlState._disableDepthTest();
-        GlState._depthMask(false);
-        GlState._disableBlend(0);
+        GlState._disableBlend();
         GlState._disableCull();
-        BBSRendering.colorMask(true, true, true, true);
-        if (GlState.isOpenGl())
-        {
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
-            GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
-            GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);
-            GL11.glDisable(GL11.GL_DITHER);
-        }
         ShaderDrawScope.setShaderTexture(0, source);
         SurfaceColor tint = mode == 0 ? effects.paint() : surface;
         BBSUniforms.COLOR_EFFECTS.set("Adjustments", effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());

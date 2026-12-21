@@ -3,11 +3,9 @@ package mchorse.bbs_mod.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -28,10 +26,8 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import org.slf4j.Logger;
 
@@ -119,7 +115,7 @@ final class BBSRenderingFramebuffer
         {
             this.texture = new Texture();
             this.texture.setFormat(TextureFormat.RGB_U8);
-            this.texture.setFilter(GL11.GL_NEAREST);
+            this.texture.setFilter(FilterMode.NEAREST);
         }
 
         return this.texture;
@@ -206,8 +202,6 @@ final class BBSRenderingFramebuffer
                     Framebuffer.blitMinecraft(this.framebuffer, this.clientFramebuffer);
                 }
             }
-
-            BBSRendering.clearTextureUnit0();
         }
     }
 
@@ -223,45 +217,23 @@ final class BBSRenderingFramebuffer
 
         if (resize || copy)
         {
-            try (TextureUploadState textures = new TextureUploadState())
+            tex.bind();
+
+            if (resize)
             {
-                tex.bind();
+                tex.setSize(textureWidth, textureHeight);
+            }
 
-                if (resize)
+            if (copy)
+            {
+                GpuDevice device = RenderSystem.tryGetDevice();
+                GpuTexture srcTex = source.getColorTexture();
+                GpuTexture dstTex = texture.getGpuTexture();
+
+                if (device != null && srcTex != null && !srcTex.isClosed() && dstTex != null && !dstTex.isClosed())
                 {
-                    tex.setSize(textureWidth, textureHeight);
+                    device.createCommandEncoder().copyTextureToTexture(srcTex, dstTex, 0, 0, 0, 0, 0, textureWidth, textureHeight);
                 }
-
-                if (copy)
-                {
-                    if (!GlState.isOpenGl())
-                    {
-                        GpuDevice device = RenderSystem.tryGetDevice();
-                        GpuTexture srcTex = source.getColorTexture();
-                        GpuTexture dstTex = texture.getGpuTexture();
-
-                        if (device != null && srcTex != null && !srcTex.isClosed() && dstTex != null && !dstTex.isClosed())
-                        {
-                            device.createCommandEncoder().copyTextureToTexture(srcTex, dstTex, 0, 0, 0, 0, 0, textureWidth, textureHeight);
-                        }
-                    }
-                    else
-                    {
-                        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-
-                        try
-                        {
-                            /* Render passes may leave another target bound for reading, including the previous GUI frame. */
-                            GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(source));
-                            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, textureWidth, textureHeight);
-                        }
-                        finally
-                        {
-                            GlState._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
-                        }
-                    }
-                }
-
             }
         }
 

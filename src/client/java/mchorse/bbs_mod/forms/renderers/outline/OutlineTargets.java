@@ -1,15 +1,11 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
-import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 /** One set per view, shared by all outlined roots and their attached geometry. */
 final class OutlineTargets implements AutoCloseable
@@ -36,42 +32,27 @@ final class OutlineTargets implements AutoCloseable
         this.width = width;
         this.height = height;
         this.mask = new Framebuffer().deleteTextures();
-        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
-        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT1);
-        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST), GL30.GL_DEPTH_ATTACHMENT);
+        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, FilterMode.NEAREST));
+        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_F16, FilterMode.NEAREST));
+        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, FilterMode.NEAREST));
         this.mask.attachments(2);
-        OffscreenTextures.check();
         this.horizontal = new Framebuffer().deleteTextures();
-        this.horizontal.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
-        OffscreenTextures.check();
-        this.sceneDepth = OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
+        this.horizontal.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, FilterMode.NEAREST));
+        this.sceneDepth = OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, FilterMode.NEAREST);
 
         int tilesWidth = (width + TILE - 1) / TILE;
         int tilesHeight = (height + TILE - 1) / TILE;
 
         this.tiles = new Framebuffer().deleteTextures();
-        this.tiles.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
-        OffscreenTextures.check();
+        this.tiles.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_F16, FilterMode.NEAREST));
         this.tilesNear = new Framebuffer().deleteTextures();
-        this.tilesNear.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
-        OffscreenTextures.check();
+        this.tilesNear.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_F16, FilterMode.NEAREST));
     }
 
     void clear()
     {
         this.mask.bind();
-        if (!GlState.isOpenGl())
-        {
-            this.mask.clear();
-
-            return;
-        }
-        GlState._disableScissorTest();
-        BBSRendering.colorMask(true, true, true, true);
-        GlState._depthMask(true);
-        GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-        GL30.glClearBufferfv(GL30.GL_COLOR, 1, new float[] {0F, 0F, 0F, 0F});
-        DepthConvention.clearDepthAttachment();
+        this.mask.clear();
     }
 
     void copySceneDepth(int framebuffer, int x, int y)

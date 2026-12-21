@@ -17,7 +17,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.util.Locale;
 
@@ -146,7 +146,7 @@ public final class UIAboutBannerCard extends UIClickable<UIAboutBannerCard>
 
             if (link != null)
             {
-                texture = BBSModClient.getTextures().getTextureAsync(link, GL11.GL_LINEAR);
+                texture = BBSModClient.getTextures().getTextureAsync(link, FilterMode.LINEAR);
             }
         }
 

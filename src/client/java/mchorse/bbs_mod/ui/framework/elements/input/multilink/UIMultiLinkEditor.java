@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.framework.elements.input.multilink;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -29,9 +28,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL13;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 /**
  * Multi-skin canvas editor with modern glass styling and layer controls.
@@ -297,16 +294,13 @@ public class UIMultiLinkEditor extends UICanvasEditor
 
                 if (needsMultLinkShader)
                 {
-                    GlProgram program = BBSShaders.getMultiLink();
-                    if (program != null && program.getProgramId() > 0)
+                    RenderPipeline program = BBSShaders.getMultiLink();
+                    if (program != null)
                     {
                         BBSUniforms.MULTI_LINK.set("Size", (float) ow, (float) oh);
                         BBSUniforms.MULTI_LINK.set("Filters", (float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
                     }
 
-                    GlState._activeTexture(GL13.GL_TEXTURE3);
-                    GlState._bindTexture(context.render.getTextures().getTexture(Icons.ATLAS).id);
-                    GlState._activeTexture(GL13.GL_TEXTURE0);
 
                     context.batcher.texturedBox(() -> BBSShaders.multiLinkPipeline, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
                 }
