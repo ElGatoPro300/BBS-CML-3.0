@@ -126,6 +126,28 @@ final class ParticleEmitterTrackRow
         }
     }
 
+    /**
+     * Names the tracks of the emitters in the list of tracks to hide: the category and the track, in place of the raw name. The filter is by the
+     * name of the value (the same for every emitter), so the label has no emitter in it.
+     */
+    static void labelFilters(List<UIKeyframeSheet> sheets, Map<String, IKey> labels)
+    {
+        for (UIKeyframeSheet sheet : sheets)
+        {
+            String[] parts = sheet.id.split("/");
+
+            if (parts.length < 3 || !parts[parts.length - 3].equals("emitters"))
+            {
+                continue;
+            }
+
+            ParticleEmitterTrackCategory.Track track = ParticleEmitterTrackCategory.of(parts[parts.length - 1]);
+            IKey name = track.key().isEmpty() ? IKey.constant(track.constant()) : L10n.lang(track.key());
+
+            labels.putIfAbsent(ReplayChannelSheetBuilder.filterKey(sheet), IKey.comp(List.of(L10n.lang(track.category().key()), IKey.constant(" · "), name)));
+        }
+    }
+
     /** What the options of the group need here: the emitter the timeline shows, and the tracks listed again when the emitters change. */
     private static ParticleGroupActions.Host host(UIReplaysEditor editor, Map<String, String> remembered, Replay replay, ParticleGroupForm form)
     {

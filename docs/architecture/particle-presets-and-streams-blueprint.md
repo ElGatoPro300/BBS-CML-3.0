@@ -1151,7 +1151,7 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 1. **ET0 ✅ (section 59):** the pure table (D-ET1, D-ET2) and the label keys in `en_us` and `es_es`.
 2. **ET1 ✅ (section 60):** the names (D-ET3) in the timeline.
 3. **ET2 ✅ (section 61):** the sub-groups with their folded state (D-ET4, D-ET5).
-4. **ET3:** the same names where the values of an emitter are listed elsewhere (the track list of the replay and the filters, if they show the raw id), the README row and the checklist in game.
+4. **ET3 ✅ (section 62):** the same names where the values of an emitter are listed elsewhere (the track list of the replay and the filters, if they show the raw id), the README row and the checklist in game.
 
 ### 58.3 Questions before building
 
@@ -1181,3 +1181,22 @@ In `ParticleEmitterTrackRow.add`, each sheet taken for the emitters group gets i
 **Streams** have no tracks, so nothing changes in their row.
 
 **To check in game (goes to the checklist of ET3):** the order and colors of the groups; folding one and reopening the film keeps it; a layout preset made with *Offset* folded gives a folded *Offset* in another film; the pager still goes through the emitters and the groups stay as they were; an emitter with a keyed track shows its keys inside the right group; the header row of a folded group still shows the keys of what is inside, as the other groups do.
+
+## 62. ET3 closure ✅ (compiled; not run in game)
+
+**Other places that list the tracks.** The sheets are named once (ET1, ET2), so the timeline, its search and its pickers read the new title. The one place that still showed the raw name was the list of tracks to hide (the filter of sheets): it is by the **name of the value**, the same for every emitter, so `ParticleEmitterTrackRow.labelFilters` gives it the label "category · track" (for example "Offset · X"), without an emitter in it, and only where no label was set. In the POV tab the labels are the sheet titles as before. A stream has no tracks, and Record event and the capture read the ids, which did not change.
+
+**README.** The row of the blueprint in `docs/architecture/README.md` now names ET0 to ET3 (sections 58 to 62) and the checklist of section 62.
+
+**Checklist to walk in game**
+
+1. A Particle group replay: the emitters group has, inside, the groups *Emission*, *Particle*, *Area*, *Offset*, *Motion* (only the ones with tracks), each with its own color, and the tracks are named (*Count*, *Frequency*, *Seed*, *X*, *Y*, *Z*...), none with its raw id.
+2. Language change: the names and the groups follow the language; X, Y and Z stay.
+3. Fold *Offset*, close and open the film: it is still folded. Fold it in one film and make a layout preset: another film that applies the preset has *Offset* folded.
+4. The pager (emitter 1 / n) changes the emitter and the groups keep their fold.
+5. A keyed track (the offset of a captured trail): its keys are inside *Offset*, and the folded header still shows them.
+6. The filter of sheets lists "Offset · X" and the like; hiding one hides that value in every emitter, as before.
+7. A Particle stream replay: its row is as before.
+8. An emitter made before this series is listed the same, only named.
+
+**Limits.** The colors are tones of the particles family by the order of the category, so a new category in the table takes the next tone. The names have only English and Spanish; the others fall back to English.
