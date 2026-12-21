@@ -1143,11 +1143,12 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 | D-ET2 | **Categories (proposed):** *Emission* (`enabled`, `burst`, `count`, `frequency`, `chance`, `seed`), *Particle* (`particle`, `arguments`), *Area* (`shape`, `radius`, `area_x`, `area_y`, `area_z`), *Offset* (`offset_x`, `offset_y`, `offset_z`), *Motion* (`velocity_x`, `velocity_y`, `velocity_z`, `scatter`). |
 | D-ET3 | **Names.** A localized label for each value id (`bbs.ui.forms.editors.particle_group.track.<id>`, for example "Offset X"), set as the title of the sheet in `ParticleEmitterTrackRow` after the sheets are taken. The id of the track does not change, so nothing stored or replayed is touched. |
 | D-ET4 | **Sub-groups.** In the emitters group, one `TrackGroup` (child) per category that has a track, in a fixed order, each with its own folded state kept in the `collapsed` map as the other groups do. Only categories with a sheet are shown. The pager and the options stay on the emitters group. |
-| D-ET5 | **Folded by default:** to be decided (see the questions). |
+| D-ET5 | **Open by default**, and the open or folded state of each group is **kept where the film keeps the other groups** (the feature that saves the open and closed groups in the presets of a film), so these groups follow it. ET2 reads that feature first. |
+| D-ET6 | **Names (answered).** Under a group named for the category the tracks are named short: *X*, *Y*, *Z* for the axes (offset, area, velocity), which are **not translated**; the other tracks have a localized name. **Colors by category**, a tone of the particles family for each. |
 
 ### 58.2 Phases (one per request)
 
-1. **ET0:** the pure table (D-ET1, D-ET2) and the label keys in `en_us` and `es_es`.
+1. **ET0 ✅ (section 59):** the pure table (D-ET1, D-ET2) and the label keys in `en_us` and `es_es`.
 2. **ET1:** the names (D-ET3) in the timeline.
 3. **ET2:** the sub-groups with their folded state (D-ET4, D-ET5).
 4. **ET3:** the same names where the values of an emitter are listed elsewhere (the track list of the replay and the filters, if they show the raw id), the README row and the checklist in game.
@@ -1158,3 +1159,11 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 2. Folded by default for all of them, for none, or only the rare ones (Area, Motion)?
 3. Should an axis track be named with its axis ("Offset X") or live under a group named "Offset" with the short names "X, Y, Z"?
 4. Do you want colors by category, as the other families have, or the particle color for all?
+
+## 59. ET0 implementation notes ✅ (compiled; not run in game)
+
+`ParticleEmitterTrackCategory` (pure Java, in `forms/forms/particlegroup`): the enum of the categories in the order they are listed (*Emission*, *Particle*, *Area*, *Offset*, *Motion*, and *Other* for what the table does not know), the table of values, `of(valueId)` giving the category and the name of a track (`Track(category, key, constant)`: a localized key, or a text that is not translated, as the axes), `knows(valueId)` and `key()` for the name of the category. Every value of `ParticleEmitterEntry` but `start` is in the table (read against the fields of the entry); a value added later without a row would show under *Other* with its id, so it still shows.
+
+**Strings:** `bbs.ui.forms.editors.particle_group.category.*` (six) and `.track.*` (eleven: enabled, burst, count, frequency, chance, seed, particle, arguments, shape, radius, scatter) in `en_us` and `es_es`; the axes have no key. Nothing uses them yet: ET1 (names) and ET2 (groups).
+
+**Open for ET1/ET2:** the *Area* group has *Shape* and *Radius* beside X, Y, Z (the half sizes of the area), and *Motion* has X, Y, Z (the velocity) beside *Scatter*; if X, Y, Z reads as ambiguous in game, the group name is where to say it.
