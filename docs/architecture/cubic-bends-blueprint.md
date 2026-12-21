@@ -1,6 +1,6 @@
 # Cubic bends blueprint: animated limb bends for any cubic model (BD series)
 
-> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14), BD5 ✅ (Mine-imator models, section 15), BD6 ✅ (the other readers of the geometry, section 16), BD7 ✅ (worn armor, section 17). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14), BD5 ✅ (Mine-imator models, section 15), BD6 ✅ (the other readers of the geometry, section 16), BD7 ✅ (worn armor, section 17), BD8 ✅ (in-game checklist, section 18). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
 > The proposals of section 9 are accepted.
 
 ## 1. What is built
@@ -14,7 +14,7 @@ In scope: every model whose runtime is `Model` / `ModelGroup` (BBS JSON, Bedrock
 
 Mine-imator is a behavioral reference only. BBS CML 2.2 is not a source for this feature.
 
-## 2. What exists
+## 2. What existed before the series
 
 | Piece | Where | Use |
 |---|---|---|
@@ -94,8 +94,8 @@ gizmos that read those frames agree with the drawing.
 
 | Class | Layer | Change |
 |---|---|---|
-| `BoneBend`, `BendDeformer`, `BendMesh` | Domain | New |
-| `BentLimbCache` | Adapter | New |
+| `BoneBend`, `BoneBends`, `BendDeformer`, `BendMesh`, `BendCutter`, `BendStrips` | Domain | New |
+| `BentLimb`, `BentLimbCache`, `BentVaos`, `ArmorBends`, `ArmorPiece`, `BentCuboid` | Adapter | New |
 | `PoseTransform` | Domain | `bend` in identity, lerps, equals, hash, copy, add and data |
 | `ModelGroup`, `Model.applyPose`, `ModelPoseSnapshot` | Both | Carry the definition and the current angle; `fix` also fades it |
 | `OverlayMath` | Domain | Weight and add the bend |
@@ -122,8 +122,8 @@ Each phase compiles and is one commit.
 | **BD7** | Worn armor bends with the limb | In game, with and without Iris |
 | **BD8** | Docs, README row, in-game checklist | |
 
-BD0 to BD4 are the usable feature. Until BD6 and BD7 land, the outline and the armor of a bent limb stay
-straight.
+BD0 to BD4 are the usable feature; BD6 and BD7 bring the outline and the armor along. The column on the right is what each
+phase asks for: what was really checked is in the section of each phase, and what is left is in section 18.
 
 IK that solves the elbow by itself is a series of its own: the solvers work on bones, and a bend is not one.
 
@@ -132,7 +132,7 @@ IK that solves the elbow by itself is a series of its own: the solvers work on b
 - **Saved data:** `bend` joins a structure used by every pose. BD1 changes no drawing, to isolate it.
 - **Texture stretch:** the outer side of the elbow stretches and the inner side folds. Mine-imator does
   the same; `size` controls it.
-- **Meshes:** a `ModelMesh` bends only as well as its own vertices allow; it is not cut in this series.
+- **Meshes:** a `ModelMesh` is cut across the joint like a cube (section 12), so its bend does not depend on how many vertices it has.
 - **Shape keys:** those models draw without VAO, so BD2 must cover both paths.
 - **Imported `.mimodel`:** BD5 moves child pivots from baked to live. It is the phase most likely to change
   existing scenes, and is separate for that reason.
@@ -254,3 +254,33 @@ and the middle of a cube against the drawn mesh. The buffers and the planes of t
 
 Checked outside the game: an armor of the size of the limb lands on the bent limb, with the same normals, from the limb itself
 and from empty bones one and two levels inside of it. Not verified in game: the look with and without Iris, the trims and the soft armor.
+
+## 18. BD8: in-game checklist
+
+How to give a model an elbow: the **Bends** section of the model editor, or by hand in its `config.json`. Every key is optional.
+
+```json
+{
+    "bends": {
+        "right_arm": {"offset": -4, "size": 4, "x": true, "min": [-150, -180, -180], "max": [0, 180, 180]}
+    },
+    "bend_follow": {"shoulder_pad": false}
+}
+```
+
+Everything below was only checked with fixtures outside the game, or by compiling. In this order, since each step rests on the one before:
+
+- [ ] A box arm with a bend: 45, 90 and -90 degrees, without gaps, dark faces or seams, with Iris off and with a shader pack.
+- [ ] A model with shape keys and one with OBJ parts, also bent.
+- [ ] Two actors with the same model in different poses. Then a scene with many actors bending at once: compare the frame time with the bends at 0.
+- [ ] A keyframe of the pose and one of a single bone: the bend interpolates, is saved and loads again. A film from before the series looks the same.
+- [ ] Hand, held item, body part, rope and a camera tracker follow the forearm. The gizmo stays on the bone. A bone in `bend_follow` stays.
+- [ ] The Bends section: mark a bone, "Test angle", save and reload. Switch the language and look for texts that do not fit.
+- [ ] A `.mimodel` with rest angles next to its old look. In scenes that exist, poses on children of a part bent at rest turn around the bent axes (section 15).
+- [ ] Outline (Geometry) of a bent limb: cubes, a flat bone with walls (seen from both sides) and an OBJ part. Gradient, colors by side and glint over it.
+- [ ] Glint, soft opacity and picking on a bent limb.
+- [ ] Water ripples of an actor that walks in: their place changed for every cubic model, not only the bent ones (section 16).
+- [ ] Iron, dyed leather, trimmed and enchanted armor on bent arms, legs and body, solid and at half opacity, with Iris off and on. Elytra on a bent body.
+
+Known limits: the IK does not count a bend inside its chain (section 13); a texture wave on a posed snapshot moves each bone whole
+(section 16); BOBJ and scene models are out of scope.
