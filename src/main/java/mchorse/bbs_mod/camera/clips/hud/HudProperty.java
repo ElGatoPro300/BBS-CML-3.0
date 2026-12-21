@@ -32,22 +32,23 @@ public class HudProperty<T> extends ValueGroup
 
     public T sample(float tick, boolean animated, Clip clip, ClipContext<?, ?> context)
     {
-        T base;
+        float at = clip == null || context == null ? tick : ModifierClipOverlay.trackTick(context, clip, this.track.getId(), tick);
 
-        if (animated && !this.track.isEmpty())
+        return this.applyClipOverlay(sampleTrack(this.track, this.value.get(), at, animated, this.discrete), clip, context);
+    }
+
+    /**
+     * The one rule for "one value for the whole clip" against "values along the clip": the base value, unless the clip is animated and the
+     * track has keyframes, and then the track at that tick (the base where the track has nothing to say).
+     */
+    public static <T> T sampleTrack(KeyframeChannel<T> track, T base, float tick, boolean animated, boolean discrete)
+    {
+        if (!animated || track.isEmpty())
         {
-            float at = clip == null || context == null ? tick : ModifierClipOverlay.trackTick(context, clip, this.track.getId(), tick);
-
-            base = this.discrete
-                ? this.track.findSegment(at).a.getValue()
-                : this.track.interpolate(at, this.value.get());
-        }
-        else
-        {
-            base = this.value.get();
+            return base;
         }
 
-        return this.applyClipOverlay(base, clip, context);
+        return discrete ? track.findSegment(tick).a.getValue() : track.interpolate(tick, base);
     }
 
     public void seed()

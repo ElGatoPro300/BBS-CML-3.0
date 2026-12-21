@@ -33,6 +33,8 @@ public class ModifierMathBuilder extends TimelineMathBuilder
     public static final String TICK = "var.tick";
     public static final String COPY_TIME = "var.copy.time";
     public static final String COPY_LIFE = "var.copy.life";
+    /** The same number as {@link #COPY_LIFE}, under the name that says what it is for the particles of a Particle effects modifier. */
+    public static final String PARTICLE_AGE = "var.particle.age";
     public static final String RANDOM = "var.random";
     public static final String OUTER_INDEX = "var.outer.index";
     public static final String OUTER_COUNT = "var.outer.count";
@@ -40,7 +42,7 @@ public class ModifierMathBuilder extends TimelineMathBuilder
     public static final String DEPTH = "var.depth";
 
     public static final List<String> BUILT_INS = List.of(
-        INDEX, COUNT, T, TICK, COPY_TIME, COPY_LIFE, RANDOM, OUTER_INDEX, OUTER_COUNT, OUTER_T, DEPTH
+        INDEX, COUNT, T, TICK, COPY_TIME, COPY_LIFE, PARTICLE_AGE, RANDOM, OUTER_INDEX, OUTER_COUNT, OUTER_T, DEPTH
     );
 
     private static final Pattern NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*");
@@ -51,6 +53,7 @@ public class ModifierMathBuilder extends TimelineMathBuilder
     private final Variable tick = this.register(TICK);
     private final Variable copyTime = this.register(COPY_TIME);
     private final Variable copyLife = this.register(COPY_LIFE);
+    private final Variable particleAge = this.register(PARTICLE_AGE);
     private final Variable random = this.register(RANDOM);
     private final Variable outerIndex = this.register(OUTER_INDEX);
     private final Variable outerCount = this.register(OUTER_COUNT);
@@ -136,6 +139,7 @@ public class ModifierMathBuilder extends TimelineMathBuilder
         this.tick.set(tick);
         this.copyTime.set(context.copyTime(tick));
         this.copyLife.set(context.getLife());
+        this.particleAge.set(context.getLife());
     }
 
     /**

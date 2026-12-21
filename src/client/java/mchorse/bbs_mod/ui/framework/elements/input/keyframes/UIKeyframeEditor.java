@@ -38,9 +38,11 @@ public class UIKeyframeEditor extends UIElement
     private Supplier<Integer> editPanelTopOffsetPx;
     private Runnable pickListener;
     private Consumer<UIElement> mountListener;
+    private Runnable unmountListener;
     private Function<Keyframe, UIElement> editPanelProvider;
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
+    private boolean sidePanelOnDemand;
 
     public UIKeyframeEditor(Function<Consumer<Keyframe>, UIKeyframes> factory)
     {
@@ -56,6 +58,26 @@ public class UIKeyframeEditor extends UIElement
         this.add(this.view.full(this).w(1F, -140));
     }
 
+    /**
+     * The side panel of the picked keyframe takes its room only while a keyframe is picked; with none, the view has all the width. By default
+     * the room is always kept (the panel can be mounted mid-render).
+     */
+    public UIKeyframeEditor sidePanelOnDemand()
+    {
+        this.sidePanelOnDemand = true;
+        this.updateViewWidth();
+
+        return this;
+    }
+
+    private void updateViewWidth()
+    {
+        if (this.sidePanelOnDemand && this.target == null)
+        {
+            this.view.w(1F, this.editPanel != null ? -140 : 0);
+        }
+    }
+
     public UIKeyframeEditor target(UIElement target)
     {
         this.target = target;
@@ -69,6 +91,14 @@ public class UIKeyframeEditor extends UIElement
     public UIKeyframeEditor mountListener(Consumer<UIElement> mountListener)
     {
         this.mountListener = mountListener;
+
+        return this;
+    }
+
+    /** Called when the side panel that was mounted is taken away (the key was deselected, another one was picked, or the editor left). */
+    public UIKeyframeEditor unmountListener(Runnable unmountListener)
+    {
+        this.unmountListener = unmountListener;
 
         return this;
     }
@@ -117,6 +147,11 @@ public class UIKeyframeEditor extends UIElement
         {
             this.editPanel.removeFromParent();
             this.editPanel = null;
+
+            if (this.unmountListener != null)
+            {
+                this.unmountListener.run();
+            }
         }
 
         this.editor = null;
@@ -153,6 +188,7 @@ public class UIKeyframeEditor extends UIElement
 
         if (panel == null)
         {
+            this.updateViewWidth();
             this.resize();
 
             return;
@@ -165,6 +201,7 @@ public class UIKeyframeEditor extends UIElement
         }
 
         this.mountEditPanel(panel);
+        this.updateViewWidth();
 
         if (this.pickListener != null)
         {
@@ -208,6 +245,8 @@ public class UIKeyframeEditor extends UIElement
                 this.mountEditPanel(panel);
             }
 
+            this.updateViewWidth();
+
             if (this.pickListener != null)
             {
                 this.pickListener.run();
@@ -217,6 +256,7 @@ public class UIKeyframeEditor extends UIElement
             this.notifyMounted();
         }
 
+        this.updateViewWidth();
         this.resize();
     }
 
@@ -228,6 +268,11 @@ public class UIKeyframeEditor extends UIElement
         if (this.editPanel != null && this.target != null)
         {
             this.editPanel.removeFromParent();
+
+            if (this.unmountListener != null)
+            {
+                this.unmountListener.run();
+            }
         }
 
         super.removeFromParent();

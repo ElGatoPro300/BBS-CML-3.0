@@ -36,11 +36,11 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.FollowingSoundInstance;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.FormCategories;
-import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.graphics.FramebufferManager;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -93,6 +93,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -113,7 +114,6 @@ public class BBSModClient implements ClientModInitializer
     private static final SoftTransparency softTransparency = new SoftTransparency();
     private static final ShadowCasters shadowCasters = new ShadowCasters();
     private static final FluidLiveManager liveFluids = new FluidLiveManager();
-    private static final FluidDrawQueue fluidDraws = new FluidDrawQueue();
     private static final DetachedWindowManager windows = new DetachedWindowManager();
     private static final ClientVideoExportController videoExport = new ClientVideoExportController();
     private static final GradualFilmConverter filmConverter = new GradualFilmConverter();
@@ -187,11 +187,6 @@ public class BBSModClient implements ClientModInitializer
     public static FluidLiveManager getLiveFluids()
     {
         return liveFluids;
-    }
-
-    public static FluidDrawQueue getFluidDraws()
-    {
-        return fluidDraws;
     }
 
     public static DetachedWindowManager getWindows()
@@ -491,6 +486,15 @@ public class BBSModClient implements ClientModInitializer
         /* The game plays a positioned sound with a seed in a client world only for the local player */
         ClientSoundBridge.setPlayer((world, event, category, x, y, z, volume, pitch, seed) ->
             world.playSeededSound(Minecraft.getInstance().player, x, y, z, Holder.direct(event), category, volume, pitch, seed));
+
+        ClientSoundBridge.setFollower((world, event, category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime, phase, alive) ->
+        {
+            FollowingSoundInstance instance = new FollowingSoundInstance(event, category, entity, moves, loop, x, y, z, volume, curve, pitch, RandomSource.create(seed), lifetime, phase, alive);
+
+            Minecraft.getInstance().getSoundManager().play(instance);
+
+            return instance;
+        });
 
         videos = new VideoManager();
         fonts = new BBSFontManager();

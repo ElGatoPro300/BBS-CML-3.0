@@ -282,7 +282,7 @@ public class Films
     }
 
     /** The undo history of the film when it is the one that the editor has open, else null. */
-    private static UIFilmUndoHandler undoHandlerOf(Film film)
+    public static UIFilmUndoHandler undoHandlerOf(Film film)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);

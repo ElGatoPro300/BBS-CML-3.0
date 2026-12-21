@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.world.entity.Entity;
 
@@ -61,7 +62,7 @@ public final class MobCaptureHooks
 
         if (take != null)
         {
-            take.capture().readParticles(packet);
+            take.capture().readParticles(packet, take.tick());
         }
     }
 
@@ -81,6 +82,52 @@ public final class MobCaptureHooks
         Take take = take();
 
         return take != null && take.capture().takesParticle();
+    }
+
+    /** Whether the particle being made comes from a packet of the server that the take keeps as an emitter, so nothing else records it. */
+    public static boolean isRecordedPacket()
+    {
+        Take take = take();
+
+        return take != null && take.capture().takesPacket();
+    }
+
+    /** Whether the particle being made is one an entity of the take makes with a status, which the take records, so nothing else does. */
+    public static boolean takesStatusParticle(ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz)
+    {
+        Entity entity = ParticleOrigin.statusOf();
+        Take take = entity == null ? null : take();
+
+        return take != null && take.capture().takesStatusParticle(entity, ParticleOrigin.statusCode(), effect, x, y, z, vx, vy, vz, take.tick(), take.film());
+    }
+
+    /** An emitter of the game was started on an entity: the take records it if the entity is one of its own. */
+    public static void noteEmitter(Entity entity, ParticleOptions effect, int age)
+    {
+        Take take = take();
+
+        if (take != null)
+        {
+            take.capture().noteEmitter(entity, effect, age, take.tick(), take.film());
+        }
+    }
+
+    /** Whether the particle being made is one an emitter of the game makes for an entity the take records, so nothing else records it. */
+    public static boolean isRecordedEmitter()
+    {
+        Entity entity = ParticleOrigin.emitterOf();
+        Take take = entity == null ? null : take();
+
+        return take != null && take.capture().takesSwirlsOf(entity);
+    }
+
+    /** Whether the particle being made is a swirl of potion that a rope of the take records, so nothing else records it. */
+    public static boolean isRecordedSwirl()
+    {
+        Entity entity = ParticleOrigin.swirlsOf();
+        Take take = entity == null ? null : take();
+
+        return take != null && take.capture().takesSwirlsOf(entity);
     }
 
     /** The take that is running right now: its film, its tick and the capture that belongs to it. */

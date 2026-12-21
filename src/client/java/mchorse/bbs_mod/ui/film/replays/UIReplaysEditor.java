@@ -76,6 +76,8 @@ public class UIReplaysEditor extends UIElement {
     private final Map<String, IKey> filterLabels = new HashMap<>();
     private final Map<String, Set<String>> expandedPoseTabsByReplay = new HashMap<>();
     private final Map<String, Map<String, Boolean>> collapsedTrackGroupsByReplay = new HashMap<>();
+    /** The emitter of a Particle group that each replay shows, by replay id: a form that is put back (a closed form editor, an undo) starts with none. */
+    private final Map<String, String> shownEmitterByReplay = new HashMap<>();
     private List<UIKeyframeElement> trackElements = Collections.emptyList();
     private Replay trackReplay;
     private boolean trackPov;
@@ -278,6 +280,7 @@ public class UIReplaysEditor extends UIElement {
         this.savePoseTabState(this.replay);
         this.expandedPoseTabsByReplay.clear();
         this.collapsedTrackGroupsByReplay.clear();
+        this.shownEmitterByReplay.clear();
         this.trackReplay = null;
         this.film = film;
 
@@ -324,6 +327,7 @@ public class UIReplaysEditor extends UIElement {
             this.savePoseTabState(this.replay);
             this.expandedPoseTabsByReplay.clear();
             this.collapsedTrackGroupsByReplay.clear();
+            this.shownEmitterByReplay.clear();
             this.trackReplay = null;
             this.film = film;
         }
@@ -432,6 +436,8 @@ public class UIReplaysEditor extends UIElement {
             return;
         }
 
+        ParticleEmitterTrackRow.restore(this.shownEmitterByReplay, this.replay);
+
         ReplayChannelSheetBuilder.Result built = ReplayChannelSheetBuilder.build(this.replay, this.category);
         List<UIKeyframeSheet> sheets = built.sheets;
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = built.poseTabs;
@@ -505,6 +511,8 @@ public class UIReplaysEditor extends UIElement {
                     collapsed)
                 : UIKeyframeTrackLayout.arrange(sheets, collapsed);
             NbtTrackRow.add(this.trackElements, collapsed, this, this.filmPanel, this.replay, this.category);
+            ParticleEmitterTrackRow.add(this.trackElements, collapsed, this, this.shownEmitterByReplay, this.replay, this.category);
+            ParticleStreamTrackRow.add(this.trackElements, collapsed, this, this.replay, this.category);
             this.trackReplay = this.replay;
             this.trackPov = this.category.isPov();
             this.trackParentIds = new HashSet<>();

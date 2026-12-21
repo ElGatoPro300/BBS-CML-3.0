@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "category": "blocks",
+  "translation": "bbs.ui.particle_presets.names.fire_smoke",
+  "emitters": [
+    {
+      "particle": "minecraft:large_smoke",
+      "count": 3,
+      "frequency": 1,
+      "chance": 0.02,
+      "shape": "box",
+      "area": [
+        0.5,
+        0.25,
+        0.5
+      ],
+      "offset": [
+        0,
+        0.75,
+        0
+      ]
+    }
+  ]
+}

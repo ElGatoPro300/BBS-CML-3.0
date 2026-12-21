@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers.fluid;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
-import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
 import mchorse.bbs_mod.graphics.FormLighting;
@@ -42,11 +41,12 @@ public final class FluidMeshRenderer
         boolean picking
     )
     {
-        draw(surface, stack, shader, overlay, light, texture, color, sphere, picking, ColorEffects.DEFAULT);
+        draw(surface, stack, shader, overlay, light, texture, color, sphere, picking, false);
     }
 
+    /** @param queued whether the draw is replayed from the soft queue, which sets the depth mask of the entry itself */
     public static void draw(FluidSurface surface, PoseStack stack, Supplier<GlProgram> shader, int overlay,
-        int light, Link texture, Color color, boolean sphere, boolean picking, ColorEffects effects)
+        int light, Link texture, Color color, boolean sphere, boolean picking, boolean queued)
     {
         try (RenderPassState state = new RenderPassState())
         {
@@ -60,7 +60,11 @@ public final class FluidMeshRenderer
 
             GlProgram program = shader.get();
             GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
+
+            if (!queued)
+            {
+                GlStateManager._depthMask(true);
+            }
 
             if (sphere)
             {

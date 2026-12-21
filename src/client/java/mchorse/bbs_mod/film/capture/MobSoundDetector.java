@@ -28,8 +28,8 @@ final class MobSoundDetector implements SoundEventListener
     /** How many seeds are tried to find the one that gives back the variant that was heard. */
     private static final int SEED_SEARCH = 4096;
 
-    /** A sound that was heard: where, how, and the entity it follows (-1 when it follows none). */
-    record Heard(String soundId, String category, double x, double y, double z, float volume, float pitch, long seed, int followedEntityId)
+    /** A sound that was heard: where, how, the entity it follows (-1 when it follows none) and the instance the game plays, to see when it stops. */
+    record Heard(String soundId, String category, double x, double y, double z, float volume, float pitch, long seed, int followedEntityId, SoundInstance instance)
     {}
 
     private final List<Heard> heard = new ArrayList<>();
@@ -90,7 +90,7 @@ final class MobSoundDetector implements SoundEventListener
 
         int followed = sound instanceof EntityBoundSoundInstance tracking ? ((EntityTrackingSoundInstanceAccessor) tracking).bbs$getEntity().getId() : -1;
 
-        this.heard.add(new Heard(id, category, sound.getX(), sound.getY(), sound.getZ(), sound.getVolume(), sound.getPitch(), findSeed(set, sound.getSound()), followed));
+        this.heard.add(new Heard(id, category, sound.getX(), sound.getY(), sound.getZ(), sound.getVolume(), sound.getPitch(), findSeed(set, sound.getSound()), followed, sound));
     }
 
     /** The first seed that makes the sound set pick the variant that was heard; 0 when none does. */

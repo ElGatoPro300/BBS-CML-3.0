@@ -87,7 +87,7 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
         this.relative = new UIToggle(UIKeys.CAMERA_PANELS_RELATIVE, b -> this.clip.relative.set(b.getValue()));
         this.active = new UIBitToggle((value) -> this.clip.active.set(value)).all();
 
-        this.keyframes = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes = UIClip.inspect(new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
         this.keyframes.view.backgroundRenderer((context) ->
         {
             UIReplaysEditor.renderBackground(context, this.keyframes.view, (Clips) this.clip.getParent(), this.clip.tick.get());

@@ -54,6 +54,28 @@ public final class SoftFlatDraw
         return true;
     }
 
+    /**
+     * Same as {@link #tryDefer} for a draw that is translucent whatever the alpha of its color (a fluid, whose texture is): it is queued whenever the
+     * frame allows it, and writes depth only when its alpha is nearly opaque.
+     */
+    public static boolean tryDeferTranslucent(float alpha, boolean ui, boolean picking, DoubleSupplier distanceSq, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().canDefer(ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), SoftOpacityPolicy.writesDepth(alpha));
+
+        soft.getQueue().submit(spec, () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
     /** Same as {@link #tryDefer} for a draw that sorts by a key of its own (several draws that share one distance). */
     public static boolean tryDefer(float alpha, boolean ui, boolean picking, boolean depthWrite, SoftSortKey key, Runnable draw)
     {

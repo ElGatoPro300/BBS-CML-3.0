@@ -187,7 +187,7 @@ public final class ReplayChannelSheetBuilder
         List<UIKeyframeSheet> formSheets = new ArrayList<>();
 
         ModelMaterialTracks.prepare(replay.form.get());
-        for (String key : FormUtils.collectPropertyPaths(replay.form.get()))
+        for (String key : FormUtils.collectPropertyPaths(replay.form.get(), (path) -> hasKeys(replay, path)))
         {
             KeyframeChannel property = replay.properties.getOrCreate(replay.form.get(), key);
             String name = StringUtils.fileName(key);
@@ -256,6 +256,14 @@ public final class ReplayChannelSheetBuilder
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);
+    }
+
+    /** Whether a track of the form has keys already: the lists of many entries (a Particle group) leave the empty ones out. */
+    private static boolean hasKeys(Replay replay, String path)
+    {
+        KeyframeChannel<?> channel = replay.properties.properties.get(path);
+
+        return channel != null && !channel.isEmpty();
     }
 
     /**

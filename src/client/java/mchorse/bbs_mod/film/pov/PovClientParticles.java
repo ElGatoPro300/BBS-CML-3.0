@@ -36,14 +36,20 @@ public final class PovClientParticles
         return DataToString.toString(data, true);
     }
 
+    /** The id and arguments of a particle effect of the game, as the settings that give it back. */
     @SuppressWarnings("unchecked")
-    public static String capture(ParticleOptions effect)
+    public static ParticleSettings settingsOf(ParticleOptions effect)
     {
         ParticleSettings settings = new ParticleSettings();
         settings.particle = BuiltInRegistries.PARTICLE_TYPE.getKey(effect.getType());
         settings.arguments = ((MapCodec<ParticleOptions>) effect.getType().codec()).codec()
             .encodeStart(Minecraft.getInstance().level.registryAccess().createSerializationContext(JsonOps.INSTANCE), effect).getOrThrow().toString();
-        return capture(settings);
+        return settings;
+    }
+
+    public static String capture(ParticleOptions effect)
+    {
+        return capture(settingsOf(effect));
     }
 
     private PovClientParticles()

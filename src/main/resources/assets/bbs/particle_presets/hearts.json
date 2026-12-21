@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "category": "animals",
+  "translation": "bbs.ui.forms.editors.modifiers.particle_effects.preset.hearts",
+  "emitters": [
+    {
+      "particle": "minecraft:heart",
+      "count": 1,
+      "frequency": 10,
+      "hitbox": true,
+      "offset": [0, 0.5, 0]
+    }
+  ]
+}
