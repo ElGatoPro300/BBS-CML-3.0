@@ -12,8 +12,11 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
+import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
+import mchorse.bbs_mod.forms.forms.particlegroup.ValueParticleEmitters;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.utils.undo.ValueChangeUndo;
@@ -47,6 +50,12 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     public UIFilmUndoHandler(UIFilmPanel panel)
     {
         super(panel);
+    }
+
+    /** @return whether a take is running, so another change that wants to be one step cannot use the take */
+    public boolean isTaking()
+    {
+        return this.takeBefore != null;
     }
 
     /**
@@ -154,12 +163,16 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         panel.markUnsavedChanges();
 
         List<IUndo<ValueGroup>> changes = undo instanceof CompoundUndo<ValueGroup> compound ? compound.getUndos() : List.of(undo);
+        boolean emitters = false;
 
         for (IUndo<ValueGroup> change : changes)
         {
             if (change instanceof ValueChangeUndo valueChange)
             {
                 BaseValue value = FilmPathResolver.resolveValue(panel.getData(), valueChange.getName());
+
+                /* The emitters of a Particle group were put back as other objects: the tracks the timeline lists are of the ones that were there */
+                emitters |= value instanceof ValueParticleEmitters || value instanceof ParticleGroupForm || value instanceof ValueForm;
 
                 if (value != null && value == panel.getData().replays)
                 {
@@ -195,6 +208,13 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
                     this.actionsTimer.mark();
                 }
             }
+        }
+
+        if (emitters)
+        {
+            /* The tracks are listed again, and the entities that play are made again from the forms that the undo left */
+            panel.replayEditor.updateChannelsList();
+            panel.getController().createEntities();
         }
     }
 

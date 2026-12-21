@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.forms.UIFormPalette;
 
 import java.util.Set;
 import java.util.function.IntPredicate;
@@ -43,7 +44,7 @@ public final class ParticleStreamConversion
             PacketEmitterMerger.DEFAULT_LIMIT, chosen);
     }
 
-    /** @return the film that is open and holds the form, or {@code null} */
+    /** @return the film that is open and holds the form (or is being edited from a form editor), or {@code null} */
     public static Film filmOf(Form form)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -116,7 +117,28 @@ public final class ParticleStreamConversion
             }
         }
 
-        return null;
+        return editedReplay(film);
+    }
+
+    /**
+     * The form editor works on a copy of the form of the replay, which is put back when it closes, so no replay holds the form that is being
+     * edited. While the editor is open the replay it was opened for is the one the film shows.
+     *
+     * @return the replay the film shows when a form editor is open over it, or {@code null}
+     */
+    private static Replay editedReplay(Film film)
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        if (panel == null || panel.getRoot() == null || panel.getRoot().getChildren(UIFormPalette.class).isEmpty())
+        {
+            return null;
+        }
+
+        Replay shown = panel.replayEditor.getReplay();
+
+        return shown != null && film.replays.getList().contains(shown) ? shown : null;
     }
 
     private static boolean contains(Form root, Form target)
