@@ -347,7 +347,7 @@ final class ModelFormEquipmentPass
                 continue;
             }
 
-            Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
+            Matrix4f matrix = this.bones.get(armorSlot.group).attachment();
 
             if (matrix != null)
             {

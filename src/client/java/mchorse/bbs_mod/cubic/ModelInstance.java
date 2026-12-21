@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
-import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.cubic.bend.BoneBends;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -36,6 +35,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
@@ -106,7 +106,7 @@ public class ModelInstance implements IModelInstance
     public ArmorSlot fpOffhand;
 
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
-    private Map<String, BoneBend> bends = Map.of();
+    private BoneBends bends = new BoneBends();
     private BentLimbCache bentLimbs = new BentLimbCache();
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
@@ -246,7 +246,7 @@ public class ModelInstance implements IModelInstance
     {
         if (this.model instanceof Model model)
         {
-            BoneBends.apply(model, this.bends);
+            this.bends.apply(model);
         }
     }
 
@@ -338,7 +338,7 @@ public class ModelInstance implements IModelInstance
         }
         if (this.model instanceof Model model)
         {
-            this.bends = BoneBends.read(model, config);
+            this.bends = new BoneBends(model, config);
             this.applyBends();
         }
         if (config.has("anchor")) this.anchorGroup = config.getString("anchor");
@@ -532,6 +532,10 @@ public class ModelInstance implements IModelInstance
             {
                 Matrix4f matrix = new Matrix4f(renderer.matrices.get(group.index));
                 Matrix4f origin = new Matrix4f(renderer.origins.get(group.index));
+                Matrix4f bend = group.createBendMatrix();
+                Matrix4f attachment = bend == null ? null : new Matrix4f(matrix).mul(bend)
+                    .translate(group.current.pivot.x / 16, group.current.pivot.y / 16, group.current.pivot.z / 16)
+                    .rotateY(MathUtils.PI);
 
                 matrix.translate(
                     group.current.pivot.x / 16,
@@ -545,7 +549,7 @@ public class ModelInstance implements IModelInstance
                     group.current.pivot.z / 16
                 );
                 origin.rotateY(MathUtils.PI);
-                bones.put(group.id, matrix, origin);
+                bones.put(group.id, new MatrixCacheEntry(matrix, origin, null, attachment));
             }
         }
         else if (this.model instanceof BOBJModel model)

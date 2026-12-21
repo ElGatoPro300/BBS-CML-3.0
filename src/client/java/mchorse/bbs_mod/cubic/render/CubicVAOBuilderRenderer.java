@@ -85,6 +85,10 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
     }
 
     @Override
+    public void applyParentBend(MatrixStack stack, ModelGroup group)
+    {}
+
+    @Override
     public void applyGroupTransformations(MatrixStack stack, ModelGroup group)
     {}
 

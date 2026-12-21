@@ -11,6 +11,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -45,6 +46,8 @@ public class ModelGroup implements IMapSerializable, RigBone
     public BoneBend joint;
     /** Whether an importer split this group from its parent (by material): it is a part of that limb and bends as it does. */
     public boolean limbPart;
+    /** Whether this bone goes with the half of its parent that moves when the parent bends. */
+    public boolean followsBend = true;
 
     public ModelGroup(String id)
     {
@@ -70,6 +73,35 @@ public class ModelGroup implements IMapSerializable, RigBone
         BendDeformer deformer = new BendDeformer(limb.joint, limb.bend);
 
         return deformer.isActive() ? deformer : null;
+    }
+
+    /**
+     * The turn of what is attached to the half of this limb that moves, in the space of the vertices of the model (blocks),
+     * or {@code null} when the limb is straight.
+     */
+    public Matrix4f createBendMatrix()
+    {
+        BendDeformer deformer = this.createDeformer();
+
+        if (deformer == null)
+        {
+            return null;
+        }
+
+        Vector3f pivot = this.getLimb().initial.pivot;
+
+        return new Matrix4f()
+            .scale(1F / 16F)
+            .translate(pivot)
+            .mul(deformer.getFullMatrix(new Matrix4f()))
+            .translate(-pivot.x, -pivot.y, -pivot.z)
+            .scale(16F);
+    }
+
+    /** The turn the bend of the parent gives to this bone, or {@code null}. A part of a limb is deformed with it instead. */
+    public Matrix4f createParentBendMatrix()
+    {
+        return this.parent == null || this.limbPart || !this.followsBend ? null : this.parent.createBendMatrix();
     }
 
     @Override

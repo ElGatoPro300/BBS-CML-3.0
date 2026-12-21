@@ -14,41 +14,13 @@ import java.util.Map;
 /** The bends of the bones of a model, as its config has them. */
 public final class BoneBends
 {
+    /** The bend of each bone that has one. */
     public static final String KEY = "bends";
+    /** Whether a bone goes with the bent half of its parent; the ones that are not there do. */
+    public static final String FOLLOW_KEY = "bend_follow";
 
-    private BoneBends()
-    {}
-
-    /** Reads the bends of a config; the keys a bone does not write come from {@link #createDefault}. */
-    public static Map<String, BoneBend> read(Model model, MapType config)
-    {
-        Map<String, BoneBend> bends = new HashMap<>();
-        MapType data = config.getMap(KEY);
-
-        for (String bone : data.keys())
-        {
-            ModelGroup group = model.getGroup(bone);
-
-            if (group != null)
-            {
-                BoneBend bend = createDefault(group);
-
-                bend.fromData(data.getMap(bone));
-                bends.put(bone, bend);
-            }
-        }
-
-        return bends;
-    }
-
-    /** Gives every bone of the model its bend, and none to the ones that are not in the map. */
-    public static void apply(Model model, Map<String, BoneBend> bends)
-    {
-        for (ModelGroup group : model.getAllGroups())
-        {
-            group.joint = bends.get(group.id);
-        }
-    }
+    private final Map<String, BoneBend> bends = new HashMap<>();
+    private final Map<String, Boolean> follow = new HashMap<>();
 
     /** A fold around X at the middle of the geometry of the bone, whose lower half moves: an elbow or a knee. */
     public static BoneBend createDefault(ModelGroup group)
@@ -94,6 +66,44 @@ public final class BoneBends
             {
                 measure(child, axis, range);
             }
+        }
+    }
+
+    public BoneBends()
+    {}
+
+    /** Reads the bends of a config; the keys a bone does not write come from {@link #createDefault}. */
+    public BoneBends(Model model, MapType config)
+    {
+        MapType bends = config.getMap(KEY);
+        MapType follow = config.getMap(FOLLOW_KEY);
+
+        for (String bone : bends.keys())
+        {
+            ModelGroup group = model.getGroup(bone);
+
+            if (group != null)
+            {
+                BoneBend bend = createDefault(group);
+
+                bend.fromData(bends.getMap(bone));
+                this.bends.put(bone, bend);
+            }
+        }
+
+        for (String bone : follow.keys())
+        {
+            this.follow.put(bone, follow.getBool(bone, true));
+        }
+    }
+
+    /** Gives every bone of the model its bend, and none to the ones the config leaves out. */
+    public void apply(Model model)
+    {
+        for (ModelGroup group : model.getAllGroups())
+        {
+            group.joint = this.bends.get(group.id);
+            group.followsBend = this.follow.getOrDefault(group.id, true);
         }
     }
 }

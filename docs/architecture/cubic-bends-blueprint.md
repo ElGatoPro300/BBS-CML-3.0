@@ -1,6 +1,6 @@
 # Cubic bends blueprint: animated limb bends for any cubic model (BD series)
 
-> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
 > The proposals of section 9 are accepted.
 
 ## 1. What is built
@@ -182,3 +182,15 @@ each of these steps.
 - The bones are shared between the world and the preview of the model editor: the preview puts its bends on them only while it draws.
 
 Not verified in game: the look with and without Iris, and the frame time with many actors.
+
+## 13. BD3: children and attachments
+
+- `ModelGroup.createParentBendMatrix` is the turn a bone gets from its parent; the three walkers apply it before the
+  transformations of the bone, so the drawing, the pivots, the gizmos, the physics and the IK frames agree.
+- `bend_follow` of the config (bone → `false`) leaves a child on the half that stays.
+- `MatrixCacheEntry.attachment` is the place of what is attached to a bone, moved with its bent half. Held items, what the
+  head carries, body parts, film anchors, camera trackers and ropes use it; the gizmos and the pivots stay on the bone.
+- The solvers of the IK start from the bent frames but do not count the turn of a bend inside the chain: bending a bone in the
+  middle of a chain moves the tip off its target.
+
+A temporary fixture covered the frames of both walkers and the hand at the end of the bent mesh. Not verified in game.

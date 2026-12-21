@@ -107,7 +107,7 @@ public class TrackerFrame
 
         if (resolvedGroup != null && map.has(resolvedGroup))
         {
-            formTransform.mul(map.get(resolvedGroup).matrix());
+            formTransform.mul(map.get(resolvedGroup).attachment());
         }
 
         return new TrackerFrame(cx, cy, cz, formTransform);

@@ -55,6 +55,11 @@ public class MatrixCache
         this.entries.put(path, new MatrixCacheEntry(matrix, origin, evaluatedRotation));
     }
 
+    public void put(String path, MatrixCacheEntry entry)
+    {
+        this.entries.put(path, entry);
+    }
+
     public Set<String> keySet()
     {
         return this.entries.keySet();
