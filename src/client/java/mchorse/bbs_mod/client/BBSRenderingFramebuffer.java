@@ -214,7 +214,7 @@ final class BBSRenderingFramebuffer
 
                 if (!previewPanelShowing)
                 {
-                    this.framebuffer.blitToScreen();
+                    this.blitToClientFramebuffer();
                 }
             }
 
@@ -281,6 +281,44 @@ final class BBSRenderingFramebuffer
     void scheduleAfterNextExportFrame(Runnable action)
     {
         this.pendingExportResolutionAction = action;
+    }
+
+    private void blitToClientFramebuffer()
+    {
+        if (this.framebuffer == null || this.clientFramebuffer == null)
+        {
+            return;
+        }
+
+        int prevRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int prevDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+
+        try
+        {
+            if (scissor)
+            {
+                GlStateManager._disableScissorTest();
+            }
+
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(this.framebuffer));
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, Framebuffer.getMinecraftId(this.clientFramebuffer));
+            GL30.glBlitFramebuffer(
+                0, 0, this.framebuffer.width, this.framebuffer.height,
+                0, 0, this.clientFramebuffer.width, this.clientFramebuffer.height,
+                GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR
+            );
+        }
+        finally
+        {
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevRead);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDraw);
+
+            if (scissor)
+            {
+                GlStateManager._enableScissorTest();
+            }
+        }
     }
 
     private void reassignFramebuffer(RenderTarget framebuffer)

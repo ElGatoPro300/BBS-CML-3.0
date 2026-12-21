@@ -1,8 +1,5 @@
 package mchorse.bbs_mod.ui.dashboard.welcome;
 
-import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.audio.SoundPlayer;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -17,14 +14,11 @@ import java.util.Random;
 /**
  * Cinematic Prologue for the BBS 3.0 Welcome Experience.
  *
- * <p>Plays a synchronized ambient sequence with Together.ogg, rendering a poetic
- * quote with smooth text glow, drifting stardust particles, and an organic reveal
+ * <p>Renders a poetic quote with smooth text glow, drifting stardust particles, and an organic reveal
  * transition into the welcome dashboard.</p>
  */
 public class UIWelcomeCinematicIntro extends UIElement
 {
-    public static final Link TOGETHER_MUSIC = Link.assets("sounds/Together.ogg");
-
     public static final float DURATION_FADE_IN_START = 0.8F;
     public static final float DURATION_FADE_IN_END = 3.0F;
     public static final float DURATION_HOLD_END = 5.8F;
@@ -41,7 +35,6 @@ public class UIWelcomeCinematicIntro extends UIElement
     private final float[] particleSize = new float[PARTICLE_COUNT];
 
     private long startTime;
-    private boolean soundStarted;
     private boolean finished;
 
     public UIWelcomeCinematicIntro(Runnable onFinish)
@@ -68,23 +61,6 @@ public class UIWelcomeCinematicIntro extends UIElement
     {
         this.startTime = System.currentTimeMillis();
         this.finished = false;
-        this.soundStarted = false;
-
-        this.startSound();
-    }
-
-    private void startSound()
-    {
-        if (!this.soundStarted)
-        {
-            this.soundStarted = true;
-            SoundPlayer player = BBSModClient.getSounds().playUnique("bbs:welcome_intro", TOGETHER_MUSIC);
-
-            if (player != null)
-            {
-                player.setVolume(1.0F);
-            }
-        }
     }
 
     public void skip()
@@ -102,7 +78,6 @@ public class UIWelcomeCinematicIntro extends UIElement
         }
 
         this.finished = true;
-        this.startSound();
 
         if (this.onFinish != null)
         {
@@ -154,8 +129,6 @@ public class UIWelcomeCinematicIntro extends UIElement
         {
             this.area.copy(this.parent.area);
         }
-
-        this.startSound();
 
         float elapsed = (System.currentTimeMillis() - this.startTime) / 1000F;
 

@@ -5494,7 +5494,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "בחר קובץ...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "הורדה אוטומטית אינה זמינה עבור מערכת הפעלה זו",
     "bbs.ui.welcome.ffmpeg_verifying": "מאמת שלמות...",
-    "bbs.ui.welcome.intro_quote": "יום אחד, כולנו נהיה מאוחדים שוב...",
+    "bbs.ui.welcome.intro_quote": "הסיפור שלך מתחיל כאן. בואו נגדיר את ה-BBS שלך.",
     "bbs.ui.welcome.intro_skip": "לחץ או הקש על מקש כלשהו כדי לדלג",
     "bbs.ui.welcome.keybinds_hint": "F9 - כל חיבורי המקשים, בכל עורך",
     "bbs.ui.welcome.layout.default": "ברירת מחדל",

@@ -36,7 +36,7 @@ public class SoftEntryRunner
     {
         boolean savedDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         ProjectionType savedProjectionType = RenderSystem.getProjectionType();
-        Matrix4f savedProjection = new Matrix4f(BBSRendering.getProjectionMatrix());
+        GpuBufferSlice savedProjection = RenderSystem.getProjectionMatrixBuffer();
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
         Matrix4f savedModelView = new Matrix4f(modelViewStack);
         boolean savedDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
@@ -94,7 +94,7 @@ public class SoftEntryRunner
         }
     }
 
-    private void restore(Matrix4f projection, ProjectionType projectionType, Matrix4fStack modelViewStack, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
+    private void restore(GpuBufferSlice projection, ProjectionType projectionType, Matrix4fStack modelViewStack, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
     {
         GlStateManager._colorMask(15);
         GlStateManager._enableBlend();
@@ -111,7 +111,10 @@ public class SoftEntryRunner
 
         }
 
-        BBSRendering.setProjectionMatrix(projection, projectionType);
+        if (projection != null)
+        {
+            RenderSystem.setProjectionMatrix(projection, projectionType);
+        }
         modelViewStack.set(modelView);
     }
 }
