@@ -5488,7 +5488,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "Chọn tệp...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "Không hỗ trợ tải xuống tự động cho hệ điều hành này",
     "bbs.ui.welcome.ffmpeg_verifying": "Đang xác minh tính toàn vẹn...",
-    "bbs.ui.welcome.intro_quote": "Một ngày nào đó, tất cả chúng ta sẽ lại đoàn tụ...",
+    "bbs.ui.welcome.intro_quote": "Câu chuyện của bạn bắt đầu từ đây. Hãy cùng thiết lập BBS của bạn.",
     "bbs.ui.welcome.intro_skip": "Nhấp hoặc nhấn phím bất kỳ để bỏ qua",
     "bbs.ui.welcome.keybinds_hint": "F9 — tất cả phím tắt trong mọi trình chỉnh sửa",
     "bbs.ui.welcome.layout.default": "Mặc định",

@@ -5510,7 +5510,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "Elegir archivo...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "La descarga automática no está disponible para este sistema operativo",
     "bbs.ui.welcome.ffmpeg_verifying": "Verificando integridad...",
-    "bbs.ui.welcome.intro_quote": "Algún día, todos volveremos a estar unidos...",
+    "bbs.ui.welcome.intro_quote": "Tu historia comienza aquí. Configuremos tu BBS.",
     "bbs.ui.welcome.intro_skip": "Haz clic o presiona cualquier tecla para omitir",
     "bbs.ui.welcome.keybinds_hint": "F9 — todos los atajos, en cualquier editor",
     "bbs.ui.welcome.layout.default": "Predeterminado",
