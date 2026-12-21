@@ -106,7 +106,7 @@ public final class BentVaos
             /* A wall is seen from one side of its face, and each slice of a bent face has a side of its own */
             if (this.source.getPlanes() != null)
             {
-                float slice = ((this.mesh.getPosition(i) - this.joint.offset) / this.joint.getSize() + 0.5F) * BendMesh.SLICES;
+                float slice = ((this.mesh.getPosition(i) - this.joint.offset) / this.joint.getSpan() + 0.5F) * BendMesh.SLICES;
 
                 slices[i] = Math.max(-1, Math.min(BendMesh.SLICES, (int) Math.floor(slice)));
             }
@@ -157,7 +157,7 @@ public final class BentVaos
 
         for (int i = 0; i < this.piecePosition.length; i++)
         {
-            this.piecePosition[i] = this.joint.offset + this.joint.getSize() * ((ranges.get(i)[3] + 0.5F) / BendMesh.SLICES - 0.5F);
+            this.piecePosition[i] = this.joint.offset + this.joint.getSpan() * ((ranges.get(i)[3] + 0.5F) / BendMesh.SLICES - 0.5F);
         }
     }
 

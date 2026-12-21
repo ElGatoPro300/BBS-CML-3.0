@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Góc nghỉ",
     "bbs.ui.models.bends.size": "Độ dài đoạn cong",
     "bbs.ui.models.bends.size_tooltip": "Độ dài của phần uốn cong, tính bằng pixel. Giá trị nhỏ tạo nếp gấp sắc.",
+    "bbs.ui.models.bends.smooth": "Đường cong mượt",
+    "bbs.ui.models.bends.smooth_tooltip": "Bo tròn khớp. Khi tắt, hai nửa vẫn thẳng và gặp nhau ở một góc sắc.",
     "bbs.ui.models.bends.test": "Góc thử",
     "bbs.ui.models.bends.test_tooltip": "Chỉ uốn xương trong bản xem trước này. Không được lưu.",
     "bbs.ui.models.culling": "Ẩn mặt sau",

@@ -24,7 +24,6 @@ public final class BendMesh
     /** How many slices the zone that curves is cut into. */
     public static final int SLICES = 12;
 
-
     private final Vector3f pivot;
     private final int axis;
     /** The triangles at rest, in pixels from the pivot of the limb and in its axes. */
@@ -37,6 +36,8 @@ public final class BendMesh
     /** Every vertex turns as its ring does: the vertices at the same position along the axis. */
     private int[] rings;
     private float[] ringPositions;
+    /** The ring of what stays with the half that does not move, or -1. */
+    private int stillRing = -1;
     private int[] sources;
     /** The first vertex and the number of vertices of every cube that has any, and of the meshes together. */
     private final List<int[]> pieces = new ArrayList<>();
@@ -118,6 +119,19 @@ public final class BendMesh
                 ? planes[bend.positive ? 0 : SLICES]
                 : MathUtils.clamp(this.rest[i * 3 + this.axis], planes[0], planes[SLICES]);
 
+            if (still)
+            {
+                if (this.stillRing < 0)
+                {
+                    this.stillRing = ordered.size();
+                    ordered.add(position);
+                }
+
+                this.rings[i] = this.stillRing;
+
+                continue;
+            }
+
             this.rings[i] = positions.computeIfAbsent(position, (key) ->
             {
                 ordered.add(key);
@@ -135,7 +149,7 @@ public final class BendMesh
 
         for (int i = 0; i <= SLICES; i++)
         {
-            planes[i] = bend.offset + bend.getSize() * (i / (float) SLICES - 0.5F);
+            planes[i] = bend.offset + bend.getSpan() * (i / (float) SLICES - 0.5F);
         }
 
         return planes;
@@ -201,7 +215,16 @@ public final class BendMesh
                 int vertex = i * 3 + j;
                 int index = vertex * 3;
 
-                turns[this.rings[vertex]].transformPosition(corners[j].set(this.rest[index], this.rest[index + 1], this.rest[index + 2]));
+                corners[j].set(this.rest[index], this.rest[index + 1], this.rest[index + 2]);
+
+                if (deformer.isSharp() && this.rings[vertex] != this.stillRing)
+                {
+                    deformer.transformLimb(corners[j]);
+                }
+                else
+                {
+                    turns[this.rings[vertex]].transformPosition(corners[j]);
+                }
 
                 positions[index] = (corners[j].x + this.pivot.x) / 16F;
                 positions[index + 1] = (corners[j].y + this.pivot.y) / 16F;

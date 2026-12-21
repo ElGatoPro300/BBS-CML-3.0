@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "آرام کا زاویہ",
     "bbs.ui.models.bends.size": "خم کی لمبائی",
     "bbs.ui.models.bends.size_tooltip": "مڑنے والے حصے کی لمبائی، پکسلز میں۔ چھوٹی قدر تیز موڑ بناتی ہے۔",
+    "bbs.ui.models.bends.smooth": "ہموار خم",
+    "bbs.ui.models.bends.smooth_tooltip": "جوڑ کو گول کرتا ہے۔ بند ہونے پر دونوں حصے سیدھے رہتے ہیں اور ایک تیز کونے پر ملتے ہیں۔",
     "bbs.ui.models.bends.test": "آزمائشی زاویہ",
     "bbs.ui.models.bends.test_tooltip": "ہڈی کو صرف اس پیش نظارے میں موڑتا ہے۔ محفوظ نہیں ہوتا۔",
     "bbs.ui.models.culling": "پچھلے رخ چھپائیں",

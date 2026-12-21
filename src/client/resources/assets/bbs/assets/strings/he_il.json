@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "זווית מנוחה",
     "bbs.ui.models.bends.size": "אורך העיקול",
     "bbs.ui.models.bends.size_tooltip": "אורך החלק שמתעקל, בפיקסלים. ערך קטן יוצר קפל חד.",
+    "bbs.ui.models.bends.smooth": "עיקול חלק",
+    "bbs.ui.models.bends.smooth_tooltip": "מעגל את המפרק. כשהאפשרות כבויה, שני החצאים נשארים ישרים ונפגשים בפינה חדה.",
     "bbs.ui.models.bends.test": "זווית בדיקה",
     "bbs.ui.models.bends.test_tooltip": "מכופף את העצם בתצוגה מקדימה זו בלבד. לא נשמר.",
     "bbs.ui.models.culling": "הסתרת פאות אחוריות",

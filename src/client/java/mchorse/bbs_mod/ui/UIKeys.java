@@ -2399,6 +2399,8 @@ public class UIKeys
     public static final IKey MODELS_BENDS_POSITIVE_TOOLTIP = L10n.lang("bbs.ui.models.bends.positive_tooltip");
     public static final IKey MODELS_BENDS_OFFSET = L10n.lang("bbs.ui.models.bends.offset");
     public static final IKey MODELS_BENDS_OFFSET_TOOLTIP = L10n.lang("bbs.ui.models.bends.offset_tooltip");
+    public static final IKey MODELS_BENDS_SMOOTH = L10n.lang("bbs.ui.models.bends.smooth");
+    public static final IKey MODELS_BENDS_SMOOTH_TOOLTIP = L10n.lang("bbs.ui.models.bends.smooth_tooltip");
     public static final IKey MODELS_BENDS_SIZE = L10n.lang("bbs.ui.models.bends.size");
     public static final IKey MODELS_BENDS_SIZE_TOOLTIP = L10n.lang("bbs.ui.models.bends.size_tooltip");
     public static final IKey MODELS_BENDS_AROUND = L10n.lang("bbs.ui.models.bends.around");

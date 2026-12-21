@@ -4454,6 +4454,8 @@
     "bbs.ui.models.bends.rest": "Ángulo de reposo",
     "bbs.ui.models.bends.size": "Longitud de la curva",
     "bbs.ui.models.bends.size_tooltip": "Longitud de la parte que se curva, en píxeles. Un valor pequeño hace un pliegue marcado.",
+    "bbs.ui.models.bends.smooth": "Curva suave",
+    "bbs.ui.models.bends.smooth_tooltip": "Redondea la articulación. Si está desactivado, las dos mitades quedan rectas y se unen en una esquina.",
     "bbs.ui.models.bends.test": "Ángulo de prueba",
     "bbs.ui.models.bends.test_tooltip": "Dobla el hueso solo en esta vista previa. No se guarda.",
     "bbs.ui.models.culling": "Ocultar caras posteriores",

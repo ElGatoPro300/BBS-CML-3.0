@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Sükunət bucağı",
     "bbs.ui.models.bends.size": "Əyrinin uzunluğu",
     "bbs.ui.models.bends.size_tooltip": "Əyilən hissənin uzunluğu, piksellə. Kiçik dəyər kəskin qat yaradır.",
+    "bbs.ui.models.bends.smooth": "Hamar əyri",
+    "bbs.ui.models.bends.smooth_tooltip": "Oynağı yumrulaşdırır. Söndürüldükdə hər iki yarı düz qalır və kəskin küncdə birləşir.",
     "bbs.ui.models.bends.test": "Sınaq bucağı",
     "bbs.ui.models.bends.test_tooltip": "Sümüyü yalnız bu önizləmədə bükür. Yadda saxlanmır.",
     "bbs.ui.models.culling": "Arxa üzlərin gizlədilməsi",

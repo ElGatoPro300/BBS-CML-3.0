@@ -44,6 +44,7 @@ Two facts that shape the design:
 | `min`, `max` | Limits per axis, in degrees | -180, 180 |
 | `invert` | Flips the sign, per axis | off |
 | `rest` | Angle of the rest pose | 0 |
+| `smooth` | A curve instead of a sharp corner (section 19) | off |
 
 Whether a child follows the bent half belongs to the child, not to the bent bone (in Mine-imator it is the
 `lock_bend` of the child). It is added in BD3, on by default.
@@ -140,7 +141,7 @@ IK that solves the elbow by itself is a series of its own: the solvers work on b
 ## 9. Decisions (accepted with the start of BD0, 2026-12-21)
 
 1. **Style:** smooth curve only, or also a sharp elbow (as the blocky style of Mine-imator)?
-   Proposed: smooth first; `size` near 0 gives a hard fold.
+   Proposed: smooth first; `size` near 0 gives a hard fold. Changed on request (2026-12-21): the sharp corner is the default, section 19.
 2. **Body parts on a bent bone:** follow the bent half, or a choice per body part?
    Proposed: follow the bent half always, like held items.
 3. **Default bends:** should the bundled cubic player models get elbows and knees configured?
@@ -286,3 +287,19 @@ Everything below was only checked with fixtures outside the game, or by compilin
 
 Known limits: the IK does not count a bend inside its chain (section 13); a texture wave on a posed snapshot moves each bone whole
 (section 16); BOBJ and scene models are out of scope.
+
+## 19. Sharp corner, as the blocky style of Mine-imator
+
+- `BoneBend.smooth` picks the style of a joint and is off by default, also for the imported `.mimodel`. The curve of the sections
+  before is the smooth style.
+- `BendCorner`: both halves stay straight and are cut along the plane between them, as the corner of a frame. Points slide along
+  the limb to that plane, so the faces stay flat and the base and the outer layer of a skin do not cross at the inner side.
+- The texture only changes at the corner: cut on the inner side, stretched over a quarter of `size` on the outer one.
+- More closed than about 100 degrees, the corner is cut flat instead of growing a point. More closed than about 120 the halves go
+  into each other, and their sides can flicker where they cross.
+- A twist around the limb is still spread over `size`. Without it a sharp joint does not use the size, and its field is disabled.
+- The points at one position no longer move as one piece: `BendDeformer.getMatrix` is then only the turn of a half, for normals
+  and attachments. Armor, outline and the other readers get the corner through the same deformer.
+
+Checked outside the game: flat halves and a square corner at 90 degrees, no gap across the joint from -180 to 180 with and
+without a twist, armor on the limb, and the smooth style against the old import. In game, repeat the first item of section 18.

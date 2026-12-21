@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Sudut diam",
     "bbs.ui.models.bends.size": "Panjang lengkungan",
     "bbs.ui.models.bends.size_tooltip": "Panjang bagian yang melengkung, dalam piksel. Nilai kecil membuat lipatan tajam.",
+    "bbs.ui.models.bends.smooth": "Lengkungan halus",
+    "bbs.ui.models.bends.smooth_tooltip": "Membulatkan sendi. Jika nonaktif, kedua bagian tetap lurus dan bertemu di sudut yang tajam.",
     "bbs.ui.models.bends.test": "Sudut uji",
     "bbs.ui.models.bends.test_tooltip": "Menekuk tulang hanya di pratinjau ini. Tidak disimpan.",
     "bbs.ui.models.culling": "Sembunyikan sisi belakang",

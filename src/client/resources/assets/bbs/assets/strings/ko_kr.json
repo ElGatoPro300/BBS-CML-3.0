@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "기본 각도",
     "bbs.ui.models.bends.size": "곡선 길이",
     "bbs.ui.models.bends.size_tooltip": "휘어지는 부분의 길이(픽셀)입니다. 값이 작으면 날카롭게 꺾입니다.",
+    "bbs.ui.models.bends.smooth": "부드러운 곡선",
+    "bbs.ui.models.bends.smooth_tooltip": "관절을 둥글게 만듭니다. 끄면 양쪽 절반이 곧게 유지되고 날카로운 모서리에서 만납니다.",
     "bbs.ui.models.bends.test": "시험 각도",
     "bbs.ui.models.bends.test_tooltip": "이 미리보기에서만 본을 굽힙니다. 저장되지 않습니다.",
     "bbs.ui.models.culling": "뒷면 제거",

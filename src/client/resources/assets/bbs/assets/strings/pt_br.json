@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Ângulo de repouso",
     "bbs.ui.models.bends.size": "Comprimento da curva",
     "bbs.ui.models.bends.size_tooltip": "Comprimento da parte que se curva, em pixels. Um valor pequeno faz uma dobra acentuada.",
+    "bbs.ui.models.bends.smooth": "Curva suave",
+    "bbs.ui.models.bends.smooth_tooltip": "Arredonda a articulação. Quando desativado, as duas metades ficam retas e se encontram em um canto.",
     "bbs.ui.models.bends.test": "Ângulo de teste",
     "bbs.ui.models.bends.test_tooltip": "Dobra o osso somente nesta prévia. Não é salvo.",
     "bbs.ui.models.culling": "Ocultar faces traseiras",

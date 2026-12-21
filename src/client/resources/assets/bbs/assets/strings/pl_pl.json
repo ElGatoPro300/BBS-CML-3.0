@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Kąt spoczynkowy",
     "bbs.ui.models.bends.size": "Długość krzywizny",
     "bbs.ui.models.bends.size_tooltip": "Długość części, która się wygina, w pikselach. Mała wartość daje ostre zgięcie.",
+    "bbs.ui.models.bends.smooth": "Gładka krzywizna",
+    "bbs.ui.models.bends.smooth_tooltip": "Zaokrągla staw. Gdy wyłączone, obie połowy pozostają proste i łączą się pod ostrym kątem.",
     "bbs.ui.models.bends.test": "Kąt testowy",
     "bbs.ui.models.bends.test_tooltip": "Zgina kość tylko w tym podglądzie. Nie jest zapisywany.",
     "bbs.ui.models.culling": "Ukrywanie tylnych ścian",

@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "زاویهٔ استراحت",
     "bbs.ui.models.bends.size": "طول انحنا",
     "bbs.ui.models.bends.size_tooltip": "طول بخشی که خمیده می‌شود، بر حسب پیکسل. مقدار کوچک تای تیزی می‌سازد.",
+    "bbs.ui.models.bends.smooth": "انحنای نرم",
+    "bbs.ui.models.bends.smooth_tooltip": "مفصل را گرد می‌کند. وقتی خاموش باشد، هر دو نیمه صاف می‌مانند و در گوشه‌ای تیز به هم می‌رسند.",
     "bbs.ui.models.bends.test": "زاویهٔ آزمایشی",
     "bbs.ui.models.bends.test_tooltip": "استخوان را فقط در این پیش‌نمایش خم می‌کند. ذخیره نمی‌شود.",
     "bbs.ui.models.culling": "پنهان‌سازی وجه‌های پشتی",

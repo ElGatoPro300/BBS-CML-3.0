@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Ruhewinkel",
     "bbs.ui.models.bends.size": "Länge der Krümmung",
     "bbs.ui.models.bends.size_tooltip": "Länge des Teils, der sich krümmt, in Pixeln. Ein kleiner Wert ergibt einen scharfen Knick.",
+    "bbs.ui.models.bends.smooth": "Weiche Krümmung",
+    "bbs.ui.models.bends.smooth_tooltip": "Rundet das Gelenk ab. Wenn deaktiviert, bleiben beide Hälften gerade und treffen sich in einer scharfen Ecke.",
     "bbs.ui.models.bends.test": "Testwinkel",
     "bbs.ui.models.bends.test_tooltip": "Beugt den Knochen nur in dieser Vorschau. Wird nicht gespeichert.",
     "bbs.ui.models.culling": "Rückseiten ausblenden",

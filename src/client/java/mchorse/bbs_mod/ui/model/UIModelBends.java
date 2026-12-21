@@ -45,6 +45,7 @@ final class UIModelBends
     private UICirculate axis;
     private UIToggle positive;
     private UITrackpad offset;
+    private UIToggle smooth;
     private UITrackpad size;
     private UIToggle[] around;
     private UIToggle[] inverted;
@@ -94,6 +95,7 @@ final class UIModelBends
             this.enabled,
             UI.label(UIKeys.MODELS_BENDS_AXIS), this.axis, this.positive,
             UI.label(UIKeys.MODELS_BENDS_OFFSET), this.offset,
+            this.smooth,
             UI.label(UIKeys.MODELS_BENDS_SIZE), this.size,
             UI.label(UIKeys.MODELS_BENDS_AROUND), UI.row(this.around),
             UI.label(UIKeys.MODELS_LOOK_AT_INVERT), UI.row(this.inverted),
@@ -130,6 +132,8 @@ final class UIModelBends
         this.positive.tooltip(UIKeys.MODELS_BENDS_POSITIVE_TOOLTIP);
         this.offset = this.field(new UITrackpad((v) -> this.edit((bend) -> bend.offset = v.floatValue(), false)));
         this.offset.tooltip(UIKeys.MODELS_BENDS_OFFSET_TOOLTIP);
+        this.smooth = this.field(new UIToggle(UIKeys.MODELS_BENDS_SMOOTH, (b) -> this.edit((bend) -> bend.smooth = b.getValue(), true)));
+        this.smooth.tooltip(UIKeys.MODELS_BENDS_SMOOTH_TOOLTIP);
         this.size = this.field(new UITrackpad((v) -> this.edit((bend) -> bend.size = v.floatValue(), false)));
         this.size.limit(0D, 1000D).tooltip(UIKeys.MODELS_BENDS_SIZE_TOOLTIP);
         this.around = this.toggles((bend, i) -> bend.setEnabled(i, this.around[i].getValue()));
@@ -227,7 +231,10 @@ final class UIModelBends
         this.axis.setValue(shown.axis);
         this.positive.setValue(shown.positive);
         this.offset.setValue(shown.offset);
+        this.smooth.setValue(shown.smooth);
         this.size.setValue(shown.size);
+        /* A corner has no length; only its twist is spread */
+        this.size.setEnabled(bends && (shown.smooth || shown.isEnabled(shown.axis)));
 
         for (int i = 0; i < 3; i++)
         {

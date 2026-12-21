@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "静止角度",
     "bbs.ui.models.bends.size": "弯曲段长度",
     "bbs.ui.models.bends.size_tooltip": "弯曲部分的长度，以像素为单位。较小的值会形成锐利的折角。",
+    "bbs.ui.models.bends.smooth": "平滑曲线",
+    "bbs.ui.models.bends.smooth_tooltip": "使关节变圆滑。关闭时，两半保持笔直，并在尖锐的拐角处相接。",
     "bbs.ui.models.bends.test": "测试角度",
     "bbs.ui.models.bends.test_tooltip": "仅在此预览中弯曲骨骼，不会保存。",
     "bbs.ui.models.culling": "背面剔除",

@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "زاوية السكون",
     "bbs.ui.models.bends.size": "طول الانحناء",
     "bbs.ui.models.bends.size_tooltip": "طول الجزء الذي ينحني، بالبكسل. القيمة الصغيرة تعطي طية حادة.",
+    "bbs.ui.models.bends.smooth": "منحنى ناعم",
+    "bbs.ui.models.bends.smooth_tooltip": "يجعل المفصل مستديرًا. عند إيقافه يبقى النصفان مستقيمين ويلتقيان عند زاوية حادة.",
     "bbs.ui.models.bends.test": "زاوية الاختبار",
     "bbs.ui.models.bends.test_tooltip": "يثني العظم في هذه المعاينة فقط. لا يتم حفظها.",
     "bbs.ui.models.culling": "إخفاء الأوجه الخلفية",

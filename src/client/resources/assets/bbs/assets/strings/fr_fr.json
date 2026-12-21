@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Angle de repos",
     "bbs.ui.models.bends.size": "Longueur de la courbe",
     "bbs.ui.models.bends.size_tooltip": "Longueur de la partie qui se courbe, en pixels. Une petite valeur donne un pli net.",
+    "bbs.ui.models.bends.smooth": "Courbe douce",
+    "bbs.ui.models.bends.smooth_tooltip": "Arrondit l'articulation. Si désactivé, les deux moitiés restent droites et se rejoignent en un angle vif.",
     "bbs.ui.models.bends.test": "Angle de test",
     "bbs.ui.models.bends.test_tooltip": "Plie l'os dans cet aperçu uniquement. N'est pas enregistré.",
     "bbs.ui.models.culling": "Masquer les faces arrière",

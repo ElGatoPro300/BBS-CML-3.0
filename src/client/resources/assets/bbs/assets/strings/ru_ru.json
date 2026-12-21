@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Угол покоя",
     "bbs.ui.models.bends.size": "Длина изгиба",
     "bbs.ui.models.bends.size_tooltip": "Длина изгибающейся части, в пикселях. Малое значение даёт резкий сгиб.",
+    "bbs.ui.models.bends.smooth": "Плавный изгиб",
+    "bbs.ui.models.bends.smooth_tooltip": "Скругляет сустав. Если выключено, обе половины остаются прямыми и сходятся острым углом.",
     "bbs.ui.models.bends.test": "Пробный угол",
     "bbs.ui.models.bends.test_tooltip": "Сгибает кость только в этом предпросмотре. Не сохраняется.",
     "bbs.ui.models.culling": "Отсечение обратных граней",

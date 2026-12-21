@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Dinlenme açısı",
     "bbs.ui.models.bends.size": "Kıvrım uzunluğu",
     "bbs.ui.models.bends.size_tooltip": "Kıvrılan kısmın uzunluğu, piksel cinsinden. Küçük bir değer keskin bir büküm yapar.",
+    "bbs.ui.models.bends.smooth": "Yumuşak kıvrım",
+    "bbs.ui.models.bends.smooth_tooltip": "Eklemi yuvarlar. Kapalıyken iki yarı düz kalır ve keskin bir köşede birleşir.",
     "bbs.ui.models.bends.test": "Deneme açısı",
     "bbs.ui.models.bends.test_tooltip": "Kemiği yalnızca bu önizlemede büker. Kaydedilmez.",
     "bbs.ui.models.culling": "Arka yüzleri gizle",

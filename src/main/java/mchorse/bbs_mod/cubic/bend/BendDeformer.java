@@ -19,6 +19,8 @@ public final class BendDeformer
     private final Vector3f joint = new Vector3f();
     private final Vector3f degrees = new Vector3f();
     private final Matrix4f rotation = new Matrix4f();
+    /** {@code null} for a joint that is a curve. */
+    private final BendCorner corner;
 
     /** @param angle the angle of the pose in degrees, added to the rest angle */
     public BendDeformer(BoneBend bend, Vector3f angle)
@@ -38,6 +40,16 @@ public final class BendDeformer
         }
 
         this.active = limited.lengthSquared() > 0.000001F;
+
+        if (bend.smooth || !this.active)
+        {
+            this.corner = null;
+        }
+        else
+        {
+            this.setRotation(1F);
+            this.corner = new BendCorner(bend, this.rotation);
+        }
     }
 
     public boolean isActive()
@@ -45,16 +57,42 @@ public final class BendDeformer
         return this.active;
     }
 
-    /** The turn of every point at a position along the axis of the limb, from the axes of the limb to the ones of its vertices. */
+    /** Whether the points at the same position along the limb do not move as one piece, so {@link #getMatrix} is only the turn of their half. */
+    public boolean isSharp()
+    {
+        return this.corner != null;
+    }
+
+    /** The turn of the points at a position along the axis of the limb, from the axes of the limb to the ones of its vertices. */
     public Matrix4f getMatrix(float position, Matrix4f matrix)
     {
+        if (this.corner != null)
+        {
+            float distance = this.bend.positive ? position - this.bend.offset : this.bend.offset - position;
+
+            this.rotation.rotation(this.corner.getTurn(distance, new Quaternionf()));
+
+            return this.aroundJoint(matrix);
+        }
+
         return this.getTurn(this.getWeight(position), matrix);
     }
 
     /** Moves a point, in the axes of the vertices before and after. */
     public Vector3f transform(Vector3f point)
     {
-        this.bend.frame.transformInverse(point);
+        return this.transformLimb(this.bend.frame.transformInverse(point));
+    }
+
+    /** Moves a point from the axes of the limb to the ones of its vertices. */
+    public Vector3f transformLimb(Vector3f point)
+    {
+        if (this.corner != null)
+        {
+            this.corner.transform(point.sub(this.joint));
+
+            return this.bend.frame.transform(point.add(this.joint));
+        }
 
         return this.getMatrix(point.get(this.bend.axis), new Matrix4f()).transformPosition(point);
     }
@@ -69,6 +107,11 @@ public final class BendDeformer
     {
         this.setRotation(weight);
 
+        return this.aroundJoint(matrix);
+    }
+
+    private Matrix4f aroundJoint(Matrix4f matrix)
+    {
         return matrix.rotation(this.bend.frame).translate(this.joint).mul(this.rotation).translate(-this.joint.x, -this.joint.y, -this.joint.z);
     }
 

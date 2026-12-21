@@ -4454,6 +4454,8 @@
     "bbs.ui.models.bends.rest": "Rest angle",
     "bbs.ui.models.bends.size": "Curve length",
     "bbs.ui.models.bends.size_tooltip": "Length of the part that curves, in pixels. A small value makes a sharp fold.",
+    "bbs.ui.models.bends.smooth": "Smooth curve",
+    "bbs.ui.models.bends.smooth_tooltip": "Rounds the joint. When off, both halves stay straight and meet at a sharp corner.",
     "bbs.ui.models.bends.test": "Test angle",
     "bbs.ui.models.bends.test_tooltip": "Bends the bone in this preview only. It is not saved.",
     "bbs.ui.models.culling": "Back-face culling",

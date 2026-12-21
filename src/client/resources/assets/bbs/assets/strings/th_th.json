@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "มุมขณะพัก",
     "bbs.ui.models.bends.size": "ความยาวส่วนโค้ง",
     "bbs.ui.models.bends.size_tooltip": "ความยาวของส่วนที่โค้ง หน่วยเป็นพิกเซล ค่าน้อยจะทำให้พับเป็นมุมคม",
+    "bbs.ui.models.bends.smooth": "โค้งเรียบ",
+    "bbs.ui.models.bends.smooth_tooltip": "ทำให้ข้อต่อโค้งมน เมื่อปิด ทั้งสองส่วนจะยังตรงและบรรจบกันเป็นมุมแหลม",
     "bbs.ui.models.bends.test": "มุมทดสอบ",
     "bbs.ui.models.bends.test_tooltip": "งอกระดูกเฉพาะในภาพตัวอย่างนี้ ไม่มีการบันทึก",
     "bbs.ui.models.culling": "ซ่อนด้านหลังของพื้นผิว",

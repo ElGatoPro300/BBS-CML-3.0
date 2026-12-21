@@ -4411,6 +4411,8 @@
     "bbs.ui.models.bends.rest": "Кут спокою",
     "bbs.ui.models.bends.size": "Довжина вигину",
     "bbs.ui.models.bends.size_tooltip": "Довжина частини, що вигинається, у пікселях. Мале значення дає різкий згин.",
+    "bbs.ui.models.bends.smooth": "Плавний вигин",
+    "bbs.ui.models.bends.smooth_tooltip": "Заокруглює суглоб. Якщо вимкнено, обидві половини залишаються прямими й сходяться гострим кутом.",
     "bbs.ui.models.bends.test": "Пробний кут",
     "bbs.ui.models.bends.test_tooltip": "Згинає кістку лише в цьому попередньому перегляді. Не зберігається.",
     "bbs.ui.models.culling": "Відсікання зворотних граней",
