@@ -5484,7 +5484,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "파일 선택...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "이 운영체제에서는 자동 다운로드를 사용할 수 없습니다",
     "bbs.ui.welcome.ffmpeg_verifying": "무결성 확인 중...",
-    "bbs.ui.welcome.intro_quote": "언젠가 우리는 모두 다시 하나가 될 것입니다...",
+    "bbs.ui.welcome.intro_quote": "당신의 이야기가 여기서 시작됩니다. BBS를 설정해 볼까요?",
     "bbs.ui.welcome.intro_skip": "건너뛰려면 클릭하거나 아무 키나 누르세요",
     "bbs.ui.welcome.keybinds_hint": "F9 — 모든 편집기 단축키 확인",
     "bbs.ui.welcome.layout.default": "기본값",
