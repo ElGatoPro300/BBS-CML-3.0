@@ -15,13 +15,15 @@ import java.util.Set;
  * <p>The tracks other than {@code enabled} must not interleave: every key of A lies at or before every key of B, and at the same tick only
  * when the two keys are equal (one is then kept). A hole between them, of any size, is fine as long as it holds no key. {@code enabled} is
  * left out of that test: in a cut trail one goes off where the other comes on, so its off key at the end of A and its on key at the start of B
- * are dropped, and the merged emitter stays on. Keys outside a stretch are never lost: if there are some, the merge is refused. Whether the
+ * are dropped when they are within {@link #RELAY_GAP} ticks, and the merged emitter stays on; further apart they are kept, so the hole stays off. Keys outside a stretch are never lost: if there are some, the merge is refused. Whether the
  * two emitters are of the same particle kind is for whoever asks, since the fixed values are not tracks.</p>
  */
 public final class EmitterMerge
 {
     /** The id of the track that tells whether an emitter gives particles off. */
     public static final String ENABLED = "enabled";
+    /** The most ticks between the off key that ends A and the on key that starts B for the two to be one relay, and so to be dropped. */
+    public static final float RELAY_GAP = 1F;
 
     private EmitterMerge()
     {}
@@ -105,6 +107,12 @@ public final class EmitterMerge
             boolean both = bothOn(a, aFrom, aTo, b, bFrom, bTo);
 
             return refuse(both ? Reason.BOTH_ON : Reason.OVERLAP, ENABLED, bFrom);
+        }
+
+        /* A that is still on where B starts is a second source, whatever the stretches say */
+        if (on(a, bFrom) && on(b, bFrom))
+        {
+            return refuse(Reason.BOTH_ON, ENABLED, bFrom);
         }
 
         Set<String> ids = new LinkedHashSet<>(a.tracks.keySet());
@@ -246,7 +254,11 @@ public final class EmitterMerge
 
         if (ka.isEmpty() && kb.isEmpty())
         {
-            return null;
+            /* No keys at all: what the merged emitter holds is the value of A, so B must hold the same or its value is lost */
+            Object baseA = a.bases.get(id);
+            Object baseB = b.bases.get(id);
+
+            return baseA != null && baseB != null && !baseA.equals(baseB) ? refuse(Reason.BASE_DIFFERS, id, -1F) : null;
         }
 
         /* One side has keys: the other would hold the nearest key of it, so its own base value has to be that one */
@@ -272,7 +284,8 @@ public final class EmitterMerge
         List<Key> ka = new ArrayList<>(a.tracks.getOrDefault(ENABLED, List.of()));
         List<Key> kb = new ArrayList<>(b.tracks.getOrDefault(ENABLED, List.of()));
 
-        if (!ka.isEmpty() && !kb.isEmpty() && Boolean.FALSE.equals(ka.get(ka.size() - 1).value) && Boolean.TRUE.equals(kb.get(0).value))
+        if (!ka.isEmpty() && !kb.isEmpty() && Boolean.FALSE.equals(ka.get(ka.size() - 1).value) && Boolean.TRUE.equals(kb.get(0).value)
+            && kb.get(0).tick - ka.get(ka.size() - 1).tick <= RELAY_GAP)
         {
             ka.remove(ka.size() - 1);
             kb.remove(0);

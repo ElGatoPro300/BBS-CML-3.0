@@ -1970,6 +1970,15 @@ public class UIKeys
     public static final IKey PARTICLE_MERGE_SUBMENU = L10n.lang("bbs.ui.particle_merge.submenu");
     public static final IKey PARTICLE_MERGE_HINT = L10n.lang("bbs.ui.particle_merge.hint");
     public static final IKey PARTICLE_MERGE_BUTTON = L10n.lang("bbs.ui.particle_merge.button");
+    public static final IKey PARTICLE_MERGE_STRETCH = L10n.lang("bbs.ui.particle_merge.stretch");
+    public static final IKey PARTICLE_MERGE_OK = L10n.lang("bbs.ui.particle_merge.ok");
+    public static final IKey PARTICLE_MERGE_OVERLAP = L10n.lang("bbs.ui.particle_merge.overlap");
+    public static final IKey PARTICLE_MERGE_BOTH_ON = L10n.lang("bbs.ui.particle_merge.both_on");
+    public static final IKey PARTICLE_MERGE_INTERLEAVED = L10n.lang("bbs.ui.particle_merge.interleaved");
+    public static final IKey PARTICLE_MERGE_DIFFERENT = L10n.lang("bbs.ui.particle_merge.different");
+    public static final IKey PARTICLE_MERGE_TRIMMED = L10n.lang("bbs.ui.particle_merge.trimmed");
+    public static final IKey PARTICLE_MERGE_BASE = L10n.lang("bbs.ui.particle_merge.base");
+    public static final IKey PARTICLE_MERGE_DONE = L10n.lang("bbs.ui.particle_merge.done");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_TITLE = L10n.lang("bbs.ui.forms.editors.particle_stream.title");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_SUMMARY = L10n.lang("bbs.ui.forms.editors.particle_stream.summary");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_EMPTY = L10n.lang("bbs.ui.forms.editors.particle_stream.empty");

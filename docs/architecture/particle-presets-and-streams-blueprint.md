@@ -1060,7 +1060,7 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 
 1. **EM0 ✅ (section 54):** the pure part, in the film code next to `PacketEmitterMerger` (no `net.minecraft.*`): the test of D-EM4 to D-EM7 and D-EM11 over the tracks of two emitters, with the verdict and its reason, and the join of the tracks. A check only if a silent break would be costly (saved data: it is, because it rewrites a group).
 2. **EM1 ✅ (section 55):** the action in the options menu and the pick variant for two emitters of the same kind (D-EM1, D-EM2).
-3. **EM2:** the stretches and the preview with the verdict (D-EM3, D-EM9), and the apply with one undo step (D-EM10).
+3. **EM2 ✅ (section 56):** the stretches and the preview with the verdict (D-EM3, D-EM9), and the apply with one undo step (D-EM10).
 4. **EM3:** the strings of the window in every language, the README row and the checklist in game.
 
 ### 53.3 Limits and risks
@@ -1091,3 +1091,18 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 **What it does not do yet.** The button closes the window and nothing else: the stretches, the verdict and the merge are EM2. Two things for EM2 to settle: a track with **no keys on either side** whose base values differ (`EmitterMerge` only checks base values for a track keyed on one side; the places `offset_*` should be left out of that check, the rest compared), and which of the two is A (the earlier one in time).
 
 **Strings:** `bbs.ui.particle_merge.submenu`, `.hint`, `.button`, in `en_us` and `es_es` only; the rest fall back to English (the exception of the translation fallback).
+
+## 56. EM2 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+**Flow.** Merge… in the pair window opens `UIParticleEmitterMergeOverlay` over it: four trackpads (from and to of each emitter, in ticks, starting as all that each holds), a verdict line that is asked again at every change (green with the count of equal keys, or red with the reason and the track and tick), and the Merge button, enabled only when the verdict is good. Apply closes both windows, shows the merged emitter and says so. The reasons are the seven of `EmitterMerge.Reason`, each with its text.
+
+**The adapter** is `film/capture/ParticleEmitterMerge` (client): `plan` reads the two emitters from the channels `emitters/<id>/<value>` of the replay, puts the earlier one first (by the first tick it holds, then by its `start`), and gives the default stretches; `test` asks `EmitterMerge`; `apply` writes the merged keys into the channel of the first emitter (copies of the keyframes, with their interpolation and handles) and removes the second with `ParticleTransfer.removeEmitter`, all inside `ParticleTransfer.edit`, so it is **one step of the undo of the film** (D-EM10). `edit` and `removeEmitter` went from private to package-private for this.
+
+**Changes to `EmitterMerge` found while building this**
+- **The relay is dropped only within `RELAY_GAP` (1 tick).** Further apart, the off key of A and the on key of B stay, so the hole between them stays off. Without this a far gap (D-EM6) would have given particles in the hole.
+- **A on where B starts is refused as `BOTH_ON`**, besides the overlap of the stretches: an emitter with no off key keeps giving particles, so it is a second source. Two emitters that are on all the time with nothing to tell them apart are refused for that.
+- **Tracks with no keys on either side** are now compared by their base value: if B holds a different one (a place, a size), merging would lose it, so it is `BASE_DIFFERS`.
+
+**Details.** The `start` is not a track: the merged emitter has the start of the first. A later emitter that is on from its start with no key to say so gets an on key at its start in the read (not stored if it is not merged), so it does not stay off in the hole. The merged emitter keeps the id of the first. The rhythm of the second emitter now counts from the start of the first (the same limit as any change of the start).
+
+**Not done / to check in game:** the whole of it; the checklist for EM3 should have a cut trail merged (one tick of relay), two far apart with a hole, two with keys mixed (refused), and an undo that brings both back.
