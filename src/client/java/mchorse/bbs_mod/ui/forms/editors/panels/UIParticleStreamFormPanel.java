@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -45,7 +46,8 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
     private final UILabel summary = UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_EMPTY);
     private final UIElement kinds = UI.column(2);
     private final List<UIToggle> switches = new ArrayList<>();
-    private final UILabel preview = UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_EMPTY);
+    /** A text that breaks into lines, since the line of what the conversion would make is long and a label is cut at the edge. */
+    private final UIText preview = new UIText(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_EMPTY);
     private final UITextbox types;
     private final UITrackpad shift;
     private final UITrackpad from;
@@ -279,18 +281,18 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
 
         if (this.stream.size() == 0 || nothing)
         {
-            this.preview.label = UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_EMPTY;
-            this.preview.color = Colors.GRAY;
+            this.preview.text(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_EMPTY);
+            this.preview.color(Colors.GRAY, true);
         }
         else if (plan.refused() > 0)
         {
-            this.preview.label = UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PREVIEW_CUT.format(plan.emitters().size(), plan.packets(), plan.refused());
-            this.preview.color = Colors.RED;
+            this.preview.text(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PREVIEW_CUT.format(plan.emitters().size(), plan.packets(), plan.refused()));
+            this.preview.color(Colors.RED, true);
         }
         else
         {
-            this.preview.label = UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PREVIEW.format(plan.emitters().size(), plan.packets());
-            this.preview.color = plan.big() ? Colors.ORANGE : Colors.LIGHTEST_GRAY;
+            this.preview.text(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PREVIEW.format(plan.emitters().size(), plan.packets()));
+            this.preview.color(plan.big() ? Colors.ORANGE : Colors.LIGHTEST_GRAY, true);
         }
     }
 
