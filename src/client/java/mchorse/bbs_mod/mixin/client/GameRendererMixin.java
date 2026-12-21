@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.TransientBufferRing;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
@@ -226,6 +227,9 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         ModifierFrameClock.advance();
         TextureTweenManager.get().beginFrame();
         if (BBSModClient.getTextures() != null) BBSModClient.getTextures().getModelPreviews().beginFrame();
+        /* Upload the white fallback before any render pass opens: Iris shaders pull it while
+         * a pass is already open, where RenderPearl rejects texture writes */
+        RenderPearlDraw.getWhitePixel();
     }
 
     @Inject(method = "render", at = @At("RETURN"))

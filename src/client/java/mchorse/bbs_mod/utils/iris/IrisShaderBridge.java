@@ -419,7 +419,9 @@ public final class IrisShaderBridge
                 }
                 else
                 {
-                    Texture fallback = RenderPearlDraw.getWhitePixel();
+                    /* Runs from ExtendedShader.apply, inside a render pass: peek only, never upload here.
+                     * GameRendererMixin creates the white pixel at the start of every frame. */
+                    Texture fallback = RenderPearlDraw.peekWhitePixel();
 
                     if (fallback != null && fallback.textureView() != null && !fallback.textureView().isClosed())
                     {

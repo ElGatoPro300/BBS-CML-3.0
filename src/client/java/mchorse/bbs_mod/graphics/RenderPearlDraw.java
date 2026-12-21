@@ -604,6 +604,17 @@ public final class RenderPearlDraw
         return -1;
     }
 
+    /**
+     * Returns the 1x1 white fallback texture without creating it, or null when it
+     * does not exist yet. For callers that run inside an open render pass, where
+     * RenderPearl forbids the texture upload that {@link #getWhitePixel()} may do.
+     */
+    public static Texture peekWhitePixel()
+    {
+        return whitePixel != null && whitePixel.isValid() ? whitePixel : null;
+    }
+
+    /** Returns the 1x1 white fallback texture, uploading it first if needed. Never call inside a render pass. */
     public static Texture getWhitePixel()
     {
         if (whitePixel == null || !whitePixel.isValid())
