@@ -24,7 +24,7 @@ public final class ItemInventoryPreview
         draw.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
     }
 
-    public static void items(GuiGraphicsExtractor draw, ItemStack edited)
+    public static void items(GuiGraphicsExtractor draw, ItemStack edited, float originX, float originY, float scale)
     {
         Minecraft client = Minecraft.getInstance();
 
@@ -34,8 +34,14 @@ public final class ItemInventoryPreview
         }
 
         Inventory inventory = client.player.getInventory();
+        int entityX1 = Math.round(originX + 26F * scale);
+        int entityY1 = Math.round(originY + 8F * scale);
+        int entityX2 = Math.round(originX + 75F * scale);
+        int entityY2 = Math.round(originY + 78F * scale);
+        int entitySize = Math.max(1, Math.round(30F * scale));
 
-        InventoryScreen.extractEntityInInventoryFollowsMouse(draw, 26, 8, 75, 78, 30, 0.0625F, 51F, 40F, client.player);
+        /* InventoryScreen.extractEntityInInventoryFollowsMouse submits screen-space GUI coordinates and ignores pose matrices. */
+        InventoryScreen.extractEntityInInventoryFollowsMouse(draw, entityX1, entityY1, entityX2, entityY2, entitySize, 0.0625F, originX + 51F * scale, originY + 40F * scale, client.player);
 
         for (int slot = 0; slot < 36; slot++)
         {

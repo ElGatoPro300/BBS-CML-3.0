@@ -419,10 +419,9 @@ public final class TexturedQuadPass
             ShaderDrawScope.setColor(modulator, modulator, modulator, 1F);
         }
 
-        boolean manageCull = spec.framebufferMode();
-        boolean previousCull = manageCull && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        if (manageCull)
+        if (spec.framebufferMode())
         {
             if (spec.cullFaces() || glow || color.a < SoftOpacityPolicy.LIVE_DEPTH_WRITE)
             {
@@ -432,6 +431,12 @@ public final class TexturedQuadPass
             {
                 GlStateManager._disableCull();
             }
+        }
+        else
+        {
+            /* buildQuad emits both FRONT (+Z normal) and BACK (-Z normal) at z = 0; without culling
+             * (as in 1.21.11 GUI item passes) BACK overwrites FRONT and renders the quad dark. */
+            GlStateManager._enableCull();
         }
 
         GlProgram program = shader.get();
@@ -466,18 +471,16 @@ public final class TexturedQuadPass
                 ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
             }
 
-            if (manageCull)
+            if (previousCull)
             {
-                if (previousCull)
-                {
-                    GlStateManager._enableCull();
-                }
-                else
-                {
-                    GlStateManager._disableCull();
-                }
+                GlStateManager._enableCull();
             }
             else
+            {
+                GlStateManager._disableCull();
+            }
+
+            if (!spec.framebufferMode())
             {
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
                 texture.setFilterMipmap(false, false);
