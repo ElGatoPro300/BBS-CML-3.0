@@ -25,8 +25,14 @@ public final class PovParticleCaptureHooks
         {
             capture = editor.controller.recordingSession.getPovCapture();
         }
-        /* The fish of a recorded line is shown by the line */
-        if (capture != null && !MobCaptureHooks.isRopeParticle())
+        /* What an entity of the take makes with a status is recorded on it */
+        if (MobCaptureHooks.takesStatusParticle(effect, x, y, z, vx, vy, vz) || MobCaptureHooks.isRecordedEmitter())
+        {
+            return;
+        }
+
+        /* The fish of a recorded line is shown by the line, the swirls of a potion by their modifier, a packet of the server by its emitter */
+        if (capture != null && !MobCaptureHooks.isRopeParticle() && !MobCaptureHooks.isRecordedSwirl() && !MobCaptureHooks.isRecordedPacket())
         {
             capture.queueParticle(effect, particle, x, y, z, vx, vy, vz);
         }

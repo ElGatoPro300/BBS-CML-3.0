@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "category": "blocks",
+  "translation": "bbs.ui.particle_presets.names.signal_fire_smoke",
+  "emitters": [
+    {
+      "particle": "minecraft:campfire_signal_smoke",
+      "count": 2,
+      "frequency": 1,
+      "chance": 0.11,
+      "shape": "box",
+      "area": [
+        0.33,
+        1,
+        0.33
+      ],
+      "offset": [
+        0,
+        1,
+        0
+      ],
+      "velocity": [
+        0,
+        0.07,
+        0
+      ]
+    }
+  ]
+}

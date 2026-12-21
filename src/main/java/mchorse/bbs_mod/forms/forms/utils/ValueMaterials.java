@@ -7,12 +7,13 @@ import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
 /** Material names are encoded as path-safe keys, including names containing slashes or colons. */
-public final class ValueMaterials extends ValueGroup
+public final class ValueMaterials extends ValueGroup implements IDynamicTrackContainer
 {
     public ValueMaterials(String id)
     {
@@ -55,6 +56,38 @@ public final class ValueMaterials extends ValueGroup
         FormMaterial material = new FormMaterial(key);
         this.add(material);
         return material;
+    }
+
+    @Override
+    public List<String> getTrackPaths()
+    {
+        List<String> paths = new ArrayList<>();
+
+        for (BaseValue entry : this.getAll())
+        {
+            for (BaseValue channel : ((FormMaterial) entry).getAll())
+            {
+                if (channel.isVisible())
+                {
+                    paths.add(entry.getId() + "/" + channel.getId());
+                }
+            }
+        }
+
+        return paths;
+    }
+
+    @Override
+    public BaseValueBasic<?> findTrack(String entry, String channel)
+    {
+        try
+        {
+            return (BaseValueBasic<?>) this.ensure(name(entry)).get(channel);
+        }
+        catch (IllegalArgumentException exception)
+        {
+            return null;
+        }
     }
 
     @Override

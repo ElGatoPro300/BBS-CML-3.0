@@ -9,14 +9,12 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskParticleMode;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
-import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.particles.emitter.ParticleColorAdjust;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import org.joml.Matrix3f;
-import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
@@ -26,7 +24,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,8 +48,6 @@ public final class ParticleColorPass implements ParticleColorAdjust
     /** The least light (0 to 1) an effect must put on a dark texel for an additive pass to be worth drawing. */
     private static final float ADDITIVE_MIN = 0.02F;
 
-    private static final Matrix4d NO_REPLAY = new Matrix4d();
-
     private final List<ColorPassPlan.Step> steps = new ArrayList<>();
     private final List<ColorPassPlan.Step> redraws = new ArrayList<>();
     private final float[] rgb = new float[3];
@@ -60,9 +55,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private final Vector3d local = new Vector3d();
     private final Vector3d world = new Vector3d();
     private final Map<ColorMaskLayer, ColorMaskImage> images = new IdentityHashMap<>();
-    /** The world-to-replay transform of each volume that follows a replay, for the draw that is running; {@link #NO_REPLAY} when it has none. */
-    private final Map<ColorMaskVolume, Matrix4d> replays = new HashMap<>();
-    private final Vector3d replayPoint = new Vector3d();
+    private final ColorReplayPoints replays = new ColorReplayPoints();
 
     private ColorPassPlan plan = ColorPassPlan.EMPTY;
     private ColorBounds bounds = ColorBounds.UNIT;
@@ -488,33 +481,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
             return 0F;
         }
 
-        return ColorMaskComposer.weight(step.masks(), this.local.x, this.local.y, this.local.z, this.world.x, this.world.y, this.world.z, this.bounds, this.images::get, this::toReplay);
-    }
-
-    /** The point of the world in the space of the replay the volume follows; the transform is worked out once per volume for each draw. */
-    private boolean toReplay(ColorMaskVolume volume, double x, double y, double z, double[] out)
-    {
-        Matrix4d toWorld = this.replays.get(volume);
-
-        if (toWorld == null)
-        {
-            Matrix4d origin = ColorReplayView.replayToWorld(volume.replayFrom(), volume.replay(), volume.replayMix(), volume.replayRotation());
-
-            toWorld = origin == null || Math.abs(origin.determinant()) <= 1E-12D ? NO_REPLAY : origin.invert();
-            this.replays.put(volume, toWorld);
-        }
-
-        if (toWorld == NO_REPLAY)
-        {
-            return false;
-        }
-
-        toWorld.transformPosition(x, y, z, this.replayPoint);
-        out[0] = this.replayPoint.x;
-        out[1] = this.replayPoint.y;
-        out[2] = this.replayPoint.z;
-
-        return true;
+        return ColorMaskComposer.weight(step.masks(), this.local.x, this.local.y, this.local.z, this.world.x, this.world.y, this.world.z, this.bounds, this.images::get, this.replays::toReplay);
     }
 
     /**

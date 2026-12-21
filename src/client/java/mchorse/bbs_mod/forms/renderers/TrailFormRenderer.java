@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.TrailForm;
@@ -16,6 +17,7 @@ import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -147,18 +149,54 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             return;
         }
 
-        BBSModClient.getTextures().bindTexture(this.form.texture.get());
+        Ribbon ribbon = this.computeRibbon(trails, baseX, baseY, baseZ, current, length, context.color);
 
-        stack.pushPose();
+        if (ribbon == null)
+        {
+            return;
+        }
 
-        Matrix4f m = stack.last().pose();
+        Matrix4f m = new Matrix4f(BBSRendering.getModelViewMatrix()).invert().mul(new Matrix4f(camInverse).invert());
+        Link texture = this.form.texture.get();
+        boolean additive = this.form.additive.get();
+        float alpha = new Color().set(context.color).a;
+        Runnable draw = () -> drawRibbon(ribbon, m, texture, additive);
 
-        m.set(BBSRendering.getModelViewMatrix()).invert();
-        m.mul(new Matrix4f(camInverse).invert());
+        /* A trail is translucent: it is drawn back to front with the other translucent forms, sorted by its head (the newest sample) */
+        if (!SoftFlatDraw.tryDeferTranslucent(alpha, context.ui, context.isPicking(), () -> SoftFlatDraw.eyeDistanceSq(stack), draw))
+        {
+            draw.run();
+        }
+    }
 
-        this.drawRibbon(m, trails, baseX, baseY, baseZ, current, length, context.color);
+    private static void drawRibbon(Ribbon ribbon, Matrix4f m, Link texture, boolean additive)
+    {
+        MeshData built = ribbon.build(m);
 
-        stack.popPose();
+        if (built == null)
+        {
+            return;
+        }
+
+        BBSModClient.getTextures().bindTexture(texture);
+
+        try (RenderPassState state = new RenderPassState())
+        {
+            GlStateManager._enableBlend(0);
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(!additive);
+
+            if (additive)
+            {
+                GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            }
+            else
+            {
+                GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+            }
+
+            ImmediateDraw.draw(built, TRAIL_PIPELINE, BBSRendering.getImmediateProgram(TRAIL_PIPELINE), true);
+        }
     }
 
     private void renderPreviewAxis(PoseStack stack)
@@ -227,7 +265,8 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         return render;
     }
 
-    private void drawRibbon(Matrix4f m, ArrayDeque<Trail> trails, double baseX, double baseY, double baseZ, float current, float maxLength, int overlayColor)
+    /** Computes the vertices of the ribbon from the samples and the current values of the form, apart from the draw so the draw can be queued. */
+    private Ribbon computeRibbon(ArrayDeque<Trail> trails, double baseX, double baseY, double baseZ, float current, float maxLength, int overlayColor)
     {
         List<TrailSpline.RibbonPoint> raw = new ArrayList<>(trails.size());
 
@@ -244,7 +283,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         if (points.size() < 2)
         {
-            return;
+            return null;
         }
 
         boolean loop = this.form.loop.get();
@@ -329,41 +368,14 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             bz[i] = (float) (midZ - halfZ - baseZ);
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        boolean[] stops = new boolean[count];
 
-        for (int i = 1; i < count; i++)
+        for (int i = 0; i < count; i++)
         {
-            if (points.get(i).stop() || points.get(i - 1).stop())
-            {
-                continue;
-            }
-
-            emitDoubleSidedSegment(
-                builder, m,
-                tx[i], ty[i], tz[i], bx[i], by[i], bz[i], us[i], colors[i],
-                tx[i - 1], ty[i - 1], tz[i - 1], bx[i - 1], by[i - 1], bz[i - 1], us[i - 1], colors[i - 1]
-            );
+            stops[i] = points.get(i).stop();
         }
 
-        MeshData built = builder.build();
-        if (built != null)
-        {
-            try (RenderPassState state = new RenderPassState())
-            {
-                GlStateManager._enableBlend(0);
-                GlStateManager._enableDepthTest();
-                GlStateManager._depthMask(!this.form.additive.get());
-                if (this.form.additive.get())
-                {
-                    GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-                }
-                else
-                {
-                    GlStateManager._blendFuncSeparate(770, 771, 1, 0);
-                }
-                ImmediateDraw.draw(built, TRAIL_PIPELINE, BBSRendering.getImmediateProgram(TRAIL_PIPELINE), true);
-            }
-        }
+        return new Ribbon(count, tx, ty, tz, bx, by, bz, us, colors, stops);
     }
 
     private Vector3f computeBillboardSide(List<TrailSpline.RibbonPoint> points, int index, double midX, double midY, double midZ, double camX, double camY, double camZ)
@@ -441,6 +453,31 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     public void tick(IEntity entity)
     {
         this.tick += 1;
+    }
+
+    /** The vertices of a ribbon, kept until it is drawn (at once, or when the soft queue is flushed). */
+    private record Ribbon(int count, float[] tx, float[] ty, float[] tz, float[] bx, float[] by, float[] bz, float[] us, int[] colors, boolean[] stops)
+    {
+        public MeshData build(Matrix4f m)
+        {
+            BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+
+            for (int i = 1; i < this.count; i++)
+            {
+                if (this.stops[i] || this.stops[i - 1])
+                {
+                    continue;
+                }
+
+                emitDoubleSidedSegment(
+                    builder, m,
+                    this.tx[i], this.ty[i], this.tz[i], this.bx[i], this.by[i], this.bz[i], this.us[i], this.colors[i],
+                    this.tx[i - 1], this.ty[i - 1], this.tz[i - 1], this.bx[i - 1], this.by[i - 1], this.bz[i - 1], this.us[i - 1], this.colors[i - 1]
+                );
+            }
+
+            return builder.build();
+        }
     }
 
     public static class Trail

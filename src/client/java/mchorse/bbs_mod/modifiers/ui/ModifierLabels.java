@@ -13,6 +13,8 @@ import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
  */
 public final class ModifierLabels
 {
+    private static final int SHORT_ID = 8;
+
     private ModifierLabels()
     {
     }
@@ -31,6 +33,17 @@ public final class ModifierLabels
         IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());
 
         return descriptor == null ? (modifier == null ? "" : modifier.getType().toString()) : descriptor.getDisplayName().get();
+    }
+
+    /**
+     * The short id of a modifier: its first eight characters, after the prefix of the capture that made it ({@code capture-swirl:}),
+     * which would otherwise be all that fits.
+     */
+    public static String shortId(String id)
+    {
+        String own = id.substring(id.lastIndexOf(':') + 1);
+
+        return own.length() > SHORT_ID ? own.substring(0, SHORT_ID) : own;
     }
 
     /** @param fallback the name of the type of the modifier */

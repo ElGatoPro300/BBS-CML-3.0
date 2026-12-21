@@ -40,6 +40,29 @@ public interface IUIClipsDelegate extends ICursor
 
     /* Undo/redo */
 
+    /**
+     * The area where the properties of what is picked are shown (the side panel or the Inspector tab, as the layout of the film editor has it),
+     * or null when the editor has none: the panel of a keyframe picked in an embedded view goes there, over the panel of the clip.
+     */
+    public default UIElement getInspectorTarget()
+    {
+        return null;
+    }
+
+    /** The room that area keeps at its top. */
+    public default int getInspectorTopOffset()
+    {
+        return 0;
+    }
+
+    /** Shows or hides the panel of the clip in that area: it is hidden while the panel of a picked keyframe takes its place, so the two do not draw or take clicks together. */
+    public default void setInspectorBaseVisible(boolean visible)
+    {}
+
+    /** Brings the Inspector tab to the front when the area is a tab. */
+    public default void focusInspector()
+    {}
+
     public void markLastUndoNoMerging();
 
     public void editMultiple(ValueInt property, int value);

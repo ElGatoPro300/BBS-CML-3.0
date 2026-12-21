@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.model;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -158,7 +159,11 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     @Override
     protected void renderUserModel(UIContext context)
     {
-        this.renderPreviewModel(context);
+        /* Translucent parts are drawn back to front over the rest, as in the world (the first person arm included) */
+        try (SoftTransparency.PreviewScope scope = BBSModClient.getSoftTransparency().openPreview())
+        {
+            this.renderPreviewModel(context);
+        }
     }
 
     private void renderPreviewModel(UIContext context)
