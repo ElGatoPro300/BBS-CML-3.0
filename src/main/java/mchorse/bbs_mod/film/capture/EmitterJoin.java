@@ -4,12 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Joins the emitters of one trail that the capture cut in two (PS17): a looped command on something that moves, whose emitter ended and
- * another of the same packet began a few ticks later (a gap of lag, a packet that came off the rhythm). It runs once over the finished
- * emitters of a take, and is strict: two emitters are joined only when the packet is the same, the second starts on the rhythm of the
- * first (give or take a tick, with at most {@link #MAX_FILL} packets missing between them), the places are as near as the trail was
- * moving, and <em>no other emitter of that particle was alive in between</em>, so a tornado or two separate clouds are never joined.
- * When in doubt, nothing is joined. The places of the packets that never came are drawn between the two. Pure Java.
+ * Joins the emitters of one trail that the capture cut in two (PS17, PS18): a looped command on something that moves, whose emitter ended
+ * and another of the same packet began a few ticks later (a gap of lag, a packet that came off the rhythm). It runs once over the finished
+ * emitters of a take, and is strict: when in doubt, nothing is joined.
+ *
+ * <p>Two emitters are a candidate pair when the packet is the same, the second starts on the rhythm of the first (give or take a tick, with
+ * at most {@link #MAX_FILL} packets missing between them) and the places are as near as the trail was moving. Then, <em>no other emitter of
+ * that particle may have been alive in between</em>, so a tornado or two separate clouds are never joined, with two exceptions. A one-shot
+ * emitter of the same packet that sits in the hole, on the rhythm and near the line, is a packet of the trail that the capture left alone
+ * (a <em>filler</em>): it takes the place of the packet drawn there, so no particle is lost. And when other emitters are alive, the pair is
+ * joined only when it is clearly the best match for both sides, the others are clearly farther, and the decimals of the two places
+ * coincide. The places of the packets that never came are drawn between the two. Pure Java.</p>
  */
 public final class EmitterJoin
 {
@@ -23,6 +28,12 @@ public final class EmitterJoin
     private static final double STEP_FACTOR = 2D;
     /** The most a trail may move across the gap, in blocks. */
     private static final double STEP_LIMIT = 16D;
+    /** With other emitters alive, the second best match or the nearest other emitter has to be this many times farther. */
+    private static final double AMBIGUITY = 1.5D;
+    /** The least distance the others are compared with, so a relay with no move at all does not need them at infinity. */
+    private static final double MIN_DISTANCE = 0.1D;
+    /** How far apart the decimals of the two places may be on each axis, in blocks (0 the same, 0.5 the most apart) [not measured]. */
+    private static final double DECIMAL_TOLERANCE = 0.05D;
 
     /**
      * @param emitters the emitters of the take, the joined ones in the place of the first of each pair
@@ -30,6 +41,28 @@ public final class EmitterJoin
      */
     public record Result(List<PacketEmitterMerger.Emitter> emitters, List<String> lines)
     {}
+
+    /**
+     * What a join is made of.
+     *
+     * @param steps   the packets of the rhythm from the last of the first to the first of the second
+     * @param fillers for each of the {@code steps - 1} missing packets, the one-shot emitter that was there, or {@code null}
+     * @param others  how many other emitters of the particle were alive, and the join was confirmed anyway
+     */
+    private record Plan(int steps, PacketEmitterMerger.Emitter[] fillers, int others)
+    {
+        private int filled()
+        {
+            int count = 0;
+
+            for (PacketEmitterMerger.Emitter filler : this.fillers)
+            {
+                count += filler == null ? 0 : 1;
+            }
+
+            return count;
+        }
+    }
 
     private EmitterJoin()
     {}
@@ -56,17 +89,23 @@ public final class EmitterJoin
                 for (int j = 0; j < current.size(); j++)
                 {
                     PacketEmitterMerger.Emitter second = current.get(j);
-                    int missing = i == j ? -1 : missing(first, second, current);
+                    Plan plan = i == j ? null : plan(first, second, current);
 
-                    if (missing < 0)
+                    if (plan == null)
                     {
                         continue;
                     }
 
-                    lines.add(String.format("join %s [%d..%d] + [%d..%d] missing=%d distance=%.3f", first.event().kindKey().replace('\u0000', ' ').trim(),
-                        first.start(), first.last(), second.start(), second.last(), missing, distance(first, second)));
-                    current.set(i, merged(first, second, missing));
-                    current.remove(j);
+                    lines.add(String.format("join %s [%d..%d] + [%d..%d] missing=%d fromOneShots=%d aliveOthers=%d distance=%.3f",
+                        first.event().kindKey().replace('\u0000', ' ').trim(), first.start(), first.last(), second.start(), second.last(),
+                        plan.steps() - 1, plan.filled(), plan.others(), distance(first, second)));
+                    current.set(i, merged(first, second, plan));
+                    removeSame(current, second);
+
+                    for (PacketEmitterMerger.Emitter filler : plan.fillers())
+                    {
+                        removeSame(current, filler);
+                    }
 
                     again = true;
 
@@ -78,8 +117,33 @@ public final class EmitterJoin
         return new Result(current, lines);
     }
 
-    /** @return how many packets are missing between the two when they are one trail, or -1 when they are not */
-    private static int missing(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, List<PacketEmitterMerger.Emitter> all)
+    /** @return how a pair is joined, or {@code null} when it is not one trail */
+    private static Plan plan(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, List<PacketEmitterMerger.Emitter> all)
+    {
+        int steps = steps(first, second);
+
+        if (steps < 0)
+        {
+            return null;
+        }
+
+        PacketEmitterMerger.Emitter[] fillers = fillers(first, second, steps, all);
+        List<PacketEmitterMerger.Emitter> others = new ArrayList<>();
+
+        for (PacketEmitterMerger.Emitter other : all)
+        {
+            if (other != first && other != second && !contains(fillers, other) && other.event().kindKey().equals(first.event().kindKey())
+                && other.last() >= first.start() && other.start() <= second.last())
+            {
+                others.add(other);
+            }
+        }
+
+        return others.isEmpty() || confirmed(first, second, others, all) ? new Plan(steps, fillers, others.size()) : null;
+    }
+
+    /** @return the packets of the rhythm between the last of the first and the first of the second when they may be one trail, or -1 */
+    private static int steps(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second)
     {
         int gap = second.start() - first.last();
         int interval = first.frequency();
@@ -101,41 +165,113 @@ public final class EmitterJoin
             return -1;
         }
 
-        if (distance(first, second) > Math.min(STEP_LIMIT, steps * Math.max(MIN_STEP, STEP_FACTOR * meanStep(first))) || crowded(first, second, all))
-        {
-            return -1;
-        }
-
-        return steps - 1;
+        return distance(first, second) <= Math.min(STEP_LIMIT, steps * Math.max(MIN_STEP, STEP_FACTOR * meanStep(first))) ? steps : -1;
     }
 
-    /** @return whether another emitter of the same particle was alive while the two were, which makes it unclear that they are one trail */
-    private static boolean crowded(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, List<PacketEmitterMerger.Emitter> all)
+    /**
+     * The one-shot emitters of the same packet that sit in the hole: each on a slot of the rhythm (give or take a tick), near the line
+     * between the two, and no two on one slot. A slot with none is {@code null}, and its packet is drawn.
+     */
+    private static PacketEmitterMerger.Emitter[] fillers(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, int steps,
+        List<PacketEmitterMerger.Emitter> all)
     {
-        String kind = first.event().kindKey();
+        PacketEmitterMerger.Emitter[] fillers = new PacketEmitterMerger.Emitter[Math.max(0, steps - 1)];
+        double[] from = last(first);
+        double[] to = first(second);
+        double near = Math.max(MIN_STEP, STEP_FACTOR * meanStep(first));
 
-        for (PacketEmitterMerger.Emitter other : all)
+        for (PacketEmitterMerger.Emitter shot : all)
         {
-            if (other != first && other != second && other.event().kindKey().equals(kind) && other.last() >= first.start() && other.start() <= second.last())
+            if (shot == first || shot == second || shot.occurrences() != 1 || shot.copies() != first.copies()
+                || !shot.event().withoutPlace().equals(first.event().withoutPlace()))
             {
-                return true;
+                continue;
+            }
+
+            for (int slot = 1; slot < steps; slot++)
+            {
+                double t = (double) slot / steps;
+                double[] line = {from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t};
+
+                if (fillers[slot - 1] == null && Math.abs(shot.start() - (first.last() + slot * first.frequency())) <= JITTER && shot.event().distanceTo(line) <= near)
+                {
+                    fillers[slot - 1] = shot;
+
+                    break;
+                }
             }
         }
 
-        return false;
+        return fillers;
     }
 
-    private static PacketEmitterMerger.Emitter merged(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, int missing)
+    /**
+     * With other emitters of the particle alive, the join needs more than a fit: the pair is the nearest for both sides with the next one
+     * clearly farther, the others are clearly farther from the relay than the two are from each other, and the decimals of the two places
+     * coincide on every axis.
+     */
+    private static boolean confirmed(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, List<PacketEmitterMerger.Emitter> others,
+        List<PacketEmitterMerger.Emitter> all)
+    {
+        double apart = Math.max(MIN_DISTANCE, distance(first, second));
+        double[] from = last(first);
+        double[] to = first(second);
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            double difference = Math.abs((from[axis] - Math.floor(from[axis])) - (to[axis] - Math.floor(to[axis])));
+
+            if (Math.min(difference, 1D - difference) > DECIMAL_TOLERANCE)
+            {
+                return false;
+            }
+        }
+
+        for (PacketEmitterMerger.Emitter other : others)
+        {
+            double[] place = placeAt(other, first.last());
+            double dx = place[0] - from[0];
+            double dy = place[1] - from[1];
+            double dz = place[2] - from[2];
+
+            if (Math.sqrt(dx * dx + dy * dy + dz * dz) < AMBIGUITY * apart)
+            {
+                return false;
+            }
+        }
+
+        double nearestNext = Double.POSITIVE_INFINITY;
+        double nearestPrevious = Double.POSITIVE_INFINITY;
+
+        for (PacketEmitterMerger.Emitter other : all)
+        {
+            if (other != second && steps(first, other) >= 0)
+            {
+                nearestNext = Math.min(nearestNext, Math.max(MIN_DISTANCE, distance(first, other)));
+            }
+
+            if (other != first && other.occurrences() >= 2 && steps(other, second) >= 0)
+            {
+                nearestPrevious = Math.min(nearestPrevious, Math.max(MIN_DISTANCE, distance(other, second)));
+            }
+        }
+
+        return nearestNext >= AMBIGUITY * apart && nearestPrevious >= AMBIGUITY * apart;
+    }
+
+    private static PacketEmitterMerger.Emitter merged(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, Plan plan)
     {
         List<double[]> places = new ArrayList<>(places(first));
         double[] from = last(first);
         double[] to = first(second);
 
-        for (int i = 1; i <= missing; i++)
+        for (int slot = 1; slot < plan.steps(); slot++)
         {
-            double t = (double) i / (missing + 1);
+            PacketEmitterMerger.Emitter filler = plan.fillers()[slot - 1];
+            double t = (double) slot / plan.steps();
 
-            places.add(new double[] {from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t});
+            places.add(filler != null ? new double[] {filler.event().x(), filler.event().y(), filler.event().z()}
+                : new double[] {from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t});
         }
 
         places.addAll(places(second));
@@ -148,6 +284,33 @@ public final class EmitterJoin
         }
 
         return new PacketEmitterMerger.Emitter(first.event(), first.copies(), first.start(), first.frequency(), places.size(), moved ? places : null);
+    }
+
+    private static boolean contains(PacketEmitterMerger.Emitter[] emitters, PacketEmitterMerger.Emitter emitter)
+    {
+        for (PacketEmitterMerger.Emitter candidate : emitters)
+        {
+            if (candidate == emitter)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Takes an emitter out of a list by identity: two emitters of equal values are not the same one. */
+    private static void removeSame(List<PacketEmitterMerger.Emitter> emitters, PacketEmitterMerger.Emitter emitter)
+    {
+        for (int i = 0; emitter != null && i < emitters.size(); i++)
+        {
+            if (emitters.get(i) == emitter)
+            {
+                emitters.remove(i);
+
+                return;
+            }
+        }
     }
 
     /** @return the place of each packet of an emitter, in order */
@@ -166,6 +329,15 @@ public final class EmitterJoin
         }
 
         return places;
+    }
+
+    /** @return where an emitter is at a tick: the place of the packet nearest to it, the first or the last one outside its run */
+    private static double[] placeAt(PacketEmitterMerger.Emitter emitter, int tick)
+    {
+        List<double[]> places = places(emitter);
+        int index = emitter.frequency() > 0 ? (int) Math.round((double) (tick - emitter.start()) / emitter.frequency()) : 0;
+
+        return places.get(Math.max(0, Math.min(places.size() - 1, index)));
     }
 
     private static double[] first(PacketEmitterMerger.Emitter emitter)

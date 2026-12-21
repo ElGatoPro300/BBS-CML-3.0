@@ -892,7 +892,7 @@ The position of a sound clip is the **Sound origin** (it said "Item position"). 
 
 **43 corrected: the offset has a value of its own.** In game, changing the offset and turning "Follows the form" off and on lost it (turning it on set the position to nothing, and the same field held a place and an offset). `origin_offset` is gone. The clip has **`follow_offset`** (a point, nothing when the data has none) next to `position`: the position is the place of a sound that does not follow, `follow_offset` is where a sound that follows is from the form, and each keeps its value when the toggle changes. The fields of the editor edit the one that applies and are filled again when the toggle changes. The sound, the server and the signature use it; the capture writes the place as before. A film recorded before plays as it did (no `follow_offset`: the sound is at the form); data written by the first version of this (with `origin_offset`) loses nothing but that flag. Not run in game.
 
-## 44. PS16 series: a trail that the capture cut is one emitter again (PS16 and PS17 built, the rest PLANNED)
+## 44. PS16 series: a trail that the capture cut is one emitter again (PS16 to PS18 built, PS19 PLANNED)
 
 **Asked after a recording of a minecart on a small circuit** with a command block that ran `/particle` for clouds above it. The Particle group came out with **4 emitters** of the cloud: two with no moving offset and two with an animated offset, where the first stopped and the second began just as the cart took a curve on a slope. The packet is the same, one source, and nothing moved more than 0.4 blocks a tick, so the step limits of `PacketEmitterMerger` (`STEP_PER_TICK`, `STEP_LIMIT`) are **not** the likely cause. Most likely a rule of the **rhythm** (`fit`: the gap to the last packet is the interval give or take the jitter) or the **exact equality** of the packet (count, offset, speed) failed once, and a failure there starts an emitter of its own wherever the source is. This is **a hypothesis, not measured**: PS16 measures it.
 
@@ -918,7 +918,7 @@ What the author saw in the two emitters that were one trail:
 
 1. **PS16 ✅ (section 45):** diagnostic, no change of behaviour. For each emitter of a take, why it was made (gap in ticks, copies or packet different, step too long, ambiguous) and, against the previous emitter of the same kind, the gap in ticks, the distance of the world places and the difference of the decimals per axis. Printed in the log of the take; a check of the pure part.
 2. **PS17 ✅ (section 46):** the join pass for **one trail** (D-PS34, D-PS35, D-PS36 signs 1 to 3, D-PS38), with the margins measured in PS16.
-3. **PS18:** the decimals test for several candidates, the absorption of one-shots (D-PS36 sign 4, D-PS37, D-PS39).
+3. **PS18 ✅ (section 47):** the decimals test for several candidates, the absorption of one-shots (D-PS36 sign 4, D-PS37, D-PS39).
 4. **PS19:** closure: README row, notes, checklist in game (the cart circuit forward and backward, a tornado that must **not** join, a command block with two separate clouds).
 
 Pure Java in `film/capture` next to `PacketEmitterMerger` (no `net.minecraft.*`); whether the pass works on `PacketEmitterMerger.Emitter` before they become group entries or on the entries after is decided in PS16 after reading `ParticleGroupStreams` and `ParticleEffectsCaptureWriter`, and written here before PS17.
@@ -966,3 +966,17 @@ A join is one emitter with A's start and rhythm and the places of A, the **drawn
 
 - The single-trail rule also stops a join when **any** emitter of that particle is alive in between, including the one-shots that the capture left on the trail (the "empty" emitters of the author's first recording). Those are the case of PS18 (D-PS39), so the first recording may still not be fixed by PS17 alone.
 - `MAX_FILL`, `MIN_STEP`, `STEP_FACTOR` and `STEP_LIMIT` are **not measured** on a real cut (the author's two takes did not cut); they are the first values written.
+
+## 47. PS18 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+`EmitterJoin` (section 46) gets the two things PS18 asked for. Same file, same place in the pipeline; the join lines of the log now say `fromOneShots` and `aliveOthers`.
+
+- **One-shots on the trail (D-PS39), without losing a particle.** A one-shot emitter of the **same packet and copies** that sits **in the hole** between two emitters, on a slot of the rhythm (give or take a tick) and near the line between them (as near as the trail's own step), is a *filler*: it takes the place of the packet that would have been drawn, with its real place, and it leaves the list of emitters. Its particles are the ones that the join needed, so the count never goes down and the drawn packets are fewer. A one-shot that sits on a tick the trail already has a packet in is **not** absorbed: that would drop a particle, so it stays an emitter of its own. (In a chain the pass also joins such a one-shot as a "second" emitter of one packet; the result is the same trail.)
+- **Other emitters alive (D-PS36 sign 4, D-PS37).** PS17 refused any join with another emitter of the particle alive in between. Now the pair is still a candidate and is joined only when **all** hold: (1) the decimals of A's last place and B's first place differ by at most `DECIMAL_TOLERANCE` (0.05 block, circular) on every axis; (2) A has no other candidate B and B no other candidate A that is nearer than `AMBIGUITY` (1.5) times the distance of the pair; (3) every other emitter alive is at least 1.5 times farther from the relay than the pair is from each other. Otherwise nothing is joined.
+- **Probe (scratch), a cart cloud cut by 4 ticks of lag:** with one-shots in the hole, one emitter; with a second trail alive and far, joined; two trails cut at the same time and far apart, each joined with its own continuation; two trails 1 block apart, **nothing joined**; decimals of the relay off by 0.3, nothing joined.
+
+**Limits:**
+
+- **The decimals are weaker than they look.** A relay whose displacement is a whole number of blocks has equal decimals by itself, and on a straight rail the cross axis keeps one decimal for the whole run. So the test confirms and rejects some cases, it does not prove a trail. `DECIMAL_TOLERANCE` and `AMBIGUITY` are not measured on a real cut.
+- With other emitters alive the decimals are **required**, so a real continuation whose gap moved a non-whole number of blocks stays two emitters when something else of that particle is alive: the safe side.
+- The Convert action of a stream still does not run the join.
