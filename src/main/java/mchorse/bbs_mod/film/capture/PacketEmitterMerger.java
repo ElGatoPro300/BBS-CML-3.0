@@ -72,6 +72,44 @@ public final class PacketEmitterMerger
         }
     }
 
+    /** Why an emitter was started where another of the same particle was running (PS16). */
+    public enum Reason
+    {
+        /** The packet differs from the one of the emitter in its count, offsets or speed. */
+        PACKET,
+        /** The emitter already got a packet in that tick, so the packet is another source. */
+        SAME_TICK,
+        /** The emitter had been quiet for longer than the open paths are kept. */
+        STALE,
+        /** The gap to its last packet is not its rhythm, or the copies differ. */
+        RHYTHM,
+        /** The packet is farther than a packet may move in that gap. */
+        STEP,
+        /** The packet could go on from it, but several sources or paths made the match unclear. */
+        AMBIGUOUS
+    }
+
+    /**
+     * A new emitter that started while another one of the same particle (with its arguments) was running or had just stopped: what to look
+     * at when a trail was cut in two. Kept for the log only; it changes nothing.
+     *
+     * @param tick        the tick of the first packet of the new emitter
+     * @param kindKey     the particle with its arguments
+     * @param reason      why the packet did not go on from the previous emitter
+     * @param previousEnd the tick of the last packet of the previous emitter
+     * @param gap         ticks from that packet to the new one
+     * @param interval    the rhythm of the previous emitter, 0 when it had only one packet
+     * @param occurrences how many packets the previous emitter had
+     * @param distance    blocks from the last place of the previous emitter to the new packet
+     * @param sources     how many places of that packet kind there were in the tick
+     * @param detail      what differs, for {@link Reason#PACKET}; empty otherwise
+     */
+    public record Cut(int tick, String kindKey, Reason reason, int previousEnd, int gap, int interval, int occurrences, double distance, int sources, String detail)
+    {}
+
+    /** The cuts that are kept: a take that cuts more than this is told by its first ones. */
+    private static final int MAX_CUTS = 512;
+
     /** The most a packet may move between two ticks to be the same emitter, in blocks for each tick and over the whole step. */
     private static final double STEP_PER_TICK = 4D;
     private static final double STEP_LIMIT = 16D;
@@ -251,6 +289,9 @@ public final class PacketEmitterMerger
     private final Map<PacketParticleEvent, List<Run>> openPaths = new LinkedHashMap<>();
     /** The packets of the tick that is being read, with how many of each. */
     private final Map<PacketParticleEvent, Integer> batch = new LinkedHashMap<>();
+    /** The emitter of each particle (with its arguments) that got a packet last, which a new emitter of it is told apart from. */
+    private final Map<String, Run> lastOfKind = new HashMap<>();
+    private final List<Cut> cuts = new ArrayList<>();
     /** What each particle (with its arguments) takes in slots, which a heavy effect is told by. */
     private final Map<String, Stats> stats = new LinkedHashMap<>();
     private int batchTick;
@@ -272,6 +313,12 @@ public final class PacketEmitterMerger
     public int getRefused()
     {
         return this.refused;
+    }
+
+    /** @return the emitters that started next to another of the same particle, with why; for the log, in the order they started */
+    public List<Cut> cuts()
+    {
+        return List.copyOf(this.cuts);
     }
 
     /** @return {@code true} once after the first refusal, so the author is told once */
@@ -353,6 +400,8 @@ public final class PacketEmitterMerger
         this.open.values().removeIf((run) -> run.event.kindKey().equals(kindKey));
         this.openPaths.keySet().removeIf((kind) -> kind.kindKey().equals(kindKey));
         this.batch.keySet().removeIf((event) -> event.kindKey().equals(kindKey));
+        this.lastOfKind.remove(kindKey);
+        this.cuts.removeIf((cut) -> cut.kindKey().equals(kindKey));
     }
 
     public void clear()
@@ -362,6 +411,8 @@ public final class PacketEmitterMerger
         this.openPaths.clear();
         this.stats.clear();
         this.batch.clear();
+        this.lastOfKind.clear();
+        this.cuts.clear();
         this.entries = 0;
         this.refused = 0;
         this.warned = false;
@@ -446,6 +497,7 @@ public final class PacketEmitterMerger
     private void grow(Run run, PacketParticleEvent event, int added)
     {
         run.extend(this.batchTick, event, added);
+        this.lastOfKind.put(run.event.kindKey(), run);
 
         if (run.tentative && run.occurrences >= CONFIRM)
         {
@@ -621,6 +673,75 @@ public final class PacketEmitterMerger
         return distance <= limit ? distance : Double.POSITIVE_INFINITY;
     }
 
+    /** Notes why a packet that starts an emitter did not go on from the last emitter of its particle, when there was one. */
+    private void noteCut(PacketParticleEvent event, int sources)
+    {
+        Run previous = this.lastOfKind.get(event.kindKey());
+
+        if (previous == null || this.cuts.size() >= MAX_CUTS)
+        {
+            return;
+        }
+
+        int gap = this.batchTick - previous.last;
+        double distance = event.distanceTo(previous.lastPlace());
+        String detail = "";
+        Reason reason;
+
+        if (!previous.event.withoutPlace().equals(event.withoutPlace()))
+        {
+            reason = Reason.PACKET;
+            detail = differences(previous.event, event);
+        }
+        else if (gap < 1)
+        {
+            reason = Reason.SAME_TICK;
+        }
+        else if (gap > STALE)
+        {
+            reason = Reason.STALE;
+        }
+        else if (previous.fit(this.batchTick, this.batch.get(event)) == 0)
+        {
+            reason = Reason.RHYTHM;
+        }
+        else if (Double.isInfinite(this.distance(previous, event, sources)))
+        {
+            reason = Reason.STEP;
+        }
+        else
+        {
+            reason = Reason.AMBIGUOUS;
+        }
+
+        this.cuts.add(new Cut(this.batchTick, event.kindKey(), reason, previous.last, gap, previous.occurrences > 1 ? previous.interval : 0,
+            previous.occurrences, distance, sources, detail));
+    }
+
+    /** @return the values in which two packets of one particle differ, as text */
+    private static String differences(PacketParticleEvent before, PacketParticleEvent after)
+    {
+        StringBuilder text = new StringBuilder();
+
+        if (before.count() != after.count())
+        {
+            text.append("count ").append(before.count()).append("->").append(after.count()).append(' ');
+        }
+
+        if (before.speed() != after.speed())
+        {
+            text.append("speed ").append(before.speed()).append("->").append(after.speed()).append(' ');
+        }
+
+        if (before.offsetX() != after.offsetX() || before.offsetY() != after.offsetY() || before.offsetZ() != after.offsetZ())
+        {
+            text.append("offset (").append(before.offsetX()).append(' ').append(before.offsetY()).append(' ').append(before.offsetZ())
+                .append(")->(").append(after.offsetX()).append(' ').append(after.offsetY()).append(' ').append(after.offsetZ()).append(')');
+        }
+
+        return text.toString().trim();
+    }
+
     /**
      * The packets of the tick that was read become emitters, or go on from the ones they repeat. A packet goes on from the emitter of the
      * same packet at the same place; failing that, when it is the only packet of its kind in the tick, from the one that was at another
@@ -683,10 +804,13 @@ public final class PacketEmitterMerger
                     continue;
                 }
 
+                this.noteCut(event, kinds.get(kind));
+
                 Run made = new Run(event, this.batch.get(event), this.batchTick);
 
                 this.runs.add(made);
                 this.open.put(event, made);
+                this.lastOfKind.put(made.event.kindKey(), made);
                 this.open(made, kind);
             }
         });

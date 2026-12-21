@@ -16,6 +16,10 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 import net.minecraft.text.Text;
 
+import com.mojang.logging.LogUtils;
+
+import org.slf4j.Logger;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +32,8 @@ import java.util.Set;
  */
 final class PacketParticleCapture
 {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private final PacketParticleSorter sorter = new PacketParticleSorter(PacketEmitterMerger.DEFAULT_LIMIT);
     /** The types the overlay chose, {@code null} until it says, which leaves the saved choice. */
     private Set<String> types;
@@ -98,6 +104,8 @@ final class PacketParticleCapture
         PacketParticleSorter.Plan plan = this.sorter.plan();
         List<Replay> made = new ArrayList<>();
 
+        this.logJoins(plan);
+
         if (this.sorter.getRefused() > 0)
         {
             IKey message = this.full();
@@ -125,6 +133,22 @@ final class PacketParticleCapture
         }
 
         return made;
+    }
+
+    /** PS16: writes to the log why emitters of one particle started where another was running, and how the emitters follow one another. */
+    private void logJoins(PacketParticleSorter.Plan plan)
+    {
+        List<PacketEmitterMerger.Emitter> emitters = new ArrayList<>();
+
+        plan.groups().forEach((cluster) -> emitters.addAll(cluster.emitters()));
+
+        List<String> lines = EmitterJoinReport.lines(this.sorter.cuts(), EmitterJoinReport.links(emitters));
+
+        if (!lines.isEmpty())
+        {
+            LOGGER.info("[particle capture] {} emitters, {} lines of how they follow one another", emitters.size(), lines.size());
+            lines.forEach((line) -> LOGGER.info("[particle capture] {}", line));
+        }
     }
 
     private static String suffix(String particle)

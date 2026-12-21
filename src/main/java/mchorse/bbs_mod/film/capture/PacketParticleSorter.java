@@ -117,6 +117,12 @@ public final class PacketParticleSorter
         return true;
     }
 
+    /** @return the emitters that started next to another of the same particle, with why (PS16); for the log */
+    public List<PacketEmitterMerger.Cut> cuts()
+    {
+        return this.merger.cuts();
+    }
+
     /** @return the emitters of the effects that stayed editable */
     public List<PacketEmitterMerger.Emitter> finish()
     {
