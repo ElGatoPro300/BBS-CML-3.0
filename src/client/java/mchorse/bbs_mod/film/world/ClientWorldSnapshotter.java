@@ -1,0 +1,150 @@
+package mchorse.bbs_mod.film.world;
+
+import net.minecraft.block.BlockState;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.command.argument.BlockArgumentParser;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.ChunkStatus;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Adapter: copies the loaded blocks around the cameras and replays of a film out of the client world. Game thread only. */
+public final class ClientWorldSnapshotter
+{
+    /* Non-empty sections copied at most (8 KiB each, so about 64 MiB). */
+    public static final int MAX_SECTIONS = 8192;
+
+    private ClientWorldSnapshotter()
+    {}
+
+    public record Capture(BlockSnapshot snapshot, boolean capped)
+    {}
+
+    public static Capture capture(ClientWorld world, List<CameraSample> samples, List<ReplayAnchors.Anchor> anchors, int maxDistance, int padding)
+    {
+        BlockSnapshot snapshot = new BlockSnapshot();
+        Set<Long> wanted = new HashSet<>();
+        int lastX = Integer.MIN_VALUE;
+        int lastY = Integer.MIN_VALUE;
+        int lastZ = Integer.MIN_VALUE;
+
+        for (CameraSample sample : samples)
+        {
+            int cx = (int) Math.floor(sample.x()) >> 4;
+            int cy = (int) Math.floor(sample.y()) >> 4;
+            int cz = (int) Math.floor(sample.z()) >> 4;
+
+            if (cx != lastX || cy != lastY || cz != lastZ)
+            {
+                request(wanted, sample.x(), sample.y(), sample.z(), maxDistance + 1, world);
+
+                lastX = cx;
+                lastY = cy;
+                lastZ = cz;
+            }
+        }
+
+        for (ReplayAnchors.Anchor anchor : anchors)
+        {
+            request(wanted, anchor.x(), anchor.y(), anchor.z(), padding + 2, world);
+        }
+
+        Map<BlockState, Integer> states = new HashMap<>();
+        int copied = 0;
+        boolean capped = false;
+
+        for (long key : wanted)
+        {
+            int sx = PackedBlockSet.unpackX(key);
+            int sy = PackedBlockSet.unpackY(key);
+            int sz = PackedBlockSet.unpackZ(key);
+            Chunk chunk = world.getChunk(sx, sz, ChunkStatus.FULL, false);
+
+            if (chunk == null)
+            {
+                continue;
+            }
+
+            ChunkSection section = chunk.getSection(world.sectionCoordToIndex(sy));
+
+            if (section.isEmpty())
+            {
+                snapshot.putSection(sx, sy, sz, null);
+
+                continue;
+            }
+
+            if (copied >= MAX_SECTIONS)
+            {
+                capped = true;
+
+                continue;
+            }
+
+            snapshot.putSection(sx, sy, sz, copy(world, section, snapshot, states));
+            copied += 1;
+        }
+
+        return new Capture(snapshot, capped);
+    }
+
+    private static void request(Set<Long> wanted, double x, double y, double z, int radius, ClientWorld world)
+    {
+        int minSection = world.getBottomSectionCoord();
+        int maxSection = world.getTopSectionCoord() - 1;
+        int fromY = Math.max(minSection, ((int) Math.floor(y) - radius) >> 4);
+        int toY = Math.min(maxSection, ((int) Math.floor(y) + radius) >> 4);
+
+        for (int sz = ((int) Math.floor(z) - radius) >> 4; sz <= ((int) Math.floor(z) + radius) >> 4; sz++)
+        {
+            for (int sx = ((int) Math.floor(x) - radius) >> 4; sx <= ((int) Math.floor(x) + radius) >> 4; sx++)
+            {
+                for (int sy = fromY; sy <= toY; sy++)
+                {
+                    wanted.add(PackedBlockSet.pack(sx, sy, sz));
+                }
+            }
+        }
+    }
+
+    private static short[] copy(ClientWorld world, ChunkSection section, BlockSnapshot snapshot, Map<BlockState, Integer> states)
+    {
+        short[] data = new short[4096];
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int z = 0; z < 16; z++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    BlockState state = section.getBlockState(x, y, z);
+
+                    if (state.isAir())
+                    {
+                        continue;
+                    }
+
+                    Integer index = states.get(state);
+
+                    if (index == null)
+                    {
+                        boolean opaque = state.isOpaqueFullCube(world, BlockPos.ORIGIN);
+
+                        index = snapshot.addState(BlockArgumentParser.stringifyBlockState(state), opaque);
+                        states.put(state, index);
+                    }
+
+                    data[x + z * 16 + y * 256] = index.shortValue();
+                }
+            }
+        }
+
+        return data;
+    }
+}

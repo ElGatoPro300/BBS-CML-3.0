@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.VariableTracks;
+import mchorse.bbs_mod.film.world.WorldExportSettings;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -59,6 +60,8 @@ public class Film extends ValueGroup
     
     public final ValueString description = new ValueString("description", "");
     public final FilmResolution resolution = new FilmResolution();
+    /* What the project export bakes of the world; off by default and not saved while untouched. */
+    public final WorldExportSettings worldExport = new WorldExportSettings();
     /** Small PNG encoded as Base64, portable across repositories and document copies. */
     public final ValueString thumbnail = new ValueString("thumbnail", "");
     /** UTC instant as ISO-8601 ({@link Instant#toString()}), set when the film is first created. */
@@ -98,6 +101,7 @@ public class Film extends ValueGroup
         
         this.add(this.description);
         this.add(this.resolution);
+        this.add(this.worldExport);
         this.add(this.thumbnail);
         this.add(this.createdAt);
         this.add(this.timeSpentActive);
@@ -117,7 +121,7 @@ public class Film extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
-        return VariableTracks.persists(value) && super.canPersist(value);
+        return VariableTracks.persists(value) && (value != this.worldExport || this.worldExport.isCustomized()) && super.canPersist(value);
     }
 
     public void addWork(String uuid, String name, long ticks)
