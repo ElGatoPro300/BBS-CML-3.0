@@ -1,6 +1,6 @@
 # Cubic bends blueprint: animated limb bends for any cubic model (BD series)
 
-> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14), BD5 ✅ (Mine-imator models, section 15), BD6 ✅ (the other readers of the geometry, section 16). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14), BD5 ✅ (Mine-imator models, section 15), BD6 ✅ (the other readers of the geometry, section 16), BD7 ✅ (worn armor, section 17). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
 > The proposals of section 9 are accepted.
 
 ## 1. What is built
@@ -238,3 +238,19 @@ Limit: a texture wave laid out on a posed snapshot moves each bone as one piece,
 
 Checked outside the game: a limb bent at rest in the texture bindings, triangles of an outline against the limb they came from,
 and the middle of a cube against the drawn mesh. The buffers and the planes of the walls need the game.
+
+## 17. BD7: worn armor
+
+- `BendStrips` (domain) cuts the quads of an armor into strips along the limb and moves their corners. They stay quads, with
+  the texture straight on them, which the vanilla layers and the glint mesh of the shader packs need.
+- `ArmorPiece` is what the armor passes draw now: the vanilla part as before when the limb is straight, or cubes bent with it
+  (`BentCuboid`). The solid pass, the soft pass and the soft queue share it, so dye, trims and glint bend too.
+- `ArmorBends` finds the limb. An armor often hangs from an empty bone inside of it, which turns whole with the half that moves
+  (section 13): that turn is taken back, so the armor starts straight on the limb and bends with it. On a bone with geometry of
+  its own, or one that does not follow the bend, it stays whole.
+- The shell of a trim grows before the bend. Grown from the shoulder afterwards, it would sink into the inner side of the elbow.
+- The elytra hang whole from the half of the body that moves.
+- The bent cubes are made for each draw, 0.05 to 0.07 ms per piece in the fixture. A straight limb costs nothing more.
+
+Checked outside the game: an armor of the size of the limb lands on the bent limb, with the same normals, from the limb itself
+and from empty bones one and two levels inside of it. Not verified in game: the look with and without Iris, the trims and the soft armor.

@@ -129,7 +129,7 @@ public final class BendMesh
         this.ringPositions = CollectionUtils.toArray(ordered);
     }
 
-    private static float[] getPlanes(BoneBend bend)
+    static float[] getPlanes(BoneBend bend)
     {
         float[] planes = new float[SLICES + 1];
 

@@ -5,10 +5,12 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.renderer.item.HeldItemTint;
+import mchorse.bbs_mod.client.rendering.armor.ArmorBends;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.cubic.bend.BendStrips;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
@@ -24,6 +26,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
@@ -276,7 +279,10 @@ final class ModelFormEquipmentPass
             return;
         }
 
-        Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
+        boolean elytra = !ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+        MatrixCacheEntry bone = this.bones.get(armorSlot.group);
+        /* The wings hang whole from the half of the body that moves; the rest of the armor bends with its limb */
+        Matrix4f matrix = elytra ? bone.attachment() : bone.matrix();
 
         if (matrix != null)
         {
@@ -284,20 +290,25 @@ final class ModelFormEquipmentPass
 
             stack.push();
             MatrixStackUtils.multiply(stack, matrix);
-            MatrixStackUtils.applyTransform(stack, armorSlot.transform);
-            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
+            this.applyArmorTransform(stack, armorSlot);
 
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
             try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
             {
-                if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))
+                if (elytra)
                 {
                     this.elytra.render(stack, consumers, target, light, transition, armorAlpha, ui, limbs);
                 }
                 else
                 {
-                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs);
+                    MatrixStack armor = new MatrixStack();
+
+                    this.applyArmorTransform(armor, armorSlot);
+
+                    BendStrips bend = ArmorBends.of(model.model, this.bones, armorSlot.group, armor.peek().getPositionMatrix());
+
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs, bend);
                 }
 
                 consumers.draw();
@@ -314,6 +325,12 @@ final class ModelFormEquipmentPass
             RenderSystem.enableBlend();
             RenderSystem.enableDepthTest();
         }
+    }
+
+    private void applyArmorTransform(MatrixStack stack, ArmorSlot slot)
+    {
+        MatrixStackUtils.applyTransform(stack, slot.transform);
+        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
     }
 
     private void renderItems(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ModelTransformationMode mode, List<ArmorSlot> items, Color color, boolean ui, int overlay, int light, float partial)
