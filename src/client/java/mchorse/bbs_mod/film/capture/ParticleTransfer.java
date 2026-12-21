@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
@@ -9,13 +11,17 @@ import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+
+import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 
 /**
@@ -88,6 +94,35 @@ public final class ParticleTransfer
     }
 
     /** A new, empty form in a new replay at the place of the source. */
+    /**
+     * Changes the replays of the film and lists them again, as one step of undo: the new replay, what goes into it and what leaves the
+     * source, and whatever the editor adds to the new replay when it lists it, are not steps of their own.
+     */
+    private static void edit(Film film, Consumer<Replays> change)
+    {
+        UIFilmUndoHandler undo = Films.undoHandlerOf(film);
+        boolean step = undo != null && !undo.isTaking();
+
+        if (step)
+        {
+            undo.beginTake(film);
+        }
+
+        try
+        {
+            BaseValue.edit(film.replays, change);
+            MobCaptureRecorder.refreshFilmUi(film);
+        }
+        finally
+        {
+            if (step)
+            {
+                /* The step closes on the next turn of the game, once the list of the replays has been made again */
+                MinecraftClient.getInstance().send(() -> undo.endTake(film));
+            }
+        }
+    }
+
     private static Replay made(Film film, Replay source, boolean stream)
     {
         Replay replay = film.replays.addReplay();
@@ -122,7 +157,7 @@ public final class ParticleTransfer
             && ParticleStreamBridge.plays(stream, index, (particle) -> ParticleTypeFilter.accepts(types, particle), source.from.get(), source.to.get());
         Outcome[] outcome = {new Outcome(0, 0, 0)};
 
-        BaseValue.edit(film.replays, (replays) ->
+        edit(film, (replays) ->
         {
             Replay to = destination.replay() != null ? destination.replay() : made(film, from, destination.stream());
             double[] a = position(from);
@@ -165,7 +200,6 @@ public final class ParticleTransfer
                 outcome[0] = new Outcome(plan.emitters().size(), 0, 0);
             }
         });
-        MobCaptureRecorder.refreshFilmUi(film);
 
         return outcome[0];
     }
@@ -219,7 +253,7 @@ public final class ParticleTransfer
         String prefix = path.isEmpty() ? "" : path + "/";
         Outcome[] outcome = {new Outcome(0, 0, 0)};
 
-        BaseValue.edit(film.replays, (replays) ->
+        edit(film, (replays) ->
         {
             Replay to = destination.replay() != null ? destination.replay() : made(film, from, destination.stream());
             double[] a = position(from);
@@ -253,7 +287,6 @@ public final class ParticleTransfer
                 }
             }
         });
-        MobCaptureRecorder.refreshFilmUi(film);
 
         return outcome[0];
     }

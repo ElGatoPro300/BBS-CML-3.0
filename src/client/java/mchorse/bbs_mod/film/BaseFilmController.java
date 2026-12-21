@@ -96,6 +96,12 @@ public abstract class BaseFilmController
         return this.entities;
     }
 
+    /** Whether the film is playing, and not parked, paused or dragged: what sounds that last over the clip ask for. */
+    protected boolean isClockRunning()
+    {
+        return !this.paused;
+    }
+
     public void togglePause()
     {
         this.paused = !this.paused;
@@ -222,7 +228,7 @@ public abstract class BaseFilmController
                             /* The film draws the dust from the keyframes, so the body must not spray its own */
                             actor.setSuppressSprintParticles(true);
                             ActorAnimationAdapter.applyReplay(localTick, replay.keyframes, actor);
-                            replay.applyClientActions(localTick, actor.getWrappingEntity(), this.film);
+                            replay.applyClientActions(localTick, actor.getWrappingEntity(), this.film, this.isClockRunning());
                         }
                         else if (anEntity instanceof PlayerEntity player)
                         {
@@ -422,7 +428,7 @@ public abstract class BaseFilmController
         /* A Step Interpolation steps the movement of the entity only when the film is what moves it */
         replay.keyframes.apply(ticks, entity, null, this.replayDrivesEntity(entity) ? FilmModifierPlayback.movementTime(replay, entity.getForm()) : ReplayKeyframes.ChannelTime.NONE);
         FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
-        replay.applyClientActions(ticks, entity, this.film);
+        replay.applyClientActions(ticks, entity, this.film, this.isClockRunning());
     }
 
     public void startRenderFrame(float transition)
