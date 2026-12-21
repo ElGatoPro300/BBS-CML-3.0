@@ -17,19 +17,23 @@ import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
@@ -39,6 +43,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,6 +63,10 @@ public final class MobCaptureRecorder
 
     private final CaptureSessions sessions = new CaptureSessions();
     private final MobNbtCapture nbtTracks = new MobNbtCapture();
+    private final RailVehicleCapture rails = new RailVehicleCapture();
+    private final RollingSoundCapture rolling = new RollingSoundCapture();
+    /** The looping clip of the stretch of rolling each cart is in, which gets its length and volume when the cart stops. */
+    private final Map<Integer, SoundActionClip> rollingClips = new HashMap<>();
     /** The NBT keys that do not become tracks in this take; {@code null} until the overlay says, which leaves the saved choice. */
     private Set<String> excludedNbtKeys;
     private final ConversionTracker conversions = new ConversionTracker();
@@ -78,8 +87,20 @@ public final class MobCaptureRecorder
     private final FishingCapture fishing = new FishingCapture();
     private final OrbCapture orbs = new OrbCapture();
     private Boolean recordOrbs;
+    private final ParticleEffectsCapture particleEffects = new ParticleEffectsCapture();
+    private final EntityParticleCapture entityParticles = new EntityParticleCapture();
+    private final EmitterCapture emitters = new EmitterCapture();
+    private final PacketParticleCapture packets = new PacketParticleCapture();
+    /** The replay of the recording player, as the last tick said. */
+    private int playerReplayIndex = -1;
+    /** Whether the take records the particle effects of its entities; {@code null} until the overlay says, which leaves the saved choice. */
+    private Boolean recordParticleEffects;
+    /** Whether the take records the particles of the packets of the server; {@code null} until the overlay says, which leaves the saved choice. */
+    private Boolean recordWorldParticles;
     /** Whether the particle packet being read is of a fish of the take. */
     private boolean takingParticle;
+    /** Whether the particle packet being read is one the take records as an emitter of a Particle group. */
+    private boolean takingPacket;
     /** Whether the links to the recording player were cleared from where this take starts. */
     private boolean playerMountCleared;
     /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
@@ -88,6 +109,7 @@ public final class MobCaptureRecorder
     private List<Replay> finishedReplays = new ArrayList<>();
     private final MobSoundDetector soundDetector = new MobSoundDetector();
     private final SoundDedup soundDedup = new SoundDedup();
+    private final RecordedSoundTracker soundTracker = new RecordedSoundTracker();
 
     /** Whether the capture of mobs is on and a take of a film is running. */
     public static boolean isEnabled()
@@ -313,6 +335,9 @@ public final class MobCaptureRecorder
         this.excludedNbtKeys = new HashSet<>(setup.excludedNbtKeys);
         this.recordRopes = setup.recordRopes;
         this.recordOrbs = setup.recordOrbs;
+        this.recordParticleEffects = setup.recordParticleEffects;
+        this.recordWorldParticles = setup.recordWorldParticles;
+        this.packets.begin(setup.worldParticleTypes, setup.area(player.getX(), player.getY(), player.getZ()));
 
         if (this.recordSounds)
         {
@@ -501,6 +526,19 @@ public final class MobCaptureRecorder
             return;
         }
 
+        /* The loop of a minecart is not heard as a sound that starts: it is made again from its speed */
+        for (CaptureSession session : this.sessions.view())
+        {
+            Entity entity = this.sessions.isCaptured(session.entityId) ? world.getEntity(session.entityId) : null;
+
+            if (entity != null)
+            {
+                this.rolling.note(entity, tick, (sound) -> this.startRolling(film, sound), (id, at, samples) -> this.endRolling(film, id, at, samples));
+            }
+        }
+
+        this.applyStopped(film, tick);
+
         List<MobSoundDetector.Heard> heard = this.soundDetector.drain();
 
         if (heard.isEmpty())
@@ -533,9 +571,15 @@ public final class MobCaptureRecorder
             boolean playerSound = sound.category().equals("PLAYERS");
             int owner = this.sessions.isCaptured(sound.followedEntityId()) ? sound.followedEntityId() : SoundOwners.nearest(sound.x(), sound.y(), sound.z(), playerSound ? players : mobs, null);
 
+            /* The rolling of a cart is made again from its speed (above): the same sound heard here would be a second clip over it */
+            if (owner >= 0 && sound.soundId().equals(SoundEvents.MINECART_RIDING.location().toString()) && world.getEntity(owner) instanceof AbstractMinecart)
+            {
+                continue;
+            }
+
             if (owner >= 0 && this.soundDedup.accept(tick, owner, sound.soundId()))
             {
-                this.addSoundClip(film, new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
+                this.recordHeard(film, tick, owner, sound);
             }
         }
     }
@@ -631,6 +675,88 @@ public final class MobCaptureRecorder
         this.fishing.record(this, film, tick, playerReplayIndex);
     }
 
+    /** Records the potion swirls of the captured entities and of the recording player. */
+    public void recordParticleEffects(Film film, int tick, int playerReplayIndex)
+    {
+        ClientLevel world = Minecraft.getInstance().level;
+        LocalPlayer self = Minecraft.getInstance().player;
+
+        if (!this.recordsParticleEffects() || world == null || self == null)
+        {
+            return;
+        }
+
+        this.playerReplayIndex = playerReplayIndex;
+        this.entityParticles.flush();
+        this.emitters.begin(tick);
+        this.emitters.flush(tick);
+
+        Map<LivingEntity, Integer> targets = new LinkedHashMap<>();
+
+        targets.put(self, playerReplayIndex);
+
+        for (CaptureSession session : this.sessions.list())
+        {
+            if (session.livingEntity && world.getEntity(session.entityId) instanceof LivingEntity living && living != self)
+            {
+                targets.put(living, session.replayIndex);
+            }
+        }
+
+        this.particleEffects.record(film, tick, targets);
+    }
+
+    /** Whether the take records the particle effects of its entities, as {@link #recordsRopes}. */
+    public boolean recordsParticleEffects()
+    {
+        if (CoopSessionClient.isCoopTakeActive())
+        {
+            return false;
+        }
+
+        return this.recordParticleEffects != null ? this.recordParticleEffects : BBSSettings.recordingMobCaptureConditions.recordParticleEffects.get();
+    }
+
+    /**
+     * Notes a particle the server made an entity make with a status. {@code true} when the take records it (the entity is the recording
+     * player or a captured one, and the option is on), so the particles of the point of view do not repeat it.
+     */
+    boolean takesStatusParticle(Entity entity, int status, ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz, int tick, Film film)
+    {
+        if (!this.recordsParticleEffects() || film == null)
+        {
+            return false;
+        }
+
+        int index = entity == Minecraft.getInstance().player ? this.playerReplayIndex : this.sessions.replayIndexFor(entity.getId());
+
+        return this.entityParticles.note(entity, status, CollectionUtils.getSafe(film.replays.getList(), index), effect, x, y, z, vx, vy, vz, tick);
+    }
+
+    /** Notes an emitter of the game started on an entity of the take, to live {@code age} ticks. */
+    void noteEmitter(Entity entity, ParticleOptions effect, int age, int tick, Film film)
+    {
+        if (!this.recordsParticleEffects() || film == null)
+        {
+            return;
+        }
+
+        int index = entity == Minecraft.getInstance().player ? this.playerReplayIndex : this.sessions.replayIndexFor(entity.getId());
+        Replay replay = CollectionUtils.getSafe(film.replays.getList(), index);
+
+        if (replay != null)
+        {
+            this.emitters.begin(tick);
+            this.emitters.note(entity, effect, age, replay, tick);
+        }
+    }
+
+    /** Whether the particles of this entity that the game makes itself (swirls, emitters) are recorded by the take, so nothing else records them. */
+    boolean takesSwirlsOf(Entity entity)
+    {
+        return this.recordsParticleEffects() && (entity == Minecraft.getInstance().player || this.sessions.isCaptured(entity.getId()));
+    }
+
     /**
      * Whether the take records its ropes: what the overlay chose, else the saved choice. A take of a co-op room only
      * sends the tracks of the player, so nothing is made of its casts and leads.
@@ -662,15 +788,34 @@ public final class MobCaptureRecorder
         return this.recordOrbs != null ? this.recordOrbs : BBSSettings.recordingMobCaptureConditions.recordOrbs.get();
     }
 
-    /** A particle packet arrived: it can be of the fish of a bobber of the take. */
-    void readParticles(ClientboundLevelParticlesPacket packet)
+    /** Whether the take records the particles of the packets of the server, as {@link #recordsRopes}. */
+    public boolean recordsWorldParticles()
+    {
+        if (CoopSessionClient.isCoopTakeActive())
+        {
+            return false;
+        }
+
+        return this.recordWorldParticles != null ? this.recordWorldParticles : BBSSettings.recordingMobCaptureConditions.recordWorldParticles.get();
+    }
+
+    /** A particle packet arrived: it can be of the fish of a bobber of the take, and if not it can be one the take keeps as an emitter. */
+    void readParticles(ClientboundLevelParticlesPacket packet, int tick)
     {
         this.takingParticle = this.recordsRopes() && this.fishing.particles(packet);
+        this.takingPacket = !this.takingParticle && this.recordsWorldParticles() && this.packets.note(packet, tick);
     }
 
     void doneParticles()
     {
         this.takingParticle = false;
+        this.takingPacket = false;
+    }
+
+    /** Whether what the packet being read gives off is kept by the take as an emitter, so nothing else records it. */
+    boolean takesPacket()
+    {
+        return this.takingPacket;
     }
 
     /** Whether what the packet being read gives off is shown by a rope of the take. */
@@ -679,29 +824,157 @@ public final class MobCaptureRecorder
         return this.takingParticle;
     }
 
+    /**
+     * A heard sound becomes a clip: as long as its sound with the setting of real durations on, one tick with it off. Either way it is followed
+     * until it stops, to give the clip the time it lasted when the sound is cut short.
+     */
+    private void recordHeard(Film film, int tick, int owner, MobSoundDetector.Heard heard)
+    {
+        boolean real = BBSSettings.recordingSoundRealDuration.get();
+        int expected = (int) Math.round(SoundFileLength.ticks(heard.instance().getSound()) / Math.max(0.01D, heard.pitch()));
+        RecordedSound sound = new RecordedSound(owner, tick, heard.soundId(), heard.category(), heard.x(), heard.y(), heard.z(), heard.volume(), heard.pitch(), heard.seed());
+        boolean fits = real && expected > 1;
+        SoundActionClip clip = this.addSoundClip(film, sound, fits ? expected : 1, fits, false);
+
+        if (clip != null)
+        {
+            this.soundTracker.add(owner, clip, heard.instance(), tick, expected, heard.volume());
+        }
+    }
+
+    /** The sounds that stopped before their file ends get the time they lasted, with the sound fitted to it, whatever the setting says. */
+    private void applyStopped(Film film, int tick)
+    {
+        this.applySounds(film, this.soundTracker.poll(tick));
+    }
+
+    /** The sounds and the carts that are still sounding when the take ends get the volume they had. */
+    private void flushSounds(Film film)
+    {
+        this.applySounds(film, this.soundTracker.finish());
+        this.rolling.flush(this.lastTick + 1, (id, at, samples) -> this.endRolling(film, id, at, samples));
+    }
+
+    private void applySounds(Film film, List<RecordedSoundTracker.Stopped> sounds)
+    {
+        for (RecordedSoundTracker.Stopped stopped : sounds)
+        {
+            int index = this.sessions.replayIndexFor(stopped.entityId());
+
+            if (index < 0 || index >= film.replays.getList().size())
+            {
+                continue;
+            }
+
+            BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
+            {
+                SoundActionClip clip = stopped.clip();
+
+                if (stopped.cut())
+                {
+                    clip.duration.set(stopped.duration());
+                    clip.fit.set(true);
+                    clip.layer.set(0);
+                    clip.layer.set(actions.findFreeLayer(clip));
+                }
+
+                this.fitVolume(clip, stopped.volumes());
+            });
+        }
+    }
+
+    /** The volume of the clip is the loudest the sound was; a sound whose volume changed gets keyframes of the factor of it. */
+    private void fitVolume(SoundActionClip clip, float[] samples)
+    {
+        VolumeKeys.Curve curve = VolumeKeys.fit(samples, clip.duration.get() + 1);
+
+        if (curve == null)
+        {
+            return;
+        }
+
+        clip.volume.set(curve.base());
+
+        if (curve.animated())
+        {
+            clip.volumeTrack.removeAll();
+
+            for (int i = 0; i < curve.ticks().length; i++)
+            {
+                clip.volumeTrack.insert(curve.ticks()[i], (double) curve.factors()[i]);
+            }
+
+            clip.animateVolume.set(true);
+        }
+    }
+
     /** The sound becomes a clip on the replay of its entity, with the seed that keeps its variant. */
-    private void addSoundClip(Film film, RecordedSound sound)
+    private SoundActionClip addSoundClip(Film film, RecordedSound sound, int duration, boolean fit, boolean loop)
     {
         int index = this.sessions.replayIndexFor(sound.entityId());
 
         if (index < 0 || index >= film.replays.getList().size())
         {
-            return;
+            return null;
         }
+
+        SoundActionClip[] made = new SoundActionClip[1];
 
         BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
         {
             SoundActionClip clip = new SoundActionClip();
 
             clip.tick.set(sound.tick());
-            clip.duration.set(1);
+            clip.duration.set(duration);
+            clip.fit.set(fit);
+            clip.loop.set(loop);
             clip.sound.set(sound.soundId());
             clip.category.set(sound.category());
             clip.position.set(new Point(sound.x(), sound.y(), sound.z()));
             clip.volume.set(sound.volume());
             clip.pitch.set(sound.pitch());
             clip.seed.set(sound.seed());
+            clip.follow.set(sound.follow());
+            clip.layer.set(actions.findFreeLayer(clip));
             actions.addClip(clip);
+            made[0] = clip;
+        });
+
+        return made[0];
+    }
+
+    /** The loop of a cart is heard: its clip starts, a loop that lasts until the cart stops (it has the length of the sound until then). */
+    private void startRolling(Film film, RecordedSound sound)
+    {
+        SoundActionClip clip = this.addSoundClip(film, sound, this.rolling.length(), true, true);
+
+        if (clip != null)
+        {
+            this.rollingClips.put(sound.entityId(), clip);
+        }
+    }
+
+    /**
+     * The loop of a cart went quiet at a tick (or the take ended): its clip lasts until then, and its volume is the loudest the loop was with
+     * a curve of the rest. The settings of real durations do not apply: this is how the game plays it, as one sound that is cut.
+     */
+    private void endRolling(Film film, int entityId, int tick, float[] samples)
+    {
+        SoundActionClip clip = this.rollingClips.remove(entityId);
+        int index = this.sessions.replayIndexFor(entityId);
+
+        if (clip == null || index < 0 || index >= film.replays.getList().size())
+        {
+            return;
+        }
+
+        BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
+        {
+            clip.duration.set(Math.max(RecordedSoundTracker.MIN_CUT, tick - clip.tick.get()));
+            clip.fit.set(true);
+            this.fitVolume(clip, samples);
+            clip.layer.set(0);
+            clip.layer.set(actions.findFreeLayer(clip));
         });
     }
 
@@ -778,6 +1051,11 @@ public final class MobCaptureRecorder
         if (film != null)
         {
             this.fishing.finish();
+            this.particleEffects.finish();
+            this.entityParticles.finish();
+            this.emitters.finish();
+            this.finishPackets(film);
+            this.flushSounds(film);
 
             for (CaptureSession session : this.sessions.list())
             {
@@ -806,6 +1084,18 @@ public final class MobCaptureRecorder
 
         this.finishedReplays = new ArrayList<>(this.capturedReplays);
         this.clear();
+    }
+
+    /** The packets of the server that the take kept become a replay with a Particle group, which goes with the others the take made. */
+    private void finishPackets(Film film)
+    {
+        List<Replay> replays = this.packets.finish(film);
+
+        if (!replays.isEmpty())
+        {
+            this.capturedReplays.addAll(replays);
+            refreshFilmUi(film);
+        }
     }
 
     /** The replays that the take captured, once: what the server gets next to the replay of the player, as it has them only as they were captured. */
@@ -839,6 +1129,9 @@ public final class MobCaptureRecorder
     {
         this.sessions.clear();
         this.nbtTracks.clear();
+        this.rails.clear();
+        this.rolling.clear();
+        this.rollingClips.clear();
         this.excludedNbtKeys = null;
         this.capturedReplays.clear();
         this.conversions.clear();
@@ -850,13 +1143,22 @@ public final class MobCaptureRecorder
         this.recordSounds = false;
         this.recordRopes = null;
         this.recordOrbs = null;
+        this.recordParticleEffects = null;
+        this.recordWorldParticles = null;
+        this.packets.clear();
+        this.particleEffects.clear();
+        this.entityParticles.clear();
+        this.emitters.clear();
+        this.playerReplayIndex = -1;
         this.leashes.clear();
         this.fishing.clear();
         this.orbs.clear();
         this.takingParticle = false;
+        this.takingPacket = false;
         this.playerMountCleared = false;
         this.soundDetector.stop();
         this.soundDedup.clear();
+        this.soundTracker.clear();
     }
 
     private boolean canCapture(Entity target)
@@ -921,7 +1223,8 @@ public final class MobCaptureRecorder
 
     private void record(Replay replay, Entity entity, int tick)
     {
-        MCEntity wrapper = new MCEntity(entity);
+        /* A minecart is read with the turn it is drawn with on its rail, which on a curve is ahead of the one its entity holds */
+        MCEntity wrapper = this.rails.read(entity);
 
         wrapper.update();
 

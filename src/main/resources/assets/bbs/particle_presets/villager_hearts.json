@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "category": "villagers",
+  "translation": "bbs.ui.particle_presets.names.villager_hearts",
+  "emitters": [
+    {
+      "particle": "minecraft:heart",
+      "burst": true,
+      "count": 5,
+      "hitbox": true,
+      "offset": [
+        0,
+        1,
+        0
+      ],
+      "scatter": 0.035
+    }
+  ]
+}

@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.EditorViewportEvents;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -321,8 +323,12 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     {
         if (this.shouldRenderFormMesh())
         {
-            CopyPreviewRenderer.renderCopies(this.form, formContext);
-            this.drawPreview(formContext);
+            /* Translucent parts are drawn back to front over the rest, as in the world; the picking pass below stays live */
+            try (SoftTransparency.PreviewScope scope = BBSModClient.getSoftTransparency().openPreview())
+            {
+                CopyPreviewRenderer.renderCopies(this.form, formContext);
+                this.drawPreview(formContext);
+            }
 
             if (this.form.hitbox.get())
             {

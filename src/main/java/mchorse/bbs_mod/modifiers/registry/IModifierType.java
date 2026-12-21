@@ -126,6 +126,15 @@ public interface IModifierType
     }
 
     /**
+     * Whether the type has the option to do nothing on actors ({@link Modifier#disableOnActors}), which the header of the inspector
+     * shows only for the types that give something off a real entity may give too. Default: false.
+     */
+    public default boolean supportsActorGate()
+    {
+        return false;
+    }
+
+    /**
      * Whether the type reads {@link Modifier#envelope} (a 0 to 1 strength factor). The inspector shows the Envelope
      * row only for a type that does, so no control that does nothing is on screen. A type that returns true also lists
      * {@code envelope} in {@link #getAnimatableParams()} (and in {@link #getDopeTrackParams()}); the stored value stays in

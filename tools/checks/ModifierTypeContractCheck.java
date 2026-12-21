@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -64,9 +65,11 @@ public class ModifierTypeContractCheck
         Modifier modifier = type.create();
 
         check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
-        /* The ropes start in layer 1, so what is made for their holder does not reach them */
+        /* The ropes and the particles start in layer 1, so what is made for their holder does not reach them */
         boolean standard = modifier instanceof RopeModifier
             ? modifier.renderLayers.included.get().equals(RopeModifier.DEFAULT_LAYERS)
+            : modifier instanceof ParticleEffectsModifier
+            ? modifier.renderLayers.included.get().equals(ParticleEffectsModifier.DEFAULT_LAYERS)
             : modifier.renderLayers.reach().isDefault();
 
         check(standard, name + ": a new instance starts with its default render layers");

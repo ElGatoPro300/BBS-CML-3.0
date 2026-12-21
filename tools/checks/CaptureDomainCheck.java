@@ -6,6 +6,9 @@ import mchorse.bbs_mod.film.capture.DeathTimeline.Action;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Observation;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Phase;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Step;
+import mchorse.bbs_mod.film.capture.RailAngles;
+import mchorse.bbs_mod.film.capture.RollingSoundPlan;
+import mchorse.bbs_mod.film.capture.VolumeKeys;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +27,8 @@ public final class CaptureDomainCheck
         mobsThatVanish();
         playerRespawn();
         conversions();
+        railAngles();
+        rollingSound();
 
         if (failures > 0)
         {
@@ -214,6 +219,61 @@ public final class CaptureDomainCheck
 
         expect("a removal is forgotten after the time", tracker.takeRemoval(4) == null);
         expect("only young mobs are successors", ConversionTracker.isFreshSuccessor(5) && !ConversionTracker.isFreshSuccessor(6));
+    }
+
+    private static void railAngles()
+    {
+        double[] cart = {10D, 64D, 10D};
+
+        /* A straight rail along x: the cart faces along it, with no slope */
+        float[] straight = RailAngles.of(cart, new double[] {10.3D, 64D, 10D}, new double[] {9.7D, 64D, 10D});
+
+        expect("a rail along x gives a yaw of 180 degrees and no pitch", straight != null && Math.abs(Math.abs(straight[0]) - 180F) < 1E-3F && Math.abs(straight[1]) < 1E-3F);
+
+        /* A rail along z, on a slope: the pitch follows the slope */
+        float[] slope = RailAngles.of(cart, new double[] {10D, 64.3D, 10.3D}, new double[] {10D, 63.7D, 9.7D});
+
+        expect("a rail along z gives a yaw of -90 degrees and a pitch from the slope", slope != null && Math.abs(slope[0] + 90F) < 1E-3F && slope[1] != 0F);
+
+        /* A curve is a diagonal: the cart turns half way at once, with no wait for the entity */
+        float[] curve = RailAngles.of(cart, new double[] {10.2D, 64D, 10.2D}, new double[] {9.8D, 64D, 9.8D});
+
+        expect("a diagonal rail gives a yaw of 225 degrees (45 degrees from the side)", curve != null && Math.abs(Math.abs(curve[0]) - 135F) < 1E-3F);
+        expect("an end of the rail that is not found gives the place of the cart", RailAngles.of(cart, null, new double[] {9.7D, 64D, 10D}) != null);
+        expect("a cart that is not on a rail has no angles", RailAngles.of(null, cart, cart) == null);
+        expect("two points that are the same have no direction", RailAngles.of(cart, cart, cart) == null);
+        expect("a turn goes the short way round", Math.abs(RailAngles.unwrap(-179F, 179F) - 181F) < 1E-3F && Math.abs(RailAngles.unwrap(10F, 370F) - 370F) < 1E-3F);
+    }
+
+    private static void rollingSound()
+    {
+        expect("a cart under the speed of the game is silent", RollingSoundPlan.volumeAt(0.005D) == 0F);
+        expect("the volume follows the speed up to half a block a tick", Math.abs(RollingSoundPlan.volumeAt(0.2D) - 0.14F) < 1E-5F && Math.abs(RollingSoundPlan.volumeAt(3D) - 0.35F) < 1E-5F);
+
+        RollingSoundPlan plan = new RollingSoundPlan();
+
+        plan.begin(5, 0.1F);
+        plan.sample(6, 0.2F);
+        plan.sample(9, 0.4F);
+
+        float[] stretch = plan.end();
+
+        expect("a stretch gives the volume of each of its ticks, from its start", stretch.length == 5 && stretch[0] == 0.1F && stretch[1] == 0.2F && stretch[2] == 0F && stretch[4] == 0.4F);
+        expect("and the plan is left empty for the next one", plan.end().length == 0);
+
+        float[] ramp = new float[41];
+
+        for (int i = 0; i < ramp.length; i++)
+        {
+            ramp[i] = 0.1F + i * 0.015F;
+        }
+
+        VolumeKeys.Curve line = VolumeKeys.fit(ramp, ramp.length);
+
+        expect("a straight ramp of volume is two keys of its loudest", line != null && line.animated() && line.ticks().length == 2 && Math.abs(line.base() - 0.7F) < 1E-5F
+            && line.ticks()[0] == 0 && line.ticks()[1] == 40 && Math.abs(line.factors()[1] - 1F) < 1E-5F);
+        expect("a volume that stays gives one volume and no keys", !VolumeKeys.fit(new float[] {0.4F, 0.4F, 0.4F}, 3).animated() && VolumeKeys.fit(new float[] {0F, 0F}, 2) == null);
+        expect("a bump is kept", VolumeKeys.fit(new float[] {0.2F, 0.2F, 1F, 0.2F, 0.2F}, 5).ticks().length >= 3);
     }
 
     private static void expect(String name, boolean condition)

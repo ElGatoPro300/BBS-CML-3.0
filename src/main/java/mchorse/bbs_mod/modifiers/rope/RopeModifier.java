@@ -4,18 +4,13 @@ import mchorse.bbs_mod.modifiers.effects.IRopeModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.RopeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * What the Leash and the Fishing line share: a rope from the form that holds it to a destination.
@@ -135,7 +130,7 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
 
         if (settings.opacity() > 0F)
         {
-            target.table().contribute(settings, this.starts(reach), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
+            target.table().contribute(settings, reach.places(this), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
                 (tick) -> this.isOn(env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
         }
     }
@@ -143,27 +138,6 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
     private boolean isOn(ModifierEnv env)
     {
         return this.keyedFlag(env, "enabled", this.enabled.get());
-    }
-
-    /**
-     * What the ropes leave from: none when the whole form is reached, so the anchor chooses. With the Limb scope the base
-     * transform is one more marked place, with a rope of its own beside the ones of the bones.
-     */
-    private List<String> starts(LimbReach reach)
-    {
-        if (this.targetFilter.getScope() != ModifierScope.LIMB)
-        {
-            return List.of();
-        }
-
-        List<String> starts = new ArrayList<>(reach.limbs());
-
-        if (reach.whole())
-        {
-            starts.add(LimbTarget.SELF_SEGMENT);
-        }
-
-        return starts;
     }
 
     /** What holds the ropes of the type. */

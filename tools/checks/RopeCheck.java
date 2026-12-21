@@ -21,6 +21,7 @@ import mchorse.bbs_mod.modifiers.rope.RopeDestination;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
+import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -181,7 +182,7 @@ public final class RopeCheck
 
         for (int tick = 0; tick < 400; tick++)
         {
-            if (new Random(FishingMotion.scramble(123456789L ^ tick)).nextFloat() < 0.15F)
+            if (new Random(ParticleSeeds.scramble(123456789L ^ tick)).nextFloat() < 0.15F)
             {
                 splashes += 1;
             }

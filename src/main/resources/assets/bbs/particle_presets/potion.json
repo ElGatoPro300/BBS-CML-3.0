@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "category": "effects",
+  "translation": "bbs.ui.forms.editors.modifiers.particle_effects.preset.potion",
+  "emitters": [
+    {
+      "particle": "minecraft:entity_effect",
+      "arguments": "{\"color\":[0.3,0.8,1.0,1.0]}",
+      "count": 1,
+      "frequency": 1,
+      "chance": 0.25,
+      "hitbox": true
+    }
+  ]
+}
