@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "category": "blocks",
+  "translation": "bbs.ui.particle_presets.names.redstone_torch",
+  "emitters": [
+    {
+      "particle": "minecraft:dust",
+      "arguments": "{\"color\":[1.0,0.0,0.0],\"scale\":1.0}",
+      "count": 1,
+      "frequency": 1,
+      "chance": 0.02,
+      "shape": "box",
+      "area": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "offset": [
+        0,
+        0.7,
+        0
+      ]
+    }
+  ]
+}

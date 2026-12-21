@@ -103,6 +103,12 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
+    protected boolean isClockRunning()
+    {
+        return this.controller.isPlaying();
+    }
+
+    @Override
     protected void updateEntityAndForm(Replay replay, IEntity entity, int tick)
     {
         boolean isPlaying = this.controller.isPlaying();
@@ -134,7 +140,7 @@ public class FilmEditorController extends BaseFilmController
 
             replay.keyframes.apply(ticks, entity, controlled ? groups : null, controlled ? ReplayKeyframes.ChannelTime.NONE : FilmModifierPlayback.movementTime(replay, entity.getForm()));
             FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
-            replay.applyClientActions(ticks, entity, this.film);
+            replay.applyClientActions(ticks, entity, this.film, isPlaying);
         }
 
         if (entity == this.controller.getControlled() && this.controller.isRecording() && this.controller.panel.getRunner().isRunning())

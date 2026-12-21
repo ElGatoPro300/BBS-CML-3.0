@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "category": "effects",
+  "translation": "bbs.ui.particle_presets.names.totem",
+  "emitters": [
+    {
+      "particle": "minecraft:totem_of_undying",
+      "count": 8,
+      "frequency": 1,
+      "shape": "sphere",
+      "radius": 0.35,
+      "offset": [
+        0,
+        0.9,
+        0
+      ],
+      "velocity": [
+        0,
+        0.2,
+        0
+      ],
+      "scatter": 0.6,
+      "tracks": {
+        "enabled": [
+          {
+            "tick": 0,
+            "value": 1
+          },
+          {
+            "tick": 30,
+            "value": 0
+          }
+        ]
+      }
+    }
+  ]
+}

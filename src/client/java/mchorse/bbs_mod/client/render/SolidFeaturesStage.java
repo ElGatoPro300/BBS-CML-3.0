@@ -1,9 +1,7 @@
 package mchorse.bbs_mod.client.render;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
-import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
@@ -53,15 +51,9 @@ public final class SolidFeaturesStage
         }
 
         BBSRendering.onBeforeEntities();
-
-        /* Keep one FluidDrawQueue open across both model-block draws and film replays so translucent fluids draw last, sorted back-to-front. */
-        try (FluidDrawQueue.Scope fluidScope = BBSModClient.getFluidDraws().open())
-        {
-            DeferredWorldDraws.flush();
-            BBSRendering.renderCoolStuff(context);
-            ChromaSkyRenderer.renderBillboard();
-            fluidScope.flush();
-        }
+        DeferredWorldDraws.flush();
+        BBSRendering.renderCoolStuff(context);
+        ChromaSkyRenderer.renderBillboard();
     }
 
     /** Drops a stage an interrupted frame never ran. */

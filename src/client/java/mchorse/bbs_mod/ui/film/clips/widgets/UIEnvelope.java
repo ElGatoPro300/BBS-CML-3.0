@@ -93,7 +93,7 @@ public class UIEnvelope extends UIElement
             this.channel.view.editSheet(this.channel.view.getGraph().getSheets().get(0));
             this.channel.view.getGraph().clearSelection();
         });
-        this.channel = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.panel.editor, consumer));
+        this.channel = UIClip.inspect(new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.panel.editor, consumer)), this.panel.editor);
         this.channel.view.backgroundRenderer((context) ->
         {
             UIReplaysEditor.renderBackground(context, this.channel.view, (Clips) this.panel.clip.getParent(), this.panel.clip.tick.get());

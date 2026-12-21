@@ -140,6 +140,47 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    public void writeFloatAt(String paramId, float tick, float value)
+    {
+        this.insertValue(paramId, value, tick);
+    }
+
+    @Override
+    public List<float[]> selectedFloatKeys(String paramId)
+    {
+        List<float[]> keys = new ArrayList<>();
+
+        if (this.keyframes == null || this.keyframes.getGraph() == null || paramId == null || paramId.isEmpty())
+        {
+            return keys;
+        }
+
+        String path = this.resolveWritePath(paramId);
+
+        for (UIKeyframeSheet sheet : this.keyframes.getGraph().getSheets())
+        {
+            if (!sheet.id.equals(path))
+            {
+                continue;
+            }
+
+            for (Keyframe<?> key : sheet.selection.getSelected())
+            {
+                if (key.getValue() instanceof Number number)
+                {
+                    keys.add(new float[] {key.getTick(), number.floatValue()});
+                }
+                else if (key.getValue() instanceof Boolean flag)
+                {
+                    keys.add(new float[] {key.getTick(), flag ? 1F : 0F});
+                }
+            }
+        }
+
+        return keys;
+    }
+
+    @Override
     @SuppressWarnings("rawtypes")
     public void clearFloatChannel(String paramId)
     {
@@ -585,6 +626,12 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void insertValue(String paramId, Object value)
     {
+        this.insertValue(paramId, value, null);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void insertValue(String paramId, Object value, Float atTick)
+    {
         if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty() || value == null)
         {
             return;
@@ -622,7 +669,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             this.keyframes.ensureCachedChannels(List.of(channel));
         }
 
-        float tick = singleShot ? (float) this.tickSupplier.getAsDouble() : this.activeTick();
+        float tick = atTick != null ? atTick : singleShot ? (float) this.tickSupplier.getAsDouble() : this.activeTick();
         IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
 
         if (paramId.startsWith("scope/"))
