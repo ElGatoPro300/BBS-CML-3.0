@@ -5488,7 +5488,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "Fájl kiválasztása...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "Az automatikus letöltés nem érhető el ehhez az operációs rendszerhez",
     "bbs.ui.welcome.ffmpeg_verifying": "Épség ellenőrzése...",
-    "bbs.ui.welcome.intro_quote": "Egy nap mindannyian újra együtt leszünk...",
+    "bbs.ui.welcome.intro_quote": "Itt kezdődik a története. Állítsuk be a BBS-ét!",
     "bbs.ui.welcome.intro_skip": "Kattintson vagy nyomjon meg egy gombot a kihagyáshoz",
     "bbs.ui.welcome.keybinds_hint": "F9 — minden gyorsbillentyű bármely szerkesztőben",
     "bbs.ui.welcome.layout.default": "Alapértelmezett",
