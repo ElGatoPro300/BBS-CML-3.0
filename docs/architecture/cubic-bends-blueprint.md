@@ -1,0 +1,163 @@
+# Cubic bends blueprint: animated limb bends for any cubic model (BD series)
+
+> **Status:** BD0 ✅ (domain, section 10). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> The proposals of section 9 are accepted.
+
+## 1. What is built
+
+A bone of a cubic model can bend at a joint inside its own geometry, as in Mine-imator: an arm of one
+cube gets an elbow without a second bone. The bend is a value of the pose, so it is keyed, interpolated,
+layered and saved like the rotation of the bone.
+
+In scope: every model whose runtime is `Model` / `ModelGroup` (BBS JSON, Bedrock geometry, VOX,
+`.mimodel`). Out of scope: BOBJ and scene models (glTF, FBX), which bend with skinning.
+
+Mine-imator is a behavioral reference only. BBS CML 2.2 is not a source for this feature.
+
+## 2. What exists
+
+| Piece | Where | Use |
+|---|---|---|
+| Bend math (axis, size, limits, invert, easing) | `MineimatorBend` | Runs once at import, on the rest pose. To be extracted |
+| Face subdivision | `MineimatorGeometry.subdivide` | Uniform grid of up to 64 x 64 per face, too dense for live use |
+| Child attachment (`lock_bend`) | `MineimatorModelReader.Frame` | Baked into the rest pivots |
+| Buffer update | `ModelVAO.updateGeometry` | Replaces positions and normals; does **not** update tangents |
+| Hierarchy walkers | `CubicRenderer` (render and pivot frames), `OrderedCubicRenderer.capture` | The only three places where a child takes the matrix of its parent |
+
+Two facts that shape the design:
+
+- A cube has vertices only at its corners, so it cannot bend without cuts across the joint.
+- A limb is drawn as one rigid buffer (`CubicVAORenderer`), shared by every actor with that model.
+
+## 3. Model
+
+### 3.1 Definition (per bone, belongs to the model)
+
+`BoneBend`, pure Java in `cubic/bend/`:
+
+| Field | Meaning | Default |
+|---|---|---|
+| `axis`, `positive` | The half that moves: an axis and one of its ends. The names (upper, left, front) belong to the UI and the readers, since they differ between formats | lower |
+| `offset` | Position of the joint along the axis, in pixels from the pivot | center of the cubes |
+| `size` | Length of the bent zone, in pixels | 4 |
+| `axes` | Which of X, Y, Z can bend | X |
+| `min`, `max` | Limits per axis, in degrees | -180, 180 |
+| `invert` | Flips the sign, per axis | off |
+| `rest` | Angle of the rest pose | 0 |
+
+Whether a child follows the bent half belongs to the child, not to the bent bone (in Mine-imator it is the
+`lock_bend` of the child). It is added in BD3, on by default.
+
+Saved in the `config.json` of the model under `bends`, keyed by bone. This works for every format and
+never rewrites the geometry file. A `.mimodel` fills the definitions from its own file, and the config
+overrides them.
+
+### 3.2 Value (per pose)
+
+`PoseTransform.bend`, a `Vector3f` in degrees, default 0. The final angle is `rest + bend`, clamped
+by the limits. The key is written only when it is not zero, so old poses load unchanged and new files
+without bends stay identical.
+
+A bone without a definition ignores the value.
+
+## 4. Geometry and drawing
+
+1. `BendDeformer` (pure Java) takes a rest point and returns the bent point. It is the math of
+   `MineimatorBend`, extracted, and `MineimatorBend` becomes a reader of the definition.
+2. `BendMesh` (pure Java) builds the cut mesh once per bone: faces that cross the bent zone are cut only
+   along the bend axis, in a fixed number of slices. UVs are interpolated, so textures do not change. It
+   takes the normals from the bent triangles.
+3. `BentLimbCache` (adapter) owns one extra `ModelVAO` per bendable bone. It is deformed and uploaded only
+   when the angle differs from the last one drawn.
+4. `CubicVAORenderer` and `CubicCubeRenderer` pick the bent mesh when the angle is not zero. **At angle 0
+   the current buffer is drawn, with the current cost and the current pixels.**
+
+Tangents must be updated with the positions, or normal maps break with shader packs: `updateGeometry`
+gets a variant that takes them. The pieces of the soft queue (`setPieces`) are rebuilt for the bent mesh.
+
+Risk: two actors with the same model and different angles alternate the upload on each draw. BD2 measures
+it. If it is costly, the cache keeps several angles per bone; deforming in the vertex shader is rejected,
+since shader packs replace the program.
+
+## 5. Children and attachments
+
+`ICubicRenderer.bendChildren(stack, group)` applies the full rotation around the joint. The three walkers
+of section 2 call it after drawing a bone and before visiting its children, so pivots, IK, physics and
+gizmos that read those frames agree with the drawing.
+
+- Children follow the bent half unless they opt out.
+- Groups made by the importers to split a limb by material (`/shape_`, `/material_`) are part of the limb:
+  they take the deformation, never the rigid rotation.
+- Held items use the matrix of the bent half. Body parts: question 2.
+
+## 6. Classes
+
+| Class | Layer | Change |
+|---|---|---|
+| `BoneBend`, `BendDeformer`, `BendMesh` | Domain | New |
+| `BentLimbCache` | Adapter | New |
+| `PoseTransform` | Domain | `bend` in identity, lerps, equals, hash, copy, add and data |
+| `ModelGroup`, `Model.applyPose`, `ModelPoseSnapshot` | Both | Carry the definition and the current angle; `fix` also fades it |
+| `OverlayMath` | Domain | Weight and add the bend |
+| `CubicRenderer`, `OrderedCubicRenderer`, `ICubicRenderer`, `CubicMatrixRenderer` | Adapter | Children and matrices |
+| `CubicVAORenderer`, `CubicCubeRenderer`, `ModelVAO`, `ModelInstance` | Adapter | Draw the bent mesh, read the config, free the buffers |
+| `UIPoseEditor`, the two pose keyframe factories | UI | Bend fields |
+| `UIModelBends` (new), `ModelSettingsRepository` | UI | Definition per bone |
+
+`Model.java` and `ModelInstance` are already long: they only delegate.
+
+## 7. Phases
+
+Each phase compiles and is one commit.
+
+| Phase | Content | Verified by |
+|---|---|---|
+| **BD0** | Domain: `BoneBend`, `BendDeformer`, `BendMesh`; `MineimatorBend` uses the extracted math | Scratch fixture: endpoints, limits, UVs, no gaps; `.mimodel` rest geometry identical |
+| **BD1** | `PoseTransform.bend` through the pose stack: data, lerps, fix, layers, overlay modifiers, snapshots | Scratch fixture: old poses load the same and round trip |
+| **BD2** | Definition from `config.json`; bent mesh and cache; draw with and without VAO | Compile; in game with and without Iris; cost with many actors |
+| **BD3** | Children, pivot frames, held items, body parts | In game: hand, item and gizmo follow the elbow |
+| **BD4** | UI: bend fields in the pose editor and keyframes; bend section in the model editor; every locale | Localization parity; in game |
+| **BD5** | `.mimodel`: bends arrive live instead of baked, with their rest angle and `inherit_bend` | Rest pose identical to today at bend 0 |
+| **BD6** | The rest of the geometry readers: outline, glint, picking, texture bindings, color bounds, fluid contacts | In game, effect by effect |
+| **BD7** | Worn armor bends with the limb | In game, with and without Iris |
+| **BD8** | Docs, README row, in-game checklist | |
+
+BD0 to BD4 are the usable feature. Until BD6 and BD7 land, the outline and the armor of a bent limb stay
+straight.
+
+IK that solves the elbow by itself is a series of its own: the solvers work on bones, and a bend is not one.
+
+## 8. Risks
+
+- **Saved data:** `bend` joins a structure used by every pose. BD1 changes no drawing, to isolate it.
+- **Texture stretch:** the outer side of the elbow stretches and the inner side folds. Mine-imator does
+  the same; `size` controls it.
+- **Meshes:** a `ModelMesh` bends only as well as its own vertices allow; it is not cut in this series.
+- **Shape keys:** those models draw without VAO, so BD2 must cover both paths.
+- **Imported `.mimodel`:** BD5 moves child pivots from baked to live. It is the phase most likely to change
+  existing scenes, and is separate for that reason.
+
+## 9. Decisions (accepted with the start of BD0, 2026-12-21)
+
+1. **Style:** smooth curve only, or also a sharp elbow (as the blocky style of Mine-imator)?
+   Proposed: smooth first; `size` near 0 gives a hard fold.
+2. **Body parts on a bent bone:** follow the bent half, or a choice per body part?
+   Proposed: follow the bent half always, like held items.
+3. **Default bends:** should the bundled cubic player models get elbows and knees configured?
+   Proposed: no; each model opts in.
+
+## 10. BD0: domain
+
+`cubic/bend/` holds `BoneBend`, `BendDeformer` and `BendMesh`, without imports of the game. `MineimatorBend`
+only reads the file now. Nothing draws with it yet.
+
+- The mesh is cut into 12 slices (`BendMesh.SLICES`), only along the axis of the limb. Around the joint every
+  edge turns as a whole, so cuts across the other axes would not change the shape.
+- Checked with temporary fixtures, not kept: the limbs stay closed (no cracks, no doubled faces) for every axis,
+  half, size and offset tried; analytic ends of an elbow, limits, inversion and rest angle; UVs.
+- Six real `.mimodel` files, at rest, with their `.miobject` and with bends forced on every part, give the same
+  geometry as before. Vertices differ only by the rounding of `MathUtils.toRad`.
+- For BD2: a limb of two cubes is 696 vertices and takes about 0.09 ms to deform on the CPU, so the cache by
+  angle matters with many actors.
+- For BD5: the files of Mine-imator are turned 180 degrees around Y from the native space, so the half and the
+  signs of X and Z must be converted there.
