@@ -1,8 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.welcome;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.audio.SoundPlayer;
 import mchorse.bbs_mod.ui.dashboard.panels.UIOceanBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
@@ -241,21 +239,12 @@ public class UIWelcomeOverlayPanel extends UIElement
             float cardProgress = Math.min(1.0F, progress / 0.45F);
             particleEnergy = 1.0F - cardProgress * cardProgress * (3.0F - 2.0F * cardProgress);
 
-            /* Fade out intro audio smoothly in exact unison with the closing atmosphere */
-            SoundPlayer player = BBSModClient.getSounds().getPlayer("bbs:welcome_intro");
-
-            if (player != null)
-            {
-                player.setVolume(Math.max(0.0F, energy));
-            }
-
             if (progress >= 1.0F)
             {
                 if (!this.isClosed)
                 {
                     this.isClosed = true;
                     BBSSettings.welcomeShown.set(true);
-                    BBSModClient.getSounds().stopOwned("bbs:welcome_intro");
                     this.setVisible(false);
                     context.defer(this::removeFromParent);
                 }
