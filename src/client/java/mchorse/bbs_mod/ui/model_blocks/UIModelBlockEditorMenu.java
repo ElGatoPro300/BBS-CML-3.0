@@ -156,9 +156,9 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
             : thirdPerson ? mode == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || mode == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
             : mode.isFirstPerson();
 
-        if (matchingMode && this.preview.isEditedStack(stack) && this.main.getChildren(UIFormPalette.class).isEmpty())
+        if (!inventory && matchingMode && this.preview.isEditedStack(stack) && this.main.getChildren(UIFormPalette.class).isEmpty())
         {
-            this.preview.getGizmo().capture(transform, matrices, inventory, mode.isFirstPerson(), this.context);
+            this.preview.getGizmo().capture(transform, matrices, false, mode.isFirstPerson(), this.context);
         }
     }
 

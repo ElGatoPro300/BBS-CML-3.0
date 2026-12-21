@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
@@ -29,7 +30,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 public class MorphRenderer
@@ -66,9 +66,9 @@ public class MorphRenderer
         {
             if (canRender())
             {
-                try (WorldRenderScope scope = new WorldRenderScope())
+                try (WorldRenderScope scope = new WorldRenderScope(); RenderPassState.Depth depth = new RenderPassState.Depth())
                 {
-                    GlStateManager._enableDepthTest();
+                    depth.prepare();
 
                     float bodyYaw = state.bodyYaw;
                     int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(player.hurtTime > 0 || player.deathTime > 0));
@@ -167,57 +167,58 @@ public class MorphRenderer
 
         if (form != null)
         {
-            GlStateManager._enableDepthTest();
-
-            float bodyYaw = f;
-
-            /* The modifiers of a live form run on the clock of the entity, as the Step and the Trail do */
-            LiveModifierClock.set(livingEntity.age + g);
-
-            /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
-            StepLiveHold.Plan plan = StepLiveHold.plan(form, livingEntity, g);
-
-            CopyLiveRenderer.renderCopies(form, new FormRenderingContext()
-                .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
-                .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), livingEntity, matrixStack, g, plan);
-
-            /* The entity is put back after the draw */
-            StepLiveHold.Frame held = plan == null ? null : plan.begin();
-
-            try
+            try (RenderPassState.Depth depth = new RenderPassState.Depth())
             {
-                if (held != null)
+                depth.prepare();
+
+                float bodyYaw = f;
+
+                /* The modifiers of a live form run on the clock of the entity, as the Step and the Trail do */
+                LiveModifierClock.set(livingEntity.age + g);
+
+                /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
+                StepLiveHold.Plan plan = StepLiveHold.plan(form, livingEntity, g);
+
+                CopyLiveRenderer.renderCopies(form, new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), livingEntity, matrixStack, g, plan);
+
+                /* The entity is put back after the draw */
+                StepLiveHold.Frame held = plan == null ? null : plan.begin();
+
+                try
                 {
-                    bodyYaw = Lerps.lerp(livingEntity.lastBodyYaw, livingEntity.bodyYaw, g);
+                    if (held != null)
+                    {
+                        bodyYaw = Lerps.lerp(livingEntity.lastBodyYaw, livingEntity.bodyYaw, g);
+                    }
+
+                    matrixStack.push();
+
+                    if (held != null)
+                    {
+                        matrixStack.translate(held.dx, held.dy, held.dz);
+                    }
+
+                    matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+
+                    FormUtilsClient.render(form, new FormRenderingContext()
+                        .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, held == null ? g : held.partial)
+                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera())
+                        .stepGroups(plan == null ? null : plan.stepGroups()));
+
+                    matrixStack.pop();
                 }
-
-                matrixStack.push();
-
-                if (held != null)
+                finally
                 {
-                    matrixStack.translate(held.dx, held.dy, held.dz);
+                    LiveModifierClock.clear();
+
+                    if (held != null)
+                    {
+                        held.restore();
+                    }
                 }
-
-                matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
-
-                FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, held == null ? g : held.partial)
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera())
-                    .stepGroups(plan == null ? null : plan.stepGroups()));
-
-                matrixStack.pop();
             }
-            finally
-            {
-                LiveModifierClock.clear();
-
-                if (held != null)
-                {
-                    held.restore();
-                }
-            }
-
-            GlStateManager._disableDepthTest();
 
             return true;
         }
