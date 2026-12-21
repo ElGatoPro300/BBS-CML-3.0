@@ -41,10 +41,18 @@ public final class BendStrips
     public float[] bend(float[] quads)
     {
         List<float[]> strips = new ArrayList<>();
+        List<float[]> bounds = new ArrayList<>();
 
         for (int i = 0; i < quads.length; i += QUAD)
         {
             this.cut(quads, i, strips);
+
+            float[] bound = getBounds(quads, i);
+
+            while (bounds.size() < strips.size())
+            {
+                bounds.add(bound);
+            }
         }
 
         float[] bent = new float[strips.size() * QUAD];
@@ -52,16 +60,39 @@ public final class BendStrips
         for (int i = 0; i < strips.size(); i++)
         {
             float[] strip = strips.get(i);
+            float[] rest = strip.clone();
 
-            for (int corner = 0; corner < QUAD; corner += VERTEX)
+            for (int corner = 0; corner < 4; corner++)
             {
-                this.move(strip, corner);
+                this.move(strip, corner * VERTEX);
+
+                if (this.deformer.getCut() != 0F)
+                {
+                    this.slide(strip, rest, bounds.get(i), corner, this.deformer.getCut());
+                }
             }
 
             System.arraycopy(strip, 0, bent, i * QUAD, QUAD);
         }
 
         return bent;
+    }
+
+    /** The smallest u and v of a quad, then the biggest. */
+    private static float[] getBounds(float[] quads, int at)
+    {
+        float[] bounds = {quads[at + 3], quads[at + 4], quads[at + 3], quads[at + 4]};
+
+        for (int i = at; i < at + QUAD; i += VERTEX)
+        {
+            for (int j = 0; j < 2; j++)
+            {
+                bounds[j] = Math.min(bounds[j], quads[i + 3 + j]);
+                bounds[j + 2] = Math.max(bounds[j + 2], quads[i + 3 + j]);
+            }
+        }
+
+        return bounds;
     }
 
     private void cut(float[] quads, int at, List<float[]> strips)
@@ -120,6 +151,28 @@ public final class BendStrips
         }
 
         return strip;
+    }
+
+    /** Moves the texture of a corner that was cut, along the side of its strip that goes along the limb and not past its quad. */
+    private void slide(float[] strip, float[] rest, float[] bounds, int corner, float distance)
+    {
+        /* The first corner is across from the last one, and the second from the third */
+        int at = corner * VERTEX;
+        int across = (3 - corner) * VERTEX;
+        float length = this.getPosition(rest, across) - this.getPosition(rest, at);
+
+        if (Math.abs(length) < EPSILON)
+        {
+            return;
+        }
+
+        for (int i = 0; i < 2; i++)
+        {
+            float from = rest[at + 3 + i];
+            float moved = from + (rest[across + 3 + i] - from) * distance / length;
+
+            strip[at + 3 + i] = Math.max(bounds[i], Math.min(bounds[i + 2], moved));
+        }
     }
 
     private float getPosition(float[] vertices, int at)

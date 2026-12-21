@@ -102,7 +102,8 @@ final class BendCorner
         return point.dot(this.along);
     }
 
-    void transform(Vector3f point)
+    /** @return how far the plane cut the point along the limb, toward the half that moves; what is stretched to the plane does not count */
+    float transform(Vector3f point)
     {
         float position = this.getPosition(point);
         float distance = Math.abs(position);
@@ -127,5 +128,12 @@ final class BendCorner
         {
             this.fold.transform(point);
         }
+
+        if (end <= 0F)
+        {
+            return 0F;
+        }
+
+        return position > 0F ? slid - distance : distance - slid;
     }
 }

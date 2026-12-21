@@ -28,6 +28,8 @@ final class BendCutter
     final List<Float> normals = new ArrayList<>();
     final List<Float> uvs = new ArrayList<>();
     final List<Float> middles = new ArrayList<>();
+    /** The box of the UV of the whole face each triangle was cut from: the smallest u and v, then the biggest. */
+    final List<Float> bounds = new ArrayList<>();
     final List<Float> windings = new ArrayList<>();
     /** The triangle each one was cut from, in the order they were given. */
     final List<Integer> sources = new ArrayList<>();
@@ -38,6 +40,8 @@ final class BendCutter
     private final float[] zone;
     private float[] planes;
     private int source = -1;
+    private final Vector2f minUv = new Vector2f();
+    private final Vector2f maxUv = new Vector2f();
 
     /** A corner of a face: its position in pixels from the pivot, its normal and its UV. */
     private record Corner(Vector3f position, Vector3f normal, Vector2f uv)
@@ -221,6 +225,10 @@ final class BendCutter
 
         this.windings.add(!flat ? 0F : cross.dot(a.normal) < 0F ? -1F : 1F);
         this.sources.add(this.source);
+        this.bounds.add(this.minUv.x);
+        this.bounds.add(this.minUv.y);
+        this.bounds.add(this.maxUv.x);
+        this.bounds.add(this.maxUv.y);
     }
 
     private static boolean isParallelogram(List<Corner> corners)
@@ -238,6 +246,15 @@ final class BendCutter
     private void addFace(List<Corner> face, Vector2f middle, boolean flat)
     {
         List<Corner> remaining = face;
+
+        this.minUv.set(face.get(0).uv);
+        this.maxUv.set(face.get(0).uv);
+
+        for (Corner corner : face)
+        {
+            this.minUv.min(corner.uv);
+            this.maxUv.max(corner.uv);
+        }
 
         for (float plane : this.planes)
         {

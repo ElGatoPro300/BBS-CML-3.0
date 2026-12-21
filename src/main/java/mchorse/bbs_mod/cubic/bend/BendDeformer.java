@@ -21,6 +21,7 @@ public final class BendDeformer
     private final Matrix4f rotation = new Matrix4f();
     /** {@code null} for a joint that is a curve. */
     private final BendCorner corner;
+    private float cut;
 
     /** @param angle the angle of the pose in degrees, added to the rest angle */
     public BendDeformer(BoneBend bend, Vector3f angle)
@@ -63,6 +64,15 @@ public final class BendDeformer
         return this.corner != null;
     }
 
+    /**
+     * How far along the axis of the limb a sharp joint cut the last point that was moved. The texture goes along by as much, so
+     * the face looks cut and not squeezed.
+     */
+    public float getCut()
+    {
+        return this.cut;
+    }
+
     /** The turn of the points at a position along the axis of the limb, from the axes of the limb to the ones of its vertices. */
     public Matrix4f getMatrix(float position, Matrix4f matrix)
     {
@@ -89,7 +99,9 @@ public final class BendDeformer
     {
         if (this.corner != null)
         {
-            this.corner.transform(point.sub(this.joint));
+            float moved = this.corner.transform(point.sub(this.joint));
+
+            this.cut = this.bend.positive ? moved : -moved;
 
             return this.bend.frame.transform(point.add(this.joint));
         }

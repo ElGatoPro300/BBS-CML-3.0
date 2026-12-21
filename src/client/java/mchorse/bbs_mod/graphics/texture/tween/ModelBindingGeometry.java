@@ -556,9 +556,9 @@ public final class ModelBindingGeometry
     {
         BendMesh mesh = new BendMesh(group, group.getLimb().joint, null);
         float[] positions = new float[mesh.getVertexCount() * 3];
-        float[] uvs = mesh.getUvs();
+        float[] uvs = new float[mesh.getVertexCount() * 2];
 
-        mesh.deform(group.createDeformer(false), positions, new float[positions.length]);
+        mesh.deform(group.createDeformer(false), positions, new float[positions.length], uvs);
 
         for (int i = 0; i < mesh.getVertexCount(); i += 3)
         {

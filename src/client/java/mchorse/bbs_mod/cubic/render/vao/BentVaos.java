@@ -28,7 +28,6 @@ public final class BentVaos
     private BendMesh mesh;
     /** The triangles of the mesh in the order they are drawn, so each piece is together. */
     private int[] order;
-    private float[] uvs;
     private byte[] sides;
     private int[] pieceFirst;
     private int[] pieceCount;
@@ -115,7 +114,6 @@ public final class BentVaos
         this.order = IntStream.range(0, triangles).boxed()
             .sorted(Comparator.<Integer>comparingInt((i) -> pieces[i]).thenComparingInt((i) -> slices[i]))
             .mapToInt(Integer::intValue).toArray();
-        this.uvs = this.reorder(this.mesh.getUvs(), 6);
         this.setPieces(pieces, slices);
 
         byte[] sides = this.source.getSides();
@@ -178,18 +176,22 @@ public final class BentVaos
         float[] positions = new float[this.mesh.getVertexCount() * 3];
         float[] normals = new float[positions.length];
 
-        this.mesh.deform(deformer, positions, normals);
+        float[] uvs = new float[this.mesh.getVertexCount() * 2];
+
+        this.mesh.deform(deformer, positions, normals, uvs);
         shape.positions = this.reorder(positions, 9);
         normals = this.reorder(normals, 9);
+        uvs = this.reorder(uvs, 6);
 
         if (shape.vao == null)
         {
-            shape.vao = new ModelVAO(new ModelVAOData(shape.positions, normals, new float[this.mesh.getVertexCount() * 4], this.uvs)).setSides(this.sides);
+            shape.vao = new ModelVAO(new ModelVAOData(shape.positions, normals, new float[this.mesh.getVertexCount() * 4], uvs)).setSides(this.sides);
             shape.vao.setPieces(this.pieceFirst, this.pieceCount, new float[this.pieceFirst.length * 3]);
         }
         else
         {
             shape.vao.updateGeometry(shape.positions, normals);
+            shape.vao.setTexCoords(uvs);
         }
 
         shape.vao.setPositions(shape.positions);

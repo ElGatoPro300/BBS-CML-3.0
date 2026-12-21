@@ -17,6 +17,7 @@ public final class BentLimb
     private BendMesh mesh;
     private float[] positions = new float[0];
     private float[] normals = new float[0];
+    private float[] uvs = new float[0];
     private float[] box;
     private ModelVAO vao;
     /** Whether the buffer still has the shape of a former angle. */
@@ -35,6 +36,7 @@ public final class BentLimb
             this.mesh = mesh;
             this.positions = new float[mesh.getVertexCount() * 3];
             this.normals = new float[mesh.getVertexCount() * 3];
+            this.uvs = new float[mesh.getVertexCount() * 2];
         }
 
         this.angle.set(angle);
@@ -42,7 +44,7 @@ public final class BentLimb
         this.stale = true;
         this.box = null;
 
-        mesh.deform(deformer, this.positions, this.normals);
+        mesh.deform(deformer, this.positions, this.normals, this.uvs);
     }
 
     public int getVertexCount()
@@ -63,7 +65,7 @@ public final class BentLimb
 
     public float[] getUvs()
     {
-        return this.mesh.getUvs();
+        return this.uvs;
     }
 
     /** The box around the limb as min x, y, z then max x, y, z, in the space of its vertices. */
@@ -88,16 +90,17 @@ public final class BentLimb
     {
         if (this.vao == null || this.stale)
         {
-            float[] tangents = BBSRendering.calculateTangents(this.positions, this.normals, this.mesh.getUvs());
+            float[] tangents = BBSRendering.calculateTangents(this.positions, this.normals, this.uvs);
 
             if (this.vao == null)
             {
-                this.vao = new ModelVAO(new ModelVAOData(this.positions, this.normals, tangents, this.mesh.getUvs()));
+                this.vao = new ModelVAO(new ModelVAOData(this.positions, this.normals, tangents, this.uvs));
                 this.vao.setMidTexCoords(this.mesh.getMiddles());
             }
             else
             {
                 this.vao.updateGeometry(this.positions, this.normals, tangents);
+                this.vao.setTexCoords(this.uvs);
             }
 
             CubicVAOBuilderRenderer.setPieces(this.vao, this.mesh.getPieces(), this.positions);

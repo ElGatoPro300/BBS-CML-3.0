@@ -437,6 +437,12 @@ public class ModelVAO implements IModelVAO
         this.replaceBuffer(this.buffers[2], tangents);
     }
 
+    /** Replaces the UV of the vertices (two floats each). */
+    public void setTexCoords(float[] texCoords)
+    {
+        this.replaceBuffer(this.buffers[3], texCoords);
+    }
+
     /** Replaces the middle of the UV of the face of each vertex (two floats each), for faces that are cut into more triangles. */
     public void setMidTexCoords(float[] midTexCoords)
     {

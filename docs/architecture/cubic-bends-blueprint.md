@@ -295,6 +295,8 @@ Known limits: the IK does not count a bend inside its chain (section 13); a text
 - `BendCorner`: both halves stay straight and are cut along the plane between them, as the corner of a frame. Points slide along
   the limb to that plane, so the faces stay flat and the base and the outer layer of a skin do not cross at the inner side.
 - The texture only changes at the corner: cut on the inner side, stretched over a quarter of `size` on the outer one.
+- On the inner side the UV of a cut point moves along with it (`BendDeformer.getCut`), inside the UV of its own face, so the pixels
+  are cut by the plane and not squeezed against it. A bent limb therefore has its own UV, which `BendMesh.deform` fills.
 - More closed than about 100 degrees, the corner is cut flat instead of growing a point. More closed than about 120 the halves go
   into each other, and their sides can flicker where they cross.
 - A twist around the limb is still spread over `size`. Without it a sharp joint does not use the size, and its field is disabled.

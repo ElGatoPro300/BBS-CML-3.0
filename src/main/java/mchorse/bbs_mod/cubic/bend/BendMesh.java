@@ -31,6 +31,9 @@ public final class BendMesh
     private float[] normals;
     private float[] uvs;
     private float[] middles;
+    /** How much the UV of each triangle changes for a pixel along the axis, and the box of the UV of its face. */
+    private float[] slopes;
+    private float[] bounds;
     /** For a flat triangle, whether its winding agrees with its normal (1 or -1); 0 for one with a normal per vertex. */
     private float[] windings;
     /** Every vertex turns as its ring does: the vertices at the same position along the axis. */
@@ -104,6 +107,8 @@ public final class BendMesh
         this.uvs = CollectionUtils.toArray(cutter.uvs);
         this.middles = CollectionUtils.toArray(cutter.middles);
         this.windings = CollectionUtils.toArray(cutter.windings);
+        this.bounds = CollectionUtils.toArray(cutter.bounds);
+        this.slopes = this.createSlopes();
         this.sources = cutter.sources.stream().mapToInt(Integer::intValue).toArray();
         this.rings = new int[this.getVertexCount()];
 
@@ -143,6 +148,39 @@ public final class BendMesh
         this.ringPositions = CollectionUtils.toArray(ordered);
     }
 
+    private float[] createSlopes()
+    {
+        float[] slopes = new float[this.windings.length * 2];
+        Vector3f first = new Vector3f();
+        Vector3f second = new Vector3f();
+
+        for (int i = 0; i < this.windings.length; i++)
+        {
+            int at = i * 9;
+            int uv = i * 6;
+
+            first.set(this.rest[at + 3] - this.rest[at], this.rest[at + 4] - this.rest[at + 1], this.rest[at + 5] - this.rest[at + 2]);
+            second.set(this.rest[at + 6] - this.rest[at], this.rest[at + 7] - this.rest[at + 1], this.rest[at + 8] - this.rest[at + 2]);
+
+            /* The axis as a sum of two edges, as near as the plane of the triangle allows */
+            float a = first.dot(first);
+            float b = first.dot(second);
+            float c = second.dot(second);
+            float d = first.get(this.axis);
+            float e = second.get(this.axis);
+            float determinant = a * c - b * b;
+            float x = (d * c - e * b) / determinant;
+            float y = (e * a - d * b) / determinant;
+
+            for (int j = 0; j < 2; j++)
+            {
+                slopes[i * 2 + j] = x * (this.uvs[uv + 2 + j] - this.uvs[uv + j]) + y * (this.uvs[uv + 4 + j] - this.uvs[uv + j]);
+            }
+        }
+
+        return slopes;
+    }
+
     static float[] getPlanes(BoneBend bend)
     {
         float[] planes = new float[SLICES + 1];
@@ -160,7 +198,7 @@ public final class BendMesh
         return this.rest.length / 3;
     }
 
-    /** Two per vertex, as the faces have them. The bend does not change them. */
+    /** Two per vertex, as the faces have them at rest. */
     public float[] getUvs()
     {
         return this.uvs;
@@ -196,12 +234,18 @@ public final class BendMesh
      *
      * @param positions three per vertex
      * @param normals three per vertex
+     * @param uvs two per vertex, or {@code null}
      */
-    public void deform(BendDeformer deformer, float[] positions, float[] normals)
+    public void deform(BendDeformer deformer, float[] positions, float[] normals, float[] uvs)
     {
         Matrix4f[] turns = new Matrix4f[this.ringPositions.length];
         Vector3f[] corners = {new Vector3f(), new Vector3f(), new Vector3f()};
         Vector3f normal = new Vector3f();
+
+        if (uvs != null)
+        {
+            System.arraycopy(this.uvs, 0, uvs, 0, uvs.length);
+        }
 
         for (int i = 0; i < turns.length; i++)
         {
@@ -220,6 +264,11 @@ public final class BendMesh
                 if (deformer.isSharp() && this.rings[vertex] != this.stillRing)
                 {
                     deformer.transformLimb(corners[j]);
+
+                    if (uvs != null && deformer.getCut() != 0F)
+                    {
+                        this.slide(uvs, i, vertex, deformer.getCut());
+                    }
                 }
                 else
                 {
@@ -257,6 +306,16 @@ public final class BendMesh
                 normals[index + 1] = normal.y;
                 normals[index + 2] = normal.z;
             }
+        }
+    }
+
+    private void slide(float[] uvs, int triangle, int vertex, float distance)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            float moved = uvs[vertex * 2 + i] + this.slopes[triangle * 2 + i] * distance;
+
+            uvs[vertex * 2 + i] = MathUtils.clamp(moved, this.bounds[triangle * 4 + i], this.bounds[triangle * 4 + 2 + i]);
         }
     }
 
