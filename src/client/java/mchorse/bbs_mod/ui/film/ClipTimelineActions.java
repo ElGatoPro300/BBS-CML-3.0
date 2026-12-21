@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.converters.IClipConverter;
@@ -185,6 +186,12 @@ public class ClipTimelineActions
         if (clip instanceof CameraClip)
         {
             ((CameraClip) clip).fromCamera(this.host.getDelegate().getCamera());
+        }
+
+        if (clip instanceof SoundActionClip sound)
+        {
+            /* A new sound clip cuts its sound at its end when the setting of real durations is on */
+            sound.fit.set(BBSSettings.recordingSoundRealDuration.get());
         }
 
         this.addClip(clip, tick, layer, duration);

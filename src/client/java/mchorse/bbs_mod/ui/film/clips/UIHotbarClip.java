@@ -69,10 +69,10 @@ public final class UIHotbarClip extends UIClip<HotbarClip>
         this.layoutEditor = new UIHudLayout(this.clip, this.editor, this::fillData);
         this.animateLayout = this.layoutEditor.animate;
         this.animateContent = this.toggle(this.clip.animateContent, "animate_content");
-        this.keyframes = new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes = UIClip.inspect(new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
         this.keyframes.setUndoId("hotbar_keyframes");
         this.keyframes.view.duration(() -> this.clip.duration.get());
-        UIButton edit = new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.editor.embedView(this.keyframes));
+        UIButton edit = new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.embedKeyframes(this.keyframes));
         this.sections.put("animation", new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.animateLayout, this.animateContent, this.toggle(this.clip.vanillaAnimations, "vanilla_animations"), edit));
         this.layoutFields = this.layoutEditor.fields;
         this.transform = this.layoutEditor.transform;

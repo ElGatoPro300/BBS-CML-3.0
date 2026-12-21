@@ -40,7 +40,13 @@ public abstract class ActionClip extends Clip
         return true;
     }
 
-    public final void applyClient(IEntity entity, Film film, Replay replay, int tick)
+    /** Whether the client action goes on for all the ticks of the clip ({@link #applyClientSpan}), and not only at its start. */
+    public boolean spansClip()
+    {
+        return false;
+    }
+
+    public final void applyClient(IEntity entity, Film film, Replay replay, int tick, boolean playing)
     {
         if (!this.enabled.get())
         {
@@ -49,6 +55,11 @@ public abstract class ActionClip extends Clip
 
         int relaive = tick - this.tick.get();
         int frequency = this.frequency.get();
+
+        if (this.spansClip() && relaive >= 0 && relaive < this.duration.get())
+        {
+            this.applyClientSpan(entity, film, replay, tick, playing);
+        }
 
         if (frequency == 0)
         {
@@ -64,6 +75,10 @@ public abstract class ActionClip extends Clip
     }
 
     protected void applyClientAction(IEntity entity, Film film, Replay replay, int tick)
+    {}
+
+    /** Called on every tick of the clip when {@link #spansClip()}, with whether the film is playing (and not parked, paused or dragged). */
+    protected void applyClientSpan(IEntity entity, Film film, Replay replay, int tick, boolean playing)
     {}
 
     public final void apply(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.capture.DeathTimeline.Phase;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Step;
 import mchorse.bbs_mod.film.capture.RailAngles;
 import mchorse.bbs_mod.film.capture.RollingSoundPlan;
+import mchorse.bbs_mod.film.capture.VolumeKeys;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -249,27 +250,30 @@ public final class CaptureDomainCheck
         expect("a cart under the speed of the game is silent", RollingSoundPlan.volumeAt(0.005D) == 0F);
         expect("the volume follows the speed up to half a block a tick", Math.abs(RollingSoundPlan.volumeAt(0.2D) - 0.14F) < 1E-5F && Math.abs(RollingSoundPlan.volumeAt(3D) - 0.35F) < 1E-5F);
 
-        RollingSoundPlan plan = new RollingSoundPlan(40);
+        RollingSoundPlan plan = new RollingSoundPlan();
 
-        expect("a sound of 40 ticks starts a clip every 10", plan.stride() == 10);
-        expect("a still cart starts nothing", plan.step(0, 0D) < 0F);
-        expect("a rolling cart starts the sound at once, at half the volume of four that overlap", Math.abs(plan.step(5, 0.3D) - 0.105F) < 1E-5F);
-        expect("and not again before a stride has passed", plan.step(10, 0.3D) < 0F && plan.step(14, 0.3D) < 0F);
-        expect("but again then, at the volume of that tick", Math.abs(plan.step(15, 0.4D) - 0.14F) < 1E-5F);
-        expect("a cart that stops waits and starts when it rolls", plan.step(60, 0D) < 0F && plan.step(70, 0.1D) > 0F);
+        plan.begin(5, 0.1F);
+        plan.sample(6, 0.2F);
+        plan.sample(9, 0.4F);
 
-        RollingSoundPlan heard = new RollingSoundPlan(40);
+        float[] stretch = plan.end();
 
-        expect("a loop that is not heard starts nothing", heard.stepVolume(0, 0F) < 0F && heard.stepVolume(1, 0.001F) < 0F);
-        expect("a loop that is heard starts a clip at its own volume over two", Math.abs(heard.stepVolume(22, 0.035F) - 0.0175F) < 1E-6F);
-        expect("a loop that gets much louder starts a clip before its time", Math.abs(heard.stepVolume(26, 0.34F) - 0.17F) < 1E-6F);
-        expect("but not one that is only a little louder", heard.stepVolume(30, 0.36F) < 0F);
-        expect("and not before the least ticks have passed", heard.stepVolume(27, 1F) < 0F);
+        expect("a stretch gives the volume of each of its ticks, from its start", stretch.length == 5 && stretch[0] == 0.1F && stretch[1] == 0.2F && stretch[2] == 0F && stretch[4] == 0.4F);
+        expect("and the plan is left empty for the next one", plan.end().length == 0);
 
-        RollingSoundPlan shortSound = new RollingSoundPlan(1);
+        float[] ramp = new float[41];
 
-        expect("a sound shorter than the least is held to it, with a clip at a time", shortSound.step(0, 0.3D) > 0F && Math.abs(shortSound.step(5, 0.3D) - 0.21F) < 1E-5F
-            && shortSound.step(7, 0.3D) < 0F);
+        for (int i = 0; i < ramp.length; i++)
+        {
+            ramp[i] = 0.1F + i * 0.015F;
+        }
+
+        VolumeKeys.Curve line = VolumeKeys.fit(ramp, ramp.length);
+
+        expect("a straight ramp of volume is two keys of its loudest", line != null && line.animated() && line.ticks().length == 2 && Math.abs(line.base() - 0.7F) < 1E-5F
+            && line.ticks()[0] == 0 && line.ticks()[1] == 40 && Math.abs(line.factors()[1] - 1F) < 1E-5F);
+        expect("a volume that stays gives one volume and no keys", !VolumeKeys.fit(new float[] {0.4F, 0.4F, 0.4F}, 3).animated() && VolumeKeys.fit(new float[] {0F, 0F}, 2) == null);
+        expect("a bump is kept", VolumeKeys.fit(new float[] {0.2F, 0.2F, 1F, 0.2F, 0.2F}, 5).ticks().length >= 3);
     }
 
     private static void expect(String name, boolean condition)

@@ -29,7 +29,7 @@ public class UIRemapperClip extends UIClip<RemapperClip>
     {
         super.registerUI();
 
-        this.keyframes = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes = UIClip.inspect(new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
         this.keyframes.view.backgroundRenderer((context) ->
         {
             UIReplaysEditor.renderBackground(context, this.keyframes.view, (Clips) this.clip.getParent(), this.clip.tick.get());

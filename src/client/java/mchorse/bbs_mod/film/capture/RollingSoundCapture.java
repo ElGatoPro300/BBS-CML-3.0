@@ -4,7 +4,6 @@ import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
 import mchorse.bbs_mod.mixin.client.SoundSystemAccessor;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.OggAudioStream;
 import net.minecraft.client.sound.Sound;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.sound.SoundManager;
@@ -17,9 +16,6 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.random.Random;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.ByteBuffer;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -29,32 +25,46 @@ import java.util.function.Consumer;
 /**
  * The rolling sound of the minecarts of a take. The game plays it with a loop that belongs to the cart (and that a take that starts after
  * the cart was made never hears start), so it is not heard as a sound: it is made again from the speed of the cart, with the volume the game
- * gives it, as a clip each time the sound ends.
+ * gives it, as one looping clip for each stretch of rolling.
  */
 final class RollingSoundCapture
 {
     /** How far, in blocks, the loop the game plays may be from the cart to be the cart's. */
     private static final double MAX_DISTANCE = 1.5D;
-    /** The ticks a sound is taken to last when its file cannot be read. */
-    private static final int FALLBACK_PERIOD = 80;
-    /** The most floats of a file that are counted, so a broken one cannot hold the game. */
-    private static final int READ_LIMIT = 1 << 20;
+    /** The ticks a sound is taken to last when its file cannot be read (the length of the game's own rolling sound, 1.94 s). */
+    private static final int FALLBACK_PERIOD = 39;
 
     private final Map<Entity, RollingSoundPlan> plans = new IdentityHashMap<>();
     /** The carts whose loop was heard at the last tick, so the tick it goes quiet at is known. */
     private final Set<Entity> sounding = Collections.newSetFromMap(new IdentityHashMap<>());
     private int period = -1;
 
-    /** Told that the loop of a cart went quiet. */
-    interface Ended
+    /** Told that the rolling of a cart ended, at a tick, with the volume the loop had at each tick of the stretch. */
+    interface Stretch
     {
-        void ended(int entityId, int tick);
+        void closed(int entityId, int tick, float[] samples);
     }
 
-    /** @return the ticks the sound of a clip lasts */
+    /** @return the ticks the sound of the loop lasts, to give a clip a length until its stretch ends */
     int length()
     {
         return Math.max(RollingSoundPlan.MIN_PERIOD, this.period());
+    }
+
+    /** Ends the stretch of each cart that is still rolling at the end of a take. */
+    void flush(int tick, Stretch stretch)
+    {
+        for (Entity cart : this.sounding)
+        {
+            RollingSoundPlan plan = this.plans.get(cart);
+
+            if (plan != null)
+            {
+                stretch.closed(cart.getId(), tick, plan.end());
+            }
+        }
+
+        this.sounding.clear();
     }
 
     void clear()
@@ -64,37 +74,39 @@ final class RollingSoundCapture
         this.period = -1;
     }
 
-    /** Notes the cart at a tick, and gives the clip to {@code sink} when its sound has to start. */
-    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Ended ended)
+    /**
+     * Notes the cart at a tick: a stretch of rolling starts when the loop is heard, and gives the clip to {@code sink}; it ends when the loop
+     * goes quiet (the game's loop stops at once when the cart does), and {@code stretch} gets the volumes the loop had.
+     */
+    void note(Entity entity, int tick, Consumer<RecordedSound> sink, Stretch stretch)
     {
         if (!(entity instanceof AbstractMinecartEntity cart) || cart.isSilent())
         {
             return;
         }
 
-        RollingSoundPlan plan = this.plans.computeIfAbsent(cart, (key) -> new RollingSoundPlan(this.period()));
+        RollingSoundPlan plan = this.plans.computeIfAbsent(cart, (key) -> new RollingSoundPlan());
         float real = realVolume(cart);
-        double speed = cart.getVelocity().horizontalLength();
 
         /* The loop the game plays for the cart says the volume it is heard at; when it cannot be found, the speed gives the volume the game would */
-        float volume = real >= 0F ? plan.stepVolume(tick, real) : plan.step(tick, speed);
-
-        /* The game's loop stops at once when the cart does, so the clips that are still sounding are cut there */
-        float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(speed);
+        float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(cart.getVelocity().horizontalLength());
 
         if (heard >= RollingSoundPlan.MIN_VOLUME)
         {
-            this.sounding.add(cart);
+            if (this.sounding.add(cart))
+            {
+                plan.begin(tick, heard);
+                sink.accept(new RecordedSound(cart.getId(), tick, SoundEvents.ENTITY_MINECART_RIDING.getId().toString(), SoundCategory.NEUTRAL.name(),
+                    cart.getX(), cart.getY(), cart.getZ(), heard, 1F, 0L, true));
+            }
+            else
+            {
+                plan.sample(tick, heard);
+            }
         }
         else if (this.sounding.remove(cart))
         {
-            ended.ended(cart.getId(), tick);
-        }
-
-        if (volume > 0F)
-        {
-            sink.accept(new RecordedSound(cart.getId(), tick, SoundEvents.ENTITY_MINECART_RIDING.getId().toString(), SoundCategory.NEUTRAL.name(),
-                cart.getX(), cart.getY(), cart.getZ(), volume, 1F, 0L, true));
+            stretch.closed(cart.getId(), tick, plan.end());
         }
     }
 
@@ -153,36 +165,11 @@ final class RollingSoundCapture
                 return FALLBACK_PERIOD;
             }
 
-            try (InputStream input = client.getResourceManager().open(Sound.FINDER.toResourcePath(sound.getLocation())); OggAudioStream stream = new OggAudioStream(input))
-            {
-                int bytes = 0;
-                int byteLimit = READ_LIMIT * 2;
+            int ticks = SoundFileLength.ticks(sound);
 
-                while (bytes < byteLimit)
-                {
-                    ByteBuffer buffer = stream.getBuffer(8192);
-
-                    if (buffer.remaining() == 0)
-                    {
-                        break;
-                    }
-
-                    bytes += buffer.remaining();
-                }
-
-                int frameSize = stream.getFormat().getFrameSize();
-
-                if (bytes >= byteLimit || bytes == 0 || frameSize <= 0)
-                {
-                    return FALLBACK_PERIOD;
-                }
-
-                double seconds = (bytes / (double) frameSize) / stream.getFormat().getSampleRate();
-
-                return Math.max(RollingSoundPlan.MIN_PERIOD, (int) Math.round(seconds * 20D));
-            }
+            return ticks <= 0 ? FALLBACK_PERIOD : Math.max(RollingSoundPlan.MIN_PERIOD, ticks);
         }
-        catch (IOException | RuntimeException exception)
+        catch (RuntimeException exception)
         {
             return FALLBACK_PERIOD;
         }

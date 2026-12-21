@@ -25,6 +25,7 @@ import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
 import mchorse.bbs_mod.particles.emitter.ParticleStepHold;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
@@ -230,7 +231,17 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                         this.colorPass.useShader(masked, shader, (plan) -> this.maskScope(masked, matrix, particleView, context.camera.position, bounds, plan));
                     }
 
-                    emitter.render(format, gpu ? () -> masked : shader, context.stack, context.overlay, context.getTransition());
+                    GlintTable glint = context.isPicking() ? null : GlintModifierPlans.bodyTableOf(this.form);
+
+                    /* The particles are translucent: they are drawn back to front with the other translucent forms. The mask of our own program
+                     * and the glint go in passes of their own over the particles, so with them the draw stays live */
+                    boolean queued = !gpu && glint == null
+                        && this.deferRender(emitter, format, shader, colors, bounds, emitter.colorAdjust != null, post, context, !Float.isNaN(stepped));
+
+                    if (!queued)
+                    {
+                        emitter.render(format, gpu ? () -> masked : shader, context.stack, context.overlay, context.getTransition());
+                    }
 
                     if (post)
                     {
@@ -240,8 +251,6 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     /* The glint of the form goes over what was drawn, with the world as the space of its pattern (a picking draw has none).
                      * Under a shader pack it is drawn after the pack composed the frame, with the own program of the glint, whose Form
                      * mapping blends the three planes of the world and so does not change with the camera or stretch */
-                    GlintTable glint = context.isPicking() ? null : GlintModifierPlans.bodyTableOf(this.form);
-
                     if (glint != null)
                     {
                         emitter.colorAdjust = null;
@@ -279,6 +288,65 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         Matrix4d viewToWorld = new Matrix4d().translate(camera.x, camera.y, camera.z).mul(new Matrix4d(particleView).invert());
 
         return new ColorLayerUniformScope(program.getGlRef(), plan, bounds, rootView, () -> viewToWorld);
+    }
+
+    /**
+     * Queues the draw of the particles in the soft queue, sorted with the other translucent forms. Everything the draw reads is copied now,
+     * as in {@link #deferMasked}: it runs later, with the matrices and the fog of this moment.
+     *
+     * @return whether it was queued (otherwise the caller draws it live)
+     */
+    private boolean deferRender(ParticleEmitter emitter, VertexFormat format, Supplier<ShaderProgram> shader, ColorPassPlan colors, ColorBounds bounds, boolean adjust,
+        boolean post, FormRenderingContext context, boolean held)
+    {
+        if (!BBSModClient.getSoftTransparency().getGate().canDefer(context.ui, context.isPicking()))
+        {
+            return false;
+        }
+
+        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        Vector3d camera = new Vector3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
+        Vector3d origin = new Vector3d(emitter.lastGlobal);
+        Matrix3f rotation = new Matrix3f(emitter.rotation);
+        float yaw = emitter.cYaw;
+        float pitch = emitter.cPitch;
+        Vector3d eye = new Vector3d(emitter.cX, emitter.cY, emitter.cZ);
+        int overlay = context.overlay;
+        float transition = context.getTransition();
+        float alpha = new Color().set(context.color).a;
+
+        return SoftFlatDraw.tryDeferTranslucent(alpha, context.ui, context.isPicking(), () -> origin.distanceSquared(camera), () ->
+        {
+            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+            emitter.lastGlobal.set(origin);
+            emitter.rotation.set(rotation);
+            emitter.cYaw = yaw;
+            emitter.cPitch = pitch;
+            emitter.cX = eye.x;
+            emitter.cY = eye.y;
+            emitter.cZ = eye.z;
+            emitter.hold = held ? this.stepHold : null;
+            emitter.colorAdjust = adjust && this.colorPass.set(colors, bounds) ? this.colorPass : null;
+
+            this.colorPass.suppressRedraws(post);
+            this.colorPass.skipVertexSteps(post);
+            gameRenderer.getLightmapTextureManager().enable();
+            gameRenderer.getOverlayTexture().setupOverlayColor();
+
+            try
+            {
+                emitter.render(format, shader, stack, overlay, transition);
+            }
+            finally
+            {
+                emitter.hold = null;
+                emitter.colorAdjust = null;
+
+                gameRenderer.getLightmapTextureManager().disable();
+                gameRenderer.getOverlayTexture().teardownOverlayColor();
+            }
+        });
     }
 
     /**
