@@ -84,6 +84,12 @@ public enum ParticleEmitterTrackCategory
         return TRACKS.containsKey(valueId);
     }
 
+    /** @return the id of the category, to tell it apart in the ids of the groups of the timeline */
+    public String id()
+    {
+        return this.id;
+    }
+
     /** @return the id of the localized name of the category */
     public String key()
     {

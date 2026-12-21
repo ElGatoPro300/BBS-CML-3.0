@@ -80,11 +80,7 @@ final class ParticleEmitterTrackRow
         UIKeyframeGroup group = UIKeyframeTrackLayout.customGroup(GROUP, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS,
             KeyframeTrackCatalog.Family.PARTICLES.color, collapsed.getOrDefault(GROUP, false));
 
-        sheets.forEach((sheet) ->
-        {
-            sheet.title = title(sheet.id);
-            group.add(sheet);
-        });
+        gather(group, sheets, collapsed);
         group.pager = new UIKeyframeGroupPager(
             () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, remembered, replay, form, index), () -> ask(editor, remembered, replay, form),
             UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER);
@@ -95,20 +91,39 @@ final class ParticleEmitterTrackRow
     }
 
     /**
-     * The name of the track of an emitter, by the id of its sheet ({@code emitters/<id>/<value>}). An axis is the name of its category and the axis,
-     * since the tracks are one list until they are gathered in groups.
+     * Sets the sheets under the emitters group in a folding group for each category that has tracks, in the order of the categories. The name of a
+     * track is short ("X" for an axis), since the group says what it is of. The state of each group is kept as the other groups' is.
      */
-    private static IKey title(String sheetId)
+    private static void gather(UIKeyframeGroup group, List<UIKeyframeSheet> sheets, Map<String, Boolean> collapsed)
     {
-        ParticleEmitterTrackCategory.Track track = ParticleEmitterTrackCategory.of(sheetId.substring(sheetId.lastIndexOf('/') + 1));
-
-        if (track.key().isEmpty())
+        for (ParticleEmitterTrackCategory category : ParticleEmitterTrackCategory.values())
         {
-            return track.category() == ParticleEmitterTrackCategory.OTHER ? IKey.constant(track.constant())
-                : IKey.comp(List.of(L10n.lang(track.category().key()), IKey.constant(" " + track.constant())));
-        }
+            String id = GROUP + ":" + category.id();
+            UIKeyframeGroup sub = null;
 
-        return L10n.lang(track.key());
+            for (UIKeyframeSheet sheet : sheets)
+            {
+                ParticleEmitterTrackCategory.Track track = ParticleEmitterTrackCategory.of(sheet.id.substring(sheet.id.lastIndexOf('/') + 1));
+
+                if (track.category() != category)
+                {
+                    continue;
+                }
+
+                if (sub == null)
+                {
+                    int color = KeyframeTrackCatalog.subcategoryTone(group.color, category.ordinal());
+
+                    sub = UIKeyframeTrackLayout.customGroup(id, L10n.lang(category.key()), color, collapsed.getOrDefault(id, false));
+                    sub.child = true;
+                    group.add(sub);
+                }
+
+                sheet.title = track.key().isEmpty() ? IKey.constant(track.constant()) : L10n.lang(track.key());
+                sheet.color = KeyframeTrackCatalog.shade(sub.color, sheet.id);
+                sub.add(sheet);
+            }
+        }
     }
 
     /** What the options of the group need here: the emitter the timeline shows, and the tracks listed again when the emitters change. */

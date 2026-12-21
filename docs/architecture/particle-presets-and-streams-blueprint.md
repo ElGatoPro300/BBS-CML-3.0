@@ -1150,7 +1150,7 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 
 1. **ET0 ✅ (section 59):** the pure table (D-ET1, D-ET2) and the label keys in `en_us` and `es_es`.
 2. **ET1 ✅ (section 60):** the names (D-ET3) in the timeline.
-3. **ET2:** the sub-groups with their folded state (D-ET4, D-ET5).
+3. **ET2 ✅ (section 61):** the sub-groups with their folded state (D-ET4, D-ET5).
 4. **ET3:** the same names where the values of an emitter are listed elsewhere (the track list of the replay and the filters, if they show the raw id), the README row and the checklist in game.
 
 ### 58.3 Questions before building
@@ -1171,3 +1171,13 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 ## 60. ET1 implementation notes ✅ (compiled; not run in game)
 
 In `ParticleEmitterTrackRow.add`, each sheet taken for the emitters group gets its title from `ParticleEmitterTrackCategory.of(<last part of the sheet id>)`: the localized name of the track, or, for an axis, **the name of its category and the axis** ("Offset X", "Área Y" in the language of the game). The short "X, Y, Z" of D-ET6 waits for ET2: until the tracks are in groups named for the category, three tracks called "X" in one list would not say which is which. A value that is not in the table shows its id as before. The id of the sheet and of the track do not change, so the keys, the selection and the film files are the same; the filters of the replay read the same title.
+
+## 61. ET2 implementation notes ✅ (compiled; not run in game)
+
+`ParticleEmitterTrackRow.gather` puts the tracks of the emitters group in **one folding sub-group per category that has tracks**, in the order of the enum (*Emission*, *Particle*, *Area*, *Offset*, *Motion*, *Other*). A sub-group is a `TrackGroup` with `child = true` (as the NBT data and the effects are), its id is `:particle_emitters:<category>`, its title the localized name of the category, its color a tone of the particles family by the place of the category (`subcategoryTone`), and the sheets under it take a shade of that color. The tracks are named **short** now: an axis is just *X*, *Y* or *Z* (not translated), the rest by their own name; the "Offset X" of ET1 was only for the flat list.
+
+**Where the fold is kept.** The state of every group is read from the `collapsed` map of the replay and written back by the same walk that remembers the others (`UIKeyframeTrackLayout.remember` goes through the children), and the editor also saves the fold of a `TrackGroup` in the layout settings (`setTrackGroupFolded`), which are the ones a layout preset carries. These ids have no `/` and are not UUIDs, so `portableTrackGroupFolds` keeps them in a preset. Nothing of that was changed: the new groups follow it by being `TrackGroup`s with a stable id. All of them start **open** (D-ET5) unless something was saved.
+
+**Streams** have no tracks, so nothing changes in their row.
+
+**To check in game (goes to the checklist of ET3):** the order and colors of the groups; folding one and reopening the film keeps it; a layout preset made with *Offset* folded gives a folded *Offset* in another film; the pager still goes through the emitters and the groups stay as they were; an emitter with a keyed track shows its keys inside the right group; the header row of a folded group still shows the keys of what is inside, as the other groups do.
