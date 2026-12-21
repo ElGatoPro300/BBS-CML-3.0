@@ -1,6 +1,6 @@
 # Cubic bends blueprint: animated limb bends for any cubic model (BD series)
 
-> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
 > The proposals of section 9 are accepted.
 
 ## 1. What is built
@@ -194,3 +194,16 @@ Not verified in game: the look with and without Iris, and the frame time with ma
   middle of a chain moves the tip off its target.
 
 A temporary fixture covered the frames of both walkers and the hand at the end of the bent mesh. Not verified in game.
+
+## 14. BD4: UI
+
+- `UIPoseBend` (X, Y, Z in degrees) is in the pose editor of a form, in the keyframes of a pose and in the ones of one bone.
+  It is only there when the model has a bone that bends, and only the axes that bend can be edited.
+- `UIModelBends` is a section of the model editor: a list of the bones (the ones that bend are marked) and the joint of the
+  selected one. "Test angle" bends the bone in the preview and is not saved.
+- `ValueMap` keeps `bends` and `bend_follow` in the settings: an edit writes over the keys of the entry, so the ones the editor
+  does not know stay in the file.
+- `ModelGroup.importedJoint` and `importedFollow` are what the file of the model says; the config goes over them.
+- 20 new strings in the 22 languages. The ones for Azerbaijani, Persian, Hebrew, Hungarian, Thai and Urdu should be read by a native speaker.
+
+Not verified in game: the layout of the fields and switching the language.

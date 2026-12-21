@@ -48,6 +48,14 @@ public class UIModelPoseEditor extends UIPoseEditor
     }
 
     @Override
+    protected void setBend(PoseTransform transform, int axis, float value)
+    {
+        this.valuePose.preNotify();
+        super.setBend(transform, axis, value);
+        this.valuePose.postNotify();
+    }
+
+    @Override
     protected void setColor(PoseTransform transform, int value)
     {
         this.valuePose.preNotify();

@@ -22,9 +22,29 @@ public final class BoneBends
     private final Map<String, BoneBend> bends = new HashMap<>();
     private final Map<String, Boolean> follow = new HashMap<>();
 
-    /** A fold around X at the middle of the geometry of the bone, whose lower half moves: an elbow or a knee. */
+    /** The bend of a bone: the one of the file of the model with what the config writes over it, or {@code null}. */
+    public static BoneBend read(ModelGroup group, MapType bends)
+    {
+        if (!bends.has(group.id))
+        {
+            return group.importedJoint == null ? null : group.importedJoint.copy();
+        }
+
+        BoneBend bend = createDefault(group);
+
+        bend.fromData(bends.getMap(group.id));
+
+        return bend;
+    }
+
+    /** The bend of the file of the model, or a fold around X at the middle of the geometry of the bone, whose lower half moves: an elbow or a knee. */
     public static BoneBend createDefault(ModelGroup group)
     {
+        if (group.importedJoint != null)
+        {
+            return group.importedJoint.copy();
+        }
+
         BoneBend bend = new BoneBend();
 
         bend.setEnabled(0, true);
@@ -78,16 +98,13 @@ public final class BoneBends
         MapType bends = config.getMap(KEY);
         MapType follow = config.getMap(FOLLOW_KEY);
 
-        for (String bone : bends.keys())
+        for (ModelGroup group : model.getAllGroups())
         {
-            ModelGroup group = model.getGroup(bone);
+            BoneBend bend = read(group, bends);
 
-            if (group != null)
+            if (bend != null && bend.bends())
             {
-                BoneBend bend = createDefault(group);
-
-                bend.fromData(bends.getMap(bone));
-                this.bends.put(bone, bend);
+                this.bends.put(group.id, bend);
             }
         }
 
@@ -97,13 +114,13 @@ public final class BoneBends
         }
     }
 
-    /** Gives every bone of the model its bend, and none to the ones the config leaves out. */
+    /** Gives every bone of the model its bend, and none to the ones that have none. */
     public void apply(Model model)
     {
         for (ModelGroup group : model.getAllGroups())
         {
             group.joint = this.bends.get(group.id);
-            group.followsBend = this.follow.getOrDefault(group.id, true);
+            group.followsBend = this.follow.getOrDefault(group.id, group.importedFollow);
         }
     }
 }

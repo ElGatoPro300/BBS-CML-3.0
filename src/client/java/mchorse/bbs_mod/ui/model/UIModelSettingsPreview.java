@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.Animator;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -23,6 +24,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix3f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -43,6 +45,8 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     private boolean walking;
     private String animationRole;
     private final Camera orbitCamera = new Camera();
+    private final Vector3f testAngle = new Vector3f();
+    private String testBone = "";
 
     UIModelSettingsPreview()
     {
@@ -226,6 +230,24 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         }
     }
 
+    /** Adds an angle to the bend of a bone in this preview only. */
+    void testBend(String bone, Vector3f angle)
+    {
+        this.testBone = bone;
+        this.testAngle.set(angle);
+    }
+
+    private void applyTestBend()
+    {
+        ModelGroup group = this.preview.model instanceof Model cubic ? cubic.getGroup(this.testBone) : null;
+
+        if (group != null && group.joint != null && this.testAngle.lengthSquared() > 0F)
+        {
+            group.joint = group.joint.copy();
+            group.joint.rest.add(this.testAngle);
+        }
+    }
+
     void setSettings(ModelSettings settings)
     {
         this.clock.reset();
@@ -301,6 +323,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         if (this.preview != null)
         {
             this.preview.applyBends();
+            this.applyTestBend();
         }
         try
         {

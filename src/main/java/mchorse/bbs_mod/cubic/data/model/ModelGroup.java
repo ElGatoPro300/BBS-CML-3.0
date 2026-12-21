@@ -48,6 +48,9 @@ public class ModelGroup implements IMapSerializable, RigBone
     public boolean limbPart;
     /** Whether this bone goes with the half of its parent that moves when the parent bends. */
     public boolean followsBend = true;
+    /** What the file of the model says about the two above, for a bone the config says nothing about. */
+    public BoneBend importedJoint;
+    public boolean importedFollow = true;
 
     public ModelGroup(String id)
     {

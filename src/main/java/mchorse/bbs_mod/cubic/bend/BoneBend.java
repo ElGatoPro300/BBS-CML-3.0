@@ -71,6 +71,12 @@ public final class BoneBend implements IMapSerializable
         return this.inverted[component] ? limited * -1F : limited;
     }
 
+    /** Whether the limb turns around any axis. */
+    public boolean bends()
+    {
+        return this.enabled[0] || this.enabled[1] || this.enabled[2];
+    }
+
     public BoneBend copy()
     {
         BoneBend bend = new BoneBend();
