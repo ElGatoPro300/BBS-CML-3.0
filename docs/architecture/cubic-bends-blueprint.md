@@ -1,6 +1,6 @@
 # Cubic bends blueprint: animated limb bends for any cubic model (BD series)
 
-> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14), BD5 ✅ (Mine-imator models, section 15). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
 > The proposals of section 9 are accepted.
 
 ## 1. What is built
@@ -207,3 +207,16 @@ A temporary fixture covered the frames of both walkers and the hand at the end o
 - 20 new strings in the 22 languages. The ones for Azerbaijani, Persian, Hebrew, Hungarian, Thai and Urdu should be read by a native speaker.
 
 Not verified in game: the layout of the fields and switching the language.
+
+## 15. BD5: Mine-imator models
+
+- The importer makes the geometry straight. `BoneBend.frame` keeps the rest rotation, which stays baked in the vertices, so
+  "along the limb" is still an axis of the part. `lock_bend` is `importedFollow` of the child; a shape with `"bend": false` is a
+  cube with `rigid`, which stays with the half that does not move.
+- `inherit_bend` is `BoneBend.inherit`: `ModelGroup.getBendAngle` adds the angle of the parent (its rest and its pose) at the
+  moment of drawing, so it follows an animation. It has no control in the model editor; the config key is `inherit`.
+- A temporary fixture compared the 6 real files, at rest, with their `.miobject` and with forced bends, against the baked import:
+  341,896 corners and all the pivots match within 0.0001 px. The curve between them is now cut in 12 slices and not in
+  steps of one pixel: at rest the limits of a limb move 0.13 px at most.
+- **What changes in a scene that exists:** a pose on a child of a part that is bent at rest turns around the axes of the
+  bent half, as in Mine-imator, and not around the ones of the straight part. A model without rest angles does not change.

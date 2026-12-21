@@ -63,6 +63,27 @@ public class ModelGroup implements IMapSerializable, RigBone
         return this.limbPart && this.parent != null ? this.parent.getLimb() : this;
     }
 
+    /** The angle of the pose, with the one of the parent when the bend inherits it. The rest angle of the limb is not in it. */
+    public Vector3f getBendAngle(Vector3f angle)
+    {
+        ModelGroup limb = this.getLimb();
+        ModelGroup above = limb.parent == null ? null : limb.parent.getLimb();
+
+        if (limb.joint == null || !limb.joint.inherit || above == null || above.joint == null)
+        {
+            return angle.set(limb.bend);
+        }
+
+        above.getBendAngle(angle).add(above.joint.rest);
+
+        for (int i = 0; i < 3; i++)
+        {
+            angle.setComponent(i, limb.bend.get(i) + (above.joint.isEnabled(i) ? angle.get(i) : 0F));
+        }
+
+        return angle;
+    }
+
     /** The bend of the limb as it is posed now, or {@code null} when it is straight. */
     public BendDeformer createDeformer()
     {
@@ -73,7 +94,7 @@ public class ModelGroup implements IMapSerializable, RigBone
             return null;
         }
 
-        BendDeformer deformer = new BendDeformer(limb.joint, limb.bend);
+        BendDeformer deformer = new BendDeformer(limb.joint, limb.getBendAngle(new Vector3f()));
 
         return deformer.isActive() ? deformer : null;
     }

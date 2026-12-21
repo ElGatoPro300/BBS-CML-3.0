@@ -6,6 +6,8 @@ import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
+import org.joml.Vector3f;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,13 +38,13 @@ public final class BentLimbCache
 
         private BentLimb get(ModelGroup group, BendDeformer deformer, ShapeKeys keys)
         {
-            ModelGroup limb = group.getLimb();
+            Vector3f angle = group.getBendAngle(new Vector3f());
 
             for (int i = 0; i < this.shapes.size(); i++)
             {
                 BentLimb shape = this.shapes.get(i);
 
-                if (shape.matches(limb.bend, keys))
+                if (shape.matches(angle, keys))
                 {
                     this.shapes.add(0, this.shapes.remove(i));
 
@@ -52,7 +54,7 @@ public final class BentLimbCache
 
             BentLimb shape = this.shapes.size() < MAX_SHAPES ? new BentLimb() : this.shapes.remove(this.shapes.size() - 1);
 
-            shape.bend(keys == null ? this.mesh : new BendMesh(group, this.joint, keys), deformer, limb.bend, keys);
+            shape.bend(keys == null ? this.mesh : new BendMesh(group, this.joint, keys), deformer, angle, keys);
             this.shapes.add(0, shape);
 
             return shape;

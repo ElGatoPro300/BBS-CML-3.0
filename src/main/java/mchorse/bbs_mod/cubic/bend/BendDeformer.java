@@ -3,11 +3,12 @@ package mchorse.bbs_mod.cubic.bend;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
  * Turns the points of a limb around its joint for one angle of a {@link BoneBend}. Points are in pixels from the pivot of
- * the bone. It keeps scratch objects, so an instance belongs to one thread.
+ * the bone, in the axes of the limb ({@link BoneBend#frame}). It keeps scratch objects, so an instance belongs to one thread.
  */
 public final class BendDeformer
 {
@@ -44,35 +45,23 @@ public final class BendDeformer
         return this.active;
     }
 
-    /** Bends a point of the limb, in place. */
-    public Vector3f apply(Vector3f point)
-    {
-        return this.active ? this.turn(point, this.getWeight(point.get(this.bend.axis))) : point;
-    }
-
-    /** Turns a point with the whole angle, in place: for what is attached to the half that moves. */
-    public Vector3f applyFull(Vector3f point)
-    {
-        return this.active ? this.turn(point, 1F) : point;
-    }
-
-    /** The turn of every point at a position along the axis of the limb. */
+    /** The turn of every point at a position along the axis of the limb, from the axes of the limb to the ones of its vertices. */
     public Matrix4f getMatrix(float position, Matrix4f matrix)
     {
-        return this.active ? this.getTurn(this.getWeight(position), matrix) : matrix.identity();
+        return this.getTurn(this.getWeight(position), matrix);
     }
 
-    /** The turn of what is attached to the half that moves. */
+    /** The turn of what is attached to the half that moves, from the axes of the vertices to themselves. */
     public Matrix4f getFullMatrix(Matrix4f matrix)
     {
-        return this.active ? this.getTurn(1F, matrix) : matrix.identity();
+        return this.getTurn(1F, matrix).rotate(this.bend.frame.conjugate(new Quaternionf()));
     }
 
     private Matrix4f getTurn(float weight, Matrix4f matrix)
     {
         this.setRotation(weight);
 
-        return matrix.translation(this.joint).mul(this.rotation).translate(-this.joint.x, -this.joint.y, -this.joint.z);
+        return matrix.rotation(this.bend.frame).translate(this.joint).mul(this.rotation).translate(-this.joint.x, -this.joint.y, -this.joint.z);
     }
 
     /** How much of the angle a point takes, from 0 in the half that stays to 1 in the one that moves. */
@@ -83,13 +72,6 @@ public final class BendDeformer
         weight = Math.max(0F, Math.min(1F, weight));
 
         return this.bend.positive ? weight : 1F - weight;
-    }
-
-    private Vector3f turn(Vector3f point, float weight)
-    {
-        this.setRotation(weight);
-
-        return this.rotation.transformPosition(point.sub(this.joint)).add(this.joint);
     }
 
     private void setRotation(float weight)

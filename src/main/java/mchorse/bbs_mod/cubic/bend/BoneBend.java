@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.MapType;
 
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
@@ -32,6 +33,10 @@ public final class BoneBend implements IMapSerializable
     public final Vector3f rest = new Vector3f();
     public final Vector3f min = new Vector3f(-180F);
     public final Vector3f max = new Vector3f(180F);
+    /** Turns the axes of the limb into the ones of its vertices: an importer that bakes the rest rotation leaves it here. Not in the data. */
+    public final Quaternionf frame = new Quaternionf();
+    /** Whether the angle of the parent bone is added to this one. */
+    public boolean inherit;
 
     private final boolean[] enabled = new boolean[3];
     private final boolean[] inverted = new boolean[3];
@@ -88,6 +93,8 @@ public final class BoneBend implements IMapSerializable
         bend.rest.set(this.rest);
         bend.min.set(this.min);
         bend.max.set(this.max);
+        bend.frame.set(this.frame);
+        bend.inherit = this.inherit;
 
         for (int i = 0; i < 3; i++)
         {
@@ -109,6 +116,8 @@ public final class BoneBend implements IMapSerializable
             && this.rest.equals(bend.rest)
             && this.min.equals(bend.min)
             && this.max.equals(bend.max)
+            && this.frame.equals(bend.frame)
+            && this.inherit == bend.inherit
             && Arrays.equals(this.enabled, bend.enabled)
             && Arrays.equals(this.inverted, bend.inverted);
     }
@@ -126,6 +135,7 @@ public final class BoneBend implements IMapSerializable
         data.putBool("positive", this.positive);
         data.putFloat("offset", this.offset);
         data.putFloat("size", this.size);
+        data.putBool("inherit", this.inherit);
 
         for (int i = 0; i < 3; i++)
         {
@@ -146,6 +156,7 @@ public final class BoneBend implements IMapSerializable
         this.positive = data.getBool("positive", this.positive);
         this.offset = data.getFloat("offset", this.offset);
         this.size = data.getFloat("size", this.size);
+        this.inherit = data.getBool("inherit", this.inherit);
 
         for (int i = 0; i < 3; i++)
         {

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
@@ -34,7 +35,8 @@ public final class BendMesh
 
     private final Vector3f pivot;
     private final int axis;
-    /** The triangles at rest, in pixels from the pivot of the limb. */
+    private final Quaternionf toLimb;
+    /** The triangles at rest, in pixels from the pivot of the limb and in its axes. */
     private final float[] rest;
     private final float[] normals;
     private final float[] uvs;
@@ -130,16 +132,23 @@ public final class BendMesh
     {
         Triangles triangles = new Triangles();
         float[] planes = getPlanes(bend);
+        List<int[]> rigid = new ArrayList<>();
 
         this.pivot = new Vector3f(group.getLimb().initial.pivot);
         this.axis = bend.axis;
+        this.toLimb = bend.frame.conjugate(new Quaternionf());
 
         for (ModelCube cube : group.cubes)
         {
             int first = triangles.getVertexCount();
 
-            this.addCube(triangles, cube, planes);
+            this.addCube(triangles, cube, cube.rigid ? new float[0] : planes);
             this.addPiece(first, triangles.getVertexCount() - first);
+
+            if (cube.rigid)
+            {
+                rigid.add(new int[] {first, triangles.getVertexCount()});
+            }
         }
 
         int first = triangles.getVertexCount();
@@ -164,7 +173,11 @@ public final class BendMesh
         for (int i = 0; i < this.rings.length; i++)
         {
             /* Out of the zone the whole half turns the same */
-            float position = MathUtils.clamp(this.rest[i * 3 + this.axis], planes[0], planes[SLICES]);
+            int vertex = i;
+            boolean still = rigid.stream().anyMatch((range) -> vertex >= range[0] && vertex < range[1]);
+            float position = still
+                ? planes[bend.positive ? 0 : SLICES]
+                : MathUtils.clamp(this.rest[i * 3 + this.axis], planes[0], planes[SLICES]);
 
             this.rings[i] = positions.computeIfAbsent(position, (key) ->
             {
@@ -283,6 +296,7 @@ public final class BendMesh
     private Matrix4f getMatrix(Vector3f origin, Vector3f rotate)
     {
         return new Matrix4f()
+            .rotate(this.toLimb)
             .translate(origin.x - this.pivot.x, origin.y - this.pivot.y, origin.z - this.pivot.z)
             .rotateZ(MathUtils.toRad(rotate.z))
             .rotateY(MathUtils.toRad(rotate.y))

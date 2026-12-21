@@ -118,7 +118,7 @@ final class UIModelBends
         {
             /* A position along another axis means nothing: the joint goes to the middle again */
             bend.axis = b.getValue();
-            bend.offset = BoneBends.getCenter(this.getGroup(), bend.axis);
+            bend.offset = BoneBends.getCenter(this.getGroup(), bend);
         }, true)));
 
         for (IKey label : AXES)
