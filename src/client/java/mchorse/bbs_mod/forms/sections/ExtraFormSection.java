@@ -13,6 +13,8 @@ import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
+import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -85,6 +87,8 @@ public class ExtraFormSection extends FormSection
         extra.addForm(structure);
         extra.addForm(item);
         extra.addForm(vanillaParticle);
+        extra.addForm(new ParticleGroupForm());
+        extra.addForm(new ParticleStreamForm());
         extra.addForm(trail);
         extra.addForm(framebuffer);
         extra.addForm(fluid);

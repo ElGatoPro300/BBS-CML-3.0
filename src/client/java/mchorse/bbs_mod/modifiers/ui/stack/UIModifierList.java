@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierFolderHeader;
@@ -525,7 +526,7 @@ public class UIModifierList extends UIList<ModifierListRow>
 
         String type = element.getType().toString();
         String id = element.instanceId.get();
-        String shortId = id.length() > 8 ? id.substring(0, 8) : id;
+        String shortId = ModifierLabels.shortId(id);
         int textX = dotX + DOT_SIZE + DOT_GAP;
         int textY = y + (rowH - context.batcher.getFont().getHeight()) / 2;
         int typeColor = hover ? Colors.HIGHLIGHT : Colors.WHITE;
@@ -549,7 +550,7 @@ public class UIModifierList extends UIList<ModifierListRow>
 
         String type = row.modifier().getType().toString();
         String id = row.modifier().instanceId.get();
-        String shortId = id.length() > 8 ? id.substring(0, 8) : id;
+        String shortId = ModifierLabels.shortId(id);
 
         /* Filter / search still matches type + id; enabled state is visual only. */
         return type + " · " + shortId;

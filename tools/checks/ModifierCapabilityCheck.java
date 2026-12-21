@@ -152,6 +152,7 @@ public class ModifierCapabilityCheck
             materialReached && !material.isEmpty() ? material : null,
             outlineReached && !outline.isEmpty() ? outline : null,
             geometryReached && !outlineGeometry.isEmpty() ? outlineGeometry : null,
+            null,
             null
         );
     }

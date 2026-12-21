@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "category": "world",
+  "translation": "bbs.ui.particle_presets.names.explosion_small",
+  "emitters": [
+    {
+      "particle": "minecraft:explosion",
+      "burst": true,
+      "count": 1,
+      "shape": "point",
+      "area": [
+        0,
+        0,
+        0
+      ],
+      "velocity": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

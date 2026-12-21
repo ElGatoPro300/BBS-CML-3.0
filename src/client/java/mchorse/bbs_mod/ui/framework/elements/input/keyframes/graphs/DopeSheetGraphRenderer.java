@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroupPager;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
@@ -325,6 +326,11 @@ final class DopeSheetGraphRenderer
             int textY = y + (th - context.batcher.getFont().getHeight()) / 2;
 
             context.batcher.textShadow(group.emptyHint.get(), x, textY, Colors.setA(Colors.WHITE, 0.45F));
+        }
+
+        if (group.pager != null && th >= UIKeyframeGroupPager.MIN_HEIGHT)
+        {
+            group.pager.render(context, area.x + this.owner.getKeyframes().getLabelWidth() + 6, y, th);
         }
     }
 

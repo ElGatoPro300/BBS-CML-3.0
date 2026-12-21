@@ -424,6 +424,7 @@ public class FilmRecordingSession
             BBSModClient.getFilms().getEditorMobCapture().recordTick(panel.getData(), panel.getCursor());
             BBSModClient.getFilms().getEditorMobCapture().recordPlayerMount(panel.getData(), panel.getCursor(), panel.getData().replays.getList().indexOf(this.host.getReplay()));
             BBSModClient.getFilms().getEditorMobCapture().recordRopes(panel.getData(), panel.getCursor(), panel.getData().replays.getList().indexOf(this.host.getReplay()));
+            BBSModClient.getFilms().getEditorMobCapture().recordParticleEffects(panel.getData(), panel.getCursor(), panel.getData().replays.getList().indexOf(this.host.getReplay()));
             BBSModClient.getFilms().getEditorProjectileCapture().recordTick(panel.getData(), panel.getCursor(), BBSModClient.getFilms().getEditorMobCapture(), BBSModClient.getFilms().actors.get(panel.getData().getId()));
 
             if (this.povCapture != null)

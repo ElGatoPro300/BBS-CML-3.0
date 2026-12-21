@@ -12,6 +12,7 @@
         "ItemEntityMixin",
         "ArmorStandEntityMixin",
         "FishingBobberEntityAccessor",
+        "LivingEntityAccessor",
         "WorldChunkMixin",
         "LivingEntityMixin",
         "MobEntityMixin",

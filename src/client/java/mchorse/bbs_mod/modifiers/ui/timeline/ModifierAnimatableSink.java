@@ -32,6 +32,17 @@ public interface ModifierAnimatableSink
     {
     }
 
+    /** Keys a number at a tick of the host and not at the playhead; a host with no keys does nothing. */
+    default void writeFloatAt(String paramId, float tick, float value)
+    {
+    }
+
+    /** The keys selected in the track of a parameter, each as {tick, value} (a switch is 0 or 1); empty when none is or the host has no keys. */
+    default List<float[]> selectedFloatKeys(String paramId)
+    {
+        return List.of();
+    }
+
     float readFloat(String paramId, float formDefault);
 
     /** Maps for pair-aware scope fallbacks; {@code null} when not timeline-backed. */

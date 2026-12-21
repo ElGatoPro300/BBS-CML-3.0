@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.Objects;
@@ -24,6 +25,27 @@ final class ReplayPropertyWriter
         }
 
         BaseValue.edit(replay.properties, (properties) -> channel.insert(tick, value));
+
+        return true;
+    }
+
+    /** Puts a keyframe at the tick that goes on to the next with the smooth interpolation of the film. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static boolean insertSmooth(Replay replay, String property, float tick, Object value)
+    {
+        KeyframeChannel channel = replay.form.get() == null ? null : replay.properties.getOrCreate(replay.form.get(), property);
+
+        if (channel == null)
+        {
+            return false;
+        }
+
+        BaseValue.edit(replay.properties, (properties) ->
+        {
+            int index = channel.insert(tick, value);
+
+            channel.get(index).getInterpolation().setInterp(Interpolations.HERMITE);
+        });
 
         return true;
     }

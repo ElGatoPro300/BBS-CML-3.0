@@ -59,6 +59,8 @@ public abstract class BaseFilmController
     private final FilmRopeSounds ropeSounds = new FilmRopeSounds();
     private final FishingParticlePlayback fishingParticles = new FishingParticlePlayback();
     private final PovParticlePlayback povParticles = new PovParticlePlayback();
+    private final ParticleEffectsPlayback particleEffects = new ParticleEffectsPlayback();
+    private final ParticleGroupPlayback particleGroups = new ParticleGroupPlayback();
 
     /* Rendering helpers */
 
@@ -105,6 +107,8 @@ public abstract class BaseFilmController
         this.motionFx.clear();
         this.ropeSounds.clear();
         this.fishingParticles.clear();
+        this.particleEffects.clear();
+        this.particleGroups.clear();
 
         if (this.film == null)
         {
@@ -716,6 +720,8 @@ public abstract class BaseFilmController
     {
         this.povParticles.clear();
         this.fishingParticles.clear();
+        this.particleEffects.clear();
+        this.particleGroups.clear();
         FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
     }
 
@@ -723,6 +729,8 @@ public abstract class BaseFilmController
     {
         this.povParticles.collect(this, particles, transition);
         this.fishingParticles.collect(this, particles, transition);
+        this.particleEffects.collect(this, particles, transition);
+        this.particleGroups.collect(this, particles, transition);
     }
 
     public static enum UpdateMode

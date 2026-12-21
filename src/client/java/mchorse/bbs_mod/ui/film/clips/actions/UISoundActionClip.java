@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
@@ -29,6 +30,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     private UITrackpad x;
     private UITrackpad y;
     private UITrackpad z;
+    private UIToggle follow;
 
     public UISoundActionClip(SoundActionClip clip, IUIClipsDelegate editor)
     {
@@ -66,6 +68,8 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.x = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().x = value));
         this.y = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().y = value));
         this.z = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().z = value));
+        this.follow = new UIToggle(UIKeys.ACTIONS_SOUND_FOLLOW, (b) -> this.editor.editMultiple(this.clip.follow, field -> field.set(b.getValue())));
+        this.follow.tooltip(UIKeys.ACTIONS_SOUND_FOLLOW_TOOLTIP);
     }
 
     @Override
@@ -73,7 +77,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     {
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch)),
-            new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z)));
+            new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z), this.follow));
     }
 
     @Override
@@ -97,5 +101,6 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.x.setValue(this.clip.position.get().x);
         this.y.setValue(this.clip.position.get().y);
         this.z.setValue(this.clip.position.get().z);
+        this.follow.setValue(this.clip.follow.get());
     }
 }

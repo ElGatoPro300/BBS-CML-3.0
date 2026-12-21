@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -243,7 +244,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;
 
-        this.draw(surface, context.stack, shader, context.overlay, light, context.color, context.isPicking(), !context.ui);
+        this.draw(surface, context.stack, shader, context.overlay, light, context.color, context.isPicking(), context.ui);
     }
 
     @Override
@@ -271,7 +272,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
                 LightmapTextureManager.MAX_LIGHT_COORDINATE,
                 0xffffffff,
                 false,
-                false
+                true
             );
         }
         finally
@@ -288,7 +289,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         int light,
         int tint,
         boolean picking,
-        boolean defer
+        boolean ui
     )
     {
         Color color = this.form.color.get().copy();
@@ -296,11 +297,26 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         boolean sphere = this.form.parameters().mode() == 2;
         Link texture = this.form.texture.get();
 
-        /* A shadow bake draws at once: queued, its draw would run later in the main pass with the matrices of the bake */
-        if (defer && !picking && !BBSRendering.isIrisShadowPass() && !BBSRendering.isExternalShadowPass()
-            && BBSModClient.getFluidDraws().enqueue(surface, stack, shader, overlay, light, texture, color, sphere))
+        if (SoftFlatDraw.hiddenBody(color.a, ui, picking))
         {
             return;
+        }
+
+        /* A fluid is translucent through its texture whatever its alpha: it is queued with the other translucent forms and drawn back to front with them.
+         * A shadow bake draws at once: queued, its draw would run later in the main pass with the matrices of the bake */
+        if (!picking && !BBSRendering.isExternalShadowPass() && BBSModClient.getSoftTransparency().getGate().canDefer(ui, false))
+        {
+            FluidSurface snapshot = new FluidSurface();
+            MatrixStack held = SoftFlatDraw.copyOf(stack);
+
+            /* The runtime evaluates into the same surface every frame, so the queued draw keeps a copy of its own */
+            snapshot.copyFrom(surface);
+
+            if (SoftFlatDraw.tryDeferTranslucent(color.a, ui, false, () -> SoftFlatDraw.eyeDistanceSq(held),
+                () -> FluidMeshRenderer.draw(snapshot, held, shader, overlay, light, texture, color, sphere, false, true)))
+            {
+                return;
+            }
         }
 
         FluidMeshRenderer.draw(surface, stack, shader, overlay, light, texture, color, sphere, picking);

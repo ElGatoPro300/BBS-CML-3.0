@@ -4,8 +4,8 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.modifiers.rope.FishState;
-import mchorse.bbs_mod.modifiers.rope.FishingMotion;
 import mchorse.bbs_mod.modifiers.rope.FishingParticles;
+import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
@@ -140,7 +140,7 @@ final class FilmRopeSounds
 
     private static Random random(FishingParticles particles, String line, float tick)
     {
-        return Random.create(FishingMotion.scramble(Objects.hash(particles.seed(), line, tick)));
+        return Random.create(ParticleSeeds.scramble(Objects.hash(particles.seed(), line, tick)));
     }
 
     private static float splashPitch(Random random)

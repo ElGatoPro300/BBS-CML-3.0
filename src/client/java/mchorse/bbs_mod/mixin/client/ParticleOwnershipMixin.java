@@ -19,6 +19,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Unique private VanillaParticleEmitter bbs$emitter;
     @Unique private boolean bbs$freeOfWater;
     @Shadow protected boolean collidesWithWorld;
+    @Shadow protected int age;
 
     @Override
     public VanillaParticleEmitter bbs$getEmitter()
@@ -61,6 +62,40 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
 
     @Override
     public void bbs$tint(float red, float green, float blue, float alpha)
+    {}
+
+    @Override
+    public float bbs$baseRed()
+    {
+        return 1F;
+    }
+
+    @Override
+    public float bbs$baseGreen()
+    {
+        return 1F;
+    }
+
+    @Override
+    public float bbs$baseBlue()
+    {
+        return 1F;
+    }
+
+    @Override
+    public float bbs$baseAlpha()
+    {
+        return 1F;
+    }
+
+    @Override
+    public int bbs$getAge()
+    {
+        return this.age;
+    }
+
+    @Override
+    public void bbs$setColor(float red, float green, float blue, float alpha)
     {}
 
     @Inject(method = "getBrightness", at = @At("HEAD"), cancellable = true)

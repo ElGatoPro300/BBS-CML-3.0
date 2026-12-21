@@ -58,9 +58,11 @@ public class ModifierTypeContractCheck
         Modifier modifier = type.create();
 
         check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
-        /* The ropes start in layer 1, so what is made for their holder does not reach them */
+        /* The ropes and the particles start in layer 1, so what is made for their holder does not reach them */
         boolean standard = modifier instanceof mchorse.bbs_mod.modifiers.rope.RopeModifier
             ? modifier.renderLayers.included.get().equals(mchorse.bbs_mod.modifiers.rope.RopeModifier.DEFAULT_LAYERS)
+            : modifier instanceof mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier
+            ? modifier.renderLayers.included.get().equals(mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier.DEFAULT_LAYERS)
             : modifier.renderLayers.reach().isDefault();
 
         check(standard, name + ": a new instance starts with its default render layers");
