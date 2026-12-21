@@ -3,6 +3,7 @@ package mchorse.bbs_mod.graphics.texture.tween;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.bend.BendMesh;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelData;
@@ -469,6 +470,13 @@ public final class ModelBindingGeometry
             /* The meshes of a material of a model of cubes are in a group of their own */
             String material = materialNames.getOrDefault(group.id, "");
 
+            if (group.createDeformer(false) != null)
+            {
+                extractBent(group, groupTransform, material, triangles);
+
+                continue;
+            }
+
             for (ModelCube cube : group.cubes)
             {
                 Matrix4f cubeMatrix = new Matrix4f(groupTransform);
@@ -543,6 +551,32 @@ public final class ModelBindingGeometry
         }
     }
 
+    /** The faces of a limb that is bent at rest. */
+    private static void extractBent(ModelGroup group, Matrix4f transform, String material, List<SurfaceTriangle> triangles)
+    {
+        BendMesh mesh = new BendMesh(group, group.getLimb().joint, null);
+        float[] positions = new float[mesh.getVertexCount() * 3];
+        float[] uvs = mesh.getUvs();
+
+        mesh.deform(group.createDeformer(false), positions, new float[positions.length]);
+
+        for (int i = 0; i < mesh.getVertexCount(); i += 3)
+        {
+            Vector3f[] points = new Vector3f[3];
+            Vector2f[] coordinates = new Vector2f[3];
+
+            for (int j = 0; j < 3; j++)
+            {
+                int vertex = i + j;
+
+                points[j] = transform.transformPosition(positions[vertex * 3], positions[vertex * 3 + 1], positions[vertex * 3 + 2], new Vector3f());
+                coordinates[j] = new Vector2f(uvs[vertex * 2], uvs[vertex * 2 + 1]);
+            }
+
+            triangles.add(triangle(points[0], coordinates[0], points[1], coordinates[1], points[2], coordinates[2], material).withBone(group.id));
+        }
+    }
+
     /** The transform of a group at rest, the one the renderer of cubes applies before any pose. */
     private static Matrix4f restGroupMatrix(ModelGroup group, Map<ModelGroup, ModelGroup> parentByGroup)
     {
@@ -559,6 +593,13 @@ public final class ModelBindingGeometry
 
         for (int i = chain.size() - 1; i >= 0; i--)
         {
+            Matrix4f bend = chain.get(i).createParentBendMatrix(false);
+
+            if (bend != null)
+            {
+                matrix.mul(bend);
+            }
+
             Transform initial = chain.get(i).initial;
             Vector3f translate = initial.translate;
             Vector3f pivot = initial.pivot;

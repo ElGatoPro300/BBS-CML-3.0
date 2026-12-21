@@ -41,6 +41,9 @@ public class ModelVAO implements IModelVAO
     private byte[] vertexColorKey;
     private int uvBuffer;
     private float[] uvKey;
+    /* The data of a VAO made from a limb, and its versions bent with it */
+    private ModelVAOData data;
+    private BentVaos bent;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -94,6 +97,12 @@ public class ModelVAO implements IModelVAO
             GL30.glDeleteBuffers(this.colorBuffer);
             this.colorBuffer = 0;
             this.colorFaces = null;
+        }
+
+        if (this.bent != null)
+        {
+            this.bent.delete();
+            this.bent = null;
         }
 
         if (this.formUv != null)
@@ -162,6 +171,34 @@ public class ModelVAO implements IModelVAO
         GL30.glDisableVertexAttribArray(3);
 
         this.count = data.vertices().length / 3;
+    }
+
+    /** Keeps the data the VAO has now, so it can bend with the limb it was made from (see {@link BentVaos}). */
+    public ModelVAO setData(ModelVAOData data)
+    {
+        if (this.bent != null)
+        {
+            this.bent.delete();
+        }
+
+        this.data = data;
+
+        return this;
+    }
+
+    ModelVAOData getData()
+    {
+        return this.data;
+    }
+
+    BentVaos getBent()
+    {
+        if (this.bent == null)
+        {
+            this.bent = new BentVaos(this);
+        }
+
+        return this.bent;
     }
 
     /** Keeps the positions of the vertices (three floats each), so a color can be given to a vertex by where it is. */
@@ -444,6 +481,31 @@ public class ModelVAO implements IModelVAO
         this.pieceFirst = first;
         this.pieceCount = count;
         this.pieceCenters = centers;
+    }
+
+    public int getVertexCount()
+    {
+        return this.count;
+    }
+
+    /** @return the vertices up to the end of a piece, or 0 when there is no such piece */
+    public int getPieceEnd(int piece)
+    {
+        return piece < this.pieceFirst.length ? this.pieceFirst[piece] + this.pieceCount[piece] : 0;
+    }
+
+    /** @return the piece a vertex is in, or 0 when the VAO has none */
+    int getPieceOf(int vertex)
+    {
+        for (int i = 0; i < this.pieceFirst.length; i++)
+        {
+            if (vertex >= this.pieceFirst[i] && vertex < this.pieceFirst[i] + this.pieceCount[i])
+            {
+                return i;
+            }
+        }
+
+        return 0;
     }
 
     public int getPieceCount()

@@ -233,12 +233,19 @@ public class ModelInstance implements IModelInstance
         return this.vaos;
     }
 
+    /** The geometry of a limb as its joint bends it now, or {@code null} when it is straight. */
+    public BentLimb getBentLimb(ModelGroup group)
+    {
+        return this.bentLimbs.get(group, null);
+    }
+
     /** The buffer to draw a limb from: the bent one while its joint is at an angle. {@code null} for a group without geometry. */
     public ModelVAO getDrawVao(ModelGroup group)
     {
-        BentLimb limb = this.bentLimbs.get(group, null);
+        ModelVAO vao = this.vaos.get(group);
+        BentLimb limb = vao == null ? null : this.getBentLimb(group);
 
-        return limb == null ? this.vaos.get(group) : limb.getVao();
+        return limb == null ? vao : limb.getVao();
     }
 
     /** Puts the bends of this config on the bones. The model can be shared with an instance that has another config. */

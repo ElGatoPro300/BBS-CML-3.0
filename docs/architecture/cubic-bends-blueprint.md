@@ -1,6 +1,6 @@
 # Cubic bends blueprint: animated limb bends for any cubic model (BD series)
 
-> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14), BD5 ✅ (Mine-imator models, section 15). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12), BD3 ✅ (children and attachments, section 13), BD4 ✅ (UI, section 14), BD5 ✅ (Mine-imator models, section 15), BD6 ✅ (the other readers of the geometry, section 16). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
 > The proposals of section 9 are accepted.
 
 ## 1. What is built
@@ -220,3 +220,21 @@ Not verified in game: the layout of the fields and switching the language.
   steps of one pixel: at rest the limits of a limb move 0.13 px at most.
 - **What changes in a scene that exists:** a pose on a child of a part that is bent at rest turns around the axes of the
   bent half, as in Mine-imator, and not around the ones of the straight part. A model without rest angles does not change.
+
+## 16. BD6: the other readers of the geometry
+
+- `BendCutter` holds the cut that `BendMesh` had inside, and also takes plain triangles, so geometry made from a limb bends with it.
+- `BentVaos`: a VAO that keeps its data (`ModelVAO.setData`) has bent versions, the last 8 angles, deleted with it. The
+  shells of the outline, their walls and the hulls of the meshes use it, and so does the glint drawn over them.
+- A wall of a flat bone is seen from one side of its face. Each slice of a bent face gets a plane of its own.
+- `ModelInstance.getBentLimb`: the soft draw sorts and tests the camera against the box of the bent limb.
+- `ModelBindingGeometry` reads the bend a limb has at rest (Mine-imator models), and the frames of its children with it.
+- `FluidBoneContacts` moves the middle of each cube with the bend. Those middles were given in pixels and in the axes of the
+  vertices to a matrix that works in blocks from the pivot, so they were far from the model, bent or not. They are now on the cubes.
+- Nothing to change: the glint of the body and picking draw the buffer of the limb, already bent. `ModelColorBounds` stays the
+  box of the straight model, so a gradient does not slide while a limb bends.
+
+Limit: a texture wave laid out on a posed snapshot moves each bone as one piece, so it does not see the bend of the pose.
+
+Checked outside the game: a limb bent at rest in the texture bindings, triangles of an outline against the limb they came from,
+and the middle of a cube against the drawn mesh. The buffers and the planes of the walls need the game.

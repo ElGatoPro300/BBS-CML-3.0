@@ -17,6 +17,7 @@ public final class BentLimb
     private BendMesh mesh;
     private float[] positions = new float[0];
     private float[] normals = new float[0];
+    private float[] box;
     private ModelVAO vao;
     /** Whether the buffer still has the shape of a former angle. */
     private boolean stale;
@@ -39,6 +40,7 @@ public final class BentLimb
         this.angle.set(angle);
         this.keys = keys == null ? null : keys.copy();
         this.stale = true;
+        this.box = null;
 
         mesh.deform(deformer, this.positions, this.normals);
     }
@@ -62,6 +64,23 @@ public final class BentLimb
     public float[] getUvs()
     {
         return this.mesh.getUvs();
+    }
+
+    /** The box around the limb as min x, y, z then max x, y, z, in the space of its vertices. */
+    public float[] getBox()
+    {
+        if (this.box == null)
+        {
+            this.box = new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+
+            for (int i = 0; i < this.positions.length; i++)
+            {
+                this.box[i % 3] = Math.min(this.box[i % 3], this.positions[i]);
+                this.box[i % 3 + 3] = Math.max(this.box[i % 3 + 3], this.positions[i]);
+            }
+        }
+
+        return this.box;
     }
 
     /** Render thread only. */

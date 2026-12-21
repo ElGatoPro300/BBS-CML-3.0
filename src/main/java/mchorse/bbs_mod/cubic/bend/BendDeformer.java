@@ -51,6 +51,14 @@ public final class BendDeformer
         return this.getTurn(this.getWeight(position), matrix);
     }
 
+    /** Moves a point, in the axes of the vertices before and after. */
+    public Vector3f transform(Vector3f point)
+    {
+        this.bend.frame.transformInverse(point);
+
+        return this.getMatrix(point.get(this.bend.axis), new Matrix4f()).transformPosition(point);
+    }
+
     /** The turn of what is attached to the half that moves, from the axes of the vertices to themselves. */
     public Matrix4f getFullMatrix(Matrix4f matrix)
     {

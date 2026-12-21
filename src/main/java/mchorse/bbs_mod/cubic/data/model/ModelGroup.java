@@ -66,19 +66,24 @@ public class ModelGroup implements IMapSerializable, RigBone
     /** The angle of the pose, with the one of the parent when the bend inherits it. The rest angle of the limb is not in it. */
     public Vector3f getBendAngle(Vector3f angle)
     {
+        return this.getBendAngle(angle, true);
+    }
+
+    private Vector3f getBendAngle(Vector3f angle, boolean posed)
+    {
         ModelGroup limb = this.getLimb();
         ModelGroup above = limb.parent == null ? null : limb.parent.getLimb();
 
         if (limb.joint == null || !limb.joint.inherit || above == null || above.joint == null)
         {
-            return angle.set(limb.bend);
+            return posed ? angle.set(limb.bend) : angle.zero();
         }
 
-        above.getBendAngle(angle).add(above.joint.rest);
+        above.getBendAngle(angle, posed).add(above.joint.rest);
 
         for (int i = 0; i < 3; i++)
         {
-            angle.setComponent(i, limb.bend.get(i) + (above.joint.isEnabled(i) ? angle.get(i) : 0F));
+            angle.setComponent(i, (posed ? limb.bend.get(i) : 0F) + (above.joint.isEnabled(i) ? angle.get(i) : 0F));
         }
 
         return angle;
@@ -87,6 +92,12 @@ public class ModelGroup implements IMapSerializable, RigBone
     /** The bend of the limb as it is posed now, or {@code null} when it is straight. */
     public BendDeformer createDeformer()
     {
+        return this.createDeformer(true);
+    }
+
+    /** @param posed {@code false} for the bend the limb has at rest */
+    public BendDeformer createDeformer(boolean posed)
+    {
         ModelGroup limb = this.getLimb();
 
         if (limb.joint == null)
@@ -94,7 +105,7 @@ public class ModelGroup implements IMapSerializable, RigBone
             return null;
         }
 
-        BendDeformer deformer = new BendDeformer(limb.joint, limb.getBendAngle(new Vector3f()));
+        BendDeformer deformer = new BendDeformer(limb.joint, limb.getBendAngle(new Vector3f(), posed));
 
         return deformer.isActive() ? deformer : null;
     }
@@ -105,8 +116,11 @@ public class ModelGroup implements IMapSerializable, RigBone
      */
     public Matrix4f createBendMatrix()
     {
-        BendDeformer deformer = this.createDeformer();
+        return this.createBendMatrix(this.createDeformer());
+    }
 
+    private Matrix4f createBendMatrix(BendDeformer deformer)
+    {
         if (deformer == null)
         {
             return null;
@@ -125,7 +139,13 @@ public class ModelGroup implements IMapSerializable, RigBone
     /** The turn the bend of the parent gives to this bone, or {@code null}. A part of a limb is deformed with it instead. */
     public Matrix4f createParentBendMatrix()
     {
-        return this.parent == null || this.limbPart || !this.followsBend ? null : this.parent.createBendMatrix();
+        return this.createParentBendMatrix(true);
+    }
+
+    /** @param posed {@code false} for the bend the parent has at rest */
+    public Matrix4f createParentBendMatrix(boolean posed)
+    {
+        return this.parent == null || this.limbPart || !this.followsBend ? null : this.parent.createBendMatrix(this.parent.createDeformer(posed));
     }
 
     @Override
