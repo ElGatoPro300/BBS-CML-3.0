@@ -727,6 +727,8 @@ public class UIReplayList extends UIList<ReplayListEntry>
         if (palette != null)
         {
             palette.updatable();
+            palette.onSave(this.panel::saveManually);
+            palette.editor.onEdited = this.panel::markUnsavedChanges;
 
             Runnable onClose = null;
 

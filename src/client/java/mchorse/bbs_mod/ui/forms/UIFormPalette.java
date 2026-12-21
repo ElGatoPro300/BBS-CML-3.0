@@ -29,6 +29,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
 
     private UIFormCategory lastSelected;
     private Runnable onClose;
+    private Runnable saveAction;
     private boolean background = true;
     private boolean cantExit;
     private boolean immersive;
@@ -88,6 +89,30 @@ public class UIFormPalette extends UIElement implements IUIFormList
                 this.toggleEditor();
             }
         });
+
+        /* The palette blocks the keys inside it, so the save shortcut of the panel below would never get here */
+        this.keys().register(Keys.SAVE, this::save).active(() -> this.saveAction != null);
+    }
+
+    /**
+     * Makes the save shortcut work while the palette is open: the form being edited is handed to the callback, as when the editor
+     * closes, and then the given action runs.
+     */
+    public UIFormPalette onSave(Runnable saveAction)
+    {
+        this.saveAction = saveAction;
+
+        return this;
+    }
+
+    private void save()
+    {
+        if (this.editor.isEditing() && this.editor.form != null)
+        {
+            this.accept(this.editor.form);
+        }
+
+        this.saveAction.run();
     }
 
     protected UIFormEditor createEditor()

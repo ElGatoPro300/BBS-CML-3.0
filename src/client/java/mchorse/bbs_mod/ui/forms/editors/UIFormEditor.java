@@ -135,6 +135,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public Form form;
 
+    /** Runs after any value of the edited form changed, so the owner of the document can tell it has unsaved changes. */
+    public Runnable onEdited;
+
     private Consumer<Form> callback;
     public FormEditorBodyPartActions bodyPartActions;
     public FormEditorGizmoController gizmo;
@@ -524,6 +527,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             this.form = form;
             this.form.setId("form");
             this.form.preCallback(this.undoHandler::handlePreValues);
+            this.form.postCallback((value, flags) ->
+            {
+                if (this.onEdited != null)
+                {
+                    this.onEdited.run();
+                }
+            });
 
             AnimationState main = form.states.getMain();
 
