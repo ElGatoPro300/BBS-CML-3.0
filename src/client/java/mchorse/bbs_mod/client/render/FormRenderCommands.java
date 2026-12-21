@@ -56,11 +56,17 @@ public final class FormRenderCommands implements AutoCloseable
 
     public static void collectItemBounds(Consumer<Vector3fc> consumer)
     {
-        for (int x = 0; x <= 1; x++)
+        /* Report oversized extents around the unit [0, 1] slot so 26.1's GuiItemRenderState
+         * activates OversizedItemRenderer instead of clipping tall/wide forms to 16x16. */
+        float[] xs = {-2F, 3F};
+        float[] ys = {-2F, 4F};
+        float[] zs = {-2F, 3F};
+
+        for (float x : xs)
         {
-            for (int y = 0; y <= 1; y++)
+            for (float y : ys)
             {
-                for (int z = 0; z <= 1; z++)
+                for (float z : zs)
                 {
                     consumer.accept(new Vector3f(x, y, z));
                 }
