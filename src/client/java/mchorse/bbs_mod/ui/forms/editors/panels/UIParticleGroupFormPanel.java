@@ -191,6 +191,12 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
             }
 
             @Override
+            public void removed(String id)
+            {
+                form.emitters.view().removed(id);
+            }
+
+            @Override
             public ParticleEmitterEntry shown()
             {
                 return UIParticleGroupFormPanel.this.picked;

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.utils.ParticleGroupActions;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -28,6 +29,9 @@ import java.util.Map;
  */
 final class ParticleEmitterTrackRow
 {
+    /** The end of the key under which the emitter that was just removed is remembered, by replay. */
+    private static final String REMOVED = "#removed";
+
     /** The id of the group of the emitters. */
     static final String GROUP = ":particle_emitters";
 
@@ -46,6 +50,9 @@ final class ParticleEmitterTrackRow
         if (replay != null && replay.form.get() instanceof ParticleGroupForm form && form.emitters.view().picked().isEmpty())
         {
             form.emitters.view().pick(remembered.get(replay.getId()));
+
+            /* An emitter that was removed is the shown one again when an undo brings it back */
+            form.emitters.view().removed(remembered.get(replay.getId() + REMOVED));
         }
     }
 
@@ -92,6 +99,19 @@ final class ParticleEmitterTrackRow
             }
 
             @Override
+            public void removed(String id)
+            {
+                form.emitters.view().removed(id);
+                remembered.put(replay.getId() + REMOVED, id);
+            }
+
+            @Override
+            public void edit(Runnable change)
+            {
+                BaseValue.edit(replay.form, (value) -> change.run());
+            }
+
+            @Override
             public ParticleEmitterEntry shown()
             {
                 return form.emitters.shown();
@@ -102,6 +122,7 @@ final class ParticleEmitterTrackRow
             {
                 form.emitters.view().pick(entry == null ? "" : entry.getId());
                 remembered.put(replay.getId(), entry == null ? "" : entry.getId());
+                remembered.remove(replay.getId() + REMOVED);
                 editor.updateChannelsList();
             }
         };
@@ -149,6 +170,7 @@ final class ParticleEmitterTrackRow
 
             form.emitters.view().pick(id);
             remembered.put(replay.getId(), id);
+            remembered.remove(replay.getId() + REMOVED);
             editor.updateChannelsList();
         }
     }

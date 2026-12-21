@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ValueParticleEmitters;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.utils.undo.ValueChangeUndo;
@@ -171,7 +172,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
                 BaseValue value = FilmPathResolver.resolveValue(panel.getData(), valueChange.getName());
 
                 /* The emitters of a Particle group were put back as other objects: the tracks the timeline lists are of the ones that were there */
-                emitters |= value instanceof ValueParticleEmitters || value instanceof ParticleGroupForm;
+                emitters |= value instanceof ValueParticleEmitters || value instanceof ParticleGroupForm || value instanceof ValueForm;
 
                 if (value != null && value == panel.getData().replays)
                 {

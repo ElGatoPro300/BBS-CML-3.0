@@ -54,7 +54,10 @@ public final class ParticleGroupActions
     /** Adds an emitter with the values of a new one, and shows it. */
     public void add()
     {
-        this.host.show(this.form.emitters.addEntry());
+        ParticleEmitterEntry[] made = {null};
+
+        this.host.edit(() -> made[0] = this.form.emitters.addEntry());
+        this.host.show(made[0]);
     }
 
     /** Adds a copy of the shown emitter, and shows it. */
@@ -64,7 +67,10 @@ public final class ParticleGroupActions
 
         if (shown != null)
         {
-            this.host.show(this.form.emitters.duplicate(shown));
+            ParticleEmitterEntry[] made = {null};
+
+            this.host.edit(() -> made[0] = this.form.emitters.duplicate(shown));
+            this.host.show(made[0]);
         }
     }
 
@@ -82,25 +88,34 @@ public final class ParticleGroupActions
         int index = entries.indexOf(shown);
         String id = shown.getId();
 
-        this.form.emitters.removeEntry(shown);
+        this.host.edit(() -> this.form.emitters.removeEntry(shown));
 
         entries = this.form.emitters.entries();
         this.host.show(entries.isEmpty() ? null : entries.get(Math.min(index, entries.size() - 1)));
 
         /* After the pick, which forgets it: an undo brings this emitter back as the shown one */
-        this.form.emitters.view().removed(id);
+        this.host.removed(id);
     }
 
     /** Adds the emitters of a preset to the group, and shows the first of them. */
     private void addPreset(ParticlePresetCatalog.Entry entry)
     {
-        List<ParticleEmitterEntry> added = ParticlePresetEntries.addTo(this.form.emitters, entry.preset());
+        List<ParticleEmitterEntry>[] made = new List[] {null};
 
-        /* The tracks of the preset are keyed in the film that is open, from the cursor */
-        for (int i = 0; i < added.size(); i++)
+        this.host.edit(() ->
         {
-            ParticleGroupReplayTracks.apply(this.form, added.get(i), entry.preset().emitters().get(i));
-        }
+            List<ParticleEmitterEntry> added = ParticlePresetEntries.addTo(this.form.emitters, entry.preset());
+
+            /* The tracks of the preset are keyed in the film that is open, from the cursor */
+            for (int i = 0; i < added.size(); i++)
+            {
+                ParticleGroupReplayTracks.apply(this.form, added.get(i), entry.preset().emitters().get(i));
+            }
+
+            made[0] = added;
+        });
+
+        List<ParticleEmitterEntry> added = made[0];
 
         this.host.show(added.get(0));
     }
@@ -226,6 +241,18 @@ public final class ParticleGroupActions
 
         /** @return the emitter that is shown, or null when there is none */
         ParticleEmitterEntry shown();
+
+        /**
+         * Makes a change to the emitters of the form. A form inside a film is not linked to the film, so the one that shows it makes the change as a
+         * change of the film, or it is no step of its undo; where the form is edited as itself (the form editor) it is just made.
+         */
+        default void edit(Runnable change)
+        {
+            change.run();
+        }
+
+        /** Remembers the emitter that was just removed, so an undo shows it again where it was. */
+        void removed(String id);
 
         /** Shows an emitter (none when null) and refreshes whatever lists the emitters. */
         void show(ParticleEmitterEntry entry);
