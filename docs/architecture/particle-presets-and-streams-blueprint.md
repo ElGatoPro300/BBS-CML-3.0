@@ -1128,3 +1128,33 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 **Limits.** The rhythm of the second emitter counts from the start of the first. Merging is two at a time. The merged emitter takes the base values of the first for tracks with no keys, and the merge is refused when the two differ. Nothing here has been run in game.
 
 **Review after EM3 (the logic of the merge).** One fix in `ParticleEmitterMerge`: the on key that the read adds at the start of the later emitter is added **only** when the emitter really is on from its start up to its first `enabled` key: with no key, when its own value is on; with keys, only when the first key is on (a channel holds the value of its first key back to the start). Before, a later emitter whose first key was an off key got an on key it never had. The rest was read and holds: the stretches and the trimmed keys, the equal keys at the joint, the relay within one tick, the base values, and the apply (the keys are copied before the channel is emptied, the first emitter keeps its id and start, the second goes with its channels, one undo step).
+
+## 58. ET series: names and folding groups for the tracks of an emitter (planned, nothing built)
+
+**Asked after EM3.** In the timeline of a Particle group the tracks of an emitter show the raw id (`emitters/emitter_1/offset_x` as the sheet title), unlike the other tracks of the film, and they are a flat list that takes a lot of height. Two changes: a **name** for each track, and **folding sub-groups** (chevrons) that gather similar tracks.
+
+**What was read.** `ParticleEmitterTrackRow` takes the sheets whose id starts with `emitters/` out of the groups the layout made and puts them under one group (`:particle_emitters`) that has the emitter pager. The title of a sheet comes from `UIKeyframeSheet.title(...)`, which for a form property is `Form.getTrackName(id)`: the raw path when the form has no track name, so that is where the raw text comes from. The layout already has the two things needed: `TrackGroup` with `child = true` is a folding sub-group (the NBT data and the effects use it), and a sheet takes its title from a localized key (`TrackPresentation.labelKey`, `L10n.lang(...)`). A **Particle stream has no tracks** (its row is only a header with a summary and the options), so the names and the groups apply to the group form; the stream needs nothing here.
+
+### 58.1 Decisions proposed
+
+| # | Decision |
+|---|---|
+| D-ET1 | **One table of tracks, in pure Java** (`forms/forms/particlegroup/ParticleEmitterTrackCategory`): for each value id of an emitter, its category and its label key. The values come from `ParticleEmitterEntry`; `start` is not a track. Adding a value to the entry without a row in the table is caught by the table itself (a default category), not by the screen. |
+| D-ET2 | **Categories (proposed):** *Emission* (`enabled`, `burst`, `count`, `frequency`, `chance`, `seed`), *Particle* (`particle`, `arguments`), *Area* (`shape`, `radius`, `area_x`, `area_y`, `area_z`), *Offset* (`offset_x`, `offset_y`, `offset_z`), *Motion* (`velocity_x`, `velocity_y`, `velocity_z`, `scatter`). |
+| D-ET3 | **Names.** A localized label for each value id (`bbs.ui.forms.editors.particle_group.track.<id>`, for example "Offset X"), set as the title of the sheet in `ParticleEmitterTrackRow` after the sheets are taken. The id of the track does not change, so nothing stored or replayed is touched. |
+| D-ET4 | **Sub-groups.** In the emitters group, one `TrackGroup` (child) per category that has a track, in a fixed order, each with its own folded state kept in the `collapsed` map as the other groups do. Only categories with a sheet are shown. The pager and the options stay on the emitters group. |
+| D-ET5 | **Folded by default:** to be decided (see the questions). |
+
+### 58.2 Phases (one per request)
+
+1. **ET0:** the pure table (D-ET1, D-ET2) and the label keys in `en_us` and `es_es`.
+2. **ET1:** the names (D-ET3) in the timeline.
+3. **ET2:** the sub-groups with their folded state (D-ET4, D-ET5).
+4. **ET3:** the same names where the values of an emitter are listed elsewhere (the track list of the replay and the filters, if they show the raw id), the README row and the checklist in game.
+
+### 58.3 Questions before building
+
+1. Are the five categories right, or do you want them split differently (for example `enabled` and `burst` apart as *State*)?
+2. Folded by default for all of them, for none, or only the rare ones (Area, Motion)?
+3. Should an axis track be named with its axis ("Offset X") or live under a group named "Offset" with the short names "X, Y, Z"?
+4. Do you want colors by category, as the other families have, or the particle color for all?
