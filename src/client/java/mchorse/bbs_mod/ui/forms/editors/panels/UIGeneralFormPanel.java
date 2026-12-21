@@ -136,9 +136,10 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.filmInvulnerable = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_FILM_INVULNERABLE, (b) -> this.form.filmInvulnerable.set(b.getValue()));
         this.filmInvulnerable.tooltip(UIKeys.FORMS_EDITORS_GENERAL_FILM_INVULNERABLE_TOOLTIP);
 
-        /* The same controls as the modifiers tab, on the same clock: what one shows the other shows */
+        /* The same controls as the modifiers tab, on the same clock: what one shows the other shows. Only for a form that plays on it */
         this.previewControls = new UIModifierPreviewControls();
         this.previewSection = new UISection(UIKeys.FORMS_EDITORS_GENERAL_PREVIEW, this.previewControls);
+        this.previewSection.setVisible(false);
 
         this.displayContent = UI.column(5, 0,
             UI.label(UIKeys.FORMS_EDITORS_GENERAL_DISPLAY),
@@ -197,7 +198,7 @@ public class UIGeneralFormPanel extends UIFormPanel
         super.startEdit(form);
 
         this.previewControls.setClock(this.editor != null && this.editor.editor != null ? this.editor.editor.getPreviewClock() : null);
-        this.previewSection.setVisible(this.previewControls.hasClock());
+        this.syncPreviewSection(form);
 
         this.hotkey.setKeyCombo(new KeyCombo(IKey.EMPTY, form.hotkey.get()));
 
@@ -227,6 +228,18 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.speed.setValue(form.speed.get());
         this.stepHeight.setValue(form.stepHeight.get());
         this.filmInvulnerable.setValue(form.filmInvulnerable.get());
+    }
+
+    /** The preview clock controls are only here for a form that plays on that clock; the others have them in the modifiers tab. */
+    private void syncPreviewSection(Form form)
+    {
+        boolean show = form.playsOnPreviewClock() && this.previewControls.hasClock();
+
+        if (this.previewSection.isVisible() != show)
+        {
+            this.previewSection.setVisible(show);
+            this.options.resize();
+        }
     }
 
     /** The button only exists for a mob form, and only works while the custom hitbox is on. */
