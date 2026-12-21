@@ -136,6 +136,7 @@ public class BBSShaders
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/model"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withBindGroupLayout(BBSUniforms.MODEL.getLayout())
             .withBindGroupLayout(PipelineSnippets.FRAMEBUFFER_MATERIAL_TEXTURES)
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)

@@ -5516,7 +5516,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "Pick file...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "Automatic download is unavailable for this OS",
     "bbs.ui.welcome.ffmpeg_verifying": "Verifying integrity...",
-    "bbs.ui.welcome.intro_quote": "One day, we will all be united again...",
+    "bbs.ui.welcome.intro_quote": "Your story begins here. Let's set up your BBS.",
     "bbs.ui.welcome.intro_skip": "Click or press any key to skip",
     "bbs.ui.welcome.keybinds_hint": "F9 — all keybinds, in any editor",
     "bbs.ui.welcome.layout.default": "Default",

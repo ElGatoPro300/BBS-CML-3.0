@@ -6,11 +6,13 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
@@ -117,6 +119,8 @@ public class UIItemEditorPreview extends UIElement
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         float scale = Math.min((this.viewport.w - 24) / (float) ItemInventoryPreview.WIDTH,
             (this.viewport.h - 24) / (float) ItemInventoryPreview.HEIGHT);
+        float originX = this.viewport.mx() - ItemInventoryPreview.WIDTH * scale / 2F;
+        float originY = this.viewport.my() - ItemInventoryPreview.HEIGHT * scale / 2F;
 
         context.batcher.flush();
         context.batcher.clip(this.viewport, context);
@@ -129,8 +133,7 @@ public class UIItemEditorPreview extends UIElement
 
         try
         {
-            matrices.translate(this.viewport.mx() - ItemInventoryPreview.WIDTH * scale / 2F,
-                this.viewport.my() - ItemInventoryPreview.HEIGHT * scale / 2F);
+            matrices.translate(originX, originY);
             matrices.scale(scale, scale);
             ItemInventoryPreview.background(draw);
             /* UI layers use GL_ALWAYS. Keep real depth throughout the model and its attachments. */
@@ -139,7 +142,18 @@ public class UIItemEditorPreview extends UIElement
             GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             GlStateManager._depthMask(true);
             DepthConvention.clearDepth();
-            ItemInventoryPreview.items(draw, this.stack);
+            ItemInventoryPreview.items(draw, this.stack, originX, originY, scale);
+
+            Minecraft client = Minecraft.getInstance();
+
+            if (client.player != null && context.menu.main.getChildren(UIFormPalette.class).isEmpty())
+            {
+                int slot = client.player.getInventory().selected;
+                float slotCenterX = originX + (8F + slot * 18F + 8F) * scale;
+                float slotBottomY = originY + (142F + 16F) * scale;
+
+                this.gizmo.captureInventory(slotCenterX, slotBottomY, scale, context);
+            }
         }
         finally
         {

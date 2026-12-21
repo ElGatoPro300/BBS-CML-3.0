@@ -5494,7 +5494,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "Wybierz plik...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "Automatyczne pobieranie jest niedostępne dla tego systemu operacyjnego",
     "bbs.ui.welcome.ffmpeg_verifying": "Weryfikowanie integralności...",
-    "bbs.ui.welcome.intro_quote": "Pewnego dnia wszyscy znów będziemy razem...",
+    "bbs.ui.welcome.intro_quote": "Twoja historia zaczyna się tutaj. Skonfigurujmy BBS.",
     "bbs.ui.welcome.intro_skip": "Kliknij lub naciśnij dowolny klawisz, aby pominąć",
     "bbs.ui.welcome.keybinds_hint": "F9 — wszystkie skróty klawiszowe w każdym edytorze",
     "bbs.ui.welcome.layout.default": "Domyślny",
