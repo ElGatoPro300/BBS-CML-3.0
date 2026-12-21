@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.capture.ParticleStreamParts;
 import mchorse.bbs_mod.film.capture.ParticleTransfer;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleStreamPartsOverlay;
@@ -16,6 +17,7 @@ import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleTransferMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
@@ -23,6 +25,8 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
@@ -33,8 +37,8 @@ import java.util.function.IntConsumer;
 
 /**
  * The panel of a Particle stream: what it holds (events and ticks, as a summary, since a stream has no tracks to edit), a switch for each
- * kind of particle that says whether it plays, the types as text, the range of ticks that plays, the shift in time, and the button that
- * makes emitters of what plays, with what it would make shown under it.
+ * kind of particle that says whether it plays, the types as text, the range of ticks that plays, the shift in time, and the effects the actions
+ * take, with what the conversion would make shown under it. The actions (convert, take to a group, move, copy) are in the menu of the gear icon.
  */
 public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
 {
@@ -51,11 +55,7 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
     private final UITrackpad shift;
     private final UITrackpad from;
     private final UITrackpad to;
-    private final UIButton convert;
     private final UIButton part;
-    private final UIButton take;
-    private final UIButton moveTo;
-    private final UIButton copyTo;
 
     private ParticleStream stream = ParticleStream.empty();
     /** The separate effects of what plays, and the key of what they were found with, so they are found again only when that changes. */
@@ -85,30 +85,22 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
         this.from = this.number((value) -> this.form.from.set(value), 0);
         this.to = this.number((value) -> this.form.to.set(value), 0);
 
-        this.convert = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT, (b) -> this.convert(false));
-        this.convert.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_TIP);
-
         this.part = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PART_ALL, (b) -> this.pickParts());
         this.part.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PART_TIP);
-        this.take = new UIButton(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE, (b) -> this.convert(true));
-        this.take.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE_TIP);
 
-        this.moveTo = new UIButton(UIKeys.PARTICLE_TRANSFER_MOVE, (b) -> this.send(true));
-        this.copyTo = new UIButton(UIKeys.PARTICLE_TRANSFER_COPY, (b) -> this.send(false));
-        this.moveTo.tooltip(UIKeys.PARTICLE_TRANSFER_TIP);
-        this.copyTo.tooltip(UIKeys.PARTICLE_TRANSFER_TIP);
+        UIIcon streamOptions = new UIIcon(Icons.GEAR, (b) -> this.openOptions());
+
+        streamOptions.w(UIConstants.CONTROL_HEIGHT);
+        streamOptions.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OPTIONS);
 
         this.options.add(
-            this.summary,
+            UI.row(4, 0, UIConstants.CONTROL_HEIGHT, this.summary, streamOptions),
             this.kinds,
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TYPES).marginTop(8), this.types,
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_SHIFT).marginTop(4), this.shift,
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_FROM).marginTop(4), this.from,
             UI.label(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TO).marginTop(4), this.to,
             this.part.marginTop(8),
-            this.take.marginTop(2),
-            this.convert.marginTop(2),
-            UI.row(2, 0, 20, this.moveTo, this.copyTo).marginTop(2),
             this.preview.marginTop(2)
         );
     }
@@ -258,28 +250,10 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
     /** Shows what the button would make, and puts it out when there is nothing to make or no film to make it in. */
     private void refresh()
     {
-        Film film = ParticleStreamConversion.filmOf(this.form);
-
         this.findParts();
 
         ParticleStreamBridge.Plan plan = ParticleStreamConversion.preview(this.stream, this.form, this::isChosen);
         boolean nothing = plan.emitters().isEmpty();
-
-        this.convert.setEnabled(film != null && !nothing);
-        this.take.setEnabled(film != null && !nothing && plan.refused() == 0);
-
-        if (film == null)
-        {
-            this.convert.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_NO_FILM);
-        }
-        else if (nothing)
-        {
-            this.convert.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_EMPTY);
-        }
-        else
-        {
-            this.convert.tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_TIP);
-        }
 
         if (this.stream.size() == 0 || nothing)
         {
@@ -296,6 +270,25 @@ public class UIParticleStreamFormPanel extends UIFormPanel<ParticleStreamForm>
             this.preview.label = UIKeys.FORMS_EDITORS_PARTICLE_STREAM_PREVIEW.format(plan.emitters().size(), plan.packets());
             this.preview.color = plan.big() ? Colors.ORANGE : Colors.LIGHTEST_GRAY;
         }
+    }
+
+    /** The options of the stream, as a menu: what the buttons were, with a tip for each, and the ones that cannot be done now put out. */
+    private void openOptions()
+    {
+        Film film = ParticleStreamConversion.filmOf(this.form);
+        ParticleStreamBridge.Plan plan = ParticleStreamConversion.preview(this.stream, this.form, this::isChosen);
+        boolean nothing = plan.emitters().isEmpty();
+        IKey convertTip = film == null ? UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_NO_FILM
+            : nothing ? UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_EMPTY : UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT_TIP;
+
+        this.getContext().replaceContextMenu((menu) ->
+        {
+            menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_STREAM_CONVERT, () -> this.convert(false)).enabled(film != null && !nothing).tooltip(convertTip);
+            menu.action(Icons.OUT, UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE, () -> this.convert(true)).enabled(film != null && !nothing && plan.refused() == 0)
+                .tooltip(UIKeys.FORMS_EDITORS_PARTICLE_STREAM_TAKE_TIP);
+            menu.action(Icons.MOVE_TO, UIKeys.PARTICLE_TRANSFER_MOVE, () -> this.send(true)).enabled(film != null).tooltip(UIKeys.PARTICLE_TRANSFER_TIP).separatorBefore();
+            menu.action(Icons.COPY, UIKeys.PARTICLE_TRANSFER_COPY, () -> this.send(false)).enabled(film != null).tooltip(UIKeys.PARTICLE_TRANSFER_TIP);
+        });
     }
 
     /** Asks where the chosen part goes, and sends it there. */
