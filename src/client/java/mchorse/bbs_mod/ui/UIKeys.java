@@ -1967,6 +1967,9 @@ public class UIKeys
     public static final IKey PARTICLE_TRANSFER_WARN = L10n.lang("bbs.ui.particle_transfer.warn");
     public static final IKey PARTICLE_TRANSFER_DONE = L10n.lang("bbs.ui.particle_transfer.done");
     public static final IKey PARTICLE_TRANSFER_NOTHING = L10n.lang("bbs.ui.particle_transfer.nothing");
+    public static final IKey PARTICLE_MERGE_SUBMENU = L10n.lang("bbs.ui.particle_merge.submenu");
+    public static final IKey PARTICLE_MERGE_HINT = L10n.lang("bbs.ui.particle_merge.hint");
+    public static final IKey PARTICLE_MERGE_BUTTON = L10n.lang("bbs.ui.particle_merge.button");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_TITLE = L10n.lang("bbs.ui.forms.editors.particle_stream.title");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_SUMMARY = L10n.lang("bbs.ui.forms.editors.particle_stream.summary");
     public static final IKey FORMS_EDITORS_PARTICLE_STREAM_EMPTY = L10n.lang("bbs.ui.forms.editors.particle_stream.empty");

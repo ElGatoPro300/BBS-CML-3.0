@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterKind;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -31,6 +32,9 @@ import java.util.Set;
  * The window that picks which emitters of a Particle group are moved or copied: a list by pages of {@link #PAGE_SIZE}, a search by number,
  * name or particle, and shortcuts that pick the shown emitter, all the ones the search finds, or the ones with the particle of the shown one.
  * What is picked stays picked across pages and searches. Move and Copy hand the picked emitters, in the order of the group, to the callback.
+ *
+ * <p>In the variant that picks a pair (EM1) exactly two emitters are picked, they have to be of the same kind (the first one picked sets it, so the
+ * others are off), a third pick takes the place of the first, and there is a single button that hands the two on.</p>
  */
 public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
 {
@@ -49,6 +53,7 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
     private final List<ParticleEmitterEntry> all;
     private final ParticleEmitterEntry shown;
     private final Picked callback;
+    private final boolean pair;
     private final Set<ParticleEmitterEntry> picked = new LinkedHashSet<>();
     private final List<ParticleEmitterEntry> found = new ArrayList<>();
     private final UITextbox search = new UITextbox(null);
@@ -57,7 +62,7 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
     private final UILabel pickedLabel = UI.label(UIKeys.GENERAL_NONE, LABEL_HEIGHT);
     private final UIElement body;
     private final UIButton move;
-    private final UIButton copy;
+    private UIButton copy;
     private int page;
 
     /** What is done with the emitters that were picked. */
@@ -70,13 +75,30 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
         void accept(List<ParticleEmitterEntry> entries, boolean moved, Runnable close);
     }
 
+    /** What is done with the two emitters that were picked to be merged. */
+    public interface PairPicked
+    {
+        /** @param close closes the window; it stays open until whoever gets the emitters closes it */
+        void accept(ParticleEmitterEntry first, ParticleEmitterEntry second, Runnable close);
+    }
+
     /**
      * @param shown the emitter that is shown, or null
      * @param callback gets the picked emitters, and whether they are moved
      */
     public static void open(UIContext context, List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback)
     {
-        UIOverlay.addOverlay(context, new UIParticleEmitterPickOverlay(all, shown, callback), 320, height());
+        UIOverlay.addOverlay(context, new UIParticleEmitterPickOverlay(all, shown, callback, false), 320, height());
+    }
+
+    /**
+     * Opens the window that picks the two emitters to merge.
+     *
+     * @param callback gets the two, in the order of the group
+     */
+    public static void openPair(UIContext context, List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, PairPicked callback)
+    {
+        UIOverlay.addOverlay(context, new UIParticleEmitterPickOverlay(all, shown, (entries, moved, close) -> callback.accept(entries.get(0), entries.get(1), close), true), 320, height());
     }
 
     /** The height the window needs: the title, then the column of the search, the label, the two strips, the page of rows, the count and the buttons. */
@@ -88,13 +110,14 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
         return TITLE_HEIGHT + 2 * PADDING + controls + 6 * GAP;
     }
 
-    private UIParticleEmitterPickOverlay(List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback)
+    private UIParticleEmitterPickOverlay(List<ParticleEmitterEntry> all, ParticleEmitterEntry shown, Picked callback, boolean pair)
     {
-        super(UIKeys.PARTICLE_TRANSFER_SUBMENU);
+        super(pair ? UIKeys.PARTICLE_MERGE_SUBMENU : UIKeys.PARTICLE_TRANSFER_SUBMENU);
 
         this.all = all;
         this.shown = shown;
         this.callback = callback;
+        this.pair = pair;
 
         this.search.placeholder(UIKeys.GENERAL_SEARCH);
         this.search.callback = (text) ->
@@ -113,15 +136,20 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
         picks.add(new UIRenderable((context) -> context.batcher.box(picks.area.x, picks.area.y, picks.area.ex(), picks.area.ey(), Colors.A12)));
         pager.add(new UIRenderable((context) -> context.batcher.box(pager.area.x, pager.area.y, pager.area.ex(), pager.area.ey(), Colors.A12)));
 
-        /* Four icons, centered, each with its name as a tip: a text would be cut with the width there is */
-        this.place(picks, this.icon(Icons.VISIBLE, UIKeys.PARTICLE_TRANSFER_PICK_SHOWN, this::pickShown), 0);
-        this.place(picks, this.icon(Icons.PARTICLE, UIKeys.PARTICLE_TRANSFER_PICK_TYPE, this::pickType), 1);
-        this.place(picks, this.icon(Icons.CHECKMARK, UIKeys.PARTICLE_TRANSFER_PICK_ALL, this::pickFound), 2);
+        /* Four icons, centered, each with its name as a tip: a text would be cut with the width there is. The pair has only two of them */
+        this.place(picks, this.icon(Icons.VISIBLE, UIKeys.PARTICLE_TRANSFER_PICK_SHOWN, this::pickShown), this.pair ? 1 : 0);
+
+        if (!this.pair)
+        {
+            this.place(picks, this.icon(Icons.PARTICLE, UIKeys.PARTICLE_TRANSFER_PICK_TYPE, this::pickType), 1);
+            this.place(picks, this.icon(Icons.CHECKMARK, UIKeys.PARTICLE_TRANSFER_PICK_ALL, this::pickFound), 2);
+        }
+
         this.place(picks, this.icon(Icons.DISABLED, UIKeys.GENERAL_NONE, () ->
         {
             this.picked.clear();
             this.refresh();
-        }), 3);
+        }), this.pair ? 2 : 3);
 
         /* The pager is a strip centered in the window: an arrow, the page, an arrow */
         UIIcon previous = this.icon(Icons.ARROW_LEFT, UIKeys.PRESETS_PAGE_PREVIOUS, () -> this.turn(-1));
@@ -134,17 +162,21 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
 
         this.pickedLabel.labelAnchor(0.5F, 0.5F);
 
-        this.move = new UIButton(UIKeys.PARTICLE_TRANSFER_MOVE, (b) -> this.finish(true));
-        this.copy = new UIButton(UIKeys.PARTICLE_TRANSFER_COPY, (b) -> this.finish(false));
+        this.move = new UIButton(this.pair ? UIKeys.PARTICLE_MERGE_BUTTON : UIKeys.PARTICLE_TRANSFER_MOVE, (b) -> this.finish(true));
+
+        if (!this.pair)
+        {
+            this.copy = new UIButton(UIKeys.PARTICLE_TRANSFER_COPY, (b) -> this.finish(false));
+        }
 
         this.body = UI.column(GAP, PADDING,
             this.search,
-            UI.label(UIKeys.PARTICLE_TRANSFER_FILTERS, LABEL_HEIGHT),
+            UI.label(this.pair ? UIKeys.PARTICLE_MERGE_HINT : UIKeys.PARTICLE_TRANSFER_FILTERS, LABEL_HEIGHT),
             picks,
             this.rows,
             pager,
             this.pickedLabel,
-            UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.move, this.copy)
+            this.pair ? UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.move) : UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.move, this.copy)
         );
 
         this.body.relative(this.content).w(1F).h(1F);
@@ -204,6 +236,23 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
     {
         this.picked.addAll(this.found);
         this.refresh();
+    }
+
+    /** Picks an emitter; in the pair, a third one takes the place of the first that was picked. */
+    private void pick(ParticleEmitterEntry entry)
+    {
+        if (this.pair && this.picked.size() >= 2)
+        {
+            this.picked.remove(this.picked.iterator().next());
+        }
+
+        this.picked.add(entry);
+    }
+
+    /** Whether an emitter can be picked: in the pair, only the ones that are of the kind of what is picked, or any when nothing is. */
+    private boolean pickable(ParticleEmitterEntry entry)
+    {
+        return !this.pair || this.picked.isEmpty() || this.picked.contains(entry) || ParticleEmitterKind.same(this.picked.iterator().next(), entry);
     }
 
     private void turn(int step)
@@ -268,17 +317,18 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
                 {
                     if (b.getValue())
                     {
-                        this.picked.add(entry);
+                        this.pick(entry);
                     }
                     else
                     {
                         this.picked.remove(entry);
                     }
 
-                    this.refreshCounts();
+                    this.refresh();
                 });
 
             row.h(ROW_HEIGHT);
+            row.setEnabled(this.pickable(entry));
 
             /* The shown emitter is the one in the color of the interface */
             if (entry == this.shown)
@@ -302,7 +352,11 @@ public final class UIParticleEmitterPickOverlay extends UIOverlayPanel
     {
         this.pageLabel.label = UIKeys.PARTICLE_TRANSFER_PAGE.format(this.page + 1, this.pages());
         this.pickedLabel.label = UIKeys.PARTICLE_TRANSFER_PICKED.format(this.picked.size());
-        this.move.setEnabled(!this.picked.isEmpty());
-        this.copy.setEnabled(!this.picked.isEmpty());
+        this.move.setEnabled(this.pair ? this.picked.size() == 2 : !this.picked.isEmpty());
+
+        if (this.copy != null)
+        {
+            this.copy.setEnabled(!this.picked.isEmpty());
+        }
     }
 }

@@ -49,6 +49,7 @@ public final class ParticleGroupActions
         menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ALL, () -> this.makeStream(false));
         menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ONE, () -> this.makeStream(true));
         menu.action(Icons.MOVE_TO, UIKeys.PARTICLE_TRANSFER_SUBMENU, this::pickToSend);
+        menu.action(Icons.CONVERT, UIKeys.PARTICLE_MERGE_SUBMENU, this::pickToMerge);
     }
 
     /** Adds an emitter with the values of a new one, and shows it. */
@@ -197,6 +198,16 @@ public final class ParticleGroupActions
         }
 
         UIParticleEmitterPickOverlay.open(context, this.form.emitters.entries(), this.host.shown(), (entries, move, close) -> this.send(entries, move, close));
+    }
+
+    /** Opens the window that picks the two emitters to merge. */
+    public void pickToMerge()
+    {
+        UIParticleEmitterPickOverlay.openPair(this.host.context(), this.form.emitters.entries(), this.host.shown(), (first, second, close) ->
+        {
+            /* The stretches and the merge itself are EM2 */
+            close.run();
+        });
     }
 
     /**
