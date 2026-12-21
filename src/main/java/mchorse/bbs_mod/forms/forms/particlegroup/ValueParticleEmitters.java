@@ -54,6 +54,15 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
     {
         List<ParticleEmitterEntry> entries = this.entries();
 
+        /* An emitter that was removed and is back (an undo) is shown again, not the one that took its place */
+        for (ParticleEmitterEntry entry : entries)
+        {
+            if (!this.view.removed().isEmpty() && entry.getId().equals(this.view.removed()))
+            {
+                return entry;
+            }
+        }
+
         for (ParticleEmitterEntry entry : entries)
         {
             if (entry.getId().equals(this.view.picked()))
@@ -70,7 +79,10 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
     {
         ParticleEmitterEntry entry = new ParticleEmitterEntry(this.freeId());
 
+        /* The group tells its listeners, or an editor cannot undo the emitter that is added */
+        this.preNotify();
         this.add(entry);
+        this.postNotify();
 
         return entry;
     }
@@ -81,14 +93,18 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
         ParticleEmitterEntry entry = new ParticleEmitterEntry(this.freeId());
 
         entry.fromData(source.toData());
+        this.preNotify();
         this.add(entry);
+        this.postNotify();
 
         return entry;
     }
 
     public void removeEntry(ParticleEmitterEntry entry)
     {
+        this.preNotify();
         this.remove(entry);
+        this.postNotify();
     }
 
     private String freeId()
@@ -135,7 +151,7 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
             {
                 String path = entry.getId() + "/" + channel.getId();
 
-                if (channel.isVisible() && this.view.shows(entry.getId(), shownId, hasKeys.test(path)))
+                if (channel.isVisible() && entry.getId().equals(shownId))
                 {
                     paths.add(path);
                 }

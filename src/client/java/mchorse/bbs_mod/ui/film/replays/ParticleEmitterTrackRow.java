@@ -4,7 +4,10 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.forms.editors.utils.ParticleGroupActions;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroupPager;
@@ -13,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayo
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -25,6 +29,9 @@ import java.util.Map;
  */
 final class ParticleEmitterTrackRow
 {
+    /** The end of the key under which the emitter that was just removed is remembered, by replay. */
+    private static final String REMOVED = "#removed";
+
     /** The id of the group of the emitters. */
     static final String GROUP = ":particle_emitters";
 
@@ -34,7 +41,22 @@ final class ParticleEmitterTrackRow
     private ParticleEmitterTrackRow()
     {}
 
-    static void add(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed, UIReplaysEditor editor, Replay replay, UIReplaysEditor.ReplayCategory category)
+    /**
+     * Gives a Particle group the emitter that its replay showed, when it has none picked: the view is a state of the interface that the form
+     * does not keep, so a form that replaces the one of the replay (the form editor closes, an undo) would show the first emitter again.
+     */
+    static void restore(Map<String, String> remembered, Replay replay)
+    {
+        if (replay != null && replay.form.get() instanceof ParticleGroupForm form && form.emitters.view().picked().isEmpty())
+        {
+            form.emitters.view().pick(remembered.get(replay.getId()));
+
+            /* An emitter that was removed is the shown one again when an undo brings it back */
+            form.emitters.view().removed(remembered.get(replay.getId() + REMOVED));
+        }
+    }
+
+    static void add(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed, UIReplaysEditor editor, Map<String, String> remembered, Replay replay, UIReplaysEditor.ReplayCategory category)
     {
         boolean shown = category == UIReplaysEditor.ReplayCategory.ALL || category == UIReplaysEditor.ReplayCategory.MODEL;
 
@@ -57,10 +79,53 @@ final class ParticleEmitterTrackRow
 
         sheets.forEach(group::add);
         group.pager = new UIKeyframeGroupPager(
-            () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, form, index), () -> ask(editor, form),
-            () -> form.emitters.view().others(), () -> toggleOthers(editor, form),
-            UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OTHERS);
+            () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, remembered, replay, form, index), () -> ask(editor, remembered, replay, form),
+            UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER);
+        group.actionIcon = Icons.GEAR;
+        group.actionTooltip = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OPTIONS;
+        group.action = () -> editor.getContext().replaceContextMenu(new ParticleGroupActions(form, host(editor, remembered, replay, form))::addTo);
         elements.add(0, group);
+    }
+
+    /** What the options of the group need here: the emitter the timeline shows, and the tracks listed again when the emitters change. */
+    private static ParticleGroupActions.Host host(UIReplaysEditor editor, Map<String, String> remembered, Replay replay, ParticleGroupForm form)
+    {
+        return new ParticleGroupActions.Host()
+        {
+            @Override
+            public UIContext context()
+            {
+                return editor.getContext();
+            }
+
+            @Override
+            public void removed(String id)
+            {
+                form.emitters.view().removed(id);
+                remembered.put(replay.getId() + REMOVED, id);
+            }
+
+            @Override
+            public void edit(Runnable change)
+            {
+                BaseValue.edit(replay.form, (value) -> change.run());
+            }
+
+            @Override
+            public ParticleEmitterEntry shown()
+            {
+                return form.emitters.shown();
+            }
+
+            @Override
+            public void show(ParticleEmitterEntry entry)
+            {
+                form.emitters.view().pick(entry == null ? "" : entry.getId());
+                remembered.put(replay.getId(), entry == null ? "" : entry.getId());
+                remembered.remove(replay.getId() + REMOVED);
+                editor.updateChannelsList();
+            }
+        };
     }
 
     /** Takes the tracks of the emitters out of the groups they are in, and the groups that stay without anything. */
@@ -95,33 +160,29 @@ final class ParticleEmitterTrackRow
     }
 
     /** Shows the emitter at {@code index}, held inside the emitters there are, and lists the tracks again. */
-    private static void select(UIReplaysEditor editor, ParticleGroupForm form, int index)
+    private static void select(UIReplaysEditor editor, Map<String, String> remembered, Replay replay, ParticleGroupForm form, int index)
     {
         List<ParticleEmitterEntry> entries = form.emitters.entries();
 
         if (!entries.isEmpty())
         {
-            form.emitters.view().pick(entries.get(ParticleEmitterTrackView.clamp(index, entries.size())).getId());
+            String id = entries.get(ParticleEmitterTrackView.clamp(index, entries.size())).getId();
+
+            form.emitters.view().pick(id);
+            remembered.put(replay.getId(), id);
+            remembered.remove(replay.getId() + REMOVED);
             editor.updateChannelsList();
         }
     }
 
-    private static void toggleOthers(UIReplaysEditor editor, ParticleGroupForm form)
-    {
-        ParticleEmitterTrackView view = form.emitters.view();
-
-        view.setOthers(!view.others());
-        editor.updateChannelsList();
-    }
-
     /** Asks for the number of the emitter to show. */
-    private static void ask(UIReplaysEditor editor, ParticleGroupForm form)
+    private static void ask(UIReplaysEditor editor, Map<String, String> remembered, Replay replay, ParticleGroupForm form)
     {
         UIPromptOverlayPanel panel = new UIPromptOverlayPanel(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_JUMP, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER_TIP, (text) ->
         {
             try
             {
-                select(editor, form, Integer.parseInt(text.trim()) - 1);
+                select(editor, remembered, replay, form, Integer.parseInt(text.trim()) - 1);
             }
             catch (NumberFormatException e)
             {

@@ -53,7 +53,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
         this.flags = new LinkedHashMap<>();
         this.groups = new LinkedHashMap<>();
         this.layout = new UIHudLayout(this.clip, this.editor, this::fillData);
-        this.keyframes = new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes = UIClip.inspect(new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
         this.keyframes.setUndoId("subtitle_keyframes");
         this.keyframes.view.duration(() -> this.clip.duration.get());
         this.animateContent = new UIToggle(UIKeys.HOTBAR.get("animate_content"), button ->
@@ -124,7 +124,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
         this.panels.add(this.groups.get("text"), this.layout.transform, this.layout.opacity, this.groups.get("background"),
             this.groups.get("shadow"), this.groups.get("image"),
             new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.layout.animate, this.animateContent,
-                new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.editor.embedView(this.keyframes))));
+                new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.embedKeyframes(this.keyframes))));
     }
 
     @Override

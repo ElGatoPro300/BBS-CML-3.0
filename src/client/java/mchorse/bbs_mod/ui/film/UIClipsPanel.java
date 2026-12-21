@@ -397,6 +397,33 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     }
 
     @Override
+    public UIElement getInspectorTarget()
+    {
+        return this.target;
+    }
+
+    @Override
+    public int getInspectorTopOffset()
+    {
+        return this.filmPanel.getEditPanelTopOffsetPx();
+    }
+
+    @Override
+    public void setInspectorBaseVisible(boolean visible)
+    {
+        if (this.panel != null)
+        {
+            this.panel.setVisible(visible && this.propertiesVisible && this.isVisible());
+        }
+    }
+
+    @Override
+    public void focusInspector()
+    {
+        this.filmPanel.focusInspectorTab();
+    }
+
+    @Override
     public void markLastUndoNoMerging()
     {
         this.filmPanel.getUndoHandler().getUndoManager().markLastUndoNoMerging();

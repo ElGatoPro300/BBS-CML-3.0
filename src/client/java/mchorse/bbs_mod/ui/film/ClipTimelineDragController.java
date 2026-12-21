@@ -317,7 +317,8 @@ public class ClipTimelineDragController
     {
         int dir = 0;
 
-        while (this.collisionExists(others, data, dx, dy))
+        /* At no move the clips are where they already were: they may overlap (an older recording) and that is not a collision to solve, or the loop never ends */
+        while ((dx != 0 || dy != 0) && this.collisionExists(others, data, dx, dy))
         {
             if (dir % 2 == 0 && dx != 0) dx -= Integer.signum(dx);
             if (dir % 2 == 1 && dy != 0) dy -= Integer.signum(dy);

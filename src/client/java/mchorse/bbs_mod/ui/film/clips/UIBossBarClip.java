@@ -50,7 +50,7 @@ public final class UIBossBarClip extends UIClip<BossBarClip>
     protected void registerUI()
     {
         this.layout = new UIHudLayout(this.clip, this.editor, this::fillData);
-        this.keyframes = new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes = UIClip.inspect(new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer)), this.editor);
         this.keyframes.setUndoId("boss_bar_keyframes");
         this.keyframes.view.duration(() -> this.clip.duration.get());
         this.animateContent = new UIToggle(UIKeys.HOTBAR.get("animate_content"), button ->
@@ -59,7 +59,7 @@ public final class UIBossBarClip extends UIClip<BossBarClip>
             this.fillData();
         });
         this.animationSection = new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.layout.animate, this.animateContent,
-            new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.editor.embedView(this.keyframes)));
+            new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.embedKeyframes(this.keyframes)));
         this.text = new UITextbox(1000, value -> HudPropertyBinding.write(this.editor, this.clip.content.text, value));
         this.text.tooltip(UIKeys.BOSS_BAR.get("text"));
         this.progress = new UITrackpad(value -> this.write(this.clip.content.progress, value / 100D)).limit(0D, 100D);
