@@ -1149,7 +1149,7 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 ### 58.2 Phases (one per request)
 
 1. **ET0 ✅ (section 59):** the pure table (D-ET1, D-ET2) and the label keys in `en_us` and `es_es`.
-2. **ET1:** the names (D-ET3) in the timeline.
+2. **ET1 ✅ (section 60):** the names (D-ET3) in the timeline.
 3. **ET2:** the sub-groups with their folded state (D-ET4, D-ET5).
 4. **ET3:** the same names where the values of an emitter are listed elsewhere (the track list of the replay and the filters, if they show the raw id), the README row and the checklist in game.
 
@@ -1167,3 +1167,7 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 **Strings:** `bbs.ui.forms.editors.particle_group.category.*` (six) and `.track.*` (eleven: enabled, burst, count, frequency, chance, seed, particle, arguments, shape, radius, scatter) in `en_us` and `es_es`; the axes have no key. Nothing uses them yet: ET1 (names) and ET2 (groups).
 
 **Open for ET1/ET2:** the *Area* group has *Shape* and *Radius* beside X, Y, Z (the half sizes of the area), and *Motion* has X, Y, Z (the velocity) beside *Scatter*; if X, Y, Z reads as ambiguous in game, the group name is where to say it.
+
+## 60. ET1 implementation notes ✅ (compiled; not run in game)
+
+In `ParticleEmitterTrackRow.add`, each sheet taken for the emitters group gets its title from `ParticleEmitterTrackCategory.of(<last part of the sheet id>)`: the localized name of the track, or, for an axis, **the name of its category and the axis** ("Offset X", "Área Y" in the language of the game). The short "X, Y, Z" of D-ET6 waits for ET2: until the tracks are in groups named for the category, three tracks called "X" in one list would not say which is which. A value that is not in the table shows its id as before. The id of the sheet and of the track do not change, so the keys, the selection and the film files are the same; the filters of the replay read the same title.

@@ -3,7 +3,10 @@ package mchorse.bbs_mod.ui.film.replays;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackCategory;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.utils.ParticleGroupActions;
@@ -77,7 +80,11 @@ final class ParticleEmitterTrackRow
         UIKeyframeGroup group = UIKeyframeTrackLayout.customGroup(GROUP, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS,
             KeyframeTrackCatalog.Family.PARTICLES.color, collapsed.getOrDefault(GROUP, false));
 
-        sheets.forEach(group::add);
+        sheets.forEach((sheet) ->
+        {
+            sheet.title = title(sheet.id);
+            group.add(sheet);
+        });
         group.pager = new UIKeyframeGroupPager(
             () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, remembered, replay, form, index), () -> ask(editor, remembered, replay, form),
             UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER);
@@ -85,6 +92,23 @@ final class ParticleEmitterTrackRow
         group.actionTooltip = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OPTIONS;
         group.action = () -> editor.getContext().replaceContextMenu(new ParticleGroupActions(form, host(editor, remembered, replay, form))::addTo);
         elements.add(0, group);
+    }
+
+    /**
+     * The name of the track of an emitter, by the id of its sheet ({@code emitters/<id>/<value>}). An axis is the name of its category and the axis,
+     * since the tracks are one list until they are gathered in groups.
+     */
+    private static IKey title(String sheetId)
+    {
+        ParticleEmitterTrackCategory.Track track = ParticleEmitterTrackCategory.of(sheetId.substring(sheetId.lastIndexOf('/') + 1));
+
+        if (track.key().isEmpty())
+        {
+            return track.category() == ParticleEmitterTrackCategory.OTHER ? IKey.constant(track.constant())
+                : IKey.comp(List.of(L10n.lang(track.category().key()), IKey.constant(" " + track.constant())));
+        }
+
+        return L10n.lang(track.key());
     }
 
     /** What the options of the group need here: the emitter the timeline shows, and the tracks listed again when the emitters change. */
