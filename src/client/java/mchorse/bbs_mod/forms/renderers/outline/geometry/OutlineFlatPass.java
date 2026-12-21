@@ -225,6 +225,13 @@ public final class OutlineFlatPass
             return;
         }
 
+        List<OutlineGeometryLayer> own = OutlineImmediateLayers.layersOf(form, false);
+
+        /* No outline: nothing is drawn, and the light of the pass that asked for the form (the flat one of an item in the inventory) must stay as it is */
+        if (own.isEmpty())
+        {
+            return;
+        }
 
         /* The world's light, whatever was set last (the previews of the forms list set theirs, turned by the cursor): the form, the shell and the sheet are lit with it */
         if (!BBSRendering.isRenderingOffscreen())
@@ -234,7 +241,6 @@ public final class OutlineFlatPass
 
 
         OutlineFlatImage image = texture == null ? null : OutlineFlatImage.of(texture);
-        List<OutlineGeometryLayer> own = OutlineImmediateLayers.layersOf(form, false);
 
 
         /* The tint, paint and grade of the form (with their masks, measured in the rectangle) are run by the program of the outline, as the shells of a mob take them */

@@ -114,6 +114,38 @@ public final class ItemEditorGizmo implements GizmoViewport
         this.captured = true;
     }
 
+    /**
+     * Captures the selected hotbar slot's screen-space placement for inventory mode.
+     * In 1.21.11, DrawContext.drawItem defers special item rendering into an offscreen atlas
+     * after UI elements finish, so ModelBlockItemRenderer cannot supply the screen-space frame.
+     */
+    public void captureInventory(float slotCenterX, float slotBottomY, float slotScale, UIContext context)
+    {
+        if (this.editor == null)
+        {
+            return;
+        }
+
+        Area area = this.preview.getViewport();
+
+        this.parent.identity()
+            .translate(slotCenterX, slotBottomY, 0F)
+            .scale(16F * slotScale, -16F * slotScale, 16F * slotScale);
+        this.camera.position.set(0D, 0D, 0D);
+        this.camera.view.identity();
+        DepthConvention.ortho(this.camera.projection, 0F, context.menu.width, context.menu.height, 0F, -3000F, 3000F);
+        this.corner = false;
+
+        Matrix4f crop = new Matrix4f().translation(
+            (context.menu.width - 2F * area.x - area.w) / area.w,
+            (2F * area.y + area.h - context.menu.height) / area.h, 0F);
+
+        crop.scale(context.menu.width / (float) area.w, context.menu.height / (float) area.h, 1F);
+        crop.mul(this.camera.projection, this.camera.projection);
+        this.normalizeInventoryFrame();
+        this.captured = true;
+    }
+
     private void normalizeInventoryFrame()
     {
         /* GUI Y points down and its eye is not at the item. Convert both matrices together

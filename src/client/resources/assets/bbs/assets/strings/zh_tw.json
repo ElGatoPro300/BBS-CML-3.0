@@ -5494,7 +5494,7 @@
     "bbs.ui.welcome.ffmpeg_pick": "選擇檔案...",
     "bbs.ui.welcome.ffmpeg_unsupported_os": "目前作業系統不支援自動下載",
     "bbs.ui.welcome.ffmpeg_verifying": "正在驗證檔案完整性...",
-    "bbs.ui.welcome.intro_quote": "總有一天，我們都會再次重聚……",
+    "bbs.ui.welcome.intro_quote": "你的故事從這裡開始。來設定你的 BBS 吧。",
     "bbs.ui.welcome.intro_skip": "點擊或按任意鍵跳過",
     "bbs.ui.welcome.keybinds_hint": "F9 — 在任何編輯器中檢視所有快捷鍵",
     "bbs.ui.welcome.layout.default": "預設",

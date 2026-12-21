@@ -41,7 +41,7 @@ public class SoftEntryRunner
         /* The other backends keep the depth test and the blend as overrides of GlState: the ones in place are given back as they were */
         GlOverrides savedOverrides = GlOverrides.capture();
         ProjectionType savedProjectionType = RenderSystem.getProjectionType();
-        Matrix4f savedProjection = new Matrix4f(BBSRendering.getProjectionMatrix());
+        GpuBufferSlice savedProjection = RenderSystem.getProjectionMatrixBuffer();
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
         Matrix4f savedModelView = new Matrix4f(modelViewStack);
         boolean savedDepthMask = !openGl || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
@@ -103,7 +103,7 @@ public class SoftEntryRunner
         }
     }
 
-    private void restore(Matrix4f projection, ProjectionType projectionType, Matrix4fStack modelViewStack, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
+    private void restore(GpuBufferSlice projection, ProjectionType projectionType, Matrix4fStack modelViewStack, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
     {
         GlState._colorMask(15);
         GlState._enableBlend(0);
@@ -120,7 +120,10 @@ public class SoftEntryRunner
 
         }
 
-        BBSRendering.setProjectionMatrix(projection, projectionType);
+        if (projection != null)
+        {
+            RenderSystem.setProjectionMatrix(projection, projectionType);
+        }
         modelViewStack.set(modelView);
     }
 }
