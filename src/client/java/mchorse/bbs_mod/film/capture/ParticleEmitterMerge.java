@@ -113,7 +113,7 @@ public final class ParticleEmitterMerge
                 keys.add(new EmitterMerge.Key(key.getTick(), key, key.getValue(), key));
             }
 
-            if (later && value.getId().equals(EmitterMerge.ENABLED) && entry.enabled.get() && (keys.isEmpty() || keys.get(0).tick() > entry.start.get()))
+            if (later && value.getId().equals(EmitterMerge.ENABLED) && holdsOn(entry, keys))
             {
                 keys.add(0, new EmitterMerge.Key(entry.start.get(), null, Boolean.TRUE, null));
             }
@@ -127,6 +127,20 @@ public final class ParticleEmitterMerge
         }
 
         return new EmitterMerge.Emitter(tracks, bases, entry.enabled.get());
+    }
+
+    /**
+     * Whether the emitter is on from its start up to its first {@code enabled} key: with no key it is on when its own value is, and with keys
+     * the channel holds the value of the first one back to the start, so only a first key that is on counts.
+     */
+    private static boolean holdsOn(ParticleEmitterEntry entry, List<EmitterMerge.Key> keys)
+    {
+        if (keys.isEmpty())
+        {
+            return entry.enabled.get();
+        }
+
+        return keys.get(0).tick() > entry.start.get() && Boolean.TRUE.equals(keys.get(0).value());
     }
 
     /** Asks whether the two can be merged, with a stretch of ticks for each. */
