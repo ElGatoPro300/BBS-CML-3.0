@@ -133,7 +133,7 @@ public final class ItemEditorGizmo implements GizmoViewport
             .scale(16F * slotScale, -16F * slotScale, 16F * slotScale);
         this.camera.position.set(0D, 0D, 0D);
         this.camera.view.identity();
-        this.camera.projection.setOrtho(0F, context.menu.width, context.menu.height, 0F, -3000F, 3000F);
+        DepthConvention.ortho(this.camera.projection, 0F, context.menu.width, context.menu.height, 0F, -3000F, 3000F);
         this.corner = false;
 
         Matrix4f crop = new Matrix4f().translation(

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
@@ -99,6 +100,14 @@ public final class ReplayHudRenderer
             return;
         }
 
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel film = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        if (film == null || film.getData() == null || film.replayEditor == null || film.replayEditor.getReplay() == null)
+        {
+            return;
+        }
+
         int width = client.getWindow().getGuiScaledWidth();
         int height = client.getWindow().getGuiScaledHeight();
 
@@ -111,7 +120,7 @@ public final class ReplayHudRenderer
             try
             {
                 Framebuffer.bindMinecraft(client.gameRenderer.mainRenderTarget());
-                BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+                BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
                 RenderSystem.setShaderFog(((GameRendererAccessor) client.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
 
                 Batcher2D batcher = new Batcher2D(current.drawContext);
@@ -222,6 +231,7 @@ public final class ReplayHudRenderer
 
             batcher2D.box(cursorX, avatarY, cursorX + AVATAR_SIZE, avatarY + AVATAR_SIZE, AVATAR_BG);
             batcher2D.outline(cursorX, avatarY, cursorX + AVATAR_SIZE, avatarY + AVATAR_SIZE, AVATAR_BORDER);
+            batcher2D.flush();
             renderForm(drawContext, form, cursorX + 1, avatarY + 1, AVATAR_SIZE - 2);
             cursorX += AVATAR_SIZE + GAP;
         }
