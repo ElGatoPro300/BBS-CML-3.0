@@ -1061,7 +1061,7 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 1. **EM0 ✅ (section 54):** the pure part, in the film code next to `PacketEmitterMerger` (no `net.minecraft.*`): the test of D-EM4 to D-EM7 and D-EM11 over the tracks of two emitters, with the verdict and its reason, and the join of the tracks. A check only if a silent break would be costly (saved data: it is, because it rewrites a group).
 2. **EM1 ✅ (section 55):** the action in the options menu and the pick variant for two emitters of the same kind (D-EM1, D-EM2).
 3. **EM2 ✅ (section 56):** the stretches and the preview with the verdict (D-EM3, D-EM9), and the apply with one undo step (D-EM10).
-4. **EM3:** the strings of the window in every language, the README row and the checklist in game.
+4. **EM3 ✅ (section 57):** the strings of the window in every language, the README row and the checklist in game.
 
 ### 53.3 Limits and risks
 
@@ -1106,3 +1106,23 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 **Details.** The `start` is not a track: the merged emitter has the start of the first. A later emitter that is on from its start with no key to say so gets an on key at its start in the read (not stored if it is not merged), so it does not stay off in the hole. The merged emitter keeps the id of the first. The rhythm of the second emitter now counts from the start of the first (the same limit as any change of the start).
 
 **Not done / to check in game:** the whole of it; the checklist for EM3 should have a cut trail merged (one tick of relay), two far apart with a hole, two with keys mixed (refused), and an undo that brings both back.
+
+## 57. EM3 closure ✅ (strings, README row, checklist; documents only)
+
+**Strings.** The twelve keys `bbs.ui.particle_merge.*` are in `en_us` and `es_es`; the other languages fall back to English (the translation exception). The Spanish was read for meaning and terms ("keys", "tramo", "fuente", "emisor", as in the rest of the interface) and the placeholders `%s` are in the same order as the English. `tools/organize_lang.py --parity` lists 29 other keys missing that were already missing before this series; none of them is a `particle_merge` key.
+
+**README.** The row of the blueprint in `docs/architecture/README.md` now names EM0 to EM3 (sections 53 to 57) and the checklist of section 57.
+
+**Checklist to walk in game**
+
+1. A group with the two halves of a cut trail (one tick of relay in `enabled`, the last offset key of the first and the first of the second at the same tick or one apart): Merge emitters, pick the two, the verdict is green, merge: **one** emitter with a continuous offset and `enabled` on all along, no flicker at the joint.
+2. Two halves far apart in time with no key in the hole: green; after the merge the hole stays **off** (no particles between).
+3. Equal keys at the same tick on both sides: green, the count says how many were taken as one.
+4. Keys of both mixed in the same stretch, or both emitters on at once: red with the reason and the track and tick; the Merge button is off.
+5. A key outside the stretch typed by hand: red `trimmed`; widening the stretch makes it green.
+6. Two emitters of different particle: the second row is off in the pick window.
+7. After a merge, **undo**: both emitters are back with their own keys, and one redo merges them again.
+8. A third pick in the window takes the place of the first; the shown-emitter shortcut picks only that one.
+9. A group that is not in a film (the form editor alone): the action says there is no film instead of failing.
+
+**Limits.** The rhythm of the second emitter counts from the start of the first. Merging is two at a time. The merged emitter takes the base values of the first for tracks with no keys, and the merge is refused when the two differ. Nothing here has been run in game.
