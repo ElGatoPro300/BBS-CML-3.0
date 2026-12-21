@@ -36,41 +36,21 @@ public final class EmitterJoin
     private static final double DECIMAL_TOLERANCE = 0.05D;
 
     /**
-     * @param emitters the emitters of the take, the joined ones in the place of the first of each pair
-     * @param lines    one line for the log for each join
-     */
-    public record Result(List<PacketEmitterMerger.Emitter> emitters, List<String> lines)
-    {}
-
-    /**
      * What a join is made of.
      *
      * @param steps   the packets of the rhythm from the last of the first to the first of the second
      * @param fillers for each of the {@code steps - 1} missing packets, the one-shot emitter that was there, or {@code null}
-     * @param others  how many other emitters of the particle were alive, and the join was confirmed anyway
      */
-    private record Plan(int steps, PacketEmitterMerger.Emitter[] fillers, int others)
-    {
-        private int filled()
-        {
-            int count = 0;
-
-            for (PacketEmitterMerger.Emitter filler : this.fillers)
-            {
-                count += filler == null ? 0 : 1;
-            }
-
-            return count;
-        }
-    }
+    private record Plan(int steps, PacketEmitterMerger.Emitter[] fillers)
+    {}
 
     private EmitterJoin()
     {}
 
-    public static Result join(List<PacketEmitterMerger.Emitter> emitters)
+    /** @return the emitters of the take, the joined ones in the place of the first of each pair */
+    public static List<PacketEmitterMerger.Emitter> join(List<PacketEmitterMerger.Emitter> emitters)
     {
         List<PacketEmitterMerger.Emitter> current = new ArrayList<>(emitters);
-        List<String> lines = new ArrayList<>();
         boolean again = true;
 
         while (again)
@@ -96,9 +76,6 @@ public final class EmitterJoin
                         continue;
                     }
 
-                    lines.add(String.format("join %s [%d..%d] + [%d..%d] missing=%d fromOneShots=%d aliveOthers=%d distance=%.3f",
-                        first.event().kindKey().replace('\u0000', ' ').trim(), first.start(), first.last(), second.start(), second.last(),
-                        plan.steps() - 1, plan.filled(), plan.others(), distance(first, second)));
                     current.set(i, merged(first, second, plan));
                     removeSame(current, second);
 
@@ -114,7 +91,7 @@ public final class EmitterJoin
             }
         }
 
-        return new Result(current, lines);
+        return current;
     }
 
     /** @return how a pair is joined, or {@code null} when it is not one trail */
@@ -130,7 +107,7 @@ public final class EmitterJoin
         PacketEmitterMerger.Emitter[] fillers = fillers(first, second, steps, all);
         List<PacketEmitterMerger.Emitter> others = alive(first, second, fillers, all);
 
-        return others.isEmpty() || confirmReason(first, second, others, all) == null ? new Plan(steps, fillers, others.size()) : null;
+        return others.isEmpty() || confirmed(first, second, others, all) ? new Plan(steps, fillers) : null;
     }
 
     /** @return the other emitters of the particle that were alive while the two were, not counting the one-shots that fill the hole */
@@ -149,60 +126,6 @@ public final class EmitterJoin
         }
 
         return others;
-    }
-
-    /**
-     * Says, for the log, whether two emitters would be joined and, when not, which rule stops it. It changes nothing.
-     *
-     * @return {@code joinable}, or the first rule that fails
-     */
-    public static String verdict(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, List<PacketEmitterMerger.Emitter> all)
-    {
-        int gap = second.start() - first.last();
-
-        if (first.occurrences() < 2)
-        {
-            return "the first has one packet";
-        }
-
-        if (gap < 1)
-        {
-            return "they overlap in time";
-        }
-
-        if (first.copies() != second.copies() || !first.event().withoutPlace().equals(second.event().withoutPlace()))
-        {
-            return "the packet differs";
-        }
-
-        if (second.occurrences() >= 2 && second.frequency() != first.frequency())
-        {
-            return "the rhythm differs (" + first.frequency() + " and " + second.frequency() + ")";
-        }
-
-        int steps = Math.max(1, (int) Math.round((double) gap / first.frequency()));
-
-        if (steps - 1 > MAX_FILL)
-        {
-            return "the gap is too long (" + (steps - 1) + " missing)";
-        }
-
-        if (Math.abs(gap - steps * first.frequency()) > JITTER)
-        {
-            return "the start is off the rhythm";
-        }
-
-        double limit = Math.min(STEP_LIMIT, steps * Math.max(MIN_STEP, STEP_FACTOR * meanStep(first)));
-
-        if (distance(first, second) > limit)
-        {
-            return String.format("too far (%.2f blocks, the limit is %.2f)", distance(first, second), limit);
-        }
-
-        List<PacketEmitterMerger.Emitter> others = alive(first, second, fillers(first, second, steps, all), all);
-        String reason = others.isEmpty() ? null : confirmReason(first, second, others, all);
-
-        return reason == null ? "joinable" : "not confirmed, " + others.size() + " others alive: " + reason;
     }
 
     /** @return the packets of the rhythm between the last of the first and the first of the second when they may be one trail, or -1 */
@@ -273,7 +196,7 @@ public final class EmitterJoin
      * clearly farther, the others are clearly farther from the relay than the two are from each other, and the decimals of the two places
      * coincide on every axis.
      */
-    private static String confirmReason(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, List<PacketEmitterMerger.Emitter> others,
+    private static boolean confirmed(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, List<PacketEmitterMerger.Emitter> others,
         List<PacketEmitterMerger.Emitter> all)
     {
         double apart = Math.max(MIN_DISTANCE, distance(first, second));
@@ -286,7 +209,7 @@ public final class EmitterJoin
 
             if (Math.min(difference, 1D - difference) > DECIMAL_TOLERANCE)
             {
-                return String.format("the decimals differ by %.3f on axis %d", Math.min(difference, 1D - difference), axis);
+                return false;
             }
         }
 
@@ -300,7 +223,7 @@ public final class EmitterJoin
 
             if (near < AMBIGUITY * apart)
             {
-                return String.format("another emitter is %.2f blocks from the relay (the pair is %.2f apart)", near, apart);
+                return false;
             }
         }
 
@@ -322,10 +245,10 @@ public final class EmitterJoin
 
         if (nearestNext < AMBIGUITY * apart)
         {
-            return String.format("another emitter could follow the first, %.2f blocks away", nearestNext);
+            return false;
         }
 
-        return nearestPrevious < AMBIGUITY * apart ? String.format("another emitter could precede the second, %.2f blocks away", nearestPrevious) : null;
+        return nearestPrevious >= AMBIGUITY * apart;
     }
 
     private static PacketEmitterMerger.Emitter merged(PacketEmitterMerger.Emitter first, PacketEmitterMerger.Emitter second, Plan plan)

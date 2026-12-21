@@ -1022,10 +1022,16 @@ A join is one emitter with A's start and rhythm and the places of A, the **drawn
 **Left for the author: checklist to walk in game**
 
 1. One minecart on a small circuit, forward and back, with a looped command block: **one** emitter of clouds, with its offset animated and `enabled` on all the while.
-2. Two minecarts that collide and change direction many times, pushed now and then: **two** emitters, each of the whole take; the log (`[particle capture]` lines of `latest.log`) shows no cut but the first tick.
-3. Lag on a looped command (a game under load, a burst of lag in the middle): if the trail is cut, a `join` line says it was joined and the emitter has no hole in `enabled`; if there is a cut that was not joined, the line of the link says which rule stopped it. **This is the one that has not happened yet**; the margins of section 46 are tuned on it.
+2. Two minecarts that collide and change direction many times, pushed now and then: **two** emitters, each of the whole take, as the last log showed before the diagnostics were removed (section 52).
+3. Lag on a looped command (a game under load, a burst of lag in the middle): if the trail is cut, it has to be one emitter again with no hole in `enabled`; if it is not, bring the diagnostics back (section 52) to see which rule stopped it. **This is the one that has not happened yet**; the margins of section 46 are tuned on it.
 4. A tornado or a ring of a plugin (many points a tick): still a stream or many paths as before (D-PS18); **no** emitters joined into a false trail. The check `check_particle_emission` covers it in code.
 5. A command block with two separate clouds of the same particle far apart: two emitters, no join.
 6. A group made before this series is read as it was; nothing is migrated (D-PS21).
 
 **Open and not decided:** a join for several sources by continuity of the movement (the prediction error of the log) was designed on paper only and is not needed by the takes tried; an action to merge the emitters of a group that already exists, working on keyframes, is left as an idea (the Convert action of a stream does not run the join either). The closing question of each is whether a real take needs it: they are built from a log that shows it.
+
+## 52. The diagnostics are removed; the tag `particle-trail-diagnostics`
+
+The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut with the open paths and why each did not take the packet, the links between emitters with the prediction error, the `join` lines and the verdict of each pair) were temporary, to find the causes of sections 49 and 50. They are **removed** from the code: `EmitterJoinReport`, `PacketEmitterMerger.Cut`, `Candidate`, `Reason`, `noteCut`, `lastOfKind`, `PacketParticleSorter.cuts` and `joinLines`, `PacketParticleCapture.logJoins` and its logger, and `EmitterJoin.verdict` and its text. `EmitterJoin.join` now returns the emitters only. What stays is the behaviour: the join pass (PS17, PS18), the fix of `chain` (section 49) and the match from the nearest pair on (section 50).
+
+**To bring them back:** the git tag **`particle-trail-diagnostics`** is on the last commit that still has them (the one that closes PS19). `git show particle-trail-diagnostics:src/main/java/mchorse/bbs_mod/film/capture/EmitterJoinReport.java` reads the report, and a diff of that tag against `HEAD` over `src/main/java/mchorse/bbs_mod/film/capture` and `src/client/java/mchorse/bbs_mod/film/capture/PacketParticleCapture.java` is the whole removal. The tag is local until it is pushed with `git push origin particle-trail-diagnostics`.
