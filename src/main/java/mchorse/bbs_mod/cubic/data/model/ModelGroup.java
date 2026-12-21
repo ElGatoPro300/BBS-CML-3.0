@@ -37,6 +37,8 @@ public class ModelGroup implements IMapSerializable, RigBone
 
     public Quaternionf orient;
     public Vector3f offset;
+    /** The angle the pose adds to the joint inside the limb, in degrees. */
+    public final Vector3f bend = new Vector3f();
 
     public ModelGroup(String id)
     {
@@ -130,6 +132,7 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.current.copy(this.initial);
         this.orient = null;
         this.offset = null;
+        this.bend.zero();
     }
 
     @Override

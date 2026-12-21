@@ -107,6 +107,7 @@ public final class ModelPoseSnapshot
         private final Transform current;
         private final Quaternionf orient;
         private final Vector3f offset;
+        private final Vector3f bend;
 
         private GroupState(ModelGroup group)
         {
@@ -118,6 +119,7 @@ public final class ModelPoseSnapshot
             this.current = group.current.copy();
             this.orient = group.orient == null ? null : new Quaternionf(group.orient);
             this.offset = group.offset == null ? null : new Vector3f(group.offset);
+            this.bend = new Vector3f(group.bend);
         }
 
         private GroupState(GroupState source, boolean visible, int piece)
@@ -130,6 +132,7 @@ public final class ModelPoseSnapshot
             this.current = source.current;
             this.orient = source.orient;
             this.offset = source.offset;
+            this.bend = source.bend;
         }
 
         private void apply()
@@ -141,6 +144,7 @@ public final class ModelPoseSnapshot
             this.group.current.copy(this.current);
             this.group.orient = this.orient == null ? null : new Quaternionf(this.orient);
             this.group.offset = this.offset == null ? null : new Vector3f(this.offset);
+            this.group.bend.set(this.bend);
         }
     }
 }

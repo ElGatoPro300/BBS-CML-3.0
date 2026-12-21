@@ -1,6 +1,6 @@
 # Cubic bends blueprint: animated limb bends for any cubic model (BD series)
 
-> **Status:** BD0 ✅ (domain, section 10). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
 > The proposals of section 9 are accepted.
 
 ## 1. What is built
@@ -161,3 +161,10 @@ only reads the file now. Nothing draws with it yet.
   angle matters with many actors.
 - For BD5: the files of Mine-imator are turned 180 degrees around Y from the native space, so the half and the
   signs of X and Z must be converted there.
+
+## 11. BD1: pose
+
+`PoseTransform.bend` goes through the data, interpolations, `fix`, overlays, mirror, snapshots, baked poses and the
+deltas after a Trail; `ModelGroup.bend` is the angle that is drawn. The key `bend` is written only when it is not zero,
+and a pose without it loads as before. The rules of a Trail have no variable for the bend. A temporary fixture covered
+each of these steps.
