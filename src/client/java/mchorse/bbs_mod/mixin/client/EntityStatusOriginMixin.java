@@ -18,7 +18,7 @@ public class EntityStatusOriginMixin
 {
     /* After the packet moved to the thread of the client: before that it runs on the one of the network */
     @Inject(method = "onEntityStatus", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
-        target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/util/thread/ThreadExecutor;)V"))
+        target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/network/PacketApplyBatcher;)V"))
     private void bbs$enterStatus(EntityStatusS2CPacket packet, CallbackInfo info)
     {
         Entity entity = MinecraftClient.getInstance().world == null ? null : packet.getEntity(MinecraftClient.getInstance().world);
