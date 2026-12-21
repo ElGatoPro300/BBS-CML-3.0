@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.cubic.data.model;
 
 import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.cubic.bend.BendDeformer;
+import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -39,10 +41,35 @@ public class ModelGroup implements IMapSerializable, RigBone
     public Vector3f offset;
     /** The angle the pose adds to the joint inside the limb, in degrees. */
     public final Vector3f bend = new Vector3f();
+    /** How the limb bends, or {@code null} when it does not. */
+    public BoneBend joint;
+    /** Whether an importer split this group from its parent (by material): it is a part of that limb and bends as it does. */
+    public boolean limbPart;
 
     public ModelGroup(String id)
     {
         this.id = id;
+    }
+
+    /** The group whose joint and pivot shape this one: itself, or the limb it is a part of. */
+    public ModelGroup getLimb()
+    {
+        return this.limbPart && this.parent != null ? this.parent.getLimb() : this;
+    }
+
+    /** The bend of the limb as it is posed now, or {@code null} when it is straight. */
+    public BendDeformer createDeformer()
+    {
+        ModelGroup limb = this.getLimb();
+
+        if (limb.joint == null)
+        {
+            return null;
+        }
+
+        BendDeformer deformer = new BendDeformer(limb.joint, limb.bend);
+
+        return deformer.isActive() ? deformer : null;
     }
 
     @Override

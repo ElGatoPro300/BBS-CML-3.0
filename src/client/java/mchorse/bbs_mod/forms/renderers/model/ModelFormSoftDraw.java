@@ -515,7 +515,7 @@ public final class ModelFormSoftDraw
 
         for (ModelGroup bone : bones)
         {
-            ModelVAO vao = request.model().getVaos().get(bone);
+            ModelVAO vao = request.model().getDrawVao(bone);
             Matrix4f boneMatrix = bone.index >= 0 && bone.index < matrices.matrices.size() ? matrices.matrices.get(bone.index) : null;
 
             int count = vao == null ? 0 : vao.getPieceCount();

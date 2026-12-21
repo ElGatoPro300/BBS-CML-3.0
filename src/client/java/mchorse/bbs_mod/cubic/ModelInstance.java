@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
+import mchorse.bbs_mod.cubic.bend.BoneBend;
+import mchorse.bbs_mod.cubic.bend.BoneBends;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -12,6 +14,8 @@ import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.View;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.model.scene.SceneModel;
+import mchorse.bbs_mod.cubic.render.BentLimb;
+import mchorse.bbs_mod.cubic.render.BentLimbCache;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicGlintFadeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
@@ -102,6 +106,8 @@ public class ModelInstance implements IModelInstance
     public ArmorSlot fpOffhand;
 
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
+    private Map<String, BoneBend> bends = Map.of();
+    private BentLimbCache bentLimbs = new BentLimbCache();
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
     private OutlineBobjHull bobjHull;
@@ -227,6 +233,29 @@ public class ModelInstance implements IModelInstance
         return this.vaos;
     }
 
+    /** The buffer to draw a limb from: the bent one while its joint is at an angle. {@code null} for a group without geometry. */
+    public ModelVAO getDrawVao(ModelGroup group)
+    {
+        BentLimb limb = this.bentLimbs.get(group, null);
+
+        return limb == null ? this.vaos.get(group) : limb.getVao();
+    }
+
+    /** Puts the bends of this config on the bones. The model can be shared with an instance that has another config. */
+    public void applyBends()
+    {
+        if (this.model instanceof Model model)
+        {
+            BoneBends.apply(model, this.bends);
+        }
+    }
+
+    /** Draws the bent limbs from the shapes of another instance of the same model, which stays the one that deletes them. */
+    public void borrowBentLimbs(ModelInstance owner)
+    {
+        this.bentLimbs = owner.bentLimbs;
+    }
+
     public String getAnchor()
     {
         String anchor = this.model.getAnchor();
@@ -306,6 +335,11 @@ public class ModelInstance implements IModelInstance
         {
             this.sneakingPose = new Pose();
             this.sneakingPose.fromData(config.getMap("sneaking_pose"));
+        }
+        if (this.model instanceof Model model)
+        {
+            this.bends = BoneBends.read(model, config);
+            this.applyBends();
         }
         if (config.has("anchor")) this.anchorGroup = config.getString("anchor");
         if (config.has("disabledBones"))
@@ -423,6 +457,7 @@ public class ModelInstance implements IModelInstance
         }
 
         this.vaos.clear();
+        this.bentLimbs.delete();
         this.outlineShells.delete();
 
         if (this.bobjHull != null)
@@ -567,7 +602,7 @@ public class ModelInstance implements IModelInstance
             boolean isVao = this.isVAORendered();
             CubicCubeRenderer renderProcessor = isVao
                 ? new CubicVAORenderer(program.get(), this, light, overlay, stencilMap, keys)
-                : new CubicCubeRenderer(light, overlay, stencilMap, keys);
+                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withBends(this.bentLimbs);
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
 

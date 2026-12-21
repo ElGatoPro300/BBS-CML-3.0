@@ -47,7 +47,7 @@ public final class BendDeformer
     /** Bends a point of the limb, in place. */
     public Vector3f apply(Vector3f point)
     {
-        return this.active ? this.turn(point, this.getWeight(point)) : point;
+        return this.active ? this.turn(point, this.getWeight(point.get(this.bend.axis))) : point;
     }
 
     /** Turns a point with the whole angle, in place: for what is attached to the half that moves. */
@@ -56,23 +56,29 @@ public final class BendDeformer
         return this.active ? this.turn(point, 1F) : point;
     }
 
-    /** Turns a normal, in place, as the limb turns at a point that is not bent yet. */
-    public Vector3f applyNormal(Vector3f point, Vector3f normal)
+    /** The turn of every point at a position along the axis of the limb. */
+    public Matrix4f getMatrix(float position, Matrix4f matrix)
     {
-        if (!this.active)
-        {
-            return normal;
-        }
+        return this.active ? this.getTurn(this.getWeight(position), matrix) : matrix.identity();
+    }
 
-        this.setRotation(this.getWeight(point));
+    /** The turn of what is attached to the half that moves. */
+    public Matrix4f getFullMatrix(Matrix4f matrix)
+    {
+        return this.active ? this.getTurn(1F, matrix) : matrix.identity();
+    }
 
-        return this.rotation.transformDirection(normal);
+    private Matrix4f getTurn(float weight, Matrix4f matrix)
+    {
+        this.setRotation(weight);
+
+        return matrix.translation(this.joint).mul(this.rotation).translate(-this.joint.x, -this.joint.y, -this.joint.z);
     }
 
     /** How much of the angle a point takes, from 0 in the half that stays to 1 in the one that moves. */
-    private float getWeight(Vector3f point)
+    private float getWeight(float position)
     {
-        float weight = (point.get(this.bend.axis) - this.bend.offset) / this.bend.getSize() + 0.5F;
+        float weight = (position - this.bend.offset) / this.bend.getSize() + 0.5F;
 
         weight = Math.max(0F, Math.min(1F, weight));
 

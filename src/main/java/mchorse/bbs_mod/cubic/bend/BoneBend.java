@@ -1,15 +1,23 @@
 package mchorse.bbs_mod.cubic.bend;
 
+import mchorse.bbs_mod.data.DataStorageUtils;
+import mchorse.bbs_mod.data.IMapSerializable;
+import mchorse.bbs_mod.data.types.MapType;
+
 import org.joml.Vector3f;
+
+import java.util.Arrays;
 
 /**
  * How a bone bends at a joint inside its own geometry. It belongs to the model; the angle of the moment comes from the
  * pose. Lengths are in pixels from the pivot of the bone, angles in degrees.
  */
-public final class BoneBend
+public final class BoneBend implements IMapSerializable
 {
     public static final float DEFAULT_SIZE = 4F;
     public static final float MIN_SIZE = 0.001F;
+
+    private static final String[] COMPONENTS = {"x", "y", "z"};
 
     /** The axis along the limb, which the joint cuts: 0 is X, 1 is Y, 2 is Z. */
     public int axis = 1;
@@ -61,5 +69,86 @@ public final class BoneBend
         float limited = Math.max(this.min.get(component), Math.min(this.max.get(component), angle));
 
         return this.inverted[component] ? limited * -1F : limited;
+    }
+
+    public BoneBend copy()
+    {
+        BoneBend bend = new BoneBend();
+
+        bend.axis = this.axis;
+        bend.positive = this.positive;
+        bend.offset = this.offset;
+        bend.size = this.size;
+        bend.rest.set(this.rest);
+        bend.min.set(this.min);
+        bend.max.set(this.max);
+
+        for (int i = 0; i < 3; i++)
+        {
+            bend.enabled[i] = this.enabled[i];
+            bend.inverted[i] = this.inverted[i];
+        }
+
+        return bend;
+    }
+
+    @Override
+    public boolean equals(Object object)
+    {
+        return this == object || object instanceof BoneBend bend
+            && this.axis == bend.axis
+            && this.positive == bend.positive
+            && this.offset == bend.offset
+            && this.size == bend.size
+            && this.rest.equals(bend.rest)
+            && this.min.equals(bend.min)
+            && this.max.equals(bend.max)
+            && Arrays.equals(this.enabled, bend.enabled)
+            && Arrays.equals(this.inverted, bend.inverted);
+    }
+
+    @Override
+    public int hashCode()
+    {
+        return 31 * (31 * this.axis + Float.hashCode(this.offset)) + this.rest.hashCode();
+    }
+
+    @Override
+    public void toData(MapType data)
+    {
+        data.putInt("axis", this.axis);
+        data.putBool("positive", this.positive);
+        data.putFloat("offset", this.offset);
+        data.putFloat("size", this.size);
+
+        for (int i = 0; i < 3; i++)
+        {
+            data.putBool(COMPONENTS[i], this.enabled[i]);
+            data.putBool("invert_" + COMPONENTS[i], this.inverted[i]);
+        }
+
+        data.put("rest", DataStorageUtils.vector3fToData(this.rest));
+        data.put("min", DataStorageUtils.vector3fToData(this.min));
+        data.put("max", DataStorageUtils.vector3fToData(this.max));
+    }
+
+    /** Reads the keys that are there; the others keep their value, so a config can be written over an imported bend. */
+    @Override
+    public void fromData(MapType data)
+    {
+        this.axis = Math.max(0, Math.min(2, data.getInt("axis", this.axis)));
+        this.positive = data.getBool("positive", this.positive);
+        this.offset = data.getFloat("offset", this.offset);
+        this.size = data.getFloat("size", this.size);
+
+        for (int i = 0; i < 3; i++)
+        {
+            this.enabled[i] = data.getBool(COMPONENTS[i], this.enabled[i]);
+            this.inverted[i] = data.getBool("invert_" + COMPONENTS[i], this.inverted[i]);
+        }
+
+        this.rest.set(DataStorageUtils.vector3fFromData(data.getList("rest"), this.rest));
+        this.min.set(DataStorageUtils.vector3fFromData(data.getList("min"), this.min));
+        this.max.set(DataStorageUtils.vector3fFromData(data.getList("max"), this.max));
     }
 }

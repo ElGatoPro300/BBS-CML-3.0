@@ -1,6 +1,6 @@
 # Cubic bends blueprint: animated limb bends for any cubic model (BD series)
 
-> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
+> **Status:** BD0 ✅ (domain, section 10), BD1 ✅ (pose, section 11), BD2 ✅ (drawing, section 12). Scope signed off (2026-12-21): any cubic model, not only `.mimodel`.
 > The proposals of section 9 are accepted.
 
 ## 1. What is built
@@ -168,3 +168,17 @@ only reads the file now. Nothing draws with it yet.
 deltas after a Trail; `ModelGroup.bend` is the angle that is drawn. The key `bend` is written only when it is not zero,
 and a pose without it loads as before. The rules of a Trail have no variable for the bend. A temporary fixture covered
 each of these steps.
+
+## 12. BD2: drawing
+
+- `BoneBends` reads `bends` of the config; a bone writes only what differs from a fold around X at the middle of its geometry.
+- `BentLimbCache` belongs to the model instance and keeps the last 8 shapes of every limb, each with its buffer, so the
+  passes of a frame and several actors in different poses do not repeat the work. A straight limb takes the old path.
+- The meshes (OBJ parts) are cut too, since the same code does it, and they keep the turned normals of their vertices.
+  With shape keys the mesh is cut again for each new value.
+- A group an importer split by material (`ModelGroup.limbPart`) bends with the joint of its limb.
+- Every vertex takes the turn of its position along the axis, computed once per position: the limb of section 10 takes 0.03 ms.
+- The middle of the UV of the whole face goes to the shader packs, not the one of each slice (parallax reads it).
+- The bones are shared between the world and the preview of the model editor: the preview puts its bends on them only while it draws.
+
+Not verified in game: the look with and without Iris, and the frame time with many actors.

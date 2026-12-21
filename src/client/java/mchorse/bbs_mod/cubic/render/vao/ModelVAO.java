@@ -393,6 +393,28 @@ public class ModelVAO implements IModelVAO
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
     }
 
+    /** Same, with the tangents of the new shape. */
+    public void updateGeometry(float[] vertices, float[] normals, float[] tangents)
+    {
+        this.updateGeometry(vertices, normals);
+        this.replaceBuffer(this.buffers[2], tangents);
+    }
+
+    /** Replaces the middle of the UV of the face of each vertex (two floats each), for faces that are cut into more triangles. */
+    public void setMidTexCoords(float[] midTexCoords)
+    {
+        this.replaceBuffer(this.buffers[4], midTexCoords);
+    }
+
+    private void replaceBuffer(int buffer, float[] data)
+    {
+        int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, buffer);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data, GL30.GL_DYNAMIC_DRAW);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
+    }
+
     /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
     public ModelVAO keepFormUvSource(ModelVAOData data)
     {

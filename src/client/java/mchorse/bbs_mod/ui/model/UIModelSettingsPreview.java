@@ -271,6 +271,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
                 this.preview.materialNames = current.materialNames;
                 this.preview.materialOwners = current.materialOwners;
                 this.preview.applyConfig(this.settings.toData().asMap());
+                this.preview.borrowBentLimbs(current);
                 /* Borrow the loaded buffers without taking ownership or forcing a different draw path. */
                 if (!this.preview.onCpu)
                 {
@@ -296,6 +297,21 @@ public final class UIModelSettingsPreview extends UIFormRenderer
             this.preview.getVaos().clear();
             this.preview.getVaos().putAll(current.getVaos());
         }
-        super.render(context);
+        /* The bones are shared with the world: the bends of the edited settings are on them only during the preview */
+        if (this.preview != null)
+        {
+            this.preview.applyBends();
+        }
+        try
+        {
+            super.render(context);
+        }
+        finally
+        {
+            if (current != null)
+            {
+                current.applyBends();
+            }
+        }
     }
 }

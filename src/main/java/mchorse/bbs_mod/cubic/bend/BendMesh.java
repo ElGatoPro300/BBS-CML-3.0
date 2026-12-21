@@ -2,19 +2,24 @@ package mchorse.bbs_mod.cubic.bend;
 
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.data.model.ModelMesh;
 import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 import mchorse.bbs_mod.cubic.data.model.ModelVertex;
+import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * The cubes of a bone as triangles, cut across the zone of its joint so they can curve. The cuts are only along the axis of
+ * The geometry of a bone as triangles, cut across the zone of its joint so it can curve. The cuts are only along the axis of
  * the limb: around it every edge turns as a whole, so more cuts would not change the shape.
  */
 public final class BendMesh
@@ -25,24 +30,29 @@ public final class BendMesh
     private static final float EPSILON = 0.0001F;
     /** A corner this close to a cut is on it, so rounding does not leave slivers. */
     private static final float ON_PLANE = 0.00001F;
+    private static final float NO_AREA = 1.0E-12F;
 
     private final Vector3f pivot;
-    /** The triangles at rest, in pixels from the pivot of the bone. */
+    private final int axis;
+    /** The triangles at rest, in pixels from the pivot of the limb. */
     private final float[] rest;
-    private final float[] uvs;
-    /** One normal per triangle, at rest. */
     private final float[] normals;
-    /** Whether the winding of a triangle agrees with its normal: 1 or -1. */
+    private final float[] uvs;
+    private final float[] middles;
+    /** For a flat triangle, whether its winding agrees with its normal (1 or -1); 0 for one with a normal per vertex. */
     private final float[] windings;
-    /** The first vertex and the number of vertices of every cube that has any. */
+    /** Every vertex turns as its ring does: the vertices at the same position along the axis. */
+    private final int[] rings;
+    private final float[] ringPositions;
+    /** The first vertex and the number of vertices of every cube that has any, and of the meshes together. */
     private final List<int[]> pieces = new ArrayList<>();
 
-    /** A corner of a face: its position in pixels from the pivot, and its UV. */
-    private record Corner(float x, float y, float z, float u, float v)
+    /** A corner of a face: its position in pixels from the pivot, its normal and its UV. */
+    private record Corner(Vector3f position, Vector3f normal, Vector2f uv)
     {
         private float get(int axis)
         {
-            return axis == 0 ? this.x : axis == 1 ? this.y : this.z;
+            return this.position.get(axis);
         }
 
         private Corner cut(Corner other, int axis, float plane)
@@ -56,11 +66,9 @@ public final class BendMesh
             float factor = (plane - this.get(axis)) / (other.get(axis) - this.get(axis));
 
             return new Corner(
-                axis == 0 ? plane : this.x + (other.x - this.x) * factor,
-                axis == 1 ? plane : this.y + (other.y - this.y) * factor,
-                axis == 2 ? plane : this.z + (other.z - this.z) * factor,
-                this.u + (other.u - this.u) * factor,
-                this.v + (other.v - this.v) * factor
+                new Vector3f(this.position).lerp(other.position, factor).setComponent(axis, plane),
+                new Vector3f(this.normal).lerp(other.normal, factor),
+                new Vector2f(this.uv).lerp(other.uv, factor)
             );
         }
     }
@@ -69,8 +77,9 @@ public final class BendMesh
     private static final class Triangles
     {
         private final List<Float> positions = new ArrayList<>();
-        private final List<Float> uvs = new ArrayList<>();
         private final List<Float> normals = new ArrayList<>();
+        private final List<Float> uvs = new ArrayList<>();
+        private final List<Float> middles = new ArrayList<>();
         private final List<Float> windings = new ArrayList<>();
 
         private int getVertexCount()
@@ -78,65 +87,94 @@ public final class BendMesh
             return this.positions.size() / 3;
         }
 
-        private void add(List<Corner> polygon, Vector3f normal)
+        private void add(List<Corner> polygon, Vector2f middle, boolean flat)
         {
             for (int i = 1; i < polygon.size() - 1; i++)
             {
-                this.add(polygon.get(0), polygon.get(i), polygon.get(i + 1), normal);
+                this.add(polygon.get(0), polygon.get(i), polygon.get(i + 1), middle, flat);
             }
         }
 
-        private void add(Corner a, Corner b, Corner c, Vector3f normal)
+        private void add(Corner a, Corner b, Corner c, Vector2f middle, boolean flat)
         {
-            Vector3f cross = new Vector3f(b.x - a.x, b.y - a.y, b.z - a.z).cross(c.x - a.x, c.y - a.y, c.z - a.z);
+            Vector3f cross = new Vector3f(b.position).sub(a.position).cross(new Vector3f(c.position).sub(a.position));
 
             /* A triangle without area is not visible, and has no normal */
-            if (cross.lengthSquared() < 1.0E-12F)
+            if (cross.lengthSquared() < NO_AREA)
             {
                 return;
             }
 
             for (Corner corner : List.of(a, b, c))
             {
-                this.positions.add(corner.x);
-                this.positions.add(corner.y);
-                this.positions.add(corner.z);
-                this.uvs.add(corner.u);
-                this.uvs.add(corner.v);
+                for (int i = 0; i < 3; i++)
+                {
+                    this.positions.add(corner.position.get(i));
+                    this.normals.add(corner.normal.get(i));
+                }
+
+                this.uvs.add(corner.uv.x);
+                this.uvs.add(corner.uv.y);
+                this.middles.add(middle.x);
+                this.middles.add(middle.y);
             }
 
-            this.normals.add(normal.x);
-            this.normals.add(normal.y);
-            this.normals.add(normal.z);
-            this.windings.add(cross.dot(normal) < 0F ? -1F : 1F);
+            this.windings.add(!flat ? 0F : cross.dot(a.normal) < 0F ? -1F : 1F);
         }
     }
 
-    public BendMesh(ModelGroup group, BoneBend bend)
+    /**
+     * @param keys the shape keys the meshes are read with, or {@code null}
+     */
+    public BendMesh(ModelGroup group, BoneBend bend, ShapeKeys keys)
     {
         Triangles triangles = new Triangles();
         float[] planes = getPlanes(bend);
 
-        this.pivot = new Vector3f(group.initial.pivot);
+        this.pivot = new Vector3f(group.getLimb().initial.pivot);
+        this.axis = bend.axis;
 
         for (ModelCube cube : group.cubes)
         {
             int first = triangles.getVertexCount();
 
-            this.addCube(triangles, cube, bend.axis, planes);
-
-            int count = triangles.getVertexCount() - first;
-
-            if (count > 0)
-            {
-                this.pieces.add(new int[] {first, count});
-            }
+            this.addCube(triangles, cube, planes);
+            this.addPiece(first, triangles.getVertexCount() - first);
         }
 
+        int first = triangles.getVertexCount();
+
+        for (ModelMesh mesh : group.meshes)
+        {
+            this.addMesh(triangles, mesh, keys, group.owner.textureWidth, group.owner.textureHeight, planes);
+        }
+
+        this.addPiece(first, triangles.getVertexCount() - first);
+
         this.rest = CollectionUtils.toArray(triangles.positions);
-        this.uvs = CollectionUtils.toArray(triangles.uvs);
         this.normals = CollectionUtils.toArray(triangles.normals);
+        this.uvs = CollectionUtils.toArray(triangles.uvs);
+        this.middles = CollectionUtils.toArray(triangles.middles);
         this.windings = CollectionUtils.toArray(triangles.windings);
+        this.rings = new int[this.getVertexCount()];
+
+        Map<Float, Integer> positions = new HashMap<>();
+        List<Float> ordered = new ArrayList<>();
+
+        for (int i = 0; i < this.rings.length; i++)
+        {
+            /* Out of the zone the whole half turns the same */
+            float position = MathUtils.clamp(this.rest[i * 3 + this.axis], planes[0], planes[SLICES]);
+
+            this.rings[i] = positions.computeIfAbsent(position, (key) ->
+            {
+                ordered.add(key);
+
+                return ordered.size() - 1;
+            });
+        }
+
+        this.ringPositions = CollectionUtils.toArray(ordered);
     }
 
     private static float[] getPlanes(BoneBend bend)
@@ -156,10 +194,16 @@ public final class BendMesh
         return this.rest.length / 3;
     }
 
-    /** Two per vertex, as the faces of the cubes have them. The bend does not change them. */
+    /** Two per vertex, as the faces have them. The bend does not change them. */
     public float[] getUvs()
     {
         return this.uvs;
+    }
+
+    /** Two per vertex: the middle of the UV of the whole face each vertex was cut from. */
+    public float[] getMiddles()
+    {
+        return this.middles;
     }
 
     public List<int[]> getPieces()
@@ -175,59 +219,80 @@ public final class BendMesh
      */
     public void deform(BendDeformer deformer, float[] positions, float[] normals)
     {
-        Vector3f a = new Vector3f();
-        Vector3f b = new Vector3f();
-        Vector3f c = new Vector3f();
+        Matrix4f[] turns = new Matrix4f[this.ringPositions.length];
+        Vector3f[] corners = {new Vector3f(), new Vector3f(), new Vector3f()};
         Vector3f normal = new Vector3f();
+
+        for (int i = 0; i < turns.length; i++)
+        {
+            turns[i] = deformer.getMatrix(this.ringPositions[i], new Matrix4f());
+        }
 
         for (int i = 0; i < this.windings.length; i++)
         {
-            int vertex = i * 9;
-
-            deformer.apply(a.set(this.rest[vertex], this.rest[vertex + 1], this.rest[vertex + 2]));
-            deformer.apply(b.set(this.rest[vertex + 3], this.rest[vertex + 4], this.rest[vertex + 5]));
-            deformer.apply(c.set(this.rest[vertex + 6], this.rest[vertex + 7], this.rest[vertex + 8]));
-
-            this.write(positions, vertex, a);
-            this.write(positions, vertex + 3, b);
-            this.write(positions, vertex + 6, c);
-
-            b.sub(a);
-            c.sub(a);
-            b.cross(c, normal).mul(this.windings[i]);
-
-            if (normal.lengthSquared() < 1.0E-12F)
+            for (int j = 0; j < 3; j++)
             {
-                /* The fold closed this triangle */
-                normal.set(this.normals[i * 3], this.normals[i * 3 + 1], this.normals[i * 3 + 2]);
-                deformer.applyNormal(a.set(this.rest[vertex], this.rest[vertex + 1], this.rest[vertex + 2]), normal);
+                int vertex = i * 3 + j;
+                int index = vertex * 3;
+
+                turns[this.rings[vertex]].transformPosition(corners[j].set(this.rest[index], this.rest[index + 1], this.rest[index + 2]));
+
+                positions[index] = (corners[j].x + this.pivot.x) / 16F;
+                positions[index + 1] = (corners[j].y + this.pivot.y) / 16F;
+                positions[index + 2] = (corners[j].z + this.pivot.z) / 16F;
             }
 
-            normal.normalize();
+            corners[1].sub(corners[0]);
+            corners[2].sub(corners[0]);
+            corners[1].cross(corners[2], normal).mul(this.windings[i]);
 
-            for (int j = 0; j < 9; j++)
+            /* A triangle of a mesh, or one the fold closed */
+            boolean turned = normal.lengthSquared() < NO_AREA;
+
+            for (int j = 0; j < 3; j++)
             {
-                normals[vertex + j] = normal.get(j % 3);
+                int vertex = i * 3 + j;
+                int index = vertex * 3;
+
+                if (turned)
+                {
+                    turns[this.rings[vertex]].transformDirection(normal.set(this.normals[index], this.normals[index + 1], this.normals[index + 2]));
+                }
+
+                if (normal.lengthSquared() > 0F)
+                {
+                    normal.normalize();
+                }
+
+                normals[index] = normal.x;
+                normals[index + 1] = normal.y;
+                normals[index + 2] = normal.z;
             }
         }
     }
 
-    private void write(float[] positions, int index, Vector3f point)
+    private void addPiece(int first, int count)
     {
-        positions[index] = (point.x + this.pivot.x) / 16F;
-        positions[index + 1] = (point.y + this.pivot.y) / 16F;
-        positions[index + 2] = (point.z + this.pivot.z) / 16F;
+        if (count > 0)
+        {
+            this.pieces.add(new int[] {first, count});
+        }
     }
 
-    private void addCube(Triangles triangles, ModelCube cube, int axis, float[] planes)
+    /** From the space of the vertices of a cube or a mesh, in pixels, to the one of the bend; the order of CubicCubeRenderer. */
+    private Matrix4f getMatrix(Vector3f origin, Vector3f rotate)
     {
-        /* The order of CubicCubeRenderer */
-        Matrix4f matrix = new Matrix4f()
-            .translate(cube.pivot)
-            .rotateZ(MathUtils.toRad(cube.rotate.z))
-            .rotateY(MathUtils.toRad(cube.rotate.y))
-            .rotateX(MathUtils.toRad(cube.rotate.x))
-            .translate(-cube.pivot.x, -cube.pivot.y, -cube.pivot.z);
+        return new Matrix4f()
+            .translate(origin.x - this.pivot.x, origin.y - this.pivot.y, origin.z - this.pivot.z)
+            .rotateZ(MathUtils.toRad(rotate.z))
+            .rotateY(MathUtils.toRad(rotate.y))
+            .rotateX(MathUtils.toRad(rotate.x))
+            .translate(-origin.x, -origin.y, -origin.z);
+    }
+
+    private void addCube(Triangles triangles, ModelCube cube, float[] planes)
+    {
+        Matrix4f matrix = this.getMatrix(cube.pivot, cube.rotate);
 
         for (ModelQuad quad : cube.quads)
         {
@@ -239,24 +304,51 @@ public final class BendMesh
 
             Vector3f normal = matrix.transformDirection(new Vector3f(quad.normal));
             List<Corner> corners = new ArrayList<>();
+            Vector2f middle = new Vector2f();
 
             for (ModelVertex vertex : quad.vertices)
             {
-                Vector3f point = matrix.transformPosition(new Vector3f(vertex.vertex).mul(16F)).sub(this.pivot);
-
-                corners.add(new Corner(point.x, point.y, point.z, vertex.uv.x, vertex.uv.y));
+                corners.add(new Corner(matrix.transformPosition(new Vector3f(vertex.vertex).mul(16F)), normal, new Vector2f(vertex.uv)));
+                middle.add(vertex.uv);
             }
+
+            middle.mul(0.25F);
 
             if (isParallelogram(corners))
             {
-                addFace(triangles, corners, normal, axis, planes);
+                this.addFace(triangles, corners, middle, true, planes);
             }
             else
             {
                 /* A sculpted face is not flat: cut the two triangles that are drawn, not the quad */
-                addFace(triangles, List.of(corners.get(0), corners.get(1), corners.get(2)), normal, axis, planes);
-                addFace(triangles, List.of(corners.get(0), corners.get(2), corners.get(3)), normal, axis, planes);
+                this.addFace(triangles, List.of(corners.get(0), corners.get(1), corners.get(2)), middle, true, planes);
+                this.addFace(triangles, List.of(corners.get(0), corners.get(2), corners.get(3)), middle, true, planes);
             }
+        }
+    }
+
+    private void addMesh(Triangles triangles, ModelMesh mesh, ShapeKeys keys, int textureWidth, int textureHeight, float[] planes)
+    {
+        Matrix4f matrix = this.getMatrix(mesh.origin, mesh.rotate);
+
+        for (int i = 0, c = mesh.baseData.vertices.size() / 3; i < c; i++)
+        {
+            List<Corner> corners = new ArrayList<>();
+            Vector2f middle = new Vector2f();
+
+            for (int j = 0; j < 3; j++)
+            {
+                Corner corner = new Corner(new Vector3f(), new Vector3f(), new Vector2f());
+
+                mesh.readVertex(i * 3 + j, keys, corner.position, corner.normal, corner.uv);
+                matrix.transformPosition(corner.position);
+                matrix.transformDirection(corner.normal);
+                corner.uv.set(corner.uv.x / textureWidth, corner.uv.y / textureHeight);
+                middle.add(corner.uv);
+                corners.add(corner);
+            }
+
+            this.addFace(triangles, corners, middle.mul(1F / 3F), false, planes);
         }
     }
 
@@ -267,14 +359,12 @@ public final class BendMesh
         Corner c = corners.get(2);
         Corner d = corners.get(3);
 
-        return Math.abs(a.x + c.x - b.x - d.x) < EPSILON
-            && Math.abs(a.y + c.y - b.y - d.y) < EPSILON
-            && Math.abs(a.z + c.z - b.z - d.z) < EPSILON
-            && Math.abs(a.u + c.u - b.u - d.u) < EPSILON
-            && Math.abs(a.v + c.v - b.v - d.v) < EPSILON;
+        return new Vector3f(a.position).add(c.position).sub(b.position).sub(d.position).lengthSquared() < EPSILON * EPSILON
+            && Math.abs(a.uv.x + c.uv.x - b.uv.x - d.uv.x) < EPSILON
+            && Math.abs(a.uv.y + c.uv.y - b.uv.y - d.uv.y) < EPSILON;
     }
 
-    private static void addFace(Triangles triangles, List<Corner> face, Vector3f normal, int axis, float[] planes)
+    private void addFace(Triangles triangles, List<Corner> face, Vector2f middle, boolean flat, float[] planes)
     {
         List<Corner> remaining = face;
 
@@ -283,13 +373,13 @@ public final class BendMesh
             List<Corner> below = new ArrayList<>();
             List<Corner> above = new ArrayList<>();
 
-            split(remaining, axis, plane, below, above);
-            triangles.add(below, normal);
+            split(remaining, this.axis, plane, below, above);
+            triangles.add(below, middle, flat);
 
             remaining = above;
         }
 
-        triangles.add(remaining, normal);
+        triangles.add(remaining, middle, flat);
     }
 
     /** Splits a convex face by a plane across an axis. A face that lies on the plane goes below, once. */
