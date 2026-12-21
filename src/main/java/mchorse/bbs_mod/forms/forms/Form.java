@@ -222,6 +222,16 @@ public abstract class Form extends ValueGroup
         }
     }
 
+    /**
+     * Whether the preview of this form in the form editor runs on the preview clock of the editor (the one of the modifiers):
+     * the preview tick is then the time of the clock, which the player can play, pause and move, and the clock starts playing
+     * when the editor opens. A form whose content plays over time and is hard to see at rest (a particle effect) says yes.
+     */
+    public boolean playsOnPreviewClock()
+    {
+        return false;
+    }
+
     /* Animation states */
 
     public boolean findState(int hotkey, IStateFoundCallback callback)

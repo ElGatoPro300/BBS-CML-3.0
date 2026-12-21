@@ -515,6 +515,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.setInspectorMode(InspectorMode.FORM);
         this.resetPreviewClock();
 
+        /* A form that plays over time starts playing as the editor opens, so that it is seen at once */
+        if (form.playsOnPreviewClock())
+        {
+            this.getPreviewClock().play();
+        }
+
         if (this.switchEditor(form))
         {
             this.undoHandler.reset();
