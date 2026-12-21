@@ -127,6 +127,7 @@ public class BBSShaders
             .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/model"))
             .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
             .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
+            .withBlend(BlendFunction.TRANSLUCENT)
             .withSampler("Sampler0")
             .withSampler("Sampler1")
             .withSampler("Sampler2")

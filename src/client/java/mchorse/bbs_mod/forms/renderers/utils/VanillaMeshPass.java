@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -67,10 +68,13 @@ public final class VanillaMeshPass
             matrices.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
             matrices.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            consumers.setUI(true);
-            draw.accept(matrices, consumers);
-            consumers.draw();
+            try (CustomVertexConsumerProvider.LayerScope layers = SoftOpacityPolicy.isSoft(tint.a) ? consumers.withLayerState(null, null, null, true) : null)
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+                consumers.setUI(true);
+                draw.accept(matrices, consumers);
+                consumers.draw();
+            }
         }
         finally
         {
@@ -117,7 +121,7 @@ public final class VanillaMeshPass
             ? BBSShaders.pipelineOf(effect)
             : (mode == SoftDrawMode.NOSHADING ? BBSShaders.getModelCapturePipeline() : null);
 
-        try (CustomVertexConsumerProvider.LayerScope layers = consumers.withLayerState(pipeline, null, null, false))
+        try (CustomVertexConsumerProvider.LayerScope layers = consumers.withLayerState(pipeline, null, null, SoftOpacityPolicy.isSoft(color.a)))
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
