@@ -704,7 +704,16 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
             for (Replay replay : targets)
             {
-                targetForm.apply(replay).set(FormUtils.copy(f));
+                ValueForm value = targetForm.apply(replay);
+                Form current = value.get();
+
+                /* Opening or closing the editor hands over the same form: setting it again would mark the film as changed */
+                if (current != null && f != null && current.toData().equals(f.toData()))
+                {
+                    continue;
+                }
+
+                value.set(FormUtils.copy(f));
             }
 
             this.updateFilmEditor();

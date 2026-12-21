@@ -527,13 +527,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             this.form = form;
             this.form.setId("form");
             this.form.preCallback(this.undoHandler::handlePreValues);
-            this.form.postCallback((value, flags) ->
-            {
-                if (this.onEdited != null)
-                {
-                    this.onEdited.run();
-                }
-            });
 
             AnimationState main = form.states.getMain();
 
@@ -566,6 +559,15 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             }
 
             this.form.clearStatePlayers();
+
+            /* Last, so that what the setup above touches is not taken for an edit of the user */
+            this.form.postCallback((value, flags) ->
+            {
+                if (this.onEdited != null)
+                {
+                    this.onEdited.run();
+                }
+            });
 
             return true;
         }
