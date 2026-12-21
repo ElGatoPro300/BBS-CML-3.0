@@ -1058,7 +1058,7 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 
 ### 53.2 Phases (one per request)
 
-1. **EM0:** the pure part, in the film code next to `PacketEmitterMerger` (no `net.minecraft.*`): the test of D-EM4 to D-EM7 and D-EM11 over the tracks of two emitters, with the verdict and its reason, and the join of the tracks. A check only if a silent break would be costly (saved data: it is, because it rewrites a group).
+1. **EM0 ✅ (section 54):** the pure part, in the film code next to `PacketEmitterMerger` (no `net.minecraft.*`): the test of D-EM4 to D-EM7 and D-EM11 over the tracks of two emitters, with the verdict and its reason, and the join of the tracks. A check only if a silent break would be costly (saved data: it is, because it rewrites a group).
 2. **EM1:** the action in the options menu and the pick variant for two emitters of the same kind (D-EM1, D-EM2).
 3. **EM2:** the stretches and the preview with the verdict (D-EM3, D-EM9), and the apply with one undo step (D-EM10).
 4. **EM3:** the strings of the window in every language, the README row and the checklist in game.
@@ -1069,3 +1069,13 @@ The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut
 - **Keys of other tracks.** "All tracks except `enabled`" is a wide rule: a track that is keyed on purpose in both emitters (a size animation that overlaps) will refuse the merge. That is intended; the author can edit the keys and try again.
 - **Needs a look at the pick window.** Whether a mode for two emitters fits in `UIParticleEmitterPickOverlay` without a god class (it is about 300 lines already, with a page of rows and shortcuts) is decided in EM1; if it does not, the list part is extracted and both windows use it.
 - **Not run in game.** Nothing is built; the checklist is written in EM3.
+
+## 54. EM0 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+`film/capture/EmitterMerge` (pure Java): `test(a, aFrom, aTo, b, bFrom, bTo)` takes two `Emitter` records (keys by track id, base value of each track, whether `enabled` is on by default) and returns a `Verdict`: the reason (`NONE`, `OVERLAP`, `BOTH_ON`, `INTERLEAVED`, `DIFFERENT_AT_JOINT`, `TRIMMED_KEYS`, `BASE_DIFFERS`), the track and tick that failed, the merged keys per track and how many pairs of equal keys were taken as one. A `Key` carries the tick, the caller's own object (`source`, the keyframe), the `value` and a `signature` (value plus interpolation and handles): equal signatures are the "equal keys" of D-EM11. It has no `net.minecraft.*`, so the adapter of EM1/EM2 builds the records from the channels `emitters/<id>/<value>` and applies the result.
+
+**What it does, track by track.** `enabled` is left out of the conflict test; its off key at the end of A and its on key at the start of B are dropped when they are that pair. Any other track: every key of A must be at or before every key of B; at the same tick the two signatures must be equal (one is kept), otherwise `DIFFERENT_AT_JOINT`. **No gap limit**: a hole of any size with no key is accepted (D-EM6), so the "gap of a few ticks" of D-EM4 turned out not to be needed and is not a constant. Keys outside a stretch refuse the merge (D-EM7). A track keyed on one side only is accepted when the other emitter's base value equals the nearest key (the value it would hold), otherwise `BASE_DIFFERS`. Stretches that overlap are refused as `BOTH_ON` when both emitters are on somewhere in the overlap, else `OVERLAP`.
+
+**Not in EM0 (for the adapter).** The same particle kind and fixed values (D-EM2: `particle`, `arguments`, `burst`, `count`, `frequency`, `shape`, `seed`...). Only what is a track is compared here. The keys of the merged emitter go under the id of A, B is removed, one undo step (D-EM10).
+
+**Probe results:** a hole of one tick with `enabled` off/on at the relay gives the merged offset keys and an `enabled` with the relay keys dropped; equal keys at the joint give one key; different keys at the joint, overlapping stretches with both on, keys outside a stretch and a base that differs are each refused with their reason. No kept check: the probe was scratch.
