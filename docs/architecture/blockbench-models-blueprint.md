@@ -1,6 +1,6 @@
 # Blockbench models blueprint: read and write `.bbmodel` (BB series)
 
-> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 to BB4 pending.
+> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 to BB4 pending.
 
 ## 1. What is built
 
@@ -118,3 +118,16 @@ BB0 and BB1 are already useful alone.
 The pairs of section 3 are the reference: the same model read through both files must match. It runs as a scratch fixture and is
 not committed, since the files belong to the developer. What needs the game (drawing, reload) and Blockbench (opening an export)
 goes to the checklist of BB4.
+
+## 9. BB0: geometry
+
+`BlockbenchDocument` and `BlockbenchModelReader`, as in section 4. Found on the way:
+
+- **`java_block` projects** have their zero at the corner of the block. The reader takes 8 pixels from X and Z, as Blockbench does
+  when the project is turned into a free one, which is how the developer exported them.
+- **The UV size of each texture** only counts in the project types that have one (`SIZED_TEXTURES`). The others save it, but use
+  the resolution of the project.
+- The main texture is the one most faces have.
+
+Checked with the 197 pairs, bone by bone (parent, rotation, corners and UV): 175 are the same, 25 of them with pivots moved in the
+export. The other 22 have different bones or shapes in the two files. The 209 files are read, in 3 ms on average and 100 ms at most.
