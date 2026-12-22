@@ -41,7 +41,7 @@ public final class MobCaptureHooks
 
         if (take != null)
         {
-            MobActionCapture.handleCombat(take.film(), take.tick(), take.capture(), take.projectiles(), victimId, sourceId, projectileId, amount, kind);
+            MobActionCapture.handleCombat(take.film(), take.tick(), take.capture(), take.projectiles(), take.recordsActions(), victimId, sourceId, projectileId, amount, kind);
         }
     }
 
@@ -130,7 +130,7 @@ public final class MobCaptureHooks
         return take != null && take.capture().takesSwirlsOf(entity);
     }
 
-    /** The take that is running right now: its film, its tick and the capture that belongs to it. */
+    /** The take that is running right now: its film, its tick, the capture that belongs to it and whether the server records the actions of the player. */
     private static Take take()
     {
         Films films = BBSModClient.getFilms();
@@ -138,7 +138,7 @@ public final class MobCaptureHooks
 
         if (recorder != null)
         {
-            return recorder.hasNotStarted() ? null : new Take(recorder.getMobCapture(), recorder.getProjectileCapture(), recorder.film, recorder.getTick());
+            return recorder.hasNotStarted() ? null : new Take(recorder.getMobCapture(), recorder.getProjectileCapture(), recorder.film, recorder.getTick(), true);
         }
 
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -153,12 +153,12 @@ public final class MobCaptureHooks
 
         if (controller.isRecording() && controller.getRecordingCountdown() <= 0)
         {
-            return new Take(films.getEditorMobCapture(), films.getEditorProjectileCapture(), panel.getData(), panel.getCursor());
+            return new Take(films.getEditorMobCapture(), films.getEditorProjectileCapture(), panel.getData(), panel.getCursor(), false);
         }
 
         return null;
     }
 
-    private record Take(MobCaptureRecorder capture, ProjectileCapture projectiles, Film film, int tick)
+    private record Take(MobCaptureRecorder capture, ProjectileCapture projectiles, Film film, int tick, boolean recordsActions)
     {}
 }

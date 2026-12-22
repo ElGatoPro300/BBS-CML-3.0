@@ -656,6 +656,27 @@ public class ClientNetwork
         sendIfConnected(ServerNetwork.SERVER_ACTION_RECORDING, buf);
     }
 
+    /**
+     * Tells the server that a capture started or ended, so it tells what happens to the mobs around: their hits and conversions.
+     * A server with an older mod does not know this, and is not told.
+     *
+     * @param births whether the entities that appear are wanted too
+     */
+    public static void sendMobCapture(boolean running, boolean births)
+    {
+        if (!isBBSModOnServer || !ClientPlayNetworking.canSend(ServerNetwork.idFor(ServerNetwork.SERVER_MOB_CAPTURE)))
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeBoolean(running);
+        buf.writeBoolean(births);
+
+        sendIfConnected(ServerNetwork.SERVER_MOB_CAPTURE, buf);
+    }
+
     public static void sendToggleFilm(String filmId, boolean withCamera)
     {
         if (!isBBSModOnServer)

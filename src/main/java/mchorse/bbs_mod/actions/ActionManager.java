@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -50,6 +51,7 @@ public class ActionManager
      */
     private final Map<ServerWorld, DamageControl> session = new HashMap<>();
     private final Deque<Execution> executions = new ArrayDeque<>();
+    private final CaptureListeners captures = new CaptureListeners();
 
     private record Execution(ServerWorld world, ActionClip clip, RecordedActionSession session)
     {}
@@ -133,21 +135,29 @@ public class ActionManager
         }
     }
 
-    /**
-     * Whether any player of the world is recording actions, so the damage and
-     * conversion hooks can skip all their work on servers that are not recording.
-     */
-    public boolean hasActiveRecorders(ServerWorld world)
+    /** The client of the player started a capture, in the world or from the film editor. */
+    public void startCapture(ServerPlayerEntity player, boolean births)
     {
-        for (ServerPlayerEntity player : this.recorders.keySet())
-        {
-            if (player != null && player.getServerWorld() == world)
-            {
-                return true;
-            }
-        }
+        this.captures.start(player, births);
+    }
 
-        return false;
+    public void stopCapture(UUID player)
+    {
+        this.captures.stop(player);
+    }
+
+    /**
+     * Whether any player of the world is recording or capturing, so the damage hook can skip
+     * all its work on servers where nobody is.
+     */
+    public boolean isCapturing(ServerWorld world)
+    {
+        return (!this.recorders.isEmpty() || !this.captures.isEmpty()) && world.getPlayers().stream().anyMatch(this::isCapturing);
+    }
+
+    private boolean isCapturing(ServerPlayerEntity player)
+    {
+        return this.recorders.containsKey(player) || this.captures.contains(player);
     }
 
     /**
@@ -155,9 +165,9 @@ public class ActionManager
      */
     public void broadcastMobCombatHit(ServerWorld world, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
     {
-        for (ServerPlayerEntity player : this.recorders.keySet())
+        for (ServerPlayerEntity player : world.getPlayers())
         {
-            if (player != null && player.getServerWorld() == world)
+            if (this.isCapturing(player))
             {
                 ServerNetwork.sendMobCombatAction(player, victimEntityId, sourceEntityId, projectileEntityId, amount, kind);
             }
@@ -165,17 +175,25 @@ public class ActionManager
     }
 
     /**
-     * Notify recording clients so the mob capture can follow vanilla mob conversions.
+     * Converts a mob and notifies the clients that capture, so the mob capture can follow it. The mob it
+     * turns into is not a birth.
      */
-    public void broadcastMobConversion(ServerWorld world, int oldEntityId, int newEntityId)
+    public <T extends Entity> T convertMob(ServerWorld world, Entity mob, Supplier<T> operation)
     {
-        for (ServerPlayerEntity player : this.recorders.keySet())
+        T converted = this.captures.withoutBirths(operation);
+
+        if (converted != null && this.isCapturing(world))
         {
-            if (player != null && player.getServerWorld() == world)
+            for (ServerPlayerEntity player : world.getPlayers())
             {
-                ServerNetwork.sendMobConversion(player, oldEntityId, newEntityId);
+                if (this.isCapturing(player))
+                {
+                    ServerNetwork.sendMobConversion(player, mob.getId(), converted.getId());
+                }
             }
         }
+
+        return converted;
     }
 
     public boolean isTracking()
@@ -195,6 +213,7 @@ public class ActionManager
         this.dc.clear();
         this.session.clear();
         this.executions.clear();
+        this.captures.clear();
     }
 
     public void tick()
@@ -404,10 +423,21 @@ public class ActionManager
             }
             else
             {
-                damageControl.restore();
+                this.restore(damageControl);
                 this.dc.remove(world);
             }
         }
+    }
+
+    /** The entities that come back with the world are not births. */
+    private void restore(DamageControl control)
+    {
+        this.captures.withoutBirths(() ->
+        {
+            control.restore();
+
+            return null;
+        });
     }
 
     public void resetDamage(ServerWorld world)
@@ -424,7 +454,7 @@ public class ActionManager
                 }
             }
 
-            dc.restore();
+            this.restore(dc);
             this.dc.remove(world);
         }
     }
@@ -466,14 +496,14 @@ public class ActionManager
 
         if (playbacks != null)
         {
-            playbacks.restore();
+            this.restore(playbacks);
         }
 
         DamageControl editors = this.session.get(world);
 
         if (editors != null)
         {
-            editors.restore();
+            this.restore(editors);
         }
     }
 
@@ -498,7 +528,7 @@ public class ActionManager
                 }
             }
 
-            control.restore();
+            this.restore(control);
         }
     }
 
@@ -518,6 +548,8 @@ public class ActionManager
         {
             return;
         }
+
+        this.captures.born(entity, (player) -> ServerNetwork.sendEntitySpawned(player, entity.getId()));
 
         for (ActionRecorder recorder : this.recorders.values())
         {

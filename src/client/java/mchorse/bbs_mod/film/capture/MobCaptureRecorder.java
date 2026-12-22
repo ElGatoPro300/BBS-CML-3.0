@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
+import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -332,6 +333,7 @@ public final class MobCaptureRecorder
         this.playerSetup = PlayerCaptureSetup.saved();
         this.entitySetup = setup;
         this.packets.begin(this.playerSetup.worldParticleTypes(), area);
+        ClientNetwork.sendMobCapture(true, false);
 
         if (this.recordsSounds())
         {
@@ -1030,6 +1032,8 @@ public final class MobCaptureRecorder
     /** Ends the take: a mob that is still dying is finished, the keyframes are thinned and the sessions forgotten. */
     public void finish(Film film)
     {
+        ClientNetwork.sendMobCapture(false, false);
+
         if (film != null)
         {
             this.fishing.finish();

@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11) and **NE2 ✅** (sections 12 to 14); compiled, not run in game. NE3 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14) and **NE3 ✅** (section 15); compiled, not run in game. NE4 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -395,3 +395,19 @@ Asked by the author on 2026-12-22. Today the types are a text separated by comma
   loaded are kept.
 - **To decide then:** whether it also gets the modes *Exclude* and *Include*, as the new entities have. If NE6 leaves a list of chosen types that serves for
   both, this one uses it.
+
+## 15. NE3 implementation notes ✅ (compiled; `check_capture_domain`, `check_particle_emission` and `check_ropes` pass; not run in game)
+
+- **`CaptureListeners`** (owned by `ActionManager`): the players with a capture running, by UUID, so a respawn does not lose them, each with whether it wants
+  the births. `MobCaptureRecorder.begin` and `finish` tell the server with `s17`, so takes of the world and of the editor go the same way. The permission is
+  the one of `handleActionRecording`; a player is forgotten on disconnect, and all of them when the server stops.
+- **Hits and conversions** go to whoever records or captures in that world, each player once: takes of the editor get them now. The hits are what is new there. The conversions were
+  followed already, by looking for a mob that has just appeared where the captured one vanished; now the server names the successor, so it is not a guess.
+- **The hits of the player in a take of the editor are written too.** In a take of the world they are left out, as the recorded actions of the player carry
+  them; a take of the editor records no actions, so the captured victim gets its damage clip (`Take.recordsActions`).
+- **Births** (`c22`): sent by `ActionManager.spawnedEntity` to the listeners that want them within 256 blocks, when no clip of the film is running and
+  `CapturableSpawns` accepts the entity. **The client asks for none yet** (`births` is `false`) and has no receiver: NE4 adds both.
+- **What is not a birth:** the successor of a conversion (`MobEntityMixin` wraps `convertTo`) and what `DamageControl` puts back when it restores the world.
+  The second one was not in the plan: a take that restarts the actions of the film would have recorded the mobs that come back.
+- **Servers with an older mod** do not know `s17`: the client asks with `ClientPlayNetworking.canSend` and does not send it.
+- **To look at in game:** a clip of the film that hits a captured mob during the take is announced like any other hit, as it was already in takes of the world.
