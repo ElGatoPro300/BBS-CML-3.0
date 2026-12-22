@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- أصل الالتقاط: %s",
     "bbs.ui.film.mob_capture.summary_players": "- تضمين اللاعبين الآخرين: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- نصف قطر الالتقاط: كتل %s",
+    "bbs.ui.film.mob_capture.summary_sounds": "- تسجيل أصوات الكائنات: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "الشروط",
     "bbs.ui.film.mob_capture.tab_entities": "الكيانات",
     "bbs.ui.film.mob_capture.title": "الغوغاء القريبة",

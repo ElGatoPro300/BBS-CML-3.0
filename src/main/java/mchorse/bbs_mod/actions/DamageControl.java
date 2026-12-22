@@ -37,7 +37,7 @@ public class DamageControl
     private List<Entity> entities = new ArrayList<>();
     private final Map<UUID, NbtCompound> pickedItems = new HashMap<>();
     private final Map<UUID, NbtCompound> changedEntities = new HashMap<>();
-    /** Where the living entities and the vehicles were at the start: one is only saved when something happens to it, and by then it can be somewhere else. */
+    /** Where the living entities and the vehicles were at the start, and on what: one is only saved when something happens to it, and by then it can be somewhere else. */
     private final Map<UUID, Place> places = new HashMap<>();
 
     private ServerWorld world;
@@ -76,7 +76,9 @@ public class DamageControl
     {
         if (!(entity instanceof PlayerEntity))
         {
-            this.places.put(entity.getUuid(), new Place(entity.getPos(), entity.getYaw(), entity.getPitch()));
+            UUID vehicle = entity.hasVehicle() ? entity.getVehicle().getUuid() : null;
+
+            this.places.put(entity.getUuid(), new Place(entity.getPos(), entity.getYaw(), entity.getPitch(), vehicle, this.world.getTime()));
         }
     }
 
@@ -135,6 +137,7 @@ public class DamageControl
             place.write(data);
         }
 
+        ConversionTimes.rewind(entity, data, place == null ? 1 : (int) Math.max(1L, this.world.getTime() - place.time()));
         this.changedEntities.put(entity.getUuid(), data);
     }
 
@@ -207,12 +210,29 @@ public class DamageControl
 
         entries.sort(Comparator.comparing((entry) -> entry.getValue().getString("id").equals("minecraft:player")));
 
+        List<Entity> back = new ArrayList<>();
+
         for (Map.Entry<UUID, NbtCompound> entry : entries)
         {
             Entity existing = this.world.getEntity(entry.getKey());
+            Place place = this.places.get(entry.getKey());
+
+            /* The game never takes a death back: one that is dying would stay lying down, so it is made again */
+            if (existing instanceof LivingEntity living && living.isDead() && !(existing instanceof PlayerEntity))
+            {
+                /* A slime splits when it goes while it is dead */
+                living.setHealth(1F);
+                living.discard();
+            }
 
             if (existing != null && !existing.isRemoved())
             {
+                /* It got on something since: it would be taken back to it */
+                if (place != null && place.vehicle() == null)
+                {
+                    existing.stopRiding();
+                }
+
                 /* Loading data changes a lead without telling the clients: it is taken off first, the saved one ties itself again */
                 if (existing instanceof Leashable leashable)
                 {
@@ -229,7 +249,7 @@ public class DamageControl
                     mob.getNavigation().stop();
                 }
 
-                this.rememberPlace(existing);
+                back.add(existing);
             }
             else if (!entry.getValue().getString("id").equals("minecraft:player"))
             {
@@ -238,12 +258,26 @@ public class DamageControl
                 if (restored != null)
                 {
                     this.world.spawnEntity(restored);
-                    this.rememberPlace(restored);
+                    back.add(restored);
                 }
             }
         }
 
         this.changedEntities.clear();
+        back.forEach(this::mount);
+        back.forEach(this::rememberPlace);
+    }
+
+    /** Puts an entity back on what it rode at the start, once all of them are back. */
+    private void mount(Entity entity)
+    {
+        Place place = this.places.get(entity.getUuid());
+        Entity vehicle = place == null || place.vehicle() == null ? null : this.world.getEntity(place.vehicle());
+
+        if (vehicle != null && entity.getVehicle() != vehicle)
+        {
+            entity.startRiding(vehicle, true);
+        }
     }
 
     private void untie(LeashKnotEntity knot)
@@ -295,8 +329,13 @@ public class DamageControl
         this.pickedItems.put(item.getUuid(), data);
     }
 
-    /** Where an entity stood and looked at. */
-    private record Place(Vec3d position, float yaw, float pitch)
+    /**
+     * Where an entity stood and looked at.
+     *
+     * @param vehicle what it rode, {@code null} for nothing
+     * @param time    the time of the world then
+     */
+    private record Place(Vec3d position, float yaw, float pitch, UUID vehicle, long time)
     {
         /** Puts an entity that was saved somewhere else here, standing still. */
         private void write(NbtCompound data)

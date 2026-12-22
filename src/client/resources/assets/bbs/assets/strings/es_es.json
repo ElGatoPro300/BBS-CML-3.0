@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Origen de captura: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Incluir otros jugadores: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Radio de captura: %s bloques",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Grabar sonidos de mobs: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Condiciones",
     "bbs.ui.film.mob_capture.tab_entities": "Entidades",
     "bbs.ui.film.mob_capture.title": "Criaturas cercanas",

@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Asal pengambilan: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Sertakan pemain lain: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Radius tangkapan: %s blok",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Rekam suara mob: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Kondisi",
     "bbs.ui.film.mob_capture.tab_entities": "Entitas",
     "bbs.ui.film.mob_capture.title": "Massa di dekatnya",

@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- کیپچر کی اصل: %s",
     "bbs.ui.film.mob_capture.summary_players": "- دوسرے کھلاڑیوں کو شامل کریں: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- کیپچر رداس: %s بلاکس",
+    "bbs.ui.film.mob_capture.summary_sounds": "- مخلوقات کی آوازیں ریکارڈ کریں: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "شرائط",
     "bbs.ui.film.mob_capture.tab_entities": "اداروں",
     "bbs.ui.film.mob_capture.title": "قریبی ہجوم",

@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Источник захвата: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Включать других игроков: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Радиус захвата: %s блоков",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Записывать звуки мобов: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Условия",
     "bbs.ui.film.mob_capture.tab_entities": "Сущности",
     "bbs.ui.film.mob_capture.title": "Ближайшие мобы",

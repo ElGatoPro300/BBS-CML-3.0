@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- 捕獲來源：%s",
     "bbs.ui.film.mob_capture.summary_players": "- 包含其他玩家：%s",
     "bbs.ui.film.mob_capture.summary_radius": "- 佔領半徑：%s 塊",
+    "bbs.ui.film.mob_capture.summary_sounds": "- 錄製生物音效：%s",
     "bbs.ui.film.mob_capture.tab_conditions": "條件",
     "bbs.ui.film.mob_capture.tab_entities": "實體",
     "bbs.ui.film.mob_capture.title": "附近的小怪",

@@ -30,7 +30,7 @@ import java.util.Set;
  * one who holds it, going to the replay of the mob; one tied to a fence goes on the mob, to the
  * point of the knot, and the knot is captured with it so the film shows it. Only the changes are
  * written. What a captured entity or the recording player leads is captured with it, and so is who
- * leads a captured mob.
+ * leads a captured mob, unless the setting that captures mobs by themselves is off.
  */
 final class LeashCapture
 {
@@ -109,7 +109,7 @@ final class LeashCapture
         if (recorder.replayIndexFor(mob.getId()) < 0)
         {
             /* A mob that was not picked comes into the film when the film leads it */
-            if (!byPlayer && recorder.replayIndexFor(holder.getId()) < 0)
+            if (!MobCaptureRecorder.isEnabled() || !byPlayer && recorder.replayIndexFor(holder.getId()) < 0)
             {
                 return false;
             }
@@ -117,7 +117,7 @@ final class LeashCapture
             recorder.tryCapture(film, tick, mob);
         }
 
-        if (!knot && !byPlayer && recorder.replayIndexFor(holder.getId()) < 0)
+        if (!knot && !byPlayer && recorder.replayIndexFor(holder.getId()) < 0 && MobCaptureRecorder.isEnabled())
         {
             recorder.tryCapture(film, tick, holder);
         }

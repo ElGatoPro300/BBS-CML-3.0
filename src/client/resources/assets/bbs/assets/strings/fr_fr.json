@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Origine de la capture : %s",
     "bbs.ui.film.mob_capture.summary_players": "- Inclure les autres joueurs : %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Rayon de capture : %s blocs",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Enregistrer les sons des mobs : %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Conditions",
     "bbs.ui.film.mob_capture.tab_entities": "Entités",
     "bbs.ui.film.mob_capture.title": "Foules à proximité",

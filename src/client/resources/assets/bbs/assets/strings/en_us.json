@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Capture origin: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Include other players: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Capture radius: %s blocks",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Record mob sounds: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Conditions",
     "bbs.ui.film.mob_capture.tab_entities": "Entities",
     "bbs.ui.film.mob_capture.title": "Nearby mobs",

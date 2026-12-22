@@ -85,11 +85,12 @@ final class CaptureConditionsTooltip implements ITooltip
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_RADIUS.format(String.valueOf((int) this.setup.areaSize)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_HEIGHT.format(yesNo(this.setup.includeHeight)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_ORIGIN.format(origin.get()),
-            UIKeys.FILM_MOB_CAPTURE_SUMMARY_COORDS.format(String.valueOf((int) this.setup.originX), String.valueOf((int) this.setup.originY), String.valueOf((int) this.setup.originZ)),
+            UIKeys.FILM_MOB_CAPTURE_SUMMARY_COORDS.format(block(this.setup.originX), block(this.setup.originY), block(this.setup.originZ)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_NEW_ENTITIES.format(yesNo(this.setup.recordNewEntities)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_PLAYERS.format(yesNo(this.setup.capturePlayers)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_NAMETAGS.format(yesNo(this.setup.playerNametags)),
-            UIKeys.FILM_MOB_CAPTURE_SUMMARY_MODELS.format(yesNo(this.setup.playerModelForms))
+            UIKeys.FILM_MOB_CAPTURE_SUMMARY_MODELS.format(yesNo(this.setup.playerModelForms)),
+            UIKeys.FILM_MOB_CAPTURE_SUMMARY_SOUNDS.format(yesNo(this.setup.recordSounds))
         ));
 
         if (this.setup.recordNewEntities)
@@ -105,6 +106,12 @@ final class CaptureConditionsTooltip implements ITooltip
         }
 
         return conditions;
+    }
+
+    /** The block a coordinate is in, as the game shows it. */
+    private static String block(double coordinate)
+    {
+        return String.valueOf((int) Math.floor(coordinate));
     }
 
     private static String yesNo(boolean value)

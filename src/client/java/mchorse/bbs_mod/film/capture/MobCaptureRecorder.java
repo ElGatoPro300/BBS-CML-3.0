@@ -677,7 +677,8 @@ public final class MobCaptureRecorder
 
         Entity vehicle = player.getVehicle();
 
-        if (vehicle == null || !isEnabled())
+        /* With the setting off nothing joins the take by itself, but a mount that was picked is ridden all the same */
+        if (vehicle == null || !isEnabled() && this.sessions.replayIndexFor(vehicle.getId()) < 0)
         {
             MountCapture.writeMount(replays.get(playerReplayIndex), -1, tick);
 
@@ -705,11 +706,7 @@ public final class MobCaptureRecorder
             return;
         }
 
-        if (isEnabled())
-        {
-            this.leashes.record(this, film, tick, playerReplayIndex);
-        }
-
+        this.leashes.record(this, film, tick, playerReplayIndex);
         this.fishing.record(this, film, tick, playerReplayIndex);
     }
 

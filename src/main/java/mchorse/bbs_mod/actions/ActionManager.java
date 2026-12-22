@@ -139,8 +139,13 @@ public class ActionManager
     /** The client of the player started a capture, in the world or from the film editor. */
     public void startCapture(ServerPlayerEntity player, boolean births)
     {
+        /* The take of another player is running: its start is the one that counts */
+        if (this.captures.isEmpty())
+        {
+            this.controls(player.getServerWorld(), DamageControl::rememberPlaces);
+        }
+
         this.captures.start(player, births);
-        this.controls(player.getServerWorld(), DamageControl::rememberPlaces);
     }
 
     public void stopCapture(UUID player)
@@ -590,13 +595,16 @@ public class ActionManager
             return;
         }
 
-        this.controls(entity.getWorld(), (control) -> control.changedEntity(entity));
-
-        /* What a mob rides takes it along, so it goes back too */
-        if (!(entity instanceof PlayerEntity) && entity.hasVehicle())
+        if (entity instanceof PlayerEntity)
         {
-            this.changedEntity(entity.getVehicle());
+            this.controls(entity.getWorld(), (control) -> control.changedEntity(entity));
+
+            return;
         }
+
+        /* The ones that ride together go back together; a player that is with them stays where it is */
+        entity.getRootVehicle().streamSelfAndPassengers().filter((part) -> !(part instanceof PlayerEntity)).forEach((part) ->
+            this.controls(part.getWorld(), (control) -> control.changedEntity(part)));
     }
 
     /** An entity hurt another one: it is saved as well, or it would stay next to its victim when the world comes back. A player stays where it is. */

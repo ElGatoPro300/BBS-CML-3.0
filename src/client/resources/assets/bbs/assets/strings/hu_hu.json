@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Rögzítési eredet: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Más játékosok bevonása: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Rögzítési sugár: %s blokk",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Mobok hangjainak rögzítése: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Feltételek",
     "bbs.ui.film.mob_capture.tab_entities": "Entitások",
     "bbs.ui.film.mob_capture.title": "Közeli csőcselék",

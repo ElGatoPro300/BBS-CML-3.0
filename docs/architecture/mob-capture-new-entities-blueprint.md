@@ -325,6 +325,9 @@ NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_c
 
 15d. A zombie and a villager far apart, on hard: after the take both are back where they were at its start, also when the villager was turned. The
    same after playing the film. A zombie that drowns, a creeper that explodes and a pig struck by lightning come back.
+15e. A mob killed right before the take ends comes back standing, and a slime does not leave small ones. A tadpole that grew comes back as a tadpole and
+   stays one. A jockey, or a villager in a boat, comes back riding.
+15f. With *Auto capture mobs* off, the hits, conversions, leads and mounts of the entities that were picked are still recorded.
 
 **Player capture**
 
@@ -551,3 +554,23 @@ nobody had hurt and stayed there: it was attacked again, for real. A mob that tu
 - It is the same control for the playback of films.
 - **NeoForge (Sinytra Connector):** the mixins of sections 20 to 22 have their full descriptors. `growUp` had none, and with the Mojang names the tadpole
   has two methods called `ageUp`: the game crashed at the start.
+
+## 23. Final review ✅ (2026-12-22; compiled; not run in game)
+
+**The world after a take** (`DamageControl`)
+
+- **A mob that turns by itself** was saved with its time used up (the age of a tadpole, the zombification of a piglin or a hoglin, the cure of a zombie
+  villager): it turned again as it came back, and was lost. `ConversionTimes` puts that time back to what it was at the start.
+- **A mob that was dying** when the take ended got its health back, but the game never takes a death back: it was drawn lying down and dropped nothing the
+  next time. It is now made again. A slime is not dead when it is taken away, or it would split.
+- **What rides together** is saved together, and is mounted again. A mob that got on something during the take gets off first.
+- **In multiplayer**, a second player who starts a take no longer changes the places of the one that is running.
+
+**The capture**
+
+- The setting *Auto capture mobs* off also dropped the hits, the conversions, the leads and the mount of the entities that were picked. It now only
+  keeps new ones from joining by themselves.
+- A conversion during the countdown is followed: it was ignored, and the successor was lost.
+- Hitting a real mob that is hidden (section 21) does not add it to the film a second time.
+
+**Interface:** the summary of the conditions has the sounds too, and the coordinates below 0 are the ones of the block, as the game shows them.

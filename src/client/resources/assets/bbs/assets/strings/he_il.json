@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- מקור הלכידה: %s",
     "bbs.ui.film.mob_capture.summary_players": "- כלול שחקנים אחרים: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- רדיוס לכידה: %s בלוקים",
+    "bbs.ui.film.mob_capture.summary_sounds": "- הקלטת צלילי יצורים: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "תנאים",
     "bbs.ui.film.mob_capture.tab_entities": "יישויות",
     "bbs.ui.film.mob_capture.title": "יצורים קרובים",

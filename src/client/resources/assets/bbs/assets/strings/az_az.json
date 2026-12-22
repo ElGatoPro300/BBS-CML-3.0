@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Tutma mənbəyi: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Digər oyunçuları daxil et: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Tutma radiusu: %s blok",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Moblara aid səsləri qeyd et: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Şərtlər",
     "bbs.ui.film.mob_capture.tab_entities": "Varlıqlar",
     "bbs.ui.film.mob_capture.title": "Yaxınlıqdakı moblar",

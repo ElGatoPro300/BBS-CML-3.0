@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- 캡처 원점: %s",
     "bbs.ui.film.mob_capture.summary_players": "- 다른 플레이어 포함: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- 캡처 반경: %s 블록",
+    "bbs.ui.film.mob_capture.summary_sounds": "- 몹 소리 녹음: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "조건",
     "bbs.ui.film.mob_capture.tab_entities": "엔터티",
     "bbs.ui.film.mob_capture.title": "근처의 몹",

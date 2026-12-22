@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Yakalama kaynağı: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Diğer oyuncuları dahil et: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Yakalama yarıçapı: %s blok",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Mob seslerini kaydet: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Koşullar",
     "bbs.ui.film.mob_capture.tab_entities": "Varlıklar",
     "bbs.ui.film.mob_capture.title": "Yakındaki çetelerin",

@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Початок захоплення: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Включати інших гравців: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Радіус захоплення: %s блоків",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Записувати звуки мобів: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Умови",
     "bbs.ui.film.mob_capture.tab_entities": "Сутності",
     "bbs.ui.film.mob_capture.title": "Поруч моби",

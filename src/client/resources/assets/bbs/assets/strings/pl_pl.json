@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Pochodzenie przechwytywania: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Uwzględnij innych graczy: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Promień przechwytywania: %s bloków",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Nagrywaj dźwięki mobów: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Warunki",
     "bbs.ui.film.mob_capture.tab_entities": "Podmioty",
     "bbs.ui.film.mob_capture.title": "Pobliskie moby",

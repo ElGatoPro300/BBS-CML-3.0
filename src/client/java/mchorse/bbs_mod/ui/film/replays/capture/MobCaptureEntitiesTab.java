@@ -226,7 +226,7 @@ final class MobCaptureEntitiesTab extends UIElement
     {
         String distance = UIKeys.FILM_MOB_CAPTURE_DISTANCE.format(String.valueOf(this.scanArea.distanceBlocks(entity.getX(), entity.getY(), entity.getZ()))).get();
         String name = entity.hasCustomName() ? entity.getCustomName().getString() : "#" + (index + 1);
-        UILabel label = UI.label(IKey.constant(name + " (" + (int) entity.getX() + ", " + (int) entity.getY() + ", " + (int) entity.getZ() + ") \u00B7 " + distance));
+        UILabel label = UI.label(IKey.constant(name + " (" + entity.getBlockX() + ", " + entity.getBlockY() + ", " + entity.getBlockZ() + ") \u00B7 " + distance));
 
         return this.row(new UIElement().w(ICON_COLUMN), label.w(1F), this.addToggle(List.of(entity)), this.vanillaToggle(List.of(entity)));
     }

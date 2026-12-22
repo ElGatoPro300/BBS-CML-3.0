@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- Nguồn gốc chụp: %s",
     "bbs.ui.film.mob_capture.summary_players": "- Bao gồm người chơi khác: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- Bán kính chiếm được: %s khối",
+    "bbs.ui.film.mob_capture.summary_sounds": "- Ghi âm thanh của mob: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "Điều kiện",
     "bbs.ui.film.mob_capture.tab_entities": "Thực thể",
     "bbs.ui.film.mob_capture.title": "Đám đông lân cận",

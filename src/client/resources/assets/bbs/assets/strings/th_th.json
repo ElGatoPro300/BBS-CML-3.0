@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- ต้นกำเนิดการจับภาพ: %s",
     "bbs.ui.film.mob_capture.summary_players": "- รวมผู้เล่นอื่น: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- รัศมีการยึด: %s บล็อก",
+    "bbs.ui.film.mob_capture.summary_sounds": "- บันทึกเสียงของมอนสเตอร์: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "เงื่อนไข",
     "bbs.ui.film.mob_capture.tab_entities": "เอนทิตี",
     "bbs.ui.film.mob_capture.title": "ม็อบใกล้เคียง",

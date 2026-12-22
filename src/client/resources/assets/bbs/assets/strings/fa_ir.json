@@ -2004,6 +2004,7 @@
     "bbs.ui.film.mob_capture.summary_origin": "- مبدا ضبط: %s",
     "bbs.ui.film.mob_capture.summary_players": "- شامل کردن بازیکنان دیگر: %s",
     "bbs.ui.film.mob_capture.summary_radius": "- شعاع گرفتن: %s بلوک",
+    "bbs.ui.film.mob_capture.summary_sounds": "- ضبط صدای موجودات: %s",
     "bbs.ui.film.mob_capture.tab_conditions": "شرایط",
     "bbs.ui.film.mob_capture.tab_entities": "نهادها",
     "bbs.ui.film.mob_capture.title": "ماب‌های اطراف",
