@@ -601,7 +601,7 @@ public class BBSRendering
     {
         if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingIsolatedContent())
         {
-            return BbsRenderPipelines.ENTITY_TRANSLUCENT;
+            return BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL;
         }
 
         return BBSShaders.getModel();
@@ -614,13 +614,12 @@ public class BBSRendering
         {
             String path = pipeline.getLocation().getPath();
 
-            if (pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL)
+            if (pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL || pipeline == BBSShaders.modelPipeline)
             {
                 return BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL;
             }
 
-            if (pipeline == BBSShaders.modelPipeline
-                || pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT
+            if (pipeline == BbsRenderPipelines.ENTITY_TRANSLUCENT
                 || path.equals("pipeline/particle_shaders")
                 || path.equals("pipeline/framebuffer"))
             {
