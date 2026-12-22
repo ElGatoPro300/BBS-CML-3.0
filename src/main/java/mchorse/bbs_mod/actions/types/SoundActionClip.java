@@ -162,7 +162,7 @@ public final class SoundActionClip extends ActionClip
                 }
             }
 
-            entry.getValue().handle.stop();
+            entry.getValue().handle.stopPlaying();
 
             return true;
         });
@@ -230,7 +230,7 @@ public final class SoundActionClip extends ActionClip
         /* The sound, its pitch or the other things a sound is started with were edited while it was sounding or held: it is started again */
         if (state != null && !state.signature.equals(this.signature()))
         {
-            state.handle.stop();
+            state.handle.stopPlaying();
             running.remove(this);
 
             state = null;
@@ -258,7 +258,7 @@ public final class SoundActionClip extends ActionClip
                     return;
                 }
 
-                state.handle.stop();
+                state.handle.stopPlaying();
                 running.remove(this);
 
                 state = null;
@@ -281,7 +281,7 @@ public final class SoundActionClip extends ActionClip
 
                 if (jumped || failed && this.loop.get())
                 {
-                    state.handle.stop();
+                    state.handle.stopPlaying();
                     running.remove(this);
 
                     state = null;
