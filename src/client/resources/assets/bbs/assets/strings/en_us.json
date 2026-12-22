@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "No",
     "bbs.ui.film.mob_capture.value_yes": "Yes",
     "bbs.ui.film.mob_capture.world_particle_types": "Particle types",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "The particle types to record from the server. With none chosen, every type is recorded.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Which particle types of the server are recorded: all but the chosen ones, or only them. With none chosen, every type is recorded.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "None chosen: every type is recorded.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "The clipboard has no particle types.",
     "bbs.ui.film.mob_capture.world_particles_full": "The take holds the most particle emitters it can (%s): the next particle packets of the server are not recorded as emitters.",

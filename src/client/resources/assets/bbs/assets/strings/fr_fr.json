@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "Non",
     "bbs.ui.film.mob_capture.value_yes": "Oui",
     "bbs.ui.film.mob_capture.world_particle_types": "Types de particules",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Les types de particules à enregistrer depuis le serveur. Si aucun n'est choisi, tous les types sont enregistrés.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Les types de particules du serveur à enregistrer : tous sauf ceux choisis, ou seulement ceux-ci. Si aucun n'est choisi, tous les types sont enregistrés.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "Aucun choisi : tous les types sont enregistrés.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "Le presse-papiers ne contient aucun type de particule.",
     "bbs.ui.film.mob_capture.world_particles_full": "La prise contient le maximum d'émetteurs de particules (%s) : les prochains paquets de particules du serveur ne sont pas enregistrés comme émetteurs.",

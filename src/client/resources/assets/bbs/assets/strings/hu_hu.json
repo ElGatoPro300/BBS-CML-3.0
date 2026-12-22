@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "Nem",
     "bbs.ui.film.mob_capture.value_yes": "Igen",
     "bbs.ui.film.mob_capture.world_particle_types": "Részecsketípusok",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "A szerverről rögzítendő részecsketípusok. Ha egy sincs kiválasztva, minden típust rögzít.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "A szerver mely részecsketípusait rögzítse: mindet a kiválasztottak kivételével, vagy csak a kiválasztottakat. Ha egy sincs kiválasztva, minden típust rögzít.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "Nincs kiválasztva: minden típust rögzít.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "A vágólapon nincsenek részecsketípusok.",
     "bbs.ui.film.mob_capture.world_particles_full": "A felvétel elérte a lehető legtöbb részecske-kibocsátót (%s): a szerver következő részecskecsomagjait nem rögzíti kibocsátóként.",

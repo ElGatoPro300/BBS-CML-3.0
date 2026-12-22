@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "خیر",
     "bbs.ui.film.mob_capture.value_yes": "بله",
     "bbs.ui.film.mob_capture.world_particle_types": "نوع‌های ذره",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "نوع‌های ذره‌ای که از سرور ضبط می‌شوند. اگر هیچ‌کدام انتخاب نشود، همه نوع‌ها ضبط می‌شوند.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "کدام نوع‌های ذره سرور ضبط شوند: همه به‌جز انتخاب‌شده‌ها، یا فقط انتخاب‌شده‌ها. اگر هیچ‌کدام انتخاب نشود، همه نوع‌ها ضبط می‌شوند.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "هیچ‌کدام انتخاب نشده: همه نوع‌ها ضبط می‌شوند.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "هیچ نوع ذره‌ای در کلیپ‌بورد نیست.",
     "bbs.ui.film.mob_capture.world_particles_full": "ضبط به بیشترین تعداد منتشرکننده ذره رسیده است (%s): بسته‌های ذره بعدی سرور به‌صورت منتشرکننده ضبط نمی‌شوند.",

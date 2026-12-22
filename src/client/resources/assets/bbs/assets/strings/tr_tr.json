@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "Hayır",
     "bbs.ui.film.mob_capture.value_yes": "Evet",
     "bbs.ui.film.mob_capture.world_particle_types": "Parçacık türleri",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Sunucudan kaydedilecek parçacık türleri. Hiçbiri seçilmezse tüm türler kaydedilir.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Sunucunun hangi parçacık türlerinin kaydedileceği: seçilenler dışında hepsi ya da yalnızca seçilenler. Hiçbiri seçilmezse tüm türler kaydedilir.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "Hiçbiri seçilmedi: tüm türler kaydedilir.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "Panoda parçacık türü yok.",
     "bbs.ui.film.mob_capture.world_particles_full": "Kayıt taşıyabileceği en fazla parçacık yayıcısına ulaştı (%s): sunucunun sonraki parçacık paketleri yayıcı olarak kaydedilmez.",

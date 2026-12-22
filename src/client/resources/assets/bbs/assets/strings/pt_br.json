@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "Não",
     "bbs.ui.film.mob_capture.value_yes": "Sim",
     "bbs.ui.film.mob_capture.world_particle_types": "Tipos de partículas",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Os tipos de partículas a gravar do servidor. Se nenhum for escolhido, todos os tipos são gravados.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Quais tipos de partículas do servidor são gravados: todos menos os escolhidos, ou só eles. Se nenhum for escolhido, todos os tipos são gravados.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "Nenhum escolhido: todos os tipos são gravados.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "A área de transferência não contém tipos de partículas.",
     "bbs.ui.film.mob_capture.world_particles_full": "A gravação já tem o máximo de emissores de partículas (%s): os próximos pacotes de partículas do servidor não são gravados como emissores.",

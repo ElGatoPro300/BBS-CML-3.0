@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "Không",
     "bbs.ui.film.mob_capture.value_yes": "Có",
     "bbs.ui.film.mob_capture.world_particle_types": "Loại hạt",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Các loại hạt được ghi từ máy chủ. Nếu không chọn loại nào, mọi loại đều được ghi.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Các loại hạt của máy chủ được ghi: tất cả trừ các loại đã chọn, hoặc chỉ các loại đã chọn. Nếu không chọn loại nào, mọi loại đều được ghi.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "Chưa chọn loại nào: mọi loại đều được ghi.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "Bộ nhớ tạm không có loại hạt nào.",
     "bbs.ui.film.mob_capture.world_particles_full": "Bản ghi đã có số bộ phát hạt tối đa (%s): các gói hạt tiếp theo của máy chủ sẽ không được ghi thành bộ phát.",

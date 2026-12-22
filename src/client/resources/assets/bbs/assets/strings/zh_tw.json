@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "否",
     "bbs.ui.film.mob_capture.value_yes": "是的",
     "bbs.ui.film.mob_capture.world_particle_types": "粒子類型",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "要從伺服器錄製的粒子類型。未選擇任何類型時，錄製所有類型。",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "錄製伺服器的哪些粒子類型：除已選之外的全部，或僅已選的類型。未選擇任何類型時，錄製所有類型。",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "未選擇：錄製所有類型。",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "剪貼簿中沒有粒子類型。",
     "bbs.ui.film.mob_capture.world_particles_full": "本次錄製已達到粒子發射器的上限（%s）：伺服器之後的粒子封包不會再錄製為發射器。",

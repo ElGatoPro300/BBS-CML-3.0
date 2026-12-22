@@ -30,6 +30,9 @@ public class ValueMobCaptureConditions extends ValueGroup
     public final ValueBoolean recordWorldParticles = new ValueBoolean("record_world_particles", true);
     /** The particle types the packets of the server are recorded for, separated by commas; empty records every type. */
     public final ValueString worldParticleTypes = new ValueString("world_particle_types", "");
+    /** Whether the types of {@link #excludedParticleTypes} are left out, and not only the ones of {@link #worldParticleTypes} recorded. */
+    public final ValueBoolean excludeParticleTypes = new ValueBoolean("exclude_world_particle_types", false);
+    public final ValueString excludedParticleTypes = new ValueString("excluded_world_particle_types", "");
     /** The NBT keys that the capture does not record as tracks, as the overlay leaves them. */
     public final ValueStringKeys excludedNbtKeys = new ValueStringKeys("excluded_nbt_keys", NbtKeyRules.defaultExcluded());
     public final ValueDouble areaSize = new ValueDouble("area_size", 32D, 16D, 256D);
@@ -57,6 +60,8 @@ public class ValueMobCaptureConditions extends ValueGroup
         this.add(this.recordParticleEffects);
         this.add(this.recordWorldParticles);
         this.add(this.worldParticleTypes);
+        this.add(this.excludeParticleTypes);
+        this.add(this.excludedParticleTypes);
         this.add(this.excludedNbtKeys);
         this.add(this.areaSize);
         this.add(this.usePlayerOrigin);
@@ -64,5 +69,11 @@ public class ValueMobCaptureConditions extends ValueGroup
         this.add(this.originX);
         this.add(this.originY);
         this.add(this.originZ);
+    }
+
+    /** The particle types of the current mode: each one has its own, as the same list would mean the opposite. */
+    public ValueString particleTypes()
+    {
+        return this.excludeParticleTypes.get() ? this.excludedParticleTypes : this.worldParticleTypes;
     }
 }

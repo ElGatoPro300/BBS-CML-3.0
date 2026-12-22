@@ -3,11 +3,13 @@ package mchorse.bbs_mod.ui.film.replays.capture;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.ui.ValueMobCaptureConditions;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleIdList;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleListOverlay;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -23,32 +25,34 @@ import net.minecraft.util.Identifier;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
 
 /**
- * The types of particles a take records, as a list with a search and icons to add, take off, copy and paste them. It reads and writes
- * the text of {@link ParticleTypeFilter}, so a type of a mod that is not loaded is kept. With none, every type is recorded.
+ * The types of particles a take records, or the ones it leaves out, as a list for each mode with a search and icons to add, take off,
+ * copy and paste them. It reads and writes the text of {@link ParticleTypeFilter}, so a type of a mod that is not loaded is kept. With
+ * none, every type is recorded in both modes.
  */
 final class UIParticleTypesList extends UIElement
 {
     private static final int BAR = 20;
-    private static final int LIST_TOP = BAR + 4;
+    private static final int MODE_WIDTH = 100;
+    private static final int LIST_TOP = (BAR + 4) * 2;
     private static final int HEIGHT = LIST_TOP + BAR + 120;
 
-    private final Set<String> types;
-    private final Consumer<String> callback;
+    private final ValueMobCaptureConditions prefs;
+    /** The types of the current mode. */
+    private final Set<String> types = new LinkedHashSet<>();
     private final TypeRows rows = new TypeRows();
     private final UISearchList<String> list = new UISearchList<>(this.rows).label(UIKeys.GENERAL_SEARCH);
     private final UIText empty = new UIText(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES_EMPTY).color(Colors.LIGHTER_GRAY, true).textAnchorX(0.5F);
+    private final UIText hint = new UIText().color(Colors.LIGHTER_GRAY, true);
     private final UIIcon remove;
     private final UIIcon clear;
     private final UIIcon copy;
 
-    /** @param text the types separated by commas, as they are saved; the callback gets it after each change */
-    UIParticleTypesList(String text, Consumer<String> callback)
+    /** @param prefs the saved choices, which get each change at once */
+    UIParticleTypesList(ValueMobCaptureConditions prefs)
     {
-        this.types = ParticleTypeFilter.parse(text);
-        this.callback = callback;
+        this.prefs = prefs;
 
         UIIcon add = icon(Icons.ADD, UIKeys.GENERAL_ADD, this::openPicker);
         UIIcon paste = icon(Icons.PASTE, UIKeys.GENERAL_PASTE, this::paste);
@@ -63,13 +67,25 @@ final class UIParticleTypesList extends UIElement
 
         UIElement bar = UI.row(0, 0, BAR, title, add, this.remove, this.clear, this.copy, paste);
 
+        UICirculate mode = new UICirculate((b) ->
+        {
+            this.prefs.excludeParticleTypes.set(b.getValue() == 0);
+            this.showMode();
+        });
+
+        mode.addLabel(UIKeys.FILM_MOB_CAPTURE_NEW_TYPES_EXCLUDE);
+        mode.addLabel(UIKeys.FILM_MOB_CAPTURE_NEW_TYPES_INCLUDE);
+        mode.setValue(prefs.excludeParticleTypes.get() ? 0 : 1);
+        mode.relative(this).x(0).y(BAR + 4).w(MODE_WIDTH).h(BAR);
+        this.hint.relative(this).x(MODE_WIDTH + 6).y(BAR + 4).w(1F, -MODE_WIDTH - 6).h(BAR);
+
         bar.relative(this).x(0).y(0).w(1F).h(BAR);
         this.list.relative(this).x(0).y(LIST_TOP).w(1F).h(1F, -LIST_TOP);
         this.empty.relative(this.rows).x(6).y(0.5F, -10).w(1F, -12).h(20);
 
-        this.add(bar, this.list, this.empty);
+        this.add(bar, mode, this.hint, this.list, this.empty);
         this.w(1F).h(HEIGHT);
-        this.fill();
+        this.showMode();
     }
 
     private static UIIcon icon(Icon icon, IKey tooltip, Runnable action)
@@ -79,6 +95,15 @@ final class UIParticleTypesList extends UIElement
         button.tooltip(tooltip);
 
         return button;
+    }
+
+    /** Shows the list of the current mode and what the mode does. */
+    private void showMode()
+    {
+        this.types.clear();
+        this.types.addAll(ParticleTypeFilter.parse(this.prefs.particleTypes().get()));
+        this.hint.text(this.prefs.excludeParticleTypes.get() ? UIKeys.FILM_MOB_CAPTURE_NEW_TYPES_EXCLUDE_HINT : UIKeys.FILM_MOB_CAPTURE_NEW_TYPES_INCLUDE_HINT);
+        this.fill();
     }
 
     /** The picker stays open, so several types can be added in a row; there too a chosen type can be taken off. */
@@ -134,7 +159,7 @@ final class UIParticleTypesList extends UIElement
     private void changed()
     {
         this.fill();
-        this.callback.accept(String.join(", ", this.types));
+        this.prefs.particleTypes().set(String.join(", ", this.types));
     }
 
     private void fill()

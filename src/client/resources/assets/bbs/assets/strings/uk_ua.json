@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "немає",
     "bbs.ui.film.mob_capture.value_yes": "так",
     "bbs.ui.film.mob_capture.world_particle_types": "Типи частинок",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Типи частинок, які записуються із сервера. Якщо жодного не вибрано, записуються всі типи.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "Які типи частинок сервера записуються: усі, крім вибраних, або лише вибрані. Якщо жодного не вибрано, записуються всі типи.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "Нічого не вибрано: записуються всі типи.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "У буфері обміну немає типів частинок.",
     "bbs.ui.film.mob_capture.world_particles_full": "У записі вже максимум емітерів частинок (%s): наступні пакети частинок сервера не записуються як емітери.",

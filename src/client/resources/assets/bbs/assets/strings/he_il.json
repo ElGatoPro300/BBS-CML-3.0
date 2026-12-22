@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "לא",
     "bbs.ui.film.mob_capture.value_yes": "כן",
     "bbs.ui.film.mob_capture.world_particle_types": "סוגי חלקיקים",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "סוגי החלקיקים להקלטה מהשרת. אם לא נבחר אף סוג, כל הסוגים מוקלטים.",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "אילו סוגי חלקיקים מהשרת מוקלטים: כולם חוץ מאלה שנבחרו, או רק אלה שנבחרו. אם לא נבחר אף סוג, כל הסוגים מוקלטים.",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "לא נבחר אף סוג: כל הסוגים מוקלטים.",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "אין סוגי חלקיקים בלוח.",
     "bbs.ui.film.mob_capture.world_particles_full": "ההקלטה הגיעה למספר המרבי של פולטי חלקיקים (%s): חבילות החלקיקים הבאות מהשרת לא יוקלטו כפולטים.",

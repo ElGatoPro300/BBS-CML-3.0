@@ -41,6 +41,12 @@ public final class ParticleTypeFilter
     /** @param types what {@link #parse} gave; empty accepts every type */
     public static boolean accepts(Set<String> types, String particle)
     {
-        return types.isEmpty() || types.contains(particle);
+        return accepts(types, false, particle);
+    }
+
+    /** @param exclude whether the types are the ones left out, and not the only ones accepted; with none, every type is accepted either way */
+    public static boolean accepts(Set<String> types, boolean exclude, String particle)
+    {
+        return types.isEmpty() || types.contains(particle) != exclude;
     }
 }

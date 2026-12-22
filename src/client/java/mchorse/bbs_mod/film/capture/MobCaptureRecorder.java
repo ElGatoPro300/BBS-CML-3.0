@@ -348,7 +348,7 @@ public final class MobCaptureRecorder
 
         CaptureConditions area = this.area();
 
-        this.packets.begin(this.playerSetup.worldParticleTypes(), area);
+        this.packets.begin(this.playerSetup, area);
         ClientNetwork.sendMobCapture(true, this.recordsNewEntities());
 
         if (this.recordsNewEntities())

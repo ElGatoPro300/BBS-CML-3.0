@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "نہیں",
     "bbs.ui.film.mob_capture.value_yes": "جی ہاں",
     "bbs.ui.film.mob_capture.world_particle_types": "پارٹیکل کی اقسام",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "سرور سے ریکارڈ کی جانے والی پارٹیکل کی اقسام۔ کوئی منتخب نہ ہو تو تمام اقسام ریکارڈ ہوتی ہیں۔",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "سرور کے پارٹیکل کی کون سی اقسام ریکارڈ ہوں: منتخب کے علاوہ سب، یا صرف منتخب۔ کوئی منتخب نہ ہو تو تمام اقسام ریکارڈ ہوتی ہیں۔",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "کوئی منتخب نہیں: تمام اقسام ریکارڈ ہوتی ہیں۔",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "کلپ بورڈ میں پارٹیکل کی کوئی قسم نہیں ہے۔",
     "bbs.ui.film.mob_capture.world_particles_full": "ریکارڈنگ میں پارٹیکل اخراج کنندوں کی زیادہ سے زیادہ تعداد (%s) ہو چکی ہے: سرور کے اگلے پارٹیکل پیکٹس اخراج کنندوں کے طور پر ریکارڈ نہیں ہوں گے۔",

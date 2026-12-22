@@ -466,4 +466,10 @@ Asked by the author on 2026-12-22. Today the types are a text separated by comma
 - **Copy** gives the selected types, or all of them, as the text that is saved; **paste** adds the types of the clipboard that the game has and leaves out any
   other word, and says so when there is none.
 - **The saved text is the same**, read by `ParticleTypeFilter`, which now keeps the order. A type of a mod that is not loaded stays in the list.
-- **No Exclude mode:** with nothing chosen every type is recorded, as before. It can be added if the author asks for it; it would need a value of its own.
+
+### 19.1 Exclude mode ✅ (asked by the author on 2026-12-22)
+
+- **Exclude and Include**, chosen over the list with a line that says what the mode does, and a list for each one, as the new entities have
+  (`exclude_world_particle_types`, `excluded_world_particle_types`; `world_particle_types` is the list of Include).
+- **It starts in Include**, unlike the entities: a list saved before was of the only types recorded, and still means that with nothing to migrate.
+- **With none chosen every type is recorded in both modes**, as it always was; recording no particles is what the option over the list is for.

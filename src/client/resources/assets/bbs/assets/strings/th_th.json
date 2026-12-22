@@ -2012,7 +2012,7 @@
     "bbs.ui.film.mob_capture.value_no": "ไม่",
     "bbs.ui.film.mob_capture.value_yes": "ใช่",
     "bbs.ui.film.mob_capture.world_particle_types": "ชนิดอนุภาค",
-    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "ชนิดอนุภาคที่จะบันทึกจากเซิร์ฟเวอร์ หากไม่เลือกชนิดใด จะบันทึกทุกชนิด",
+    "bbs.ui.film.mob_capture.world_particle_types-tooltip": "เลือกว่าจะบันทึกอนุภาคชนิดใดจากเซิร์ฟเวอร์: ทุกชนิดยกเว้นที่เลือก หรือเฉพาะที่เลือก หากไม่เลือกชนิดใด จะบันทึกทุกชนิด",
     "bbs.ui.film.mob_capture.world_particle_types_empty": "ยังไม่ได้เลือก: บันทึกทุกชนิด",
     "bbs.ui.film.mob_capture.world_particle_types_paste_none": "ไม่มีชนิดอนุภาคในคลิปบอร์ด",
     "bbs.ui.film.mob_capture.world_particles_full": "การบันทึกมีตัวปล่อยอนุภาคมากที่สุดเท่าที่ทำได้แล้ว (%s) แพ็กเก็ตอนุภาคถัดไปจากเซิร์ฟเวอร์จะไม่ถูกบันทึกเป็นตัวปล่อย",

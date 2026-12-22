@@ -24,15 +24,17 @@ import java.util.Set;
 final class PacketParticleCapture
 {
     private final PacketParticleSorter sorter = new PacketParticleSorter(PacketEmitterMerger.DEFAULT_LIMIT);
-    /** The types the take records, empty for all of them. */
+    /** The types the take records, or the ones it leaves out; empty for all of them. */
     private Set<String> types = Set.of();
+    private boolean exclude;
     /** The area of the take; {@code null} in one with no entities, which takes the packets of the whole reach of the server. */
     private CaptureConditions area;
 
     /** The choices for this take. */
-    void begin(String typesText, CaptureConditions area)
+    void begin(PlayerCaptureSetup setup, CaptureConditions area)
     {
-        this.types = ParticleTypeFilter.parse(typesText);
+        this.types = ParticleTypeFilter.parse(setup.worldParticleTypes());
+        this.exclude = setup.excludeParticleTypes();
         this.moveTo(area);
     }
 
@@ -46,6 +48,7 @@ final class PacketParticleCapture
     {
         this.sorter.clear();
         this.types = Set.of();
+        this.exclude = false;
         this.area = null;
     }
 
@@ -69,7 +72,7 @@ final class PacketParticleCapture
 
         String particle = settings.particle.toString();
 
-        if (!ParticleTypeFilter.accepts(this.types, particle) || this.area != null && !this.area.contains(packet.getX(), packet.getY(), packet.getZ()))
+        if (!ParticleTypeFilter.accepts(this.types, this.exclude, particle) || this.area != null && !this.area.contains(packet.getX(), packet.getY(), packet.getZ()))
         {
             return false;
         }

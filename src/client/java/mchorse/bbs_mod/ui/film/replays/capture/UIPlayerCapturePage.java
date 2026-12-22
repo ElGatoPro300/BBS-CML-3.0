@@ -29,7 +29,7 @@ public final class UIPlayerCapturePage extends UIElement
             toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_ORBS, UIKeys.FILM_MOB_CAPTURE_RECORD_ORBS_TOOLTIP, prefs.recordOrbs),
             toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS, UIKeys.FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS_TOOLTIP, prefs.recordParticleEffects),
             toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES, UIKeys.FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES_TOOLTIP, prefs.recordWorldParticles),
-            new UIParticleTypesList(prefs.worldParticleTypes.get(), prefs.worldParticleTypes::set)
+            new UIParticleTypesList(prefs)
         );
 
         scroll.relative(this).x(0).y(18).w(1F).h(1F, -18);

@@ -9,11 +9,12 @@ import mchorse.bbs_mod.settings.values.ui.ValueMobCaptureConditions;
  * swirls of potion).
  *
  * @param worldParticleTypes the particle types recorded from the packets of the server, separated by commas; empty records every type
+ * @param excludeParticleTypes whether those types are the ones left out, and not the only ones recorded
  */
-public record PlayerCaptureSetup(boolean ropes, boolean orbs, boolean particleEffects, boolean worldParticles, String worldParticleTypes)
+public record PlayerCaptureSetup(boolean ropes, boolean orbs, boolean particleEffects, boolean worldParticles, String worldParticleTypes, boolean excludeParticleTypes)
 {
     /** What is recorded before anything is chosen. */
-    public static final PlayerCaptureSetup DEFAULT = new PlayerCaptureSetup(true, true, true, true, "");
+    public static final PlayerCaptureSetup DEFAULT = new PlayerCaptureSetup(true, true, true, true, "", false);
 
     /** The saved choices. */
     public static PlayerCaptureSetup saved()
@@ -21,6 +22,6 @@ public record PlayerCaptureSetup(boolean ropes, boolean orbs, boolean particleEf
         ValueMobCaptureConditions prefs = BBSSettings.recordingMobCaptureConditions;
 
         return prefs == null ? DEFAULT : new PlayerCaptureSetup(prefs.recordRopes.get(), prefs.recordOrbs.get(),
-            prefs.recordParticleEffects.get(), prefs.recordWorldParticles.get(), prefs.worldParticleTypes.get());
+            prefs.recordParticleEffects.get(), prefs.recordWorldParticles.get(), prefs.particleTypes().get(), prefs.excludeParticleTypes.get());
     }
 }
