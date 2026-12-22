@@ -1018,6 +1018,7 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_TITLE = L10n.lang("bbs.ui.film.mob_capture.title");
     public static final IKey FILM_MOB_CAPTURE_TAB_ENTITIES = L10n.lang("bbs.ui.film.mob_capture.tab_entities");
     public static final IKey FILM_MOB_CAPTURE_TAB_CONDITIONS = L10n.lang("bbs.ui.film.mob_capture.tab_conditions");
+    public static final IKey FILM_MOB_CAPTURE_TAB_PLAYER = L10n.lang("bbs.ui.film.mob_capture.tab_player");
     public static final IKey FILM_MOB_CAPTURE_DESCRIPTION = L10n.lang("bbs.ui.film.mob_capture.description");
     public static final IKey FILM_MOB_CAPTURE_EMPTY = L10n.lang("bbs.ui.film.mob_capture.empty");
     public static final IKey FILM_MOB_CAPTURE_DISTANCE = L10n.lang("bbs.ui.film.mob_capture.distance");
@@ -1044,6 +1045,7 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_COLUMN_VA = L10n.lang("bbs.ui.film.mob_capture.column_va");
     public static final IKey FILM_MOB_CAPTURE_SECTION_CONDITIONS = L10n.lang("bbs.ui.film.mob_capture.section_conditions");
     public static final IKey FILM_MOB_CAPTURE_SECTION_ENTITIES = L10n.lang("bbs.ui.film.mob_capture.section_entities");
+    public static final IKey FILM_MOB_CAPTURE_SECTION_PLAYER = L10n.lang("bbs.ui.film.mob_capture.section_player");
     public static final IKey FILM_MOB_CAPTURE_SEE_MORE = L10n.lang("bbs.ui.film.mob_capture.see_more");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_COORDS = L10n.lang("bbs.ui.film.mob_capture.summary_coords");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_PLAYERS = L10n.lang("bbs.ui.film.mob_capture.summary_players");

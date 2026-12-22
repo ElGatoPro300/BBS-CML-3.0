@@ -28,8 +28,9 @@ import java.util.function.Consumer;
 
 /**
  * The window that opens before a take to pick the mobs around the player to put in the film. It
- * has two tabs, the entities found (with a summary of the conditions) and the conditions of the
- * search, and hands the choices over as a {@link MobCaptureSetup} when the take starts.
+ * has three tabs: the entities found (with a summary of the conditions), the conditions of the
+ * search, and what the take records of the player. The choices about the entities are handed over
+ * as a {@link MobCaptureSetup} when the take starts.
  */
 public class UIMobCaptureOverlayPanel extends UIOverlayPanel
 {
@@ -50,10 +51,11 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
     private final Set<Integer> vanillaSeen = new HashSet<>();
     private final MobCaptureTabButton entitiesTab;
     private final MobCaptureTabButton conditionsTab;
+    private final MobCaptureTabButton playerTab;
     private final MobCaptureEntitiesTab entities;
     private final MobCaptureConditionsTab conditions;
+    private final UIPlayerCapturePage player = new UIPlayerCapturePage();
     private Map<String, MobCaptureAreaScanner.TypeBucket> buckets = new LinkedHashMap<>();
-    private boolean showingConditions;
     /** Runs when the window is closed without starting the take (null when nobody waits for that). */
     private Runnable onCancel;
     private boolean started;
@@ -132,8 +134,9 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
 
         description.relative(this.content).x(0.5F).y(8).w(0.9F).h(DESCRIPTION_HEIGHT).anchorX(0.5F);
 
-        this.entitiesTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_ENTITIES, Icons.LIST, (b) -> this.showTab(false));
-        this.conditionsTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_CONDITIONS, Icons.GEAR, (b) -> this.showTab(true));
+        this.entitiesTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_ENTITIES, Icons.LIST, (b) -> this.showTab(Tab.ENTITIES));
+        this.conditionsTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_CONDITIONS, Icons.GEAR, (b) -> this.showTab(Tab.CONDITIONS));
+        this.playerTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_PLAYER, Icons.PLAYER, (b) -> this.showTab(Tab.PLAYER));
 
         UIElement tabs = new UIElement()
         {
@@ -149,9 +152,10 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
         tabs.relative(this.content).x(MARGIN).y(8 + DESCRIPTION_HEIGHT + 4).w(1F, -MARGIN * 2).h(MobCaptureTabButton.HEIGHT);
         this.entitiesTab.relative(tabs).x(0).y(0);
         this.conditionsTab.relative(this.entitiesTab).x(1F).y(0);
-        tabs.add(this.entitiesTab, this.conditionsTab);
+        this.playerTab.relative(this.conditionsTab).x(1F).y(0);
+        tabs.add(this.entitiesTab, this.conditionsTab, this.playerTab);
 
-        this.entities = new MobCaptureEntitiesTab(this.setup, this.openedTypes, () -> this.showTab(true), this::rescan);
+        this.entities = new MobCaptureEntitiesTab(this.setup, this.openedTypes, () -> this.showTab(Tab.CONDITIONS), this::rescan);
         this.conditions = new MobCaptureConditionsTab(this.setup, () ->
         {
             this.syncOrigin();
@@ -160,6 +164,7 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
 
         this.entities.relative(this.content).x(MARGIN).y(PAGES_TOP).w(1F, -MARGIN * 2).h(1F, -(PAGES_TOP + FOOTER_SPACE));
         this.conditions.relative(this.content).x(MARGIN).y(PAGES_TOP).w(1F, -MARGIN * 2).h(1F, -(PAGES_TOP + FOOTER_SPACE));
+        this.player.relative(this.content).x(MARGIN).y(PAGES_TOP).w(1F, -MARGIN * 2).h(1F, -(PAGES_TOP + FOOTER_SPACE));
 
         UIButton cancel = new UIButton(UIKeys.GENERAL_CANCEL, (b) -> this.close());
         UIButton start = new UIButton(UIKeys.FILM_MOB_CAPTURE_START, (b) -> this.start());
@@ -172,9 +177,9 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
         footer.w(BUTTON_WIDTH * 2 + BUTTON_GAP).h(20);
         footer.relative(this.content).x(0.5F).y(1F, -MARGIN).anchor(0.5F, 1F);
 
-        this.content.add(description, tabs, this.entities, this.conditions, footer);
+        this.content.add(description, tabs, this.entities, this.conditions, this.player, footer);
 
-        this.showTab(false);
+        this.showTab(Tab.ENTITIES);
         this.rescan();
 
         opened = this;
@@ -194,16 +199,16 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
         super.render(context);
     }
 
-    private void showTab(boolean conditionsTab)
+    private void showTab(Tab tab)
     {
-        this.showingConditions = conditionsTab;
+        this.entitiesTab.setSelected(tab == Tab.ENTITIES);
+        this.conditionsTab.setSelected(tab == Tab.CONDITIONS);
+        this.playerTab.setSelected(tab == Tab.PLAYER);
+        this.entities.setVisible(tab == Tab.ENTITIES);
+        this.conditions.setVisible(tab == Tab.CONDITIONS);
+        this.player.setVisible(tab == Tab.PLAYER);
 
-        this.entitiesTab.setSelected(!conditionsTab);
-        this.conditionsTab.setSelected(conditionsTab);
-        this.entities.setVisible(!conditionsTab);
-        this.conditions.setVisible(conditionsTab);
-
-        if (!conditionsTab)
+        if (tab == Tab.ENTITIES)
         {
             this.entities.updateSummary();
             this.entities.layout();
@@ -273,5 +278,10 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
         this.started = true;
         this.close();
         this.callback.accept(this.setup);
+    }
+
+    private enum Tab
+    {
+        ENTITIES, CONDITIONS, PLAYER
     }
 }

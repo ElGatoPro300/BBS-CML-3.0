@@ -9,7 +9,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -19,12 +18,13 @@ import java.util.function.DoubleConsumer;
 
 /**
  * The Conditions tab of the mob capture window: how far the search goes and from where, whether
- * the height counts, and what is done with players and with sounds. A change of the area
+ * the height counts, and what is done with the other players and with sounds. A change of the area
  * searches again; the others only change the setup.
  */
 final class MobCaptureConditionsTab extends UIElement
 {
-    private static final int FIELD_HEIGHT = 20;
+    static final int FIELD_HEIGHT = 20;
+
     private static final int COORD_WIDTH = 70;
 
     private final MobCaptureSetup setup;
@@ -81,16 +81,6 @@ final class MobCaptureConditionsTab extends UIElement
 
         coords.w(1F);
 
-        UITextbox particleTypes = new UITextbox(256, (text) ->
-        {
-            this.setup.worldParticleTypes = text;
-            this.settingChanged.run();
-        });
-
-        particleTypes.setText(setup.worldParticleTypes);
-        particleTypes.tooltip(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES_TOOLTIP);
-        particleTypes.w(1F).h(FIELD_HEIGHT);
-
         UIButton excludedKeys = new UIButton(UIKeys.FILM_MOB_CAPTURE_EXCLUDED_KEYS, (b) -> this.openExcludedKeys());
 
         excludedKeys.tooltip(UIKeys.FILM_MOB_CAPTURE_EXCLUDED_KEYS_TOOLTIP);
@@ -120,27 +110,6 @@ final class MobCaptureConditionsTab extends UIElement
                 this.setup.recordSounds = value;
                 this.settingChanged.run();
             }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_ROPES, setup.recordRopes, UIKeys.FILM_MOB_CAPTURE_RECORD_ROPES_TOOLTIP, (value) ->
-            {
-                this.setup.recordRopes = value;
-                this.settingChanged.run();
-            }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_ORBS, setup.recordOrbs, UIKeys.FILM_MOB_CAPTURE_RECORD_ORBS_TOOLTIP, (value) ->
-            {
-                this.setup.recordOrbs = value;
-                this.settingChanged.run();
-            }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS, setup.recordParticleEffects, UIKeys.FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS_TOOLTIP, (value) ->
-            {
-                this.setup.recordParticleEffects = value;
-                this.settingChanged.run();
-            }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES, setup.recordWorldParticles, UIKeys.FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES_TOOLTIP, (value) ->
-            {
-                this.setup.recordWorldParticles = value;
-                this.settingChanged.run();
-            }),
-            UI.label(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES).w(1F).h(14), particleTypes,
             excludedKeys
         );
 
@@ -200,7 +169,7 @@ final class MobCaptureConditionsTab extends UIElement
         return trackpad;
     }
 
-    private static UIToggle toggle(IKey label, boolean value, IKey tooltip, Consumer<Boolean> set)
+    static UIToggle toggle(IKey label, boolean value, IKey tooltip, Consumer<Boolean> set)
     {
         UIToggle toggle = new UIToggle(label, value, (b) -> set.accept(b.getValue()));
 

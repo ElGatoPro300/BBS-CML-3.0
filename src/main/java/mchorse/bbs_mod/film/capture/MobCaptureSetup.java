@@ -8,8 +8,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The choices made in the mob capture overlay for one take: which mobs, with which conditions.
- * Held until the recording starts; the conditions are remembered in the recording preferences.
+ * The choices made in the mob capture overlay about the entities of one take: which ones, with which conditions.
+ * Held until the recording starts; the conditions are remembered in the recording preferences. What every take
+ * records, with or without entities, is in {@link PlayerCaptureSetup}.
  */
 public class MobCaptureSetup
 {
@@ -21,12 +22,6 @@ public class MobCaptureSetup
     public boolean playerNametags = false;
     public boolean playerModelForms = false;
     public boolean recordSounds = false;
-    public boolean recordRopes = true;
-    public boolean recordOrbs = true;
-    public boolean recordParticleEffects = true;
-    public boolean recordWorldParticles = true;
-    /** The particle types recorded from the packets of the server, separated by commas; empty records every type. */
-    public String worldParticleTypes = "";
     public double areaSize = 32D;
     public boolean usePlayerOrigin = true;
     public boolean includeHeight = false;
@@ -66,11 +61,6 @@ public class MobCaptureSetup
         this.playerNametags = prefs.playerNametags.get();
         this.playerModelForms = prefs.playerModelForms.get();
         this.recordSounds = prefs.recordSounds.get();
-        this.recordRopes = prefs.recordRopes.get();
-        this.recordOrbs = prefs.recordOrbs.get();
-        this.recordParticleEffects = prefs.recordParticleEffects.get();
-        this.recordWorldParticles = prefs.recordWorldParticles.get();
-        this.worldParticleTypes = prefs.worldParticleTypes.get();
         this.areaSize = prefs.areaSize.get();
         this.usePlayerOrigin = prefs.usePlayerOrigin.get();
         this.includeHeight = prefs.includeHeight.get();
@@ -94,11 +84,6 @@ public class MobCaptureSetup
         prefs.playerNametags.set(this.playerNametags);
         prefs.playerModelForms.set(this.playerModelForms);
         prefs.recordSounds.set(this.recordSounds);
-        prefs.recordRopes.set(this.recordRopes);
-        prefs.recordOrbs.set(this.recordOrbs);
-        prefs.recordParticleEffects.set(this.recordParticleEffects);
-        prefs.recordWorldParticles.set(this.recordWorldParticles);
-        prefs.worldParticleTypes.set(this.worldParticleTypes);
         prefs.areaSize.set(this.areaSize);
         prefs.usePlayerOrigin.set(this.usePlayerOrigin);
         prefs.includeHeight.set(this.includeHeight);

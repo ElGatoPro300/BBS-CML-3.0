@@ -67,36 +67,25 @@ public final class MobCaptureRecorder
     private final RollingSoundCapture rolling = new RollingSoundCapture();
     /** The looping clip of the stretch of rolling each cart is in, which gets its length and volume when the cart stops. */
     private final Map<Integer, SoundActionClip> rollingClips = new HashMap<>();
-    /** The NBT keys that do not become tracks in this take; {@code null} until the overlay says, which leaves the saved choice. */
-    private Set<String> excludedNbtKeys;
     private final ConversionTracker conversions = new ConversionTracker();
     /** The mobs the server said are turning into another one: their removal is not a plain vanish. */
     private final Set<Integer> converting = new HashSet<>();
     /** The group of each entity type opened by this take (type id to the id of the group). */
     private final Map<String, String> typeGroups = new HashMap<>();
     private int lastTick;
-    /** What to do with players, set by the overlay at the start of a take. */
-    private boolean capturePlayers = true;
-    private boolean playerNametags;
-    private boolean playerModelForms;
-    /** Whether the take records the sounds of the captured entities (set by the overlay, off by default). */
-    private boolean recordSounds;
-    /** Whether the take records the leads; {@code null} until the overlay says, which leaves the saved choice. */
-    private Boolean recordRopes;
+    /** What the take records whether it captures entities or not. */
+    private PlayerCaptureSetup playerSetup = PlayerCaptureSetup.DEFAULT;
+    /** What the overlay chose about the entities; {@code null} in a take that did not go through it. */
+    private MobCaptureSetup entitySetup;
     private final LeashCapture leashes = new LeashCapture();
     private final FishingCapture fishing = new FishingCapture();
     private final OrbCapture orbs = new OrbCapture();
-    private Boolean recordOrbs;
     private final ParticleEffectsCapture particleEffects = new ParticleEffectsCapture();
     private final EntityParticleCapture entityParticles = new EntityParticleCapture();
     private final EmitterCapture emitters = new EmitterCapture();
     private final PacketParticleCapture packets = new PacketParticleCapture();
     /** The replay of the recording player, as the last tick said. */
     private int playerReplayIndex = -1;
-    /** Whether the take records the particle effects of its entities; {@code null} until the overlay says, which leaves the saved choice. */
-    private Boolean recordParticleEffects;
-    /** Whether the take records the particles of the packets of the server; {@code null} until the overlay says, which leaves the saved choice. */
-    private Boolean recordWorldParticles;
     /** Whether the particle packet being read is of a fish of the take. */
     private boolean takingParticle;
     /** Whether the particle packet being read is one the take records as an emitter of a Particle group. */
@@ -174,7 +163,22 @@ public final class MobCaptureRecorder
     /** Whether the sounds of the captured entities are recorded in this take. */
     boolean recordsSounds()
     {
-        return this.recordSounds;
+        return this.entitySetup != null && this.entitySetup.recordSounds;
+    }
+
+    private boolean capturesPlayers()
+    {
+        return this.entitySetup == null || this.entitySetup.capturePlayers;
+    }
+
+    private boolean usesNametags()
+    {
+        return this.entitySetup != null && this.entitySetup.playerNametags;
+    }
+
+    private boolean usesModelForms()
+    {
+        return this.entitySetup != null && this.entitySetup.playerModelForms;
     }
 
     /** Makes a replay of the entity at the tick and starts following it; false when it cannot be captured. */
@@ -223,7 +227,7 @@ public final class MobCaptureRecorder
             return false;
         }
 
-        Form form = target instanceof PlayerEntity player ? PlayerCaptureForms.create(player, this.playerModelForms) : EntityFormCapture.capture(target);
+        Form form = target instanceof PlayerEntity player ? PlayerCaptureForms.create(player, this.usesModelForms()) : EntityFormCapture.capture(target);
 
         if (form == null)
         {
@@ -253,7 +257,7 @@ public final class MobCaptureRecorder
                 replay.excludedNbtKeys.set(new HashSet<>(this.takeExcludedKeys()));
             }
 
-            if (target instanceof PlayerEntity player && this.playerNametags)
+            if (target instanceof PlayerEntity player && this.usesNametags())
             {
                 replay.nameTag.set(player.getGameProfile().getName());
             }
@@ -276,7 +280,7 @@ public final class MobCaptureRecorder
             }
 
             /* A successor keeps the playback of the mob it replaces; the others take the default of the settings */
-            replay.vanillaMobPlayback.set((inherit != null ? inherit.vanillaPlayback() : vanilla) && allowsVanillaPlayback(target, this.playerModelForms));
+            replay.vanillaMobPlayback.set((inherit != null ? inherit.vanillaPlayback() : vanilla) && allowsVanillaPlayback(target, this.usesModelForms()));
             this.record(replay, target, tick);
 
             if (inherit != null)
@@ -293,7 +297,7 @@ public final class MobCaptureRecorder
         }
 
         boolean player = target instanceof PlayerEntity;
-        CaptureSession session = new CaptureSession(target.getId(), index[0], target instanceof LivingEntity, target.getUuid(), player, player && this.playerNametags, player && this.playerModelForms);
+        CaptureSession session = new CaptureSession(target.getId(), index[0], target instanceof LivingEntity, target.getUuid(), player, player && this.usesNametags(), player && this.usesModelForms());
 
         MobDeathCapture.samplePose(session.last, target);
         session.tracksSnowTrail = target.getType() == EntityType.SNOW_GOLEM;
@@ -315,41 +319,34 @@ public final class MobCaptureRecorder
     }
 
     /**
-     * Captures what the overlay picked at the start of a take: one group per entity type, with a
-     * replay for each picked entity of that type inside it.
+     * Starts a take: reads what it records and captures what the overlay picked.
+     *
+     * @param setup what the overlay chose about the entities, or {@code null} for a take that did not go through it
      */
-    public void bulkCapture(Film film, int tick, MobCaptureSetup setup)
+    public void begin(Film film, int tick, MobCaptureSetup setup)
     {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
-
-        if (film == null || setup == null || player == null)
-        {
-            return;
-        }
+        CaptureConditions area = setup == null || player == null ? null : setup.area(player.getX(), player.getY(), player.getZ());
 
         /* The options belong to the whole take, also when nothing is picked and mobs are captured by hitting them */
-        this.capturePlayers = setup.capturePlayers;
-        this.playerNametags = setup.playerNametags;
-        this.playerModelForms = setup.playerModelForms;
-        this.recordSounds = setup.recordSounds;
-        this.excludedNbtKeys = new HashSet<>(setup.excludedNbtKeys);
-        this.recordRopes = setup.recordRopes;
-        this.recordOrbs = setup.recordOrbs;
-        this.recordParticleEffects = setup.recordParticleEffects;
-        this.recordWorldParticles = setup.recordWorldParticles;
-        this.packets.begin(setup.worldParticleTypes, setup.area(player.getX(), player.getY(), player.getZ()));
+        this.playerSetup = PlayerCaptureSetup.saved();
+        this.entitySetup = setup;
+        this.packets.begin(this.playerSetup.worldParticleTypes(), area);
 
-        if (this.recordSounds)
+        if (this.recordsSounds())
         {
             this.soundDetector.start();
         }
 
-        if (!setup.shouldCapture())
+        if (film != null && area != null && setup.shouldCapture())
         {
-            return;
+            this.captureSelected(film, tick, setup, area);
         }
+    }
 
-        CaptureConditions area = setup.area(player.getX(), player.getY(), player.getZ());
+    /** One group per entity type, with a replay for each picked entity of that type inside it. */
+    private void captureSelected(Film film, int tick, MobCaptureSetup setup, CaptureConditions area)
+    {
         boolean any = false;
 
         for (MobCaptureAreaScanner.TypeBucket bucket : MobCaptureAreaScanner.scan(area, setup.capturePlayers).values())
@@ -521,7 +518,7 @@ public final class MobCaptureRecorder
     /** Gives each sound heard in the last tick to the captured entity that made it, once, with the tick it was recorded at. */
     private void collectSounds(Film film, int tick, ClientWorld world)
     {
-        if (!this.recordSounds)
+        if (!this.recordsSounds())
         {
             return;
         }
@@ -706,15 +703,18 @@ public final class MobCaptureRecorder
         this.particleEffects.record(film, tick, targets);
     }
 
-    /** Whether the take records the particle effects of its entities, as {@link #recordsRopes}. */
+    /**
+     * Whether an option of the take is on. A take of a co-op room only sends the tracks of the player, so nothing else is made in it.
+     */
+    private boolean records(boolean option)
+    {
+        return option && !CoopSessionClient.isCoopTakeActive();
+    }
+
+    /** Whether the take records the particle effects of the player and of its entities. */
     public boolean recordsParticleEffects()
     {
-        if (CoopSessionClient.isCoopTakeActive())
-        {
-            return false;
-        }
-
-        return this.recordParticleEffects != null ? this.recordParticleEffects : BBSSettings.recordingMobCaptureConditions.recordParticleEffects.get();
+        return this.records(this.playerSetup.particleEffects());
     }
 
     /**
@@ -757,46 +757,28 @@ public final class MobCaptureRecorder
         return this.recordsParticleEffects() && (entity == MinecraftClient.getInstance().player || this.sessions.isCaptured(entity.getId()));
     }
 
-    /**
-     * Whether the take records its ropes: what the overlay chose, else the saved choice. A take of a co-op room only
-     * sends the tracks of the player, so nothing is made of its casts and leads.
-     */
+    /** Whether the take records its casts and leads. */
     public boolean recordsRopes()
     {
-        if (CoopSessionClient.isCoopTakeActive())
-        {
-            return false;
-        }
-
-        return this.recordRopes != null ? this.recordRopes : BBSSettings.recordingMobCaptureConditions.recordRopes.get();
+        return this.records(this.playerSetup.ropes());
     }
 
-    /** The excluded keys of the take: what the overlay chose, else the saved choice. */
+    /** The excluded keys of the take: what the overlay chose, else the saved choice, as a mob can be captured by hitting it in any take. */
     private Set<String> takeExcludedKeys()
     {
-        return this.excludedNbtKeys != null ? this.excludedNbtKeys : BBSSettings.recordingMobCaptureConditions.excludedNbtKeys.get();
+        return this.entitySetup != null ? this.entitySetup.excludedNbtKeys : BBSSettings.recordingMobCaptureConditions.excludedNbtKeys.get();
     }
 
-    /** Whether the take records its experience orbs, as {@link #recordsRopes}. */
+    /** Whether the take records its experience orbs. */
     public boolean recordsOrbs()
     {
-        if (CoopSessionClient.isCoopTakeActive())
-        {
-            return false;
-        }
-
-        return this.recordOrbs != null ? this.recordOrbs : BBSSettings.recordingMobCaptureConditions.recordOrbs.get();
+        return this.records(this.playerSetup.orbs());
     }
 
-    /** Whether the take records the particles of the packets of the server, as {@link #recordsRopes}. */
+    /** Whether the take records the particles of the packets of the server. */
     public boolean recordsWorldParticles()
     {
-        if (CoopSessionClient.isCoopTakeActive())
-        {
-            return false;
-        }
-
-        return this.recordWorldParticles != null ? this.recordWorldParticles : BBSSettings.recordingMobCaptureConditions.recordWorldParticles.get();
+        return this.records(this.playerSetup.worldParticles());
     }
 
     /** A particle packet arrived: it can be of the fish of a bobber of the take, and if not it can be one the take keeps as an emitter. */
@@ -1132,19 +1114,12 @@ public final class MobCaptureRecorder
         this.rails.clear();
         this.rolling.clear();
         this.rollingClips.clear();
-        this.excludedNbtKeys = null;
         this.capturedReplays.clear();
         this.conversions.clear();
         this.converting.clear();
         this.typeGroups.clear();
-        this.capturePlayers = true;
-        this.playerNametags = false;
-        this.playerModelForms = false;
-        this.recordSounds = false;
-        this.recordRopes = null;
-        this.recordOrbs = null;
-        this.recordParticleEffects = null;
-        this.recordWorldParticles = null;
+        this.playerSetup = PlayerCaptureSetup.DEFAULT;
+        this.entitySetup = null;
         this.packets.clear();
         this.particleEffects.clear();
         this.entityParticles.clear();
@@ -1168,7 +1143,7 @@ public final class MobCaptureRecorder
         return target != null
             && target != client.player
             && !(target instanceof ActorEntity)
-            && (!(target instanceof PlayerEntity) || (this.capturePlayers && !this.isPlayerCaptured(target.getUuid())))
+            && (!(target instanceof PlayerEntity) || (this.capturesPlayers() && !this.isPlayerCaptured(target.getUuid())))
             && !this.sessions.isCaptured(target.getId());
     }
 

@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.film.capture;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.pov.PovClientParticles;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -29,12 +28,12 @@ import java.util.Set;
 final class PacketParticleCapture
 {
     private final PacketParticleSorter sorter = new PacketParticleSorter(PacketEmitterMerger.DEFAULT_LIMIT);
-    /** The types the overlay chose, {@code null} until it says, which leaves the saved choice. */
-    private Set<String> types;
-    /** The area of the take; {@code null} until the overlay says, which takes the packets of the whole reach of the server. */
+    /** The types the take records, empty for all of them. */
+    private Set<String> types = Set.of();
+    /** The area of the take; {@code null} in one with no entities, which takes the packets of the whole reach of the server. */
     private CaptureConditions area;
 
-    /** The choices of the overlay for this take. */
+    /** The choices for this take. */
     void begin(String typesText, CaptureConditions area)
     {
         this.types = ParticleTypeFilter.parse(typesText);
@@ -44,7 +43,7 @@ final class PacketParticleCapture
     void clear()
     {
         this.sorter.clear();
-        this.types = null;
+        this.types = Set.of();
         this.area = null;
     }
 
@@ -67,9 +66,8 @@ final class PacketParticleCapture
         }
 
         String particle = settings.particle.toString();
-        Set<String> accepted = this.types != null ? this.types : ParticleTypeFilter.parse(BBSSettings.recordingMobCaptureConditions.worldParticleTypes.get());
 
-        if (!ParticleTypeFilter.accepts(accepted, particle) || this.area != null && !this.area.contains(packet.getX(), packet.getY(), packet.getZ()))
+        if (!ParticleTypeFilter.accepts(this.types, particle) || this.area != null && !this.area.contains(packet.getX(), packet.getY(), packet.getZ()))
         {
             return false;
         }
