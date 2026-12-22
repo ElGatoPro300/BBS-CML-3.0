@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
@@ -62,6 +63,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.FLOAT, UIFloatKeyframeFactory::new);
         register(KeyframeFactories.DOUBLE, UIDoubleKeyframeFactory::new);
         register(KeyframeFactories.INTEGER, UIIntegerKeyframeFactory::new);
+        register(KeyframeFactories.LONG, UILongKeyframeFactory::new);
         register(KeyframeFactories.LINK, UILinkKeyframeFactory::new);
         register(KeyframeFactories.POSE, UIPoseKeyframeFactory::new);
         register(KeyframeFactories.POSE_TRANSFORM, UIPoseTransformKeyframeFactory::new);
@@ -103,7 +105,15 @@ public abstract class UIKeyframeFactory <T> extends UIElement
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static UIKeyframeFactory createFormColor(Keyframe keyframe, UIKeyframes editor)
     {
-        return keyframe.getFactory() == KeyframeFactories.COLOR ? new UIFormColorKeyframeFactory(keyframe, editor) : null;
+        if (keyframe.getFactory() != KeyframeFactories.COLOR)
+        {
+            return null;
+        }
+
+        /* Only the colour of a form carries the no shading flag, not a colour that is inside it */
+        UIKeyframeSheet sheet = editor == null || editor.getGraph() == null ? null : editor.getGraph().getSheet(keyframe);
+
+        return sheet != null && !FormProperties.isColorTrack(sheet.id) ? null : new UIFormColorKeyframeFactory(keyframe, editor);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

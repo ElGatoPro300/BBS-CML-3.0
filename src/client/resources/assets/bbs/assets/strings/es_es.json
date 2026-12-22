@@ -2409,6 +2409,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "Si la iluminación se aplica a la forma, como la luz de una antorcha, la luz del cielo, la hora del día, etc.",
     "bbs.ui.forms.editors.general.movement_speed": "Velocidad",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Esta opción no cambia la velocidad de movimiento de un actor de reproducción. ¡Solo para el jugador transformado!",
+    "bbs.ui.forms.editors.general.preview": "Tiempo de previsualización",
     "bbs.ui.forms.editors.general.shader_shadow": "Shader del sombreador",
     "bbs.ui.forms.editors.general.step_height": "Altura de escalón",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Cuando se especifique, se mostrará un prefijo especial en las pistas de fotogramas clave y en el selector de adjuntos en lugar de una ruta como \"0/1/2\"",
