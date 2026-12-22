@@ -25,11 +25,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The Entities tab of the capture of entities: the title of the list with its refresh icon, how many
  * entities are in range, and the list itself, with a column to add each entity to the film and one to
- * give it the vanilla mob playback.
+ * give it the vanilla mob playback. The ones that the film already plays with a replay have a mark.
  */
 final class MobCaptureEntitiesTab extends UIElement
 {
@@ -48,6 +49,8 @@ final class MobCaptureEntitiesTab extends UIElement
     private final UIScrollView scroll = UI.scrollView(4, 4);
 
     private Map<String, MobCaptureAreaScanner.TypeBucket> buckets = Map.of();
+    /** The entities that have a replay in the film. */
+    private Set<UUID> inFilm = Set.of();
     private CaptureConditions scanArea;
     private int addWidth = TOGGLE_WIDTH;
     private int vanillaWidth = TOGGLE_WIDTH;
@@ -74,8 +77,19 @@ final class MobCaptureEntitiesTab extends UIElement
         this.add(header, this.count, this.scroll);
     }
 
+    /**
+     * Shows what a new scan found.
+     *
+     * @param inFilm the entities that have a replay in the film
+     */
+    void show(Map<String, MobCaptureAreaScanner.TypeBucket> buckets, CaptureConditions area, Set<UUID> inFilm)
+    {
+        this.inFilm = inFilm;
+        this.show(buckets, area);
+    }
+
     /** Shows what the scan found, with the rows of the types that are open. */
-    void show(Map<String, MobCaptureAreaScanner.TypeBucket> buckets, CaptureConditions area)
+    private void show(Map<String, MobCaptureAreaScanner.TypeBucket> buckets, CaptureConditions area)
     {
         this.buckets = buckets;
         this.scanArea = area;
@@ -219,7 +233,10 @@ final class MobCaptureEntitiesTab extends UIElement
         });
         UILabel name = UI.label(IKey.constant(bucket.label + " (" + bucket.entities.size() + ")"));
 
-        return this.row(arrow, name.w(1F), this.addToggle(bucket.entities), this.vanillaToggle(bucket.entities));
+        int marked = (int) bucket.entities.stream().filter((entity) -> this.inFilm.contains(entity.getUuid())).count();
+        IKey tooltip = marked == 0 ? null : UIKeys.FILM_MOB_CAPTURE_TYPE_IN_FILM_TOOLTIP.format(String.valueOf(marked));
+
+        return this.row(arrow, name.w(1F), this.filmMark(tooltip), this.addToggle(bucket.entities), this.vanillaToggle(bucket.entities));
     }
 
     private UIElement entityRow(Entity entity, int index)
@@ -228,7 +245,36 @@ final class MobCaptureEntitiesTab extends UIElement
         String name = entity.hasCustomName() ? entity.getCustomName().getString() : "#" + (index + 1);
         UILabel label = UI.label(IKey.constant(name + " (" + entity.getBlockX() + ", " + entity.getBlockY() + ", " + entity.getBlockZ() + ") \u00B7 " + distance));
 
-        return this.row(new UIElement().w(ICON_COLUMN), label.w(1F), this.addToggle(List.of(entity)), this.vanillaToggle(List.of(entity)));
+        IKey tooltip = this.inFilm.contains(entity.getUuid()) ? UIKeys.FILM_MOB_CAPTURE_IN_FILM_TOOLTIP : null;
+
+        return this.row(new UIElement().w(ICON_COLUMN), label.w(1F), this.filmMark(tooltip), this.addToggle(List.of(entity)), this.vanillaToggle(List.of(entity)));
+    }
+
+    /** @param tooltip what the mark says, {@code null} for an empty cell */
+    private UIElement filmMark(IKey tooltip)
+    {
+        UIElement mark = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                if (tooltip != null)
+                {
+                    context.batcher.icon(Icons.FILM, Colors.LIGHTER_GRAY, this.area.mx(), this.area.my(), 0.5F, 0.5F);
+                }
+
+                super.render(context);
+            }
+        };
+
+        if (tooltip != null)
+        {
+            mark.tooltip(tooltip);
+        }
+
+        mark.w(ICON_COLUMN);
+
+        return mark;
     }
 
     /** One line of the list: its cells, with a highlight under the mouse and room for the scroll bar. */

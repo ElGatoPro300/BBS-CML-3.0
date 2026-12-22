@@ -1020,6 +1020,8 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_TAB_CONDITIONS = L10n.lang("bbs.ui.film.mob_capture.tab_conditions");
     public static final IKey FILM_MOB_CAPTURE_DESCRIPTION = L10n.lang("bbs.ui.film.mob_capture.description");
     public static final IKey FILM_MOB_CAPTURE_EMPTY = L10n.lang("bbs.ui.film.mob_capture.empty");
+    public static final IKey FILM_MOB_CAPTURE_IN_FILM_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.in_film-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_TYPE_IN_FILM_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.type_in_film-tooltip");
     public static final IKey FILM_MOB_CAPTURE_DISTANCE = L10n.lang("bbs.ui.film.mob_capture.distance");
     public static final IKey FILM_MOB_CAPTURE_RADIUS = L10n.lang("bbs.ui.film.mob_capture.radius");
     public static final IKey FILM_MOB_CAPTURE_ORIGIN_PLAYER = L10n.lang("bbs.ui.film.mob_capture.origin_player");

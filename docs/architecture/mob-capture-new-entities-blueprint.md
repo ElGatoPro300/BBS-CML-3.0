@@ -574,3 +574,6 @@ nobody had hurt and stayed there: it was attacked again, for real. A mob that tu
 - Hitting a real mob that is hidden (section 21) does not add it to the film a second time.
 
 **Interface:** the summary of the conditions has the sounds too, and the coordinates below 0 are the ones of the block, as the game shows them.
+
+**A mark in the list of entities** for the ones that have a replay in the film already (by the UUID of its mob form, whatever the setting of section 21
+says), and for their type with how many there are. The menu remembers what was picked, so another take could capture them again without being noticed.

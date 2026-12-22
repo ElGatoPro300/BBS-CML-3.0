@@ -2,12 +2,16 @@ package mchorse.bbs_mod.ui.film.replays.capture;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.actions.CapturedMobs;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.capture.CaptureConditions;
 import mchorse.bbs_mod.film.capture.EntityCaptureMemory;
 import mchorse.bbs_mod.film.capture.MobCaptureAreaScanner;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -18,6 +22,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The entities a take captures: the switch that turns it on, and two tabs with the entities found around the player and the conditions
@@ -150,8 +155,19 @@ public final class UIEntityCapturePage extends UIElement
             }));
         }
 
-        this.entities.show(buckets, this.area());
+        Film film = openFilm();
+
+        this.entities.show(buckets, this.area(), film == null ? Set.of() : CapturedMobs.of(film));
         this.resize();
+    }
+
+    /** The film of the editor, which is the one a take is recorded in also when it starts in the game. */
+    private static Film openFilm()
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        return panel == null ? null : panel.getData();
     }
 
     /** With the player as the origin, the origin is where the player is now. */
