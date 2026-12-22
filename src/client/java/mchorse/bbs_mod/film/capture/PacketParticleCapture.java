@@ -37,6 +37,12 @@ final class PacketParticleCapture
     void begin(String typesText, CaptureConditions area)
     {
         this.types = ParticleTypeFilter.parse(typesText);
+        this.moveTo(area);
+    }
+
+    /** The area is around the player, who moves. */
+    void moveTo(CaptureConditions area)
+    {
         this.area = area;
     }
 

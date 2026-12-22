@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14) and **NE3 ✅** (section 15); compiled, not run in game. NE4 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15) and **NE4 ✅** (section 16); compiled, not run in game. NE5 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -252,8 +252,8 @@ In the 22 languages in the same change, with parity checked. The names of the ty
 | **NE0** ✅ | This blueprint | — | Low · medium |
 | **NE1** ✅ | The split: `PlayerCaptureSetup` next to `MobCaptureSetup`, the recorder with both and no nullable fields; the options of the player leave *Conditions* for `UIPlayerCapturePage`, a third tab of the capture window; *Include other players* | The same takes as today, with the options in their place | Low · medium: every reader of the options, on the client and in the packet of the action recording |
 | **NE2** ✅ | The record menu (with the texts that say "this window", section 11): the two tabs, the pages, the toggle inside *Entity capture*, sizes per page; the second window and `onMobCaptureCancel` go away in the editor | The options of the player can be changed without the entities, and a take starts with one click | Medium · medium: sizes, small screens, keys, the insert-keyframe menu untouched |
-| **NE3** | `CaptureListeners`, `s17`, `c22`, `CapturableSpawns`, conversion mark; conversions and hits in editor takes | Editor takes follow conversions and hits | Medium · high: threads, permissions, disconnects, what the film spawns |
-| **NE4** | `EntityTypeFilter`, `SpawnCandidates`, `CaptureArea`, `SpawnCapture`, the toggle and its value, groups; the area follows the player, also for world particles; domain checks | New entities are recorded | Medium · high: order of the tick, replays that appear, many at once |
+| **NE3** ✅ | `CaptureListeners`, `s17`, `c22`, `CapturableSpawns`, conversion mark; conversions and hits in editor takes | Editor takes follow conversions and hits | Medium · high: threads, permissions, disconnects, what the film spawns |
+| **NE4** ✅ | `EntityTypeFilter`, `SpawnCandidates`, `CaptureArea`, `SpawnCapture`, the toggle and its value, groups; the area follows the player, also for world particles; domain checks | New entities are recorded | Medium · high: order of the tick, replays that appear, many at once |
 | **NE5** | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
 | **NE6** | Submenu, limit, notices, summary, server tip, texts | The types can be chosen | Medium · medium |
 | **NE7** | The particle types of *Player capture* as a list of chosen particles with a picker, in place of the text separated by commas (section 14.1) | The types are picked and not typed | Medium · medium |
@@ -411,3 +411,18 @@ Asked by the author on 2026-12-22. Today the types are a text separated by comma
   The second one was not in the plan: a take that restarts the actions of the film would have recorded the mobs that come back.
 - **Servers with an older mod** do not know `s17`: the client asks with `ClientPlayNetworking.canSend` and does not send it.
 - **To look at in game:** a clip of the film that hits a captured mob during the take is announced like any other hit, as it was already in takes of the world.
+
+## 16. NE4 implementation notes ✅ (compiled; `check_capture_domain`, extended, and `check_particle_emission` and `check_ropes` pass; not run in game)
+
+- **Record new entities** in *Conditions* (`record_new_entities`, on by default), with its line in the tooltip of the tab, which was planned for NE6. The
+  tooltip of the option says that in multiplayer the server needs the mod; the visible notice is still for NE6.
+- **`SpawnCandidates`** (pure) holds the announced ids and **`SpawnCapture`** resolves them in the world of the client, after the sessions and the successors
+  of the conversions. A birth goes to the group of its type and its replay is hidden until its tick. The vanilla playback is the default of the settings.
+- **A birth waits for the whole take.** The plan dropped after 200 ticks the ones that were not in the world of the client; that broke D-NE5 for a mob that is
+  born farther than the client sees and walks to the player. An id that waits costs a lookup per tick.
+- **Births during the countdown** are noted and captured at the first tick of the take, if they are inside.
+- **No `CaptureArea`:** `MobCaptureSetup.area` already gave the area around a point, so it is asked for at every tick, and `CaptureConditions.withHeight`
+  gives the sphere of the births. The world particles use the same moving area, with the height as the option says.
+- **`EntityTypeFilter`** is in place with nothing left out; its lists are saved and edited in NE6, with the limit.
+- **Until NE5** a take of the world that records the clip of a spawn egg plays both: the replay and the real mob of the clip.
+- **To look at in game:** a horde of 50 (section 8), and a pig struck by lightning that was not picked: its piglin is announced as a birth.

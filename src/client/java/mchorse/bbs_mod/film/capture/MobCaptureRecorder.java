@@ -85,6 +85,7 @@ public final class MobCaptureRecorder
     private final EntityParticleCapture entityParticles = new EntityParticleCapture();
     private final EmitterCapture emitters = new EmitterCapture();
     private final PacketParticleCapture packets = new PacketParticleCapture();
+    private final SpawnCapture spawns = new SpawnCapture();
     /** The replay of the recording player, as the last tick said. */
     private int playerReplayIndex = -1;
     /** Whether the particle packet being read is of a fish of the take. */
@@ -167,6 +168,21 @@ public final class MobCaptureRecorder
         return this.entitySetup != null && this.entitySetup.recordSounds;
     }
 
+    /** Whether the entities that appear during this take are captured. */
+    private boolean recordsNewEntities()
+    {
+        return this.entitySetup != null && this.records(this.entitySetup.recordNewEntities);
+    }
+
+    /** The server said that an entity was born near the player. */
+    void announceBirth(int entityId)
+    {
+        if (this.recordsNewEntities())
+        {
+            this.spawns.announce(entityId);
+        }
+    }
+
     private boolean capturesPlayers()
     {
         return this.entitySetup == null || this.entitySetup.capturePlayers;
@@ -221,7 +237,7 @@ public final class MobCaptureRecorder
         return new ConversionTracker.Inherit(replay == null ? "" : replay.group.get(), replay != null && replay.vanillaMobPlayback.get());
     }
 
-    private boolean capture(Film film, int tick, Entity target, boolean refresh, ConversionTracker.Inherit inherit, boolean vanilla)
+    boolean capture(Film film, int tick, Entity target, boolean refresh, ConversionTracker.Inherit inherit, boolean vanilla)
     {
         if (film == null || tick < 0 || !this.canCapture(target))
         {
@@ -326,14 +342,14 @@ public final class MobCaptureRecorder
      */
     public void begin(Film film, int tick, MobCaptureSetup setup)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
-        CaptureConditions area = setup == null || player == null ? null : setup.area(player.getX(), player.getY(), player.getZ());
-
         /* The options belong to the whole take, also when nothing is picked and mobs are captured by hitting them */
         this.playerSetup = PlayerCaptureSetup.saved();
         this.entitySetup = setup;
+
+        CaptureConditions area = this.area();
+
         this.packets.begin(this.playerSetup.worldParticleTypes(), area);
-        ClientNetwork.sendMobCapture(true, false);
+        ClientNetwork.sendMobCapture(true, this.recordsNewEntities());
 
         if (this.recordsSounds())
         {
@@ -344,6 +360,14 @@ public final class MobCaptureRecorder
         {
             this.captureSelected(film, tick, setup, area);
         }
+    }
+
+    /** The area of the take where the player is now; {@code null} in a take that captures no entities. */
+    private CaptureConditions area()
+    {
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+
+        return this.entitySetup == null || player == null ? null : this.entitySetup.area(player.getX(), player.getY(), player.getZ());
     }
 
     /** One group per entity type, with a replay for each picked entity of that type inside it. */
@@ -392,6 +416,10 @@ public final class MobCaptureRecorder
             return;
         }
 
+        CaptureConditions area = this.area();
+
+        this.packets.moveTo(area);
+
         /* Orbs are recorded also when mobs are not */
         if (this.recordsOrbs())
         {
@@ -400,7 +428,7 @@ public final class MobCaptureRecorder
 
         this.collectSounds(film, tick, world);
 
-        if (this.sessions.isEmpty() && this.conversions.isEmpty())
+        if (this.sessions.isEmpty() && this.conversions.isEmpty() && this.spawns.isEmpty())
         {
             return;
         }
@@ -507,6 +535,12 @@ public final class MobCaptureRecorder
         }
 
         if (this.captureSuccessors(film, tick, world))
+        {
+            changed = true;
+        }
+
+        /* After the successors: what a mob of the take became is not a birth. The height always counts, or the mobs of the caves below would come too */
+        if (area != null && this.recordsNewEntities() && this.spawns.record(this, film, tick, world, area.withHeight(), this.entitySetup.newEntityTypes))
         {
             changed = true;
         }
@@ -1125,6 +1159,7 @@ public final class MobCaptureRecorder
         this.playerSetup = PlayerCaptureSetup.DEFAULT;
         this.entitySetup = null;
         this.packets.clear();
+        this.spawns.clear();
         this.particleEffects.clear();
         this.entityParticles.clear();
         this.emitters.clear();
@@ -1140,7 +1175,7 @@ public final class MobCaptureRecorder
         this.soundTracker.clear();
     }
 
-    private boolean canCapture(Entity target)
+    boolean canCapture(Entity target)
     {
         MinecraftClient client = MinecraftClient.getInstance();
 

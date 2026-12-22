@@ -1053,6 +1053,9 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_ORIGIN = L10n.lang("bbs.ui.film.mob_capture.origin");
     public static final IKey FILM_MOB_CAPTURE_ORIGIN_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.origin-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_sounds-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_NEW_ENTITIES = L10n.lang("bbs.ui.film.mob_capture.record_new_entities");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_NEW_ENTITIES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_new_entities-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_SUMMARY_NEW_ENTITIES = L10n.lang("bbs.ui.film.mob_capture.summary_new_entities");
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS = L10n.lang("bbs.ui.film.mob_capture.record_sounds");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_ropes-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_particle_effects-tooltip");

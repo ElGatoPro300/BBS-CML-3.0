@@ -88,6 +88,7 @@ final class MobCaptureConditionsTab extends UIElement
             UI.label(UIKeys.FILM_MOB_CAPTURE_RADIUS).w(1F).h(14), this.radius,
             this.includeHeight,
             UI.label(UIKeys.FILM_MOB_CAPTURE_ORIGIN).w(1F).h(14), this.originMode, coords,
+            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_NEW_ENTITIES, setup.recordNewEntities, UIKeys.FILM_MOB_CAPTURE_RECORD_NEW_ENTITIES_TOOLTIP, (value) -> this.setup.recordNewEntities = value),
             toggle(UIKeys.FILM_MOB_CAPTURE_PLAYERS, setup.capturePlayers, UIKeys.FILM_MOB_CAPTURE_PLAYERS_TOOLTIP, (value) ->
             {
                 this.setup.capturePlayers = value;

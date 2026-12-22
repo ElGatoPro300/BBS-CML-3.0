@@ -16,6 +16,7 @@ public class ValueMobCaptureConditions extends ValueGroup
     public final ValueBoolean playerNametags = new ValueBoolean("player_nametags", false);
     public final ValueBoolean playerModelForms = new ValueBoolean("player_model_forms", false);
     public final ValueBoolean recordSounds = new ValueBoolean("record_sounds", false);
+    public final ValueBoolean recordNewEntities = new ValueBoolean("record_new_entities", true);
     public final ValueBoolean recordRopes = new ValueBoolean("record_ropes", true);
     public final ValueBoolean recordOrbs = new ValueBoolean("record_orbs", true);
     public final ValueBoolean recordParticleEffects = new ValueBoolean("record_particle_effects", true);
@@ -39,6 +40,7 @@ public class ValueMobCaptureConditions extends ValueGroup
         this.add(this.playerNametags);
         this.add(this.playerModelForms);
         this.add(this.recordSounds);
+        this.add(this.recordNewEntities);
         this.add(this.recordRopes);
         this.add(this.recordOrbs);
         this.add(this.recordParticleEffects);

@@ -165,6 +165,7 @@ public class ClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_REFRESH_MODEL_BLOCKS), (payload, context) -> handleRefreshModelBlocksPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_COMBAT_ACTION), (payload, context) -> handleMobCombatPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_CONVERSION), (payload, context) -> handleMobConversionPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ENTITY_SPAWNED), (payload, context) -> handleEntitySpawnedPacket(context.client(), payload.asPacketByteBuf()));
         CollabPermissionClientNetwork.registerClient();
         CollabLockClientNetwork.registerClient();
         CollabBehaviorClientNetwork.registerClient();
@@ -498,6 +499,13 @@ public class ClientNetwork
         int newEntityId = buf.readInt();
 
         client.execute(() -> MobCaptureHooks.onConversion(oldEntityId, newEntityId));
+    }
+
+    private static void handleEntitySpawnedPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        int entityId = buf.readInt();
+
+        client.execute(() -> MobCaptureHooks.onEntitySpawned(entityId));
     }
 
     private static void handleAnimationStateModelBlockPacket(MinecraftClient client, PacketByteBuf buf)

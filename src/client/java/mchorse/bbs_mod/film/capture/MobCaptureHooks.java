@@ -56,6 +56,16 @@ public final class MobCaptureHooks
         }
     }
 
+    /** The server reported a birth: it is noted during the countdown too, for when the take runs. */
+    public static void onEntitySpawned(int entityId)
+    {
+        Films films = BBSModClient.getFilms();
+        Recorder recorder = films.getRecorder();
+        MobCaptureRecorder capture = recorder == null ? films.getEditorMobCapture() : recorder.getMobCapture();
+
+        capture.announceBirth(entityId);
+    }
+
     public static void onParticlePacket(ParticleS2CPacket packet)
     {
         Take take = take();
