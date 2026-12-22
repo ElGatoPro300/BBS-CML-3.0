@@ -10,25 +10,25 @@ import mchorse.bbs_mod.ui.film.replays.capture.UIEntityCapturePage;
 import mchorse.bbs_mod.ui.film.replays.capture.UIPlayerCapturePage;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
-import mchorse.bbs_mod.ui.framework.elements.overlay.OverlayWindowState;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
  * The menu that picks the group of keyframes to record or to insert. For a take it also has the tabs of what the take captures, whose
- * pages open in this same window: the groups stay below them and start the take from any of them.
+ * pages open in this same window, which keeps its size: the groups stay below them and start the take from any of them.
  */
 public class UIRecordOverlayPanel extends UIMessageOverlayPanel
 {
     private static final int MARGIN = 12;
     private static final int PAGE_TOP = 8;
     private static final int BAR_SPACE = 38;
+    private static final int GROUP_WIDTH = 22;
+    private static final int GROUP_GAP = 4;
 
     public UIIcon all;
     public UIIcon left;
@@ -83,14 +83,15 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         this.rotation.tooltip(UIKeys.FILM_GROUPS_ONLY_ROTATION);
         this.posRot.tooltip(UIKeys.FILM_GROUPS_ONLY_POS_ROT);
 
-        this.bar = UI.row(this.all, this.left, this.right, this.triggers, this.extra1, this.extra2, this.position, this.rotation, this.posRot);
+        this.bar = UI.row(GROUP_GAP, this.all, this.left, this.right, this.triggers, this.extra1, this.extra2, this.position, this.rotation, this.posRot);
 
         for (UIIcon icon : this.bar.getChildren(UIIcon.class))
         {
             icon.w(0);
         }
 
-        this.bar.relative(this.content).x(0.5F).y(1F, -6).w(1F, -12).anchor(0.5F, 1F);
+        this.bar.relative(this.content).x(0.5F).y(1F, -6).anchor(0.5F, 1F);
+        this.updateBarWidth();
 
         if (capture)
         {
@@ -110,8 +111,26 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         this.keys().register(Keys.RECORDING_GROUP_POS_ROT, this.posRot::clickItself);
     }
 
+    /** Adds a group at the end of the row. */
+    public void addGroup(UIIcon icon)
+    {
+        icon.w(0);
+        this.bar.add(icon);
+        this.updateBarWidth();
+    }
+
+    /** The groups stay together in the middle, however wide the window is. */
+    private void updateBarWidth()
+    {
+        int count = this.bar.getChildren(UIIcon.class).size();
+
+        this.bar.w(count * GROUP_WIDTH + (count - 1) * GROUP_GAP);
+    }
+
     private void addCapturePages()
     {
+        this.resizable(360, 300);
+        this.message.relative(this.content).x(0.5F).y(0.5F, -BAR_SPACE / 2).anchor(0.5F, 0.5F);
         this.entities = new UIEntityCapturePage(false);
         this.player = new UIPlayerCapturePage();
         this.tabs = new UICaptureTabs(this, this.entities::isCapturing, this::togglePage);
@@ -124,9 +143,10 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         }
 
         this.add(this.tabs);
+        this.onClose((event) -> this.entities.save());
     }
 
-    /** Opens the page, or goes back to the small menu when it is the one that is open. */
+    /** Opens the page, or goes back to the start when it is the one that is open. */
     private void togglePage(UICaptureTabs.Page page)
     {
         this.page = this.page == page ? null : page;
@@ -135,7 +155,6 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         this.message.setVisible(this.page == null);
         this.entities.setVisible(this.page == UICaptureTabs.Page.ENTITIES);
         this.player.setVisible(this.page == UICaptureTabs.Page.PLAYER);
-        this.updateSize();
 
         if (this.page == UICaptureTabs.Page.ENTITIES)
         {
@@ -143,42 +162,17 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         }
     }
 
-    /** Gives the window the size of what it shows, the one it was left with the last time if there is one, without moving it. */
-    private void updateSize()
-    {
-        int x = this.getFlex().x.offset;
-        int y = this.getFlex().y.offset;
-
-        if (this.page == UICaptureTabs.Page.ENTITIES)
-        {
-            this.resizable(400, 380).wh(500, 460);
-        }
-        else if (this.page == UICaptureTabs.Page.PLAYER)
-        {
-            this.resizable(300, 240).wh(360, 270);
-        }
-        else
-        {
-            this.resizable(280, 140).wh(0.5F, 0.5F);
-        }
-
-        OverlayWindowState.restore(this);
-        this.getFlex().x.offset = x;
-        this.getFlex().y.offset = y;
-        this.getParent().resize();
-    }
-
-    /** Every page keeps a size of its own. */
+    /** The menu of a take has its own size and place, apart from the one that inserts keyframes. */
     @Override
     public String getLayoutId()
     {
-        return this.page == null ? super.getLayoutId() : super.getLayoutId() + "." + this.page.name().toLowerCase(Locale.ROOT);
+        return this.tabs == null ? super.getLayoutId() : super.getLayoutId() + ".capture";
     }
 
     @Override
-    protected int getRightMargin()
+    protected int getBottomMargin()
     {
-        return this.tabs == null ? 0 : UICaptureTabs.WIDTH;
+        return this.tabs == null ? 0 : UICaptureTabs.SIZE;
     }
 
     public void submit(List<String> groups)

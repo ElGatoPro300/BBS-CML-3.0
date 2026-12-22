@@ -104,14 +104,15 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
         this.add(this.tabs);
 
         this.showPage(UICaptureTabs.Page.ENTITIES);
+        this.onClose((event) -> this.entities.save());
 
         opened = this;
     }
 
     @Override
-    protected int getRightMargin()
+    protected int getBottomMargin()
     {
-        return UICaptureTabs.WIDTH;
+        return UICaptureTabs.SIZE;
     }
 
     private void showPage(UICaptureTabs.Page page)

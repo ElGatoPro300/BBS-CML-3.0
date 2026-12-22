@@ -16,15 +16,15 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * The two tabs that stick out of the lower right side of a window that starts a take: the capture of entities, marked while it is on,
- * and the capture of the player. The window has to leave {@link #WIDTH} free at its right.
+ * The two tabs that hang from the lower edge of a window that starts a take, at the right: the capture of entities, marked while it is on,
+ * and the capture of the player. The window has to leave {@link #SIZE} free below it.
  */
 public final class UICaptureTabs extends UIElement
 {
-    public static final int WIDTH = 24;
+    public static final int SIZE = 24;
 
     private static final int GAP = 2;
-    private static final int BOTTOM = 8;
+    private static final int RIGHT = 8;
 
     private final UIIcon entities;
     private final UIIcon player;
@@ -38,11 +38,11 @@ public final class UICaptureTabs extends UIElement
         this.entities = this.tab(Icons.CHICKEN, UIKeys.FILM_MOB_CAPTURE_SECTION_ENTITY_CAPTURE, () -> pick.accept(Page.ENTITIES));
         this.player = this.tab(Icons.PLAYER, UIKeys.FILM_MOB_CAPTURE_SECTION_PLAYER, () -> pick.accept(Page.PLAYER));
 
-        this.entities.highlight(capturing, Direction.RIGHT);
+        this.entities.highlight(capturing, Direction.BOTTOM);
         this.entities.relative(this).x(0).y(0);
-        this.player.relative(this).x(0).y(WIDTH + GAP);
+        this.player.relative(this).x(SIZE + GAP).y(0);
 
-        this.relative(panel).x(1F).y(1F, -BOTTOM).w(WIDTH).h(WIDTH * 2 + GAP).anchor(0F, 1F);
+        this.relative(panel).x(1F, -RIGHT).y(1F).w(SIZE * 2 + GAP).h(SIZE).anchor(1F, 0F);
         /* A click in the gap between them must not close the window */
         this.mouseEventPropagataion(EventPropagation.BLOCK_INSIDE);
         this.add(this.entities, this.player);
@@ -52,8 +52,8 @@ public final class UICaptureTabs extends UIElement
     {
         UIIcon tab = new UIIcon(icon, (b) -> callback.run());
 
-        tab.activePrimary().tooltip(label, Direction.RIGHT);
-        tab.wh(WIDTH, WIDTH);
+        tab.activePrimary().tooltip(label, Direction.LEFT);
+        tab.wh(SIZE, SIZE);
 
         return tab;
     }

@@ -199,10 +199,10 @@ public class FilmRecordingSession
         UIIcon icon = new UIIcon(Icons.UPLOAD, (b) -> panel.submit(Arrays.asList("outside")));
 
         icon.tooltip(UIKeys.FILM_GROUPS_OUTSIDE);
-        panel.bar.add(icon);
+        panel.addGroup(icon);
         panel.keys().register(Keys.RECORDING_GROUP_OUTSIDE, icon::clickItself);
 
-        UIOverlay.addOverlay(this.host.uiContext(), panel);
+        UIOverlay.addOverlay(this.host.uiContext(), panel, 440, 380);
     }
 
     public void startRecording(List<String> groups)

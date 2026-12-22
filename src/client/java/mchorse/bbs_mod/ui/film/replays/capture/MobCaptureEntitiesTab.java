@@ -382,7 +382,7 @@ final class MobCaptureEntitiesTab extends UIElement
 
         for (Entity entity : entities)
         {
-            all &= this.setup.selectedEntityIds.contains(entity.getId());
+            all &= this.setup.selectedEntities.contains(entity.getUuid());
         }
 
         UIToggle toggle = new UIToggle(IKey.EMPTY, all, (b) ->
@@ -391,12 +391,12 @@ final class MobCaptureEntitiesTab extends UIElement
             {
                 if (b.getValue())
                 {
-                    this.setup.selectedEntityIds.add(entity.getId());
+                    this.setup.selectedEntities.add(entity.getUuid());
                 }
                 else
                 {
-                    this.setup.selectedEntityIds.remove(entity.getId());
-                    this.setup.vanillaPlaybackEntityIds.remove(entity.getId());
+                    this.setup.selectedEntities.remove(entity.getUuid());
+                    this.setup.vanillaPlaybackEntities.remove(entity.getUuid());
                 }
             }
 
@@ -418,7 +418,7 @@ final class MobCaptureEntitiesTab extends UIElement
 
         for (Entity entity : entities)
         {
-            if (this.setup.selectedEntityIds.contains(entity.getId()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
+            if (this.setup.selectedEntities.contains(entity.getUuid()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
             {
                 eligible.add(entity);
             }
@@ -428,7 +428,7 @@ final class MobCaptureEntitiesTab extends UIElement
 
         for (Entity entity : eligible)
         {
-            all &= this.setup.vanillaPlaybackEntityIds.contains(entity.getId());
+            all &= this.setup.vanillaPlaybackEntities.contains(entity.getUuid());
         }
 
         UIToggle toggle = new UIToggle(IKey.EMPTY, all, (b) ->
@@ -437,11 +437,11 @@ final class MobCaptureEntitiesTab extends UIElement
             {
                 if (b.getValue())
                 {
-                    this.setup.vanillaPlaybackEntityIds.add(entity.getId());
+                    this.setup.vanillaPlaybackEntities.add(entity.getUuid());
                 }
                 else
                 {
-                    this.setup.vanillaPlaybackEntityIds.remove(entity.getId());
+                    this.setup.vanillaPlaybackEntities.remove(entity.getUuid());
                 }
             }
 

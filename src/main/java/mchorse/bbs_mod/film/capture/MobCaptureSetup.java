@@ -6,6 +6,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueMobCaptureConditions;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The choices made in the mob capture overlay about the entities of one take: which ones, with which conditions.
@@ -30,13 +31,13 @@ public class MobCaptureSetup
 
     /** The NBT keys that do not become tracks in this take (the list of the overlay). */
     public final Set<String> excludedNbtKeys = NbtKeyRules.defaultExcluded();
-    public final Set<Integer> selectedEntityIds = new HashSet<>();
+    public final Set<UUID> selectedEntities = new HashSet<>();
     /** The picked entities whose replay gets the vanilla mob playback. */
-    public final Set<Integer> vanillaPlaybackEntityIds = new HashSet<>();
+    public final Set<UUID> vanillaPlaybackEntities = new HashSet<>();
 
     public boolean shouldCapture()
     {
-        return !this.selectedEntityIds.isEmpty();
+        return !this.selectedEntities.isEmpty();
     }
 
     /** The area of the take, around the given point when the origin is the player. */

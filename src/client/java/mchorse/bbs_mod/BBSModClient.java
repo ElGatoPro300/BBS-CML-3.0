@@ -37,6 +37,7 @@ import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FollowingSoundInstance;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.capture.EntityCaptureMemory;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.FormCategories;
@@ -150,6 +151,8 @@ public class BBSModClient implements ClientModInitializer
     private static ModelBlockItemRenderer modelBlockItemRenderer = new ModelBlockItemRenderer();
     private static GunItemRenderer gunItemRenderer = new GunItemRenderer();
     private static Films films;
+    /** Apart from the films, which are made again in every world; made the first time a menu opens, when the settings are there. */
+    private static EntityCaptureMemory entityCaptureMemory;
     private static GunZoom gunZoom;
     private static float originalFramebufferScale;
 
@@ -246,6 +249,17 @@ public class BBSModClient implements ClientModInitializer
     public static Films getFilms()
     {
         return films;
+    }
+
+    /** What the menus of the capture of entities were left with. */
+    public static EntityCaptureMemory getEntityCaptureMemory()
+    {
+        if (entityCaptureMemory == null)
+        {
+            entityCaptureMemory = new EntityCaptureMemory();
+        }
+
+        return entityCaptureMemory;
     }
 
     public static GunZoom getGunZoom()

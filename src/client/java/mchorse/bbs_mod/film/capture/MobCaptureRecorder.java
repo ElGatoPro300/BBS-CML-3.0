@@ -355,7 +355,7 @@ public final class MobCaptureRecorder
 
             for (Entity entity : bucket.entities)
             {
-                if (setup.selectedEntityIds.contains(entity.getId()) && this.canCapture(entity))
+                if (setup.selectedEntities.contains(entity.getUuid()) && this.canCapture(entity))
                 {
                     picked.add(entity);
                 }
@@ -370,7 +370,7 @@ public final class MobCaptureRecorder
 
             for (Entity entity : picked)
             {
-                any |= this.capture(film, tick, entity, false, null, setup.vanillaPlaybackEntityIds.contains(entity.getId()));
+                any |= this.capture(film, tick, entity, false, null, setup.vanillaPlaybackEntities.contains(entity.getUuid()));
             }
         }
 

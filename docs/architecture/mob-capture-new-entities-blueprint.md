@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11) and **NE2 ✅** (section 12); compiled, not run in game. NE3 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11) and **NE2 ✅** (sections 12 and 13); compiled, not run in game. NE3 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -97,9 +97,9 @@ both problems, so they are off too. Section 9 says what it would take to change 
 | Id | Decision |
 |---|---|
 | D-NE1 | **The options are split by what they are about** (section 6.1). *Player capture* applies to **every** take, with or without entities. *Entity capture* applies only to a take that has it on: no picks, area, sounds or new entities without it. The settings of *Settings › Recording* (capture by hitting, projectiles, mob actions) stay as they are. |
-| D-NE1b | The record menu loses the toggle *Add mobs* and gets **two tabs that stick out at its lower right**: *Entity capture* and *Player capture*. The entities one has its own toggle inside. |
+| D-NE1b | The record menu loses the toggle *Add mobs* and gets **two tabs that hang from its lower edge, at the right** (first built at its side, moved in section 13): *Entity capture* and *Player capture*. The entities one has its own toggle inside. |
 | D-NE1c | **The group icons stay visible on every tab and always start the take.** The step of the second window goes away: what is chosen in the tabs is what the take uses. |
-| D-NE1d | The toggle of the entities starts **off** each time the menu opens, as today, and its tab is lit while it is on, so a take does not fill with mobs because of a choice made days before. The other choices are saved, as today. |
+| D-NE1d | **Changed on 2026-12-22 after trying it:** what the menus were left with is remembered while the game runs, the toggle of the entities too (section 13). It is off when the game starts, and its tab is marked while it is on |
 | D-NE1e | *Player capture* in the singular ("Captura del jugador"): the one who records. The option *Capture players*, which is about the **others**, is renamed *Include other players* so the two are not confused. It stays with the entities. |
 | D-NE1f | One value per option, also when it reaches captured entities (the lead of a captured mob, its swirls). It is not repeated in the other tab; the tooltip says it covers both. |
 | D-NE1g | The excluded NBT keys are an option of the entities, but a mob captured by hitting it in a plain take keeps using the saved list, as today: it says **how** a mob is written, not whether it is captured. |
@@ -205,9 +205,7 @@ No new toggle is needed: **Don't spawn entities** is in every action clip and st
 
 - **E**: *Entity capture*. **P**: *Player capture*. Icons with a tooltip; a click opens the page, a click on the open one goes back to the small menu.
   E is lit with the accent color while the entities are on, whichever page is open.
-- The window grows to the size of the page and comes back. Each page has its own saved size (`getLayoutId` with the page), and none of them is
-  the one of the menu that inserts keyframes, which has no tabs.
-- The tabs start past the 4 pixels of the resizing, and the panel leaves room for them when it is clamped to the screen (2.5b).
+- *(Replaced by section 13: the window has one size for every page, and the tabs are below it.)*
 - With *Capture entities* off, its pages are shown but disabled. With it on and nothing picked and *Record new entities* off, the take is a plain one.
 - `UIRecordOverlayPanel` only holds the tabs. The pages are elements of their own (`UIEntityCapturePage`, `UIPlayerCapturePage`), so the window of
   the record key in the world is made of the same ones: tabs *Entities*, *Conditions* and *Player*, the toggle and its *Start* button.
@@ -347,3 +345,28 @@ record menu it has to say that the area counts only with the entities on.
 or of *Record outside*. In the 22 languages; least sure of `ar`, `az`, `fa`, `he`, `th` and `ur`.
 
 **To look at in game:** points 14 and 15 of the checklist. The first 4 pixels of a tab belong to the resizing of the window.
+
+## 13. NE2 adjustments after the first try ✅ (compiled; not run in game)
+
+Asked by the author: the tabs belong in the row below and must not move, and the menus must remember their options in the session.
+
+- **One size.** The window of the record menu keeps its size (440 x 380 by default, 360 x 300 at least) with any page open or none, and stays centered,
+  so nothing moves when a tab is clicked. It has its own saved size and place (`.capture`), apart from the menu that inserts keyframes. Growing only
+  upwards from a fixed lower edge was considered and left out: the window would open off center.
+- **Tabs below.** `UICaptureTabs` hangs from the lower edge, at the right; `getRightMargin` is now `getBottomMargin`.
+- **The icons of the groups** are together in the middle of the row (22 wide, 4 apart) whatever the width, also in the menu that inserts keyframes;
+  `addGroup` adds one (*Outside*).
+- **`EntityCaptureMemory`** (client, held by `BBSModClient`, as `Films` is made again in every world): the toggle, the open inner tab, the open types, the
+  entities picked and their vanilla playback, and the conditions. The same for every film.
+
+| What | Until |
+|---|---|
+| Toggle, inner tab, open types | The game is closed |
+| Entities picked, vanilla playback | The game is closed or another world is joined |
+| Conditions | Always: saved when the window closes, also without starting a take |
+| Options of the player | Always (NE1) |
+
+- **Entities by UUID.** `MobCaptureSetup.selectedEntities` and `vanillaPlaybackEntities` hold UUIDs and not ids of the network, which change when an
+  entity is loaded again. One that leaves the area is out of the list but keeps its mark; if it is not in the area when the take starts, it is not
+  captured.
+- **The window of the record key** shares the memory but starts with the toggle on, and changing it there does not change the one of the record menu.

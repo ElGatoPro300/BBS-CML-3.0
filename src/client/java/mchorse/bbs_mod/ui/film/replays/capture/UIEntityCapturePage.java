@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.ui.film.replays.capture;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.capture.CaptureConditions;
+import mchorse.bbs_mod.film.capture.EntityCaptureMemory;
 import mchorse.bbs_mod.film.capture.MobCaptureAreaScanner;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
@@ -15,14 +17,13 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * The entities a take captures: the switch that turns it on, and two tabs with the entities found around the player (with a summary of
- * the conditions) and the conditions of the search. {@link #take()} gives the choices when the take starts.
+ * the conditions) and the conditions of the search. {@link #take()} gives the choices when the take starts. It opens as it was left
+ * ({@link EntityCaptureMemory}).
  */
 public final class UIEntityCapturePage extends UIElement
 {
@@ -30,23 +31,31 @@ public final class UIEntityCapturePage extends UIElement
     private static final int PAGES_TOP = TABS_TOP + MobCaptureTabButton.HEIGHT + 8;
     private static final int TAB_LINE = 0xFF3C3C3C;
 
-    private final MobCaptureSetup setup = new MobCaptureSetup();
-    private final Set<String> openedTypes = new HashSet<>();
-    /** The entities that already got their starting mark of the vanilla mob playback. */
-    private final Set<Integer> vanillaSeen = new HashSet<>();
+    private final EntityCaptureMemory memory;
+    private final MobCaptureSetup setup;
     private final UIToggle capture;
     private final MobCaptureTabButton entitiesTab;
     private final MobCaptureTabButton conditionsTab;
     private final MobCaptureEntitiesTab entities;
     private final MobCaptureConditionsTab conditions;
 
-    /** @param capturing whether the capture starts on */
-    public UIEntityCapturePage(boolean capturing)
+    /** @param alwaysOn whether the capture starts on, in a window that is opened for it; otherwise it starts as it was left */
+    public UIEntityCapturePage(boolean alwaysOn)
     {
-        this.setup.loadFromPreferences();
+        this.memory = BBSModClient.getEntityCaptureMemory();
+        this.memory.refresh();
+        this.setup = this.memory.setup;
         this.syncOrigin();
 
-        this.capture = MobCaptureConditionsTab.toggle(UIKeys.FILM_MOB_CAPTURE_CAPTURE_ENTITIES, capturing, UIKeys.FILM_MOB_CAPTURE_CAPTURE_ENTITIES_TOOLTIP, (value) -> this.updateEnabled());
+        this.capture = MobCaptureConditionsTab.toggle(UIKeys.FILM_MOB_CAPTURE_CAPTURE_ENTITIES, alwaysOn || this.memory.capturing, UIKeys.FILM_MOB_CAPTURE_CAPTURE_ENTITIES_TOOLTIP, (value) ->
+        {
+            if (!alwaysOn)
+            {
+                this.memory.capturing = value;
+            }
+
+            this.updateEnabled();
+        });
         this.capture.relative(this).x(0).y(0);
 
         this.entitiesTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_ENTITIES, Icons.LIST, (b) -> this.showTab(false));
@@ -68,7 +77,7 @@ public final class UIEntityCapturePage extends UIElement
         this.conditionsTab.relative(this.entitiesTab).x(1F).y(0);
         tabs.add(this.entitiesTab, this.conditionsTab);
 
-        this.entities = new MobCaptureEntitiesTab(this.setup, this.openedTypes, () -> this.showTab(true), this::rescan);
+        this.entities = new MobCaptureEntitiesTab(this.setup, this.memory.openedTypes, () -> this.showTab(true), this::rescan);
         this.conditions = new MobCaptureConditionsTab(this.setup, this::rescan, this.entities::updateSummary);
 
         this.entities.relative(this).x(0).y(PAGES_TOP).w(1F).h(1F, -PAGES_TOP);
@@ -76,7 +85,7 @@ public final class UIEntityCapturePage extends UIElement
 
         this.add(this.capture, tabs, this.entities, this.conditions);
         this.updateEnabled();
-        this.showTab(false);
+        this.showTab(this.memory.conditions);
     }
 
     public boolean isCapturing()
@@ -90,17 +99,16 @@ public final class UIEntityCapturePage extends UIElement
         this.rescan();
     }
 
-    /** The choices for the take that starts, which are saved for the next one; {@code null} when it captures no entities. */
+    /** The choices for the take that starts; {@code null} when it captures no entities. */
     public MobCaptureSetup take()
     {
-        if (!this.isCapturing())
-        {
-            return null;
-        }
+        return this.isCapturing() ? this.setup : null;
+    }
 
+    /** Saves the conditions, which are also kept when the game is closed: the window calls it when it closes. */
+    public void save()
+    {
         this.setup.saveToPreferences();
-
-        return this.setup;
     }
 
     @Override
@@ -130,6 +138,7 @@ public final class UIEntityCapturePage extends UIElement
 
     private void showTab(boolean conditionsTab)
     {
+        this.memory.conditions = conditionsTab;
         this.entitiesTab.setSelected(!conditionsTab);
         this.conditionsTab.setSelected(conditionsTab);
         this.entities.setVisible(!conditionsTab);
@@ -152,21 +161,14 @@ public final class UIEntityCapturePage extends UIElement
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
         Map<String, MobCaptureAreaScanner.TypeBucket> buckets = player == null ? new LinkedHashMap<>() : MobCaptureAreaScanner.scan(this.area(), this.setup.capturePlayers);
 
-        /* What was picked and is no longer in the area is forgotten */
-        Set<Integer> found = new HashSet<>();
-
-        buckets.values().forEach((bucket) -> bucket.entities.forEach((entity) -> found.add(entity.getId())));
-        this.setup.selectedEntityIds.retainAll(found);
-        this.setup.vanillaPlaybackEntityIds.retainAll(found);
-
         /* An entity seen for the first time starts with the default of the settings; what the user changes after stays */
         if (BBSSettings.recordingVanillaMobPlaybackDefault.get())
         {
             buckets.values().forEach((bucket) -> bucket.entities.forEach((entity) ->
             {
-                if (this.vanillaSeen.add(entity.getId()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
+                if (this.memory.vanillaSeen.add(entity.getUuid()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
                 {
-                    this.setup.vanillaPlaybackEntityIds.add(entity.getId());
+                    this.setup.vanillaPlaybackEntities.add(entity.getUuid());
                 }
             }));
         }
