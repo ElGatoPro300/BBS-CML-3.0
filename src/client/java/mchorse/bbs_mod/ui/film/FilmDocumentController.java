@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.actions.CapturedSpawnClips;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
@@ -223,9 +224,8 @@ final class FilmDocumentController
                 Clips newClips = new Clips("", BBSMod.getFactoryActionClips());
 
                 newClips.fromData(clips);
-
+                CapturedSpawnClips.leaveOut(newClips, film);
                 replay.actions.copyOver(newClips, tick);
-
             });
 
             /* The actions of a take come back after it ended: they are part of its step of the history */

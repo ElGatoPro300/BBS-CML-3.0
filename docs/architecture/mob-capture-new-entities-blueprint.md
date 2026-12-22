@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15) and **NE4 ✅** (section 16); compiled, not run in game. NE5 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16) and **NE5 ✅** (section 17); compiled, not run in game. NE6 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -254,7 +254,7 @@ In the 22 languages in the same change, with parity checked. The names of the ty
 | **NE2** ✅ | The record menu (with the texts that say "this window", section 11): the two tabs, the pages, the toggle inside *Entity capture*, sizes per page; the second window and `onMobCaptureCancel` go away in the editor | The options of the player can be changed without the entities, and a take starts with one click | Medium · medium: sizes, small screens, keys, the insert-keyframe menu untouched |
 | **NE3** ✅ | `CaptureListeners`, `s17`, `c22`, `CapturableSpawns`, conversion mark; conversions and hits in editor takes | Editor takes follow conversions and hits | Medium · high: threads, permissions, disconnects, what the film spawns |
 | **NE4** ✅ | `EntityTypeFilter`, `SpawnCandidates`, `CaptureArea`, `SpawnCapture`, the toggle and its value, groups; the area follows the player, also for world particles; domain checks | New entities are recorded | Medium · high: order of the tick, replays that appear, many at once |
-| **NE5** | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
+| **NE5** ✅ | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
 | **NE6** | Submenu, limit, notices, summary, server tip, texts | The types can be chosen | Medium · medium |
 | **NE7** | The particle types of *Player capture* as a list of chosen particles with a picker, in place of the text separated by commas (section 14.1) | The types are picked and not typed | Medium · medium |
 | **NE8** | Closure: review of the limits, documents, in-game checklist | — | Low · low |
@@ -279,6 +279,8 @@ NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_c
 
 - **The world goes on during playback.** Real villagers can make another golem, and a real spawner another zombie. Only what the film does is
   controlled.
+- **Breeding animals that are not captured.** The film feeds the real ones again, so a real calf can be born next to the captured one. With the parents
+  captured too it does not happen, as what is done to a captured mob does not reach the real one.
 - **A thrown egg** flies again as a real projectile and can hatch a real chick, by chance, next to the captured one.
 - **Explosions.** A captured creeper from an egg explodes only in the picture, as any captured creeper.
 - **A captured mount with an excluded rider** loses the rider: its clip is switched off as a whole.
@@ -426,3 +428,14 @@ Asked by the author on 2026-12-22. Today the types are a text separated by comma
 - **`EntityTypeFilter`** is in place with nothing left out; its lists are saved and edited in NE6, with the limit.
 - **Until NE5** a take of the world that records the clip of a spawn egg plays both: the replay and the real mob of the clip.
 - **To look at in game:** a horde of 50 (section 8), and a pig struck by lightning that was not picked: its piglin is announced as a birth.
+
+## 17. NE5 implementation notes ✅ (compiled; not run in game)
+
+- **`CapturedSpawnClips.leaveOut`** (`src/main`, `actions`) goes over the clips of a take in `FilmDocumentController.receiveActions`, before they go into the
+  replay, so it is in the step of the history of the take and in what is sent to the server. It works as the table of 5.4 says: the clip of a captured mob
+  is switched off and kept, and a captured rider is taken out of the data of its mount.
+- **`CapturedMobs`** has the reader of the UUID that a captured mob keeps in its form, shared with `EntityActionTarget`, which had it inside.
+- **Orbs** keep their own switch (`ActionRecorder.showOrbsAsReplays`), as it goes by the option and not by the replays.
+- **Checked** outside the game, once and not kept: riders and riders of riders in the NBT, with and without captured ones. The check of the domain has no
+  Minecraft classes in its classpath, so it does not cover this. The switch of the clip has to be looked at in game.
+- **Films recorded before** are not changed: their clips can be switched off by hand.
