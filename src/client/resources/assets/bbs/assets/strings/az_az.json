@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Qeyd geri sayımı (saniyə ilə)",
     "bbs.config.recording.eating_arm_animation": "Yemək zamanı qol animasiyası",
     "bbs.config.recording.eating_arm_animation-comment": "Aktiv olduqda, oyunçu ModelForm-ları yemək və ya içmək zamanı tutan qolu qaldırır və yelləyir (Using item / Item use time trackləri). Vanilla üçüncü şəxs oyunçularına uyğun olması üçün standart olaraq söndürülüb, çünki onlar yemək zamanı qolu animasiya etmir",
+    "bbs.config.recording.hide_captured_entities": "Tutulmuş varlıqları gizlət",
+    "bbs.config.recording.hide_captured_entities-comment": "Film redaktorda açıq olduqda və ya oynadıldıqda, orada artıq replayi olan həqiqi dünya varlıqlarını ikiqat görünməsinlər deyə gizlədir və səssizləşdirir. Heç nə silinmir: onlar yerlərində qalır və filmdən çıxanda yenidən görünür. Hər replayin formasında saxlanan UUID ilə tanınırlar. Digər oyunçular heç vaxt gizlədilmir.",
     "bbs.config.recording.item_position_correction": "Əşya mövqelərini düzəlt",
     "bbs.config.recording.item_position_correction-comment": "Aktiv olduqda, dünyada hərəkət edən əşya hər N tikdən bir (və dayandıqda bir dəfə) əlavə hərəkət klipi alır və oynatma zamanı olduğu yerə qaytarılır. Standart olaraq söndürülüb: yalnız əşyanın yaranması və dəyişiklikləri yazılır, əşya oyunun fizikası ilə hərəkət edir, ona görə də yazı zamanı düşdüyü yerə dəqiq düşməyə bilər, lakin zaman xəttində xeyli az klip olur",
     "bbs.config.recording.item_position_correction_ticks": "Əşya düzəlişi intervalı",

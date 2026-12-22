@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Contagem de Gravação (em segundos)",
     "bbs.config.recording.eating_arm_animation": "Comendo animação de braço",
     "bbs.config.recording.eating_arm_animation-comment": "Quando ativado, o jogador ModelForms levanta e balança o braço de sustentação enquanto come ou bebe (usando itens/item usa faixas de tempo). Desativado por padrão para combinar com jogadores de terceira pessoa, que não animam o braço enquanto comem",
+    "bbs.config.recording.hide_captured_entities": "Ocultar as entidades capturadas",
+    "bbs.config.recording.hide_captured_entities-comment": "Enquanto um filme está aberto no editor ou em reprodução, oculta e silencia as entidades reais do mundo que já têm um replay nele, para que não apareçam em dobro. Nada é apagado: elas continuam no lugar e voltam a aparecer quando você sai do filme. São reconhecidas pelo UUID guardado na forma de cada replay. Outros jogadores nunca são ocultados.",
     "bbs.config.recording.item_position_correction": "Corrigir posições dos itens",
     "bbs.config.recording.item_position_correction-comment": "Quando ativado, um item em movimento no mundo também recebe um clipe de ação a cada N ticks (e um quando para), de modo que a reprodução o recoloca onde estava. Desativado por padrão: apenas o surgimento do item e suas mudanças são gravados, e o item se move pela física do jogo, então pode não cair exatamente onde caiu durante a gravação, mas a linha do tempo tem muito menos clipes",
     "bbs.config.recording.item_position_correction_ticks": "Intervalo de correção dos itens",

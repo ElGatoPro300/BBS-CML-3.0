@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16), **NE5 ✅** (section 17), **NE6 ✅** (section 18), **NE7 ✅** (section 19) and **NE8 ✅** (section 20): **the series is complete**. Compiled; the checklist of section 10 is still to be walked in game. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16), **NE5 ✅** (section 17), **NE6 ✅** (section 18), **NE7 ✅** (section 19) and **NE8 ✅** (section 20): **the series is complete**, with one addition after it (section 21). Compiled; the checklist of section 10 is still to be walked in game. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -319,6 +319,10 @@ NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_c
 14. A spawn egg in a take of the world: one mob, and its clip switched off. The same with the type excluded: the real one is spawned.
 15. A chicken jockey with only the zombie excluded, and with only the chicken: the one that was left out is spawned by a clip.
 
+15b. A captured mob that was there before the take: it is not seen nor heard with the film open in the editor and while it plays in the world, its
+   replay is, and it comes back on leaving. A mob of the same type that was not captured is always seen. With *Hide the captured entities* off, both are.
+15c. A take over that film: the mob is seen again if it is picked or hit, and what is captured during the take is seen until it ends.
+
 **Player capture**
 
 16. A take with the entities off: ropes, orbs and particles as *Player capture* says. Each of its options off: it is not recorded.
@@ -514,3 +518,17 @@ the capture is unused.
 
 **Debt:** `MobCaptureRecorder` has 1312 lines, 20 more than before the series, over the limit of the rules. The new behaviour is in classes of its own; the
 recorder was too long already, and its sounds are the piece that would come out best.
+
+## 21. Hiding the captured entities ✅ (asked by the author on 2026-12-22; compiled; not run in game)
+
+A mob that lived in the world before the take goes on there, so at playback it was seen next to its replay.
+
+- **Setting** *Hide the captured entities* (`recording.hide_captured_entities`, on by default, with the ones of the capture); its tooltip says what it does.
+- **`CapturedEntityHider`** (client) gathers at every tick the UUIDs that the mob forms of the films that are on keep in their NBT: the one open in the
+  editor, also when it is stopped, the ones that play and the one that is recorded over. Each text of NBT is read once.
+- **Only the entity of the world is hidden.** The one a mob form draws has the same UUID, but is not in the world, so it is told by its id there. It is
+  left out in `EntityRenderDispatcher.shouldRender`, which the shadows of Iris ask too.
+- **What the running take is capturing is seen**, or it would vanish as it is picked. Other players are never hidden.
+- **Sounds:** most reach the client with a place and no entity. One is left out when a hidden entity is within 1.5 blocks and is closer than any other, by
+  a margin, as the actor of a replay can be in the same place; when in doubt it is heard. The clips of the film are never left out.
+- **It is still there:** it can be bumped into and hit, and the loop of a minecart that rolls and the particles it makes are not left out.

@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Thời gian đếm ngược ghi hình (tính bằng giây)",
     "bbs.config.recording.eating_arm_animation": "Hoạt hình ăn cánh tay",
     "bbs.config.recording.eating_arm_animation-comment": "Khi được bật, ModelForms của người chơi sẽ nâng và lắc cánh tay cầm trong khi ăn hoặc uống (Sử dụng vật phẩm / Theo dõi thời gian sử dụng vật phẩm). Tắt theo mặc định để phù hợp với những người chơi ở góc nhìn thứ ba thông thường, những người không cử động cánh tay khi đang ăn",
+    "bbs.config.recording.hide_captured_entities": "Ẩn các thực thể đã ghi",
+    "bbs.config.recording.hide_captured_entities-comment": "Khi một phim đang mở trong trình chỉnh sửa hoặc đang phát, ẩn và tắt tiếng các thực thể thật của thế giới đã có replay trong phim, để không thấy chúng hai lần. Không có gì bị xóa: chúng vẫn ở nguyên chỗ và hiện lại khi bạn rời khỏi phim. Chúng được nhận ra bằng UUID mà form của mỗi replay lưu giữ. Người chơi khác không bao giờ bị ẩn.",
     "bbs.config.recording.item_position_correction": "Hiệu chỉnh vị trí vật phẩm",
     "bbs.config.recording.item_position_correction-comment": "Khi bật, vật phẩm đang di chuyển trong thế giới cũng nhận một clip hành động sau mỗi N tick (và một clip khi dừng lại), nhờ đó khi phát lại nó được đặt về đúng chỗ cũ. Mặc định tắt: chỉ ghi lại lúc vật phẩm xuất hiện và các thay đổi của nó, còn vật phẩm di chuyển theo vật lý của trò chơi, nên có thể không rơi đúng chỗ như khi ghi, nhưng dòng thời gian có ít clip hơn nhiều",
     "bbs.config.recording.item_position_correction_ticks": "Khoảng thời gian hiệu chỉnh vật phẩm",

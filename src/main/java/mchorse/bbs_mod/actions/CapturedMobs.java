@@ -70,20 +70,26 @@ public final class CapturedMobs
         return compound.containsUuid(UUID_KEY) ? compound.getUuid(UUID_KEY) : null;
     }
 
-    private static UUID uuidOf(Replay replay)
+    /** The UUID in the NBT of a mob form, or {@code null}. */
+    public static UUID uuidOf(String nbt)
     {
-        if (!(replay.form.get() instanceof MobForm mob) || !mob.mobNBT.get().contains(UUID_KEY))
+        if (!nbt.contains(UUID_KEY))
         {
             return null;
         }
 
         try
         {
-            return uuidOf(StringNbtReader.parse(mob.mobNBT.get()));
+            return uuidOf(StringNbtReader.parse(nbt));
         }
         catch (CommandSyntaxException exception)
         {
             return null;
         }
+    }
+
+    private static UUID uuidOf(Replay replay)
+    {
+        return replay.form.get() instanceof MobForm mob ? uuidOf(mob.mobNBT.get()) : null;
     }
 }

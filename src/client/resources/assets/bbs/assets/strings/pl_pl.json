@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Odliczanie nagrywania (w sekundach)",
     "bbs.config.recording.eating_arm_animation": "Animacja ramienia jedzenia",
     "bbs.config.recording.eating_arm_animation-comment": "Gdy ta opcja jest włączona, gracz ModelForms podnosi i kołysze trzymającą rękę podczas jedzenia lub picia (Ślady używania przedmiotu / czasu użycia przedmiotu). Domyślnie wyłączone, aby dopasować graczy z perspektywy trzeciej osoby, którzy nie animują ramienia podczas jedzenia",
+    "bbs.config.recording.hide_captured_entities": "Ukrywaj przechwycone byty",
+    "bbs.config.recording.hide_captured_entities-comment": "Gdy film jest otwarty w edytorze lub odtwarzany, ukrywa i wycisza prawdziwe byty świata, które mają już w nim replay, aby nie było ich widać podwójnie. Nic nie jest usuwane: zostają na swoim miejscu i znów są widoczne po wyjściu z filmu. Rozpoznawane są po UUID zapisanym w formie każdego replayu. Inni gracze nigdy nie są ukrywani.",
     "bbs.config.recording.item_position_correction": "Koryguj pozycje przedmiotów",
     "bbs.config.recording.item_position_correction-comment": "Po włączeniu poruszający się w świecie przedmiot otrzymuje też klip akcji co N ticków (i jeden, gdy się zatrzyma), dzięki czemu podczas odtwarzania wraca tam, gdzie był. Domyślnie wyłączone: nagrywane jest tylko pojawienie się przedmiotu i jego zmiany, a przedmiot porusza się zgodnie z fizyką gry, więc może nie wylądować dokładnie tam, gdzie podczas nagrywania, ale oś czasu zawiera znacznie mniej klipów",
     "bbs.config.recording.item_position_correction_ticks": "Odstęp korekty przedmiotów",

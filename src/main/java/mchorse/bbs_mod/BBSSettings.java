@@ -322,6 +322,7 @@ public class BBSSettings {
 	public static ValueBoolean recordingAutoCaptureMobActions;
 	public static ValueBoolean recordingVanillaMobPlaybackDefault;
 	public static ValueBoolean recordingMobNbtForTextureMods;
+	public static ValueBoolean recordingHideCapturedEntities;
 	public static ValueBoolean recordingMobCaptureOnAlt;
 	public static ValueBoolean recordingSoundRealDuration;
 	public static ValueBoolean recordingSoundOneTickWhole;
@@ -1012,6 +1013,7 @@ public class BBSSettings {
 		recordingAutoCaptureMobActions = builder.getBoolean("auto_capture_mob_actions", true);
 		recordingVanillaMobPlaybackDefault = builder.getBoolean("vanilla_mob_playback_default", false);
 		recordingMobNbtForTextureMods = builder.getBoolean("mob_nbt_texture_mods", true);
+		recordingHideCapturedEntities = builder.getBoolean("hide_captured_entities", true);
 		recordingMobCaptureOnAlt = builder.getBoolean("mob_capture_on_alt", false);
 		recordingSoundRealDuration = builder.getBoolean("sound_real_duration", true);
 		recordingSoundOneTickWhole = builder.getBoolean("sound_one_tick_whole", false);

@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "הקלטת ספירה לאחור (בשניות)",
     "bbs.config.recording.eating_arm_animation": "אנימציית יד בזמן אכילה",
     "bbs.config.recording.eating_arm_animation-comment": "כשהאפשרות פעילה, ModelForm של שחקן מרים ומטלטל את היד האוחזת בזמן אכילה או שתייה (מסלולי Using item / Item use time). כבוי כברירת מחדל כדי להתאים לשחקנים של Vanilla בגוף שלישי, שאינם מנפישים את היד בזמן אכילה",
+    "bbs.config.recording.hide_captured_entities": "הסתרת היישויות שנלכדו",
+    "bbs.config.recording.hide_captured_entities-comment": "כל עוד סרט פתוח בעורך או מתנגן, מסתיר ומשתיק את היישויות האמיתיות בעולם שכבר יש להן ריפליי בו, כדי שלא ייראו פעמיים. שום דבר לא נמחק: הן נשארות במקומן ונראות שוב כשיוצאים מהסרט. הן מזוהות לפי ה-UUID ששמור בטופס של כל ריפליי. שחקנים אחרים לעולם אינם מוסתרים.",
     "bbs.config.recording.item_position_correction": "תיקון מיקומי פריטים",
     "bbs.config.recording.item_position_correction-comment": "כשהאפשרות מופעלת, פריט שנע בעולם מקבל גם קליפ פעולה בכל N טיקים (ואחד כשהוא נעצר), כך שבהפעלה הוא מוחזר למקום שבו היה. כבוי כברירת מחדל: רק הופעת הפריט והשינויים שלו מוקלטים, והפריט נע לפי הפיזיקה של המשחק, ולכן ייתכן שלא ינחת בדיוק היכן שנחת בזמן ההקלטה, אך ציר הזמן מכיל הרבה פחות קליפים",
     "bbs.config.recording.item_position_correction_ticks": "מרווח תיקון פריטים",

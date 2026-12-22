@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Hitung mundur perekaman (dalam detik)",
     "bbs.config.recording.eating_arm_animation": "Animasi lengan makan",
     "bbs.config.recording.eating_arm_animation-comment": "Saat diaktifkan, ModelForms pemain mengangkat dan mengayunkan lengan yang memegang sambil makan atau minum (Menggunakan item / Trek waktu penggunaan item). Dinonaktifkan secara default untuk mencocokkan pemain orang ketiga vanilla, yang tidak menganimasikan lengan saat makan",
+    "bbs.config.recording.hide_captured_entities": "Sembunyikan entitas yang ditangkap",
+    "bbs.config.recording.hide_captured_entities-comment": "Selama film dibuka di editor atau diputar, menyembunyikan dan membisukan entitas asli dunia yang sudah memiliki replay di dalamnya agar tidak terlihat ganda. Tidak ada yang dihapus: mereka tetap di tempatnya dan terlihat lagi saat Anda keluar dari film. Mereka dikenali dari UUID yang disimpan formulir setiap replay. Pemain lain tidak pernah disembunyikan.",
     "bbs.config.recording.item_position_correction": "Koreksi posisi item",
     "bbs.config.recording.item_position_correction-comment": "Jika diaktifkan, item dunia yang bergerak juga mendapat klip aksi setiap N tick (dan satu saat berhenti), sehingga saat diputar item dikembalikan ke tempatnya semula. Nonaktif secara bawaan: hanya kemunculan item dan perubahannya yang direkam, dan item bergerak menurut fisika game, jadi item mungkin tidak mendarat persis di tempat yang sama seperti saat merekam, tetapi lini masa berisi jauh lebih sedikit klip",
     "bbs.config.recording.item_position_correction_ticks": "Interval koreksi item",

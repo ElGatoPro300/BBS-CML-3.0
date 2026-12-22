@@ -37,6 +37,7 @@ import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FollowingSoundInstance;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.capture.CapturedEntityHider;
 import mchorse.bbs_mod.film.capture.EntityCaptureMemory;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
@@ -669,6 +670,7 @@ public class BBSModClient implements ClientModInitializer
 
             cameraController.update();
             films.updateRecordingNotices();
+            CapturedEntityHider.update(films);
             CollabPresenceClient.stepCursors();
             CollabPresenceClient.flushPendingCursor();
             CollabCommitClientNetwork.tickCommitColors();

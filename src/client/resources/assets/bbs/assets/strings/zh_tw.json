@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "錄製倒計時（以秒為單位）",
     "bbs.config.recording.eating_arm_animation": "吃手臂動畫",
     "bbs.config.recording.eating_arm_animation-comment": "啟用後，玩家模型形式會在進食或喝水時舉起並擺動支撐臂（使用物品/物品使用時間軌跡）。預設關閉以匹配原版第三人稱玩家，他們在吃飯時不會動畫手臂",
+    "bbs.config.recording.hide_captured_entities": "隱藏已捕獲的實體",
+    "bbs.config.recording.hide_captured_entities-comment": "影片在編輯器中開啟或播放時，隱藏並靜音世界中已在影片裡擁有重播的真實實體，避免重複顯示。不會刪除任何東西：它們仍留在原處，離開影片後會重新顯示。透過每個重播的形態所保存的 UUID 來識別。絕不會隱藏其他玩家。",
     "bbs.config.recording.item_position_correction": "校正物品位置",
     "bbs.config.recording.item_position_correction-comment": "啟用後，世界中移動的物品每隔 N 刻還會獲得一個動作片段（靜止時再獲得一個），播放時會將其放回原來的位置。預設關閉：只錄製物品的生成及其變化，物品依遊戲物理移動，因此可能不會準確落在錄製時的位置，但時間軸上的片段會少得多",
     "bbs.config.recording.item_position_correction_ticks": "物品校正間隔",

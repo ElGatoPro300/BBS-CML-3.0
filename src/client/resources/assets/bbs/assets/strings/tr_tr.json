@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Kayıt geri sayımı (saniye cinsinden)",
     "bbs.config.recording.eating_arm_animation": "Kol animasyonu yeme",
     "bbs.config.recording.eating_arm_animation-comment": "Etkinleştirildiğinde, oyuncu ModelFormları yemek yerken veya içerken tutma kolunu kaldırır ve sallar (Öğe / Öğe kullanımı zaman izlerini kullanır). Yemek yerken kolu hareketlendirmeyen üçüncü şahıs oyuncularla eşleşmek için varsayılan olarak kapalıdır",
+    "bbs.config.recording.hide_captured_entities": "Yakalanan varlıkları gizle",
+    "bbs.config.recording.hide_captured_entities-comment": "Bir film düzenleyicide açıkken veya oynatılırken, içinde zaten replayi olan gerçek dünya varlıklarını çift görünmesinler diye gizler ve susturur. Hiçbir şey silinmez: yerlerinde kalırlar ve filmden çıkınca yeniden görünürler. Her replayin formunda saklanan UUID ile tanınırlar. Diğer oyuncular asla gizlenmez.",
     "bbs.config.recording.item_position_correction": "Eşya konumlarını düzelt",
     "bbs.config.recording.item_position_correction-comment": "Etkinleştirildiğinde, dünyada hareket eden bir eşya her N tikte bir (ve durduğunda bir kez) aksiyon klibi de alır; böylece oynatma sırasında bulunduğu yere geri konur. Varsayılan olarak kapalıdır: yalnızca eşyanın ortaya çıkışı ve değişiklikleri kaydedilir, eşya oyunun fiziğiyle hareket eder; bu yüzden kayıt sırasında düştüğü yere tam olarak düşmeyebilir, ancak zaman çizelgesinde çok daha az klip bulunur",
     "bbs.config.recording.item_position_correction_ticks": "Eşya düzeltme aralığı",

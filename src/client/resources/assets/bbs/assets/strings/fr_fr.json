@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Compte à rebours d'enregistrement (en secondes)",
     "bbs.config.recording.eating_arm_animation": "Animation du bras mangeant",
     "bbs.config.recording.eating_arm_animation-comment": "Lorsqu'il est activé, le joueur ModelForms lève et bouge le bras de maintien tout en mangeant ou en buvant (Utilisation de l'objet / Pistes de temps d'utilisation de l'objet). Désactivé par défaut pour correspondre aux joueurs à la troisième personne de Vanilla, qui n'animent pas le bras en mangeant",
+    "bbs.config.recording.hide_captured_entities": "Masquer les entités capturées",
+    "bbs.config.recording.hide_captured_entities-comment": "Tant qu'un film est ouvert dans l'éditeur ou en lecture, masque et rend muettes les vraies entités du monde qui y ont déjà un replay, pour ne pas les voir en double. Rien n'est supprimé : elles restent à leur place et réapparaissent quand vous quittez le film. Elles sont reconnues par l'UUID que conserve la forme de chaque replay. Les autres joueurs ne sont jamais masqués.",
     "bbs.config.recording.item_position_correction": "Corriger la position des objets",
     "bbs.config.recording.item_position_correction-comment": "Si activé, un objet en mouvement dans le monde reçoit aussi un clip d'action tous les N ticks (et un quand il s'immobilise), afin que la lecture le replace là où il était. Désactivé par défaut : seuls l'apparition de l'objet et ses changements sont enregistrés, et l'objet se déplace selon la physique du jeu. Il peut donc ne pas atterrir exactement au même endroit que pendant l'enregistrement, mais la timeline contient beaucoup moins de clips",
     "bbs.config.recording.item_position_correction_ticks": "Intervalle de correction des objets",

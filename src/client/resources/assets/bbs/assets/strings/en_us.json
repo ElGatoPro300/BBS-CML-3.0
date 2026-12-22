@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Recording countdown (in seconds)",
     "bbs.config.recording.eating_arm_animation": "Eating arm animation",
     "bbs.config.recording.eating_arm_animation-comment": "When enabled, player ModelForms raise and bob the holding arm while eating or drinking (Using item / Item use time tracks). Off by default to match vanilla third-person players, who do not animate the arm while eating",
+    "bbs.config.recording.hide_captured_entities": "Hide the captured entities",
+    "bbs.config.recording.hide_captured_entities-comment": "While a film is open in the editor or playing, hides and silences the real entities of the world that already have a replay in it, so they are not seen twice. Nothing is deleted: they stay where they are and are seen again when you leave the film. They are recognized by the UUID that the form of each replay keeps. Other players are never hidden.",
     "bbs.config.recording.item_position_correction": "Correct item positions",
     "bbs.config.recording.item_position_correction-comment": "When enabled, a moving world item also gets an action clip every N ticks (and one when it comes to rest), so its playback is put back where it was. Off by default: only the spawn of the item and its changes are recorded, and the item moves by the physics of the game, so it may not land exactly where it did while recording, but the timeline holds far fewer clips",
     "bbs.config.recording.item_position_correction_ticks": "Item correction interval",

@@ -730,6 +730,8 @@
     "bbs.config.recording.countdown-comment": "Felvétel visszaszámlálás (másodpercben)",
     "bbs.config.recording.eating_arm_animation": "Evés kar animáció",
     "bbs.config.recording.eating_arm_animation-comment": "Ha engedélyezve van, a ModelForms játékos evés vagy ivás közben felemeli és megbillenti a tartó karját (Használati cikk / Tárgyhasználati idősáv). Alapértelmezés szerint kikapcsolva, hogy megfeleljen a vanília harmadik személyű játékosoknak, akik evés közben nem animálják a kart",
+    "bbs.config.recording.hide_captured_entities": "Rögzített entitások elrejtése",
+    "bbs.config.recording.hide_captured_entities-comment": "Amíg egy film meg van nyitva a szerkesztőben vagy lejátszás alatt áll, elrejti és elnémítja a világ azon valódi entitásait, amelyeknek már van replayük benne, hogy ne látszódjanak kétszer. Semmi sem törlődik: a helyükön maradnak, és a filmből kilépve újra láthatók. A replayek formájában tárolt UUID alapján ismeri fel őket. A többi játékost soha nem rejti el.",
     "bbs.config.recording.item_position_correction": "Tárgyak helyzetének javítása",
     "bbs.config.recording.item_position_correction-comment": "Ha be van kapcsolva, a világban mozgó tárgy N tickenként egy akcióklipet is kap (és egyet, amikor megáll), így lejátszáskor visszakerül oda, ahol volt. Alapból ki van kapcsolva: csak a tárgy megjelenése és változásai kerülnek rögzítésre, és a tárgy a játék fizikája szerint mozog, ezért lehet, hogy nem pontosan ott áll meg, ahol a felvételkor, viszont az idővonalon sokkal kevesebb klip lesz",
     "bbs.config.recording.item_position_correction_ticks": "Tárgyjavítás időköze",
