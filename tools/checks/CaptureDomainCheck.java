@@ -263,8 +263,30 @@ public final class CaptureDomainCheck
         expect("Include takes only the listed types", new EntityTypeFilter(EntityTypeFilter.Mode.INCLUDE, cow).accepts("minecraft:cow") && !new EntityTypeFilter(EntityTypeFilter.Mode.INCLUDE, cow).accepts("mod:beast"));
         expect("Include with no types takes nothing", !new EntityTypeFilter(EntityTypeFilter.Mode.INCLUDE, Set.of()).accepts("minecraft:cow"));
 
+        candidates.begin(2);
+        captured.clear();
+
+        for (int id = 20; id < 25; id++)
+        {
+            candidates.announce(id);
+            places.put(id, SpawnCandidates.Place.INSIDE);
+        }
+
+        candidates.tick(resolver, (id) -> id != 20 && captured.add(id));
+
+        expect("the limit counts what was captured, and the rest is left out", captured.equals(List.of(21, 22)) && candidates.getLeftOut() == 2);
+        expect("the limit is told once", candidates.takeWarning() && !candidates.takeWarning());
+
         MobCaptureSetup setup = new MobCaptureSetup();
 
+        setup.newEntityList().add("minecraft:cow");
+        setup.newEntityMode = EntityTypeFilter.Mode.INCLUDE;
+
+        expect("each mode has its own list", setup.newEntityList().isEmpty() && !setup.newEntityTypes().accepts("minecraft:cow"));
+
+        setup.newEntityMode = EntityTypeFilter.Mode.EXCLUDE;
+
+        expect("the list of a mode is still there on coming back", !setup.newEntityTypes().accepts("minecraft:cow") && setup.newEntityTypes().accepts("minecraft:pig"));
         expect("the area follows the player", setup.area(100D, 0D, 0D).contains(110D, 0D, 0D) && !setup.area(0D, 0D, 0D).contains(110D, 0D, 0D));
         expect("a birth far below is out of the area", setup.area(0D, 0D, 0D).contains(0D, -60D, 0D) && !setup.area(0D, 0D, 0D).withHeight().contains(0D, -60D, 0D));
 

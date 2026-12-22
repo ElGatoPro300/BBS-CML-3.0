@@ -4,6 +4,7 @@ import mchorse.bbs_mod.entity.ActorEntity;
 
 import net.minecraft.entity.AreaEffectCloudEntity;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ExperienceOrbEntity;
 import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.entity.ItemEntity;
@@ -15,9 +16,10 @@ import net.minecraft.entity.decoration.InteractionEntity;
 import net.minecraft.entity.decoration.LeashKnotEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.world.World;
 
-/** Which entities that appear during a take can become replays. */
-final class CapturableSpawns
+/** Which entities that appear during a take can become replays: the server announces only those, and the author picks among their types. */
+public final class CapturableSpawns
 {
     private CapturableSpawns()
     {}
@@ -25,6 +27,21 @@ final class CapturableSpawns
     static boolean accepts(Entity entity)
     {
         return !hasOwnCapture(entity) && !changesWorld(entity) && !hasNoLook(entity);
+    }
+
+    /** Whether the entities of a type can: it goes by one made for it, which is never in the world. A type that cannot be made cannot be told, so it can. */
+    public static boolean accepts(EntityType<?> type, World world)
+    {
+        try
+        {
+            Entity entity = type.create(world);
+
+            return entity != null && accepts(entity);
+        }
+        catch (RuntimeException exception)
+        {
+            return true;
+        }
     }
 
     /** What the film gets in another way: as items, projectiles, orbs, ropes, players or actors. */

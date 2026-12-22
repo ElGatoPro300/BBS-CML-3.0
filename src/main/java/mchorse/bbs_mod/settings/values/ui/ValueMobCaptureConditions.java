@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.settings.values.ui;
 
+import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
 /**
  * Last choices of the Conditions tab of the mob capture overlay. Hidden from the settings
@@ -17,6 +19,11 @@ public class ValueMobCaptureConditions extends ValueGroup
     public final ValueBoolean playerModelForms = new ValueBoolean("player_model_forms", false);
     public final ValueBoolean recordSounds = new ValueBoolean("record_sounds", false);
     public final ValueBoolean recordNewEntities = new ValueBoolean("record_new_entities", true);
+    /** Whether only the included types of new entities are recorded, and not every one but the excluded. */
+    public final ValueBoolean includeEntityTypes = new ValueBoolean("include_entity_types", false);
+    public final ValueStringKeys excludedEntityTypes = new ValueStringKeys("excluded_entity_types");
+    public final ValueStringKeys includedEntityTypes = new ValueStringKeys("included_entity_types");
+    public final ValueInt maxNewEntities = new ValueInt("max_new_entities", 0, 0, MobCaptureSetup.MAX_NEW_ENTITIES);
     public final ValueBoolean recordRopes = new ValueBoolean("record_ropes", true);
     public final ValueBoolean recordOrbs = new ValueBoolean("record_orbs", true);
     public final ValueBoolean recordParticleEffects = new ValueBoolean("record_particle_effects", true);
@@ -41,6 +48,10 @@ public class ValueMobCaptureConditions extends ValueGroup
         this.add(this.playerModelForms);
         this.add(this.recordSounds);
         this.add(this.recordNewEntities);
+        this.add(this.includeEntityTypes);
+        this.add(this.excludedEntityTypes);
+        this.add(this.includedEntityTypes);
+        this.add(this.maxNewEntities);
         this.add(this.recordRopes);
         this.add(this.recordOrbs);
         this.add(this.recordParticleEffects);

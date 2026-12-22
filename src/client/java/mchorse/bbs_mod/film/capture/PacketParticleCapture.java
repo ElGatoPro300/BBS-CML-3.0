@@ -8,12 +8,8 @@ import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.UIBaseMenu;
-import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
-import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,9 +79,9 @@ final class PacketParticleCapture
             packet.getSpeed(), packet.getCount());
         boolean kept = this.sorter.add(tick, event);
 
-        if (!kept && this.sorter.takeWarning() && MinecraftClient.getInstance().player != null)
+        if (!kept && this.sorter.takeWarning())
         {
-            MinecraftClient.getInstance().player.sendMessage(Text.literal(this.full().get()), true);
+            TakeNotices.duringTake(this.full());
         }
 
         return kept;
@@ -104,17 +100,7 @@ final class PacketParticleCapture
 
         if (this.sorter.getRefused() > 0)
         {
-            IKey message = this.full();
-
-            MinecraftClient.getInstance().execute(() ->
-            {
-                UIBaseMenu menu = UIScreen.getCurrentMenu();
-
-                if (menu != null)
-                {
-                    menu.context.notifyError(message);
-                }
-            });
+            TakeNotices.afterTake(this.full());
         }
 
         /* Separate effects (another type, or far apart) are a Particle group each, and a heavy one a Particle stream */

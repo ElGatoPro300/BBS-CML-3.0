@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays.capture;
 
+import mchorse.bbs_mod.film.capture.EntityTypeFilter;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -80,7 +81,7 @@ final class CaptureConditionsTooltip implements ITooltip
     {
         IKey origin = this.setup.usePlayerOrigin ? UIKeys.FILM_MOB_CAPTURE_ORIGIN_PLAYER : UIKeys.FILM_MOB_CAPTURE_ORIGIN_COORDS;
 
-        return List.of(
+        List<IKey> conditions = new ArrayList<>(List.of(
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_RADIUS.format(String.valueOf((int) this.setup.areaSize)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_HEIGHT.format(yesNo(this.setup.includeHeight)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_ORIGIN.format(origin.get()),
@@ -89,7 +90,21 @@ final class CaptureConditionsTooltip implements ITooltip
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_PLAYERS.format(yesNo(this.setup.capturePlayers)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_NAMETAGS.format(yesNo(this.setup.playerNametags)),
             UIKeys.FILM_MOB_CAPTURE_SUMMARY_MODELS.format(yesNo(this.setup.playerModelForms))
-        );
+        ));
+
+        if (this.setup.recordNewEntities)
+        {
+            IKey mode = this.setup.newEntityMode == EntityTypeFilter.Mode.INCLUDE ? UIKeys.FILM_MOB_CAPTURE_NEW_TYPES_INCLUDE : UIKeys.FILM_MOB_CAPTURE_NEW_TYPES_EXCLUDE;
+
+            conditions.add(UIKeys.FILM_MOB_CAPTURE_SUMMARY_NEW_TYPES.format(mode.get(), String.valueOf(this.setup.newEntityList().size())));
+
+            if (this.setup.maxNewEntities > 0)
+            {
+                conditions.add(UIKeys.FILM_MOB_CAPTURE_SUMMARY_NEW_LIMIT.format(String.valueOf(this.setup.maxNewEntities)));
+            }
+        }
+
+        return conditions;
     }
 
     private static String yesNo(boolean value)

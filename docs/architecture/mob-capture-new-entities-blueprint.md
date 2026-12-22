@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16) and **NE5 ✅** (section 17); compiled, not run in game. NE6 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16), **NE5 ✅** (section 17) and **NE6 ✅** (section 18); compiled, not run in game. NE7 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -221,7 +221,7 @@ No new toggle is needed: **Don't spawn entities** is in every action clip and st
 | | Excluded NBT keys |
 | | **Record new entities** and **Types of new entities…** |
 
-*Types of new entities…* is disabled while *Record new entities* is off. The tooltip of the *Conditions* tab gets one line with the state of the
+*Types of new entities* can be changed also with *Record new entities* off (section 14). The tooltip of the *Conditions* tab gets one line with the state of the
 option.
 
 ### 6.2 Submenu (`UISpawnTypesOverlayPanel`)
@@ -255,7 +255,7 @@ In the 22 languages in the same change, with parity checked. The names of the ty
 | **NE3** ✅ | `CaptureListeners`, `s17`, `c22`, `CapturableSpawns`, conversion mark; conversions and hits in editor takes | Editor takes follow conversions and hits | Medium · high: threads, permissions, disconnects, what the film spawns |
 | **NE4** ✅ | `EntityTypeFilter`, `SpawnCandidates`, `CaptureArea`, `SpawnCapture`, the toggle and its value, groups; the area follows the player, also for world particles; domain checks | New entities are recorded | Medium · high: order of the tick, replays that appear, many at once |
 | **NE5** ✅ | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
-| **NE6** | Submenu, limit, notices, summary, server tip, texts | The types can be chosen | Medium · medium |
+| **NE6** ✅ | Submenu, limit, notices, summary, server tip, texts | The types can be chosen | Medium · medium |
 | **NE7** | The particle types of *Player capture* as a list of chosen particles with a picker, in place of the text separated by commas (section 14.1) | The types are picked and not typed | Medium · medium |
 | **NE8** | Closure: review of the limits, documents, in-game checklist | — | Low · low |
 
@@ -439,3 +439,17 @@ Asked by the author on 2026-12-22. Today the types are a text separated by comma
 - **Checked** outside the game, once and not kept: riders and riders of riders in the NBT, with and without captured ones. The check of the domain has no
   Minecraft classes in its classpath, so it does not cover this. The switch of the clip has to be looked at in game.
 - **Films recorded before** are not changed: their clips can be switched off by hand.
+
+## 18. NE6 implementation notes ✅ (compiled; `check_capture_domain`, extended, passes; not run in game)
+
+- **`UISpawnTypesOverlayPanel`**, opened from *Conditions*: the mode with a line that says what it does now, the available types and the chosen ones with a
+  search each, the limit and *Clear*. `UIEntityTypeList` shows the name of the game over the id, reads both in the search, and moves a type with one click,
+  keeping the scroll and the search.
+- **What is listed** is asked to `CapturableSpawns`, the class the server uses, with an entity made for each type that never enters the world, as the preview
+  of the mob form does. A type that cannot be made is listed. A chosen type of a mod that is not loaded stays in its list, shown by its id.
+- **Saved** as `include_entity_types`, `excluded_entity_types`, `included_entity_types` and `max_new_entities`. The filter and the limit are read when the take
+  starts.
+- **The limit** counts what was captured, not what was tried (`SpawnCandidates`). It is told once over the hotbar during the take, and in the editor when it
+  ends, with how many were left out: the ones that were inside the area. The two notices are in `TakeNotices`, shared with the ones of the world particles.
+- **A server without the mod**, or with a version older than NE3: the toggle is locked with its value kept, and a notice below it says why.
+- **The tooltip of *Conditions*** adds the mode with how many types are chosen and, if there is one, the limit.

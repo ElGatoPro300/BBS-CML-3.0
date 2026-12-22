@@ -664,6 +664,12 @@ public class ClientNetwork
         sendIfConnected(ServerNetwork.SERVER_ACTION_RECORDING, buf);
     }
 
+    /** Whether the server can tell what happens to the mobs around: it needs the mod, in a version that knows how. */
+    public static boolean isMobCaptureOnServer()
+    {
+        return isBBSModOnServer && ClientPlayNetworking.canSend(ServerNetwork.idFor(ServerNetwork.SERVER_MOB_CAPTURE));
+    }
+
     /**
      * Tells the server that a capture started or ended, so it tells what happens to the mobs around: their hits and conversions.
      * A server with an older mod does not know this, and is not told.
@@ -672,7 +678,7 @@ public class ClientNetwork
      */
     public static void sendMobCapture(boolean running, boolean births)
     {
-        if (!isBBSModOnServer || !ClientPlayNetworking.canSend(ServerNetwork.idFor(ServerNetwork.SERVER_MOB_CAPTURE)))
+        if (!isMobCaptureOnServer())
         {
             return;
         }

@@ -351,6 +351,11 @@ public final class MobCaptureRecorder
         this.packets.begin(this.playerSetup.worldParticleTypes(), area);
         ClientNetwork.sendMobCapture(true, this.recordsNewEntities());
 
+        if (this.recordsNewEntities())
+        {
+            this.spawns.begin(setup.newEntityTypes(), setup.maxNewEntities);
+        }
+
         if (this.recordsSounds())
         {
             this.soundDetector.start();
@@ -540,7 +545,7 @@ public final class MobCaptureRecorder
         }
 
         /* After the successors: what a mob of the take became is not a birth. The height always counts, or the mobs of the caves below would come too */
-        if (area != null && this.recordsNewEntities() && this.spawns.record(this, film, tick, world, area.withHeight(), this.entitySetup.newEntityTypes))
+        if (area != null && this.recordsNewEntities() && this.spawns.record(this, film, tick, world, area.withHeight()))
         {
             changed = true;
         }
@@ -1075,6 +1080,7 @@ public final class MobCaptureRecorder
             this.entityParticles.finish();
             this.emitters.finish();
             this.finishPackets(film);
+            this.spawns.finish();
             this.flushSounds(film);
 
             for (CaptureSession session : this.sessions.list())

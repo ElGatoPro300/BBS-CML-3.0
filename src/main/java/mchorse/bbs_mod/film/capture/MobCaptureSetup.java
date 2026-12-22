@@ -15,6 +15,9 @@ import java.util.UUID;
  */
 public class MobCaptureSetup
 {
+    /** The highest limit of new entities that can be asked for. */
+    public static final int MAX_NEW_ENTITIES = 10000;
+
     /** The setup of the overlay that waits for the recording to start, if any. */
     public static MobCaptureSetup pending;
 
@@ -22,9 +25,11 @@ public class MobCaptureSetup
     public boolean playerNametags = false;
     public boolean playerModelForms = false;
     public boolean recordSounds = false;
-    /** Whether the entities that appear during the take are captured too, and of which types. */
+    /** Whether the entities that appear during the take are captured too. */
     public boolean recordNewEntities = true;
-    public EntityTypeFilter newEntityTypes = EntityTypeFilter.EVERYTHING;
+    public EntityTypeFilter.Mode newEntityMode = EntityTypeFilter.Mode.EXCLUDE;
+    /** How many of them at most; 0 for no limit. */
+    public int maxNewEntities;
     public double areaSize = 32D;
     public boolean usePlayerOrigin = true;
     public boolean includeHeight = false;
@@ -37,6 +42,21 @@ public class MobCaptureSetup
     public final Set<UUID> selectedEntities = new HashSet<>();
     /** The picked entities whose replay gets the vanilla mob playback. */
     public final Set<UUID> vanillaPlaybackEntities = new HashSet<>();
+
+    /** A list for each mode, as the same one would mean the opposite when the mode changes. */
+    private final Set<String> excludedEntityTypes = new HashSet<>();
+    private final Set<String> includedEntityTypes = new HashSet<>();
+
+    /** The types chosen for the current mode, to be changed. */
+    public Set<String> newEntityList()
+    {
+        return this.newEntityMode == EntityTypeFilter.Mode.INCLUDE ? this.includedEntityTypes : this.excludedEntityTypes;
+    }
+
+    public EntityTypeFilter newEntityTypes()
+    {
+        return new EntityTypeFilter(this.newEntityMode, this.newEntityList());
+    }
 
     public boolean shouldCapture()
     {
@@ -65,6 +85,12 @@ public class MobCaptureSetup
         this.playerModelForms = prefs.playerModelForms.get();
         this.recordSounds = prefs.recordSounds.get();
         this.recordNewEntities = prefs.recordNewEntities.get();
+        this.newEntityMode = prefs.includeEntityTypes.get() ? EntityTypeFilter.Mode.INCLUDE : EntityTypeFilter.Mode.EXCLUDE;
+        this.maxNewEntities = prefs.maxNewEntities.get();
+        this.excludedEntityTypes.clear();
+        this.excludedEntityTypes.addAll(prefs.excludedEntityTypes.get());
+        this.includedEntityTypes.clear();
+        this.includedEntityTypes.addAll(prefs.includedEntityTypes.get());
         this.areaSize = prefs.areaSize.get();
         this.usePlayerOrigin = prefs.usePlayerOrigin.get();
         this.includeHeight = prefs.includeHeight.get();
@@ -89,6 +115,10 @@ public class MobCaptureSetup
         prefs.playerModelForms.set(this.playerModelForms);
         prefs.recordSounds.set(this.recordSounds);
         prefs.recordNewEntities.set(this.recordNewEntities);
+        prefs.includeEntityTypes.set(this.newEntityMode == EntityTypeFilter.Mode.INCLUDE);
+        prefs.maxNewEntities.set(this.maxNewEntities);
+        prefs.excludedEntityTypes.set(new HashSet<>(this.excludedEntityTypes));
+        prefs.includedEntityTypes.set(new HashSet<>(this.includedEntityTypes));
         prefs.areaSize.set(this.areaSize);
         prefs.usePlayerOrigin.set(this.usePlayerOrigin);
         prefs.includeHeight.set(this.includeHeight);
