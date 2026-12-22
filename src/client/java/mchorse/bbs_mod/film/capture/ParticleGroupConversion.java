@@ -61,15 +61,11 @@ public final class ParticleGroupConversion
 
         BaseValue.edit(film.replays, (replays) ->
         {
-            Replay replay = replays.addReplay();
+            Replay replay = ParticleReplays.add(replays, UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get(), position);
             ParticleStreamForm stream = new ParticleStreamForm();
 
             stream.events.set(result.stream().toText());
             replay.form.set(stream);
-            replay.label.set(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get());
-            replay.keyframes.x.insert(0F, position[0]);
-            replay.keyframes.y.insert(0F, position[1]);
-            replay.keyframes.z.insert(0F, position[2]);
         });
         MobCaptureRecorder.refreshFilmUi(film);
 

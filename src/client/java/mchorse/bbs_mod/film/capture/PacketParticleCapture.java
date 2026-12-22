@@ -148,15 +148,11 @@ final class PacketParticleCapture
 
         BaseValue.edit(film.replays, (replays) ->
         {
-            Replay replay = replays.addReplay();
+            Replay replay = ParticleReplays.add(replays, UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get() + suffix, anchor);
             ParticleStreamForm form = new ParticleStreamForm();
 
             form.events.set(part.stream().toText());
             replay.form.set(form);
-            replay.label.set(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get() + suffix);
-            replay.keyframes.x.insert(0F, anchor[0]);
-            replay.keyframes.y.insert(0F, anchor[1]);
-            replay.keyframes.z.insert(0F, anchor[2]);
 
             made[0] = replay;
         });
