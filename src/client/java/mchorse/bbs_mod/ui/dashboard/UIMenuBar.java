@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.projects.ProjectTrail;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.addons.UIAddonsOverlayPanel;
@@ -317,6 +318,8 @@ public class UIMenuBar extends UIElement
             {
                 this.row(menu, Icons.REFRESH, UIKeys.FILM_BACKUPS_MENU, film::openBackupsOverlay);
                 this.row(menu, Icons.UPLOAD, UIKeys.FILM_PROJECT_EXPORT, () -> FilmProjectActions.exportProject(film));
+                this.checkRow(menu, () -> film.getData().worldExport.enabled.get(), UIKeys.FILM_PROJECT_WORLD,
+                    () -> BaseValue.edit(film.getData().worldExport.enabled, (value) -> value.set(!value.get())));
             }
 
             this.row(menu, Icons.FOLDER, UIKeys.FILM_PROJECT_IMPORT, () -> FilmProjectActions.chooseImport(film));

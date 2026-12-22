@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.render.vanilla;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.armor.ArmorGlintMesh;
+import mchorse.bbs_mod.client.rendering.armor.ArmorPiece;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -63,7 +64,7 @@ final class SoftArmorDeferred
     {}
 
     /** @return whether the piece was queued and must not be drawn live */
-    static boolean tryDefer(List<ModelPart> parts, MatrixStack matrices, Piece piece)
+    static boolean tryDefer(List<ArmorPiece> parts, MatrixStack matrices, Piece piece)
     {
         boolean depthWrite = SoftArmorPolicy.writesDepth(piece.alpha());
         Map<String, Extent> extents = new HashMap<>();
@@ -139,7 +140,7 @@ final class SoftArmorDeferred
     }
 
     /** The cubes of the parts at the scale of a layer; for the near base also their extents in the eye space. */
-    private static List<Cube> collect(List<ModelPart> parts, MatrixStack matrices, SoftArmorPolicy.Layer layer, Map<String, Extent> extents, List<SoftArmorPolicy.LimbPoint> limbs)
+    private static List<Cube> collect(List<ArmorPiece> parts, MatrixStack matrices, SoftArmorPolicy.Layer layer, Map<String, Extent> extents, List<SoftArmorPolicy.LimbPoint> limbs)
     {
         List<Cube> cubes = new ArrayList<>();
         Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix());
@@ -148,9 +149,7 @@ final class SoftArmorDeferred
         {
             int part = i;
 
-            matrices.push();
-            matrices.scale(layer.scale(), layer.scale(), layer.scale());
-            parts.get(i).forEachCuboid(matrices, (entry, path, index, cuboid) ->
+            parts.get(i).forEachCuboid(matrices, layer.scale(), (entry, path, index, cuboid) ->
             {
                 String id = part + "/" + path + "/" + index;
 
@@ -161,7 +160,6 @@ final class SoftArmorDeferred
                     extents.put(id, extent(new Matrix4f(eye).mul(entry.getPositionMatrix()), cuboid, limbs));
                 }
             });
-            matrices.pop();
         }
 
         return cubes;

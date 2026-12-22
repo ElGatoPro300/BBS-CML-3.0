@@ -676,6 +676,28 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         return new Keyframe<>(id, this.factory);
     }
 
+    /**
+     * Takes the factory of the property the channel belongs to, when the channel was saved with another one that turns into it:
+     * a colour that used to be stored as an integer (the ARGB of the colour is the same number). The keys are rewritten through
+     * their data, so their interpolation, handles and curves stay as they were.
+     *
+     * @return whether the channel changed
+     */
+    public boolean convert(IKeyframeFactory<?> target)
+    {
+        if (this.factory == target || this.factory != KeyframeFactories.INTEGER || target != KeyframeFactories.COLOR)
+        {
+            return false;
+        }
+
+        MapType data = this.toData().asMap();
+
+        data.putString("type", CollectionUtils.getKey(KeyframeFactories.FACTORIES, target));
+        this.fromData(data);
+
+        return this.factory == target;
+    }
+
     @Override
     public BaseType toData()
     {

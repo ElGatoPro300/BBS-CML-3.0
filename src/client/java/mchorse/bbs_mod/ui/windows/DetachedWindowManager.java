@@ -1,9 +1,14 @@
 package mchorse.bbs_mod.ui.windows;
 
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.settings.values.ui.DetachedWindowPlacement;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
 import mchorse.bbs_mod.ui.dock.DockLayoutHost;
+import mchorse.bbs_mod.ui.dock.DockStackCollector;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
@@ -17,9 +22,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Native windows and scoped input/render context. All operations run on the client thread.
@@ -29,6 +36,8 @@ public final class DetachedWindowManager
     private static final Logger LOGGER = LoggerFactory.getLogger("BBS windows");
 
     private final List<DockDetachSession> sessions = new ArrayList<>();
+    /** Panels whose window failed: they stay docked until the user detaches them again. */
+    private final Set<String> failed = new HashSet<>();
     private DetachedWindow active;
     private boolean rendering;
 
@@ -135,10 +144,27 @@ public final class DetachedWindowManager
 
     public DetachedWindow detach(FilmDockLayout layout, String id)
     {
+        if (layout.getHost().isLayoutLocked())
+        {
+            return null;
+        }
+
+        this.failed.remove(id);
+
+        return this.open(layout, id, true);
+    }
+
+    /**
+     * Opens the window of a panel in the last place it had.
+     *
+     * @param focus whether the window takes the keyboard; one that comes back by itself doesn't
+     */
+    private DetachedWindow open(FilmDockLayout layout, String id, boolean focus)
+    {
         DockLayoutHost host = layout.getHost();
         UIElement panel = host.getDockPanels().get(id);
 
-        if (host.isLayoutLocked() || !host.isDockLayoutInteractionEnabled() || !(host instanceof UIFilmPanel film)
+        if (!host.isDockLayoutInteractionEnabled() || !(host instanceof UIFilmPanel film)
             || this.isDetached(host, id) || panel == null || panel.getParent() == null || panel.getContext() == null)
         {
             return null;
@@ -151,7 +177,8 @@ public final class DetachedWindowManager
         {
             String label = host.getDockPanelLabel(id) == null ? id : host.getDockPanelLabel(id).get();
 
-            window = new DetachedWindow(this, UIKeys.WINDOWS_TITLE.get() + " - " + label);
+            window = new DetachedWindow(this, UIKeys.WINDOWS_TITLE.get() + " - " + label,
+                BBSSettings.editorLayoutSettings.getWindow(id));
             session = new DockDetachSession(layout, id, panel, window);
             session.ownerMenu.context.unfocus();
             window.installPanel(panel, film, id);
@@ -160,13 +187,15 @@ public final class DetachedWindowManager
             this.sessions.add(session);
             layout.clearPanelDragState();
             layout.setup(true);
-            window.show();
+            window.show(focus);
+            BBSSettings.editorLayoutSettings.setWindow(id, window.getPlacement());
 
             return window;
         }
         catch (RuntimeException failure)
         {
             LOGGER.error("Unable to detach BBS panel {}", id, failure);
+            this.failed.add(id);
 
             try
             {
@@ -190,7 +219,20 @@ public final class DetachedWindowManager
         }
     }
 
-    public void redock(DetachedWindow window)
+    /** Puts back the panel of a film whose content goes away or moves elsewhere. */
+    public void release(DockLayoutHost host, String id, boolean reopen)
+    {
+        for (DockDetachSession session : List.copyOf(this.sessions))
+        {
+            if (session.host == host && session.panelId.equals(id))
+            {
+                this.redock(session.window, reopen);
+            }
+        }
+    }
+
+    /** @param reopen whether the window comes back by itself the next time its panel is available */
+    private void redock(DetachedWindow window, boolean reopen)
     {
         DockDetachSession session = this.sessions.stream().filter(item -> item.window == window).findFirst().orElse(null);
 
@@ -203,6 +245,8 @@ public final class DetachedWindowManager
 
         try
         {
+            BBSSettings.editorLayoutSettings.setWindow(session.panelId, window.getPlacement().withOpen(reopen));
+
             try (Scope scope = this.scope(window, false))
             {
                 window.releaseInput();
@@ -230,7 +274,7 @@ public final class DetachedWindowManager
         {
             try
             {
-                this.redock(session.window);
+                this.redock(session.window, !session.window.shouldClose());
             }
             catch (RuntimeException failure)
             {
@@ -243,11 +287,13 @@ public final class DetachedWindowManager
     {
         for (DockDetachSession session : List.copyOf(this.sessions))
         {
-            if (UIScreen.getCurrentMenu() != session.ownerMenu || !session.ownerMenu.main.isVisible()
-                || !((UIFilmPanel) session.host).isVisible()
-                || ((UIFilmPanel) session.host).getData() == null || session.window.shouldClose())
+            UIFilmPanel film = (UIFilmPanel) session.host;
+
+            /* Hiding the interface (F1) keeps the windows; only an export needs the panels back */
+            if (UIScreen.getCurrentMenu() != session.ownerMenu || film.recorder.isExporting()
+                || !film.isVisible() || film.getData() == null || session.window.shouldClose())
             {
-                this.redock(session.window);
+                this.redock(session.window, !session.window.shouldClose());
 
                 continue;
             }
@@ -255,6 +301,42 @@ public final class DetachedWindowManager
             try (Scope scope = this.scope(session.window, false))
             {
                 session.window.getMenu().update();
+            }
+        }
+
+        this.reopen();
+    }
+
+    /** Brings back, one per tick, the windows that were open when the editor was left. */
+    private void reopen()
+    {
+        if (!(UIScreen.getCurrentMenu() instanceof UIDashboard dashboard) || !dashboard.main.isVisible()
+            || !(dashboard.getPanels().panel instanceof UIFilmPanel film) || !film.isVisible() || film.getData() == null
+            || film.recorder.isExporting() || BBSModClient.getVideoRecorder().isFinalizing())
+        {
+            return;
+        }
+
+        Set<String> docked = null;
+
+        for (Map.Entry<String, DetachedWindowPlacement> entry : BBSSettings.editorLayoutSettings.getWindows().entrySet())
+        {
+            String id = entry.getKey();
+
+            if (!entry.getValue().open() || this.failed.contains(id) || this.isDetached(film, id))
+            {
+                continue;
+            }
+
+            if (docked == null)
+            {
+                docked = DockStackCollector.panelIds(film.getLayoutRoot());
+                docked.removeAll(film.getHiddenDockPanels());
+            }
+
+            if (docked.contains(id) && this.open(film.getDock(), id, false) != null)
+            {
+                return;
             }
         }
     }
@@ -267,7 +349,7 @@ public final class DetachedWindowManager
 
             if (window.shouldClose())
             {
-                this.redock(window);
+                this.redock(window, false);
 
                 continue;
             }
@@ -279,7 +361,8 @@ public final class DetachedWindowManager
             catch (RuntimeException failure)
             {
                 LOGGER.error("Detached BBS window failed; restoring panel {}", session.panelId, failure);
-                this.redock(window);
+                this.failed.add(session.panelId);
+                this.redock(window, true);
             }
         }
     }

@@ -141,7 +141,7 @@ public class CubicModelLoader implements IModelLoader
         newModel.model = theModel;
         CubicMaterialLoader.finish(models, id, model, links, modelBBS, theModel, newModel);
 
-        for (Animation animation : this.tryLoadingExternalAnimations(models, config).getAll())
+        for (Animation animation : loadExternalAnimations(models, config).getAll())
         {
             newModel.animations.add(animation);
         }
@@ -335,7 +335,7 @@ public class CubicModelLoader implements IModelLoader
     /**
      * Loading external animations mentioned in the config
      */
-    private Animations tryLoadingExternalAnimations(ModelManager models, MapType config)
+    static Animations loadExternalAnimations(ModelManager models, MapType config)
     {
         MolangParser parser = models.createParser();
         Animations animations = new Animations(parser);

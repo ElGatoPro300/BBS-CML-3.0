@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.Animator;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -20,6 +21,8 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Vector3f;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -38,6 +41,8 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     private boolean walking;
     private String animationRole;
     private final Camera orbitCamera = new Camera();
+    private final Vector3f testAngle = new Vector3f();
+    private String testBone = "";
 
     UIModelSettingsPreview()
     {
@@ -210,6 +215,24 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         }
     }
 
+    /** Adds an angle to the bend of a bone in this preview only. */
+    void testBend(String bone, Vector3f angle)
+    {
+        this.testBone = bone;
+        this.testAngle.set(angle);
+    }
+
+    private void applyTestBend()
+    {
+        ModelGroup group = this.preview.model instanceof Model cubic ? cubic.getGroup(this.testBone) : null;
+
+        if (group != null && group.joint != null && this.testAngle.lengthSquared() > 0F)
+        {
+            group.joint = group.joint.copy();
+            group.joint.rest.add(this.testAngle);
+        }
+    }
+
     void setSettings(ModelSettings settings)
     {
         this.clock.reset();
@@ -255,6 +278,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
                 this.preview.materialNames = current.materialNames;
                 this.preview.materialOwners = current.materialOwners;
                 this.preview.applyConfig(this.settings.toData().asMap());
+                this.preview.borrowBentLimbs(current);
                 /* Borrow the loaded buffers without taking ownership or forcing a different draw path. */
                 if (!this.preview.onCpu)
                 {
@@ -280,6 +304,22 @@ public final class UIModelSettingsPreview extends UIFormRenderer
             this.preview.getVaos().clear();
             this.preview.getVaos().putAll(current.getVaos());
         }
-        super.render(context);
+        /* The bones are shared with the world: the bends of the edited settings are on them only during the preview */
+        if (this.preview != null)
+        {
+            this.preview.applyBends();
+            this.applyTestBend();
+        }
+        try
+        {
+            super.render(context);
+        }
+        finally
+        {
+            if (current != null)
+            {
+                current.applyBends();
+            }
+        }
     }
 }

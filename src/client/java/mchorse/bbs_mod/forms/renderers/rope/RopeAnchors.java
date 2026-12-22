@@ -1,8 +1,5 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
-import mchorse.bbs_mod.mixin.client.ItemRenderStateAccessor;
-import mchorse.bbs_mod.mixin.client.LayerRenderStateAccessor;
-
 import mchorse.bbs_mod.client.renderer.item.FishingRods;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
@@ -18,6 +15,8 @@ import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.mixin.client.ItemRenderStateAccessor;
+import mchorse.bbs_mod.mixin.client.LayerRenderStateAccessor;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
 import mchorse.bbs_mod.modifiers.rope.RopeGrip;
@@ -29,13 +28,13 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.item.ItemRenderState;
 import net.minecraft.client.render.model.json.Transformation;
-import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.Leashable;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.RotationAxis;
@@ -119,7 +118,7 @@ final class RopeAnchors
                 this.matrices = renderer.collectMatrices(this.entity, this.transition);
             }
 
-            return this.matrices.has(bone) ? this.matrices.get(bone).matrix() : null;
+            return this.matrices.has(bone) ? this.matrices.get(bone).attachment() : null;
         }
 
         /** The matrix of a bone measured from the base of the form. */
