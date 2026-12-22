@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.windows;
 import mchorse.bbs_mod.graphics.window.NativeWindowFactory;
 import mchorse.bbs_mod.graphics.window.NativeWindowSurface;
 import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
+import mchorse.bbs_mod.settings.values.ui.DetachedWindowPlacement;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.window.WindowViewport;
@@ -23,14 +24,29 @@ public final class DetachedWindow
     private final double guiScale;
     private DetachedPanelMenu menu;
     private WindowViewport viewport;
+    private DetachedWindowPlacement.Bounds normalBounds;
     private boolean destroyed;
     private boolean closeRequested;
 
-    DetachedWindow(DetachedWindowManager manager, String title)
+    /** @param placement where to put it, or {@code null} to leave it to the system */
+    DetachedWindow(DetachedWindowManager manager, String title, DetachedWindowPlacement placement)
     {
         this.manager = manager;
         this.guiScale = Math.max(1D, MinecraftClient.getInstance().getWindow().getScaleFactor());
         this.surface = NativeWindowFactory.create(title);
+
+        if (placement != null)
+        {
+            DetachedWindowPlacement fitted = placement.fit(this.surface.monitors());
+
+            this.surface.place(fitted);
+            this.normalBounds = fitted.bounds();
+        }
+        else
+        {
+            this.normalBounds = this.surface.bounds();
+        }
+
         this.input = new DetachedWindowInput(this);
         this.renderer = new DetachedWindowRenderer(this);
         this.refreshViewport();
@@ -103,9 +119,29 @@ public final class DetachedWindow
         this.closeRequested = true;
     }
 
-    void show()
+    void show(boolean focus)
     {
-        this.surface.show();
+        this.surface.show(focus);
+    }
+
+    /** Where the window is now, to open it there again. */
+    DetachedWindowPlacement getPlacement()
+    {
+        this.trackBounds();
+
+        boolean maximized = this.surface.maximized();
+        DetachedWindowPlacement placement = new DetachedWindowPlacement(this.normalBounds, maximized, true);
+
+        return maximized ? placement.follow(this.surface.bounds(), this.surface.monitors()) : placement;
+    }
+
+    /** GLFW doesn't give the normal bounds of a maximized or minimized window, so the last ones are kept. */
+    private void trackBounds()
+    {
+        if (!this.surface.maximized() && !this.surface.minimized())
+        {
+            this.normalBounds = this.surface.bounds();
+        }
     }
 
     public void refreshViewport()
@@ -127,6 +163,7 @@ public final class DetachedWindow
     {
         try (DetachedWindowManager.Scope scope = this.manager.scope(this, false))
         {
+            this.trackBounds();
             this.refreshViewport();
             this.input.pump();
         }

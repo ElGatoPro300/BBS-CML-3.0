@@ -11,6 +11,34 @@
 		"pitch": true,
 		"head_limit": 45
 	},
+	"bends": {
+		"left_arm": {
+			"offset": -4.0,
+			"size": 4.0,
+			"min": [0.0, 0.0, 0.0],
+			"max": [150.0, 0.0, 0.0]
+		},
+		"right_arm": {
+			"offset": -4.0,
+			"size": 4.0,
+			"min": [0.0, 0.0, 0.0],
+			"max": [150.0, 0.0, 0.0]
+		},
+		"left_leg": {
+			"offset": -6.0,
+			"size": 4.0,
+			"invert_x": true,
+			"min": [0.0, 0.0, 0.0],
+			"max": [150.0, 0.0, 0.0]
+		},
+		"right_leg": {
+			"offset": -6.0,
+			"size": 4.0,
+			"invert_x": true,
+			"min": [0.0, 0.0, 0.0],
+			"max": [150.0, 0.0, 0.0]
+		}
+	},
 	"armor_slots": {
 		"helmet": {
 			"group": "armor_helmet"

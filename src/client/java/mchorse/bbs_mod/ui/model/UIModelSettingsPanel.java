@@ -225,6 +225,14 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         if (this.data == null || enabled == this.geometryMode) return;
         this.geometry.tree.cancel();
         this.geometry.viewport.stop();
+
+        if (enabled && BlockbenchConversion.isNeeded(this.data.getId()))
+        {
+            BlockbenchConversion.open(this.getContext(), this.data.getId(), () -> this.setGeometryMode(true));
+
+            return;
+        }
+
         if (enabled && !this.geometry.bind(this.data.getId())) return;
         this.geometryMode = enabled;
         this.showEquipmentPreview(false);
@@ -259,11 +267,29 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     {
         menu.action(Icons.BLOCK, UIKeys.UI_CREATOR_GEOMETRY, () -> this.setGeometryMode(true));
         menu.action(Icons.GEAR, UIKeys.CONFIG_TITLE, () -> this.setGeometryMode(false));
+
+        if (this.data != null)
+        {
+            menu.action(Icons.UPLOAD, UIKeys.MODELS_BLOCKBENCH_EXPORT, this::exportToBlockbench);
+        }
+
         if (this.geometryMode)
         {
             this.geometry.viewport.menu(menu);
             this.geometry.menu(menu);
         }
+    }
+
+    private void exportToBlockbench()
+    {
+        if (this.hasUnsavedChanges())
+        {
+            this.getContext().notifyError(UIKeys.MODELS_BLOCKBENCH_SAVE_FIRST);
+
+            return;
+        }
+
+        BlockbenchExport.open(this.getContext(), this.data.getId());
     }
 
     @Override

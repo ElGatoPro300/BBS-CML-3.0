@@ -163,14 +163,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     Matrix4f childO = child.origin();
                     Matrix4f mappedO = childO != null ? new Matrix4f(composer).mul(childO) : mappedM;
 
-                    if (child.evaluatedRotation() != null)
-                    {
-                        matrices.put(fullPath, mappedM, mappedO, child.evaluatedRotation());
-                    }
-                    else
-                    {
-                        matrices.put(fullPath, mappedM, mappedO);
-                    }
+                    Matrix4f mappedA = child.hasOwnAttachment() ? new Matrix4f(composer).mul(child.attachment()) : null;
+
+                    matrices.put(fullPath, new MatrixCacheEntry(mappedM, mappedO, child.evaluatedRotation(), mappedA));
                 }
             }
 

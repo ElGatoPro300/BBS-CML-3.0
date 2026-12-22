@@ -108,7 +108,7 @@ final class RopeAnchors
                 this.matrices = renderer.collectMatrices(this.entity, this.transition);
             }
 
-            return this.matrices.has(bone) ? this.matrices.get(bone).matrix() : null;
+            return this.matrices.has(bone) ? this.matrices.get(bone).attachment() : null;
         }
 
         /** The matrix of a bone measured from the base of the form. */

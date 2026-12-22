@@ -265,6 +265,7 @@ public final class OutlineMeshHull
             this.layout.extrude(this.posed, key / STEP / 16F, this.extruded);
             System.arraycopy(this.extruded, 0, shell.positions, 0, this.extruded.length);
             shell.vao.updateGeometry(this.extruded, this.layout.inward());
+            shell.vao.setData(new ModelVAOData(shell.positions, this.layout.inward(), null, this.layout.restTexCoords()));
             shell.pose = this.pose;
         }
 
