@@ -98,7 +98,8 @@ final class FilmVideoWindows
         }
     }
 
-    void sync()
+    /** Once a frame, with the interface shown or hidden. */
+    void sync(UIContext context)
     {
         Film data = this.film.getData();
         boolean changed = false;
@@ -163,6 +164,11 @@ final class FilmVideoWindows
             this.releasePlayers();
         }
         this.layer.setVisible(visible);
+
+        for (FilmVideoReferenceView view : this.views.values())
+        {
+            view.syncAudio(context);
+        }
     }
 
     private void create(String id, VideoClip clip)
