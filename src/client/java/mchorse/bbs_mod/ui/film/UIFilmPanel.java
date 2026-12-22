@@ -1116,8 +1116,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.renderPanelBackground(context);
 
-        /* With the interface hidden render() doesn't run */
+        /* With the interface hidden render() doesn't run, but detached windows can still edit the film */
         this.videoWindows.sync(context);
+
+        if (this.undoHandler != null && !this.recorder.isExporting())
+        {
+            this.undoHandler.submitUndo();
+        }
 
         this.preview.renderMenuBackdrop(context);
         this.tickLogic.update(context);

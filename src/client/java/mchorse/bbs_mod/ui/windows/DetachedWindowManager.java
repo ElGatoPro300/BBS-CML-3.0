@@ -243,9 +243,11 @@ public final class DetachedWindowManager
     {
         for (DockDetachSession session : List.copyOf(this.sessions))
         {
-            if (UIScreen.getCurrentMenu() != session.ownerMenu || !session.ownerMenu.main.isVisible()
-                || !((UIFilmPanel) session.host).isVisible()
-                || ((UIFilmPanel) session.host).getData() == null || session.window.shouldClose())
+            UIFilmPanel film = (UIFilmPanel) session.host;
+
+            /* Hiding the interface (F1) keeps the windows; only an export needs the panels back */
+            if (UIScreen.getCurrentMenu() != session.ownerMenu || film.recorder.isExporting()
+                || !film.isVisible() || film.getData() == null || session.window.shouldClose())
             {
                 this.redock(session.window);
 
