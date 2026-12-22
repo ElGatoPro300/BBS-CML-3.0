@@ -72,7 +72,7 @@ public final class FilmWorldCapture
         int interval = settings.sampleInterval.get();
         List<CameraSample> samples = CameraSampler.sample(film.camera, interval);
         List<ReplayAnchors.Anchor> anchors = ReplayAnchors.collect(film, interval, film.camera.calculateDuration());
-        ClientWorldSnapshotter.Capture capture = ClientWorldSnapshotter.capture(world, samples, anchors, settings.maxDistance.get(), settings.padding.get());
+        ClientWorldSnapshotter.Capture capture = ClientWorldSnapshotter.capture(world, samples, anchors, settings);
         FilmResolution size = film.resolution;
         double aspect = size.isConfigured() ? size.width.get() / (double) size.height.get() : 16D / 9D;
         WorldBaker.Source source = new WorldBaker.Source(world.getRegistryKey().getValue().toString(),

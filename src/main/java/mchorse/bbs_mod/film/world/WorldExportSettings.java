@@ -22,6 +22,12 @@ public final class WorldExportSettings extends ValueGroup
     public final ValueInt maxBlocks = new ValueInt("max_blocks", 1_000_000, 1000, 8_000_000);
     /* Ticks between two camera samples (clip starts and ends are always sampled). */
     public final ValueInt sampleInterval = new ValueInt("sample_interval", 4, 1, 40);
+    /* Keep the emitters whose light reaches a visible block, even when no camera sees them. */
+    public final ValueBoolean includeLightSources = new ValueBoolean("include_light_sources", true);
+    /* Keep the opaque blocks that shade the visible ones: the column up to the sky and the walls between lights and them. */
+    public final ValueBoolean includeOccluders = new ValueBoolean("include_occluders", true);
+    /* How far light is followed from an emitter, in blocks (the game's maximum is 15). */
+    public final ValueInt lightRadius = new ValueInt("light_radius", 15, 1, 15);
     /* Whether the load point is the one below, instead of the block under the first replay. */
     public final ValueBoolean customPivot = new ValueBoolean("custom_pivot", false);
     public final ValueInt pivotX = new ValueInt("pivot_x", 0, -30_000_000, 30_000_000);
@@ -37,6 +43,9 @@ public final class WorldExportSettings extends ValueGroup
         this.add(this.padding);
         this.add(this.maxBlocks);
         this.add(this.sampleInterval);
+        this.add(this.includeLightSources);
+        this.add(this.includeOccluders);
+        this.add(this.lightRadius);
         this.add(this.customPivot);
         this.add(this.pivotX);
         this.add(this.pivotY);

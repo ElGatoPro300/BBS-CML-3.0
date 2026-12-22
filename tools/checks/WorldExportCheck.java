@@ -1,6 +1,7 @@
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.data.DataParser;
 import mchorse.bbs_mod.data.DataToString;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.project.FilmProjectArchive;
 import mchorse.bbs_mod.film.project.ProjectAssetSource;
@@ -66,6 +67,46 @@ public final class WorldExportCheck
                     }
 
                     snapshot.putSection(sx, sy, sz, any ? data : null);
+                }
+            }
+        }
+
+        return snapshot;
+    }
+
+    /** The same floor and wall, plus torches and a roof, to test what lights and shades the visible blocks. */
+    private static BlockSnapshot lit(boolean torchNear, boolean torchFar, boolean roof, boolean torchBehindCamera)
+    {
+        BlockSnapshot snapshot = new BlockSnapshot();
+        int stone = snapshot.addState("minecraft:stone", true);
+        int torch = snapshot.addState("minecraft:torch", false, 14);
+
+        for (int sx = -4; sx <= 3; sx++)
+        {
+            for (int sy = -1; sy <= 1; sy++)
+            {
+                for (int sz = -4; sz <= 3; sz++)
+                {
+                    short[] data = new short[4096];
+
+                    for (int i = 0; i < 4096; i++)
+                    {
+                        int x = sx * 16 + (i & 15);
+                        int z = sz * 16 + ((i >> 4) & 15);
+                        int y = sy * 16 + (i >> 8);
+
+                        if (y <= 0 || (z == -10 && x >= -10 && x <= 10 && y >= 1 && y <= 8) || (roof && x == 0 && z == -3 && y == 12))
+                        {
+                            data[i] = (short) stone;
+                        }
+                        else if ((torchNear && x == 0 && y == 5 && z == -12) || (torchFar && x == 0 && y == 5 && z == -30)
+                            || (torchBehindCamera && x == 0 && y == 1 && z == -6))
+                        {
+                            data[i] = (short) torch;
+                        }
+                    }
+
+                    snapshot.putSection(sx, sy, sz, data);
                 }
             }
         }
@@ -198,6 +239,74 @@ public final class WorldExportCheck
         /* No camera pose: nothing is written */
         require(WorldBaker.bake(world, List.of(), actors, settings, 1.0, source).bundle() == null, "no camera, no world");
 
+        /* Light and shade: what is not seen but changes how the visible blocks look */
+        WorldExportSettings lightSettings = new WorldExportSettings();
+        lightSettings.maxDistance.set(40);
+        lightSettings.padding.set(0);
+        BlockSnapshot lights = lit(true, true, true, false);
+        List<CameraSample> front = List.of(new CameraSample(0, 0.5, 2.5, 0.5, 0F, 0F, 0F, 70F));
+        PackedBlockSet seenOnly = new PackedBlockSet();
+        new VisibilityScanner(lights, 40, 16D / 9D).scan(front, seenOnly);
+        long near = PackedBlockSet.pack(0, 5, -12);
+        long far = PackedBlockSet.pack(0, 5, -30);
+        long roofBlock = PackedBlockSet.pack(0, 12, -3);
+        require(!seenOnly.contains(near) && !seenOnly.contains(far) && !seenOnly.contains(roofBlock), "torches and roof are not seen by the camera");
+        require(seenOnly.contains(PackedBlockSet.pack(0, 8, -10)), "the top of the wall, which the near torch lights over the edge, is seen");
+        WorldBaker.Result litBake = WorldBaker.bake(lights, front, List.of(), lightSettings, 16D / 9D, source);
+        MapType stats = litBake.bundle().section().getMap("stats");
+        require(stats.getInt("visible") == seenOnly.size(), "visible count: " + stats.getInt("visible") + " vs " + seenOnly.size());
+        require(stats.getInt("lightSources") == 1, "only the torch within reach is kept: " + stats.getInt("lightSources"));
+        require(stats.getInt("occluders") >= 1, "the roof over a visible block is kept");
+        require(litBake.bundle().section().getInt("blocks") == stats.getInt("visible") + stats.getInt("lightSources") + stats.getInt("occluders"), "stats add up to blocks");
+        Map<String, Object> litInner = cast(readNbt(litBake.bundle().schematic()).get("Schematic"));
+        Map<String, Object> litBlocks = cast(litInner.get("Blocks"));
+        Map<String, Object> litPalette = cast(litBlocks.get("Palette"));
+        require(litPalette.containsKey("minecraft:torch"), "a torch is in the palette");
+        int lw = (Short) litInner.get("Width"), lh = (Short) litInner.get("Height"), ll = (Short) litInner.get("Length");
+        int[] litOffset = (int[]) litInner.get("Offset");
+        int[] litPivot = {litBake.bundle().section().getList("pivot").get(0).asNumeric().intValue(), litBake.bundle().section().getList("pivot").get(1).asNumeric().intValue(), litBake.bundle().section().getList("pivot").get(2).asNumeric().intValue()};
+        byte[] categories = (byte[]) cast(litInner.get("Metadata")).get("BBSCategory");
+        int[] litData = varints((byte[]) litBlocks.get("Data"), lw * lh * ll);
+        int[] counts = new int[4];
+        for (byte category : categories) counts[category]++;
+        require(counts[1] == stats.getInt("visible") && counts[2] == 1 && counts[3] == stats.getInt("occluders"), "category grid matches the stats");
+        require(categories[(((5 - (litOffset[1] + litPivot[1])) * ll) + (-12 - (litOffset[2] + litPivot[2]))) * lw + (0 - (litOffset[0] + litPivot[0]))] == 2, "the near torch is marked as light source");
+        require(categories[(((12 - (litOffset[1] + litPivot[1])) * ll) + (-3 - (litOffset[2] + litPivot[2]))) * lw + (0 - (litOffset[0] + litPivot[0]))] == 3, "the roof is marked as occluder");
+        require(((int[]) litInner.get("Offset")).length == 3 && litData.length == categories.length, "grids have the same size");
+
+        /* Light that is blocked does not count: a torch behind the wall on the other side, in a closed room */
+        BlockSnapshot sealed = lit(false, true, false, false);
+        WorldBaker.Result noLight = WorldBaker.bake(sealed, front, List.of(), lightSettings, 16D / 9D, source);
+        require(noLight.bundle().section().getMap("stats").getInt("lightSources") == 0, "a torch out of reach (>15) is not kept");
+
+        /* The options turn each part off */
+        lightSettings.includeLightSources.set(false);
+        require(WorldBaker.bake(lights, front, List.of(), lightSettings, 16D / 9D, source).bundle().section().getMap("stats").getInt("lightSources") == 0, "include_light_sources off");
+        lightSettings.includeLightSources.set(true);
+        lightSettings.includeOccluders.set(false);
+        require(WorldBaker.bake(lights, front, List.of(), lightSettings, 16D / 9D, source).bundle().section().getMap("stats").getInt("occluders") == 0, "include_occluders off");
+        lightSettings.includeOccluders.set(true);
+
+        /* With radius 1 light does not leave the emitter's own cell, and the torch is two blocks from the wall */
+        lightSettings.lightRadius.set(1);
+        require(WorldBaker.bake(lights, front, List.of(), lightSettings, 16D / 9D, source).bundle().section().getMap("stats").getInt("lightSources") == 0, "light_radius is applied");
+        lightSettings.lightRadius.set(15);
+
+        /* Priority under the cap: visible first, then lights, then shade, each cut reported by name */
+        BlockSnapshot torchBehind = lit(false, false, true, true);
+        List<CameraSample> openView = List.of(new CameraSample(0, 0.5, 2.5, 0.5, 180F, 20F, 0F, 70F));
+        lightSettings.maxBlocks.set(1_000_000);
+        MapType whole = WorldBaker.bake(torchBehind, openView, List.of(), lightSettings, 16D / 9D, source).bundle().section();
+        require(whole.getMap("stats").getInt("lightSources") == 1, "a torch torchBehind the camera that lights the floor in view is kept: " + whole.getMap("stats").getInt("lightSources"));
+        lightSettings.maxBlocks.set(1000);
+        WorldBaker.Result cut = WorldBaker.bake(torchBehind, openView, List.of(), lightSettings, 16D / 9D, source);
+        require(cut.warnings().contains("truncated") && cut.warnings().contains("truncated_light_sources"), "each cut has its own warning: " + cut.warnings());
+        require(cut.bundle().section().getMap("stats").getInt("visible") == 1000 && cut.bundle().section().getMap("stats").getInt("lightSources") == 0, "visible blocks take the room first");
+        lightSettings.maxBlocks.set(whole.getMap("stats").getInt("visible") + 1);
+        WorldBaker.Result room = WorldBaker.bake(torchBehind, openView, List.of(), lightSettings, 16D / 9D, source);
+        require(room.bundle().section().getMap("stats").getInt("lightSources") == 1 && !room.warnings().contains("truncated_light_sources")
+            && (room.warnings().contains("truncated_occluders") || room.bundle().section().getMap("stats").getInt("occluders") == 0), "with room for one more, the light comes before the shade: " + room.warnings());
+
         /* Archive: the world goes in as a declared asset and is not installed as a game asset */
         Path root = Files.createTempDirectory("bbs-world-check-");
         Path assets = Files.createDirectories(root.resolve("assets"));
@@ -212,7 +321,11 @@ public final class WorldExportCheck
             require(manifest.getString("format").equals("bbs-film-project") && manifest.getInt("version") == 1, "manifest format is unchanged");
             require(manifest.getMap("world").getString("schematic").equals("world/world.schem"), "manifest.world.schematic");
             boolean declared = false;
-            for (var path : manifest.getList("assets")) declared |= path.asString().equals("world/world.schem");
+            for (BaseType path : manifest.getList("assets"))
+            {
+                declared |= path.asString().equals("world/world.schem");
+            }
+
             require(declared, "an old reader requires the schematic in assets[]");
             System.out.println(DataToString.toString(manifest, true));
         }

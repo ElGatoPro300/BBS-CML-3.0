@@ -26,9 +26,11 @@ public final class ClientWorldSnapshotter
     public record Capture(BlockSnapshot snapshot, boolean capped)
     {}
 
-    public static Capture capture(ClientWorld world, List<CameraSample> samples, List<ReplayAnchors.Anchor> anchors, int maxDistance, int padding)
+    public static Capture capture(ClientWorld world, List<CameraSample> samples, List<ReplayAnchors.Anchor> anchors, WorldExportSettings settings)
     {
         BlockSnapshot snapshot = new BlockSnapshot();
+        int maxDistance = settings.maxDistance.get() + (settings.includeLightSources.get() ? settings.lightRadius.get() : 0);
+        int padding = settings.padding.get();
         Set<Long> wanted = new HashSet<>();
         int lastX = Integer.MIN_VALUE;
         int lastY = Integer.MIN_VALUE;
@@ -53,6 +55,25 @@ public final class ClientWorldSnapshotter
         for (ReplayAnchors.Anchor anchor : anchors)
         {
             request(wanted, anchor.x(), anchor.y(), anchor.z(), padding + 2, world);
+        }
+
+        if (settings.includeOccluders.get())
+        {
+            /* The sky above every column that is captured: what shades the blocks below is up there */
+            Map<Long, Integer> highest = new HashMap<>();
+
+            for (long key : wanted)
+            {
+                highest.merge(PackedBlockSet.pack(PackedBlockSet.unpackX(key), 0, PackedBlockSet.unpackZ(key)), PackedBlockSet.unpackY(key), Math::max);
+            }
+
+            for (Map.Entry<Long, Integer> column : highest.entrySet())
+            {
+                for (int sy = column.getValue() + 1; sy < world.getTopSectionCoord(); sy++)
+                {
+                    wanted.add(PackedBlockSet.pack(PackedBlockSet.unpackX(column.getKey()), sy, PackedBlockSet.unpackZ(column.getKey())));
+                }
+            }
         }
 
         Map<BlockState, Integer> states = new HashMap<>();
@@ -136,7 +157,7 @@ public final class ClientWorldSnapshotter
                     {
                         boolean opaque = state.isOpaqueFullCube(world, BlockPos.ORIGIN);
 
-                        index = snapshot.addState(BlockArgumentParser.stringifyBlockState(state), opaque);
+                        index = snapshot.addState(BlockArgumentParser.stringifyBlockState(state), opaque, state.getLuminance());
                         states.put(state, index);
                     }
 

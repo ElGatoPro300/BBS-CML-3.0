@@ -48,10 +48,12 @@ public final class SpongeSchematicWriter
     }
 
     /**
+     * @param categories one byte per position (1 visible, 2 light source, 3 occluder), written inside the schematic in
+     *                   {@code Metadata.BBSCategory}, laid out like {@code Blocks.Data} but one byte per cell, 0 for none
      * @param offset the {@code Offset} field: how far the min corner is from the load point (min corner - pivot)
      * @param date   epoch milliseconds written in the metadata (a parameter so the output is reproducible)
      */
-    public static Result write(BlockSnapshot snapshot, long[] positions, int[] offset, int dataVersion, String name, long date) throws IOException
+    public static Result write(BlockSnapshot snapshot, long[] positions, byte[] categories, int[] offset, int dataVersion, String name, long date) throws IOException
     {
         if (positions.length == 0)
         {
@@ -93,9 +95,11 @@ public final class SpongeSchematicWriter
         remap.put(BlockSnapshot.AIR, 0);
 
         int[] grid = new int[width * height * length];
+        byte[] categoryGrid = new byte[grid.length];
 
-        for (long key : positions)
+        for (int n = 0; n < positions.length; n++)
         {
+            long key = positions[n];
             int x = PackedBlockSet.unpackX(key);
             int y = PackedBlockSet.unpackY(key);
             int z = PackedBlockSet.unpackZ(key);
@@ -108,7 +112,10 @@ public final class SpongeSchematicWriter
 
             int index = remap.computeIfAbsent(state, (s) -> remap.size());
 
-            grid[((y - minY) * length + (z - minZ)) * width + (x - minX)] = index;
+            int cell = ((y - minY) * length + (z - minZ)) * width + (x - minX);
+
+            grid[cell] = index;
+            categoryGrid[cell] = categories[n];
         }
 
         ByteArrayOutputStream data = new ByteArrayOutputStream(grid.length);
@@ -133,6 +140,10 @@ public final class SpongeSchematicWriter
         out.writeUTF("Metadata");
         writeString(out, "Name", name);
         writeString(out, "Author", "BBS CML Edition");
+        out.writeByte(TAG_BYTE_ARRAY);
+        out.writeUTF("BBSCategory");
+        out.writeInt(categoryGrid.length);
+        out.write(categoryGrid);
         out.writeByte(TAG_LONG);
         out.writeUTF("Date");
         out.writeLong(date);

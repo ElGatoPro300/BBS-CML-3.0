@@ -64,22 +64,60 @@ public final class WorldBaker
             return new Result(null, warnings);
         }
 
-        long[] positions = visible.sortedByDistance();
-        boolean truncated = positions.length > settings.maxBlocks.get();
+        LightInfluence.Found influence = LightInfluence.find(snapshot, visible, settings.lightRadius.get(),
+            settings.includeLightSources.get(), settings.includeOccluders.get());
 
-        if (truncated)
+        if (influence.incomplete())
         {
-            positions = Arrays.copyOf(positions, settings.maxBlocks.get());
+            warnings.add("light_incomplete");
+        }
+
+        /* Priority when the cap bites: visible, then the lights that reach them, then the blocks that shade them */
+        int room = settings.maxBlocks.get();
+        long[] seen = visible.sortedByDistance();
+        long[] lights = influence.lightSources().sortedByDistance();
+        long[] shade = influence.occluders().sortedByDistance();
+        int keepSeen = Math.min(seen.length, room);
+
+        room -= keepSeen;
+
+        int keepLights = Math.min(lights.length, room);
+
+        room -= keepLights;
+
+        int keepShade = Math.min(shade.length, room);
+
+        if (keepSeen < seen.length)
+        {
             warnings.add("truncated");
         }
 
-        int[] pivot = pivot(settings, samples, anchors);
+        if (keepLights < lights.length)
+        {
+            warnings.add("truncated_light_sources");
+        }
 
+        if (keepShade < shade.length)
+        {
+            warnings.add("truncated_occluders");
+        }
+
+        long[] positions = new long[keepSeen + keepLights + keepShade];
+        byte[] categories = new byte[positions.length];
+
+        System.arraycopy(seen, 0, positions, 0, keepSeen);
+        System.arraycopy(lights, 0, positions, keepSeen, keepLights);
+        System.arraycopy(shade, 0, positions, keepSeen + keepLights, keepShade);
+        Arrays.fill(categories, 0, keepSeen, (byte) 1);
+        Arrays.fill(categories, keepSeen, keepSeen + keepLights, (byte) 2);
+        Arrays.fill(categories, keepSeen + keepLights, positions.length, (byte) 3);
+
+        int[] pivot = pivot(settings, samples, anchors);
         int[] corner = SpongeSchematicWriter.minCorner(positions);
         int[] offset = {corner[0] - pivot[0], corner[1] - pivot[1], corner[2] - pivot[2]};
-        SpongeSchematicWriter.Result written = SpongeSchematicWriter.write(snapshot, positions, offset, source.dataVersion(), source.name(), source.date());
-
-        MapType section = section(written, pivot, offset, settings, samples, aspect, source, truncated, scanner.getMissingColumns(), warnings);
+        SpongeSchematicWriter.Result written = SpongeSchematicWriter.write(snapshot, positions, categories, offset, source.dataVersion(), source.name(), source.date());
+        int[][] stats = {{keepSeen, seen.length}, {keepLights, lights.length}, {keepShade, shade.length}};
+        MapType section = section(written, pivot, offset, settings, samples, aspect, source, warnings.contains("truncated"), scanner.getMissingColumns(), stats, warnings);
 
         return new Result(new WorldBundle(WorldBundle.SCHEMATIC_PATH, written.bytes(), section), warnings);
     }
@@ -105,7 +143,7 @@ public final class WorldBaker
     }
 
     private static MapType section(SpongeSchematicWriter.Result written, int[] pivot, int[] offset, WorldExportSettings settings,
-        List<CameraSample> samples, double aspect, Source source, boolean truncated, long missingColumns, List<String> warnings)
+        List<CameraSample> samples, double aspect, Source source, boolean truncated, long missingColumns, int[][] stats, List<String> warnings)
     {
         MapType section = new MapType();
         MapType baked = new MapType();
@@ -129,6 +167,24 @@ public final class WorldBaker
         section.putInt("blocks", written.blocks());
         section.putBool("truncated", truncated);
         section.putInt("unloadedColumns", (int) missingColumns);
+
+        MapType counts = new MapType();
+        MapType found = new MapType();
+        MapType light = new MapType();
+
+        counts.putInt("visible", stats[0][0]);
+        counts.putInt("lightSources", stats[1][0]);
+        counts.putInt("occluders", stats[2][0]);
+        found.putInt("visible", stats[0][1]);
+        found.putInt("lightSources", stats[1][1]);
+        found.putInt("occluders", stats[2][1]);
+        counts.put("found", found);
+        section.put("stats", counts);
+        light.putBool("includeLightSources", settings.includeLightSources.get());
+        light.putBool("includeOccluders", settings.includeOccluders.get());
+        light.putInt("lightRadius", settings.lightRadius.get());
+        section.put("light", light);
+        section.putString("categoryTag", "Metadata.BBSCategory");
 
         baked.putInt("samples", samples.size());
         baked.putInt("firstTick", samples.get(0).tick());

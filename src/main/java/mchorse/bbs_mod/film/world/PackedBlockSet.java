@@ -72,6 +72,29 @@ public final class PackedBlockSet
         }
     }
 
+    /** Every key, in no particular order. */
+    public long[] keys()
+    {
+        long[] result = new long[this.size];
+        int count = 0;
+
+        for (long key : this.keys)
+        {
+            if (key != EMPTY)
+            {
+                result[count++] = key;
+            }
+        }
+
+        return result;
+    }
+
+    /** The distance stored for the key; the key must be in the set. */
+    public float distance(long key)
+    {
+        return this.distances[this.find(key)];
+    }
+
     /** The keys sorted by distance, nearest first (ties by key, so the order is deterministic). */
     public long[] sortedByDistance()
     {
