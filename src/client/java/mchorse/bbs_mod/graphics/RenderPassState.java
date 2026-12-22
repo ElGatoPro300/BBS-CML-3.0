@@ -157,22 +157,22 @@ public final class RenderPassState implements AutoCloseable
             return;
         }
 
-        OffscreenTarget offscreen = OffscreenTarget.current();
-
-        if (offscreen != null && offscreen.color() != null)
-        {
-            this.viewport[2] = offscreen.color().getWidth(0);
-            this.viewport[3] = offscreen.color().getHeight(0);
-
-            return;
-        }
-
         if (this.savedFramebuffer != null && !this.savedFramebuffer.textures.isEmpty())
         {
             Texture main = this.savedFramebuffer.getMainTexture();
 
             this.viewport[2] = main.width;
             this.viewport[3] = main.height;
+
+            return;
+        }
+
+        OffscreenTarget offscreen = OffscreenTarget.current();
+
+        if (offscreen != null && offscreen.color() != null)
+        {
+            this.viewport[2] = offscreen.color().getWidth(0);
+            this.viewport[3] = offscreen.color().getHeight(0);
 
             return;
         }

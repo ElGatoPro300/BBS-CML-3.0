@@ -753,13 +753,6 @@ public final class RenderPearlDraw
     {
         Minecraft client = Minecraft.getInstance();
         RenderTarget main = client.gameRenderer != null ? client.gameRenderer.mainRenderTarget() : null;
-        OffscreenTarget offscreen = OffscreenTarget.current();
-
-        if (offscreen != null && offscreen.colorView() != null)
-        {
-            return new TargetViews(List.of(offscreen.colorView()), offscreen.depthView(), false);
-        }
-
         Framebuffer fb = Framebuffer.current();
 
         if (fb != null)
@@ -770,6 +763,13 @@ public final class RenderPearlDraw
             {
                 return new TargetViews(colors, fb.getDepthTextureView(), false);
             }
+        }
+
+        OffscreenTarget offscreen = OffscreenTarget.current();
+
+        if (offscreen != null && offscreen.colorView() != null)
+        {
+            return new TargetViews(List.of(offscreen.colorView()), offscreen.depthView(), false);
         }
 
         RenderTarget mcBound = Framebuffer.currentMinecraft();

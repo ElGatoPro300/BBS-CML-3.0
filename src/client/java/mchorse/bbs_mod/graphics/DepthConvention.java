@@ -77,24 +77,11 @@ public final class DepthConvention
 
         List<GpuTexture> colors = new ArrayList<>(2);
         GpuTexture depth = null;
+        Framebuffer fb = Framebuffer.current();
         OffscreenTarget offscreen = OffscreenTarget.current();
 
-        if (offscreen != null)
+        if (fb != null)
         {
-            GpuTextureView cv = offscreen.colorView();
-            GpuTextureView dv = offscreen.depthView();
-
-            if (cv != null && !cv.isClosed())
-            {
-                colors.add(cv.texture());
-            }
-
-            depth = dv != null && !dv.isClosed() ? dv.texture() : null;
-        }
-        else if (Framebuffer.current() != null)
-        {
-            Framebuffer fb = Framebuffer.current();
-
             for (GpuTextureView cv : fb.getColorTextureViews())
             {
                 if (cv != null && !cv.isClosed())
@@ -104,6 +91,18 @@ public final class DepthConvention
             }
 
             GpuTextureView dv = fb.getDepthTextureView();
+            depth = dv != null && !dv.isClosed() ? dv.texture() : null;
+        }
+        else if (offscreen != null)
+        {
+            GpuTextureView cv = offscreen.colorView();
+            GpuTextureView dv = offscreen.depthView();
+
+            if (cv != null && !cv.isClosed())
+            {
+                colors.add(cv.texture());
+            }
+
             depth = dv != null && !dv.isClosed() ? dv.texture() : null;
         }
         else
