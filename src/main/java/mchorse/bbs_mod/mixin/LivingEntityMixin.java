@@ -27,6 +27,7 @@ public class LivingEntityMixin
     {
         Entity attacker = source.getAttacker();
         BBSMod.getActions().changedEntity((Entity) (Object) this);
+        BBSMod.getActions().attackedWith(attacker);
 
         if (source.isDirect() && attacker != null && attacker.getClass() == ServerPlayerEntity.class)
         {

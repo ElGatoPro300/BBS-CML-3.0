@@ -19,6 +19,7 @@
         "LightningConversionMixin",
         "MooshroomEntityMixin",
         "TadpoleEntityMixin",
+        "CreeperEntityMixin",
         "ServerPlayerEntityMixin",
         "LimbAnimatorAccessor",
         "LevelPropertiesAccessor",

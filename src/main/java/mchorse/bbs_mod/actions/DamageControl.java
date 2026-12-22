@@ -9,10 +9,15 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.Leashable;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.LeashKnotEntity;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.vehicle.VehicleEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtDouble;
 import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtFloat;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -32,6 +37,8 @@ public class DamageControl
     private List<Entity> entities = new ArrayList<>();
     private final Map<UUID, NbtCompound> pickedItems = new HashMap<>();
     private final Map<UUID, NbtCompound> changedEntities = new HashMap<>();
+    /** Where the living entities and the vehicles were at the start: one is only saved when something happens to it, and by then it can be somewhere else. */
+    private final Map<UUID, Place> places = new HashMap<>();
 
     private ServerWorld world;
 
@@ -42,6 +49,35 @@ public class DamageControl
     {
         this.world = world;
         this.enable = BBSSettings.damageControl.get();
+        this.rememberPlaces();
+    }
+
+    /** Takes where the entities are now as the place they go back to, for the ones that are saved from now on: a take starts. */
+    public void rememberPlaces()
+    {
+        this.places.clear();
+
+        if (!this.enable)
+        {
+            return;
+        }
+
+        for (Entity entity : this.world.iterateEntities())
+        {
+            if (entity instanceof LivingEntity || entity instanceof VehicleEntity)
+            {
+                this.rememberPlace(entity);
+            }
+        }
+    }
+
+    /** A player has none: it is where the person who plays wants. */
+    private void rememberPlace(Entity entity)
+    {
+        if (!(entity instanceof PlayerEntity))
+        {
+            this.places.put(entity.getUuid(), new Place(entity.getPos(), entity.getYaw(), entity.getPitch()));
+        }
     }
 
     public void addBlock(BlockPos pos, BlockState state, NbtCompound blockEntity)
@@ -89,6 +125,16 @@ public class DamageControl
 
         NbtCompound data = entity.writeNbt(new NbtCompound());
         data.putString("id", EntityType.getId(entity.getType()).toString());
+        /* Its riders are entities of their own: made again with it, they would be there twice */
+        data.remove("Passengers");
+
+        Place place = this.places.get(entity.getUuid());
+
+        if (place != null)
+        {
+            place.write(data);
+        }
+
         this.changedEntities.put(entity.getUuid(), data);
     }
 
@@ -175,6 +221,15 @@ public class DamageControl
                 }
 
                 existing.readNbt(this.withReachableLead(entry.getValue()));
+
+                /* It would walk back to what it was after */
+                if (existing instanceof MobEntity mob)
+                {
+                    mob.setTarget(null);
+                    mob.getNavigation().stop();
+                }
+
+                this.rememberPlace(existing);
             }
             else if (!entry.getValue().getString("id").equals("minecraft:player"))
             {
@@ -183,6 +238,7 @@ public class DamageControl
                 if (restored != null)
                 {
                     this.world.spawnEntity(restored);
+                    this.rememberPlace(restored);
                 }
             }
         }
@@ -237,6 +293,34 @@ public class DamageControl
 
         data.putString("id", EntityType.getId(item.getType()).toString());
         this.pickedItems.put(item.getUuid(), data);
+    }
+
+    /** Where an entity stood and looked at. */
+    private record Place(Vec3d position, float yaw, float pitch)
+    {
+        /** Puts an entity that was saved somewhere else here, standing still. */
+        private void write(NbtCompound data)
+        {
+            NbtList position = new NbtList();
+            NbtList rotation = new NbtList();
+            NbtList motion = new NbtList();
+
+            position.add(NbtDouble.of(this.position.x));
+            position.add(NbtDouble.of(this.position.y));
+            position.add(NbtDouble.of(this.position.z));
+            rotation.add(NbtFloat.of(this.yaw));
+            rotation.add(NbtFloat.of(this.pitch));
+
+            for (int i = 0; i < 3; i++)
+            {
+                motion.add(NbtDouble.of(0D));
+            }
+
+            data.put("Pos", position);
+            data.put("Rotation", rotation);
+            data.put("Motion", motion);
+            data.putFloat("FallDistance", 0F);
+        }
     }
 
     private static class BlockCapture

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin;
 
 import mchorse.bbs_mod.BBSMod;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.passive.PigEntity;
 import net.minecraft.entity.passive.VillagerEntity;
@@ -19,6 +20,6 @@ public class LightningConversionMixin
     @WrapMethod(method = "onStruckByLightning")
     private void bbs$strike(ServerWorld world, LightningEntity lightning, Operation<Void> original)
     {
-        BBSMod.getActions().withoutBirths(() -> original.call(world, lightning));
+        BBSMod.getActions().transformMob((Entity) (Object) this, () -> original.call(world, lightning));
     }
 }

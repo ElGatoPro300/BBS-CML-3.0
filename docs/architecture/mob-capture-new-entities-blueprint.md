@@ -323,6 +323,9 @@ NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_c
    replay is, and it comes back on leaving. A mob of the same type that was not captured is always seen. With *Hide the captured entities* off, both are.
 15c. A take over that film: the mob is seen again if it is picked or hit, and what is captured during the take is seen until it ends.
 
+15d. A zombie and a villager far apart, on hard: after the take both are back where they were at its start, also when the villager was turned. The
+   same after playing the film. A zombie that drowns, a creeper that explodes and a pig struck by lightning come back.
+
 **Player capture**
 
 16. A take with the entities off: ropes, orbs and particles as *Player capture* says. Each of its options off: it is not recorded.
@@ -509,7 +512,7 @@ The series was read again against the decisions of section 3. Two things did not
 
 - **D-NE11, conversions that vanilla does not make with `convertTo`:** the lightning on a pig or a villager, a mooshroom that is sheared and a tadpole that
   grows spawn the new mob like any other, so it was announced as a birth also when the old one had been left out. `LightningConversionMixin`,
-  `MooshroomEntityMixin` and `TadpoleEntityMixin` run them with the births paused (`ActionManager.withoutBirths`). A captured one is followed as before.
+  `MooshroomEntityMixin` and `TadpoleEntityMixin` run them with the births paused (`ActionManager.withoutBirths`, since section 22 through `transformMob`). A captured one is followed as before.
 - **A captured mount with a rider that was left out** lost the rider at playback, as its clip was switched off as a whole. Now the rider gets a clip of its
   own, where it was and at the same tick. The riders were checked outside the game, once and not kept.
 
@@ -532,3 +535,16 @@ A mob that lived in the world before the take goes on there, so at playback it w
 - **Sounds:** most reach the client with a place and no entity. One is left out when a hidden entity is within 1.5 blocks and is closer than any other, by
   a margin, as the actor of a replay can be in the same place; when in doubt it is heard. The clips of the film are never left out.
 - **It is still there:** it can be bumped into and hit, and the loop of a minecart that rolls and the particles it makes are not left out.
+
+## 22. The world after a take ✅ (reported by the author on 2026-12-22; compiled; not run in game)
+
+`DamageControl` saved an entity just before its first damage, so a villager turned by a zombie came back **where it was hit**, next to the zombie, which
+nobody had hurt and stayed there: it was attacked again, for real. A mob that turned into another one or exploded with no damage was never saved, and was lost.
+
+- **Places:** the control notes where the living entities and the vehicles are when it starts and at the start of each take (`rememberPlaces`), and what is
+  saved later goes back there, standing still. Only the places are noted for all of them; the rest is still saved when something happens.
+- **The attacker is saved too** (`attackedWith`), also when it hurts a player, and so is what a mob rides. A player is never moved by this.
+- **Saved without damage:** what `convertTo` converts, the conversions of section 20 (`transformMob`) and a creeper that explodes (`CreeperEntityMixin`).
+- **What took part in nothing stays where it is.** A mob that was loaded after the start has no place noted: it goes back to where it was when it was saved.
+- **Riders** are no longer saved inside their mount: made again with it they would be there twice.
+- It is the same control for the playback of films.

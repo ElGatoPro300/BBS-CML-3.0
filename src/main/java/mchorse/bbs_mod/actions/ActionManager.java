@@ -19,6 +19,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -139,6 +140,7 @@ public class ActionManager
     public void startCapture(ServerPlayerEntity player, boolean births)
     {
         this.captures.start(player, births);
+        this.controls(player.getServerWorld(), DamageControl::rememberPlaces);
     }
 
     public void stopCapture(UUID player)
@@ -180,6 +182,9 @@ public class ActionManager
      */
     public <T extends Entity> T convertMob(ServerWorld world, Entity mob, Supplier<T> operation)
     {
+        /* It is gone without being damaged, so it is saved here to come back with the world */
+        this.changedEntity(mob);
+
         T converted = this.captures.withoutBirths(operation);
 
         if (converted != null && this.isCapturing(world))
@@ -435,8 +440,14 @@ public class ActionManager
         this.withoutBirths(control::restore);
     }
 
-    /** Runs something whose spawned entities are not births for the capture: a mob that turns into another one, a world that comes back. */
-    public void withoutBirths(Runnable operation)
+    /** Turns a mob into another one, for the ones that vanilla does not convert: the new one is not a birth, and the old one is saved to come back with the world. */
+    public void transformMob(Entity mob, Runnable operation)
+    {
+        this.changedEntity(mob);
+        this.withoutBirths(operation);
+    }
+
+    private void withoutBirths(Runnable operation)
     {
         this.captures.withoutBirths(() ->
         {
@@ -580,6 +591,21 @@ public class ActionManager
         }
 
         this.controls(entity.getWorld(), (control) -> control.changedEntity(entity));
+
+        /* What a mob rides takes it along, so it goes back too */
+        if (!(entity instanceof PlayerEntity) && entity.hasVehicle())
+        {
+            this.changedEntity(entity.getVehicle());
+        }
+    }
+
+    /** An entity hurt another one: it is saved as well, or it would stay next to its victim when the world comes back. A player stays where it is. */
+    public void attackedWith(Entity attacker)
+    {
+        if (attacker != null && !(attacker instanceof PlayerEntity))
+        {
+            this.changedEntity(attacker);
+        }
     }
 
     public boolean isFirstPersonReplayPlayer(ServerPlayerEntity entity)

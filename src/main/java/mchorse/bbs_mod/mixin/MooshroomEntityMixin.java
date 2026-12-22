@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin;
 
 import mchorse.bbs_mod.BBSMod;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.MooshroomEntity;
 import net.minecraft.sound.SoundCategory;
 
@@ -17,6 +18,6 @@ public class MooshroomEntityMixin
     @WrapMethod(method = "sheared")
     private void bbs$shear(SoundCategory category, Operation<Void> original)
     {
-        BBSMod.getActions().withoutBirths(() -> original.call(category));
+        BBSMod.getActions().transformMob((Entity) (Object) this, () -> original.call(category));
     }
 }
