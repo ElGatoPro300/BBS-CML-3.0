@@ -1,0 +1,120 @@
+# Blockbench models blueprint: read and write `.bbmodel` (BB series)
+
+> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 to BB4 pending.
+
+## 1. What is built
+
+BBS reads the project file of Blockbench (`.bbmodel`) as one more model format, and can export a cubic model to it. The
+`bbs_exporter` addon is no longer needed to go from one to the other. It keeps working: `.bbs.json` does not change.
+
+In scope: bones, cubes, meshes, UV, textures and bone animations, for the project versions 4.x and 5.x.
+Out of scope: armatures with vertex weights, null objects (IK), locators, animation controllers, sound and particle
+keyframes. They are skipped with one line in the log, and the rest of the model loads.
+
+The addon and the files of Blockbench are the reference for the behavior. BBS CML 2.2 is not a source for this feature.
+
+## 2. What exists
+
+| Piece | Where | Use |
+|---|---|---|
+| Model and animation data | `Model`, `ModelGroup`, `ModelCube`, `ModelMesh`, `Animations` | Hold everything the addon exports. The reader fills them, the writer reads them |
+| Loader contract | `IModelLoader`, `ModelManager.setupLoaders` | One more loader. The first one that returns a model wins |
+| Suffixes for discovery, import and reload | `ModelFormats.SUFFIXES` | Add `.bbmodel` |
+| Texture per part of a bone | `ModelGroup.limbPart`, `ModelInstance.materialTextures`, `materialOwners` | For faces with another texture, as `MineimatorModelReader` does |
+| Images inside a model file | `CubicMaterialLoader.solid` | For the embedded textures |
+| Easing names | `AnimationInterpolation` | `linear`, `catmullrom` and `step` are there |
+
+## 3. Facts measured (2026-12-21)
+
+209 different `.bbmodel` files of the developer: 134 of version 4 and 75 of version 5.
+
+- **They sit beside their export.** 197 of the 209 have a `.bbs.json` in the same folder. Apart from that, counting repeated
+  copies, 48 folders of models have a `.bbmodel` and no other model.
+- **Version 5** moves the data of the bones from `outliner` to `groups`, linked by `uuid`.
+- **Animation signs.** Compared with the exports of the addon: version 4 has the signs of BBS. Version 5 has the position X and
+  the rotation X and Y with the opposite sign. No keyframe compared was an exception (more than 70,000 values in version 4 and
+  3,900 in version 5).
+- **Textures** are always embedded. 36 files draw with several, 4 cubes have several in the same cube, and 5 files mix UV sizes.
+- **Keyframes:** 26,716 linear, 20,937 catmullrom, 7 bezier. 94 have two values (before and after). 3,952 values are Molang.
+- **Rare:** 41 meshes, none with a face of more than 4 vertices. 2 files repeat the name of a bone. 1 file has an armature.
+- In 188 of the 197 pairs the bones and the number of cubes are the same in both files. The other 9 differ; the cause was not looked at.
+
+What the addon loses: the texture of each face, the second value of a keyframe, the handles of a bezier, and faces with more than
+4 vertices. By its code it also cannot import animations saved by BBS, which are stored per axis.
+
+## 4. Design
+
+Domain, pure Java, `src/main/java/mchorse/bbs_mod/models/blockbench/`:
+
+| Class | Role |
+|---|---|
+| `BlockbenchDocument` | Parses the JSON and hides the version: bones with their children, elements, textures and animations with the signs of BBS |
+| `BlockbenchModelReader` | Document to `Model`, with the texture of each part |
+| `BlockbenchAnimationReader` | Document to `Animations` |
+| `BlockbenchWriter` | `Model`, `Animations` and images to a `.bbmodel` |
+
+Adapters:
+
+| Class | Role |
+|---|---|
+| `BlockbenchModelLoader` (client) | Finds the file, prepares the textures, applies the `config.json` |
+| Export action in the model editor (client) | Writes the file, with an overwrite question |
+
+Rules of the reader:
+
+- **Repeated bone names** get a suffix, since a bone of BBS is found by its name. The log says so.
+- **Elements outside of any bone** go to a bone called `anchor`, as the addon does.
+- **Several textures:** each bone gets a `limbPart` child for each extra texture. A cube with several is split by faces.
+- **UV** of a texture with its own size are scaled to the one of the model.
+- **A PNG in the folder with the name of the texture** wins over the embedded one, so a texture can be replaced as today.
+- **Two values in a keyframe** become two keyframes at nearly the same tick. **Bezier** handles become the ones of BBS.
+- **Molang** goes through the parser of the model. A sign change of version 5 wraps the expression: `-(...)`.
+- **Bends, physics, IK, equipment** stay in `config.json`, which works for every format.
+
+Rules of the writer:
+
+- Version 4.10, format `free`, textures embedded.
+- What Blockbench does not have is baked or left out: the easings it lacks are sampled into linear keyframes, and axes keyed at
+  different ticks are joined, with the missing values sampled. The dialog tells what was baked.
+- `config.json` is not part of the file. The dialog says that bends and physics stay in BBS.
+
+## 5. Phases
+
+Each one compiles, passes the checks and ends in a commit.
+
+| Phase | Content | Done when |
+|---|---|---|
+| **BB0** | `BlockbenchDocument` and the geometry of `BlockbenchModelReader` | The 188 equal pairs give the same bones, corners and UV as their `.bbs.json` |
+| **BB1** | `BlockbenchModelLoader`, textures, `ModelFormats` | A folder with only a `.bbmodel` is listed and drawn. The other models load as before |
+| **BB2** | `BlockbenchAnimationReader` | The animations that both files have give the same pose at sampled ticks |
+| **BB3** | `BlockbenchWriter` and the export action, in every language | A model written and read again is the same. It opens in Blockbench 4 and 5 |
+| **BB4** | Reload on save (the watcher exists, section 6), conversion to `.bbs.json`, usage and in-game checklist | Saving in Blockbench updates the model in the game |
+
+BB0 and BB1 are already useful alone.
+
+## 6. Risks
+
+- **Models that change without asking.** Discovery reaches every `.bbmodel`. With decision 1, a folder that already has a model
+  keeps it. The 48 folders with only a `.bbmodel` show up as new models in the list.
+- **Load time.** The largest file is 2.7 MB because of its textures. It is parsed in the threads that load models. Measured in BB1.
+- **Half-written files.** `ModelManager.accept` drops the model as soon as its file changes, and reads it again. If that catches
+  Blockbench in the middle of a save, the model would stay as failed until the next change. BB4 reads again after a short wait.
+- **Reloads that are not needed.** With the suffix added, saving a `.bbmodel` also reloads a model that uses its `.bbs.json`.
+  It is harmless, but BB4 should skip it.
+- **Version 5 may change.** An unknown major version is read as 5 and logged.
+- **Writing for Blockbench 5** relies on its conversion of version 4 projects. It has to be tried in the program, by hand.
+
+## 7. Decisions to sign off
+
+1. **Both files in one folder.** Proposed: `.bbs.json` wins, so nothing that works today changes. To use the `.bbmodel`, the
+   `.bbs.json` is taken out of the folder. Alternative: the newest of the two wins.
+2. **Elements hidden in Blockbench** (2,745 cubes). Proposed: they are drawn, as the addon exports them. Alternative: leave them out.
+3. **Editing the geometry in BBS.** Proposed: a model read from a `.bbmodel` is read-only there, with an action to convert it to
+   `.bbs.json`. BBS never overwrites the project of the author.
+4. **Version to export.** Proposed: 4.10, to open in Blockbench 4 and 5.
+
+## 8. Verification
+
+The pairs of section 3 are the reference: the same model read through both files must match. It runs as a scratch fixture and is
+not committed, since the files belong to the developer. What needs the game (drawing, reload) and Blockbench (opening an export)
+goes to the checklist of BB4.
