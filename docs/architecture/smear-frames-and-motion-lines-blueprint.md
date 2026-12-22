@@ -1,0 +1,411 @@
+# Smear Frames and Motion Lines blueprint (SF0)
+
+> **Status:** SF0 written, no code yet. Decisions signed off in conversation (2026-12-22); the points of
+> section 15 were settled while writing and wait for the author's word. Follows
+> [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`.
+
+## 1. What is built
+
+Two modifiers over **one shared source of motion** (where a form or a bone was a moment ago):
+
+| | **Smear Frames** | **Motion Lines** |
+|---|---|---|
+| Id | `bbs:smear_frames` | `bbs:motion_lines` |
+| UI category | Deform (its first type) | Generate |
+| What it does | Stretches the form, or some limbs, along the way they came from | Draws streaks that follow that way |
+| Touches the geometry | Yes | No |
+
+Smear Frames has two modes with the same parameters:
+
+- **Simple:** a scale along the direction of the motion. One matrix, so it works on every form that draws something solid.
+- **Curved:** every vertex is dragged along its own path. A swinging arm leaves a bent fan, narrow at the shoulder and wide at
+  the hand. It starts with cubic models and falls back to Simple where it is not available.
+
+The *multiples* of traditional smear frames (repeated copies) are not built: the Trail already draws them.
+
+It also leaves the **base for geometry modifiers** (section 7): one place where a modifier changes the shape of a limb, read by
+every pass that draws it.
+
+## 2. References studied
+
+| Project | License | What was looked at |
+|---|---|---|
+| [BBSVFX](https://github.com/xavineditor/BBSVFX) (Xavin) | MIT | Smear and motion lines per bone |
+| [BBSVFX-CML-port](https://github.com/CameleonGamer/BBSVFX-CML-port) | MIT | The same logic adapted to CML 2.0 and 2.1 |
+| [SMEAR](https://hal.science/hal-04576817v1) (Basset, Bénard, Barla, SIGGRAPH 2024) | Paper; its [Blender add-on](https://extensions.blender.org/add-ons/smear/) is GPL-3 | Elongated in-betweens by motion offsets |
+
+**No code is copied from any of them.** The code of the GPL add-on was not read and must not be. What is taken is ideas:
+
+- From BBSVFX: streaks that start scattered through the volume of the limb, share the arc of its tip and get longer with the speed.
+- From the paper: a vertex moves along its trajectory by how much it trails behind or leads in front.
+
+What BBSVFX does that is **not** followed:
+
+- It draws the model about 20 more times per frame (16 faint copies and 4 solid ones by default) and lets them overlap.
+- Its stretch in the automatic mode is on the local Y axis of the bone, not along the motion.
+- It rewinds keyframes and x, y, z only: the walk cycle, the physics and the turn of the body leave no smear.
+
+## 3. What exists today
+
+| Piece | Use here |
+|---|---|
+| `TrailPoseBake`, `TimedHistory`, `BakedPose` | The solved pose (animation, IK, physics) by time. `BakedPose.blend` gives the pose between two moments. Recorded only while a Trail arms it (`CopyAdapters.armBake`) |
+| `TrailLiveState` | Position and body yaw of a live entity by game tick |
+| `TrailFilmAxes.position`, `TrailPath` | World position of a replay at any tick, and the cut distance for teleports |
+| `TrailAnchor` | The words for global and local motion: World, Follow position, Follow rotation |
+| `FilmAnchorSampler.posedMatrices` | The matrices of a replay at any tick, on private copies of the forms. **Not to be called in the middle of a draw** |
+| `StepTimeline`, `FilmModifierPlayback.movementTime` / `poseTime` / `transformTime` | The stepped time of each group |
+| `ModifierCapabilityCollect`, `ModifierCapabilityTables`, `ModifierFrameTables` | One walk per form and frame that fills a table per capability |
+| `BentLimbCache`, `BentLimb`, `BentVaos`, `ArmorBends` | A limb with its own deformed mesh, already read by the body, outline, glint, soft draw and armor |
+| `CustomVertexConsumerProvider.setSubstitute` | Wraps the vertices of what vanilla draws (mobs, items, blocks) |
+| `RopeRenderer`, `RopeMesh`, `RopePaint` | Strips drawn after a form, with render layers, soft queue and shadows |
+
+`TrailForm` also draws a ribbon behind a form, but from samples taken while drawing, so it depends on how the film was played.
+Motion Lines reads the shared source instead and gives the same picture when scrubbing and exporting.
+
+## 4. Decisions
+
+| Id | Decision |
+|---|---|
+| D-SF1 | **One modifier, two modes.** `mode` is stored, not keyed. Curved falls back to Simple on a form that cannot, and the panel says so. |
+| D-SF2 | **The Step Interpolation is respected.** Under a Step the smear goes from the previous held pose to the current one and **stays for the whole hold**. There is no duration parameter: the author switches the modifier on for the moments that need it (`enabled` and `envelope` are keyed). |
+| D-SF3 | **It is meant for short moments.** The defaults look right on a fast movement; no parameter exists only to hide it the rest of the time besides the minimum speed. |
+| D-SF4 | **Global and local motion** use the words of the Trail anchor (section 5.2). Default: World. |
+| D-SF5 | **Manual direction, keyed.** A vector that replaces the detected motion. It works on a still pose and in the form editor. |
+| D-SF6 | **A chosen bone and its children are one piece**, so an arm with an elbow does not break in steps. An option separates the bones. |
+| D-SF7 | **Held items and armor follow the limb** from the first phase that draws. |
+| D-SF8 | **The strength comes from the speed**, above a minimum. A teleport or a film cut makes no smear. |
+| D-SF9 | **Each copy of a Trail or an Array has its own smear.** |
+| D-SF10 | **Picking and gizmos use the form without smear.** |
+| D-SF11 | **Structures are included** in Curved, up to a size set by the user; above it they use Simple. |
+| D-SF12 | **Motion Lines is a separate modifier** and shares only the source of motion. |
+
+## 5. The source of motion
+
+### 5.1 What it gives
+
+For a form and a moment, a `MotionPath`: a few samples from the past to the present, each with the matrix of the form and of
+every bone, in the space of the form **now**. For a point `p` of a bone, `path(p, s)` is where that point was, with `s` from 0 (now) to 1 (the
+start of the window).
+
+- The number of samples depends on the window (one per tick, between 2 and 8), blended between them.
+- A sample past the start of the form, or across a cut (a step longer than the cut distance), ends the path there.
+
+### 5.2 Which motion counts
+
+| Option | Counts | Example |
+|---|---|---|
+| **World** (default) | Everything | A character that dashes is stretched whole |
+| **Follow position** | Everything but the travel of the actor (entity position and translation of the root form) | A spin on a moving horse |
+| **Follow rotation** | Only what moves inside the form: limbs, animation, body parts | A sword swing while running |
+
+A body part counts the motion of the bone that carries it in the three of them, so a sword in the hand always smears. With Follow rotation a form
+without bones or body parts has no motion: the panel shows a notice.
+
+### 5.3 Where the past comes from
+
+In this order, as `TrailSampler` does:
+
+1. The recorded history, which has the IK and the physics. The bake is armed by the Smear as it is by a Trail, with the longer of both windows.
+2. In a film, a new evaluation at that tick (a jump of the playhead, the first frames). It is prepared **before the form is drawn**, where
+   the film draws the copies today, never inside `render3D`. It is kept while the film stays on the same tick.
+3. Otherwise nothing: no smear.
+
+Physics cannot be evaluated again, so a jump may show a slightly different smear from the same frame reached by playing. The Trail has the same limit.
+
+The film draws the original one tick behind the film time (the note in `CopyFilmRenderer#drawCopy`). The present of the path is the moment **as drawn**, or a still form would smear by one tick.
+
+| Context | Past |
+|---|---|
+| Film, video export | History, then a new evaluation |
+| Live form (morph, entity) | History |
+| Form editor, model block | History on the preview clock; Manual always works |
+| First person arm | None in this series |
+
+### 5.4 With a Step Interpolation
+
+- The motion is always **the one that is drawn**, wherever the Step is in the stack.
+- Each group has its own time (movement, pose, transform). For each, the start of the window is the stepped time of
+  `held time - window`, so a window shorter than a step still reaches the previous hold.
+- Between the two holds the path is their blend. The speed is the distance over the real ticks between them.
+- The first hold has no past and no smear.
+- The order in the stack decides only at which time the Smear reads **its own keys**, as for any modifier.
+
+## 6. The two modes
+
+### 6.1 Shared strength
+
+For each piece, from the box of its geometry:
+
+1. `speed`: blocks per tick of the corner of the box that moves the most. An arm is measured at the hand.
+2. `factor`: 0 below `min_speed`, 1 at `min_speed + speed_fade`, smooth in between.
+3. `length`: path length × `amount` × `factor` × `envelope`, no longer than `max_length`.
+
+Manual takes the vector as the path and skips 1 and 2.
+
+### 6.2 Simple
+
+`u` is the direction of the motion of the centre of the piece, `w` the width of its box along `u` and `L` the length. A point moves by
+
+```text
+t  = (max(u) - p·u) / w          0 at the leading side, 1 at the trailing one
+p' = p - u · L · (t - lead)
+```
+
+This is one matrix, a scale along `u` that keeps the leading side still (with `lead` at 0). It is built in the space of the root of
+the form and multiplied **in front of** the matrix of each bone when it is drawn, not pushed on the stack while the tree is walked. So a child is not
+stretched twice, and an item or an armor takes the same matrix. Normals use the inverse transpose.
+
+`squash` thins the other two axes to keep the volume. `w` has a minimum of 1/16 of a block.
+
+### 6.3 Curved
+
+The same `t` for each vertex, but with the direction of **its own** path, and the vertex slides along that path:
+
+```text
+t  = position of p in the box of the piece along its own direction
+p' = path(p, t · L / length of the path)
+```
+
+- In a straight movement it gives the same as Simple. This is the first check of the domain.
+- In a turn, what is far from the pivot moves more: the shoulder stays and the hand opens.
+- Each vertex follows its own bone, so an elbow that bends counts. The box and the strength belong to the piece.
+- `lead` pushes the leading side forward along the present direction. It does not read the future, which a live form does not have.
+- `noise` changes the length by strips of the texture, for ragged ends.
+- Normals are made again from the deformed faces, and the tangents with them for the shader packs.
+
+A cube has 8 corners, so a face is cut into a grid before it is deformed. The level (1, 2, 4 or 8 cuts per side) comes from how
+much the path turns: a straight one needs none. The cut mesh is kept per limb and level; only the positions change per frame.
+
+## 7. The base for geometry modifiers
+
+Only what Smear needs is written. The second geometry modifier will say what is missing.
+
+**Two families**, which do not share a path:
+
+| Family | Changes | How often | Examples |
+|---|---|---|---|
+| **Deform** | Positions and normals, never the faces | Each frame | Smear, twist, taper, bend by a curve |
+| **Edit** | The faces | Once, then kept | Bevel, subdivide, remesh |
+
+This series builds **Deform** and the seam both need. Edit has its place in the order and no code.
+
+**Order:** edit → bend of the joint (`BoneBend`) → deforms in stack order → draw. A bend is not a modifier and stays in the pose.
+
+**The seam:** every pass asks one object for the geometry of a limb. Today `ModelInstance.getDrawVao` and `getBentLimb` answer with the bent limb; they
+become the answer "as it is drawn now", bent and deformed.
+
+| Reader | Takes the deformed geometry |
+|---|---|
+| Body with and without VAO (`CubicVAORenderer`, `CubicCubeRenderer`) | Yes |
+| Glint, colour passes, outlines (`BentVaos`), soft queue (`ModelFormSoftDraw`), shadow pass | Yes |
+| Armor (`ArmorBends`, `ArmorPiece`), held items, head slot, elytra | Yes |
+| Picking, gizmos, anchors, ropes, camera trackers | No (D-SF10) |
+| Colour mask and gradient boxes (`ModelColorBounds`), texture bindings, fluid contacts, hitbox | No: they keep the form at rest or posed, so a gradient does not slide |
+
+**Contract (names to confirm in SF6):**
+
+```java
+/** A modifier that changes the shape of what is drawn, without changing its faces. */
+public interface IGeometryModifier
+{
+    void contributeGeometry(GeometryTarget target, ModifierEnv env);
+}
+
+/** One deform of a form for one draw, with its parameters already read. */
+public interface GeometryDeform
+{
+    /** The matrix that does the same on the whole piece, or null when only the vertices can tell. */
+    Matrix4f matrix(GeometryPiece piece);
+
+    void deform(GeometryPiece piece, float[] positions, float[] normals);
+}
+```
+
+A deform that has a matrix costs nothing per vertex, which is how Simple works in every form. `GeometryTable` is filled by the walk that already
+exists; no new walk and no `instanceof` in a renderer.
+
+## 8. Forms
+
+| Form | Simple | Curved | How Curved is drawn |
+|---|---|---|---|
+| Cubic model (and OBJ parts) | Form, limbs | SF7 | Deformed limb mesh |
+| BOBJ, emoticon | Form, limbs | SF8 | After the skinning, on the CPU while it smears (the GPU path is left aside) |
+| Mob | Form, limbs | SF8 | Wrapped vertices, by bone (`ModelPartMixin`) |
+| Item, block | Form | SF9 | Wrapped vertices |
+| Structure | Form | SF9 | The CPU path of `BakedStructure`, up to the size limit |
+| Extruded | Form | SF9 | Its mesh, if it can be reached without a path of its own; if not, a limit |
+| Billboard, image, video, label, framebuffer | Form | Falls back to Simple | They are flat: little to gain |
+| Fluid | Form | Falls back to Simple | |
+| Particles, light, anchor, trail | Not supported | Not supported | Notice through `evaluateFormSupport` |
+
+A body part is a form of its own and follows its row. In the Form scope the body parts are included, as one piece with the form.
+
+A flat form that moves straight towards its own face shows nothing in Simple: it has no width in that direction.
+
+## 9. Authoring contract: Smear Frames
+
+- **Capability:** `IGeometryModifier`. **Scopes:** Form and Limb. No Replay or Clip; `supportsClipModifiers()` is false.
+- **Render layer role:** `NONE`. It draws and repaints nothing of its own.
+- **Envelope:** yes, it scales the length.
+- **Per-limb weights:** scale the length of the piece of that limb, read through `ModifierTargetWeights#resolve`.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `enabled` | bool, keyed | on | Package row |
+| `mode` | stored | Simple | Simple, Curved |
+| `amount` | float, keyed | 1 | Times the length of the path |
+| `window` | float, keyed | 2 | Ticks back |
+| `max_length` | float, keyed | 2 | Blocks; 0 is no limit |
+| `lead` | float, keyed | 0 | 0 all behind, 1 all in front |
+| `squash` | float, keyed | 0 | 0 to 1 |
+| `min_speed` | float, keyed | 0.15 | Blocks per tick |
+| `speed_fade` | float, keyed | 0.2 | Blocks per tick |
+| `motion` | stored | World | World, Follow position, Follow rotation |
+| `cut_distance` | float, stored | 8 | Blocks in a tick, as in the Trail |
+| `direction` | stored | Automatic | Automatic, Manual |
+| `manual_x`, `manual_y`, `manual_z` | float, keyed | 0 | Blocks, the way the smear is left behind |
+| `manual_space` | stored | Local | Local (turns with the form), World |
+| `separate_bones` | bool, stored | off | Limb scope |
+| `noise`, `noise_scale`, `noise_seed` | float, keyed | 0, 8, 0 | Curved only |
+
+The numbers of the speed are a first guess and are set in the game in SF4. Every keyed parameter is an exposed variable with the same id; there are no
+instance variables, as it is not a generator.
+
+**Panel sections:** *Shape* (mode, amount, max length, lead, squash), *Motion* (motion, window, minimum speed, fade, cut distance),
+*Direction* (automatic or manual, vector, space), *Ragged ends* (noise, closed, Curved only), and *Separate bones* next to the limb tree.
+
+**Order in the stack**
+
+| Stack, top to bottom | Result |
+|---|---|
+| Smear, Trail | Each copy has the smear of **its own moment** |
+| Trail, Smear | Each copy has the smear of its own motion too, with the parameters read now |
+| Smear, Shake | The Shake is part of the motion that is drawn, so it smears |
+| Two Smears on the same limb | They add, in order: one for the travel and one manual, for instance |
+
+**Global setting:** the largest structure Curved deforms, in vertices (default 20,000).
+
+## 10. Authoring contract: Motion Lines
+
+- **Capability:** `IMotionLinesModifier`, which fills a table of its own, as the ropes do. **Scopes:** Form and Limb.
+- **Compatible forms:** all with a box; it only reads where they were.
+- **Render layer role:** `SOURCE`, on layer 1 by default, as the ropes, so a colour made for the form does not tint the lines.
+- **Envelope:** yes, on the opacity.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `count` | int, keyed | 9 | Per piece |
+| `window` | float, keyed | 4 | Ticks back: how much of the path a line covers |
+| `length` | float, keyed | 1 | Times the path |
+| `max_length` | float, keyed | 2 | Blocks |
+| `length_random` | float, keyed | 0.5 | 0 to 1 |
+| `width`, `taper` | float, keyed | 0.03, 1 | Blocks; taper 0 keeps the width, 1 ends in a point |
+| `spread` | float, keyed | 1 | Times the box of the piece: where the lines start |
+| `gap` | float, keyed | 0 | Blocks between the form and the start of a line |
+| `start_color_*`, `end_color_*` | float, keyed | white, white with alpha 0 | Four channels each |
+| `color_source` | stored | Own | Own, Average of the texture of the form |
+| `seed` | float, keyed | 0 | Place and length of each line; keying it makes them flicker |
+| `luminous` | bool, stored | off | Not lit |
+| `min_speed`, `speed_fade`, `motion`, `cut_distance`, `direction`, `manual_*`, `manual_space`, `separate_bones` | | | As in Smear Frames |
+
+- The place of a line is a point of the box of the piece chosen by the seed, so it does not depend on what was drawn before.
+- It follows `path(p, s)` of that point: in a swing the lines curve.
+- Each one is a strip turned to the camera, with its width joined at the bends.
+- Under a Step the lines hold with the form, for the whole hold.
+- A copy of a Trail or an Array draws its own.
+
+**Shared code.** The parameters both modifiers have (speed, motion, cut, direction, pieces) live in one group (`MotionSettings`) with one block of the panel, one set of
+variables and one set of texts.
+
+## 11. Classes
+
+| Class | Layer | Role |
+|---|---|---|
+| `modifiers/motion/`: `MotionPath`, `MotionFrame`, `MotionSettings`, `MotionStrength`, `MotionPieces` | Domain, new | Path, which motion counts, shared parameters, speed to strength, bones to pieces |
+| `modifiers/geometry/`: `IGeometryModifier`, `GeometryDeform`, `GeometryPiece`, `GeometryTarget`, `GeometryTable`, `FaceGrid` | Domain, new | The base of section 7 and the cut of the faces |
+| `modifiers/smear/`: `SmearModifier`, `SmearModifierType`, `SmearVariables`, `SmearMode`, `SmearDeform` | Domain, new | The modifier and its maths |
+| `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
+| `ModifierCapabilityCollect`, `ModifierCapabilityTables` | Domain, changed | Two tables more |
+| `modifiers/motion/` (client): `MotionSampler`, `FilmMotionSource`, `LiveMotionSource` | Adapter, new | History or evaluation of the past |
+| `CopyAdapters` | Adapter, changed | The bake is armed by whoever needs it, with the longest window |
+| `cubic/render/DeformedLimbCache` | Adapter, new | The mesh of a limb deformed for one draw, over `BentLimbCache` |
+| `ModelInstance`, `CubicVAORenderer`, `CubicCubeRenderer`, `ModelFormSoftDraw`, `BentVaos`, `ArmorBends`, `ModelFormEquipmentPass` | Adapter, changed | Ask the seam |
+| `forms/renderers/utils/DeformingVertexConsumer` | Adapter, new | Curved for what vanilla draws |
+| `forms/renderers/motionlines/MotionLinesRenderer` | Adapter, new | Strips after the form, next to `RopeRenderer` |
+| `modifiers/types/smear/`, `modifiers/types/motionlines/` | UI, new | Client descriptors and panels |
+
+`ModelInstance` and `ModifierCapabilityCollect` are long already: they only delegate. The strips of the ropes and the lines
+are compared in ML1; what both need moves to a shared class instead of being written twice.
+
+## 12. Phases
+
+Each phase compiles and is one commit or more. One phase per request.
+
+| Phase | Content | Difficulty and reasoning |
+|---|---|---|
+| **SF0** ✅ | This blueprint | |
+| **SF1** | Domain: `motion/`, the maths of Simple, `SmearModifier`. Not registered yet | **Medium** · reasoning medium |
+| **SF2** | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, Step, cuts | **High** · reasoning high. The riskiest phase |
+| **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
+| **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
+| **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
+| **SF6** | Base of section 7: table, contract, `FaceGrid`, the seam. Nothing changes on screen | **High** · reasoning high |
+| **SF7** | Curved on cubic models and every reader of the seam | **High** · reasoning high |
+| **SF8** | Curved on BOBJ and mobs | **High** · reasoning medium |
+| **SF9** | Curved on items, blocks, structures (with the limit) and extruded | **Medium** · reasoning medium |
+| **SF10** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
+| **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
+| **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
+| **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
+| **ML4** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
+
+**Cut line.** After **SF5** the Smear is complete in Simple and can go to `master` by itself. In that case `mode` is not shown until SF7. ML1 only needs SF2, so
+the lines can also go before Curved.
+
+## 13. Verification
+
+Without the game: compile, `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py`, and the parity of the languages. The maths is
+checked with throwaway fixtures, kept out of the commit:
+
+- Curved and Simple agree in a straight movement.
+- In a turn, the pivot does not move and the leading side stays.
+- No gap between the faces of a cut cube, nor between two bones of a piece.
+- A cut, the first tick and a still form give no smear.
+- A window shorter than a step reaches the previous hold, and nothing changes during the hold.
+
+In the game (the author, or on request):
+
+- [ ] An arm swing with an item and armor, alone and while running, with the three options of motion.
+- [ ] The same frame reached by playing, by scrubbing and in an exported video.
+- [ ] Under a Step of 4 ticks, and above and below a Trail and an Array.
+- [ ] A teleport and the first tick of a film.
+- [ ] Manual on a still pose, in the form editor and in a model block.
+- [ ] Each form of section 8, whole and as a body part, on a moving horse too.
+- [ ] Glint, both outlines, colour mask, soft opacity and No shading on a smeared limb.
+- [ ] Iris off and on with a pack: normals, normal maps and shadows.
+- [ ] Sodium on: mobs, items and blocks in Curved.
+- [ ] Twenty actors that smear at once: frame time against the modifier off.
+- [ ] A film from before the series looks the same.
+
+## 14. Risks and limits
+
+- **The past in a film.** `FilmAnchorSampler` plays the animator of an animated model from tick 0 for **each** tick it is asked for, so one call per sample would
+  repeat the whole film up to eight times. SF2 needs a variant that keeps every sample of the window in **one** pass, and measures it in a long film. If it
+  is still too much, the evaluation is the one of a Trail copy without history, which is cheaper and less exact in the walk cycle.
+- **Memory of the bake.** It is recorded for the forms with an active Smear or Lines only, and dropped when they end.
+- **Cost of Curved.** A bent limb of 696 vertices took 0.03 to 0.09 ms on the CPU (cubic bends blueprint, sections 7 and 12). Here each vertex reads a path, so it will be more. It is
+  only paid while something moves over the minimum speed.
+- **Structures.** By that figure 10,000 vertices are 1 to 2 ms per frame and 200,000 more than 20. Hence the limit.
+- **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer has to take part in it or make it fall back.
+- **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
+- **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
+- **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.
+
+## 15. Settled while writing, to confirm
+
+1. **Follow position** also leaves out the translation of the **root form**, not only the one of the entity, as the path of the Trail counts both.
+2. **Form scope in Simple** reads the motion of the form as a whole: an arm that swings on a still character needs the Limb scope, or Curved.
+3. **`lead`** follows the present direction and never reads the future, so a film and a live form look the same.
+4. **Texture dissolve** of the trailing side is not included: the Texture Transition already dissolves a texture. It can be added to the ragged ends later.
+5. **First person arm** has no smear in this series.
