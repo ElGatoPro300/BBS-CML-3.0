@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.graphics.window;
 
-import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
@@ -89,7 +88,12 @@ public final class WindowUiRenderer
 
     public static void image(UIContext context, RenderTarget image, int x, int y, int w, int h)
     {
-        context.batcher.texturedBox(RenderBackend.colorTexture(image), -1, x, y, w, h,
+        if (image == null || image.getColorTextureView() == null)
+        {
+            return;
+        }
+
+        context.batcher.texturedBox(image.getColorTextureView(), -1, x, y, w, h,
             0, image.height, image.width, 0, image.width, image.height);
     }
 

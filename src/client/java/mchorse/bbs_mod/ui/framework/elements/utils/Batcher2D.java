@@ -16,6 +16,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.RenderTypeDrawScissor;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.text.RtlAwtTextRenderer;
@@ -35,6 +36,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3x2f;
@@ -686,6 +688,19 @@ public class Batcher2D
 
         if (id == null)
         {
+            TextureHandle handle = GpuTextureRegistry.getHandle(glId);
+            GpuTextureView view = handle == null ? null : handle.textureView();
+
+            if (view != null && !view.isClosed())
+            {
+                if (Colors.getA(color) <= 0F)
+                {
+                    color = Colors.opaque(color);
+                }
+
+                this.texturedBox(view, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH, linear);
+            }
+
             return;
         }
 
