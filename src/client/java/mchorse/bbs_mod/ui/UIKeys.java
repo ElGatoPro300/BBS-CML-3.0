@@ -1080,6 +1080,8 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS = L10n.lang("bbs.ui.film.mob_capture.record_particle_effects");
     public static final IKey FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_world_particles-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES = L10n.lang("bbs.ui.film.mob_capture.record_world_particles");
+    public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES_EMPTY = L10n.lang("bbs.ui.film.mob_capture.world_particle_types_empty");
+    public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES_PASTE_NONE = L10n.lang("bbs.ui.film.mob_capture.world_particle_types_paste_none");
     public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.world_particle_types-tooltip");
     public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES = L10n.lang("bbs.ui.film.mob_capture.world_particle_types");
     public static final IKey FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL = L10n.lang("bbs.ui.film.mob_capture.world_particles_label");

@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16), **NE5 ✅** (section 17) and **NE6 ✅** (section 18); compiled, not run in game. NE7 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16), **NE5 ✅** (section 17), **NE6 ✅** (section 18) and **NE7 ✅** (section 19); compiled, not run in game. NE8 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -256,7 +256,7 @@ In the 22 languages in the same change, with parity checked. The names of the ty
 | **NE4** ✅ | `EntityTypeFilter`, `SpawnCandidates`, `CaptureArea`, `SpawnCapture`, the toggle and its value, groups; the area follows the player, also for world particles; domain checks | New entities are recorded | Medium · high: order of the tick, replays that appear, many at once |
 | **NE5** ✅ | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
 | **NE6** ✅ | Submenu, limit, notices, summary, server tip, texts | The types can be chosen | Medium · medium |
-| **NE7** | The particle types of *Player capture* as a list of chosen particles with a picker, in place of the text separated by commas (section 14.1) | The types are picked and not typed | Medium · medium |
+| **NE7** ✅ | The particle types of *Player capture* as a list of chosen particles with a picker, in place of the text separated by commas (section 14.1) | The types are picked and not typed | Medium · medium |
 | **NE8** | Closure: review of the limits, documents, in-game checklist | — | Low · low |
 
 NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_capture_domain.py`; no new script.
@@ -453,3 +453,17 @@ Asked by the author on 2026-12-22. Today the types are a text separated by comma
   ends, with how many were left out: the ones that were inside the area. The two notices are in `TakeNotices`, shared with the ones of the world particles.
 - **A server without the mod**, or with a version older than NE3: the toggle is locked with its value kept, and a notice below it says why.
 - **The tooltip of *Conditions*** adds the mode with how many types are chosen and, if there is one, the limit.
+
+## 19. NE7 implementation notes ✅ (compiled; `check_particle_emission` passes; not run in game)
+
+- **`UIParticleTypesList`** takes the place of the text in *Player capture*: a search over the chosen types, and icons to add, take off the selected ones,
+  clear, copy and paste. The icon at the end of a row takes that one off. Several are selected with Ctrl and Shift.
+- **Adding** opens `UIParticleListOverlay.picker`: the picker of the Vanilla Particle form (favorites, mods, search, animated preview) with a button that adds
+  the type or takes it off in place of the arguments, which a type has no use for here. It stays open; a double click does the same, and the types that are
+  in the list have a bar at the start of their row.
+- **`UIParticleIdList`** is the list both share (picture, name over namespace, an icon at the end). The pictures are made when a row is first drawn, not all of
+  them when the picker opens.
+- **Copy** gives the selected types, or all of them, as the text that is saved; **paste** adds the types of the clipboard that the game has and leaves out any
+  other word, and says so when there is none.
+- **The saved text is the same**, read by `ParticleTypeFilter`, which now keeps the order. A type of a mod that is not loaded stays in the list.
+- **No Exclude mode:** with nothing chosen every type is recorded, as before. It can be added if the author asks for it; it would need a value of its own.
