@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.cubic.model.loaders;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.molang.MolangParser;
+import mchorse.bbs_mod.models.blockbench.BlockbenchAnimationReader;
 import mchorse.bbs_mod.models.blockbench.BlockbenchDocument;
 import mchorse.bbs_mod.models.blockbench.BlockbenchModelReader;
 import mchorse.bbs_mod.resources.Link;
@@ -52,6 +54,7 @@ public final class BlockbenchModelLoader implements IModelLoader
             Link texture = this.findMainTexture(id, models, model, source, links, document, result.main());
             ModelInstance instance = new ModelInstance(id, result.model(), new Animations(parser), texture);
 
+            this.fillAnimations(models, source, document, result, instance.animations, config);
             this.fillMaterials(id, models, source, links, document, result, instance);
             instance.applyConfig(config);
 
@@ -62,6 +65,22 @@ public final class BlockbenchModelLoader implements IModelLoader
             System.err.println("Failed to load Blockbench model " + source + ": " + exception.getMessage());
 
             return null;
+        }
+    }
+
+    /** The animations of the project, and the ones of other files that the config of the model asks for. */
+    private void fillAnimations(ModelManager models, Link source, BlockbenchDocument document, BlockbenchModelReader.Result result, Animations animations, MapType config)
+    {
+        int failed = BlockbenchAnimationReader.read(document, result.bones(), animations);
+
+        if (failed > 0)
+        {
+            System.out.println("Blockbench model " + source + " has " + failed + " animation values that could not be read");
+        }
+
+        for (Animation animation : CubicModelLoader.loadExternalAnimations(models, config).getAll())
+        {
+            animations.add(animation);
         }
     }
 

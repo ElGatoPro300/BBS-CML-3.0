@@ -1,6 +1,6 @@
 # Blockbench models blueprint: read and write `.bbmodel` (BB series)
 
-> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 ✅ (loading, section 10). BB2 to BB4 pending.
+> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 ✅ (loading, section 10). BB2 ✅ (animations, section 11). BB3 to BB4 pending.
 
 ## 1. What is built
 
@@ -144,3 +144,21 @@ reload) and in `SceneImportPlan` (dropping a file on the window).
 Checked outside of the game with the real `ModelManager` and the 209 files, each in its folder: all are listed and 207 load. The
 other two are image projects without geometry. 36 models have several textures, and every part finds its image. With a `.bbs.json`
 beside it, the `.bbmodel` is not read. The slowest took 1.6 s, because of its images, in the thread that loads models.
+
+## 11. BB2: animations
+
+`BlockbenchAnimationReader`, as in section 4. The formulas were checked in the public source of Blockbench. Found on the way:
+
+- **A segment** has the interpolation of its last keyframe in BBS, and one that depends on both keyframes in Blockbench: `step` if
+  the first has it, then `catmullrom` or `bezier` if either has it. The reader works it out for each segment.
+- **A keyframe with two values** next to a `catmullrom` needs a third or fourth keyframe, since the curve of Blockbench does not
+  look at the other side of the jump.
+- **`uniform`** is only for editing. Each axis keeps its own value.
+- **An animator whose bone no longer exists** is matched by name. Blockbench ignores it, but the addon exported it.
+- The files that the `animations` of `config.json` asks for are added too.
+
+Checked with 344,580 samples of the 732 animations against the formulas of Blockbench: none is wrong. Of 713 animations that were
+also exported, 698 are the same; the other 15 are of projects changed after the export. 31 values use functions that BBS does not have
+(`query.position`, `query.head_x_rotation`...) and stay at rest, which the log tells.
+
+`loop` is not read: BBS does not keep it in the animation, and the action of the form decides it.
