@@ -11,6 +11,9 @@ import java.util.function.Supplier;
 
 public class UIIcon extends UIClickable<UIIcon>
 {
+    private static final float FAINT_OPACITY = 0.35F;
+    private static final float FAINT_HOVER = 0.25F;
+
     private Icon icon;
     private Supplier<Icon> iconSupplier;
 
@@ -115,6 +118,7 @@ public class UIIcon extends UIClickable<UIIcon>
 
     private BooleanSupplier highlight;
     private Direction highlightEdge = Direction.BOTTOM;
+    private BooleanSupplier faint;
 
     public UIIcon active(boolean active)
     {
@@ -132,6 +136,14 @@ public class UIIcon extends UIClickable<UIIcon>
     {
         this.highlight = when;
         this.highlightEdge = edge;
+
+        return this;
+    }
+
+    /** Draws the icon faint while what it stands for is off, also when it is active; it can be clicked all the same. */
+    public UIIcon faint(BooleanSupplier when)
+    {
+        this.faint = when;
 
         return this;
     }
@@ -186,6 +198,11 @@ public class UIIcon extends UIClickable<UIIcon>
         else
         {
             color = this.disabledColor;
+        }
+
+        if (this.isEnabled() && this.faint != null && this.faint.getAsBoolean())
+        {
+            color = Colors.setA(color, FAINT_OPACITY + FAINT_HOVER * this.getHoverFactor());
         }
 
         context.batcher.icon(icon, color, this.area.mx(), this.area.my(), 0.5F, 0.5F);

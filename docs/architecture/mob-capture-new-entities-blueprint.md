@@ -413,6 +413,7 @@ Asked by the author: the tabs belong in the row below and must not move, and the
   `recording.mob_capture_conditions_summary` are gone, with their texts in the 22 languages, so the list has all the height. The lines are read from the
   setup when the tooltip is drawn. On the light tooltip style the gray is darker, to be read.
 - **The pages can be changed with *Capture entities* off**: nothing is dimmed and the lists scroll. What is chosen is kept for when it is on.
+- **The icon of *Entity capture*** is the white mob (`Icons.MORPH`) and is faint while the capture is off (`UIIcon.faint`), from any tab.
 - A new inner tab, such as the types of new entities (NE6), gets its own summary in the same way if it needs one.
 
 ### 14.1 NE7: the particle types of *Player capture* (planned)

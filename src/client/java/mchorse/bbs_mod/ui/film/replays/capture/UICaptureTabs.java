@@ -16,8 +16,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * The two tabs that hang from the lower edge of a window that starts a take, at the right: the capture of entities, marked while it is on,
- * and the capture of the player. The window has to leave {@link #SIZE} free below it.
+ * The two tabs that hang from the lower edge of a window that starts a take, at the right: the capture of entities, marked while it is on
+ * and faint while it is off, and the capture of the player. The window has to leave {@link #SIZE} free below it.
  */
 public final class UICaptureTabs extends UIElement
 {
@@ -35,10 +35,10 @@ public final class UICaptureTabs extends UIElement
      */
     public UICaptureTabs(UIOverlayPanel panel, BooleanSupplier capturing, Consumer<Page> pick)
     {
-        this.entities = this.tab(Icons.CHICKEN, UIKeys.FILM_MOB_CAPTURE_SECTION_ENTITY_CAPTURE, () -> pick.accept(Page.ENTITIES));
+        this.entities = this.tab(Icons.MORPH, UIKeys.FILM_MOB_CAPTURE_SECTION_ENTITY_CAPTURE, () -> pick.accept(Page.ENTITIES));
         this.player = this.tab(Icons.PLAYER, UIKeys.FILM_MOB_CAPTURE_SECTION_PLAYER, () -> pick.accept(Page.PLAYER));
 
-        this.entities.highlight(capturing, Direction.BOTTOM);
+        this.entities.highlight(capturing, Direction.BOTTOM).faint(() -> !capturing.getAsBoolean());
         this.entities.relative(this).x(0).y(0);
         this.player.relative(this).x(SIZE + GAP).y(0);
 
