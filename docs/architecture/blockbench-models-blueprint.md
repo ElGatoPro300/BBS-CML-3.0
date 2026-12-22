@@ -191,3 +191,15 @@ too, except for small differences in the easings made of lines. Not opened in Bl
 
 Checked outside of the game: 207 projects converted and read again have the same corners, UV and animations, and the 36 with several
 textures the same images. In 40 saves written in two halves while the model was asked for, none ended with an old or failed model.
+
+## 14. Animated textures
+
+A texture whose frames are one under the other is animated as the project says: `BlockbenchFrames` counts them like Blockbench
+does, from the shape of the image and of the area its UV covers, and makes a `.mcmeta` for the copy in the cache. A PNG in the
+folder is animated the same way when it has no `.mcmeta` of its own. Converting and exporting keep the frames. Exporting changes the
+UV size of a texture when Blockbench would count other frames than the ones it has, also for one that is not animated.
+
+BBS does not blend one frame with the next (`interpolate`), but keeps the option. When two textures of a project are called the
+same, their materials are now named in the order of the project; before, they could swap from one start of the game to the next.
+
+Checked outside of the game: the 22 animated textures of the projects at hand, exported at four UV sizes and read again.

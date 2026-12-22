@@ -13,6 +13,7 @@ import mchorse.bbs_mod.models.blockbench.BlockbenchAnimationReader;
 import mchorse.bbs_mod.models.blockbench.BlockbenchConverter;
 import mchorse.bbs_mod.models.blockbench.BlockbenchDocument;
 import mchorse.bbs_mod.models.blockbench.BlockbenchModelReader;
+import mchorse.bbs_mod.models.blockbench.BlockbenchWriter;
 import mchorse.bbs_mod.models.editor.NativeModelTemplate;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -149,10 +150,17 @@ final class BlockbenchConversion
 
         try
         {
-            byte[] image = BlockbenchExport.readImage(texture, file.getName()).png();
+            BlockbenchWriter.Image image = BlockbenchExport.readImage(texture, file.getName());
+            File meta = new File(file.getPath() + ".mcmeta");
 
             Files.createDirectories(file.getParentFile().toPath());
-            Files.write(file.toPath(), image);
+
+            if (image.meta() != null && !meta.exists())
+            {
+                DataToString.write(meta, image.meta(), true);
+            }
+
+            Files.write(file.toPath(), image.png());
         }
         catch (IOException exception)
         {

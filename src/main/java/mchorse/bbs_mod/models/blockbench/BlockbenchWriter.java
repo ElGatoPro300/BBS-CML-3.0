@@ -7,8 +7,10 @@ import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelMesh;
 import mchorse.bbs_mod.cubic.data.model.ModelUV;
+import mchorse.bbs_mod.data.types.MapType;
 
 import org.joml.Vector2f;
+import org.joml.Vector2i;
 import org.joml.Vector3f;
 
 import com.google.gson.JsonArray;
@@ -38,7 +40,21 @@ public final class BlockbenchWriter
     private final Map<String, String> bones = new HashMap<>();
 
     /** An image of the model, as a PNG file. */
-    public record Image(String name, byte[] png, int width, int height) {}
+    /** @param meta the content of its {@code .mcmeta}, or null when it is not animated */
+    public record Image(String name, byte[] png, int width, int height, MapType meta)
+    {
+        /**
+         * The area the UV covers. It is the one of the model, unless Blockbench would see in the image other frames than
+         * the ones it has, since it counts them from the shape of both.
+         */
+        Vector2i uvSize(Model model)
+        {
+            int frame = this.meta == null ? this.height : BlockbenchFrames.frameHeight(this.meta, this.width, this.height);
+            boolean isSame = BlockbenchFrames.count(this.width, this.height, model.textureWidth, model.textureHeight) == Math.max(1, this.height / frame);
+
+            return isSame ? new Vector2i(model.textureWidth, model.textureHeight) : new Vector2i(this.width, frame);
+        }
+    }
 
     /**
      * @param images the first one is the texture of the model
@@ -208,15 +224,17 @@ public final class BlockbenchWriter
         return element;
     }
 
-    private static JsonObject createFace(ModelUV uv, int texture)
+    private JsonObject createFace(ModelUV uv, int texture)
     {
         JsonObject face = new JsonObject();
         JsonArray corners = new JsonArray();
 
-        corners.add(number(uv == null ? 0F : uv.sx()));
-        corners.add(number(uv == null ? 0F : uv.sy()));
-        corners.add(number(uv == null ? 0F : uv.ex()));
-        corners.add(number(uv == null ? 0F : uv.ey()));
+        Vector2f scale = this.uvScale(texture);
+
+        corners.add(number(uv == null ? 0F : uv.sx() * scale.x));
+        corners.add(number(uv == null ? 0F : uv.sy() * scale.y));
+        corners.add(number(uv == null ? 0F : uv.ex() * scale.x));
+        corners.add(number(uv == null ? 0F : uv.ey() * scale.y));
         face.add("uv", corners);
 
         if (uv == null)
@@ -259,6 +277,7 @@ public final class BlockbenchWriter
         JsonObject faces = new JsonObject();
         Map<Vector3f, String> names = new HashMap<>();
         List<Vector3f> points = mesh.baseData.vertices;
+        Vector2f scale = this.uvScale(texture);
 
         for (int i = 0; i + 2 < points.size(); i += 3)
         {
@@ -281,8 +300,8 @@ public final class BlockbenchWriter
 
                 JsonArray place = new JsonArray();
 
-                place.add(number(uv.x));
-                place.add(number(uv.y));
+                place.add(number(uv.x * scale.x));
+                place.add(number(uv.y * scale.y));
                 uvs.add(name, place);
                 corners.add(name);
             }
@@ -305,6 +324,19 @@ public final class BlockbenchWriter
         return element;
     }
 
+    /** From the UV of the model to the one of a texture. */
+    private Vector2f uvScale(int texture)
+    {
+        if (texture < 0)
+        {
+            return new Vector2f(1F, 1F);
+        }
+
+        Vector2i size = this.source.images().get(texture).uvSize(this.model);
+
+        return new Vector2f(size.x / (float) this.model.textureWidth, size.y / (float) this.model.textureHeight);
+    }
+
     private JsonArray createTextures()
     {
         JsonArray textures = new JsonArray();
@@ -313,18 +345,25 @@ public final class BlockbenchWriter
         {
             Image image = this.source.images().get(i);
             JsonObject texture = new JsonObject();
+            Vector2i size = image.uvSize(this.model);
 
             texture.addProperty("name", image.name());
             texture.addProperty("id", String.valueOf(i));
             texture.addProperty("width", image.width());
             texture.addProperty("height", image.height());
-            texture.addProperty("uv_width", this.model.textureWidth);
-            texture.addProperty("uv_height", this.model.textureHeight);
+            texture.addProperty("uv_width", size.x);
+            texture.addProperty("uv_height", size.y);
             texture.addProperty("visible", true);
             texture.addProperty("internal", true);
             texture.addProperty("saved", false);
             texture.addProperty("uuid", uuid("texture/" + i + "/" + image.name()));
             texture.addProperty("source", "data:image/png;base64," + Base64.getEncoder().encodeToString(image.png()));
+
+            if (image.meta() != null)
+            {
+                BlockbenchFrames.write(image.meta(), texture);
+            }
+
             textures.add(texture);
         }
 

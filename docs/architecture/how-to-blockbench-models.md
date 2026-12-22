@@ -11,6 +11,7 @@ BBS reads and writes the projects of Blockbench (`.bbmodel`). No addon is needed
 
 - If the folder also has another model (`.bbs.json`, `.geo.json`...), that one is used and the project is ignored.
 - A `model.png` in the folder replaces the texture of the project. A PNG with the name of a texture replaces that one.
+- Animated textures play with the frames, speed and order set in Blockbench. The blend between frames is not drawn.
 - Bends, physics and the rest of the settings are saved in `config.json`, never in the project.
 
 ## Edit the geometry in BBS
@@ -28,6 +29,7 @@ native groups can be exported. Bends, physics and shape keys are not written.
 
 - [ ] A folder with only a `.bbmodel` is listed, and is drawn with its texture.
 - [ ] A project with several textures shows each one in its place.
+- [ ] A project with an animated texture plays it at the speed it has in Blockbench.
 - [ ] An animation of a project of Blockbench 4 and one of Blockbench 5 play as they do there.
 - [ ] Saving in Blockbench updates the model without leaving the game.
 - [ ] The geometry editor offers the conversion. The model looks the same after it, and can be edited and saved.

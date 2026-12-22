@@ -5,6 +5,8 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.data.DataToString;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.models.blockbench.BlockbenchWriter;
 import mchorse.bbs_mod.resources.Link;
@@ -13,6 +15,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageFolderOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.PNGEncoder;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.resources.Pixels;
@@ -22,6 +25,7 @@ import com.google.gson.GsonBuilder;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -168,11 +172,26 @@ final class BlockbenchExport
 
         try
         {
-            return new BlockbenchWriter.Image(name, new PNGEncoder().encode(pixels), pixels.width, pixels.height);
+            return new BlockbenchWriter.Image(name, new PNGEncoder().encode(pixels), pixels.width, pixels.height, readMeta(link));
         }
         finally
         {
             pixels.delete();
+        }
+    }
+
+    private static MapType readMeta(Link link)
+    {
+        try (InputStream stream = BBSMod.getProvider().getAsset(new Link(link.source, link.path + ".mcmeta")))
+        {
+            MapType meta = DataToString.mapFromString(IOUtils.readText(stream));
+
+            return meta != null && meta.has("animation") ? meta : null;
+        }
+        catch (Exception exception)
+        {
+            /* Most of the images have none */
+            return null;
         }
     }
 

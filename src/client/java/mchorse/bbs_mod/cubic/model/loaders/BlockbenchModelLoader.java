@@ -4,6 +4,8 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.model.ModelManager;
+import mchorse.bbs_mod.cubic.model.scene.SceneTextureCache;
+import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.blockbench.BlockbenchAnimationReader;
@@ -13,8 +15,10 @@ import mchorse.bbs_mod.resources.Link;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Loads the project file of Blockbench, with the textures it has inside. */
@@ -102,7 +106,7 @@ public final class BlockbenchModelLoader implements IModelLoader
         {
             models.registerDependency(id, own);
 
-            return own;
+            return main < 0 ? own : this.animate(id, models, links, own, document.textures.get(main));
         }
 
         Link texture = main < 0 ? null : this.findTexture(id, models, source, links, document.textures.get(main));
@@ -120,12 +124,40 @@ public final class BlockbenchModelLoader implements IModelLoader
         {
             models.registerDependency(id, beside);
 
-            return beside;
+            return this.animate(id, models, links, beside, texture);
         }
 
         byte[] image = texture.image();
 
-        return image == null ? null : CubicMaterialLoader.embedded(texture.name(), image);
+        return image == null ? null : this.embed(texture, image);
+    }
+
+    /** A PNG with no {@code .mcmeta} of its own is animated as the project says, if it has the frames. */
+    private Link animate(String id, ModelManager models, Collection<Link> links, Link image, BlockbenchDocument.Texture texture) throws IOException
+    {
+        Link meta = new Link(image.source, image.path + ".mcmeta");
+
+        if (links.contains(meta))
+        {
+            models.registerDependency(id, meta);
+
+            return image;
+        }
+
+        try (InputStream stream = models.provider.getAsset(image))
+        {
+            byte[] bytes = stream.readAllBytes();
+
+            return texture.frames() == null || texture.frames().createMeta(bytes) == null ? image : this.embed(texture, bytes);
+        }
+    }
+
+    private Link embed(BlockbenchDocument.Texture texture, byte[] image) throws IOException
+    {
+        Link link = CubicMaterialLoader.embedded(texture.name(), image);
+        MapType meta = texture.frames() == null ? null : texture.frames().createMeta(image);
+
+        return meta == null ? link : SceneTextureCache.animate(link, DataToString.toString(meta, true));
     }
 
     private void fillMaterials(String id, ModelManager models, Link source, Collection<Link> links, BlockbenchDocument document, BlockbenchModelReader.Result result, ModelInstance instance) throws IOException
@@ -135,7 +167,12 @@ public final class BlockbenchModelLoader implements IModelLoader
         Map<String, Link> textures = new HashMap<>();
         Map<String, String> names = new HashMap<>();
 
-        for (Map.Entry<String, Integer> entry : result.textures().entrySet())
+        List<Map.Entry<String, Integer>> parts = new ArrayList<>(result.textures().entrySet());
+
+        /* Two textures can be called the same, and the names have to be the same ones every time, since they are saved */
+        parts.sort(Map.Entry.comparingByValue());
+
+        for (Map.Entry<String, Integer> entry : parts)
         {
             String name = materials.get(entry.getValue());
 

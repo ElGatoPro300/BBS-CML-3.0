@@ -26,6 +26,8 @@ public final class BlockbenchDocument
     private static final String CORNER_FORMAT = "java_block";
     /** The project types where each texture has its own UV size. The others save one too, but do not use it. */
     private static final Set<String> SIZED_TEXTURES = Set.of("free", "generic_model", "java_block", "image", "minecraft_title");
+    /** The formats whose textures can have frames. In the others the image is stretched over the UV. */
+    private static final Set<String> ANIMATED_TEXTURES = Set.of("free", "generic_model", "java_block", "image", "bedrock", "bedrock_block", "bedrock_old", "animated_entity_model", "geckolib_model");
     private static final float HALF_BLOCK = 8F;
 
     public final List<Bone> bones = new ArrayList<>();
@@ -45,7 +47,8 @@ public final class BlockbenchDocument
 
     public record Bone(String uuid, String name, Vector3f origin, Vector3f rotation, List<Bone> children, List<JsonObject> elements) {}
 
-    public record Texture(String uuid, String name, int width, int height, String source)
+    /** @param frames how its image is animated, or null in the formats that do not have it */
+    public record Texture(String uuid, String name, int width, int height, String source, BlockbenchFrames frames)
     {
         /** The embedded image, or {@code null} when the project has only its path. */
         public byte[] image()
@@ -73,6 +76,7 @@ public final class BlockbenchDocument
         JsonObject resolution = object(root, "resolution");
         String format = text(object(root, "meta"), "model_format");
         boolean sized = SIZED_TEXTURES.contains(format);
+        boolean animated = ANIMATED_TEXTURES.contains(format);
 
         this.width = Math.max(1, (int) number(resolution, "width", DEFAULT_SIZE));
         this.height = Math.max(1, (int) number(resolution, "height", DEFAULT_SIZE));
@@ -91,12 +95,16 @@ public final class BlockbenchDocument
 
         for (JsonObject texture : objects(root, "textures"))
         {
+            int textureWidth = sized ? Math.max(1, (int) number(texture, "uv_width", this.width)) : this.width;
+            int textureHeight = sized ? Math.max(1, (int) number(texture, "uv_height", this.height)) : this.height;
+
             this.textures.add(new Texture(
                 text(texture, "uuid"),
                 text(texture, "name"),
-                sized ? Math.max(1, (int) number(texture, "uv_width", this.width)) : this.width,
-                sized ? Math.max(1, (int) number(texture, "uv_height", this.height)) : this.height,
-                text(texture, "source")
+                textureWidth,
+                textureHeight,
+                text(texture, "source"),
+                animated ? BlockbenchFrames.read(texture, textureWidth, textureHeight) : null
             ));
         }
 
