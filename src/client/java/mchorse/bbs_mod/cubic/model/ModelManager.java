@@ -51,6 +51,8 @@ import java.util.function.Supplier;
 public class ModelManager implements IWatchDogListener
 {
     private static final List<Supplier<IModelLoader>> EXTRA_LOADERS = new ArrayList<>();
+    private static final int MOST_READS = 5;
+    private static final String BLOCKBENCH_SUFFIX = ".bbmodel";
 
     public static final String MODELS_PREFIX = "models/";
 
@@ -61,6 +63,8 @@ public class ModelManager implements IWatchDogListener
 
     private final Set<String> failedModels = ConcurrentHashMap.newKeySet();
     private final AtomicInteger reloadEpoch = new AtomicInteger();
+    /** How many times the files of each model changed, to tell when one changed while it was read. */
+    private final Map<String, Integer> revisions = new ConcurrentHashMap<>();
 
     private ModelLoader loader = new ModelLoader(this);
     private final Map<Link, Set<String>> dependencies = new ConcurrentHashMap<>();
@@ -386,7 +390,15 @@ public class ModelManager implements IWatchDogListener
     private ModelInstance loadModel(String id, Link modelLink)
     {
         int epoch = this.reloadEpoch.get();
+        int revision = this.revisions.getOrDefault(id, 0);
         ModelInstance model = this.readModel(id, modelLink);
+
+        /* A program can still be writing the file: what was read is old, or cut in the middle */
+        for (int i = 1; i < MOST_READS && revision != this.revisions.getOrDefault(id, 0); i++)
+        {
+            revision = this.revisions.getOrDefault(id, 0);
+            model = this.readModel(id, modelLink);
+        }
 
         if (epoch != this.reloadEpoch.get())
         {
@@ -610,11 +622,19 @@ public class ModelManager implements IWatchDogListener
             if (link.path.startsWith(MODELS_PREFIX))
             {
                 String key = StringUtils.parentPath(link.path.substring(MODELS_PREFIX.length()));
-                affected.add(link.source.equals(Link.ASSETS) ? key : link.parent().toString());
+                String id = link.source.equals(Link.ASSETS) ? key : link.parent().toString();
+
+                /* A project beside the model that was exported from it is not the one in use */
+                if (!link.path.endsWith(BLOCKBENCH_SUFFIX) || !this.models.containsKey(id))
+                {
+                    affected.add(id);
+                }
             }
 
             for (String key : affected)
             {
+                this.revisions.merge(key, 1, Integer::sum);
+
                 ModelInstance model = this.models.remove(key);
                 this.failedModels.remove(key);
                 if (model != null) model.delete();

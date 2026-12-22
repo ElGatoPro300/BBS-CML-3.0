@@ -82,6 +82,9 @@ public class UIKeys
     public static final IKey MODELS_BLOCKBENCH_EXPORTED_CHANGED = L10n.lang("bbs.ui.models.blockbench.exported_changed");
     public static final IKey MODELS_BLOCKBENCH_UNSUPPORTED = L10n.lang("bbs.ui.models.blockbench.unsupported");
     public static final IKey MODELS_BLOCKBENCH_SAVE_FIRST = L10n.lang("bbs.ui.models.blockbench.save_first");
+    public static final IKey MODELS_BLOCKBENCH_CONVERT = L10n.lang("bbs.ui.models.blockbench.convert");
+    public static final IKey MODELS_BLOCKBENCH_CONVERT_CONFIRM = L10n.lang("bbs.ui.models.blockbench.convert_confirm");
+    public static final IKey MODELS_BLOCKBENCH_CONVERTED = L10n.lang("bbs.ui.models.blockbench.converted");
     public static final IKey MODELS_GEOMETRY_ROOT = L10n.lang("bbs.ui.models.geometry.root");
     public static final IKey ABOUT_TITLE = L10n.lang("bbs.ui.about.title");
     public static final IKey ABOUT_SUBTITLE = L10n.lang("bbs.ui.about.subtitle");

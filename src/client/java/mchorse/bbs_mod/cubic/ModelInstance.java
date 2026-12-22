@@ -74,6 +74,8 @@ public class ModelInstance implements IModelInstance
     public Animations animations;
     public ControllerProfile animationController;
     public Link texture;
+    /** The Blockbench project this model was read from, or null. */
+    public Link blockbenchProject;
     public Map<String, Link> materialTextures = Map.of();
     public Map<String, Link> materialDefaults = Map.of();
     public Map<String, String> materialNames = Map.of();

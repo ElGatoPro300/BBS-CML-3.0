@@ -1,6 +1,6 @@
 # Blockbench models blueprint: read and write `.bbmodel` (BB series)
 
-> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 ✅ (loading, section 10). BB2 ✅ (animations, section 11). BB3 ✅ (exporting, section 12). BB4 pending.
+> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 ✅ (loading, section 10). BB2 ✅ (animations, section 11). BB3 ✅ (exporting, section 12). BB4 ✅ (reload, conversion and guide, section 13).
 
 ## 1. What is built
 
@@ -177,3 +177,17 @@ project of the author, or be taken for it. It exports the saved files, so it ask
 Checked by writing and reading again 207 projects and 202 native models: the geometry is the same, except for triangles without
 surface in one model, and so are 1.2 million samples of their animations. 150 made-up models with moved pivots and mixed curves
 too, except for small differences in the easings made of lines. Not opened in Blockbench, and the action was not tried in the game.
+
+## 13. BB4: reload, conversion and guide
+
+- **Reload:** `ModelManager` counts the changes of the files of each model. If one arrives while the model is read, it is read again,
+  so a file that was half written, or an old one, does not stay. This is for every format. Saving a project that is beside the model
+  in use no longer reloads it.
+- **Conversion:** opening the geometry editor on a project offers to make `model.bbs.json` (`BlockbenchConverter`). A native cube
+  cannot have its own texture nor a negative size, so those become meshes. The images go to `model.png` and
+  `textures/<material>/default.png`, and files that exist are not replaced.
+- **`ModelMesh.toData`** wrote the vertices with the origin of the mesh already added, so it was added again when read. Fixed.
+- **Guide and checklist:** [`how-to-blockbench-models.md`](how-to-blockbench-models.md).
+
+Checked outside of the game: 207 projects converted and read again have the same corners, UV and animations, and the 36 with several
+textures the same images. In 40 saves written in two halves while the model was asked for, none ended with an old or failed model.

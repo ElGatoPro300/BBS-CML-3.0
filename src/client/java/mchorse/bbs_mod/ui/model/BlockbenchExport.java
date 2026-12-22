@@ -144,16 +144,8 @@ final class BlockbenchExport
 
         try
         {
-            Pixels pixels = BBSModClient.getTextures().getPixels(link);
-
-            if (pixels != null)
-            {
-                String name = imageName(link, this.images.size());
-
-                this.images.add(new BlockbenchWriter.Image(name, new PNGEncoder().encode(pixels), pixels.width, pixels.height));
-                index = this.images.size() - 1;
-                pixels.delete();
-            }
+            this.images.add(readImage(link, imageName(link, this.images.size())));
+            index = this.images.size() - 1;
         }
         catch (Exception exception)
         {
@@ -163,6 +155,25 @@ final class BlockbenchExport
         this.indices.put(link, index);
 
         return index;
+    }
+
+    static BlockbenchWriter.Image readImage(Link link, String name) throws Exception
+    {
+        Pixels pixels = BBSModClient.getTextures().getPixels(link);
+
+        if (pixels == null)
+        {
+            throw new IOException("The image cannot be read: " + link);
+        }
+
+        try
+        {
+            return new BlockbenchWriter.Image(name, new PNGEncoder().encode(pixels), pixels.width, pixels.height);
+        }
+        finally
+        {
+            pixels.delete();
+        }
     }
 
     /** The images that were inside of a model file are all called the same in the cache. */

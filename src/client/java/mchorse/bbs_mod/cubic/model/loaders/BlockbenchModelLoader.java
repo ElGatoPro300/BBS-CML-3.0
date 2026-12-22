@@ -23,6 +23,14 @@ public final class BlockbenchModelLoader implements IModelLoader
     private static final String SUFFIX = ".bbmodel";
     private static final String MISSING = "textures/error.png";
 
+    /** The name of a texture as one of a folder. */
+    public static String materialFolder(String name)
+    {
+        String folder = name.replaceAll("[^\\p{L}\\p{N} _()-]", "_").trim();
+
+        return folder.isEmpty() ? "texture" : folder;
+    }
+
     @Override
     public ModelInstance load(String id, ModelManager models, Link model, Collection<Link> links, MapType config)
     {
@@ -54,6 +62,7 @@ public final class BlockbenchModelLoader implements IModelLoader
             Link texture = this.findMainTexture(id, models, model, source, links, document, result.main());
             ModelInstance instance = new ModelInstance(id, result.model(), new Animations(parser), texture);
 
+            instance.blockbenchProject = source;
             this.fillAnimations(models, source, document, result, instance.animations, config);
             this.fillMaterials(id, models, source, links, document, result, instance);
             instance.applyConfig(config);

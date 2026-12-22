@@ -225,6 +225,14 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         if (this.data == null || enabled == this.geometryMode) return;
         this.geometry.tree.cancel();
         this.geometry.viewport.stop();
+
+        if (enabled && BlockbenchConversion.isNeeded(this.data.getId()))
+        {
+            BlockbenchConversion.open(this.getContext(), this.data.getId(), () -> this.setGeometryMode(true));
+
+            return;
+        }
+
         if (enabled && !this.geometry.bind(this.data.getId())) return;
         this.geometryMode = enabled;
         this.showEquipmentPreview(false);
