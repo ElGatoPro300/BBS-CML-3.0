@@ -27,7 +27,8 @@ public final class StructurePickerClient
         instance = new StructurePickerClient();
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> instance.input.tick(client));
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register((context) -> instance.renderer.render(context));
+        /* AFTER_SOLID_FEATURES fires inside an open RenderPearl pass; END_MAIN runs after the pass closes. */
+        LevelRenderEvents.END_MAIN.register((context) -> instance.renderer.render(context));
     }
 
     public StructurePickerSession getSession()
