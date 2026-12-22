@@ -3,7 +3,10 @@ package mchorse.bbs_mod.ui.film.replays;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackCategory;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterTrackView;
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.utils.ParticleGroupActions;
@@ -77,7 +80,7 @@ final class ParticleEmitterTrackRow
         UIKeyframeGroup group = UIKeyframeTrackLayout.customGroup(GROUP, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTERS,
             KeyframeTrackCatalog.Family.PARTICLES.color, collapsed.getOrDefault(GROUP, false));
 
-        sheets.forEach(group::add);
+        gather(group, sheets, collapsed);
         group.pager = new UIKeyframeGroupPager(
             () -> index(form), () -> form.emitters.entries().size(), (index) -> select(editor, remembered, replay, form, index), () -> ask(editor, remembered, replay, form),
             UIKeys.FORMS_EDITORS_PARTICLE_GROUP_PAGER);
@@ -85,6 +88,64 @@ final class ParticleEmitterTrackRow
         group.actionTooltip = UIKeys.FORMS_EDITORS_PARTICLE_GROUP_OPTIONS;
         group.action = () -> editor.getContext().replaceContextMenu(new ParticleGroupActions(form, host(editor, remembered, replay, form))::addTo);
         elements.add(0, group);
+    }
+
+    /**
+     * Sets the sheets under the emitters group in a folding group for each category that has tracks, in the order of the categories. The name of a
+     * track is short ("X" for an axis), since the group says what it is of. The state of each group is kept as the other groups' is.
+     */
+    private static void gather(UIKeyframeGroup group, List<UIKeyframeSheet> sheets, Map<String, Boolean> collapsed)
+    {
+        for (ParticleEmitterTrackCategory category : ParticleEmitterTrackCategory.values())
+        {
+            String id = GROUP + ":" + category.id();
+            UIKeyframeGroup sub = null;
+
+            for (UIKeyframeSheet sheet : sheets)
+            {
+                ParticleEmitterTrackCategory.Track track = ParticleEmitterTrackCategory.of(sheet.id.substring(sheet.id.lastIndexOf('/') + 1));
+
+                if (track.category() != category)
+                {
+                    continue;
+                }
+
+                if (sub == null)
+                {
+                    int color = KeyframeTrackCatalog.subcategoryTone(group.color, category.ordinal());
+
+                    sub = UIKeyframeTrackLayout.customGroup(id, L10n.lang(category.key()), color, collapsed.getOrDefault(id, false));
+                    sub.child = true;
+                    group.add(sub);
+                }
+
+                sheet.title = track.key().isEmpty() ? IKey.constant(track.constant()) : L10n.lang(track.key());
+                sheet.color = KeyframeTrackCatalog.shade(sub.color, sheet.id);
+                sub.add(sheet);
+            }
+        }
+    }
+
+    /**
+     * Names the tracks of the emitters in the list of tracks to hide: the category and the track, in place of the raw name. The filter is by the
+     * name of the value (the same for every emitter), so the label has no emitter in it.
+     */
+    static void labelFilters(List<UIKeyframeSheet> sheets, Map<String, IKey> labels)
+    {
+        for (UIKeyframeSheet sheet : sheets)
+        {
+            String[] parts = sheet.id.split("/");
+
+            if (parts.length < 3 || !parts[parts.length - 3].equals("emitters"))
+            {
+                continue;
+            }
+
+            ParticleEmitterTrackCategory.Track track = ParticleEmitterTrackCategory.of(parts[parts.length - 1]);
+            IKey name = track.key().isEmpty() ? IKey.constant(track.constant()) : L10n.lang(track.key());
+
+            labels.putIfAbsent(ReplayChannelSheetBuilder.filterKey(sheet), IKey.comp(List.of(L10n.lang(track.category().key()), IKey.constant(" · "), name)));
+        }
     }
 
     /** What the options of the group need here: the emitter the timeline shows, and the tracks listed again when the emitters change. */

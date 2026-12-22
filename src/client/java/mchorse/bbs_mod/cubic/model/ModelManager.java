@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.MolangHelper;
 import mchorse.bbs_mod.cubic.model.loaders.BOBJModelLoader;
+import mchorse.bbs_mod.cubic.model.loaders.BlockbenchModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.CubicModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.GeoCubicModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.IModelLoader;
@@ -50,6 +51,8 @@ import java.util.function.Supplier;
 public class ModelManager implements IWatchDogListener
 {
     private static final List<Supplier<IModelLoader>> EXTRA_LOADERS = new ArrayList<>();
+    private static final int MOST_READS = 5;
+    private static final String BLOCKBENCH_SUFFIX = ".bbmodel";
 
     public static final String MODELS_PREFIX = "models/";
 
@@ -60,6 +63,8 @@ public class ModelManager implements IWatchDogListener
 
     private final Set<String> failedModels = ConcurrentHashMap.newKeySet();
     private final AtomicInteger reloadEpoch = new AtomicInteger();
+    /** How many times the files of each model changed, to tell when one changed while it was read. */
+    private final Map<String, Integer> revisions = new ConcurrentHashMap<>();
 
     private ModelLoader loader = new ModelLoader(this);
     private final Map<Link, Set<String>> dependencies = new ConcurrentHashMap<>();
@@ -94,6 +99,8 @@ public class ModelManager implements IWatchDogListener
         this.loaders.add(new VoxModelLoader());
         this.loaders.add(new SceneModelLoader(SceneModelLoader.Format.GLTF));
         this.loaders.add(new MineimatorModelLoader());
+        /* The last one: the project is often kept beside the model that was exported from it, which wins */
+        this.loaders.add(new BlockbenchModelLoader());
 
         for (Supplier<IModelLoader> factory : EXTRA_LOADERS)
         {
@@ -356,21 +363,41 @@ public class ModelManager implements IWatchDogListener
         return this.loadModel(modelLink.toString(), modelLink);
     }
 
-    private ModelInstance loadModel(String id, Link modelLink)
+    /** Another copy of the model as its files are now, for a use that is not drawing it: nothing of it is on the graphics card. */
+    public ModelInstance readModel(String id)
     {
-        int epoch = this.reloadEpoch.get();
-        ModelInstance model = null;
+        return this.readModel(id, this.configLink(id));
+    }
+
+    private ModelInstance readModel(String id, Link modelLink)
+    {
         Collection<Link> links = this.provider.getLinksFromPath(modelLink, true);
         MapType config = this.loadConfig(modelLink);
 
         for (IModelLoader loader : this.loaders)
         {
-            model = loader.load(id, this, modelLink, links, config);
+            ModelInstance model = loader.load(id, this, modelLink, links, config);
 
             if (model != null)
             {
-                break;
+                return model;
             }
+        }
+
+        return null;
+    }
+
+    private ModelInstance loadModel(String id, Link modelLink)
+    {
+        int epoch = this.reloadEpoch.get();
+        int revision = this.revisions.getOrDefault(id, 0);
+        ModelInstance model = this.readModel(id, modelLink);
+
+        /* A program can still be writing the file: what was read is old, or cut in the middle */
+        for (int i = 1; i < MOST_READS && revision != this.revisions.getOrDefault(id, 0); i++)
+        {
+            revision = this.revisions.getOrDefault(id, 0);
+            model = this.readModel(id, modelLink);
         }
 
         if (epoch != this.reloadEpoch.get())
@@ -595,11 +622,19 @@ public class ModelManager implements IWatchDogListener
             if (link.path.startsWith(MODELS_PREFIX))
             {
                 String key = StringUtils.parentPath(link.path.substring(MODELS_PREFIX.length()));
-                affected.add(link.source.equals(Link.ASSETS) ? key : link.parent().toString());
+                String id = link.source.equals(Link.ASSETS) ? key : link.parent().toString();
+
+                /* A project beside the model that was exported from it is not the one in use */
+                if (!link.path.endsWith(BLOCKBENCH_SUFFIX) || !this.models.containsKey(id))
+                {
+                    affected.add(id);
+                }
             }
 
             for (String key : affected)
             {
+                this.revisions.merge(key, 1, Integer::sum);
+
                 ModelInstance model = this.models.remove(key);
                 this.failedModels.remove(key);
                 if (model != null) model.delete();

@@ -500,7 +500,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         for (BodyPart part : this.form.parts.getAllTyped())
         {
-            Matrix4f matrix = this.bones.get(part.bone.get()).matrix();
+            Matrix4f matrix = this.bones.get(part.bone.get()).attachment();
 
             context.stack.push();
 
@@ -597,6 +597,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             if (armRoot != null && !ArmBoneVisibilityScope.belongs(model.getModel().getBone(entry.getKey()), armRoot)) continue;
             Matrix4f matrix = new Matrix4f();
             Matrix4f o = new Matrix4f();
+            Matrix4f attachment = null;
 
             stack.push();
             MatrixStackUtils.multiply(stack, entry.getValue().matrix());
@@ -608,7 +609,15 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             o.set(stack.peek().getPositionMatrix());
             stack.pop();
 
-            matrices.put(StringUtils.combinePaths(prefix, entry.getKey()), matrix, o, entry.getValue().evaluatedRotation());
+            if (entry.getValue().hasOwnAttachment())
+            {
+                stack.push();
+                MatrixStackUtils.multiply(stack, entry.getValue().attachment());
+                attachment = new Matrix4f(stack.peek().getPositionMatrix());
+                stack.pop();
+            }
+
+            matrices.put(StringUtils.combinePaths(prefix, entry.getKey()), new MatrixCacheEntry(matrix, o, entry.getValue().evaluatedRotation(), attachment));
         }
 
         int i = 0;
@@ -619,7 +628,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             if (form != null && (armRoot == null || ArmBoneVisibilityScope.belongs(model.getModel().getBone(part.bone.get()), armRoot)))
             {
-                Matrix4f matrix = this.bones.get(part.bone.get()).matrix();
+                Matrix4f matrix = this.bones.get(part.bone.get()).attachment();
 
                 stack.push();
 
@@ -650,7 +659,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         ModelInstance model = this.getModel();
         for (BodyPart part : this.form.parts.getAllTyped())
         {
-            Matrix4f matrix = this.bones.get(part.bone.get()).matrix();
+            Matrix4f matrix = this.bones.get(part.bone.get()).attachment();
             if (matrix == null || !ArmBoneVisibilityScope.belongs(model.getModel().getBone(part.bone.get()), root))
             {
                 continue;

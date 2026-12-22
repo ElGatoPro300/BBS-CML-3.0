@@ -302,11 +302,13 @@ public final class OutlineShellBuilder
                 }
 
                 /* The tangents are only read by a shader pack, which this geometry does not feed yet */
-                ModelVAO shell = new ModelVAO(new ModelVAOData(vertices, normals, new float[count * 4], texCoords)).setSides(sides).setPositions(vertices);
+                ModelVAOData data = new ModelVAOData(vertices, normals, new float[count * 4], texCoords);
+                ModelVAO shell = new ModelVAO(data).setData(data).setSides(sides).setPositions(vertices);
 
                 if (wallMesh.at > 0)
                 {
-                    ModelVAO wallVao = new ModelVAO(new ModelVAOData(wallMesh.vertices, wallMesh.normals, new float[wallMesh.at * 4], wallMesh.texCoords)).setSides(wallMesh.sides).setPositions(wallMesh.vertices);
+                    ModelVAOData wallData = new ModelVAOData(wallMesh.vertices, wallMesh.normals, new float[wallMesh.at * 4], wallMesh.texCoords);
+                    ModelVAO wallVao = new ModelVAO(wallData).setData(wallData).setSides(wallMesh.sides).setPositions(wallMesh.vertices);
                     int pieces = wallMesh.pieces.size();
                     int[] first = new int[pieces];
                     int[] counts = new int[pieces];

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.skin.SkinManager;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
@@ -33,7 +34,6 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class PlayerCaptureForms
 {
-    private static final String SKINS_FOLDER = "models/playerskins";
     private static final String SESSION_URL = "https://sessionserver.mojang.com/session/minecraft/profile/";
 
     private PlayerCaptureForms()
@@ -100,7 +100,7 @@ public final class PlayerCaptureForms
     private static File skinFile(String name)
     {
         /* The name comes from the server: only what a player name can hold becomes part of a path */
-        return name == null || !name.matches("[A-Za-z0-9_]{1,16}") ? null : new File(BBSMod.getAssetsPath(SKINS_FOLDER), name + ".png");
+        return name == null || !name.matches("[A-Za-z0-9_]{1,16}") ? null : SkinManager.getSkinFile(name);
     }
 
     /** Downloads the skin away from the game thread and puts it on the form once it is saved. */

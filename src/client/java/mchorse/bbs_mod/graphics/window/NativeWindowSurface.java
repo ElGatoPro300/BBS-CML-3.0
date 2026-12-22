@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.settings.values.ui.DetachedWindowPlacement;
+
 import org.lwjgl.opengl.GLCapabilities;
+
+import java.util.List;
 
 /**
  * Per-window native ownership. Callbacks use stable BBS input codes on every backend.
@@ -64,7 +68,19 @@ public interface NativeWindowSurface extends AutoCloseable
 
     boolean shouldClose();
 
-    void show();
+    boolean maximized();
+
+    /** Position and size of the content on the desktop. */
+    DetachedWindowPlacement.Bounds bounds();
+
+    /** Work areas of the connected monitors, the primary one first. */
+    List<DetachedWindowPlacement.Bounds> monitors();
+
+    /** Puts a window that isn't shown yet in its place. */
+    void place(DetachedWindowPlacement placement);
+
+    /** @param focus whether the window takes the keyboard when it appears */
+    void show(boolean focus);
 
     /**
      * Native event payloads are consumed synchronously, never retained across polling.

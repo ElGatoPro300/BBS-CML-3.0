@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.fluid;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.bend.BendDeformer;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -191,11 +192,22 @@ public final class FluidBoneContacts
             }
 
             Matrix4f matrix = new Matrix4f(entity).mul(entry.matrix());
+            Vector3f limb = group.getLimb().initial.pivot;
+            Vector3f pivot = group.current.pivot;
+            BendDeformer deformer = group.createDeformer();
             int index = 0;
 
             for (ModelCube cube : group.cubes)
             {
                 Vector3f center = new Vector3f(cube.size).mul(0.5F).add(cube.origin);
+
+                if (deformer != null && !cube.rigid)
+                {
+                    deformer.transform(center.sub(limb)).add(limb);
+                }
+
+                /* The matrix of a bone is at its pivot, in blocks, half a turn away from the vertices */
+                center.sub(pivot).div(16F).mul(-1F, 1F, -1F);
 
                 all.add(new Pair<>(group.id + "#" + index, matrix.transformPosition(center)));
                 index += 1;

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.models.editor;
 
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
+import mchorse.bbs_mod.cubic.bend.BoneBends;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.values.ValueActionsConfig;
@@ -8,6 +9,7 @@ import mchorse.bbs_mod.models.ModelConfigInheritance;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueList;
+import mchorse.bbs_mod.settings.values.core.ValueMap;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.misc.ValueVector3f;
@@ -41,6 +43,9 @@ public class ModelSettings extends ValueGroup
     public final ModelAttachment fpOff = new ModelAttachment("fp_offhand");
     public final ValuePose sneakingPose = new ValuePose("sneaking_pose", new Pose());
     public final ValueStringKeys disabledBones = new ValueStringKeys("disabledBones");
+    /** The joints inside the bones and the bones that do not go with the bent half of their parent (see {@link BoneBends}). */
+    public final ValueMap bends = new ValueMap(BoneBends.KEY);
+    public final ValueMap bendFollow = new ValueMap(BoneBends.FOLLOW_KEY);
     /** Whether the config keeps the keys it does not write from the config below it (see {@link ModelConfigInheritance}). */
     public final ValueBoolean inheritBase = new ValueBoolean(ModelConfigInheritance.KEY, false);
     public final ValueGroup lookAt = new ValueGroup("look_at");
@@ -90,6 +95,8 @@ public class ModelSettings extends ValueGroup
         this.add(this.fpOff);
         this.add(this.sneakingPose);
         this.add(this.disabledBones);
+        this.add(this.bends);
+        this.add(this.bendFollow);
         this.add(this.inheritBase);
         this.lookAt.add(this.head);
         this.lookAt.add(this.pitch);
