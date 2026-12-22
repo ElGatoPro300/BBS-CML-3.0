@@ -577,3 +577,14 @@ nobody had hurt and stayed there: it was attacked again, for real. A mob that tu
 
 **A mark in the list of entities** for the ones that have a replay in the film already (by the UUID of its mob form, whatever the setting of section 21
 says), and for their type with how many there are. The menu remembers what was picked, so another take could capture them again without being noticed.
+
+## 24. The start of the record menu ✅ (2026-12-22; compiled; not run in game)
+
+With no tab open, the menu only had its message in the middle of an empty window. It now has the main switches of the tabs, one card for each.
+
+- **`UICaptureCard`:** the icon of the tab (faint while it is off), its name, a summary of three lines at most and the switch. A click anywhere on it
+  turns it on or off. It is drawn with the surface of the buttons, and the accent is stronger while it is on.
+- **The only one for now** is the capture of entities: how many picked ones are in range, the radius and whether new ones are recorded. The switch is the
+  one of its tab, seen from two places. The tab of the player has no main switch, so it has no card.
+- **The message** asks for a group of keyframes, so it goes right over them.
+- The menu that inserts keyframes has no tabs and does not change, and the window of the record key opens on a page.

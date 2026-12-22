@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.replays.capture.UICaptureCard;
 import mchorse.bbs_mod.ui.film.replays.capture.UICaptureTabs;
 import mchorse.bbs_mod.ui.film.replays.capture.UIEntityCapturePage;
 import mchorse.bbs_mod.ui.film.replays.capture.UIPlayerCapturePage;
@@ -20,13 +21,17 @@ import java.util.function.Consumer;
 
 /**
  * The menu that picks the group of keyframes to record or to insert. For a take it also has the tabs of what the take captures, whose
- * pages open in this same window, which keeps its size: the groups stay below them and start the take from any of them.
+ * pages open in this same window, which keeps its size: the groups stay below them and start the take from any of them. With no page
+ * open it shows the main switches of the tabs.
  */
 public class UIRecordOverlayPanel extends UIMessageOverlayPanel
 {
     private static final int MARGIN = 12;
     private static final int PAGE_TOP = 8;
     private static final int BAR_SPACE = 38;
+    /** Between the groups and the message over them. */
+    private static final int MESSAGE_GAP = 4;
+    private static final int MESSAGE_SPACE = 24;
     private static final int GROUP_WIDTH = 22;
     private static final int GROUP_GAP = 4;
 
@@ -46,6 +51,7 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
     /** The pages and their tabs, {@code null} in a menu that starts no take. */
     private UIEntityCapturePage entities;
     private UIPlayerCapturePage player;
+    private UICaptureCard card;
     private UICaptureTabs tabs;
     private UICaptureTabs.Page page;
 
@@ -130,8 +136,10 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
     private void addCapturePages()
     {
         this.resizable(360, 300);
-        this.message.relative(this.content).x(0.5F).y(0.5F, -BAR_SPACE / 2).anchor(0.5F, 0.5F);
+        /* It asks for a group, so it goes right over them */
+        this.message.relative(this.content).x(0.5F).y(1F, -BAR_SPACE + MESSAGE_GAP).w(0.9F).anchor(0.5F, 1F);
         this.entities = new UIEntityCapturePage(false);
+        this.entities.open();
         this.player = new UIPlayerCapturePage();
         this.tabs = new UICaptureTabs(this, this.entities::isCapturing, this::togglePage);
 
@@ -142,6 +150,11 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
             this.content.add(element);
         }
 
+        this.card = new UICaptureCard(Icons.MORPH, UIKeys.FILM_MOB_CAPTURE_CAPTURE_ENTITIES, this.entities::isCapturing, this.entities::setCapturing).summary(this.entities::summary);
+        this.card.tooltip(UIKeys.FILM_MOB_CAPTURE_CARD_TOOLTIP);
+        this.card.relative(this.content).x(0.5F).y(0.5F, -(BAR_SPACE + MESSAGE_SPACE) / 2).anchor(0.5F, 0.5F);
+
+        this.content.add(this.card);
         this.add(this.tabs);
         this.onClose((event) -> this.entities.save());
     }
@@ -153,6 +166,7 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
 
         this.tabs.select(this.page);
         this.message.setVisible(this.page == null);
+        this.card.setVisible(this.page == null);
         this.entities.setVisible(this.page == UICaptureTabs.Page.ENTITIES);
         this.player.setVisible(this.page == UICaptureTabs.Page.PLAYER);
 

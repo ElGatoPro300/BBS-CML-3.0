@@ -132,6 +132,22 @@ final class MobCaptureEntitiesTab extends UIElement
         this.resize();
     }
 
+    /** How many of the entities found are picked: the ones that are away now are not captured. */
+    int countPicked()
+    {
+        int picked = 0;
+
+        for (MobCaptureAreaScanner.TypeBucket bucket : this.buckets.values())
+        {
+            for (Entity entity : bucket.entities)
+            {
+                picked += this.setup.selectedEntities.contains(entity.getUuid()) ? 1 : 0;
+            }
+        }
+
+        return picked;
+    }
+
     private void measureColumns()
     {
         TextRenderer font = MinecraftClient.getInstance().textRenderer;

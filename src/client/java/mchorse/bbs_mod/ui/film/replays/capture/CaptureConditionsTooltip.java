@@ -114,7 +114,7 @@ final class CaptureConditionsTooltip implements ITooltip
         return String.valueOf((int) Math.floor(coordinate));
     }
 
-    private static String yesNo(boolean value)
+    static String yesNo(boolean value)
     {
         return (value ? UIKeys.FILM_MOB_CAPTURE_VALUE_YES : UIKeys.FILM_MOB_CAPTURE_VALUE_NO).get();
     }

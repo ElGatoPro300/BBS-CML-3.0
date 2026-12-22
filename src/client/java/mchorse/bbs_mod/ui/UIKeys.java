@@ -1076,6 +1076,9 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_NEW_TYPES = L10n.lang("bbs.ui.film.mob_capture.summary_new_types");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_NEW_LIMIT = L10n.lang("bbs.ui.film.mob_capture.summary_new_limit");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_NEW_ENTITIES = L10n.lang("bbs.ui.film.mob_capture.summary_new_entities");
+    public static final IKey FILM_MOB_CAPTURE_SUMMARY_PICKED = L10n.lang("bbs.ui.film.mob_capture.summary_picked");
+    public static final IKey FILM_MOB_CAPTURE_CARD_OFF = L10n.lang("bbs.ui.film.mob_capture.card_off");
+    public static final IKey FILM_MOB_CAPTURE_CARD_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.card-tooltip");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_SOUNDS = L10n.lang("bbs.ui.film.mob_capture.summary_sounds");
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS = L10n.lang("bbs.ui.film.mob_capture.record_sounds");
     public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_ropes-tooltip");

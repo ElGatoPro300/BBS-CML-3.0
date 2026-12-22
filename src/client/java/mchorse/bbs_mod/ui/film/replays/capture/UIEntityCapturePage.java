@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.capture.EntityCaptureMemory;
 import mchorse.bbs_mod.film.capture.MobCaptureAreaScanner;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -21,6 +22,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -93,6 +95,28 @@ public final class UIEntityCapturePage extends UIElement
     public boolean isCapturing()
     {
         return this.capture.getValue();
+    }
+
+    /** Turns the capture on or off from out of the page. */
+    public void setCapturing(boolean capturing)
+    {
+        this.capture.setValue(capturing);
+        this.memory.capturing = capturing;
+    }
+
+    /** What the take captures now, in a few lines. */
+    public List<IKey> summary()
+    {
+        if (!this.isCapturing())
+        {
+            return List.of(UIKeys.FILM_MOB_CAPTURE_CARD_OFF);
+        }
+
+        return List.of(
+            UIKeys.FILM_MOB_CAPTURE_SUMMARY_PICKED.format(String.valueOf(this.entities.countPicked())),
+            UIKeys.FILM_MOB_CAPTURE_SUMMARY_RADIUS.format(String.valueOf((int) this.setup.areaSize)),
+            UIKeys.FILM_MOB_CAPTURE_SUMMARY_NEW_ENTITIES.format(CaptureConditionsTooltip.yesNo(this.setup.recordNewEntities))
+        );
     }
 
     /** Looks for the entities again: what was around the last time may have left. */
