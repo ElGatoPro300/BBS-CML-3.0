@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.stack.UIModifierPreviewControls;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -54,6 +55,8 @@ public class UIGeneralFormPanel extends UIFormPanel
     public UITrackpad speed;
     public UITrackpad stepHeight;
 
+    public UISection previewSection;
+    public UIModifierPreviewControls previewControls;
     public UISection displaySection;
     private UIElement displayContent;
     private UIElement hitboxContent;
@@ -133,6 +136,11 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.filmInvulnerable = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_FILM_INVULNERABLE, (b) -> this.form.filmInvulnerable.set(b.getValue()));
         this.filmInvulnerable.tooltip(UIKeys.FORMS_EDITORS_GENERAL_FILM_INVULNERABLE_TOOLTIP);
 
+        /* The same controls as the modifiers tab, on the same clock: what one shows the other shows. Only for a form that plays on it */
+        this.previewControls = new UIModifierPreviewControls();
+        this.previewSection = new UISection(UIKeys.FORMS_EDITORS_GENERAL_PREVIEW, this.previewControls);
+        this.previewSection.setVisible(false);
+
         this.displayContent = UI.column(5, 0,
             UI.label(UIKeys.FORMS_EDITORS_GENERAL_DISPLAY),
             this.name,
@@ -176,7 +184,8 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.statsSection = new UISection(UIKeys.FORMS_EDITORS_GENERAL_HP, statsContent);
 
         this.options.add(
-            this.displaySection,
+            this.previewSection,
+            this.displaySection.marginTop(4),
             this.transformSection.marginTop(4),
             this.hitboxSection.marginTop(4),
             this.statsSection.marginTop(4)
@@ -187,6 +196,9 @@ public class UIGeneralFormPanel extends UIFormPanel
     public void startEdit(Form form)
     {
         super.startEdit(form);
+
+        this.previewControls.setClock(this.editor != null && this.editor.editor != null ? this.editor.editor.getPreviewClock() : null);
+        this.syncPreviewSection(form);
 
         this.hotkey.setKeyCombo(new KeyCombo(IKey.EMPTY, form.hotkey.get()));
 
@@ -216,6 +228,18 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.speed.setValue(form.speed.get());
         this.stepHeight.setValue(form.stepHeight.get());
         this.filmInvulnerable.setValue(form.filmInvulnerable.get());
+    }
+
+    /** The preview clock controls are only here for a form that plays on that clock; the others have them in the modifiers tab. */
+    private void syncPreviewSection(Form form)
+    {
+        boolean show = form.playsOnPreviewClock() && this.previewControls.hasClock();
+
+        if (this.previewSection.isVisible() != show)
+        {
+            this.previewSection.setVisible(show);
+            this.options.resize();
+        }
     }
 
     /** The button only exists for a mob form, and only works while the custom hitbox is on. */

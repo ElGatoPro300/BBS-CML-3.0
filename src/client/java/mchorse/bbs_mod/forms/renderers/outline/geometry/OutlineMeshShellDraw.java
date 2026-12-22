@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.render.vao.BentVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
@@ -85,10 +86,10 @@ final class OutlineMeshShellDraw
      * Draws the hull at a width with what the paint of the layer asks for (see {@link OutlineLayerPaint.ShellDraw}): the colors of the sides, the gradient by UV or by the colors of the vertices.
      * The hull keeps the winding of the mesh, so its front faces are culled and the inner ones show, as for the hull of a BOBJ mesh.
      */
-    static void draw(OutlineMeshHull hull, float width, boolean walls, OutlineGradientPaint.Vertices painter, GlProgram program, PoseStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces)
+    static void draw(OutlineMeshHull hull, ModelGroup group, float width, boolean walls, OutlineGradientPaint.Vertices painter, GlProgram program, PoseStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces)
     {
         OutlineMeshHull.Shell shell = hull.shell(width);
-        ModelVAO vao = shell.vao();
+        ModelVAO vao = BentVaos.of(shell.vao(), group);
         OutlineGradientPaint.Vertices painted = faces == null ? painter : null;
         boolean byUv = painted != null && painted.byTexture();
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
@@ -110,7 +111,7 @@ final class OutlineMeshShellDraw
 
         try
         {
-            ModelVAORenderer.renderRange(program, vao, stack, r, g, b, a, light, overlay, 0, walls ? hull.vertexCount() : hull.firstWall());
+            ModelVAORenderer.renderRange(program, vao, stack, r, g, b, a, light, overlay, 0, walls ? vao.getVertexCount() : vao.getPieceEnd(0));
         }
         finally
         {

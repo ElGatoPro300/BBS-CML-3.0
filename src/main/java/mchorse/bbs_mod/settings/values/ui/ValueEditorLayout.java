@@ -59,6 +59,8 @@ public class ValueEditorLayout extends BaseValue
     private final Map<String, Boolean> trackGroupRoles = new LinkedHashMap<>();
     /** Where a panel sat before it was taken out of a layout, keyed by {@code layoutId/panelId}. */
     private final Map<String, PanelPlacement> placements = new LinkedHashMap<>();
+    /** The windows of the detached panels of the film editor, by panel id. */
+    private final Map<String, DetachedWindowPlacement> windows = new LinkedHashMap<>();
 
     private float stateEditorSizeH = 0.7F;
     private float stateEditorSizeV = 0.25F;
@@ -484,6 +486,27 @@ public class ValueEditorLayout extends BaseValue
         });
     }
 
+    /* Detached windows */
+
+    /** The window placements by panel id (a copy). */
+    public Map<String, DetachedWindowPlacement> getWindows()
+    {
+        return new LinkedHashMap<>(this.windows);
+    }
+
+    public DetachedWindowPlacement getWindow(String panelId)
+    {
+        return this.windows.get(panelId);
+    }
+
+    public void setWindow(String panelId, DetachedWindowPlacement placement)
+    {
+        if (!placement.equals(this.windows.get(panelId)))
+        {
+            BaseValue.edit(this, (v) -> this.windows.put(panelId, placement));
+        }
+    }
+
     /* Splitter sizes */
 
     public float getSplitSize(String key, float defaultValue)
@@ -634,6 +657,18 @@ public class ValueEditorLayout extends BaseValue
             data.put("placements", placements);
         }
 
+        MapType windows = new MapType();
+
+        for (Map.Entry<String, DetachedWindowPlacement> entry : this.windows.entrySet())
+        {
+            windows.put(entry.getKey(), entry.getValue().toData());
+        }
+
+        if (!windows.isEmpty())
+        {
+            data.put("windows", windows);
+        }
+
         data.putFloat("state_editor_size_h", this.stateEditorSizeH);
         data.putFloat("state_editor_size_v", this.stateEditorSizeV);
         data.putInt("keyframe_label_width", this.keyframeLabelWidth);
@@ -667,6 +702,7 @@ public class ValueEditorLayout extends BaseValue
         this.foldRoles.clear();
         this.trackGroupRoles.clear();
         this.placements.clear();
+        this.windows.clear();
         this.splitSizes.clear();
         this.sectionStates.clear();
 
@@ -770,6 +806,18 @@ public class ValueEditorLayout extends BaseValue
             if (placement != null)
             {
                 this.placements.put(key, placement);
+            }
+        }
+
+        MapType windowMap = map.getMap("windows");
+
+        for (String key : windowMap.keys())
+        {
+            DetachedWindowPlacement placement = DetachedWindowPlacement.fromData(windowMap.get(key));
+
+            if (placement != null)
+            {
+                this.windows.put(key, placement);
             }
         }
 

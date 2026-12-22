@@ -3,7 +3,7 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -91,6 +91,8 @@ public final class PacketEmitterMerger
     private static final double MULTI_FIRST_STEP = 1D;
     /** The second nearest path (or packet) has to be this many times farther than the nearest for the two to be matched. */
     private static final double AMBIGUITY = 1.5D;
+    /** A second emitter or packet this near (blocks) to a pair is at its place for all that matters: either match is right, so it is not in doubt. */
+    private static final double SWAP_RADIUS = 0.5D;
     /** The most open paths of a kind that are looked at; the oldest is forgotten past it. */
     private static final int OPEN_CAP = 256;
     /** The packets a link among several sources needs before it is taken for a path and not for random points that happen to be near. */
@@ -369,7 +371,7 @@ public final class PacketEmitterMerger
 
     /**
      * Several packets of one kind at different places in one tick, when the emitter of that kind goes off every tick: the packets that
-     * were due in the ticks before came late and are here with this one. They follow the path in the order of the nearest place, each
+     * were due in the ticks before came late and are here with this one (there are never more of them than the ticks since its last). They follow the path in the order of the nearest place, each
      * a step from the one before; when they do not, they are left as they are.
      *
      * @return whether they all went on from the path
@@ -378,7 +380,18 @@ public final class PacketEmitterMerger
     {
         Run run = this.latest(kind);
 
-        if (run == null || run.occurrences < 2 || run.interval != 1 || this.batchTick <= run.last || Math.abs(this.batchTick - run.last - events.size()) > 2 * JITTER)
+        if (run == null || run.occurrences < 2 || run.interval != 1 || this.batchTick <= run.last)
+        {
+            return false;
+        }
+
+        /*
+         * Late packets are not more than the ticks that went by since the emitter's last one: with more, the extra ones are another source
+         * (two minecarts), and they must not be taken for the packets of one
+         */
+        int spare = this.batchTick - run.last - events.size();
+
+        if (spare < 0 || spare > 2 * JITTER)
         {
             return false;
         }
@@ -520,8 +533,10 @@ public final class PacketEmitterMerger
     }
 
     /**
-     * The open emitters of a kind that the new packets of the tick go on from. A packet goes to the nearest one that fits, and only when it
-     * is the nearest for both sides and the second nearest is clearly farther: when it is ambiguous, nothing is merged.
+     * The open emitters of a kind that the new packets of the tick go on from. The pairs are taken from the nearest on: a packet goes to
+     * the nearest emitter that fits, and only when no other emitter or packet that is still free is almost as near, unless the two are
+     * at the same place for all that matters ({@link #SWAP_RADIUS}: two minecarts that touch, where either match is right). When it is
+     * ambiguous, nothing is merged.
      *
      * @param sources how many places of the kind there are in the tick
      */
@@ -545,61 +560,81 @@ public final class PacketEmitterMerger
             runs = latest == null ? List.of() : List.of(latest);
         }
 
-        int[] bestRun = new int[events.size()];
-        int[] bestEvent = new int[runs.size()];
-        double[] nearRun = new double[events.size()];
-        double[] nearEvent = new double[runs.size()];
-        double[] secondRun = new double[events.size()];
-        double[] secondEvent = new double[runs.size()];
-
-        Arrays.fill(bestRun, -1);
-        Arrays.fill(bestEvent, -1);
-        Arrays.fill(nearRun, Double.POSITIVE_INFINITY);
-        Arrays.fill(nearEvent, Double.POSITIVE_INFINITY);
-        Arrays.fill(secondRun, Double.POSITIVE_INFINITY);
-        Arrays.fill(secondEvent, Double.POSITIVE_INFINITY);
+        double[][] distances = new double[events.size()][runs.size()];
+        List<int[]> pairs = new ArrayList<>();
 
         for (int i = 0; i < events.size(); i++)
         {
             for (int j = 0; j < runs.size(); j++)
             {
-                double distance = this.distance(runs.get(j), events.get(i), sources);
+                distances[i][j] = this.distance(runs.get(j), events.get(i), sources);
 
-                if (distance < nearRun[i])
+                if (!Double.isInfinite(distances[i][j]))
                 {
-                    secondRun[i] = nearRun[i];
-                    nearRun[i] = distance;
-                    bestRun[i] = j;
-                }
-                else if (distance < secondRun[i])
-                {
-                    secondRun[i] = distance;
-                }
-
-                if (distance < nearEvent[j])
-                {
-                    secondEvent[j] = nearEvent[j];
-                    nearEvent[j] = distance;
-                    bestEvent[j] = i;
-                }
-                else if (distance < secondEvent[j])
-                {
-                    secondEvent[j] = distance;
+                    pairs.add(new int[] {i, j});
                 }
             }
         }
 
-        for (int i = 0; i < events.size(); i++)
-        {
-            int j = bestRun[i];
+        pairs.sort(Comparator.comparingDouble((int[] pair) -> distances[pair[0]][pair[1]]));
 
-            if (j >= 0 && bestEvent[j] == i && secondRun[i] > AMBIGUITY * nearRun[i] && secondEvent[j] > AMBIGUITY * nearRun[i])
+        boolean[] eventDone = new boolean[events.size()];
+        boolean[] runDone = new boolean[runs.size()];
+
+        for (int[] pair : pairs)
+        {
+            if (eventDone[pair[0]] || runDone[pair[1]])
             {
-                matched.put(events.get(i), runs.get(j));
+                continue;
+            }
+
+            /* A packet and an emitter that are in doubt are left alone, so neither goes on from anything else */
+            eventDone[pair[0]] = true;
+            runDone[pair[1]] = true;
+
+            if (!this.ambiguous(distances, pair[0], pair[1], eventDone, runDone))
+            {
+                matched.put(events.get(pair[0]), runs.get(pair[1]));
             }
         }
 
         return matched;
+    }
+
+    /** @return whether another emitter or packet that is still free is nearly as near as the pair, and not at its place for all that matters */
+    private boolean ambiguous(double[][] distances, int event, int run, boolean[] eventDone, boolean[] runDone)
+    {
+        double near = distances[event][run];
+
+        for (int j = 0; j < runDone.length; j++)
+        {
+            if (!runDone[j] && this.confusing(distances[event][j], near))
+            {
+                return true;
+            }
+        }
+
+        for (int i = 0; i < eventDone.length; i++)
+        {
+            if (!eventDone[i] && this.confusing(distances[i][run], near))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean confusing(double other, double near)
+    {
+        return other <= AMBIGUITY * near && other > SWAP_RADIUS;
+    }
+
+    /** @return the most a packet may move from the last place of an emitter, in blocks */
+    private double limit(Run run, int gap, int sources)
+    {
+        return sources == 1 ? Math.min(STEP_LIMIT, STEP_PER_TICK * Math.max(1, gap))
+            : run.occurrences == 1 ? MULTI_FIRST_STEP * Math.max(1, gap) : Math.min(MULTI_STEP_LIMIT, MULTI_STEP_PER_TICK * Math.max(1, gap));
     }
 
     /** @return how far an emitter is from a packet that may go on from it, or infinity when it may not */
@@ -614,8 +649,7 @@ public final class PacketEmitterMerger
             return Double.POSITIVE_INFINITY;
         }
 
-        double limit = sources == 1 ? Math.min(STEP_LIMIT, STEP_PER_TICK * Math.max(1, gap))
-            : run.occurrences == 1 ? MULTI_FIRST_STEP * Math.max(1, gap) : Math.min(MULTI_STEP_LIMIT, MULTI_STEP_PER_TICK * Math.max(1, gap));
+        double limit = this.limit(run, gap, sources);
         double distance = event.distanceTo(run.lastPlace());
 
         return distance <= limit ? distance : Double.POSITIVE_INFINITY;

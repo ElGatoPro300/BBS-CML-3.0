@@ -891,3 +891,312 @@ The `offset` of the sound clip (ticks of its file already played at the start of
 The position of a sound clip is the **Sound origin** (it said "Item position"). With **Follows the form** the position used to be ignored (the sound went to the form). New value `origin_offset` (off when the data has none, so what was recorded with an absolute place keeps its sound at the form): when it is on **and** the clip follows, the position is an **offset from the form**, in blocks, in world axes (it does not turn with the form). `FollowingSoundInstance` adds it to the place of the entity each tick; `ClientSoundBridge.follow` takes x, y, z as the offset when the sound `moves`; the server (actor replays) plays at the actor plus the offset. `shift` (moving a film) leaves an offset as it is. **Where it is turned on:** the follow toggle of the editor sets `origin_offset` to the toggle and, when turning it on, the position to nothing (turning it off leaves the place as it was); the capture writes follow clips (the cart's rolling) as `origin_offset` with a position of nothing; the offset is part of the signature of a sounding clip. The tooltip of the follow toggle says it (22 languages; `sound.origin` for the section name). **Limit:** a film recorded before has `follow` without `origin_offset`: its position is still ignored, until the toggle is turned off and on. Not run in game.
 
 **43 corrected: the offset has a value of its own.** In game, changing the offset and turning "Follows the form" off and on lost it (turning it on set the position to nothing, and the same field held a place and an offset). `origin_offset` is gone. The clip has **`follow_offset`** (a point, nothing when the data has none) next to `position`: the position is the place of a sound that does not follow, `follow_offset` is where a sound that follows is from the form, and each keeps its value when the toggle changes. The fields of the editor edit the one that applies and are filled again when the toggle changes. The sound, the server and the signature use it; the capture writes the place as before. A film recorded before plays as it did (no `follow_offset`: the sound is at the form); data written by the first version of this (with `origin_offset`) loses nothing but that flag. Not run in game.
+
+## 44. PS16 series: a trail that the capture cut is one emitter again (PS16 to PS19 done in code and docs; the checklist of section 51 is to be walked in game)
+
+**Asked after a recording of a minecart on a small circuit** with a command block that ran `/particle` for clouds above it. The Particle group came out with **4 emitters** of the cloud: two with no moving offset and two with an animated offset, where the first stopped and the second began just as the cart took a curve on a slope. The packet is the same, one source, and nothing moved more than 0.4 blocks a tick, so the step limits of `PacketEmitterMerger` (`STEP_PER_TICK`, `STEP_LIMIT`) are **not** the likely cause. Most likely a rule of the **rhythm** (`fit`: the gap to the last packet is the interval give or take the jitter) or the **exact equality** of the packet (count, offset, speed) failed once, and a failure there starts an emitter of its own wherever the source is. This is **a hypothesis, not measured**: PS16 measures it.
+
+What the author saw in the two emitters that were one trail:
+
+- The first one's `enabled` track goes to false and the second one's goes to true **one tick later**, not at the same tick.
+- The last row of offset keys of the first and the first row of the second are **at the same tick** (the same column).
+- The offset keys do not match in number between the two, but the **decimals** of the values coincide although the origins differ.
+
+### 44.1 Decisions
+
+| # | Decision |
+|---|---|
+| D-PS34 | **A pass after the take, over the finished emitters** (a join pass), not a looser rule inside `commit`. The tracking keeps its strict rule of "when in doubt, it is not merged"; the pass joins only what several independent signs confirm. The strict rules stay for several sources (a tornado). |
+| D-PS35 | **Where a join is considered.** Two emitters A and B of the **same particle kind** (`kindKey`, the same copies) where B starts at or just after the end of A: the relay of ticks is **A.last to B.start within 1 tick** (the author saw one tick of gap in `enabled`). Emitters that are sisters of one packet split by `MAX_COUNT` (they share their ticks on purpose) are never candidates. |
+| D-PS36 | **The signs, strongest first.** (1) The relay of ticks (D-PS35). (2) The **last key of A and the first key of B are at the same tick**, so the joined path has no hole. (3) The **world places** (origin plus offset) are near at the relay, within a distance taken from the speed the trail had, not a fixed radius. (4) The **decimals** of the offsets coincide on every axis within a small margin; the number of keys does **not** have to match. The decimals are a confirmation and a tie-break, **never the only condition**: an origin at whole blocks makes them coincide always. |
+| D-PS37 | **One candidate or a clear winner.** With a single trail of that kind active, the relay of ticks plus the nearness of places is enough. With several candidates, only the one that passes the decimals test and is clearly nearer (as `AMBIGUITY`) is joined; otherwise nothing is joined. |
+| D-PS38 | **What a join does.** The path of A goes on with the places of B (one emitter, one continuous `enabled`), so the one tick of gap in `enabled` disappears: a cart that goes on rolling must not switch its clouds off for a tick. Particles are never lost: the packets are the same, only the emitter that holds them is. |
+| D-PS39 | **One-shots on the trail are absorbed.** The no-path emitters left on the route of a trail (the "empty" ones of the recording) are taken into it as points of its path when they sit at its places and ticks; the ones that do not stay as they are for the pool. |
+| D-PS40 | **Measure before tuning.** No margin (ticks, distance, decimals) is fixed before PS16 prints the reason of each cut on the author's recording of the cart; the numbers come from that data. |
+
+### 44.2 Phases (one per request)
+
+1. **PS16 ✅ (section 45):** diagnostic, no change of behaviour. For each emitter of a take, why it was made (gap in ticks, copies or packet different, step too long, ambiguous) and, against the previous emitter of the same kind, the gap in ticks, the distance of the world places and the difference of the decimals per axis. Printed in the log of the take; a check of the pure part.
+2. **PS17 ✅ (section 46):** the join pass for **one trail** (D-PS34, D-PS35, D-PS36 signs 1 to 3, D-PS38), with the margins measured in PS16.
+3. **PS18 ✅ (section 47):** the decimals test for several candidates, the absorption of one-shots (D-PS36 sign 4, D-PS37, D-PS39).
+4. **PS19 ✅ (section 51):** closure: README row, notes, checklist in game (the cart circuit forward and backward, a tornado that must **not** join, a command block with two separate clouds).
+
+Pure Java in `film/capture` next to `PacketEmitterMerger` (no `net.minecraft.*`); whether the pass works on `PacketEmitterMerger.Emitter` before they become group entries or on the entries after is decided in PS16 after reading `ParticleGroupStreams` and `ParticleEffectsCaptureWriter`, and written here before PS17.
+
+### 44.3 Limits and risks
+
+- **The decimals may say nothing** when the origins are whole blocks; hence D-PS36 and D-PS37.
+- **Two real trails that hand over** (one cloud ends, another of the same kind begins where it stopped) look like a cut trail. With one source they are the same emitter anyway; with several, D-PS37 keeps them apart when it is not clear.
+- **The cause is not proven.** If PS16 shows the cut was a changed count or offset of the command and not a timing failure, the signs of D-PS36 still apply, but the margins of the ticks change.
+
+## 45. PS16 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+**No behaviour changes.** The take is merged and written exactly as before; PS16 only **writes to the game log** (`latest.log`, lines starting `[particle capture]`) when a take ends.
+
+- **`PacketEmitterMerger.Cut` and `Reason`** (pure): each time a packet starts an emitter while another one of the same particle (with its arguments) is the last that got a packet, the merger keeps why the packet did not go on from it: `PACKET` (count, offsets or speed differ; the text says which), `SAME_TICK`, `STALE`, `RHYTHM` (the gap is not the rhythm of the emitter, or the copies differ), `STEP` (farther than a packet may move in that gap) or `AMBIGUOUS` (it could go on, but several sources made the match unclear). Each cut has the tick, the end tick of the previous emitter, the gap, its rhythm and packet count, the distance to its last place and how many sources of the kind there were in the tick. `cuts()` lists them (cap 512; `drop` and `clear` forget them). It is told by `lastOfKind`, the emitter of each particle that got a packet last, updated in `grow` and where an emitter is made.
+- **`EmitterJoinReport`** (pure, `film/capture`): over the finished emitters of the groups, for each one the emitter of the same particle that ended just before it started (its last packet from 1 tick after the start to 8 ticks before): the gap in ticks, the blocks moved on each axis between its last place and the first place of the next, and the distance of the **decimals** of the two places on each axis (0 the same, 0.5 the most apart). Lines are capped at 400.
+- **`PacketParticleSorter.cuts()`** and **`PacketParticleCapture.logJoins`** (client) write the lines. Only the main merger is read: the effects that stopped being merged on the way and were merged again at the end (`again` in `plan()`) are not in the cuts, but their emitters are in the links.
+
+**Probe (scratch, not committed):** one source of 3 clouds a tick moving 0.4 blocks a tick, with 4 ticks without packets in the middle, and a last packet with another count. It makes 3 emitters: the lag is a `RHYTHM` cut (`gap=5` against `interval=1`, distance 2.0, far under the step limit) and the change of count is a `PACKET` cut (`count 3->4`). So a gap of lag of more than a few ticks is enough to cut a trail, which fits the hypothesis of 44; **whether it is what cut the author's cart is not known until the take is read in the log.**
+
+**What the author does next:** record the cart circuit again (or any trail that gets cut), end the take, and send the `[particle capture]` lines. With the reasons, the gaps and the decimals of the real cut, PS17 fixes its margins (D-PS40). The `enabled` hole of one tick and the shared tick of the last and first offset keys are **not** measured here (they come from the thinned path at writing time); if the log is not enough to decide, PS17 starts by adding them.
+
+**Decimals, to keep in mind:** the offsets of the keys are relative to the whole block of the first packet of the replay, the same for all the emitters of a group. Two emitters that describe one trail therefore share decimals **only** if the cart's place does; on a straight rail the cross axis keeps one decimal for the whole run, so equal decimals can come from the rail and not from the trail. That is why D-PS36 keeps them as a confirmation only.
+
+**PS16 result in game (author, two takes of the cart circuit):** in both takes the clouds stayed **one emitter**; no cut happened, so the split of the first recording was **not reproduced** and its cause is still unknown (the hypothesis of lag or a changed packet is neither confirmed nor ruled out). Consequence for the series: D-PS40 (measure before tuning) has no real cut to measure yet, so PS17 and PS18 are **defensive**: they only join what several signs confirm, and the margins are those of D-PS35 to D-PS37 until a real cut shows up in the `[particle capture]` log. The author keeps the log on for later takes; a cut that appears is read there before the margins are touched.
+
+## 46. PS17 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+**Where the pass lives (the question left open in 44.2):** it works on the **finished `PacketEmitterMerger.Emitter`s, before they are clustered and written** (`PacketParticleSorter.plan()`, right after the emitters of the take and of the effects merged again are put together). So the writer, the pool, the clusters and the heavy test see the joined emitters; nothing in `ParticleGroupStreams` or `ParticleEffectsCaptureWriter` changes. The Convert action of a stream (`ParticleStreamBridge`) does **not** run it yet.
+
+**`EmitterJoin`** (pure, `film/capture`): for each emitter A with at least 2 packets and each emitter B, they are joined when **all** hold:
+
+1. The same packet (the same values but the place) and the same copies.
+2. **Relay of ticks:** B starts after A's last packet; the gap is a whole number of A's intervals, give or take 1 tick (`JITTER`), with at most `MAX_FILL` = 4 packets missing between them (so up to 4 ticks of lag are bridged). B's own rhythm, when it has one, equals A's.
+3. **Near places:** the distance from A's last place to B's first is at most the steps taken times twice A's mean step (at least 0.5 blocks a step), capped at 16 blocks.
+4. **Nobody else:** no other emitter of the same particle (with its arguments) was alive between A's first and B's last tick. This is what keeps a tornado, or two separate clouds, from being joined, and it is the single-trail rule of D-PS37.
+
+A join is one emitter with A's start and rhythm and the places of A, the **drawn** places of the packets that never came (a straight line between the two) and the places of B; its ticks stay on A's rhythm, so the hole in `enabled` is gone (D-PS38). Chains join (A+B, then AB+C). Each join writes a `join ...` line in the log with the ticks, the missing packets and the distance. The signs of D-PS36 not used yet: the shared tick of the offset keys (a thing of the written path, not of the emitters) and the decimals (PS18).
+
+**Added particles:** the packets drawn for the missing ticks **add** particles that the take did not read (at most 4 for a join). They are what the trail would have given had the packets not been lost; it is the one place where the take gives more than it read, and it is said here on purpose.
+
+**Probe (scratch):** a cart cloud with 4 ticks of lag is **one emitter** of 60 packets (4 drawn); with 8 ticks of lag, with a changed count, or with a second cloud alive in the middle, nothing is joined.
+
+**Limits:**
+
+- The single-trail rule also stops a join when **any** emitter of that particle is alive in between, including the one-shots that the capture left on the trail (the "empty" emitters of the author's first recording). Those are the case of PS18 (D-PS39), so the first recording may still not be fixed by PS17 alone.
+- `MAX_FILL`, `MIN_STEP`, `STEP_FACTOR` and `STEP_LIMIT` are **not measured** on a real cut (the author's two takes did not cut); they are the first values written.
+
+## 47. PS18 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+`EmitterJoin` (section 46) gets the two things PS18 asked for. Same file, same place in the pipeline; the join lines of the log now say `fromOneShots` and `aliveOthers`.
+
+- **One-shots on the trail (D-PS39), without losing a particle.** A one-shot emitter of the **same packet and copies** that sits **in the hole** between two emitters, on a slot of the rhythm (give or take a tick) and near the line between them (as near as the trail's own step), is a *filler*: it takes the place of the packet that would have been drawn, with its real place, and it leaves the list of emitters. Its particles are the ones that the join needed, so the count never goes down and the drawn packets are fewer. A one-shot that sits on a tick the trail already has a packet in is **not** absorbed: that would drop a particle, so it stays an emitter of its own. (In a chain the pass also joins such a one-shot as a "second" emitter of one packet; the result is the same trail.)
+- **Other emitters alive (D-PS36 sign 4, D-PS37).** PS17 refused any join with another emitter of the particle alive in between. Now the pair is still a candidate and is joined only when **all** hold: (1) the decimals of A's last place and B's first place differ by at most `DECIMAL_TOLERANCE` (0.05 block, circular) on every axis; (2) A has no other candidate B and B no other candidate A that is nearer than `AMBIGUITY` (1.5) times the distance of the pair; (3) every other emitter alive is at least 1.5 times farther from the relay than the pair is from each other. Otherwise nothing is joined.
+- **Probe (scratch), a cart cloud cut by 4 ticks of lag:** with one-shots in the hole, one emitter; with a second trail alive and far, joined; two trails cut at the same time and far apart, each joined with its own continuation; two trails 1 block apart, **nothing joined**; decimals of the relay off by 0.3, nothing joined.
+
+**Limits:**
+
+- **The decimals are weaker than they look.** A relay whose displacement is a whole number of blocks has equal decimals by itself, and on a straight rail the cross axis keeps one decimal for the whole run. So the test confirms and rejects some cases, it does not prove a trail. `DECIMAL_TOLERANCE` and `AMBIGUITY` are not measured on a real cut.
+- With other emitters alive the decimals are **required**, so a real continuation whose gap moved a non-whole number of blocks stays two emitters when something else of that particle is alive: the safe side.
+- The Convert action of a stream still does not run the join.
+
+## 48. PS16b: the diagnostic reads every open path, and what the log of two minecarts said ✅ (compiled; checked with a scratch probe, not run in game)
+
+**What the log of two minecarts that collided and were pushed said (author, 10 emitters where 2 were expected):** all the cuts had `sources=2`; no `join` line, so PS17 and PS18 joined nothing. The reasons (`SAME_TICK`, `STEP`, distances of 3.6 to 4.2 blocks) were **not the real ones**: the PS16 cut compared the new packet with the emitter that got a packet last, and with two carts that is the *other cart's* emitter (the distance was the separation of the carts). Also, the decimals of two different carts coincided (a distance of `(2, 0, -3)` with decimals `(0, 0, 0)`) because rails fix the decimals of the place: **the decimals say nothing about which trail is which on rails**, which is what the author saw at the cut of the keys. The one visible relay (gap of 5 ticks, 3.7 blocks, 0.75 blocks a tick) had decimals of 0.24 and 0.46 and would have been refused by the decimals test of PS18 anyway.
+
+**What changed (log only, no change of behaviour):**
+
+- **`PacketEmitterMerger.Cut`** now holds **every open path of the packet** (the nearest four), each as a `Candidate`: the tick of its last packet, the gap, its rhythm, its packets, its copies, the distance, the most the packet might have moved, and a verdict (`FITS`, or `TAKEN` by a packet of the same tick, `COPIES`, `RHYTHM`, `FIRST_GAP`, `STEP`). The reason of the cut is the verdict of the nearest path, or `AMBIGUOUS` when some path fits and the match was still not clear; `NO_PATH` when there was none (and `PACKET` with what differs when the packet changed).
+- **`EmitterJoinReport`** lists **every emitter** of the take (start, last, rhythm, packets, first and last place), and for each emitter up to three that ended just before it started, with the gap, the distance, the **prediction error** (how far the next one is from where the previous one would be going on at its last step: a better sign than the decimals), the decimals, and the **verdict of the join** (`EmitterJoin.verdict`: which rule stops the pair, or `joinable`).
+- The log is still capped at 400 lines; the emitters come first, then the cuts, then the links, then the `join` lines.
+
+**Next:** the author records the two carts again; with the reasons of each cut and the prediction errors of the links, a join for several sources (matching by continuity of the movement, among all ends and starts at once) is designed from that data and written here before it is built.
+
+## 49. PS16c: two sources taken for late packets of one (`chain`) ✅ (compiled; checked with a scratch probe, not run in game)
+
+**What the second log of two minecarts said (16 emitters).** Every cut was `RHYTHM` against old paths (gaps of 23 to 181 ticks) while the path that was alive was `TAKEN` by the other packet of the tick. The emitters overlapped in time two by two, and a path that had been alive had **more packets than ticks** (88 packets, last tick 50; 77 packets at tick 39). That is the signature of `PacketEmitterMerger.chain`, which treats several packets of one kind at different places in one tick as packets that were due in earlier ticks and came late, and puts them all in the **same** emitter one after the other. Its test was `|ticks since the emitter's last packet - packets in this tick| <= 2`, so with an emitter that got a packet last tick (1 tick) and two minecarts (2 packets) it passed, whenever the two were within 4 blocks of each other (`STEP_PER_TICK`). The two carts then fed one emitter that zigzags between them (two occurrences a tick, re-timed to one a tick), the emitter of the other cart was left alone and went quiet, and when the carts went more than 4 blocks apart the chain stopped, one packet went on and the other started a new emitter. Each approach and each parting left an emitter behind: 16 for two carts.
+
+**Fix.** Late packets are never more than the ticks that went by since the emitter's last packet. The test is now `ticks since the last packet - packets in this tick` between 0 and 2 (`JITTER` twice): with one more packet than ticks, the extra is another source and `chain` is not used. Nothing else changed.
+
+**Probe (scratch):** two clouds 2 blocks apart, then 4.3, then 2 again, one packet each per tick: before, 5 emitters with 78 packets for 39 ticks; now the packets match the ticks and each cart has its own emitter, with a split at each jump of the separation (the probe jumps the separation by 2.3 blocks in one tick, which a cart does not; the join pass of PS17 and PS18 is what joins what is left). **Not run in game**: the log of the same take again shows if it is two emitters, or what is left.
+
+**Why PS17 and PS18 joined nothing in that log:** the emitters overlapped in time (the zigzag emitter was alive all the while), so the pairs were not a relay.
+
+**A reading note for the log:** `last=` in a cut's open path is the tick of its last packet; the `last=` of the emitter list is `start + (packets - 1) * every`. They differ when a path has more packets than ticks, which is how this was found.
+
+## 50. PS16d: the match among several sources goes from the nearest pair on ✅ (compiled; `check_particle_emission` passes; checked with a scratch probe, not run in game)
+
+**What the third log of two minecarts said (8 emitters, after the fix of section 49):** the two long emitters of the carts were whole until the carts hit each other (ticks 122 to 143), and there the take broke into a few small emitters (8 and 14 packets, three single packets) before two long ones went on to the end. Every cut there was `AMBIGUOUS`: a path that fit existed, but `match` refused it. Two reasons: (1) it took a pair only when each was the **nearest of the other** and the second nearest was 1.5 times farther, so when the nearest path of a packet preferred another packet that was already taken by a third path, the packet had no match at all even with a free path at 0.47 blocks; (2) once an extra emitter was born, **three paths for two carts** at 0.3 to 0.4 blocks of each other were always "in doubt", so each new tick bred another. The decimals again said nothing (every verdict of the join was "the decimals differ" or "overlap in time").
+
+**Fix (`PacketEmitterMerger.match`).** The pairs of packet and path that fit are taken **from the nearest on**, so a path that its first choice left is given to the next free packet. A pair is refused as ambiguous only when another path or packet that is **still free** is within 1.5 times its distance **and farther than `SWAP_RADIUS` (0.5 block)**: two carts that touch are at the same place for all that matters, either match is right and the path goes on. With one place of the kind in the tick nothing changes (one packet, one path).
+
+**Probe (scratch):** two clouds that bounce between the ends of 4 blocks of rail and bump each other (swap speeds when within 0.6 blocks) for 400 ticks: **2 emitters of 400 packets**; before this change the same run gave one emitter that held two carts (798 packets for 400 ticks) and two single-packet emitters. `check_particle_emission` (the cases of the tornado and the rhythm of one source) passes. **Not run in game**; the log of the same take again says whether the carts' two emitters stay whole through the collision.
+
+**Limits:** `SWAP_RADIUS` is not measured. Many points that stay within half a block of each other (a dense cloud with a rhythm) may now follow a path where before they were left as one-shots; it is the same rule as for the carts, and the first four packets still have to confirm the link (`CONFIRM`). The decimals test of PS18 is left as it is; the author's logs show that on rails it says nothing, so with several emitters alive the joins of PS18 are rare.
+
+## 51. PS19 closure ✅ (documents only)
+
+**What the series did, in the order it happened.** PS16 wrote to the log why a trail was cut; the first real cut it found was not the one of the first recording (two takes of one cart did not cut), but two minecarts did: PS16b listed every open path and every emitter, PS16c stopped `chain` from taking two sources for late packets of one (section 49), and PS16d made the match among several sources go from the nearest pair on (section 50). The two-cart take now gives **2 emitters of 985 packets** and no cut but the birth of the second at tick 0. PS17 and PS18 (`EmitterJoin`, sections 46 and 47) stayed as a **safety net** for a trail cut by lag, with its limits written: the decimals are of little use on rails (sections 47 and 48), and the margins are not measured on a real cut.
+
+**Left for the author: checklist to walk in game**
+
+1. One minecart on a small circuit, forward and back, with a looped command block: **one** emitter of clouds, with its offset animated and `enabled` on all the while.
+2. Two minecarts that collide and change direction many times, pushed now and then: **two** emitters, each of the whole take, as the last log showed before the diagnostics were removed (section 52).
+3. Lag on a looped command (a game under load, a burst of lag in the middle): if the trail is cut, it has to be one emitter again with no hole in `enabled`; if it is not, bring the diagnostics back (section 52) to see which rule stopped it. **This is the one that has not happened yet**; the margins of section 46 are tuned on it.
+4. A tornado or a ring of a plugin (many points a tick): still a stream or many paths as before (D-PS18); **no** emitters joined into a false trail. The check `check_particle_emission` covers it in code.
+5. A command block with two separate clouds of the same particle far apart: two emitters, no join.
+6. A group made before this series is read as it was; nothing is migrated (D-PS21).
+
+**Open and not decided:** a join for several sources by continuity of the movement (the prediction error of the log) was designed on paper only and is not needed by the takes tried; an action to merge the emitters of a group that already exists, working on keyframes, is left as an idea (the Convert action of a stream does not run the join either). The closing question of each is whether a real take needs it: they are built from a log that shows it.
+
+## 52. The diagnostics are removed; the tag `particle-trail-diagnostics`
+
+The `[particle capture]` lines of `latest.log` (the emitters of a take, each cut with the open paths and why each did not take the packet, the links between emitters with the prediction error, the `join` lines and the verdict of each pair) were temporary, to find the causes of sections 49 and 50. They are **removed** from the code: `EmitterJoinReport`, `PacketEmitterMerger.Cut`, `Candidate`, `Reason`, `noteCut`, `lastOfKind`, `PacketParticleSorter.cuts` and `joinLines`, `PacketParticleCapture.logJoins` and its logger, and `EmitterJoin.verdict` and its text. `EmitterJoin.join` now returns the emitters only. What stays is the behaviour: the join pass (PS17, PS18), the fix of `chain` (section 49) and the match from the nearest pair on (section 50).
+
+**To bring them back:** the git tag **`particle-trail-diagnostics`** is on the last commit that still has them (the one that closes PS19). `git show particle-trail-diagnostics:src/main/java/mchorse/bbs_mod/film/capture/EmitterJoinReport.java` reads the report, and a diff of that tag against `HEAD` over `src/main/java/mchorse/bbs_mod/film/capture` and `src/client/java/mchorse/bbs_mod/film/capture/PacketParticleCapture.java` is the whole removal. The tag is local until it is pushed with `git push origin particle-trail-diagnostics`.
+
+## 53. EM series: merge emitters of a group that already exists (planned, nothing built)
+
+**Asked after section 51 left it open.** A Particle group made before the capture fixes (or edited by hand) can hold one trail cut into two emitters of the same particle. At that point there are no packets, only keys, so the join pass of PS17 and PS18 cannot run. The question was whether to merge "columns of keyframes". The answer of the chat was no for a blind, automatic merge (the thinned path no longer says whether two columns were one trail cut or two sources, and on rails the decimals match between different carts), and **yes** for a merge that **the author chooses** and that **refuses when the keys are ambiguous**. This section is that second form. The series is named EM (emitter merge) so it does not clash with PS16 to PS19.
+
+### 53.1 Decisions
+
+| # | Decision |
+|---|---|
+| D-EM1 | **A manual action, never automatic.** "Merge emitters" is an action of the options menu of the form editor next to Move or copy (`ParticleGroupActions`). It opens its own window; nothing is merged without the author choosing the two emitters and the stretch of each. |
+| D-EM2 | **The window reuses the pick window of Move or copy** (`UIParticleEmitterPickOverlay`: search by number, name or particle, shortcuts, pages) as a variant that picks **exactly two** emitters, A and B, and lists only emitters of the **same particle kind** as the first one picked (same particle, same fixed parameters: rhythm, speed, copies). The variant is a mode of the shared list code, not a copy of the class (DRY). |
+| D-EM3 | **A stretch of time for each emitter.** After the two are picked, the window asks for the stretch of A (default: from its first key to its last) and of B (default: its whole range) in ticks. The defaults are the sensible case: the end of A and the start of B. A stretch is chosen with two ticks fields and, if the film timeline allows it, a pick from the cursor; the exact control is decided in EM2. |
+| D-EM4 | **The test of ambiguity.** In the chosen stretches, the tracks of A and B **must not have keys that overlap in time**: all keys of A lie before all keys of B, with only the last key of A and the first key of B allowed at the joint (the same tick, or a gap of at most a small number of ticks). A key of either emitter in the middle of the other's stretch means the two are two sources, and the merge is **refused** with the reason. When in doubt, not merged (the rule of the capture). |
+| D-EM5 | **The `enabled` tracks are left out of the test.** In a trail that was cut, one goes off where the other comes on, so those keys are not a conflict. They are also **rewritten**: the merged emitter is on over the stretch of A and over the stretch of B, and the off key of A and the on key of B at the relay are removed, so the joint has no flicker of a tick. The case that **is** refused: both emitters on **at the same ticks** in the stretches, because that is two sources. |
+| D-EM6 | **The joint is judged by keys, not by distance.** What must match is the type and the fixed parameters (D-EM2). There is **no limit of distance or of time** between the end of A and the start of B when the space between them holds **no key** of either emitter: two emitters far apart in time (or in place) can be merged, and the result simply has no keys across that space. If there **is** a key inside the stretch, at the end of A or at the start of B beyond the one allowed at the joint (D-EM4), or in the space between them, the merge is **refused**, with the reason. The author decides if the jump is wanted; the action only refuses when keys would be ambiguous. |
+| D-EM7 | **Nothing is deleted without saying.** A stretch that is shorter than the whole emitter (for example, A is cut short) is accepted only if what is cut off has **no keys**; otherwise it is refused. The preview says what stays, what is joined and what is removed. |
+| D-EM8 | **Chains.** The action merges two at a time, and the result can be picked again, so A+B+C is two actions. A "merge all that qualify" in one pass is left out. |
+| D-EM9 | **Preview with the verdict.** Before Apply, the window shows the verdict: "can be merged", or the reason (keys overlap in time, a key in the space between them, both on at once, different kind). The same reasons are written in the notification when it is refused, so the action never seems to do nothing. |
+| D-EM10 | **One undo step.** Apply is one edit of the group: the merged emitter keeps the id of A, B is removed, and one undo brings both back. |
+| D-EM11 | **Equal keys are not a conflict.** Where the end of A and the start of B each hold a key (at the joint, or in the space between them) and the two keys have **exactly the same values** in a track, they are one key and do not refuse the merge: the merged emitter keeps one of them (the one of A, with its tick). The same holds for the keys of A and B that fall on the same tick with equal values. Keys that differ in any value, or differ in the interpolation, stay a conflict (D-EM4, D-EM6). The comparison is per track, so a track can be equal and another not. The preview says which keys were taken as one. |
+
+### 53.2 Phases (one per request)
+
+1. **EM0 ✅ (section 54):** the pure part, in the film code next to `PacketEmitterMerger` (no `net.minecraft.*`): the test of D-EM4 to D-EM7 and D-EM11 over the tracks of two emitters, with the verdict and its reason, and the join of the tracks. A check only if a silent break would be costly (saved data: it is, because it rewrites a group).
+2. **EM1 ✅ (section 55):** the action in the options menu and the pick variant for two emitters of the same kind (D-EM1, D-EM2).
+3. **EM2 ✅ (section 56):** the stretches and the preview with the verdict (D-EM3, D-EM9), and the apply with one undo step (D-EM10).
+4. **EM3 ✅ (section 57):** the strings of the window in every language, the README row and the checklist in game.
+
+### 53.3 Limits and risks
+
+- **Long gaps.** The test does not know whether a long hole between A and B was lag or a real pause, and it does not need to (D-EM6): a hole with no keys is accepted at any length, and a hole with a key is refused. The preview shows the size of the gap and of the jump so the author sees what is being joined.
+- **Keys of other tracks.** "All tracks except `enabled`" is a wide rule: a track that is keyed on purpose in both emitters (a size animation that overlaps) will refuse the merge. That is intended; the author can edit the keys and try again.
+- **Needs a look at the pick window.** Whether a mode for two emitters fits in `UIParticleEmitterPickOverlay` without a god class (it is about 300 lines already, with a page of rows and shortcuts) is decided in EM1; if it does not, the list part is extracted and both windows use it.
+- **Not run in game.** Nothing is built; the checklist is written in EM3.
+
+## 54. EM0 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+`film/capture/EmitterMerge` (pure Java): `test(a, aFrom, aTo, b, bFrom, bTo)` takes two `Emitter` records (keys by track id, base value of each track, whether `enabled` is on by default) and returns a `Verdict`: the reason (`NONE`, `OVERLAP`, `BOTH_ON`, `INTERLEAVED`, `DIFFERENT_AT_JOINT`, `TRIMMED_KEYS`, `BASE_DIFFERS`), the track and tick that failed, the merged keys per track and how many pairs of equal keys were taken as one. A `Key` carries the tick, the caller's own object (`source`, the keyframe), the `value` and a `signature` (value plus interpolation and handles): equal signatures are the "equal keys" of D-EM11. It has no `net.minecraft.*`, so the adapter of EM1/EM2 builds the records from the channels `emitters/<id>/<value>` and applies the result.
+
+**What it does, track by track.** `enabled` is left out of the conflict test; its off key at the end of A and its on key at the start of B are dropped when they are that pair. Any other track: every key of A must be at or before every key of B; at the same tick the two signatures must be equal (one is kept), otherwise `DIFFERENT_AT_JOINT`. **No gap limit**: a hole of any size with no key is accepted (D-EM6), so the "gap of a few ticks" of D-EM4 turned out not to be needed and is not a constant. Keys outside a stretch refuse the merge (D-EM7). A track keyed on one side only is accepted when the other emitter's base value equals the nearest key (the value it would hold), otherwise `BASE_DIFFERS`. Stretches that overlap are refused as `BOTH_ON` when both emitters are on somewhere in the overlap, else `OVERLAP`.
+
+**Not in EM0 (for the adapter).** The same particle kind and fixed values (D-EM2: `particle`, `arguments`, `burst`, `count`, `frequency`, `shape`, `seed`...). Only what is a track is compared here. The keys of the merged emitter go under the id of A, B is removed, one undo step (D-EM10).
+
+**Probe results:** a hole of one tick with `enabled` off/on at the relay gives the merged offset keys and an `enabled` with the relay keys dropped; equal keys at the joint give one key; different keys at the joint, overlapping stretches with both on, keys outside a stretch and a base that differs are each refused with their reason. No kept check: the probe was scratch.
+
+## 55. EM1 implementation notes ✅ (compiled; not run in game)
+
+**The action.** "Merge emitters" is in the options menu of the group, after Move or copy (`ParticleGroupActions.pickToMerge`). It opens the pick window in its **pair** variant.
+
+**One window, two modes (D-EM2).** `UIParticleEmitterPickOverlay` got a `pair` flag and `openPair(...)`; the list, the search, the pages and the rows are the same code, and the file stays at about 400 lines, so the extraction foreseen in 53.3 was **not** needed. In the pair mode: only two shortcuts (the shown emitter, and none); a single button, **Merge…**, enabled when exactly two are picked; the first emitter picked sets the kind, so the rows of another kind are **disabled**; a third pick takes the place of the first. The callback gets the two in the order of the group.
+
+**The kind** is `ParticleEmitterKind.same` (pure, in `forms/forms/particlegroup`): the particle, its arguments, `burst`, `count`, `frequency` and `shape`, as the values the emitters hold. Places, speed and the rest are not part of it, since keys animate them.
+
+**What it does not do yet.** The button closes the window and nothing else: the stretches, the verdict and the merge are EM2. Two things for EM2 to settle: a track with **no keys on either side** whose base values differ (`EmitterMerge` only checks base values for a track keyed on one side; the places `offset_*` should be left out of that check, the rest compared), and which of the two is A (the earlier one in time).
+
+**Strings:** `bbs.ui.particle_merge.submenu`, `.hint`, `.button`, in `en_us` and `es_es` only; the rest fall back to English (the exception of the translation fallback).
+
+## 56. EM2 implementation notes ✅ (compiled; checked with a scratch probe, not run in game)
+
+**Flow.** Merge… in the pair window opens `UIParticleEmitterMergeOverlay` over it: four trackpads (from and to of each emitter, in ticks, starting as all that each holds), a verdict line that is asked again at every change (green with the count of equal keys, or red with the reason and the track and tick), and the Merge button, enabled only when the verdict is good. Apply closes both windows, shows the merged emitter and says so. The reasons are the seven of `EmitterMerge.Reason`, each with its text.
+
+**The adapter** is `film/capture/ParticleEmitterMerge` (client): `plan` reads the two emitters from the channels `emitters/<id>/<value>` of the replay, puts the earlier one first (by the first tick it holds, then by its `start`), and gives the default stretches; `test` asks `EmitterMerge`; `apply` writes the merged keys into the channel of the first emitter (copies of the keyframes, with their interpolation and handles) and removes the second with `ParticleTransfer.removeEmitter`, all inside `ParticleTransfer.edit`, so it is **one step of the undo of the film** (D-EM10). `edit` and `removeEmitter` went from private to package-private for this.
+
+**Changes to `EmitterMerge` found while building this**
+- **The relay is dropped only within `RELAY_GAP` (1 tick).** Further apart, the off key of A and the on key of B stay, so the hole between them stays off. Without this a far gap (D-EM6) would have given particles in the hole.
+- **A on where B starts is refused as `BOTH_ON`**, besides the overlap of the stretches: an emitter with no off key keeps giving particles, so it is a second source. Two emitters that are on all the time with nothing to tell them apart are refused for that.
+- **Tracks with no keys on either side** are now compared by their base value: if B holds a different one (a place, a size), merging would lose it, so it is `BASE_DIFFERS`.
+
+**Details.** The `start` is not a track: the merged emitter has the start of the first. A later emitter that is on from its start with no key to say so gets an on key at its start in the read (not stored if it is not merged), so it does not stay off in the hole. The merged emitter keeps the id of the first. The rhythm of the second emitter now counts from the start of the first (the same limit as any change of the start).
+
+**Not done / to check in game:** the whole of it; the checklist for EM3 should have a cut trail merged (one tick of relay), two far apart with a hole, two with keys mixed (refused), and an undo that brings both back.
+
+## 57. EM3 closure ✅ (strings, README row, checklist; documents only)
+
+**Strings.** The twelve keys `bbs.ui.particle_merge.*` are in `en_us` and `es_es`; the other languages fall back to English (the translation exception). The Spanish was read for meaning and terms ("keys", "tramo", "fuente", "emisor", as in the rest of the interface) and the placeholders `%s` are in the same order as the English. `tools/organize_lang.py --parity` lists 29 other keys missing that were already missing before this series; none of them is a `particle_merge` key.
+
+**README.** The row of the blueprint in `docs/architecture/README.md` now names EM0 to EM3 (sections 53 to 57) and the checklist of section 57.
+
+**Checklist to walk in game**
+
+1. A group with the two halves of a cut trail (one tick of relay in `enabled`, the last offset key of the first and the first of the second at the same tick or one apart): Merge emitters, pick the two, the verdict is green, merge: **one** emitter with a continuous offset and `enabled` on all along, no flicker at the joint.
+2. Two halves far apart in time with no key in the hole: green; after the merge the hole stays **off** (no particles between).
+3. Equal keys at the same tick on both sides: green, the count says how many were taken as one.
+4. Keys of both mixed in the same stretch, or both emitters on at once: red with the reason and the track and tick; the Merge button is off.
+5. A key outside the stretch typed by hand: red `trimmed`; widening the stretch makes it green.
+6. Two emitters of different particle: the second row is off in the pick window.
+7. After a merge, **undo**: both emitters are back with their own keys, and one redo merges them again.
+8. A third pick in the window takes the place of the first; the shown-emitter shortcut picks only that one.
+9. A group that is not in a film (the form editor alone): the action says there is no film instead of failing.
+
+**Limits.** The rhythm of the second emitter counts from the start of the first. Merging is two at a time. The merged emitter takes the base values of the first for tracks with no keys, and the merge is refused when the two differ. Nothing here has been run in game.
+
+**Review after EM3 (the logic of the merge).** One fix in `ParticleEmitterMerge`: the on key that the read adds at the start of the later emitter is added **only** when the emitter really is on from its start up to its first `enabled` key: with no key, when its own value is on; with keys, only when the first key is on (a channel holds the value of its first key back to the start). Before, a later emitter whose first key was an off key got an on key it never had. The rest was read and holds: the stretches and the trimmed keys, the equal keys at the joint, the relay within one tick, the base values, and the apply (the keys are copied before the channel is emptied, the first emitter keeps its id and start, the second goes with its channels, one undo step).
+
+## 58. ET series: names and folding groups for the tracks of an emitter (planned, nothing built)
+
+**Asked after EM3.** In the timeline of a Particle group the tracks of an emitter show the raw id (`emitters/emitter_1/offset_x` as the sheet title), unlike the other tracks of the film, and they are a flat list that takes a lot of height. Two changes: a **name** for each track, and **folding sub-groups** (chevrons) that gather similar tracks.
+
+**What was read.** `ParticleEmitterTrackRow` takes the sheets whose id starts with `emitters/` out of the groups the layout made and puts them under one group (`:particle_emitters`) that has the emitter pager. The title of a sheet comes from `UIKeyframeSheet.title(...)`, which for a form property is `Form.getTrackName(id)`: the raw path when the form has no track name, so that is where the raw text comes from. The layout already has the two things needed: `TrackGroup` with `child = true` is a folding sub-group (the NBT data and the effects use it), and a sheet takes its title from a localized key (`TrackPresentation.labelKey`, `L10n.lang(...)`). A **Particle stream has no tracks** (its row is only a header with a summary and the options), so the names and the groups apply to the group form; the stream needs nothing here.
+
+### 58.1 Decisions proposed
+
+| # | Decision |
+|---|---|
+| D-ET1 | **One table of tracks, in pure Java** (`forms/forms/particlegroup/ParticleEmitterTrackCategory`): for each value id of an emitter, its category and its label key. The values come from `ParticleEmitterEntry`; `start` is not a track. Adding a value to the entry without a row in the table is caught by the table itself (a default category), not by the screen. |
+| D-ET2 | **Categories (proposed):** *Emission* (`enabled`, `burst`, `count`, `frequency`, `chance`, `seed`), *Particle* (`particle`, `arguments`), *Area* (`shape`, `radius`, `area_x`, `area_y`, `area_z`), *Offset* (`offset_x`, `offset_y`, `offset_z`), *Motion* (`velocity_x`, `velocity_y`, `velocity_z`, `scatter`). |
+| D-ET3 | **Names.** A localized label for each value id (`bbs.ui.forms.editors.particle_group.track.<id>`, for example "Offset X"), set as the title of the sheet in `ParticleEmitterTrackRow` after the sheets are taken. The id of the track does not change, so nothing stored or replayed is touched. |
+| D-ET4 | **Sub-groups.** In the emitters group, one `TrackGroup` (child) per category that has a track, in a fixed order, each with its own folded state kept in the `collapsed` map as the other groups do. Only categories with a sheet are shown. The pager and the options stay on the emitters group. |
+| D-ET5 | **Open by default**, and the open or folded state of each group is **kept where the film keeps the other groups** (the feature that saves the open and closed groups in the presets of a film), so these groups follow it. ET2 reads that feature first. |
+| D-ET6 | **Names (answered).** Under a group named for the category the tracks are named short: *X*, *Y*, *Z* for the axes (offset, area, velocity), which are **not translated**; the other tracks have a localized name. **Colors by category**, a tone of the particles family for each. |
+
+### 58.2 Phases (one per request)
+
+1. **ET0 ✅ (section 59):** the pure table (D-ET1, D-ET2) and the label keys in `en_us` and `es_es`.
+2. **ET1 ✅ (section 60):** the names (D-ET3) in the timeline.
+3. **ET2 ✅ (section 61):** the sub-groups with their folded state (D-ET4, D-ET5).
+4. **ET3 ✅ (section 62):** the same names where the values of an emitter are listed elsewhere (the track list of the replay and the filters, if they show the raw id), the README row and the checklist in game.
+
+### 58.3 Questions before building
+
+1. Are the five categories right, or do you want them split differently (for example `enabled` and `burst` apart as *State*)?
+2. Folded by default for all of them, for none, or only the rare ones (Area, Motion)?
+3. Should an axis track be named with its axis ("Offset X") or live under a group named "Offset" with the short names "X, Y, Z"?
+4. Do you want colors by category, as the other families have, or the particle color for all?
+
+## 59. ET0 implementation notes ✅ (compiled; not run in game)
+
+`ParticleEmitterTrackCategory` (pure Java, in `forms/forms/particlegroup`): the enum of the categories in the order they are listed (*Emission*, *Particle*, *Area*, *Offset*, *Motion*, and *Other* for what the table does not know), the table of values, `of(valueId)` giving the category and the name of a track (`Track(category, key, constant)`: a localized key, or a text that is not translated, as the axes), `knows(valueId)` and `key()` for the name of the category. Every value of `ParticleEmitterEntry` but `start` is in the table (read against the fields of the entry); a value added later without a row would show under *Other* with its id, so it still shows.
+
+**Strings:** `bbs.ui.forms.editors.particle_group.category.*` (six) and `.track.*` (eleven: enabled, burst, count, frequency, chance, seed, particle, arguments, shape, radius, scatter) in `en_us` and `es_es`; the axes have no key. Nothing uses them yet: ET1 (names) and ET2 (groups).
+
+**Open for ET1/ET2:** the *Area* group has *Shape* and *Radius* beside X, Y, Z (the half sizes of the area), and *Motion* has X, Y, Z (the velocity) beside *Scatter*; if X, Y, Z reads as ambiguous in game, the group name is where to say it.
+
+## 60. ET1 implementation notes ✅ (compiled; not run in game)
+
+In `ParticleEmitterTrackRow.add`, each sheet taken for the emitters group gets its title from `ParticleEmitterTrackCategory.of(<last part of the sheet id>)`: the localized name of the track, or, for an axis, **the name of its category and the axis** ("Offset X", "Área Y" in the language of the game). The short "X, Y, Z" of D-ET6 waits for ET2: until the tracks are in groups named for the category, three tracks called "X" in one list would not say which is which. A value that is not in the table shows its id as before. The id of the sheet and of the track do not change, so the keys, the selection and the film files are the same; the filters of the replay read the same title.
+
+## 61. ET2 implementation notes ✅ (compiled; not run in game)
+
+`ParticleEmitterTrackRow.gather` puts the tracks of the emitters group in **one folding sub-group per category that has tracks**, in the order of the enum (*Emission*, *Particle*, *Area*, *Offset*, *Motion*, *Other*). A sub-group is a `TrackGroup` with `child = true` (as the NBT data and the effects are), its id is `:particle_emitters:<category>`, its title the localized name of the category, its color a tone of the particles family by the place of the category (`subcategoryTone`), and the sheets under it take a shade of that color. The tracks are named **short** now: an axis is just *X*, *Y* or *Z* (not translated), the rest by their own name; the "Offset X" of ET1 was only for the flat list.
+
+**Where the fold is kept.** The state of every group is read from the `collapsed` map of the replay and written back by the same walk that remembers the others (`UIKeyframeTrackLayout.remember` goes through the children), and the editor also saves the fold of a `TrackGroup` in the layout settings (`setTrackGroupFolded`), which are the ones a layout preset carries. These ids have no `/` and are not UUIDs, so `portableTrackGroupFolds` keeps them in a preset. Nothing of that was changed: the new groups follow it by being `TrackGroup`s with a stable id. All of them start **open** (D-ET5) unless something was saved.
+
+**Streams** have no tracks, so nothing changes in their row.
+
+**To check in game (goes to the checklist of ET3):** the order and colors of the groups; folding one and reopening the film keeps it; a layout preset made with *Offset* folded gives a folded *Offset* in another film; the pager still goes through the emitters and the groups stay as they were; an emitter with a keyed track shows its keys inside the right group; the header row of a folded group still shows the keys of what is inside, as the other groups do.
+
+## 62. ET3 closure ✅ (compiled; not run in game)
+
+**Other places that list the tracks.** The sheets are named once (ET1, ET2), so the timeline, its search and its pickers read the new title. The one place that still showed the raw name was the list of tracks to hide (the filter of sheets): it is by the **name of the value**, the same for every emitter, so `ParticleEmitterTrackRow.labelFilters` gives it the label "category · track" (for example "Offset · X"), without an emitter in it, and only where no label was set. In the POV tab the labels are the sheet titles as before. A stream has no tracks, and Record event and the capture read the ids, which did not change.
+
+**README.** The row of the blueprint in `docs/architecture/README.md` now names ET0 to ET3 (sections 58 to 62) and the checklist of section 62.
+
+**Checklist to walk in game**
+
+1. A Particle group replay: the emitters group has, inside, the groups *Emission*, *Particle*, *Area*, *Offset*, *Motion* (only the ones with tracks), each with its own color, and the tracks are named (*Count*, *Frequency*, *Seed*, *X*, *Y*, *Z*...), none with its raw id.
+2. Language change: the names and the groups follow the language; X, Y and Z stay.
+3. Fold *Offset*, close and open the film: it is still folded. Fold it in one film and make a layout preset: another film that applies the preset has *Offset* folded.
+4. The pager (emitter 1 / n) changes the emitter and the groups keep their fold.
+5. A keyed track (the offset of a captured trail): its keys are inside *Offset*, and the folded header still shows them.
+6. The filter of sheets lists "Offset · X" and the like; hiding one hides that value in every emitter, as before.
+7. A Particle stream replay: its row is as before.
+8. An emitter made before this series is listed the same, only named.
+
+**Limits.** The colors are tones of the particles family by the order of the category, so a new category in the table takes the next tone. The names have only English and Spanish; the others fall back to English.
