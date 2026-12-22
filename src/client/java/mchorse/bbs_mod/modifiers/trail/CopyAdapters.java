@@ -139,9 +139,15 @@ public final class CopyAdapters
             return null;
         }
 
-        double width = Math.max(0.01D, form.hitboxWidth.get());
+        double width = hitboxSide(form.hitboxWidth.get());
 
-        return new double[] {width, Math.max(0.01D, form.hitboxHeight.get()), width};
+        return new double[] {width, hitboxSide(form.hitboxHeight.get()), width};
+    }
+
+    /** A side of 0 is no size, so it counts as 1 block: a step of almost nothing would make a Fit length draw hundreds of copies. */
+    private static double hitboxSide(float side)
+    {
+        return side <= 0F ? 1D : Math.max(0.01D, side);
     }
 
     /** Scope Form without Include body parts: the copies leave the body parts out. */
