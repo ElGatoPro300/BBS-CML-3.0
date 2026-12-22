@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FormLightingRender;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
@@ -162,6 +163,8 @@ public abstract class FormRenderer <T extends Form>
 
         try (RenderPassState state = new RenderPassState())
         {
+            GlState._enableDepthTest();
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             BBSRendering.setupGuiEntityDiffuseLighting();
             this.renderInUI(context, x1, y1, x2, y2);
         }
