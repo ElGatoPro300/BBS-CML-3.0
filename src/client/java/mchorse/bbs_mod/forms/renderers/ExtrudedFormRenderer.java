@@ -117,7 +117,9 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             shader = BBSShaders::getModel;
         }
 
-        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
+        boolean inventory = context.type == FormRenderType.ITEM_INVENTORY && !context.framebufferContent;
+
+        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui || inventory, context.stencilMap != null);
     }
 
     private void renderModel(Supplier<RenderPipeline> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
