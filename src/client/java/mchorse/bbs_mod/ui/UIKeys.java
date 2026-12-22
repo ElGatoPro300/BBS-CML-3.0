@@ -1046,7 +1046,6 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_CAPTURE_ENTITIES = L10n.lang("bbs.ui.film.mob_capture.capture_entities");
     public static final IKey FILM_MOB_CAPTURE_CAPTURE_ENTITIES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.capture_entities-tooltip");
     public static final IKey FILM_MOB_CAPTURE_SECTION_PLAYER = L10n.lang("bbs.ui.film.mob_capture.section_player");
-    public static final IKey FILM_MOB_CAPTURE_SEE_MORE = L10n.lang("bbs.ui.film.mob_capture.see_more");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_COORDS = L10n.lang("bbs.ui.film.mob_capture.summary_coords");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_PLAYERS = L10n.lang("bbs.ui.film.mob_capture.summary_players");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY_NAMETAGS = L10n.lang("bbs.ui.film.mob_capture.summary_nametags");

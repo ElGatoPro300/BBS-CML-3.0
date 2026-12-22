@@ -12,7 +12,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -21,8 +20,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The entities a take captures: the switch that turns it on, and two tabs with the entities found around the player (with a summary of
- * the conditions) and the conditions of the search. {@link #take()} gives the choices when the take starts. It opens as it was left
+ * The entities a take captures: the switch that turns it on, and two tabs with the entities found around the player and the conditions
+ * of the search, which can be seen from any tab as the tooltip of theirs. Both can be changed with the capture off. {@link #take()} gives the choices when the take starts. It opens as it was left
  * ({@link EntityCaptureMemory}).
  */
 public final class UIEntityCapturePage extends UIElement
@@ -53,13 +52,12 @@ public final class UIEntityCapturePage extends UIElement
             {
                 this.memory.capturing = value;
             }
-
-            this.updateEnabled();
         });
         this.capture.relative(this).x(0).y(0);
 
         this.entitiesTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_ENTITIES, Icons.LIST, (b) -> this.showTab(false));
         this.conditionsTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_CONDITIONS, Icons.GEAR, (b) -> this.showTab(true));
+        this.conditionsTab.tooltip(new CaptureConditionsTooltip(this.setup));
 
         UIElement tabs = new UIElement()
         {
@@ -77,14 +75,13 @@ public final class UIEntityCapturePage extends UIElement
         this.conditionsTab.relative(this.entitiesTab).x(1F).y(0);
         tabs.add(this.entitiesTab, this.conditionsTab);
 
-        this.entities = new MobCaptureEntitiesTab(this.setup, this.memory.openedTypes, () -> this.showTab(true), this::rescan);
-        this.conditions = new MobCaptureConditionsTab(this.setup, this::rescan, this.entities::updateSummary);
+        this.entities = new MobCaptureEntitiesTab(this.setup, this.memory.openedTypes, this::rescan);
+        this.conditions = new MobCaptureConditionsTab(this.setup, this::rescan);
 
         this.entities.relative(this).x(0).y(PAGES_TOP).w(1F).h(1F, -PAGES_TOP);
         this.conditions.relative(this).x(0).y(PAGES_TOP).w(1F).h(1F, -PAGES_TOP);
 
         this.add(this.capture, tabs, this.entities, this.conditions);
-        this.updateEnabled();
         this.showTab(this.memory.conditions);
     }
 
@@ -119,21 +116,9 @@ public final class UIEntityCapturePage extends UIElement
         {
             this.syncOrigin();
             this.conditions.syncFields();
-            this.entities.updateSummary();
         }
 
         super.render(context);
-
-        if (!this.isCapturing())
-        {
-            context.batcher.box(this.area.x, this.area.y + PAGES_TOP, this.area.ex(), this.area.ey(), Colors.A50);
-        }
-    }
-
-    private void updateEnabled()
-    {
-        this.entities.setEnabled(this.isCapturing());
-        this.conditions.setEnabled(this.isCapturing());
     }
 
     private void showTab(boolean conditionsTab)
@@ -143,14 +128,6 @@ public final class UIEntityCapturePage extends UIElement
         this.conditionsTab.setSelected(conditionsTab);
         this.entities.setVisible(!conditionsTab);
         this.conditions.setVisible(conditionsTab);
-
-        if (!conditionsTab)
-        {
-            this.entities.updateSummary();
-            this.entities.layout();
-        }
-
-        this.resize();
     }
 
     /** Looks for the mobs again with the current conditions and rebuilds the list. */

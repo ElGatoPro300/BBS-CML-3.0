@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11) and **NE2 ✅** (sections 12 and 13); compiled, not run in game. NE3 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11) and **NE2 ✅** (sections 12 to 14); compiled, not run in game. NE3 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -206,7 +206,7 @@ No new toggle is needed: **Don't spawn entities** is in every action clip and st
 - **E**: *Entity capture*. **P**: *Player capture*. Icons with a tooltip; a click opens the page, a click on the open one goes back to the small menu.
   E is lit with the accent color while the entities are on, whichever page is open.
 - *(Replaced by section 13: the window has one size for every page, and the tabs are below it.)*
-- With *Capture entities* off, its pages are shown but disabled. With it on and nothing picked and *Record new entities* off, the take is a plain one.
+- With *Capture entities* off, its pages can be read and changed all the same (section 14). With it on and nothing picked and *Record new entities* off, the take is a plain one.
 - `UIRecordOverlayPanel` only holds the tabs. The pages are elements of their own (`UIEntityCapturePage`, `UIPlayerCapturePage`), so the window of
   the record key in the world is made of the same ones: tabs *Entities*, *Conditions* and *Player*, the toggle and its *Start* button.
 
@@ -221,7 +221,7 @@ No new toggle is needed: **Don't spawn entities** is in every action clip and st
 | | Excluded NBT keys |
 | | **Record new entities** and **Types of new entities…** |
 
-*Types of new entities…* is disabled while *Record new entities* is off. The summary of the Entities page gets one line with the state of the
+*Types of new entities…* is disabled while *Record new entities* is off. The tooltip of the *Conditions* tab gets one line with the state of the
 option.
 
 ### 6.2 Submenu (`UISpawnTypesOverlayPanel`)
@@ -256,7 +256,8 @@ In the 22 languages in the same change, with parity checked. The names of the ty
 | **NE4** | `EntityTypeFilter`, `SpawnCandidates`, `CaptureArea`, `SpawnCapture`, the toggle and its value, groups; the area follows the player, also for world particles; domain checks | New entities are recorded | Medium · high: order of the tick, replays that appear, many at once |
 | **NE5** | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
 | **NE6** | Submenu, limit, notices, summary, server tip, texts | The types can be chosen | Medium · medium |
-| **NE7** | Closure: review of the limits, documents, in-game checklist | — | Low · low |
+| **NE7** | The particle types of *Player capture* as a list of chosen particles with a picker, in place of the text separated by commas (section 14.1) | The types are picked and not typed | Medium · medium |
+| **NE8** | Closure: review of the limits, documents, in-game checklist | — | Low · low |
 
 NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_capture_domain.py`; no new script.
 
@@ -286,7 +287,7 @@ NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_c
   particles too, so it is a series of its own, after this one, if the author wants it.
 - **Orbs keep their own option and class.** `OrbCapture` flies the orb into who takes it, which a plain replay does not.
 
-## 10. In-game checklist (to walk at NE7)
+## 10. In-game checklist (to walk at NE8)
 
 1. Breed two cows: the calf appears at its tick, small, in the group of its type; when the film plays there is one calf.
 2. A spawn egg on the ground and on an adult; one that is then hit; a dispenser with an egg.
@@ -331,7 +332,7 @@ record menu it has to say that the area counts only with the entities on.
 | Piece | What it does |
 |---|---|
 | `UICaptureTabs` | The two tabs that stick out of the lower right side of a window. The one of the entities is marked with the accent color while the capture is on; the open one has the look of an active icon |
-| `UIEntityCapturePage` | The toggle *Capture entities* and the tabs *Entities* and *Conditions*, moved out of `UIMobCaptureOverlayPanel`. With the toggle off the pages are dimmed and take no input. `take()` saves the choices and gives them, or `null` with the capture off |
+| `UIEntityCapturePage` | The toggle *Capture entities* and the tabs *Entities* and *Conditions*, moved out of `UIMobCaptureOverlayPanel`. `take()` saves the choices and gives them, or `null` with the capture off |
 | `UIRecordOverlayPanel` | The toggle *Mob to morph* is gone. A tab opens its page in the same window, over the icons of the groups; the same tab closes it. `getLayoutId` has the page, so each one keeps its size, and the window does not move when it changes |
 | `UIMobCaptureOverlayPanel` | Only the window of the record key in the world. It has the same tabs and pages, with the capture **on** when it opens, as it is opened to capture. The third inner tab of NE1 is now the tab of the player |
 | `UIOverlayPanel.getRightMargin()` | The space a window keeps free at its right when it is held inside the screen; 0 for the rest |
@@ -370,3 +371,27 @@ Asked by the author: the tabs belong in the row below and must not move, and the
   entity is loaded again. One that leaves the area is out of the list but keeps its mark; if it is not in the area when the take starts, it is not
   captured.
 - **The window of the record key** shares the memory but starts with the toggle on, and changing it there does not change the one of the record menu.
+
+## 14. NE2 adjustments, second round ✅ (compiled; not run in game)
+
+- **The summary of the conditions is the tooltip of the *Conditions* tab** (`CaptureConditionsTooltip`): a bold title and a gray line per condition, in the
+  colors the summary had, from whichever tab is open. The summary inside *Entities*, its *See more* link and the setting
+  `recording.mob_capture_conditions_summary` are gone, with their texts in the 22 languages, so the list has all the height. The lines are read from the
+  setup when the tooltip is drawn. On the light tooltip style the gray is darker, to be read.
+- **The pages can be changed with *Capture entities* off**: nothing is dimmed and the lists scroll. What is chosen is kept for when it is on.
+- A new inner tab, such as the types of new entities (NE6), gets its own summary in the same way if it needs one.
+
+### 14.1 NE7: the particle types of *Player capture* (planned)
+
+Asked by the author on 2026-12-22. Today the types are a text separated by commas (`world_particle_types`), which has to be known by heart.
+
+- **The list of the chosen types**, a row for each with its animated icon, its name and an icon to take it off; empty, it says that every type is recorded.
+- **Icons of operations** over it: add, take off the selected, clear, copy and paste the list.
+- **Adding opens the picker that exists**, `UIParticleListOverlay` (search, favorites, filter by mod, animated preview). To be checked: whether it can stay
+  open to add several in a row, and be used with no arguments.
+- **The look** is the one of the lists of the Particle group (*Move or copy*: `UIParticleTransferMenu`, `UIParticleEmitterPickOverlay`): rows with an icon,
+  a search over them, `UISearchList`.
+- **The saved value does not change**: the widget writes the same text, read by `ParticleTypeFilter`, so nothing is migrated and the types of a mod that is not
+  loaded are kept.
+- **To decide then:** whether it also gets the modes *Exclude* and *Include*, as the new entities have. If NE6 leaves a list of chosen types that serves for
+  both, this one uses it.

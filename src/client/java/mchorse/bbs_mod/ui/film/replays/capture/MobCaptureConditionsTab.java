@@ -19,7 +19,7 @@ import java.util.function.DoubleConsumer;
 /**
  * The Conditions tab of the mob capture window: how far the search goes and from where, whether
  * the height counts, and what is done with the other players and with sounds. A change of the area
- * searches again; the others only change the setup.
+ * searches again; the others only change the setup. They can be changed with the capture off.
  */
 final class MobCaptureConditionsTab extends UIElement
 {
@@ -29,7 +29,6 @@ final class MobCaptureConditionsTab extends UIElement
 
     private final MobCaptureSetup setup;
     private final Runnable areaChanged;
-    private final Runnable settingChanged;
 
     private final UITrackpad radius;
     private final UIToggle includeHeight;
@@ -38,11 +37,10 @@ final class MobCaptureConditionsTab extends UIElement
     private final UITrackpad originY;
     private final UITrackpad originZ;
 
-    MobCaptureConditionsTab(MobCaptureSetup setup, Runnable areaChanged, Runnable settingChanged)
+    MobCaptureConditionsTab(MobCaptureSetup setup, Runnable areaChanged)
     {
         this.setup = setup;
         this.areaChanged = areaChanged;
-        this.settingChanged = settingChanged;
 
         UILabel title = MobCaptureEntitiesTab.sectionLabel(UIKeys.FILM_MOB_CAPTURE_SECTION_CONDITIONS);
 
@@ -95,21 +93,13 @@ final class MobCaptureConditionsTab extends UIElement
                 this.setup.capturePlayers = value;
                 this.areaChanged.run();
             }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS, setup.playerNametags, UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS_TOOLTIP, (value) ->
-            {
-                this.setup.playerNametags = value;
-                this.settingChanged.run();
-            }),
+            toggle(UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS, setup.playerNametags, UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS_TOOLTIP, (value) -> this.setup.playerNametags = value),
             toggle(UIKeys.FILM_MOB_CAPTURE_PLAYER_MODELS, setup.playerModelForms, UIKeys.FILM_MOB_CAPTURE_PLAYER_MODELS_TOOLTIP, (value) ->
             {
                 this.setup.playerModelForms = value;
                 this.areaChanged.run();
             }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS, setup.recordSounds, UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS_TOOLTIP, (value) ->
-            {
-                this.setup.recordSounds = value;
-                this.settingChanged.run();
-            }),
+            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS, setup.recordSounds, UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS_TOOLTIP, (value) -> this.setup.recordSounds = value),
             excludedKeys
         );
 
@@ -124,7 +114,6 @@ final class MobCaptureConditionsTab extends UIElement
         {
             this.setup.excludedNbtKeys.clear();
             this.setup.excludedNbtKeys.addAll(keys);
-            this.settingChanged.run();
         });
 
         UIOverlay.addOverlay(this.getContext(), panel, 260, 300);

@@ -325,7 +325,6 @@ public class BBSSettings {
 	public static ValueBoolean recordingMobCaptureOnAlt;
 	public static ValueBoolean recordingSoundRealDuration;
 	public static ValueBoolean recordingSoundOneTickWhole;
-	public static ValueBoolean recordingMobCaptureConditionsSummary;
 	public static ValueMobCaptureConditions recordingMobCaptureConditions;
 	/** Whether a moving world item gets a corrective clip every N ticks; off, only its spawn and its changes are recorded. */
 	public static ValueBoolean recordingItemPositionCorrection;
@@ -1016,7 +1015,6 @@ public class BBSSettings {
 		recordingMobCaptureOnAlt = builder.getBoolean("mob_capture_on_alt", false);
 		recordingSoundRealDuration = builder.getBoolean("sound_real_duration", true);
 		recordingSoundOneTickWhole = builder.getBoolean("sound_one_tick_whole", false);
-		recordingMobCaptureConditionsSummary = builder.getBoolean("mob_capture_conditions_summary", true);
 		recordingMobCaptureConditions = new ValueMobCaptureConditions("mob_capture_conditions");
 		builder.register(recordingMobCaptureConditions);
 		recordingMobCaptureConditions.invisible();

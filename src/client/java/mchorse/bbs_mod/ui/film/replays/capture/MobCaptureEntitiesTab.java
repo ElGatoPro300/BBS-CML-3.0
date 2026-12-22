@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.film.replays.capture;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.capture.CaptureConditions;
 import mchorse.bbs_mod.film.capture.MobCaptureAreaScanner;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
@@ -15,7 +14,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -23,17 +21,15 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.entity.Entity;
 
-import org.lwjgl.glfw.GLFW;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * The Entities tab of the mob capture window: a summary of the conditions with a link to them, the
- * title of the list with its refresh icon, how many entities are in range, and the list itself,
- * with a column to add each entity to the film and one to give it the vanilla mob playback.
+ * The Entities tab of the capture of entities: the title of the list with its refresh icon, how many
+ * entities are in range, and the list itself, with a column to add each entity to the film and one to
+ * give it the vanilla mob playback.
  */
 final class MobCaptureEntitiesTab extends UIElement
 {
@@ -42,27 +38,12 @@ final class MobCaptureEntitiesTab extends UIElement
     private static final int TOGGLE_WIDTH = 28;
     private static final int COLUMN_MAX_WIDTH = 52;
     private static final int GUTTER = 12;
-    private static final int LINE = 8;
-    private static final int GAP = 3;
     private static final int HOVER = 0x66000000;
 
     private final MobCaptureSetup setup;
     private final Set<String> opened;
-    private final Runnable openConditions;
     private final Runnable changed;
 
-    private final UIElement summaryBlock;
-    private final UIElement summaryGrid;
-    private final UIElement summaryLeft;
-    private final UIElement summaryRight;
-    private final UILabel radius = new SummaryLabel();
-    private final UILabel height = new SummaryLabel();
-    private final UILabel origin = new SummaryLabel();
-    private final UILabel coords = new SummaryLabel();
-    private final UILabel players = new SummaryLabel();
-    private final UILabel nametags = new SummaryLabel();
-    private final UILabel models = new SummaryLabel();
-    private final UIElement header;
     private final UILabel count = UI.label(IKey.EMPTY).color(Colors.LIGHTER_GRAY);
     private final UIScrollView scroll = UI.scrollView(4, 4);
 
@@ -72,38 +53,25 @@ final class MobCaptureEntitiesTab extends UIElement
     private int vanillaWidth = TOGGLE_WIDTH;
     private int columnHeight = 14;
 
-    MobCaptureEntitiesTab(MobCaptureSetup setup, Set<String> opened, Runnable openConditions, Runnable changed)
+    MobCaptureEntitiesTab(MobCaptureSetup setup, Set<String> opened, Runnable changed)
     {
         this.setup = setup;
         this.opened = opened;
-        this.openConditions = openConditions;
         this.changed = changed;
-
-        UILabel summaryTitle = sectionLabel(UIKeys.FILM_MOB_CAPTURE_SECTION_CONDITIONS);
-
-        summaryTitle.w(1F).h(14);
-
-        this.summaryLeft = UI.column(GAP, this.radius, this.height, this.origin, this.coords);
-        this.summaryRight = UI.column(GAP, this.players, this.nametags, this.models);
-        this.summaryGrid = new UIElement();
-        this.summaryLeft.relative(this.summaryGrid).x(0).y(0).w(0.5F, -4);
-        this.summaryRight.relative(this.summaryGrid).x(0.5F, 4).y(0).w(0.5F, -4);
-        this.summaryGrid.add(this.summaryLeft, this.summaryRight);
-        this.summaryGrid.w(1F);
-        this.summaryBlock = UI.column(GAP, summaryTitle, this.summaryGrid, new SeeMoreLink());
-        this.summaryBlock.relative(this).x(0).w(1F);
 
         UILabel title = sectionLabel(UIKeys.FILM_MOB_CAPTURE_SECTION_ENTITIES);
         UIIcon refresh = new UIIcon(Icons.REFRESH, (b) -> this.changed.run());
 
         title.w(1F);
         refresh.tooltip(UIKeys.FILM_MOB_CAPTURE_REFRESH);
-        this.header = UI.row(4, 0, 16, title, refresh);
-        this.header.relative(this).x(0).w(1F).h(16);
-        this.count.relative(this).x(0).w(1F).h(14);
-        this.scroll.relative(this).x(0).w(1F);
 
-        this.add(this.summaryBlock, this.header, this.count, this.scroll);
+        UIElement header = UI.row(4, 0, 16, title, refresh);
+
+        header.relative(this).x(0).y(0).w(1F).h(16);
+        this.count.relative(this).x(0).y(18).w(1F).h(14);
+        this.scroll.relative(this).x(0).y(34).w(1F).h(1F, -34);
+
+        this.add(header, this.count, this.scroll);
     }
 
     /** Shows what the scan found, with the rows of the types that are open. */
@@ -114,7 +82,6 @@ final class MobCaptureEntitiesTab extends UIElement
 
         this.scroll.removeAll();
         this.measureColumns();
-        this.updateSummary();
 
         int total = 0;
 
@@ -148,82 +115,7 @@ final class MobCaptureEntitiesTab extends UIElement
             }
         }
 
-        this.layout();
-    }
-
-    /** Writes the conditions of the setup in the summary. */
-    void updateSummary()
-    {
-        this.radius.label = UIKeys.FILM_MOB_CAPTURE_SUMMARY_RADIUS.format(String.valueOf((int) this.setup.areaSize));
-        this.height.label = UIKeys.FILM_MOB_CAPTURE_SUMMARY_HEIGHT.format(yesNo(this.setup.includeHeight).get());
-        this.origin.label = UIKeys.FILM_MOB_CAPTURE_SUMMARY_ORIGIN.format((this.setup.usePlayerOrigin ? UIKeys.FILM_MOB_CAPTURE_ORIGIN_PLAYER : UIKeys.FILM_MOB_CAPTURE_ORIGIN_COORDS).get());
-        this.coords.label = UIKeys.FILM_MOB_CAPTURE_SUMMARY_COORDS.format(String.valueOf((int) this.setup.originX), String.valueOf((int) this.setup.originY), String.valueOf((int) this.setup.originZ));
-        this.players.label = UIKeys.FILM_MOB_CAPTURE_SUMMARY_PLAYERS.format(yesNo(this.setup.capturePlayers).get());
-        this.nametags.label = UIKeys.FILM_MOB_CAPTURE_SUMMARY_NAMETAGS.format(yesNo(this.setup.playerNametags).get());
-        this.models.label = UIKeys.FILM_MOB_CAPTURE_SUMMARY_MODELS.format(yesNo(this.setup.playerModelForms).get());
-    }
-
-    /** Puts the summary, the title and the list one under the other. */
-    void layout()
-    {
-        boolean summary = BBSSettings.recordingMobCaptureConditionsSummary.get();
-        int y = 0;
-
-        this.summaryBlock.setVisible(summary);
-
-        if (summary)
-        {
-            int block = this.measureSummary();
-
-            this.summaryBlock.y(y).h(block);
-            y += block + 8;
-        }
-
-        this.header.y(y);
-        y += 18;
-        this.count.y(y);
-        y += 16;
-        this.scroll.y(y).h(1F, -y);
         this.resize();
-    }
-
-    private static IKey yesNo(boolean value)
-    {
-        return value ? UIKeys.FILM_MOB_CAPTURE_VALUE_YES : UIKeys.FILM_MOB_CAPTURE_VALUE_NO;
-    }
-
-    /** Sets the height of every summary line to its wrapped text, and returns the height of the whole block. */
-    private int measureSummary()
-    {
-        int width = this.area.w > 0 ? this.area.w : 400;
-        int column = Math.max(40, width / 2 - 8);
-        int left = measureColumn(column, this.radius, this.height, this.origin, this.coords);
-        int right = measureColumn(column, this.players, this.nametags, this.models);
-        int grid = Math.max(left, right);
-
-        this.summaryLeft.h(left);
-        this.summaryRight.h(right);
-        this.summaryGrid.h(grid);
-
-        /* Title, grid and link, with the same gap between them as between the lines */
-        return 14 + GAP + grid + GAP + 14;
-    }
-
-    private static int measureColumn(int width, UILabel... labels)
-    {
-        int total = 0;
-
-        for (int i = 0; i < labels.length; i++)
-        {
-            String text = labels[i].label == null ? "" : labels[i].label.get();
-            int lines = Math.max(1, FontRenderer.wrap(MinecraftClient.getInstance().textRenderer, text, Math.max(1, width)).size());
-            int h = lines * LINE + (lines - 1) * GAP;
-
-            labels[i].h(h);
-            total += h + (i > 0 ? GAP : 0);
-        }
-
-        return total;
     }
 
     private void measureColumns()
@@ -471,73 +363,5 @@ final class MobCaptureEntitiesTab extends UIElement
                 context.batcher.text(text, x, y, this.color, this.textShadow);
             }
         }.color(Colors.WHITE);
-    }
-
-    /** A line of the summary: gray, and as tall as its text once wrapped. */
-    private static final class SummaryLabel extends UILabel
-    {
-        SummaryLabel()
-        {
-            super(IKey.EMPTY, Colors.LIGHTER_GRAY);
-
-            this.h(LINE);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            FontRenderer font = context.batcher.getFont();
-            List<String> lines = FontRenderer.wrap(font.getRenderer(), this.label.get(), Math.max(1, this.area.w));
-            int y = this.area.y;
-
-            for (String line : lines)
-            {
-                context.batcher.text(line, this.area.x, y, this.color, true);
-                y += LINE + GAP;
-            }
-        }
-    }
-
-    /** The link under the summary that goes to the Conditions tab. */
-    private final class SeeMoreLink extends UIElement
-    {
-        SeeMoreLink()
-        {
-            this.h(14);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            FontRenderer font = context.batcher.getFont();
-            String text = UIKeys.FILM_MOB_CAPTURE_SEE_MORE.get();
-            boolean hover = this.area.isInside(context);
-            int color = hover ? 0xFF000000 | BBSSettings.primaryColor() : Colors.LIGHTER_GRAY;
-            int y = this.area.y(0.5F, font.getHeight());
-
-            context.batcher.text(text, this.area.x, y, color, true);
-
-            if (hover)
-            {
-                context.batcher.box(this.area.x, y + font.getHeight(), this.area.x + font.getWidth(text), y + font.getHeight() + 1, color);
-                context.requestCursor(GLFW.GLFW_HAND_CURSOR);
-            }
-
-            super.render(context);
-        }
-
-        @Override
-        protected boolean subMouseClicked(UIContext context)
-        {
-            if (context.mouseButton == 0 && this.area.isInside(context))
-            {
-                UIUtils.playClick();
-                MobCaptureEntitiesTab.this.openConditions.run();
-
-                return true;
-            }
-
-            return super.subMouseClicked(context);
-        }
     }
 }
