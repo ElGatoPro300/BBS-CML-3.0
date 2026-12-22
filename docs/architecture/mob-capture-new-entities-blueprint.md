@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) and **NE1 ✅** (section 11; compiled, not run in game). NE2 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11) and **NE2 ✅** (section 12); compiled, not run in game. NE3 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -253,7 +253,7 @@ In the 22 languages in the same change, with parity checked. The names of the ty
 |---|---|---|---|
 | **NE0** ✅ | This blueprint | — | Low · medium |
 | **NE1** ✅ | The split: `PlayerCaptureSetup` next to `MobCaptureSetup`, the recorder with both and no nullable fields; the options of the player leave *Conditions* for `UIPlayerCapturePage`, a third tab of the capture window; *Include other players* | The same takes as today, with the options in their place | Low · medium: every reader of the options, on the client and in the packet of the action recording |
-| **NE2** | The record menu (with the texts that say "this window", section 11): the two tabs, the pages, the toggle inside *Entity capture*, sizes per page; the second window and `onMobCaptureCancel` go away in the editor | The options of the player can be changed without the entities, and a take starts with one click | Medium · medium: sizes, small screens, keys, the insert-keyframe menu untouched |
+| **NE2** ✅ | The record menu (with the texts that say "this window", section 11): the two tabs, the pages, the toggle inside *Entity capture*, sizes per page; the second window and `onMobCaptureCancel` go away in the editor | The options of the player can be changed without the entities, and a take starts with one click | Medium · medium: sizes, small screens, keys, the insert-keyframe menu untouched |
 | **NE3** | `CaptureListeners`, `s17`, `c22`, `CapturableSpawns`, conversion mark; conversions and hits in editor takes | Editor takes follow conversions and hits | Medium · high: threads, permissions, disconnects, what the film spawns |
 | **NE4** | `EntityTypeFilter`, `SpawnCandidates`, `CaptureArea`, `SpawnCapture`, the toggle and its value, groups; the area follows the player, also for world particles; domain checks | New entities are recorded | Medium · high: order of the tick, replays that appear, many at once |
 | **NE5** | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
@@ -327,3 +327,23 @@ of the wording: `ar`, `az`, `fa`, `he`, `th` and `ur`.
 
 **Left for NE2.** The tooltip of *Record world particles* says "inside the area of this window". It is right while the page lives in the window; in the
 record menu it has to say that the area counts only with the entities on.
+
+## 12. NE2 implementation notes ✅ (compiled; not run in game)
+
+| Piece | What it does |
+|---|---|
+| `UICaptureTabs` | The two tabs that stick out of the lower right side of a window. The one of the entities is marked with the accent color while the capture is on; the open one has the look of an active icon |
+| `UIEntityCapturePage` | The toggle *Capture entities* and the tabs *Entities* and *Conditions*, moved out of `UIMobCaptureOverlayPanel`. With the toggle off the pages are dimmed and take no input. `take()` saves the choices and gives them, or `null` with the capture off |
+| `UIRecordOverlayPanel` | The toggle *Mob to morph* is gone. A tab opens its page in the same window, over the icons of the groups; the same tab closes it. `getLayoutId` has the page, so each one keeps its size, and the window does not move when it changes |
+| `UIMobCaptureOverlayPanel` | Only the window of the record key in the world. It has the same tabs and pages, with the capture **on** when it opens, as it is opened to capture. The third inner tab of NE1 is now the tab of the player |
+| `UIOverlayPanel.getRightMargin()` | The space a window keeps free at its right when it is held inside the screen; 0 for the rest |
+
+**Gone:** the second window in the editor, `openOnContext`, `onMobCaptureCancel`, `setMobToMorph`, `MobCaptureSetup.captureMobs`, and the keys
+`record.mob_to_morph` and `tab_player`.
+
+**A take that could not start** clears `MobCaptureSetup.pending`, so its picks do not go to the next one.
+
+**Texts.** Three new keys; the tooltip of *Record world particles* and the description of the setting *mob capture on Alt* no longer speak of "this window"
+or of *Record outside*. In the 22 languages; least sure of `ar`, `az`, `fa`, `he`, `th` and `ur`.
+
+**To look at in game:** points 14 and 15 of the checklist. The first 4 pixels of a tab belong to the resizing of the window.

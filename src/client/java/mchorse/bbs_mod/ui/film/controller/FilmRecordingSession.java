@@ -184,11 +184,10 @@ public class FilmRecordingSession
 
         this.host.actorControl().toggleMousePointer(false);
 
-        this.openRecordOverlay(false);
+        this.openRecordOverlay();
     }
 
-    /** @param mobToMorph whether the option to pick the nearby mobs starts on (when the mobs window was closed without starting) */
-    private void openRecordOverlay(boolean mobToMorph)
+    private void openRecordOverlay()
     {
         UIRecordOverlayPanel panel = new UIRecordOverlayPanel(
             UIKeys.FILM_CONTROLLER_RECORD_TITLE,
@@ -196,9 +195,6 @@ public class FilmRecordingSession
             this::startRecording,
             true
         );
-
-        panel.onMobCaptureCancel(() -> this.openRecordOverlay(true));
-        panel.setMobToMorph(mobToMorph);
 
         UIIcon icon = new UIIcon(Icons.UPLOAD, (b) -> panel.submit(Arrays.asList("outside")));
 

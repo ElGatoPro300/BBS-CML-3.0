@@ -107,6 +107,12 @@ public class UIOverlayPanel extends UIElement
         return this.getClass().getName();
     }
 
+    /** The space kept free at the right of the window, for what sticks out of it. */
+    protected int getRightMargin()
+    {
+        return 0;
+    }
+
     @Override
     protected void afterResizeApplied()
     {
@@ -120,9 +126,11 @@ public class UIOverlayPanel extends UIElement
                 this.area.h = Math.max(this.minHeight, this.area.h);
             }
 
-            this.area.w = Math.min(this.area.w, overlay.area.w);
+            int right = overlay.area.ex() - this.getRightMargin();
+
+            this.area.w = Math.min(this.area.w, right - overlay.area.x);
             this.area.h = Math.min(this.area.h, overlay.area.h);
-            this.area.x = Math.max(overlay.area.x, Math.min(this.area.x, overlay.area.ex() - this.area.w));
+            this.area.x = Math.max(overlay.area.x, Math.min(this.area.x, right - this.area.w));
             this.area.y = Math.max(overlay.area.y, Math.min(this.area.y, overlay.area.ey() - this.area.h));
         }
     }

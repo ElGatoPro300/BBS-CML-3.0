@@ -17,7 +17,6 @@ public class MobCaptureSetup
     /** The setup of the overlay that waits for the recording to start, if any. */
     public static MobCaptureSetup pending;
 
-    public boolean captureMobs = true;
     public boolean capturePlayers = true;
     public boolean playerNametags = false;
     public boolean playerModelForms = false;
@@ -37,7 +36,7 @@ public class MobCaptureSetup
 
     public boolean shouldCapture()
     {
-        return this.captureMobs && !this.selectedEntityIds.isEmpty();
+        return !this.selectedEntityIds.isEmpty();
     }
 
     /** The area of the take, around the given point when the origin is the player. */
