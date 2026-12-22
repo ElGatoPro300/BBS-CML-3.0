@@ -25,7 +25,11 @@ public final class ClientSoundBridge
     /** A sound that was started, to be stopped or asked if it still sounds. */
     public interface Handle
     {
-        void stop();
+        /**
+         * Not named {@code stop}: with the Mojang names (Sinytra Connector) the sound instance of the game has a final {@code stop()}, and a
+         * handle that is a sound instance would override it and crash as its class loads.
+         */
+        void stopPlaying();
 
         /** Holds the sound where it is, to go on from there with {@link #resume()}. */
         void pause();
