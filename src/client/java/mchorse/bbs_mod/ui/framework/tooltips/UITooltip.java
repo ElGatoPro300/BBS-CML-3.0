@@ -36,33 +36,32 @@ public class UITooltip
         tooltip.renderTooltip(context);
     }
 
+    /** Fades the tooltip in; it goes at once when the mouse leaves, as many of them are made of what is under the mouse. */
     public void render(UIContext context)
     {
-        UIElement requested = this.element;
-        if (requested != null && requested != this.displayed)
+        if (this.element != this.displayed)
         {
-            this.displayed = requested;
+            this.displayed = this.element;
             this.visibility.set(0F);
         }
 
-        this.visibility.setForward(requested != null);
-        float factor = this.visibility.update();
-        if (this.displayed == null || !this.displayed.canBeSeen() || this.visibility.isClosed())
+        if (this.displayed == null || !this.displayed.canBeSeen())
         {
-            this.displayed = null;
             return;
         }
 
+        this.visibility.forward();
+
         float opacity = context.batcher.getOpacity();
-        context.batcher.setOpacity(opacity * factor);
-        this.element = this.displayed;
+
+        context.batcher.setOpacity(opacity * this.visibility.update());
+
         try
         {
             this.displayed.renderTooltip(context, this.area);
         }
         finally
         {
-            this.element = requested;
             context.batcher.setOpacity(opacity);
         }
     }
