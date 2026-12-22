@@ -1945,7 +1945,7 @@
     "bbs.ui.film.mob_capture.paste_nbt": "NBT del portapapeles a fotogramas clave",
     "bbs.ui.film.mob_capture.paste_result": "Claves NBT escritas: %s. Pistas nuevas: %s.",
     "bbs.ui.film.mob_capture.player_models": "ModelForms de jugadores",
-    "bbs.ui.film.mob_capture.player_models-tooltip": "Captura jugadores como ModelForms editables de Steve/Alex en vez de MobForms vanilla. Los ModelForms usan skins de models/playerskins cuando estén disponibles.",
+    "bbs.ui.film.mob_capture.player_models-tooltip": "Captura jugadores como ModelForms editables de Steve/Alex en vez de MobForms vanilla. Los ModelForms usan skins de textures/skins cuando estén disponibles.",
     "bbs.ui.film.mob_capture.player_nametags": "Nametags de jugadores",
     "bbs.ui.film.mob_capture.player_nametags-tooltip": "Usa el nombre del jugador como nametag del replay al capturar jugadores.",
     "bbs.ui.film.mob_capture.players": "Capturar jugadores",

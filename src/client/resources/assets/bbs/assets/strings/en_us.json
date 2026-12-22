@@ -1945,7 +1945,7 @@
     "bbs.ui.film.mob_capture.paste_nbt": "Clipboard NBT to keyframes",
     "bbs.ui.film.mob_capture.paste_result": "NBT keys written: %s. New tracks: %s.",
     "bbs.ui.film.mob_capture.player_models": "Player ModelForms",
-    "bbs.ui.film.mob_capture.player_models-tooltip": "Capture players as editable Steve/Alex ModelForms instead of vanilla player MobForms. ModelForms use skins from models/playerskins when available.",
+    "bbs.ui.film.mob_capture.player_models-tooltip": "Capture players as editable Steve/Alex ModelForms instead of vanilla player MobForms. ModelForms use skins from textures/skins when available.",
     "bbs.ui.film.mob_capture.player_nametags": "Player nametags",
     "bbs.ui.film.mob_capture.player_nametags-tooltip": "Use the player name as the replay nametag when capturing players.",
     "bbs.ui.film.mob_capture.players": "Capture players",

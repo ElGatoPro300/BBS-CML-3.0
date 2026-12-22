@@ -1945,7 +1945,7 @@
     "bbs.ui.film.mob_capture.paste_nbt": "המרת NBT מהלוח לפריימי מפתח",
     "bbs.ui.film.mob_capture.paste_result": "מפתחות NBT שנכתבו: %s. רצועות חדשות: %s.",
     "bbs.ui.film.mob_capture.player_models": "ModelForm של שחקנים",
-    "bbs.ui.film.mob_capture.player_models-tooltip": "לכוד שחקנים כ-ModelForm ניתנים לעריכה של סטיב/אלכס במקום MobForm רגילים של שחקנים. ModelForm משתמשים בסקינים מהתיקייה models/playerskins כשהם זמינים.",
+    "bbs.ui.film.mob_capture.player_models-tooltip": "לכוד שחקנים כ-ModelForm ניתנים לעריכה של סטיב/אלכס במקום MobForm רגילים של שחקנים. ModelForm משתמשים בסקינים מהתיקייה textures/skins כשהם זמינים.",
     "bbs.ui.film.mob_capture.player_nametags": "תגי שם של שחקנים",
     "bbs.ui.film.mob_capture.player_nametags-tooltip": "השתמש בשם השחקן כתג השם של הריפליי בעת לכידת שחקנים.",
     "bbs.ui.film.mob_capture.players": "לכוד שחקנים",

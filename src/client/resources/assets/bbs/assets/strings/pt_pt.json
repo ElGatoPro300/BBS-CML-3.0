@@ -1945,7 +1945,7 @@
     "bbs.ui.film.mob_capture.paste_nbt": "NBT da área de transferência para fotogramas-chave",
     "bbs.ui.film.mob_capture.paste_result": "Chaves NBT escritas: %s. Novas pistas: %s.",
     "bbs.ui.film.mob_capture.player_models": "Formulários de modelo de jogador",
-    "bbs.ui.film.mob_capture.player_models-tooltip": "Capture jogadores como Steve/Alex ModelForms editáveis em vez de MobForms de jogador vanilla. ModelForms usam skins de modelos/playerskins quando disponíveis.",
+    "bbs.ui.film.mob_capture.player_models-tooltip": "Capture jogadores como Steve/Alex ModelForms editáveis em vez de MobForms de jogador vanilla. ModelForms usam skins de textures/skins quando disponíveis.",
     "bbs.ui.film.mob_capture.player_nametags": "Crachás dos jogadores",
     "bbs.ui.film.mob_capture.player_nametags-tooltip": "Use o nome do jogador como crachá de replay ao capturar jogadores.",
     "bbs.ui.film.mob_capture.players": "Capturar jogadores",
