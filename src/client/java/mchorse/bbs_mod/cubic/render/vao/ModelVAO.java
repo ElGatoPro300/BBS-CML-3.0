@@ -34,11 +34,67 @@ public class ModelVAO implements IModelVAO
     /* The packed vertices kept on the GPU; the version goes up when the arrays are written in place */
     private RetainedModelMesh retained;
     private int retainedVersion;
-    /* The middle of the UV of the face of each vertex, or null to leave it to Iris (which takes the one of the triangle) */
+    /* The middle of the UV of the face of each vertex (quad midpoint for cube faces, triangle centroid for meshes) */
     private float[] cpuMidTexCoords;
     /* The data of a VAO made from a limb, and its versions bent with it */
     private ModelVAOData data;
     private BentVaos bent;
+
+    /**
+     * Computes per-face center UVs for Iris's {@code mc_midTexCoord} attribute.
+     * Detects paired cube quad triangles {@code (0,1,2) + (0,2,3)} so both halves share one exact
+     * quad midpoint (avoiding POM diagonal seams); falls back to triangle centroid for meshes.
+     */
+    private static float[] computeMidTexCoords(float[] vertices, float[] texCoords)
+    {
+        int vertexCount = texCoords.length / 2;
+        float[] mid = new float[texCoords.length];
+
+        for (int v = 0; v + 2 < vertexCount; )
+        {
+            if (v + 5 < vertexCount && sameVertex(vertices, v, v + 3) && sameVertex(vertices, v + 2, v + 4))
+            {
+                float mu = (texCoords[v * 2] + texCoords[(v + 1) * 2] + texCoords[(v + 2) * 2] + texCoords[(v + 5) * 2]) * 0.25F;
+                float mv = (texCoords[v * 2 + 1] + texCoords[(v + 1) * 2 + 1] + texCoords[(v + 2) * 2 + 1] + texCoords[(v + 5) * 2 + 1]) * 0.25F;
+
+                for (int k = 0; k < 6; k++)
+                {
+                    mid[(v + k) * 2] = mu;
+                    mid[(v + k) * 2 + 1] = mv;
+                }
+
+                v += 6;
+            }
+            else
+            {
+                float mu = (texCoords[v * 2] + texCoords[(v + 1) * 2] + texCoords[(v + 2) * 2]) / 3F;
+                float mv = (texCoords[v * 2 + 1] + texCoords[(v + 1) * 2 + 1] + texCoords[(v + 2) * 2 + 1]) / 3F;
+
+                for (int k = 0; k < 3; k++)
+                {
+                    mid[(v + k) * 2] = mu;
+                    mid[(v + k) * 2 + 1] = mv;
+                }
+
+                v += 3;
+            }
+        }
+
+        return mid;
+    }
+
+    private static boolean sameVertex(float[] vertices, int a, int b)
+    {
+        int ia = a * 3;
+        int ib = b * 3;
+
+        if (ia + 2 >= vertices.length || ib + 2 >= vertices.length)
+        {
+            return false;
+        }
+
+        return vertices[ia] == vertices[ib] && vertices[ia + 1] == vertices[ib + 1] && vertices[ia + 2] == vertices[ib + 2];
+    }
 
     public ModelVAO(ModelVAOData data)
     {
@@ -97,6 +153,7 @@ public class ModelVAO implements IModelVAO
     {
         this.delete();
         this.cpuData = data;
+        this.cpuMidTexCoords = data.texCoords() != null ? computeMidTexCoords(data.vertices(), data.texCoords()) : null;
         this.minimum.set(Float.POSITIVE_INFINITY);
         this.maximum.set(Float.NEGATIVE_INFINITY);
         Vector3f point = new Vector3f();
