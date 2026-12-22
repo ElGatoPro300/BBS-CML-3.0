@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(CreeperEntity.class)
 public class CreeperEntityMixin
 {
-    @Inject(method = "explode", at = @At("HEAD"))
+    @Inject(method = "explode()V", at = @At("HEAD"))
     private void bbs$saveBeforeExploding(CallbackInfo info)
     {
         Entity creeper = (Entity) (Object) this;

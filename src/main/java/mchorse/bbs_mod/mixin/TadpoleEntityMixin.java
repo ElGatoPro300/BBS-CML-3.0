@@ -14,7 +14,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 @Mixin(TadpoleEntity.class)
 public class TadpoleEntityMixin
 {
-    @WrapMethod(method = "growUp")
+    /** With its descriptor: in NeoForge (Sinytra Connector) another method of the tadpole, with an argument, has the same name. */
+    @WrapMethod(method = "growUp()V")
     private void bbs$growUp(Operation<Void> original)
     {
         BBSMod.getActions().transformMob((Entity) (Object) this, () -> original.call());

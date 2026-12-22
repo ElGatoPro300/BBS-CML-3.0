@@ -30,7 +30,7 @@ import org.joml.Quaternionf;
 public class EntityRenderDispatcherMixin
 {
     /** The entities of the world that a film plays with replays are not seen twice. */
-    @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "shouldRender(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
     private void bbs$hideCapturedEntity(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> info)
     {
         if (CapturedEntityHider.hides(entity))

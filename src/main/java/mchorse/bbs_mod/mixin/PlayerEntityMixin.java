@@ -38,7 +38,7 @@ public class PlayerEntityMixin
     }
 
     /** A player is not damaged through the method of the other living entities. */
-    @Inject(method = "applyDamage", at = @At("HEAD"))
+    @Inject(method = "applyDamage(Lnet/minecraft/entity/damage/DamageSource;F)V", at = @At("HEAD"))
     private void bbs$saveAttacker(DamageSource source, float amount, CallbackInfo info)
     {
         BBSMod.getActions().attackedWith(source.getAttacker());

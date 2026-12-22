@@ -15,7 +15,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 @Mixin(MooshroomEntity.class)
 public class MooshroomEntityMixin
 {
-    @WrapMethod(method = "sheared")
+    @WrapMethod(method = "sheared(Lnet/minecraft/sound/SoundCategory;)V")
     private void bbs$shear(SoundCategory category, Operation<Void> original)
     {
         BBSMod.getActions().transformMob((Entity) (Object) this, () -> original.call(category));

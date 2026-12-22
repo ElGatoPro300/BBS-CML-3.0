@@ -17,7 +17,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 @Mixin({PigEntity.class, VillagerEntity.class})
 public class LightningConversionMixin
 {
-    @WrapMethod(method = "onStruckByLightning")
+    @WrapMethod(method = "onStruckByLightning(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/entity/LightningEntity;)V")
     private void bbs$strike(ServerWorld world, LightningEntity lightning, Operation<Void> original)
     {
         BBSMod.getActions().transformMob((Entity) (Object) this, () -> original.call(world, lightning));
