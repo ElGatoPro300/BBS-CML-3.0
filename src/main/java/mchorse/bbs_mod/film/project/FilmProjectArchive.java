@@ -9,6 +9,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.StringType;
+import mchorse.bbs_mod.film.world.WorldBundle;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -45,7 +46,19 @@ public final class FilmProjectArchive
 
     public static void write(Path destination, MapType film, ProjectAssetSource assets, String name) throws IOException
     {
-        Set<String> files = new ProjectDependencies(assets).collect(film);
+        write(destination, film, assets, name, null);
+    }
+
+    /** @param world the baked world to add (its schematic is declared as an asset, its section goes in the manifest), or null */
+    public static void write(Path destination, MapType film, ProjectAssetSource assets, String name, WorldBundle world) throws IOException
+    {
+        Set<String> files = new HashSet<>(new ProjectDependencies(assets).collect(film));
+
+        if (world != null && !files.add(world.path()))
+        {
+            throw new IOException("Project asset collides with the world schematic: " + world.path());
+        }
+
         MapType manifest = new MapType();
         manifest.putString("format", "bbs-film-project");
         manifest.putInt("version", 1);
@@ -53,6 +66,12 @@ public final class FilmProjectArchive
         ListType entries = new ListType();
         files.stream().sorted().forEach(path -> entries.add(new StringType(path)));
         manifest.put("assets", entries);
+
+        if (world != null)
+        {
+            manifest.put("world", world.section());
+        }
+
         Files.createDirectories(destination.toAbsolutePath().getParent());
         Path temporary = Files.createTempFile(destination.toAbsolutePath().getParent(), ".bbs-project-", ".tmp");
         try
@@ -67,7 +86,7 @@ public final class FilmProjectArchive
                 for (String file : files.stream().sorted().toList())
                 {
                     zip.putNextEntry(new ZipEntry("assets/" + file));
-                    try (InputStream input = assets.open(file))
+                    try (InputStream input = world != null && file.equals(world.path()) ? new ByteArrayInputStream(world.schematic()) : assets.open(file))
                     {
                         byte[] buffer = new byte[8192];
                         int count;
@@ -143,6 +162,9 @@ public final class FilmProjectArchive
                 Set<String> declared = new HashSet<>();
                 for (BaseType path : manifest.getList("assets")) declared.add(path.asString());
                 if (!declared.equals(assets)) throw new IOException("Project manifest does not match its assets");
+                /* The baked world is read by the importers that know it; installing it as a game asset would only clutter */
+                BaseType world = manifest.get("world");
+                if (world != null && world.isMap() && world.asMap().has("schematic", BaseType.TYPE_STRING)) assets.remove(world.asMap().getString("schematic"));
             }
             MapType film;
             try (InputStream input = new GZIPInputStream(Files.newInputStream(stage.resolve("film.dat")));

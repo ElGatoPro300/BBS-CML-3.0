@@ -77,7 +77,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         {
             return null;
         }
-        return this.attachments.computeIfAbsent(replay, index -> FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition())).get(path).matrix();
+        return this.attachments.computeIfAbsent(replay, index -> FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition())).get(path).attachment();
     }
 
     private Sample sample(int index)

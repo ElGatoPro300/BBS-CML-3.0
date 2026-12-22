@@ -66,6 +66,6 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
             return null;
         }
         return this.attachments.computeIfAbsent(replay, key ->
-            FormUtilsClient.collectMatrices(form, entity, this.transition)).get(path).matrix();
+            FormUtilsClient.collectMatrices(form, entity, this.transition)).get(path).attachment();
     }
 }

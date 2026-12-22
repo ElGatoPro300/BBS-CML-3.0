@@ -99,6 +99,7 @@ final class OrderedCubicRenderer
 
         try
         {
+            processor.applyParentBend(stack, group);
             processor.applyGroupTransformations(stack, group);
 
             if (group.visible)

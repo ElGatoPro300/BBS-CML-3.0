@@ -12,7 +12,7 @@ import org.joml.Vector3f;
 public final class NativeModelTemplate
 {
     public static final String FILE_NAME = "model.bbs.json";
-    private static final String VERSION = "0.7.2";
+    public static final String VERSION = "0.7.2";
     private static final int TEXTURE_SIZE = 64;
 
     private NativeModelTemplate()

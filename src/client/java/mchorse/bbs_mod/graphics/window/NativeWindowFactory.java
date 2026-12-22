@@ -1,21 +1,27 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.settings.values.ui.DetachedWindowPlacement;
 import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.device.GpuSurface;
 
 import org.lwjgl.sdl.SDLEvents;
+import org.lwjgl.sdl.SDLHints;
 import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.sdl.SDLStdinc;
 import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.sdl.SDL_Event;
 import org.lwjgl.sdl.SDL_KeyboardEvent;
 import org.lwjgl.sdl.SDL_MouseButtonEvent;
 import org.lwjgl.sdl.SDL_MouseWheelEvent;
+import org.lwjgl.sdl.SDL_Rect;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * SDL3 allocation for secondary detached editor windows on Minecraft 26.3+.
@@ -149,9 +155,118 @@ public final class NativeWindowFactory
         }
 
         @Override
-        public void show()
+        public boolean maximized()
         {
-            SDLVideo.SDL_ShowWindow(this.handle);
+            return (SDLVideo.SDL_GetWindowFlags(this.handle) & SDLVideo.SDL_WINDOW_MAXIMIZED) != 0L;
+        }
+
+        @Override
+        public DetachedWindowPlacement.Bounds bounds()
+        {
+            try (MemoryStack stack = MemoryStack.stackPush())
+            {
+                IntBuffer x = stack.callocInt(1);
+                IntBuffer y = stack.callocInt(1);
+
+                if (this.positionable())
+                {
+                    SDLVideo.SDL_GetWindowPosition(this.handle, x, y);
+                }
+
+                return new DetachedWindowPlacement.Bounds(x.get(0), y.get(0), this.width(), this.height());
+            }
+        }
+
+        @Override
+        public List<DetachedWindowPlacement.Bounds> monitors()
+        {
+            List<DetachedWindowPlacement.Bounds> monitors = new ArrayList<>();
+            int primary = SDLVideo.SDL_GetPrimaryDisplay();
+            IntBuffer displays = SDLVideo.SDL_GetDisplays();
+
+            this.addMonitor(monitors, primary);
+
+            if (displays == null)
+            {
+                return monitors;
+            }
+
+            try
+            {
+                for (int i = displays.position(); i < displays.limit(); i++)
+                {
+                    if (displays.get(i) != primary)
+                    {
+                        this.addMonitor(monitors, displays.get(i));
+                    }
+                }
+            }
+            finally
+            {
+                SDLStdinc.SDL_free(displays);
+            }
+
+            return monitors;
+        }
+
+        private void addMonitor(List<DetachedWindowPlacement.Bounds> monitors, int display)
+        {
+            try (MemoryStack stack = MemoryStack.stackPush())
+            {
+                SDL_Rect area = SDL_Rect.calloc(stack);
+
+                if (display != 0 && SDLVideo.SDL_GetDisplayUsableBounds(display, area) && area.w() > 0 && area.h() > 0)
+                {
+                    monitors.add(new DetachedWindowPlacement.Bounds(area.x(), area.y(), area.w(), area.h()));
+                }
+            }
+        }
+
+        @Override
+        public void place(DetachedWindowPlacement placement)
+        {
+            DetachedWindowPlacement.Bounds bounds = placement.bounds();
+
+            if (this.positionable())
+            {
+                SDLVideo.SDL_SetWindowPosition(this.handle, bounds.x(), bounds.y());
+            }
+
+            SDLVideo.SDL_SetWindowSize(this.handle, bounds.w(), bounds.h());
+
+            if (placement.maximized())
+            {
+                /* SDL keeps this for a hidden window and applies it when it is shown */
+                SDLVideo.SDL_MaximizeWindow(this.handle);
+            }
+        }
+
+        /** Wayland doesn't tell a window where it is, nor lets it choose. */
+        private boolean positionable()
+        {
+            return !"wayland".equals(SDLVideo.SDL_GetCurrentVideoDriver());
+        }
+
+        @Override
+        public void show(boolean focus)
+        {
+            if (focus)
+            {
+                SDLVideo.SDL_ShowWindow(this.handle);
+
+                return;
+            }
+
+            SDLHints.SDL_SetHint(SDLHints.SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0");
+
+            try
+            {
+                SDLVideo.SDL_ShowWindow(this.handle);
+            }
+            finally
+            {
+                SDLHints.SDL_ResetHint(SDLHints.SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN);
+            }
         }
 
         @Override

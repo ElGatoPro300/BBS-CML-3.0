@@ -50,11 +50,18 @@ public final class ArmorGlintMesh
      */
     public static boolean emit(ModelPart.Cube cuboid, PoseStack.Pose entry, Identifier texture, VertexConsumer out)
     {
-        float[] mesh = CACHE.computeIfAbsent(cuboid, (key) -> new HashMap<>()).computeIfAbsent(texture, (id) -> build(cuboid, id));
+        BentCuboid bent = cuboid instanceof BentCuboid found ? found : null;
+        ModelPart.Cube source = bent == null ? cuboid : bent.getSource();
+        float[] mesh = CACHE.computeIfAbsent(source, (key) -> new HashMap<>()).computeIfAbsent(texture, (id) -> build(source, id));
 
         if (mesh.length == 0)
         {
             return false;
+        }
+
+        if (bent != null)
+        {
+            mesh = bent.bend(mesh);
         }
 
         Matrix4f matrix = entry.pose();
@@ -95,7 +102,7 @@ public final class ArmorGlintMesh
 
         image.close();
 
-        List<float[]> quads = record(cuboid);
+        List<float[]> quads = record(cuboid).quads;
         List<Float> out = new ArrayList<>();
 
         for (float[] quad : quads)
@@ -133,13 +140,13 @@ public final class ArmorGlintMesh
     }
 
     /** The quads of the cube in its own space: four vertices of five floats each. */
-    private static List<float[]> record(ModelPart.Cube cuboid)
+    static Recorder record(ModelPart.Cube cuboid)
     {
         Recorder recorder = new Recorder();
 
         cuboid.compile(new PoseStack().last(), recorder, 0, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
 
-        return recorder.quads;
+        return recorder;
     }
 
     /** Cuts one quad (axis-aligned in UV) into rectangles of opaque texels, keeping the vertex order of the quad. */
@@ -216,9 +223,10 @@ public final class ArmorGlintMesh
     }
 
     /** Collects the vertices a model part cuboid writes. */
-    private static final class Recorder implements VertexConsumer
+    static final class Recorder implements VertexConsumer
     {
-        private final List<float[]> quads = new ArrayList<>();
+        final List<float[]> quads = new ArrayList<>();
+        final List<Vector3f> normals = new ArrayList<>();
         private final float[] quad = new float[20];
         private int count;
 
@@ -286,6 +294,7 @@ public final class ArmorGlintMesh
             if (this.count == 4)
             {
                 this.quads.add(this.quad.clone());
+                this.normals.add(new Vector3f(x, y, z));
                 this.count = 0;
             }
 

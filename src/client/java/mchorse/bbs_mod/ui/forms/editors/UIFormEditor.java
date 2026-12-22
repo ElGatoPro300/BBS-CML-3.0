@@ -25,6 +25,7 @@ import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
+import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.ICursor;
@@ -134,6 +135,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public UIIcon openStateEditor;
 
     public Form form;
+
+    /** Runs after any value of the edited form changed, so the owner of the document can tell it has unsaved changes. */
+    public Runnable onEdited;
 
     private Consumer<Form> callback;
     public FormEditorBodyPartActions bodyPartActions;
@@ -265,6 +269,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.renderer = new UIPickableFormRenderer(this);
         this.renderer.updatable();
         this.renderer.full(this);
+
+        /* Space plays and pauses the preview clock, whichever tab is open; the state editor keeps its own play button on the same key */
+        this.keys().register(Keys.PLAUSE, () ->
+        {
+            this.getPreviewClock().toggle();
+            UIUtils.playClick();
+        }).active(() -> this.isEditing() && !this.statesEditor.isVisible());
 
         this.finish = new UIIcon(Icons.IN, (b) -> this.palette.exit());
         this.finish.tooltip(UIKeys.FORMS_EDITOR_FINISH, Direction.RIGHT);
@@ -512,6 +523,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.setInspectorMode(InspectorMode.FORM);
         this.resetPreviewClock();
 
+        /* A form that plays over time starts playing as the editor opens, so that it is seen at once */
+        if (form.playsOnPreviewClock())
+        {
+            this.getPreviewClock().play();
+        }
+
         if (this.switchEditor(form))
         {
             this.undoHandler.reset();
@@ -556,6 +573,15 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             }
 
             this.form.clearStatePlayers();
+
+            /* Last, so that what the setup above touches is not taken for an edit of the user */
+            this.form.postCallback((value, flags) ->
+            {
+                if (this.onEdited != null)
+                {
+                    this.onEdited.run();
+                }
+            });
 
             return true;
         }

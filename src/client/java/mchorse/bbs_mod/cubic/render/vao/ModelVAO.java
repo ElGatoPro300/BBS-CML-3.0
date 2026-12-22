@@ -34,6 +34,11 @@ public class ModelVAO implements IModelVAO
     /* The packed vertices kept on the GPU; the version goes up when the arrays are written in place */
     private RetainedModelMesh retained;
     private int retainedVersion;
+    /* The middle of the UV of the face of each vertex, or null to leave it to Iris (which takes the one of the triangle) */
+    private float[] cpuMidTexCoords;
+    /* The data of a VAO made from a limb, and its versions bent with it */
+    private ModelVAOData data;
+    private BentVaos bent;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -56,11 +61,18 @@ public class ModelVAO implements IModelVAO
         this.count = 0;
         this.cpuVertexColors = null;
         this.cpuUvOverride = null;
+        this.cpuMidTexCoords = null;
 
         if (this.retained != null)
         {
             this.retained.close();
             this.retained = null;
+        }
+
+        if (this.bent != null)
+        {
+            this.bent.delete();
+            this.bent = null;
         }
 
         if (this.formUv != null)
@@ -95,6 +107,34 @@ public class ModelVAO implements IModelVAO
             this.maximum.max(point);
         }
         this.count = data.vertices().length / 3;
+    }
+
+    /** Keeps the data the VAO has now, so it can bend with the limb it was made from (see {@link BentVaos}). */
+    public ModelVAO setData(ModelVAOData data)
+    {
+        if (this.bent != null)
+        {
+            this.bent.delete();
+        }
+
+        this.data = data;
+
+        return this;
+    }
+
+    ModelVAOData getData()
+    {
+        return this.data;
+    }
+
+    BentVaos getBent()
+    {
+        if (this.bent == null)
+        {
+            this.bent = new BentVaos(this);
+        }
+
+        return this.bent;
     }
 
     /** Keeps the positions of the vertices (three floats each), so a color can be given to a vertex by where it is. */
@@ -232,6 +272,36 @@ public class ModelVAO implements IModelVAO
         this.retainedVersion++;
     }
 
+    /** Same, with the tangents of the new shape. */
+    public void updateGeometry(float[] vertices, float[] normals, float[] tangents)
+    {
+        this.updateGeometry(vertices, normals);
+
+        if (this.cpuData != null)
+        {
+            this.cpuData = new ModelVAOData(vertices, normals, tangents, this.cpuData.texCoords());
+        }
+    }
+
+    /** Replaces the UV of the vertices (two floats each). */
+    public void setTexCoords(float[] texCoords)
+    {
+        if (this.cpuData != null)
+        {
+            this.cpuData = new ModelVAOData(this.cpuData.vertices(), this.cpuData.normals(), this.cpuData.tangents(), texCoords);
+        }
+
+        /* The callers can fill the same array again */
+        this.retainedVersion++;
+    }
+
+    /** Replaces the middle of the UV of the face of each vertex (two floats each), for faces that are cut into more triangles. */
+    public void setMidTexCoords(float[] midTexCoords)
+    {
+        this.cpuMidTexCoords = midTexCoords;
+        this.retainedVersion++;
+    }
+
     /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
     public ModelVAO keepFormUvSource(ModelVAOData data)
     {
@@ -261,6 +331,31 @@ public class ModelVAO implements IModelVAO
         this.pieceFirst = first;
         this.pieceCount = count;
         this.pieceCenters = centers;
+    }
+
+    public int getVertexCount()
+    {
+        return this.count;
+    }
+
+    /** @return the vertices up to the end of a piece, or 0 when there is no such piece */
+    public int getPieceEnd(int piece)
+    {
+        return piece < this.pieceFirst.length ? this.pieceFirst[piece] + this.pieceCount[piece] : 0;
+    }
+
+    /** @return the piece a vertex is in, or 0 when the VAO has none */
+    int getPieceOf(int vertex)
+    {
+        for (int i = 0; i < this.pieceFirst.length; i++)
+        {
+            if (vertex >= this.pieceFirst[i] && vertex < this.pieceFirst[i] + this.pieceCount[i])
+            {
+                return i;
+            }
+        }
+
+        return 0;
     }
 
     public int getPieceCount()
@@ -306,7 +401,7 @@ public class ModelVAO implements IModelVAO
             }
 
             RenderPearlModelMesh.drawTriangles(
-                new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null),
+                new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null, this.cpuMidTexCoords),
                 this.retained, this.retainedVersion, format, null, null,
                 r, g, b, a, light, overlay, first, count
             );

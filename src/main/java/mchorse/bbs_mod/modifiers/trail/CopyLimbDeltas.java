@@ -18,19 +18,20 @@ import java.util.Map;
 
 /**
  * Transform changes of single bones of a Trail copy, by bone name: translation
- * (added), rotation in degrees (added) and scale (multiplied) on top of the
+ * (added), rotation in degrees (added), scale (multiplied) and bend in degrees
+ * (added, only from a pose: the rules have no variable for it) on top of the
  * bone\'s own pose. Sparse: only bones a rule targets are present. Immutable.
  */
 public final class CopyLimbDeltas
 {
     public static final CopyLimbDeltas NONE = new CopyLimbDeltas(Map.of());
 
-    /** Translation, rotation and scale of one bone: index = kind * 3 + axis. */
+    /** Translation, rotation, scale and bend of one bone: index = kind * 3 + axis. */
     public record Bone(double[] values)
     {
         public static Bone identity()
         {
-            return new Bone(new double[] {0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D});
+            return new Bone(new double[] {0D, 0D, 0D, 0D, 0D, 0D, 1D, 1D, 1D, 0D, 0D, 0D});
         }
 
         public double translate(int axis)
@@ -46,6 +47,11 @@ public final class CopyLimbDeltas
         public double scale(int axis)
         {
             return this.values[6 + axis];
+        }
+
+        public double bend(int axis)
+        {
+            return this.values[9 + axis];
         }
 
         public boolean isIdentity()
@@ -107,7 +113,8 @@ public final class CopyLimbDeltas
             Bone bone = new Bone(new double[] {
                 transform.translate.x, transform.translate.y, transform.translate.z,
                 Math.toDegrees(euler.x), Math.toDegrees(euler.y), Math.toDegrees(euler.z),
-                transform.scale.x, transform.scale.y, transform.scale.z
+                transform.scale.x, transform.scale.y, transform.scale.z,
+                transform.bend.x, transform.bend.y, transform.bend.z
             });
 
             if (!bone.isIdentity())
@@ -215,6 +222,11 @@ public final class CopyLimbDeltas
                 .rotateY((float) Math.toRadians(delta.rotate(1)))
                 .rotateX((float) Math.toRadians(delta.rotate(0))));
         }
+
+        if (bone instanceof ModelGroup group)
+        {
+            group.bend.add((float) delta.bend(0), (float) delta.bend(1), (float) delta.bend(2));
+        }
     }
 
     /** Nested Trails: translations and rotations of the same bone add, scales multiply. */
@@ -241,9 +253,9 @@ public final class CopyLimbDeltas
         {
             Bone target = bones.computeIfAbsent(entry.getKey(), (b) -> Bone.identity());
 
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < target.values().length; i++)
             {
-                if (i < 6)
+                if (i < 6 || i > 8)
                 {
                     target.values()[i] += entry.getValue().values()[i];
                 }

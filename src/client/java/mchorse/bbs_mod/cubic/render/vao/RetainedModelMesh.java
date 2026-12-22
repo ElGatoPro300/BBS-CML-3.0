@@ -173,6 +173,7 @@ public final class RetainedModelMesh implements AutoCloseable
             return own != null && this.buffer != null
                 && own.vertices() == arrays.vertices() && own.normals() == arrays.normals() && own.texCoords() == arrays.texCoords()
                 && own.rgba() == arrays.rgba() && own.alpha() == arrays.alpha() && own.light() == arrays.light()
+                && own.midTexCoords() == arrays.midTexCoords()
                 && this.version == version && this.format == format && this.color == color
                 && this.light == light && this.overlay == overlay;
         }

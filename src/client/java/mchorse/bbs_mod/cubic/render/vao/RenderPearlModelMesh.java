@@ -18,10 +18,14 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.ByteBuffer;
 import java.util.List;
 
 /**
@@ -31,6 +35,9 @@ import java.util.List;
  */
 public final class RenderPearlModelMesh
 {
+    /** The attribute of the extended formats of Iris, two floats. */
+    private static final String MID_TEXTURE = "mc_midTexCoord";
+
     private RenderPearlModelMesh()
     {}
 
@@ -298,7 +305,38 @@ public final class RenderPearlModelMesh
             }
         }
 
-        return builder.build();
+        MeshData mesh = builder.build();
+
+        if (mesh != null && arrays.midTexCoords() != null)
+        {
+            putMidTexCoords(mesh.vertexBuffer(), arrays.midTexCoords(), format, first, drawCount);
+        }
+
+        return mesh;
+    }
+
+    /**
+     * Writes the middle of the texture of each face over the one Iris filled, which is the one of each triangle: a face
+     * that was cut to be bent has many, and a pack would take each of them for a face of its own.
+     */
+    private static void putMidTexCoords(ByteBuffer vertices, float[] midTexCoords, VertexFormat format, int first, int count)
+    {
+        VertexFormatElement element = format.getElement(MID_TEXTURE);
+
+        if (element == null || (first + count) * 2 > midTexCoords.length)
+        {
+            return;
+        }
+
+        long address = MemoryUtil.memAddress(vertices) + element.offset();
+
+        for (int i = 0; i < count; i++)
+        {
+            long vertex = address + (long) i * format.getVertexSize();
+
+            MemoryUtil.memPutFloat(vertex, midTexCoords[(first + i) * 2]);
+            MemoryUtil.memPutFloat(vertex + 4, midTexCoords[(first + i) * 2 + 1]);
+        }
     }
 
     static int toColorByte(float value)
@@ -308,8 +346,14 @@ public final class RenderPearlModelMesh
 
     /**
      * The arrays a mesh is packed from: three floats a vertex for the positions and the normals, two for the texture,
-     * and the optional per-vertex color (four bytes), alpha and light (two ints).
+     * and the optional per-vertex color (four bytes), alpha, light (two ints) and middle of the texture of its face
+     * (two floats, only for the extended formats of Iris).
      */
-    public record MeshArrays(float[] vertices, float[] normals, float[] texCoords, byte[] rgba, float[] alpha, int[] light)
-    {}
+    public record MeshArrays(float[] vertices, float[] normals, float[] texCoords, byte[] rgba, float[] alpha, int[] light, float[] midTexCoords)
+    {
+        public MeshArrays(float[] vertices, float[] normals, float[] texCoords, byte[] rgba, float[] alpha, int[] light)
+        {
+            this(vertices, normals, texCoords, rgba, alpha, light, null);
+        }
+    }
 }

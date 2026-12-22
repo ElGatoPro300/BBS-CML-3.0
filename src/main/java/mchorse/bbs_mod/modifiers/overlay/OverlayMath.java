@@ -69,6 +69,7 @@ public final class OverlayMath
             target.scale.lerp(value.scale, value.fix);
             target.lerpRotation(value, value.fix);
             target.pivot.lerp(value.pivot, value.fix);
+            target.bend.lerp(value.bend, value.fix);
         }
         else
         {
@@ -76,6 +77,7 @@ public final class OverlayMath
             target.scale.add(value.scale).sub(1F, 1F, 1F);
             target.addRotation(value);
             target.pivot.add(value.pivot);
+            target.bend.add(value.bend);
         }
 
         addAppearance(target, value);
@@ -91,6 +93,7 @@ public final class OverlayMath
         out.translate.set(overlay.translate).mul(weight);
         out.scale.set(1F + (overlay.scale.x - 1F) * weight, 1F + (overlay.scale.y - 1F) * weight, 1F + (overlay.scale.z - 1F) * weight);
         out.pivot.set(overlay.pivot).mul(weight);
+        out.bend.set(overlay.bend).mul(weight);
         out.rotate.set(rotation.rotate);
         out.rotate2.set(rotation.rotate2);
         out.quat.set(rotation.quat);
