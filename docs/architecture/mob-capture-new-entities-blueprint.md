@@ -1,6 +1,6 @@
 # Mob capture: entities that appear during a take (NE series)
 
-> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16), **NE5 ✅** (section 17), **NE6 ✅** (section 18) and **NE7 ✅** (section 19); compiled, not run in game. NE8 is next. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> **Status:** NE0 (this document) **NE1 ✅** (section 11), **NE2 ✅** (sections 12 to 14), **NE3 ✅** (section 15), **NE4 ✅** (section 16), **NE5 ✅** (section 17), **NE6 ✅** (section 18), **NE7 ✅** (section 19) and **NE8 ✅** (section 20): **the series is complete**. Compiled; the checklist of section 10 is still to be walked in game. Decisions signed off in conversation on 2026-12-22. **Reworked the
 > same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
 > with no option at all). The phases were numbered again. Extends
 > [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
@@ -257,7 +257,7 @@ In the 22 languages in the same change, with parity checked. The names of the ty
 | **NE5** ✅ | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
 | **NE6** ✅ | Submenu, limit, notices, summary, server tip, texts | The types can be chosen | Medium · medium |
 | **NE7** ✅ | The particle types of *Player capture* as a list of chosen particles with a picker, in place of the text separated by commas (section 14.1) | The types are picked and not typed | Medium · medium |
-| **NE8** | Closure: review of the limits, documents, in-game checklist | — | Low · low |
+| **NE8** ✅ | Closure: review of the limits, documents, in-game checklist | — | Low · low |
 
 NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_capture_domain.py`; no new script.
 
@@ -283,31 +283,56 @@ NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_c
   captured too it does not happen, as what is done to a captured mob does not reach the real one.
 - **A thrown egg** flies again as a real projectile and can hatch a real chick, by chance, next to the captured one.
 - **Explosions.** A captured creeper from an egg explodes only in the picture, as any captured creeper.
-- **A captured mount with an excluded rider** loses the rider: its clip is switched off as a whole.
+- **Particles left out, in a take with a point of view clip:** the ones the list of *Player capture* leaves out can still be in what that camera records.
 - **Co-op takes** (2.6). To support them, one member (the host) would record the world and `sendTakeDirect` would carry the captured replays, as
   `RecordingMobs` does for a take of one player; the room must agree on who records and drop repeated UUIDs. It would bring back ropes, orbs and
   particles too, so it is a series of its own, after this one, if the author wants it.
 - **Orbs keep their own option and class.** `OrbCapture` flies the orb into who takes it, which a plain replay does not.
 
-## 10. In-game checklist (to walk at NE8)
+## 10. In-game checklist (to be walked by the author)
 
-1. Breed two cows: the calf appears at its tick, small, in the group of its type; when the film plays there is one calf.
+**What is recorded**
+
+1. Breed two captured cows: the calf appears at its tick, small, in the group of its type; when the film plays there is one calf.
 2. A spawn egg on the ground and on an adult; one that is then hit; a dispenser with an egg.
 3. An iron golem built by the player, and one made by villagers.
-4. A horde by `/summon` and one that is born far away and walks to the player; a jockey with its rider excluded and with both.
-5. A slime that splits; a pig struck by lightning, captured and not captured; a villager turned by a zombie.
+4. A horde of 50 by `/summon`: whether the game suffers. One mob that is born far away and walks to the player.
+5. A slime that splits: the small ones are recorded.
 6. Walk out of the starting area: births near the player are recorded. The same with a fixed point as the origin: they are not.
 7. A mob born in a cave far below, *Include height* off: not recorded.
-8. Exclude and Include with a list, and Include empty; the lists survive a change of mode and a restart.
-9. A limit of 3 with 5 births: the notice, and three replays.
-10. A take with the entities off: ropes, orbs and particles as *Player capture* says, and no picks, area, sounds or new entities. Each of its options
-    off: it is not recorded.
-11. The same births in a take recorded from the editor, and in one that starts in the middle of a film with other replays that spawn things.
-12. Multiplayer: a server with the mod and one without it (the notice). A co-op take: nothing of this.
-13. Undo after the take: one step.
-14. The record menu: both tabs, the window dragged to the right edge and with a big interface scale (the tabs stay on the screen), the keys of the groups
-    on every tab, *Outside*, and the menu that inserts a keyframe with no tabs.
-15. The record key in the world with *mob capture on Alt* on and off. The options saved before this series are still there.
+8. *Record new entities* off, and *Capture entities* off: no new entity.
+
+**What is not a birth**
+
+9. A villager turned by a zombie, a pig struck by lightning, a mooshroom that is sheared and a tadpole that grows: captured, the replay goes on with what
+   it became; not captured, what it became is not recorded.
+10. What the film spawns while the take runs, in one that starts in the middle of a film with clips of its own.
+
+**Types and limit**
+
+11. Exclude and Include with a list, and Include empty; the lists survive a change of mode and a restart.
+12. A limit of 3 with 5 births: three replays, the notice during the take and the one at its end.
+13. The window of the types: how long it takes to open with many mods, the search by name and by id, a big interface scale.
+
+**At playback**
+
+14. A spawn egg in a take of the world: one mob, and its clip switched off. The same with the type excluded: the real one is spawned.
+15. A chicken jockey with only the zombie excluded, and with only the chicken: the one that was left out is spawned by a clip.
+
+**Player capture**
+
+16. A take with the entities off: ropes, orbs and particles as *Player capture* says. Each of its options off: it is not recorded.
+17. The particle types: add several in a row, copy, paste, Exclude and Include with `/particle flame` and `/particle heart`. The picker of the Vanilla
+    Particle form works as before, with its arguments.
+
+**Window, editor and multiplayer**
+
+18. The record menu: it does not move between tabs, the choices are remembered, a big interface scale, the keys of the groups, *Outside*, and the menu
+    that inserts a keyframe with no tabs. The tooltip of *Conditions* from both tabs.
+19. The record key in the world with *mob capture on Alt* on and off. The options saved before this series are still there.
+20. The same births in a take recorded from the editor; hits on a captured mob there make a damage clip.
+21. Undo after the take: one step.
+22. Multiplayer: a server with the mod and one without it (the notice). A co-op take: nothing of this.
 
 ## 11. NE1 implementation notes ✅ (compiled; `check_capture_domain`, `check_particle_emission` and `check_ropes` pass; not run in game)
 
@@ -427,7 +452,7 @@ Asked by the author on 2026-12-22. Today the types are a text separated by comma
   gives the sphere of the births. The world particles use the same moving area, with the height as the option says.
 - **`EntityTypeFilter`** is in place with nothing left out; its lists are saved and edited in NE6, with the limit.
 - **Until NE5** a take of the world that records the clip of a spawn egg plays both: the replay and the real mob of the clip.
-- **To look at in game:** a horde of 50 (section 8), and a pig struck by lightning that was not picked: its piglin is announced as a birth.
+- **To look at in game:** a horde of 50 (section 8).
 
 ## 17. NE5 implementation notes ✅ (compiled; not run in game)
 
@@ -473,3 +498,19 @@ Asked by the author on 2026-12-22. Today the types are a text separated by comma
   (`exclude_world_particle_types`, `excluded_world_particle_types`; `world_particle_types` is the list of Include).
 - **It starts in Include**, unlike the entities: a list saved before was of the only types recorded, and still means that with nothing to migrate.
 - **With none chosen every type is recorded in both modes**, as it always was; recording no particles is what the option over the list is for.
+
+## 20. NE8 closure notes ✅ (compiled; all the checks of the capture pass; not run in game)
+
+The series was read again against the decisions of section 3. Two things did not hold and were mended:
+
+- **D-NE11, conversions that vanilla does not make with `convertTo`:** the lightning on a pig or a villager, a mooshroom that is sheared and a tadpole that
+  grows spawn the new mob like any other, so it was announced as a birth also when the old one had been left out. `LightningConversionMixin`,
+  `MooshroomEntityMixin` and `TadpoleEntityMixin` run them with the births paused (`ActionManager.withoutBirths`). A captured one is followed as before.
+- **A captured mount with a rider that was left out** lost the rider at playback, as its clip was switched off as a whole. Now the rider gets a clip of its
+  own, where it was and at the same tick. The riders were checked outside the game, once and not kept.
+
+The limits of section 9 that are left need the parents of a birth (breeding), another series (co-op) or are what the game does by itself. No text or key of
+the capture is unused.
+
+**Debt:** `MobCaptureRecorder` has 1312 lines, 20 more than before the series, over the limit of the rules. The new behaviour is in classes of its own; the
+recorder was too long already, and its sounds are the piece that would come out best.

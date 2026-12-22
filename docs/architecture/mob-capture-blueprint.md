@@ -10,7 +10,8 @@ auto-capture mobs / projectiles*, *Mob capture on Alt / conditions / summary*, a
 `recordingMobCaptureOnAlt`, `recordingMobCaptureConditions*`.
 
 Follow-up: entities that appear during a take are in
-[mob-capture-new-entities-blueprint.md](mob-capture-new-entities-blueprint.md) (NE series).
+[mob-capture-new-entities-blueprint.md](mob-capture-new-entities-blueprint.md) (NE series). It also changed the interface described here: the toggle
+*Mob to morph* and the second window are tabs of the record menu, the summary is a tooltip, and the setting `mob_capture_conditions_summary` is gone.
 
 ---
 

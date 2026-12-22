@@ -1,0 +1,21 @@
+package mchorse.bbs_mod.mixin;
+
+import mchorse.bbs_mod.BBSMod;
+
+import net.minecraft.entity.passive.TadpoleEntity;
+
+import org.spongepowered.asm.mixin.Mixin;
+
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
+/** The frog that a tadpole becomes is not a birth for the capture: vanilla does not convert it with MobEntity#convertTo. */
+@Mixin(TadpoleEntity.class)
+public class TadpoleEntityMixin
+{
+    @WrapMethod(method = "growUp")
+    private void bbs$growUp(Operation<Void> original)
+    {
+        BBSMod.getActions().withoutBirths(() -> original.call());
+    }
+}

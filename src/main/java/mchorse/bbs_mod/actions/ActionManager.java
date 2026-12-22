@@ -432,9 +432,15 @@ public class ActionManager
     /** The entities that come back with the world are not births. */
     private void restore(DamageControl control)
     {
+        this.withoutBirths(control::restore);
+    }
+
+    /** Runs something whose spawned entities are not births for the capture: a mob that turns into another one, a world that comes back. */
+    public void withoutBirths(Runnable operation)
+    {
         this.captures.withoutBirths(() ->
         {
-            control.restore();
+            operation.run();
 
             return null;
         });

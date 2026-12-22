@@ -12,6 +12,8 @@ import net.minecraft.nbt.StringNbtReader;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -26,7 +28,10 @@ public final class CapturedSpawnClips
     private CapturedSpawnClips()
     {}
 
-    /** Switches off the clips that spawn a captured mob, which are kept, and takes the captured riders out of the others. */
+    /**
+     * Switches off the clips that spawn a captured mob, which are kept, and takes the captured riders out of the others. A rider that was not
+     * captured, on a mob that was, gets a clip of its own.
+     */
     public static void leaveOut(Clips clips, Film film)
     {
         Set<UUID> captured = CapturedMobs.of(film);
@@ -35,6 +40,8 @@ public final class CapturedSpawnClips
         {
             return;
         }
+
+        List<Clip> alone = new ArrayList<>();
 
         for (Clip clip : clips.get())
         {
@@ -47,6 +54,7 @@ public final class CapturedSpawnClips
 
             if (spawned != null && captured.contains(spawned))
             {
+                looseRiders(parse(spawn.entityData.get()), captured).forEach((rider) -> alone.add(clipOf(rider, spawn)));
                 spawn.enabled.set(false);
             }
             else
@@ -54,25 +62,77 @@ public final class CapturedSpawnClips
                 spawn.entityData.set(withoutRiders(spawn.entityData.get(), captured));
             }
         }
+
+        alone.forEach(clips::addClip);
+    }
+
+    /** The riders that were not captured, each with the ones it carries, looking through the captured ones. */
+    private static List<NbtCompound> looseRiders(NbtCompound mount, Set<UUID> captured)
+    {
+        List<NbtCompound> loose = new ArrayList<>();
+        NbtList riders = mount.getList(PASSENGERS, NbtElement.COMPOUND_TYPE);
+
+        for (int i = 0; i < riders.size(); i++)
+        {
+            NbtCompound rider = riders.getCompound(i);
+            UUID id = CapturedMobs.uuidOf(rider);
+
+            if (id == null || captured.contains(id))
+            {
+                loose.addAll(looseRiders(rider, captured));
+            }
+            else
+            {
+                removeRiders(rider, captured);
+                loose.add(rider);
+            }
+        }
+
+        return loose;
+    }
+
+    /** The clip that spawns a rider where it was, at the tick of its mount. */
+    private static SpawnEntityActionClip clipOf(NbtCompound rider, SpawnEntityActionClip mount)
+    {
+        SpawnEntityActionClip clip = (SpawnEntityActionClip) mount.copy();
+        NbtList position = rider.getList("Pos", NbtElement.DOUBLE_TYPE);
+
+        clip.recordedIdentity.set(CapturedMobs.uuidOf(rider).toString());
+        clip.entityData.set(rider.toString());
+
+        if (position.size() == 3)
+        {
+            clip.posX.set(position.getDouble(0));
+            clip.posY.set(position.getDouble(1));
+            clip.posZ.set(position.getDouble(2));
+        }
+
+        return clip;
     }
 
     /** @return the NBT of an entity without the riders that were captured; the same text when it has none */
-    public static String withoutRiders(String data, Set<UUID> captured)
+    private static String withoutRiders(String data, Set<UUID> captured)
     {
         if (!data.contains(PASSENGERS))
         {
             return data;
         }
 
+        NbtCompound compound = parse(data);
+
+        return removeRiders(compound, captured) ? compound.toString() : data;
+    }
+
+    /** The NBT of a text, empty when it is not one. */
+    private static NbtCompound parse(String data)
+    {
         try
         {
-            NbtCompound compound = StringNbtReader.parse(data);
-
-            return removeRiders(compound, captured) ? compound.toString() : data;
+            return StringNbtReader.parse(data);
         }
         catch (CommandSyntaxException exception)
         {
-            return data;
+            return new NbtCompound();
         }
     }
 
