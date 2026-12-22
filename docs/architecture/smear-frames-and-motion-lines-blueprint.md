@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** SF0 written, no code yet. Decisions signed off in conversation (2026-12-22); the points of
-> section 15 were settled while writing and wait for the author's word. Follows
+> **Status:** SF0 written and SF0b (how each form is drawn, section 16) done, no code yet. Decisions signed off in
+> conversation (2026-12-22); section 15 lists what is still open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`.
 
 ## 1. What is built
@@ -20,6 +20,8 @@ Smear Frames has two modes with the same parameters:
 - **Simple:** a scale along the direction of the motion. One matrix, so it works on every form that draws something solid.
 - **Curved:** every vertex is dragged along its own path. A swinging arm leaves a bent fan, narrow at the shoulder and wide at
   the hand. It starts with cubic models and falls back to Simple where it is not available.
+
+Both can **dissolve** the trailing side into pixels, by limb and by themselves, with no other modifier (section 6.4).
 
 The *multiples* of traditional smear frames (repeated copies) are not built: the Trail already draws them.
 
@@ -79,6 +81,9 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF10 | **Picking and gizmos use the form without smear.** |
 | D-SF11 | **Structures are included** in Curved, up to a size set by the user; above it they use Simple. |
 | D-SF12 | **Motion Lines is a separate modifier** and shares only the source of motion. |
+| D-SF13 | **The dissolve is part of the Smear**, so the author does not add one modifier per limb. It uses the pattern of the Texture Transition. |
+| D-SF14 | **Flat forms get Curved too** (billboard, image, video, framebuffer, label), and so does the fluid form. |
+| D-SF15 | **The first person arm stays out** of this series. |
 
 ## 5. The source of motion
 
@@ -177,6 +182,21 @@ p' = path(p, t · L / length of the path)
 A cube has 8 corners, so a face is cut into a grid before it is deformed. The level (1, 2, 4 or 8 cuts per side) comes from how
 much the path turns: a straight one needs none. The cut mesh is kept per limb and level; only the positions change per frame.
 
+### 6.4 Dissolve
+
+The faces are cut in cells and a cell is **left out** when its noise is under `dissolve × t`: nothing at the leading side, the most at the tip of the smear.
+
+- The noise is `TextureTweenMask.blockNoise` with the block and the seed, the one of the Pixel Dissolve of the Texture Transition, so both look alike.
+- Where the texture of a face is known, a cell is a block of its texels. A block grows until a face has no more than 16 cells per side, so a skin of 128
+  pixels costs the same as one of 64. An item, a block or a structure cuts its face in parts instead, as its texture is in an atlas.
+- It works in Simple too: the cut mesh is drawn with the matrix of Simple in front. It costs as Curved then, and only while `dissolve` is over 0.
+
+**Why the geometry and not the texture.** The Texture Transition makes a new texture for each step, and here the direction changes in each frame, so it
+could reuse none of them. A texture is also shared: two arms that use the same part of a skin would dissolve together. And an item, a block, a mob layer or a
+structure has no texture of its own to change. Leaving cells out works the same in every form, in the shadow and with any shader pack.
+
+What is lost: the soft edge and the glow of the Dissipation. The edge is always of whole pixels.
+
 ## 7. The base for geometry modifiers
 
 Only what Smear needs is written. The second geometry modifier will say what is missing.
@@ -185,15 +205,26 @@ Only what Smear needs is written. The second geometry modifier will say what is 
 
 | Family | Changes | How often | Examples |
 |---|---|---|---|
-| **Deform** | Positions and normals, never the faces | Each frame | Smear, twist, taper, bend by a curve |
+| **Deform** | Positions and normals; it may cut a face or leave a part of it out, never change the shape at rest | Each frame | Smear, twist, taper, bend by a curve |
 | **Edit** | The faces | Once, then kept | Bevel, subdivide, remesh |
 
 This series builds **Deform** and the seam both need. Edit has its place in the order and no code.
 
 **Order:** edit → bend of the joint (`BoneBend`) → deforms in stack order → draw. A bend is not a modifier and stays in the pose.
 
-**The seam:** every pass asks one object for the geometry of a limb. Today `ModelInstance.getDrawVao` and `getBentLimb` answer with the bent limb; they
-become the answer "as it is drawn now", bent and deformed.
+**The idea:** the maths sees **faces**, never a form. A driver takes the faces at rest, cuts them, moves their points, leaves cells out and hands faces
+back. A form only needs somebody who feeds its faces and draws the result. Reading the code (section 16), all the forms are drawn in **four ways**, so there are four
+adapters and not one per form:
+
+| Adapter | Feeds | Serves |
+|---|---|---|
+| **Limb mesh** | The arrays of a `ModelVAO` | Cubic models, OBJ parts, the shells of their outline, extruded |
+| **Skinned mesh** | The vertices of `BOBJModelVAO` after the skinning, in place and without cuts | BOBJ, emoticons, scene models, their armor |
+| **Vertex stream** | The quads that go through `CustomVertexConsumerProvider` | Mobs, items, blocks, structures, text, armor, held items, head slot |
+| **Flat mesh** | The quad of a flat form as a grid | Billboard, image, video, framebuffer, their outline and glint. Also the triangles of a fluid |
+
+**The seam:** every pass of a form asks for its geometry **as it is drawn now** and does not know whether something deforms it. For a cubic model that is
+`ModelInstance.getDrawVao` and `getBentLimb`, which already answer with the bent limb.
 
 | Reader | Takes the deformed geometry |
 |---|---|
@@ -203,45 +234,61 @@ become the answer "as it is drawn now", bent and deformed.
 | Picking, gizmos, anchors, ropes, camera trackers | No (D-SF10) |
 | Colour mask and gradient boxes (`ModelColorBounds`), texture bindings, fluid contacts, hitbox | No: they keep the form at rest or posed, so a gradient does not slide |
 
-**Contract (names to confirm in SF6):**
+**Contract (names to confirm in SF6), in `modifiers/geometry`, without imports of the game:**
 
 ```java
-/** A modifier that changes the shape of what is drawn, without changing its faces. */
+/** A modifier that changes the shape of what is drawn. */
 public interface IGeometryModifier
 {
     void contributeGeometry(GeometryTarget target, ModifierEnv env);
 }
 
-/** One deform of a form for one draw, with its parameters already read. */
+/** One deform of a piece for one draw, with its parameters already read. */
 public interface GeometryDeform
 {
-    /** The matrix that does the same on the whole piece, or null when only the vertices can tell. */
-    Matrix4f matrix(GeometryPiece piece);
+    /** The matrix that does the same on the whole piece, or null when only the points can tell. */
+    Matrix4f matrix();
 
-    void deform(GeometryPiece piece, float[] positions, float[] normals);
+    /** How many cells a side of this face needs; 1 leaves it as it is. */
+    int cuts(GeometryFace face, int side);
+
+    void move(Vector3f point);
+
+    /** Whether a cell is drawn, by its centre at rest and its place on the texture. */
+    boolean keeps(Vector3f center, int blockX, int blockY);
 }
 ```
 
-A deform that has a matrix costs nothing per vertex, which is how Simple works in every form. `GeometryTable` is filled by the walk that already
+- **`GeometryPiece`**: the bones of the piece, its box and its spaces. **`GeometryFace`**: 3 or 4 corners with their normals and UV. **`FaceGrid`**: the cut.
+- **`GeometryDriver`** runs the deforms of a piece in stack order over its faces and makes the normals again. It is the only one that does.
+- A twist or a taper later writes `move` and `cuts` and works in every form at once. That is the test of the design.
+- A bevel does not fit here and should not: it is of the **Edit** family.
+
+**Openness.** The contract is internal until a second geometry modifier has used it. Then it is documented for addons, which already register modifier types.
+
+A deform with a matrix that keeps every cell costs nothing per vertex, which is how Simple works in every form. `GeometryTable` is filled by the walk that already
 exists; no new walk and no `instanceof` in a renderer.
 
 ## 8. Forms
 
 | Form | Simple | Curved | How Curved is drawn |
 |---|---|---|---|
-| Cubic model (and OBJ parts) | Form, limbs | SF7 | Deformed limb mesh |
-| BOBJ, emoticon | Form, limbs | SF8 | After the skinning, on the CPU while it smears (the GPU path is left aside) |
-| Mob | Form, limbs | SF8 | Wrapped vertices, by bone (`ModelPartMixin`) |
-| Item, block | Form | SF9 | Wrapped vertices |
-| Structure | Form | SF9 | The CPU path of `BakedStructure`, up to the size limit |
-| Extruded | Form | SF9 | Its mesh, if it can be reached without a path of its own; if not, a limit |
-| Billboard, image, video, label, framebuffer | Form | Falls back to Simple | They are flat: little to gain |
-| Fluid | Form | Falls back to Simple | |
+| Cubic model (and OBJ parts) | Form, limbs | SF7 | Limb mesh |
+| Held item, armor, head slot, elytra | With their limb | SF7b | Vertex stream |
+| Mob | Form, limbs | SF9 | Vertex stream, by bone (`ModelPartMixin`) |
+| Item, block | Form | SF9 | Vertex stream |
+| Structure | Form | SF9 | Vertex stream over the CPU path of `BakedStructure`, up to the size limit |
+| Label | Form | SF9, its background SF10 | Vertex stream for the text, flat mesh for the background |
+| Billboard, image, video, framebuffer | Form | SF10 | Flat mesh |
+| Extruded | Form | SF10 | Limb mesh |
+| Fluid | Form | SF10 | Its triangles, made on the CPU in each frame already |
+| BOBJ, emoticon, scene model | Form, limbs | SF11 | Skinned mesh |
 | Particles, light, anchor, trail | Not supported | Not supported | Notice through `evaluateFormSupport` |
 
 A body part is a form of its own and follows its row. In the Form scope the body parts are included, as one piece with the form.
 
-A flat form that moves straight towards its own face shows nothing in Simple: it has no width in that direction.
+A flat form that moves straight towards its own face shows nothing in either mode: it has no width in that direction, so no part of it trails behind. A
+billboard that faces the camera takes only the travel of its centre as motion, or the turn of the camera would smear it.
 
 ## 9. Authoring contract: Smear Frames
 
@@ -267,13 +314,17 @@ A flat form that moves straight towards its own face shows nothing in Simple: it
 | `manual_x`, `manual_y`, `manual_z` | float, keyed | 0 | Blocks, the way the smear is left behind |
 | `manual_space` | stored | Local | Local (turns with the form), World |
 | `separate_bones` | bool, stored | off | Limb scope |
-| `noise`, `noise_scale`, `noise_seed` | float, keyed | 0, 8, 0 | Curved only |
+| `noise`, `noise_scale` | float, keyed | 0, 8 | Curved only |
+| `dissolve` | float, keyed | 0 | 0 to 1: how much is gone at the tip |
+| `dissolve_start` | float, keyed | 0 | 0 to 1: how far from the leading side it starts |
+| `block_size` | float, keyed | 1 | Texels, as in the Texture Transition |
+| `seed` | float, keyed | 0 | Pattern of the noise and the dissolve; keying it makes it flicker |
 
 The numbers of the speed are a first guess and are set in the game in SF4. Every keyed parameter is an exposed variable with the same id; there are no
 instance variables, as it is not a generator.
 
 **Panel sections:** *Shape* (mode, amount, max length, lead, squash), *Motion* (motion, window, minimum speed, fade, cut distance),
-*Direction* (automatic or manual, vector, space), *Ragged ends* (noise, closed, Curved only), and *Separate bones* next to the limb tree.
+*Direction* (automatic or manual, vector, space), *Ragged ends* (noise, dissolve, start, block size, seed; closed), and *Separate bones* next to the limb tree.
 
 **Order in the stack**
 
@@ -284,7 +335,7 @@ instance variables, as it is not a generator.
 | Smear, Shake | The Shake is part of the motion that is drawn, so it smears |
 | Two Smears on the same limb | They add, in order: one for the travel and one manual, for instance |
 
-**Global setting:** the largest structure Curved deforms, in vertices (default 20,000).
+**Global setting:** the largest structure Curved deforms, in vertices (default 100,000, about 2 ms by the figures of section 16.4).
 
 ## 10. Authoring contract: Motion Lines
 
@@ -323,7 +374,7 @@ variables and one set of texts.
 | Class | Layer | Role |
 |---|---|---|
 | `modifiers/motion/`: `MotionPath`, `MotionFrame`, `MotionSettings`, `MotionStrength`, `MotionPieces` | Domain, new | Path, which motion counts, shared parameters, speed to strength, bones to pieces |
-| `modifiers/geometry/`: `IGeometryModifier`, `GeometryDeform`, `GeometryPiece`, `GeometryTarget`, `GeometryTable`, `FaceGrid` | Domain, new | The base of section 7 and the cut of the faces |
+| `modifiers/geometry/`: `IGeometryModifier`, `GeometryDeform`, `GeometryPiece`, `GeometryFace`, `GeometryTarget`, `GeometryTable`, `GeometryDriver`, `FaceGrid` | Domain, new | The base of section 7 and the cut of the faces |
 | `modifiers/smear/`: `SmearModifier`, `SmearModifierType`, `SmearVariables`, `SmearMode`, `SmearDeform` | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
 | `ModifierCapabilityCollect`, `ModifierCapabilityTables` | Domain, changed | Two tables more |
@@ -331,7 +382,10 @@ variables and one set of texts.
 | `CopyAdapters` | Adapter, changed | The bake is armed by whoever needs it, with the longest window |
 | `cubic/render/DeformedLimbCache` | Adapter, new | The mesh of a limb deformed for one draw, over `BentLimbCache` |
 | `ModelInstance`, `CubicVAORenderer`, `CubicCubeRenderer`, `ModelFormSoftDraw`, `BentVaos`, `ArmorBends`, `ModelFormEquipmentPass` | Adapter, changed | Ask the seam |
-| `forms/renderers/utils/DeformingVertexConsumer` | Adapter, new | Curved for what vanilla draws |
+| `forms/renderers/utils/DeformingVertexConsumer` | Adapter, new | The vertex stream |
+| `CustomVertexConsumerProvider` | Adapter, changed | A slot of its own for the deform, over the tint one |
+| `forms/renderers/utils/FlatMesh` | Adapter, new | The grid of a flat form, its curve included |
+| `TexturedQuadPass`, `OutlineFlatPass`, `OutlineFlatContour`, `BOBJModelVAO`, `FluidMeshRenderer` | Adapter, changed | Take the deformed geometry |
 | `forms/renderers/motionlines/MotionLinesRenderer` | Adapter, new | Strips after the form, next to `RopeRenderer` |
 | `modifiers/types/smear/`, `modifiers/types/motionlines/` | UI, new | Client descriptors and panels |
 
@@ -350,11 +404,14 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
-| **SF6** | Base of section 7: table, contract, `FaceGrid`, the seam. Nothing changes on screen | **High** · reasoning high |
-| **SF7** | Curved on cubic models and every reader of the seam | **High** · reasoning high |
-| **SF8** | Curved on BOBJ and mobs | **High** · reasoning medium |
-| **SF9** | Curved on items, blocks, structures (with the limit) and extruded | **Medium** · reasoning medium |
-| **SF10** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
+| **SF6** | Base of section 7: contract, driver, `FaceGrid` with cells left out, table, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
+| **SF7** | Curved on cubic models: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
+| **SF7b** | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
+| **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
+| **SF9** | Curved on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
+| **SF10** | Curved on flat forms (`FlatMesh`), extruded and fluid; the curve of the billboard reaches its outline and glint | **High** · reasoning medium. Many passes take the four corners |
+| **SF11** | Curved on BOBJ, emoticons and scene models | **Medium** · reasoning medium |
+| **SF12** | Review of the limits, how-to page (with how to write a geometry modifier), in-game checklist | **Low** · reasoning low |
 | **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
 | **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
 | **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
@@ -371,6 +428,7 @@ checked with throwaway fixtures, kept out of the commit:
 - Curved and Simple agree in a straight movement.
 - In a turn, the pivot does not move and the leading side stays.
 - No gap between the faces of a cut cube, nor between two bones of a piece.
+- The dissolve leaves the same cells out in each pass and frame, and none at 0.
 - A cut, the first tick and a still form give no smear.
 - A window shorter than a step reaches the previous hold, and nothing changes during the hold.
 
@@ -385,6 +443,8 @@ In the game (the author, or on request):
 - [ ] Glint, both outlines, colour mask, soft opacity and No shading on a smeared limb.
 - [ ] Iris off and on with a pack: normals, normal maps and shadows.
 - [ ] Sodium on: mobs, items and blocks in Curved.
+- [ ] The dissolve on a skin of 64 and one of 128, on two arms that share their texture, with an outline and in the shadow.
+- [ ] A curved billboard with glint and both outlines, still and smeared.
 - [ ] Twenty actors that smear at once: frame time against the modifier off.
 - [ ] A film from before the series looks the same.
 
@@ -394,18 +454,82 @@ In the game (the author, or on request):
   repeat the whole film up to eight times. SF2 needs a variant that keeps every sample of the window in **one** pass, and measures it in a long film. If it
   is still too much, the evaluation is the one of a Trail copy without history, which is cheaper and less exact in the walk cycle.
 - **Memory of the bake.** It is recorded for the forms with an active Smear or Lines only, and dropped when they end.
-- **Cost of Curved.** A bent limb of 696 vertices took 0.03 to 0.09 ms on the CPU (cubic bends blueprint, sections 7 and 12). Here each vertex reads a path, so it will be more. It is
-  only paid while something moves over the minimum speed.
-- **Structures.** By that figure 10,000 vertices are 1 to 2 ms per frame and 200,000 more than 20. Hence the limit.
-- **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer has to take part in it or make it fall back.
+- **Cost of Curved.** Measured in section 16.4: 0.1 to 0.6 ms per player on the CPU. It is only paid while something moves over the minimum speed.
+- **Structures.** By the same figures 100,000 vertices are about 2 ms per frame. Hence the limit.
+- **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer does not take part in it, so the slow path is used while it smears, as with the recorder of `MobQuadSorter`.
 - **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.
 
-## 15. Settled while writing, to confirm
+## 15. Open points and what is taken for granted
+
+**Open, to be answered by the author:**
+
+1. **Hard edge of the dissolve.** Leaving cells out gives whole pixels, without the soft edge or the glow of the Dissipation (section 6.4).
+2. **Default mode.** Proposed: Simple until SF7, then Curved for a new modifier, as it falls back by itself. The ones already saved keep theirs.
+
+**Told to the author, with no objection:**
 
 1. **Follow position** also leaves out the translation of the **root form**, not only the one of the entity, as the path of the Trail counts both.
 2. **Form scope in Simple** reads the motion of the form as a whole: an arm that swings on a still character needs the Limb scope, or Curved.
 3. **`lead`** follows the present direction and never reads the future, so a film and a live form look the same.
-4. **Texture dissolve** of the trailing side is not included: the Texture Transition already dissolves a texture. It can be added to the ragged ends later.
-5. **First person arm** has no smear in this series.
+
+**Taken for granted:**
+
+1. An outline surrounds the smeared shape, and the holes of the dissolve are holes of the outline too where its shell shares the cells.
+2. The hitbox, the shadow circle of the game and the name tag do not stretch. The shadow of a shader pack does.
+
+## 16. SF0b: how each form is drawn ✅ (read-only, December 2026)
+
+Read in the code. Nothing was run in the game.
+
+### 16.1 The four ways
+
+| Way | What was found | What it asks for |
+|---|---|---|
+| **Limb mesh** | The body, the glint and the colour passes draw the buffer of `getDrawVao`. The shells go through `BentVaos`, which cuts and bends a VAO that keeps its data (`setData`). `updateGeometry` already replaces positions, normals and tangents of a live buffer | The same steps with another maths. The caches keep 8 shapes by **angle**; a smear changes in each frame, so it needs one buffer per draw that is written again, shared by the passes of that draw |
+| **Skinned mesh** | One place: `BOBJModelVAO.updateMesh`, right after `processData`. The arrays are on the CPU there | A hook in that place, no GPU skinning while it smears, and the mesh marked as changed. The triangles are not cut, so a coarse mesh bends in few steps |
+| **Vertex stream** | Mobs, items, blocks, text, armor and block entities end in `CustomVertexConsumerProvider.getBuffer`. `MobQuadSorter` already records quads and writes them later, and `GlintFormUvConsumer` already takes a position back to the space of the form | A consumer that keeps four vertices, takes them to the form, runs the driver and writes the cells |
+| **Flat mesh** | Billboard, video and framebuffer share `TexturedQuadPass`. Everything there takes the four corners (`quadXY`), about twenty-five methods between that class, `OutlineFlatPass` and `OutlineFlatContour` | A `FlatMesh` in place of the corners. The most scattered change of the four |
+
+### 16.2 The curve of the billboard
+
+`CurvedPlaneGeometry` is a deform of this family in all but the name: pure maths, a face cut in strips, normals of its own. It gives the shape at rest that a smear then moves, and its strips are
+the model for `FlatMesh`, which cuts along both sides.
+
+**Found on the way:** only the body of the billboard takes the curve. Its glint, both outlines, the depth stamp of the outline and the sort distance still get the four flat corners, so a curved billboard with a glint or an
+outline should show them flat. Not seen in the game. `FlatMesh` fixes it in SF10; it can also be fixed before by itself.
+
+### 16.3 Details to respect
+
+- **One slot for the tint.** `setSubstitute` holds a single wrapper and a dozen places set and clear it. The deform needs a slot of its own, outside the tint.
+- **The end of a quad.** Text and glint layers have no normal, so a vertex does not say when it ends. The last quad is written before the layer changes or is drawn, where `MobQuadSorter.flushActive` is called.
+- **Structures** draw from a GPU buffer without a shader pack. While they smear they take the CPU path (`BakedStructure.render`), the one they always use with a pack.
+- **Extruded** builds its mesh in `TextureExtruder` and does not keep the arrays: it has to keep them (`setData`) when a form asks. Its pixels are cut already, so it needs no more cuts.
+- **BOBJ dissolve:** a triangle that is left out collapses into a point, as the mesh cannot lose faces. The pattern is of triangles and not of pixels.
+- **Copies of a model.** Several forms share one model, so the deformed buffers belong to the draw and not to the model.
+
+### 16.4 Cost
+
+A throwaway test outside the game: a player with both layers (72 faces), a path of 4 samples, a direction and a box per vertex, normals made again.
+
+| Case | Faces | Time per player |
+|---|---|---|
+| Corners only | 72 | 0.01 ms |
+| 4 cuts per side | 1,152 | 0.15 ms |
+| 8 cuts per side | 4,608 | 0.60 ms |
+| Dissolve, cells of 1 texel | 3,264 | 0.42 ms |
+| Dissolve, cells of 2 texels | 816 | 0.10 ms |
+
+It leaves out sending the vertices to the GPU and the tangents of a shader pack. Twenty players at 4 cuts are about 3 ms per frame. 8 cuts are only worth it in wide turns.
+
+### 16.5 Verdict
+
+| Way | Difficulty | Why |
+|---|---|---|
+| Limb mesh | High, known ground | The bends solved the same readers |
+| Vertex stream | High once, then low | One consumer gives five forms and the equipment |
+| Flat mesh | Medium, long | Easy maths, many signatures |
+| Skinned mesh | Medium | One place to hook |
+
+No form is blocked. The hard part of the series is still the source of motion (SF2), which both modes and the lines need.
