@@ -359,22 +359,34 @@ public class ModelManager implements IWatchDogListener
         return this.loadModel(modelLink.toString(), modelLink);
     }
 
-    private ModelInstance loadModel(String id, Link modelLink)
+    /** Another copy of the model as its files are now, for a use that is not drawing it: nothing of it is on the graphics card. */
+    public ModelInstance readModel(String id)
     {
-        int epoch = this.reloadEpoch.get();
-        ModelInstance model = null;
+        return this.readModel(id, this.configLink(id));
+    }
+
+    private ModelInstance readModel(String id, Link modelLink)
+    {
         Collection<Link> links = this.provider.getLinksFromPath(modelLink, true);
         MapType config = this.loadConfig(modelLink);
 
         for (IModelLoader loader : this.loaders)
         {
-            model = loader.load(id, this, modelLink, links, config);
+            ModelInstance model = loader.load(id, this, modelLink, links, config);
 
             if (model != null)
             {
-                break;
+                return model;
             }
         }
+
+        return null;
+    }
+
+    private ModelInstance loadModel(String id, Link modelLink)
+    {
+        int epoch = this.reloadEpoch.get();
+        ModelInstance model = this.readModel(id, modelLink);
 
         if (epoch != this.reloadEpoch.get())
         {

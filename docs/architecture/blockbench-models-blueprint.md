@@ -1,6 +1,6 @@
 # Blockbench models blueprint: read and write `.bbmodel` (BB series)
 
-> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 ✅ (loading, section 10). BB2 ✅ (animations, section 11). BB3 to BB4 pending.
+> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 ✅ (loading, section 10). BB2 ✅ (animations, section 11). BB3 ✅ (exporting, section 12). BB4 pending.
 
 ## 1. What is built
 
@@ -162,3 +162,18 @@ also exported, 698 are the same; the other 15 are of projects changed after the 
 (`query.position`, `query.head_x_rotation`...) and stay at rest, which the log tells.
 
 `loop` is not read: BBS does not keep it in the animation, and the action of the form decides it.
+
+## 12. BB3: exporting
+
+`BlockbenchWriter`, `BlockbenchAnimationWriter` and `BlockbenchCurve`, and **Export to Blockbench** in the tools menu of the model
+editor, in every language. The file goes to `export/models/` in the game folder, not beside the model: there it could replace the
+project of the author, or be taken for it. It exports the saved files, so it asks to save first.
+
+- **Curves:** the types of Blockbench when they give the same result. If not, bezier keyframes with handles that keep the shape.
+  Only the easings that Blockbench does not have are made of short lines, and the final message counts them.
+- **A bone with its pivot away from its place** is moved to one point, together with what it holds.
+- **Meshes** are written as triangles. Shape keys are not written.
+
+Checked by writing and reading again 207 projects and 202 native models: the geometry is the same, except for triangles without
+surface in one model, and so are 1.2 million samples of their animations. 150 made-up models with moved pivots and mixed curves
+too, except for small differences in the easings made of lines. Not opened in Blockbench, and the action was not tried in the game.
