@@ -1945,7 +1945,7 @@
     "bbs.ui.film.mob_capture.paste_nbt": "Mübadilə buferindəki NBT-ni açar kadrlara çevir",
     "bbs.ui.film.mob_capture.paste_result": "Yazılan NBT açarları: %s. Yeni treklər: %s.",
     "bbs.ui.film.mob_capture.player_models": "Oyunçu ModelForm-ları",
-    "bbs.ui.film.mob_capture.player_models-tooltip": "Oyunçuları adi oyunçu MobForm-ları əvəzinə redaktə edilə bilən Steve/Alex ModelForm-ları kimi tut. ModelForm-lar mövcud olduqda models/playerskins qovluğundakı skinlərdən istifadə edir.",
+    "bbs.ui.film.mob_capture.player_models-tooltip": "Oyunçuları adi oyunçu MobForm-ları əvəzinə redaktə edilə bilən Steve/Alex ModelForm-ları kimi tut. ModelForm-lar mövcud olduqda textures/skins qovluğundakı skinlərdən istifadə edir.",
     "bbs.ui.film.mob_capture.player_nametags": "Oyunçu ad etiketləri",
     "bbs.ui.film.mob_capture.player_nametags-tooltip": "Oyunçuları tutarkən oyunçunun adını replay ad etiketi kimi istifadə et.",
     "bbs.ui.film.mob_capture.players": "Oyunçuları tut",
