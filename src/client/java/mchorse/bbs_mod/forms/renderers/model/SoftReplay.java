@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlOverrides;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
@@ -14,8 +14,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.pipeline.BlendFactor;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.function.UnaryOperator;
 
@@ -202,21 +200,19 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     }
 
     /** The matrices and the state of depth and blend that the queue gave the entry: put back before the second pass of a form drawn once per pass. */
-    private record PassState(Matrix4f modelView, Matrix4f projection, ProjectionType projectionType, CompareOp depthFunc)
+    private record PassState(Matrix4f modelView, Matrix4f projection, ProjectionType projectionType, GlOverrides overrides)
     {
         static PassState capture()
         {
             return new PassState(new Matrix4f(RenderSystem.getModelViewMatrixCopy()), new Matrix4f(BBSRendering.getProjectionMatrix()), RenderSystem.getProjectionType(),
-                DepthConvention.CLOSER_OR_EQUAL);
+                GlOverrides.capture());
         }
 
         void restore()
         {
             RenderSystem.getModelViewStack().set(this.modelView);
             BBSRendering.setProjectionMatrix(this.projection, this.projectionType);
-            GlState._depthFunc(this.depthFunc);
-            GlState._enableBlend();
-            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
+            this.overrides.restore();
         }
     }
 

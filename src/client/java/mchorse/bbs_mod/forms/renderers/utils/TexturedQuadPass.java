@@ -309,7 +309,9 @@ public final class TexturedQuadPass
         emission.setMaxMipLevel(0);
         ShaderDrawScope.setShaderTexture(0, emission.id);
 
-        try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(1F) : null)
+        try (RenderPassState state = new RenderPassState();
+             GlState.WriteScope writes = GlState.overrideWrites(false, null);
+             PackEmission boost = boosted ? new PackEmission(1F) : null)
         {
             GlState._enableBlend();
             GlState._blendFuncSeparate(BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ONE);

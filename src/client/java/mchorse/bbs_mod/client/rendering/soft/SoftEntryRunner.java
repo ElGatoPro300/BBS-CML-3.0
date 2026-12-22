@@ -43,7 +43,7 @@ public class SoftEntryRunner
         GpuBufferSlice savedLights = RenderSystem.getShaderLights();
 
         try (CustomVertexConsumerProvider.LayerScope layers = FormUtilsClient.getProvider().withLayerState(null, spec.depthWrite(), true, true, depthTest && spec.depthTest());
-             GlState.WriteScope writes = GlState.overrideWrites(spec.depthWrite() ? null : false, null))
+             GlState.WriteScope writes = GlState.overrideWrites(spec.depthWrite(), null))
         {
             BBSRendering.setProjectionMatrix(entry.projection(), entry.projectionType());
 

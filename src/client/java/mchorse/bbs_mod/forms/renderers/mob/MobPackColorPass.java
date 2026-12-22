@@ -52,6 +52,7 @@ public final class MobPackColorPass implements AutoCloseable
     private final List<ColorMaskUniformScope> masks = new ArrayList<>();
     private final List<ColorLayerUniformScope> layers = new ArrayList<>();
     private final List<PackEmission> boosts = new ArrayList<>();
+    private final GlState.WriteScope depthWrite;
     private float emission;
 
     /** @return the brightness of a colour above 1, which the colour of a vertex (a byte a channel) cannot hold; the program multiplies it back */
@@ -84,6 +85,7 @@ public final class MobPackColorPass implements AutoCloseable
         this.blendSource = blendSource;
         this.blendDestination = blendDestination;
         this.gain = gain;
+        this.depthWrite = redraw ? GlState.overrideWrites(false, null) : null;
     }
 
     /**
@@ -201,6 +203,11 @@ public final class MobPackColorPass implements AutoCloseable
         for (int i = this.masks.size() - 1; i >= 0; i--)
         {
             this.masks.get(i).close();
+        }
+
+        if (this.depthWrite != null)
+        {
+            this.depthWrite.close();
         }
     }
 }
