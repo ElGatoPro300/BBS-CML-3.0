@@ -1,6 +1,6 @@
 # Blockbench models blueprint: read and write `.bbmodel` (BB series)
 
-> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 to BB4 pending.
+> **Status:** plan accepted (2026-12-21), with the proposals of section 7. BB0 ✅ (geometry, section 9). BB1 ✅ (loading, section 10). BB2 to BB4 pending.
 
 ## 1. What is built
 
@@ -131,3 +131,16 @@ goes to the checklist of BB4.
 
 Checked with the 197 pairs, bone by bone (parent, rotation, corners and UV): 175 are the same, 25 of them with pivots moved in the
 export. The other 22 have different bones or shapes in the two files. The 209 files are read, in 3 ms on average and 100 ms at most.
+
+## 10. BB1: loading
+
+`BlockbenchModelLoader` is the last loader, so any other model in the folder wins. `.bbmodel` is in `ModelFormats` (discovery and
+reload) and in `SceneImportPlan` (dropping a file on the window).
+
+- **Texture of the model:** `model.png` in the folder, then the PNG with the name of the texture, then the image inside of the
+  project, then any PNG of the folder. The images inside are written once to `textures/model_cache`, as for the other formats.
+- **The other textures** are materials of the model with the name they have in Blockbench, so a form can replace each one.
+
+Checked outside of the game with the real `ModelManager` and the 209 files, each in its folder: all are listed and 207 load. The
+other two are image projects without geometry. 36 models have several textures, and every part finds its image. With a `.bbs.json`
+beside it, the `.bbmodel` is not read. The slowest took 1.6 s, because of its images, in the thread that loads models.

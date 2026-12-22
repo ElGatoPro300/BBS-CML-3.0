@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.MolangHelper;
 import mchorse.bbs_mod.cubic.model.loaders.BOBJModelLoader;
+import mchorse.bbs_mod.cubic.model.loaders.BlockbenchModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.CubicModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.GeoCubicModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.IModelLoader;
@@ -94,6 +95,8 @@ public class ModelManager implements IWatchDogListener
         this.loaders.add(new VoxModelLoader());
         this.loaders.add(new SceneModelLoader(SceneModelLoader.Format.GLTF));
         this.loaders.add(new MineimatorModelLoader());
+        /* The last one: the project is often kept beside the model that was exported from it, which wins */
+        this.loaders.add(new BlockbenchModelLoader());
 
         for (Supplier<IModelLoader> factory : EXTRA_LOADERS)
         {
