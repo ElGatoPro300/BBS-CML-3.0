@@ -739,7 +739,7 @@ public class Textbox
         boolean empty = !this.focused && this.text.isEmpty();
         String text = empty ? this.font.limitToWidth(this.placeholder.get(), Math.max(0, this.area.w - 8)) : this.getWrappedText();
         int length = text.length();
-        int color = empty ? 0xaaaaaa : this.color;
+        int color = empty ? Colors.A100 | 0xaaaaaa : this.color;
 
         if (!empty && this.isSelected())
         {

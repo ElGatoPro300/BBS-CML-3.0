@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.VideoClip;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -98,7 +99,8 @@ final class FilmVideoWindows
         }
     }
 
-    void sync()
+    /** Once a frame, with the interface shown or hidden. */
+    void sync(UIContext context)
     {
         Film data = this.film.getData();
         boolean changed = false;
@@ -163,6 +165,11 @@ final class FilmVideoWindows
             this.releasePlayers();
         }
         this.layer.setVisible(visible);
+
+        for (FilmVideoReferenceView view : this.views.values())
+        {
+            view.syncAudio(context);
+        }
     }
 
     private void create(String id, VideoClip clip)
@@ -205,6 +212,7 @@ final class FilmVideoWindows
             return false;
         }
 
+        BBSModClient.getWindows().release(this.film, id, false);
         view.removeFromParent();
         if (view.clip.referenceDocked.get())
         {
@@ -228,6 +236,8 @@ final class FilmVideoWindows
 
     private void remove(String id)
     {
+        BBSModClient.getWindows().release(this.film, id, true);
+
         FilmVideoReferenceView view = this.views.remove(id);
         view.release();
         view.removeFromParent();

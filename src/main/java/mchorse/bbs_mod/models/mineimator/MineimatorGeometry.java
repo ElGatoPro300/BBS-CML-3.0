@@ -6,16 +6,13 @@ import mchorse.bbs_mod.cubic.data.model.ModelUV;
 import mchorse.bbs_mod.cubic.data.model.ModelVertex;
 
 import org.joml.Matrix4f;
-import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.function.UnaryOperator;
 
 /** Compiles Mine-imator shapes once, keeping UV dimensions independent of geometry scale. */
@@ -32,7 +29,7 @@ final class MineimatorGeometry
         this.image = image;
     }
 
-    ModelCube compile(JsonObject shape, Vector3f inheritedScale, UnaryOperator<Vector3f> transform, boolean subdivide)
+    ModelCube compile(JsonObject shape, Vector3f inheritedScale, UnaryOperator<Vector3f> transform)
     {
         ModelCube cube = new ModelCube();
         Vector3f from = MineimatorValues.vector(shape, "from", 0F);
@@ -45,12 +42,11 @@ final class MineimatorGeometry
         cube.origin.set(from);
         cube.size.set(to).sub(from);
 
-        if (plane) this.plane(cube, shape, from, to, u, v, subdivide);
+        if (plane) this.plane(cube, shape, from, to, u, v);
         else
         {
             boxUV(cube,u,v,MineimatorValues.flag(shape,"texture_mirror",false));
             cube.generateQuads(this.width, this.height);
-            if (subdivide) subdivide(cube);
         }
 
         Vector3f scale = MineimatorValues.vector(shape, "scale", 1F).mul(inheritedScale);
@@ -109,7 +105,7 @@ final class MineimatorGeometry
         return ModelUV.fromXY(mirror ? x1 : x0,y0,mirror ? x0 : x1,y1);
     }
 
-    private void plane(ModelCube cube, JsonObject shape, Vector3f from, Vector3f to, float u, float v, boolean subdivide)
+    private void plane(ModelCube cube, JsonObject shape, Vector3f from, Vector3f to, float u, float v)
     {
         float w = to.x - from.x;
         float h = to.y - from.y;
@@ -124,14 +120,11 @@ final class MineimatorGeometry
         float z1 = z0 + (extrude ? 1F : 0F);
         cube.size.z = z1 - z0;
 
-        if (!subdivide)
-        {
-            float left = mirror ? u+w : u;
-            float right = mirror ? u : u+w;
-            if (front) this.face(cube, new float[] {to.x,from.y,z0, from.x,from.y,z0, from.x,to.y,z0, to.x,to.y,z0}, right,v+h,left,v);
-            if (back) this.face(cube, new float[] {from.x,from.y,z1, to.x,from.y,z1, to.x,to.y,z1, from.x,to.y,z1}, left,v+h,right,v);
-            if (!extrude) return;
-        }
+        float left = mirror ? u+w : u;
+        float right = mirror ? u : u+w;
+        if (front) this.face(cube, new float[] {to.x,from.y,z0, from.x,from.y,z0, from.x,to.y,z0, to.x,to.y,z0}, right,v+h,left,v);
+        if (back) this.face(cube, new float[] {from.x,from.y,z1, to.x,from.y,z1, to.x,to.y,z1, from.x,to.y,z1}, left,v+h,right,v);
+        if (!extrude) return;
 
         for (int y = 0; y < rows; y++)
         {
@@ -147,9 +140,6 @@ final class MineimatorGeometry
                 float tx1 = u + (mirror ? w - x : sx);
                 if (!this.opaque((tx0 + tx1) / 2F, v + (y + sy) / 2F)) continue;
                 if (mirror) { float swap = tx0; tx0 = tx1; tx1 = swap; }
-                if (front && subdivide) this.face(cube, new float[] {x1,y0,z0, x0,y0,z0, x0,y1,z0, x1,y1,z0}, tx1,v+sy,tx0,v+y);
-                if (back && subdivide) this.face(cube, new float[] {x0,y0,z1, x1,y0,z1, x1,y1,z1, x0,y1,z1}, tx0,v+sy,tx1,v+y);
-                if (!extrude) continue;
                 float tu = (tx0 + tx1) / 2F;
                 float tv = v + (y + sy) / 2F;
                 if (x == 0 || !this.opaque(u + (mirror ? w - x + 0.5F : x - 0.5F), tv)) this.face(cube, new float[] {x0,y0,z0, x0,y0,z1, x0,y1,z1, x0,y1,z0}, tu,tv,tu,tv);
@@ -200,39 +190,5 @@ final class MineimatorGeometry
         }
 
         return offset;
-    }
-
-    private static void subdivide(ModelCube cube)
-    {
-        List<ModelQuad> original = new ArrayList<>(cube.quads);
-        cube.quads.clear();
-
-        for (ModelQuad face : original)
-        {
-            ModelVertex a = face.vertices.get(0);
-            ModelVertex b = face.vertices.get(1);
-            ModelVertex c = face.vertices.get(2);
-            ModelVertex d = face.vertices.get(3);
-            int columns = Math.max(1, Math.min(64, (int) Math.ceil(a.vertex.distance(b.vertex)*16F)));
-            int rows = Math.max(1, Math.min(64, (int) Math.ceil(a.vertex.distance(d.vertex)*16F)));
-
-            for (int y = 0; y < rows; y++)
-            {
-                for (int x = 0; x < columns; x++)
-                {
-                    ModelQuad quad = new ModelQuad();
-                    int[] xy = {x,y,x+1,y,x+1,y+1,x,y+1};
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float u = xy[i*2]/(float)columns;
-                        float v = xy[i*2+1]/(float)rows;
-                        Vector3f point = new Vector3f(a.vertex).lerp(b.vertex,u).lerp(new Vector3f(d.vertex).lerp(c.vertex,u),v);
-                        Vector2f uv = new Vector2f(a.uv).lerp(b.uv,u).lerp(new Vector2f(d.uv).lerp(c.uv,u),v);
-                        quad.vertex(point.x,point.y,point.z,uv.x,uv.y);
-                    }
-                    cube.quads.add(quad);
-                }
-            }
-        }
     }
 }

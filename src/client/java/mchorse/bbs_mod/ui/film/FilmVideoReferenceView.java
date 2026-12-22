@@ -50,36 +50,77 @@ final class FilmVideoReferenceView extends UIElement
         BBSModClient.getVideos().release(this);
     }
 
-    @Override
-    public void setVisible(boolean visible)
+    /**
+     * Keeps the sound on the timeline once a frame, apart from the drawing: a docked reference is still
+     * heard behind another tab or with the interface hidden. Only a collapsed floating window is silent.
+     */
+    void syncAudio(UIContext context)
     {
-        super.setVisible(visible);
-        if (!visible)
+        boolean collapsed = !this.clip.referenceDocked.get() && this.clip.referenceCollapsed.get();
+        Link audio = this.clip.audio.get();
+        float tick = this.getTick(context);
+        Link link = this.isShown() && !collapsed ? this.clip.getVideoAt(tick) : null;
+
+        if (audio == null || link == null)
         {
             BBSModClient.getSounds().stopOwned(this);
+
+            return;
         }
+
+        float duration = 0F;
+
+        if (this.clip.loop.get())
+        {
+            /* The metadata player: asking for the owned one would keep a hidden video decoding */
+            VideoPlayer metadata = BBSModClient.getVideos().get(link);
+
+            if (metadata != null)
+            {
+                metadata.ensureProbed();
+                duration = metadata.getDuration();
+            }
+        }
+
+        float gain = this.clip.volume.get() * this.clip.envelope.factorEnabled(this.clip.duration.get(), tick);
+
+        AudioClientClip.syncSound(this, audio, this.getSeconds(tick, duration), gain, this.film.isRunning());
+    }
+
+    private boolean isShown()
+    {
+        return !this.film.recorder.isExporting() && this.clip.isInside(this.film.getCursor());
+    }
+
+    private float getTick(UIContext context)
+    {
+        float tick = this.film.getCursor() - this.clip.tick.get();
+
+        return this.film.isRunning() ? tick + context.getTransition() : tick;
+    }
+
+    private float getSeconds(float tick, float duration)
+    {
+        float seconds = TimeUtils.toSeconds(this.clip.offset.get()) + tick / 20F;
+
+        if (this.clip.loop.get() && duration > 0F)
+        {
+            seconds = ((seconds % duration) + duration) % duration;
+        }
+
+        return seconds;
     }
 
     @Override
     public void render(UIContext context)
     {
         this.area.render(context.batcher, Colors.A100);
-        if (this.film.recorder.isRecording() || this.film.recorder.isPreparing() || !this.clip.isInside(this.film.getCursor()))
-        {
-            BBSModClient.getSounds().stopOwned(this);
-            return;
-        }
 
-        float tick = this.film.getCursor() - this.clip.tick.get();
-        if (this.film.isRunning())
-        {
-            tick += context.getTransition();
-        }
+        float tick = this.getTick(context);
+        Link link = this.isShown() ? this.clip.getVideoAt(tick) : null;
 
-        Link link = this.clip.getVideoAt(tick);
         if (link == null)
         {
-            BBSModClient.getSounds().stopOwned(this);
             return;
         }
 
@@ -89,24 +130,7 @@ final class FilmVideoReferenceView extends UIElement
             return;
         }
 
-        float seconds = TimeUtils.toSeconds(this.clip.offset.get()) + tick / 20F;
-        if (this.clip.loop.get() && player.getDuration() > 0F)
-        {
-            seconds = ((seconds % player.getDuration()) + player.getDuration()) % player.getDuration();
-        }
-
-        Link audio = this.clip.audio.get();
-        if (audio != null)
-        {
-            float gain = this.clip.volume.get() * this.clip.envelope.factorEnabled(this.clip.duration.get(), tick);
-            AudioClientClip.syncSound(this, audio, seconds, gain, this.film.isRunning());
-        }
-        else
-        {
-            BBSModClient.getSounds().stopOwned(this);
-        }
-
-        Texture texture = player.getFrame(Math.max(0F, seconds));
+        Texture texture = player.getFrame(Math.max(0F, this.getSeconds(tick, player.getDuration())));
         if (texture == null || texture.width <= 0 || texture.height <= 0)
         {
             return;

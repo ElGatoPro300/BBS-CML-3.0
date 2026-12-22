@@ -62,7 +62,7 @@ public final class MineimatorModelReader
         Vector3f scale = MineimatorValues.vector(document, "scale", 1F);
         JsonObject rootState = states.getOrDefault("", new JsonObject());
         scale.mul(stateVector(rootState, "SCA", 1F));
-        Frame root = new Frame(null, new Vector3f(), MineimatorValues.rotation(stateVector(rootState,"ROT",0F)), null, false);
+        Frame root = new Frame(null, new Vector3f(), MineimatorValues.rotation(stateVector(rootState,"ROT",0F)));
 
         for (JsonElement part : MineimatorValues.array(document, "parts")) model.topGroups.add(reader.group(part.getAsJsonObject(), scale, root, Color.white(), true, material));
         model.initialize();
@@ -84,17 +84,23 @@ public final class MineimatorModelReader
         Vector3f position = MineimatorValues.vector(part, "position", 0F).add(stateVector(state,"POS",0F)).mul(parentScale);
         Vector3f scale = MineimatorValues.vector(part,"scale",1F).mul(parentScale).mul(stateVector(state,"SCA",1F));
         Vector3f rotation = MineimatorValues.vector(part,"rotation",0F).add(stateVector(state,"ROT",0F));
-        Frame frame = new Frame(parent, position, MineimatorValues.rotation(rotation), new MineimatorBend(part,state,scale,parent.bend), MineimatorValues.flag(state,"LOCK_BEND",MineimatorValues.flag(part,"lock_bend",true)));
+        Frame frame = new Frame(parent, position, MineimatorValues.rotation(rotation));
         Color color = color(part, parentColor);
         color.a *= MineimatorValues.number(state,"ALPHA",1F);
         boolean visible = parentVisible && MineimatorValues.flag(part,"visible",true) && MineimatorValues.flag(state,"VISIBLE",true);
         float depth = MineimatorValues.number(state,"DEPTH",MineimatorValues.number(part,"depth",0F));
         float drawOrder = MineimatorValues.number(state,"DRAW_ORDER",this.names.size());
         ModelGroup group = new ImportedGroup(this.unique(originalName), color, visible, depth, drawOrder);
-        Vector3f pivot = frame.apply(new Vector3f(), false).mul(-1F,1F,-1F);
+        Vector3f pivot = frame.apply(new Vector3f()).mul(-1F,1F,-1F);
         this.textures.put(group.id, material.name());
         group.initial.translate.set(pivot);
         group.initial.pivot.set(pivot);
+
+        /* The geometry is made straight: the bend turns it, with its rest angle, when it is drawn */
+        group.importedJoint = MineimatorBend.read(part, state, scale, frame.getRotation());
+        group.importedFollow = MineimatorValues.flag(state,"LOCK_BEND",MineimatorValues.flag(part,"lock_bend",true));
+        group.joint = group.importedJoint;
+        group.followsBend = group.importedFollow;
 
         int shapeIndex = 0;
         for (JsonElement item : MineimatorValues.array(part,"shapes"))
@@ -108,13 +114,14 @@ public final class MineimatorModelReader
                 target = new ImportedGroup(this.unique(originalName + "/shape_" + shapeIndex), color(shape,color), visible, depth, drawOrder);
                 target.initial.translate.set(pivot);
                 target.initial.pivot.set(pivot);
+                target.limbPart = true;
                 group.children.add(target);
                 this.textures.put(target.id, shapeMaterial.name());
                 this.textureOwners.put(target.id, group.id);
             }
-            boolean bent = MineimatorValues.flag(shape,"bend",true);
             MineimatorGeometry geometry = this.geometries.computeIfAbsent(shapeMaterial, value -> new MineimatorGeometry(value.width(), value.height(), value.image()));
-            ModelCube cube = geometry.compile(shape,scale,point -> frame.apply(point,bent), frame.bent());
+            ModelCube cube = geometry.compile(shape,scale,frame::apply);
+            cube.rigid = !MineimatorValues.flag(shape,"bend",true);
             target.cubes.add(cube);
             shapeIndex++;
         }
@@ -152,25 +159,20 @@ public final class MineimatorModelReader
         return color;
     }
 
-    private record Frame(Frame parent, Vector3f position, Matrix4f rotation, MineimatorBend bend, boolean locked)
+    /** Where a part is in the file, whose axes are the native ones turned half a turn around Y. */
+    private record Frame(Frame parent, Vector3f position, Matrix4f rotation)
     {
-        Vector3f apply(Vector3f point, boolean deform)
+        Vector3f apply(Vector3f point)
         {
-            if (deform && this.bend != null) this.bend.apply(point,false);
-            this.rotation.transformPosition(point);
-            point.add(this.position);
-            if (this.parent != null)
-            {
-                if (this.locked && this.parent.bend != null) this.parent.bend.apply(point,true);
-                return this.parent.apply(point,false);
-            }
+            this.rotation.transformPosition(point).add(this.position);
 
-            return point;
+            return this.parent == null ? point : this.parent.apply(point);
         }
 
-        boolean bent()
+        /** From the axes of the part to the native ones. */
+        Matrix4f getRotation()
         {
-            return this.bend != null && this.bend.active();
+            return (this.parent == null ? new Matrix4f().rotationY((float) Math.PI) : this.parent.getRotation()).mul(this.rotation);
         }
     }
 

@@ -6,10 +6,12 @@ import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.renderer.item.HeldItemTint;
+import mchorse.bbs_mod.client.rendering.armor.ArmorBends;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.cubic.bend.BendStrips;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
@@ -25,6 +27,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
@@ -276,7 +279,10 @@ final class ModelFormEquipmentPass
             return;
         }
 
-        Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
+        boolean elytra = !ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).is(Items.ELYTRA);
+        MatrixCacheEntry bone = this.bones.get(armorSlot.group);
+        /* The wings hang whole from the half of the body that moves; the rest of the armor bends with its limb */
+        Matrix4f matrix = elytra ? bone.attachment() : bone.matrix();
 
         if (matrix != null)
         {
@@ -284,20 +290,25 @@ final class ModelFormEquipmentPass
 
             stack.pushPose();
             MatrixStackUtils.multiply(stack, matrix);
-            MatrixStackUtils.applyTransform(stack, armorSlot.transform);
-            stack.rotate(Axis.XP.rotationDegrees(180F));
+            this.applyArmorTransform(stack, armorSlot);
 
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
 
             try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
             {
-                if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).is(Items.ELYTRA))
+                if (elytra)
                 {
                     this.elytra.render(stack, consumers, target, light, transition, armorAlpha, ui, limbs);
                 }
                 else
                 {
-                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs);
+                    PoseStack armor = new PoseStack();
+
+                    this.applyArmorTransform(armor, armorSlot);
+
+                    BendStrips bend = ArmorBends.of(model.model, this.bones, armorSlot.group, armor.last().pose());
+
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs, bend);
                 }
 
                 consumers.endBatch();
@@ -314,6 +325,12 @@ final class ModelFormEquipmentPass
             GlStateManager._enableBlend(0);
             GlStateManager._enableDepthTest();
         }
+    }
+
+    private void applyArmorTransform(PoseStack stack, ArmorSlot slot)
+    {
+        MatrixStackUtils.applyTransform(stack, slot.transform);
+        stack.rotate(Axis.XP.rotationDegrees(180F));
     }
 
     private void renderItems(IEntity target, ModelInstance model, PoseStack stack, EquipmentSlot slot, ItemDisplayContext mode, List<ArmorSlot> items, Color color, boolean ui, int overlay, int light, float partial)
@@ -347,7 +364,7 @@ final class ModelFormEquipmentPass
                 continue;
             }
 
-            Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
+            Matrix4f matrix = this.bones.get(armorSlot.group).attachment();
 
             if (matrix != null)
             {

@@ -44,10 +44,49 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
     private Vector3f normal = new Vector3f();
     private Vector4f vertex = new Vector4f();
 
+    /** Stores the vertex range of every piece and the center of the box around its vertices. */
+    static void setPieces(ModelVAO limb, List<int[]> pieces, float[] vertices)
+    {
+        int[] first = new int[pieces.size()];
+        int[] count = new int[pieces.size()];
+        float[] centers = new float[pieces.size() * 3];
+
+        for (int i = 0; i < pieces.size(); i++)
+        {
+            float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+            float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+
+            first[i] = pieces.get(i)[0];
+            count[i] = pieces.get(i)[1];
+
+            for (int v = first[i]; v < first[i] + count[i]; v++)
+            {
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    float value = vertices[v * 3 + axis];
+
+                    min[axis] = Math.min(min[axis], value);
+                    max[axis] = Math.max(max[axis], value);
+                }
+            }
+
+            for (int axis = 0; axis < 3; axis++)
+            {
+                centers[i * 3 + axis] = (min[axis] + max[axis]) / 2F;
+            }
+        }
+
+        limb.setPieces(first, count, centers);
+    }
+
     public CubicVAOBuilderRenderer(Map<ModelGroup, ModelVAO> model)
     {
         this.model = model;
     }
+
+    @Override
+    public void applyParentBend(PoseStack stack, ModelGroup group)
+    {}
 
     @Override
     public void applyGroupTransformations(PoseStack stack, ModelGroup group)
@@ -88,7 +127,7 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
 
             ModelVAO limb = new ModelVAO(new ModelVAOData(v, n, t, u));
 
-            this.setPieces(limb, pieces, v);
+            setPieces(limb, pieces, v);
             this.model.put(group, limb);
         }
 
@@ -101,41 +140,6 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
         {
             pieces.add(new int[] {first, count});
         }
-    }
-
-    /** Stores the vertex range of every piece and the center of the box around its vertices. */
-    private void setPieces(ModelVAO limb, List<int[]> pieces, float[] vertices)
-    {
-        int[] first = new int[pieces.size()];
-        int[] count = new int[pieces.size()];
-        float[] centers = new float[pieces.size() * 3];
-
-        for (int i = 0; i < pieces.size(); i++)
-        {
-            float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
-            float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
-
-            first[i] = pieces.get(i)[0];
-            count[i] = pieces.get(i)[1];
-
-            for (int v = first[i]; v < first[i] + count[i]; v++)
-            {
-                for (int axis = 0; axis < 3; axis++)
-                {
-                    float value = vertices[v * 3 + axis];
-
-                    min[axis] = Math.min(min[axis], value);
-                    max[axis] = Math.max(max[axis], value);
-                }
-            }
-
-            for (int axis = 0; axis < 3; axis++)
-            {
-                centers[i * 3 + axis] = (min[axis] + max[axis]) / 2F;
-            }
-        }
-
-        limb.setPieces(first, count, centers);
     }
 
     private void renderCube(List<Float> vertices, List<Float> normals, List<Float> uvs, PoseStack stack, ModelGroup group, ModelCube cube)

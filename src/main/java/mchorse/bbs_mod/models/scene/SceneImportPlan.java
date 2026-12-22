@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.models.scene;
 
+import mchorse.bbs_mod.models.blockbench.BlockbenchDocument;
 import mchorse.bbs_mod.models.fbx.FbxSceneReader;
 import mchorse.bbs_mod.models.gltf.GltfSceneReader;
 import mchorse.bbs_mod.models.mineimator.MineimatorObjectState;
@@ -23,7 +24,7 @@ public record SceneImportPlan(Path source, Path commonRoot, Set<Path> files)
     {
         String lower = path.toLowerCase(Locale.ROOT);
 
-        return lower.endsWith(".gltf") || lower.endsWith(".glb") || lower.endsWith(".fbx") || lower.endsWith(".mimodel") || lower.endsWith(".miobject") || lower.endsWith(".bbs.json");
+        return lower.endsWith(".gltf") || lower.endsWith(".glb") || lower.endsWith(".fbx") || lower.endsWith(".mimodel") || lower.endsWith(".miobject") || lower.endsWith(".bbmodel") || lower.endsWith(".bbs.json");
     }
 
     public static SceneImportPlan collect(Path file) throws IOException
@@ -58,6 +59,15 @@ public record SceneImportPlan(Path source, Path commonRoot, Set<Path> files)
                 String texture = json.get("texture").getAsString().replace('\\', '/');
                 try { resources.read(modelDirectory+texture); }
                 catch (IOException missing) { resources.read(modelDirectory+texture.substring(texture.lastIndexOf('/') + 1)); }
+            }
+        }
+        else if (name.endsWith(".bbmodel"))
+        {
+            for (BlockbenchDocument.Texture texture : BlockbenchDocument.read(bytes).textures)
+            {
+                Path image = texture.image() == null ? source.resolveSibling(Path.of(texture.name()).getFileName()) : null;
+
+                if (image != null && Files.isRegularFile(image)) files.add(image);
             }
         }
         else if (name.endsWith(".fbx")) FbxSceneReader.read(bytes, resources);

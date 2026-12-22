@@ -26,11 +26,13 @@ final class UIModelSettingsGeneral
 {
     private final IModelSettingsHost panel;
     private final UIScrollView view;
+    private final UIModelBends bends;
 
     UIModelSettingsGeneral(IModelSettingsHost panel, UIScrollView view)
     {
         this.panel = panel;
         this.view = view;
+        this.bends = new UIModelBends(panel);
     }
 
     void fill(ModelSettings settings)
@@ -77,6 +79,13 @@ final class UIModelSettingsGeneral
         this.view.add(UI.label(UIKeys.TRANSFORMS_SCALE), UI.row(scale));
         this.lookAt(settings);
         this.sneaking(settings);
+
+        UISection bends = this.bends.create(settings);
+
+        if (bends != null)
+        {
+            this.view.add(bends);
+        }
 
         UISection hidden = new UIModelHiddenBones(this.panel).create(settings);
 

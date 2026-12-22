@@ -4,6 +4,8 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.utils.interps.Lerps;
 
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -18,6 +20,45 @@ public class ModelMesh implements IMapSerializable
     public Vector3f rotate = new Vector3f();
     public ModelData baseData = new ModelData();
     public Map<String, ModelData> data = new HashMap<>();
+
+    private static void shift(Vector3f vector, Vector3f initial, Vector3f current, float x)
+    {
+        /* final = temporary + lerp(initial, current, x) - initial */
+        vector.x = vector.x + Lerps.lerp(initial.x, current.x, x) - initial.x;
+        vector.y = vector.y + Lerps.lerp(initial.y, current.y, x) - initial.y;
+        vector.z = vector.z + Lerps.lerp(initial.z, current.z, x) - initial.z;
+    }
+
+    private static void shift(Vector2f vector, Vector2f initial, Vector2f current, float x)
+    {
+        vector.x = vector.x + Lerps.lerp(initial.x, current.x, x) - initial.x;
+        vector.y = vector.y + Lerps.lerp(initial.y, current.y, x) - initial.y;
+    }
+
+    /** Reads a vertex as the shape keys leave it ({@code keys} may be {@code null}). */
+    public void readVertex(int index, ShapeKeys keys, Vector3f vertex, Vector3f normal, Vector2f uv)
+    {
+        vertex.set(this.baseData.vertices.get(index));
+        normal.set(this.baseData.normals.get(index));
+        uv.set(this.baseData.uvs.get(index));
+
+        if (keys == null)
+        {
+            return;
+        }
+
+        for (Map.Entry<String, Float> entry : keys.shapeKeys.entrySet())
+        {
+            ModelData data = this.data.get(entry.getKey());
+
+            if (data != null)
+            {
+                shift(vertex, this.baseData.vertices.get(index), data.vertices.get(index), entry.getValue());
+                shift(normal, this.baseData.normals.get(index), data.normals.get(index), entry.getValue());
+                shift(uv, this.baseData.uvs.get(index), data.uvs.get(index), entry.getValue());
+            }
+        }
+    }
 
     @Override
     public void fromData(MapType data)
@@ -73,9 +114,10 @@ public class ModelMesh implements IMapSerializable
 
         for (Vector3f v : this.baseData.vertices)
         {
-            vertices.addFloat(v.x);
-            vertices.addFloat(v.y);
-            vertices.addFloat(v.z);
+            /* They are read from the origin of the mesh */
+            vertices.addFloat(v.x - this.origin.x);
+            vertices.addFloat(v.y - this.origin.y);
+            vertices.addFloat(v.z - this.origin.z);
         }
 
         for (Vector2f v : this.baseData.uvs)

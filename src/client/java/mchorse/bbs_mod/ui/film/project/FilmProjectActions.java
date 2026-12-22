@@ -5,6 +5,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.project.FilmProjectArchive;
 import mchorse.bbs_mod.film.project.ProjectImport;
+import mchorse.bbs_mod.film.world.FilmWorldCapture;
+import mchorse.bbs_mod.film.world.WorldBaker;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -12,6 +14,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
 import net.minecraft.client.Minecraft;
@@ -42,6 +45,8 @@ public final class FilmProjectActions
             panel.save();
             String name = panel.getData().getId();
             MapType snapshot = (MapType) panel.getData().toData().copy();
+            /* The world is read here, on the game thread; the heavy part runs below with the file IO */
+            FilmWorldCapture.Plan worldPlan = panel.getData().worldExport.enabled.get() ? FilmWorldCapture.capture(panel.getData()) : null;
             Path assets = BBSMod.getAssetsFolder().toPath();
             ProviderProjectAssets source = new ProviderProjectAssets(BBSMod.getProvider(), assets);
             UIContext context = panel.getContext();
@@ -51,10 +56,13 @@ public final class FilmProjectActions
                 {
                     String base = name.replaceAll("[^a-zA-Z0-9_-]", "_");
                     Path destination = folder.toPath().resolve(base + "_" + UUID.randomUUID().toString().substring(0, 8) + ".bbsproject");
-                    FilmProjectArchive.write(destination, snapshot, source, name);
+                    WorldBaker.Result world = worldPlan == null ? null : worldPlan.bake();
+                    FilmProjectArchive.write(destination, snapshot, source, name, world == null ? null : world.bundle());
                     Minecraft.getInstance().execute(() ->
                     {
-                        context.notifySuccess(UIKeys.GENERAL_SUCCESS);
+                        if (world != null && world.bundle() == null) context.notify(UIKeys.FILM_PROJECT_WORLD_EMPTY, Colors.ORANGE);
+                        else if (world != null && !world.warnings().isEmpty()) context.notify(UIKeys.FILM_PROJECT_WORLD_WARNING, Colors.ORANGE);
+                        else context.notifySuccess(UIKeys.GENERAL_SUCCESS);
                         UIUtils.openFolder(folder);
                     });
                 }

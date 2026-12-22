@@ -19,6 +19,8 @@ public class ModelCube implements IMapSerializable
     public Vector3f size = new Vector3f();
     public Vector3f pivot = new Vector3f();
     public Vector3f rotate = new Vector3f();
+    /** Stays with the half that does not move when the limb bends. */
+    public boolean rigid;
     public float inflate;
 
     /* Texture mapping */

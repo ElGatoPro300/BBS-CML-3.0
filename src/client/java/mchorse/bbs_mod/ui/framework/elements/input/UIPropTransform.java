@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -29,6 +30,7 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Matrices;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix3f;
@@ -75,10 +77,12 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     private int rows = 5;
     private boolean uniformScaleSync = true;
     public final UISecondaryRotation secondaryRotation;
+    private final UIBendRow bend;
 
     public UIPropTransform()
     {
         this.secondaryRotation = new UISecondaryRotation(this);
+        this.bend = new UIBendRow(this);
         this.buildQuaternionFields();
 
         this.context((menu) ->
@@ -323,6 +327,30 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.setRowVisible(this.pivotRow, visible);
     }
 
+    /** Shows the bend with the axes of the joint of the bone that is edited, or hides it for {@code null}. */
+    public void setBendJoint(BoneBend joint)
+    {
+        if (!this.bend.setJoint(joint))
+        {
+            return;
+        }
+
+        this.setRowVisible(this.bend, this.bend.hasAngles());
+        this.bend.removeFromParent();
+
+        if (this.bend.isVisible())
+        {
+            this.add(this.bend);
+        }
+
+        UIElement container = this.getParentContainer();
+
+        if (container != null)
+        {
+            container.resize();
+        }
+    }
+
     public TransformSpace getSpace()
     {
         return this.gesture.space();
@@ -438,7 +466,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     @Override
     public boolean isUserEditing()
     {
-        return this.gesture.isEditing() || super.isUserEditing();
+        return this.gesture.isEditing() || this.bend.isDragging() || super.isUserEditing();
     }
 
     public void refillTransform()
@@ -483,6 +511,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.transform = transform;
         this.syncSecondaryVisibility();
         this.secondaryRotation.fill(transform);
+        this.bend.fill(transform);
         this.syncRotationMode();
 
         if (transform == null)
@@ -721,12 +750,32 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.postCallback();
     }
 
+    /** Edits the bend of the pose, for every bone the editor edits at once. */
+    protected void editBend(Consumer<PoseTransform> edit)
+    {
+        if (this.transform instanceof PoseTransform pose)
+        {
+            this.preCallback();
+            edit.accept(pose);
+            this.postCallback();
+        }
+    }
+
     @Override
     protected void appendClipboard(ListType list)
     {
         list.addDouble(this.secondaryRotation.x.value);
         list.addDouble(this.secondaryRotation.y.value);
         list.addDouble(this.secondaryRotation.z.value);
+
+        if (this.bend.hasAngles())
+        {
+            Vector3f angles = this.bend.get();
+
+            list.addDouble(angles.x);
+            list.addDouble(angles.y);
+            list.addDouble(angles.z);
+        }
     }
 
     @Override
@@ -735,6 +784,11 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         super.pasteAll(list);
         Vector3d rotation = list.size() >= 15 ? this.getVector(list, 12) : new Vector3d();
         this.setR2(null, rotation.x, rotation.y, rotation.z);
+
+        if (list.size() >= 18)
+        {
+            this.bend.set(this.getVector(list, 15).get(new Vector3f()));
+        }
     }
 
     @Override
@@ -748,6 +802,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     {
         super.reset();
         this.setR2(null, 0D, 0D, 0D);
+        this.bend.set(new Vector3f());
     }
 
     @Override
@@ -755,5 +810,6 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     {
         super.invert();
         this.setR2(null, -this.secondaryRotation.x.value, -this.secondaryRotation.y.value, -this.secondaryRotation.z.value);
+        this.bend.invert();
     }
 }

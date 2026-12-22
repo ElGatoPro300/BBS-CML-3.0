@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.pose;
 
+import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -10,6 +11,8 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
 
+import org.joml.Vector3f;
+
 import java.util.Objects;
 
 public class PoseTransform extends Transform
@@ -17,6 +20,8 @@ public class PoseTransform extends Transform
     private static final PoseTransform DEFAULT = new PoseTransform();
 
     public float fix;
+    /** The angle of the joint inside the limb, in degrees, for a model that defines a bend for it. */
+    public final Vector3f bend = new Vector3f();
     public boolean visible = true;
     public final Color color = new Color().set(Colors.WHITE);
     public float lighting;
@@ -39,6 +44,7 @@ public class PoseTransform extends Transform
         super.identity();
 
         this.fix = 0F;
+        this.bend.zero();
         this.visible = true;
         this.color.set(Colors.WHITE);
         this.lighting = 0F;
@@ -60,6 +66,7 @@ public class PoseTransform extends Transform
             }
 
             this.fix = Lerps.lerp(this.fix, pose.fix, a);
+            this.bend.lerp(pose.bend, a);
 
             this.color.r = Lerps.lerp(this.color.r, pose.color.r, a);
             this.color.g = Lerps.lerp(this.color.g, pose.color.g, a);
@@ -88,6 +95,7 @@ public class PoseTransform extends Transform
             this.visible = x < 1F ? a1.visible : b1.visible;
             this.copyTexture(x < 1F ? a1 : b1);
             this.fix = (float) interp.interpolate(IInterp.context.set(preA1.fix, a1.fix, b1.fix, postB1.fix, x));
+            this.lerp(this.bend, preA1.bend, a1.bend, b1.bend, postB1.bend, interp, x);
 
             this.color.set(
                 (float) MathUtils.clamp(interp.interpolate(IInterp.context.set(preA1.color.r, a1.color.r, b1.color.r, postB1.color.r, x)), 0F, 1F),
@@ -116,6 +124,7 @@ public class PoseTransform extends Transform
             this.visible = x < 1F ? a1.visible : b1.visible;
             this.copyTexture(x < 1F ? a1 : b1);
             this.fix = (float) AutoBezier.get(preA1.fix, a1.fix, b1.fix, postB1.fix, pt, at, bt, qt, clamped, x);
+            this.autoLerp(this.bend, preA1.bend, a1.bend, b1.bend, postB1.bend, pt, at, bt, qt, clamped, x);
 
             this.color.set(
                 (float) MathUtils.clamp(AutoBezier.get(preA1.color.r, a1.color.r, b1.color.r, postB1.color.r, pt, at, bt, qt, clamped, x), 0F, 1F),
@@ -138,6 +147,7 @@ public class PoseTransform extends Transform
         if (obj instanceof PoseTransform poseTransform)
         {
             result = result && this.fix == poseTransform.fix;
+            result = result && this.bend.equals(poseTransform.bend);
             result = result && this.visible == poseTransform.visible;
             result = result && this.color.equals(poseTransform.color);
             result = result && this.lighting == poseTransform.lighting;
@@ -155,6 +165,7 @@ public class PoseTransform extends Transform
         int hash = super.contentHash();
 
         hash = 31 * hash + Float.floatToIntBits(this.fix);
+        hash = 31 * hash + this.bend.hashCode();
         hash = 31 * hash + Boolean.hashCode(this.visible);
         hash = 31 * hash + this.color.getARGBColor();
         hash = 31 * hash + Float.floatToIntBits(this.lighting);
@@ -182,6 +193,7 @@ public class PoseTransform extends Transform
         if (transform instanceof PoseTransform poseTransform)
         {
             this.fix = poseTransform.fix;
+            this.bend.set(poseTransform.bend);
             this.visible = poseTransform.visible;
             this.color.copy(poseTransform.color);
             this.lighting = poseTransform.lighting;
@@ -201,6 +213,7 @@ public class PoseTransform extends Transform
         if (transform instanceof PoseTransform pose)
         {
             this.fix += pose.fix;
+            this.bend.add(pose.bend);
             this.visible &= pose.visible;
             this.color.mul(pose.color);
             this.lighting += pose.lighting;
@@ -208,6 +221,14 @@ public class PoseTransform extends Transform
             this.noshadingOpacity |= pose.noshadingOpacity;
             this.armorOpacity |= pose.armorOpacity;
         }
+    }
+
+    @Override
+    public void mirrorX()
+    {
+        super.mirrorX();
+
+        this.bend.mul(1F, -1F, -1F);
     }
 
     @Override
@@ -221,6 +242,11 @@ public class PoseTransform extends Transform
         data.putFloat("lighting", this.lighting);
         if (this.texture != null) data.put("texture", LinkUtils.toData(this.texture));
         if (this.textureChildren) data.putBool("texture_children", true);
+
+        if (this.bend.x != 0F || this.bend.y != 0F || this.bend.z != 0F)
+        {
+            data.put("bend", DataStorageUtils.vector3fToData(this.bend));
+        }
 
         if (this.noshadingOpacity)
         {
@@ -239,6 +265,7 @@ public class PoseTransform extends Transform
         super.fromData(data);
 
         this.fix = data.getFloat("fix");
+        this.bend.set(DataStorageUtils.vector3fFromData(data.getList("bend")));
         this.visible = data.getBool("visible", true);
         this.color.set(data.getInt("color", Colors.WHITE));
         this.lighting = data.getFloat("lighting");

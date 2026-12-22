@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -57,6 +58,22 @@ public interface ICubicRenderer
         Vector3f pivot = group.current.pivot;
 
         stack.translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
+    }
+
+    public static void bendWithParent(PoseStack stack, ModelGroup group)
+    {
+        Matrix4f bend = group.createParentBendMatrix();
+
+        if (bend != null)
+        {
+            MatrixStackUtils.multiply(stack, bend);
+        }
+    }
+
+    /** Moves a bone with the bent half of its parent. The walkers call it before the transformations of the bone. */
+    public default void applyParentBend(PoseStack stack, ModelGroup group)
+    {
+        bendWithParent(stack, group);
     }
 
     public default void applyGroupTransformations(PoseStack stack, ModelGroup group)
