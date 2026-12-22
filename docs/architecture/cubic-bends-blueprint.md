@@ -200,8 +200,9 @@ A temporary fixture covered the frames of both walkers and the hand at the end o
 
 ## 14. BD4: UI
 
-- `UIPoseBend` (X, Y, Z in degrees) is in the pose editor of a form, in the keyframes of a pose and in the ones of one bone.
-  It is only there when the model has a bone that bends, and only the axes that bend can be edited.
+- `UIBendRow` is the last row of `UIPropTransform`, for the pose of a form, the keyframes of a pose and the ones of one bone. It is
+  only there for a bone that bends, with a field for each axis of its joint (`setBendJoint`). Its colors are cyan, yellow and
+  magenta, to tell it from the rotation. Copy, paste, reset and invert of the transform include it.
 - `UIModelBends` is a section of the model editor: a list of the bones (the ones that bend are marked) and the joint of the
   selected one. "Test angle" bends the bone in the preview and is not saved.
 - `ValueMap` keeps `bends` and `bend_follow` in the settings: an edit writes over the keys of the entry, so the ones the editor

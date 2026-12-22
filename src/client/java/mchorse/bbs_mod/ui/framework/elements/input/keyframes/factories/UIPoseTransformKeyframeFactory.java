@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.MobForm;
@@ -10,6 +9,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIBendRow;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -18,7 +18,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.pose.UIBoneTexture;
-import mchorse.bbs_mod.ui.utils.pose.UIPoseBend;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -36,8 +35,6 @@ import java.util.function.Consumer;
 public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransform>
 {
     public UITrackpad fix;
-    /** Only for a bone that bends. */
-    public UIPoseBend bend;
     public UIColor color;
     public UIToggle lighting;
     public UIBoneTexture texture;
@@ -119,8 +116,8 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
         boolean mob = sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof MobForm;
 
+        this.showBend(sheet);
         this.scroll.add(this.transform.marginTop(4), UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix);
-        this.addBend(sheet);
 
         if (!mob)
         {
@@ -130,22 +127,14 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         }
     }
 
-    private void addBend(UIKeyframeSheet sheet)
+    private void showBend(UIKeyframeSheet sheet)
     {
         PerLimbService.PoseBonePath path = sheet == null ? null : PerLimbService.parsePoseBonePath(sheet.id);
         ModelInstance model = path != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof ModelForm form
             ? ModelFormRenderer.getModel(form)
             : null;
-        BoneBend joint = model == null ? null : UIPoseBend.jointOf(model.model, path.bone());
 
-        if (joint == null)
-        {
-            return;
-        }
-
-        this.bend = new UIPoseBend((axis, value) -> UIPoseTransforms.apply(this.editor, this.keyframe, (poseT) -> poseT.bend.setComponent(axis, value)));
-        this.bend.setValue(this.keyframe.getValue().bend, joint);
-        this.scroll.add(this.bend);
+        this.transform.setBendJoint(model == null ? null : UIBendRow.jointOf(model.model, path.bone()));
     }
 
     private void toggleFix()
@@ -289,6 +278,12 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
                 poseT.scale.y += dy;
                 poseT.scale.z += dz;
             });
+        }
+
+        @Override
+        protected void editBend(Consumer<PoseTransform> edit)
+        {
+            apply(this.editor.editor, this.editor.keyframe, edit);
         }
 
         @Override
