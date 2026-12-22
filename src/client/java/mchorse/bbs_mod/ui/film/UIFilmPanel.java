@@ -438,6 +438,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.main;
     }
 
+    public FilmDockLayout getDock()
+    {
+        return this.dock;
+    }
+
     @Override
     public EditorLayoutNode getLayoutRoot()
     {

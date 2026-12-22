@@ -1,9 +1,15 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.settings.values.ui.DetachedWindowPlacement;
+
+import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * GLFW allocation for secondary detached editor windows.
@@ -190,8 +196,77 @@ public final class NativeWindowFactory
         }
 
         @Override
-        public void show()
+        public boolean maximized()
         {
+            return GLFW.glfwGetWindowAttrib(this.handle, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE;
+        }
+
+        @Override
+        public DetachedWindowPlacement.Bounds bounds()
+        {
+            int[] x = new int[1];
+            int[] y = new int[1];
+
+            if (this.positionable())
+            {
+                GLFW.glfwGetWindowPos(this.handle, x, y);
+            }
+
+            return new DetachedWindowPlacement.Bounds(x[0], y[0], this.width(), this.height());
+        }
+
+        @Override
+        public List<DetachedWindowPlacement.Bounds> monitors()
+        {
+            List<DetachedWindowPlacement.Bounds> monitors = new ArrayList<>();
+            PointerBuffer handles = GLFW.glfwGetMonitors();
+
+            for (int i = 0; handles != null && i < handles.limit(); i++)
+            {
+                int[] x = new int[1];
+                int[] y = new int[1];
+                int[] w = new int[1];
+                int[] h = new int[1];
+
+                GLFW.glfwGetMonitorWorkarea(handles.get(i), x, y, w, h);
+
+                if (w[0] > 0 && h[0] > 0)
+                {
+                    monitors.add(new DetachedWindowPlacement.Bounds(x[0], y[0], w[0], h[0]));
+                }
+            }
+
+            return monitors;
+        }
+
+        @Override
+        public void place(DetachedWindowPlacement placement)
+        {
+            DetachedWindowPlacement.Bounds bounds = placement.bounds();
+
+            if (this.positionable())
+            {
+                GLFW.glfwSetWindowPos(this.handle, bounds.x(), bounds.y());
+            }
+
+            GLFW.glfwSetWindowSize(this.handle, bounds.w(), bounds.h());
+
+            if (placement.maximized())
+            {
+                GLFW.glfwMaximizeWindow(this.handle);
+            }
+        }
+
+        /** Wayland doesn't tell a window where it is, nor lets it choose. */
+        private boolean positionable()
+        {
+            return GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_WAYLAND;
+        }
+
+        @Override
+        public void show(boolean focus)
+        {
+            GLFW.glfwSetWindowAttrib(this.handle, GLFW.GLFW_FOCUS_ON_SHOW, focus ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
             GLFW.glfwShowWindow(this.handle);
         }
 
