@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vanilla;
 
+import mchorse.bbs_mod.client.rendering.armor.ArmorPiece;
+import mchorse.bbs_mod.cubic.bend.BendStrips;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
@@ -7,7 +9,6 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
@@ -49,7 +50,7 @@ public class ArmorRenderer
 
     public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
     {
-        this.renderArmorSlot(matrices, vertexConsumers, entity, armorSlot, type, light, 1F, false, List.of());
+        this.renderArmorSlot(matrices, vertexConsumers, entity, armorSlot, type, light, 1F, false, List.of(), null);
     }
 
     /**
@@ -57,8 +58,9 @@ public class ArmorRenderer
      *              queued per cube when the soft queue takes it and live otherwise
      * @param ui    whether this is a preview in the interface, which is never queued
      * @param limbs the soft limb pieces of the bone the armor dresses (it sorts by its own cubes and only keeps clear of the ones it encloses)
+     * @param bend  the bend of the limb that wears the armor, or {@code null}
      */
-    public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs)
+    public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, BendStrips bend)
     {
         if (!SoftArmorPolicy.isVisible(alpha))
         {
@@ -82,9 +84,11 @@ public class ArmorRenderer
                 part.pitch = part.yaw = part.roll = 0F;
                 part.xScale = part.yScale = part.zScale = 1F;
 
+                ArmorPiece piece = new ArmorPiece(part, bend);
+
                 if (SoftArmorPolicy.isSoft(alpha) && vertexConsumers instanceof VertexConsumerProvider.Immediate immediate)
                 {
-                    this.renderSoft(part, matrices, immediate, entity, light, alpha, ui, limbs, armorItem, innerModel, itemStack);
+                    this.renderSoft(piece, matrices, immediate, entity, light, alpha, ui, limbs, armorItem, innerModel, itemStack);
 
                     return;
                 }
@@ -96,12 +100,12 @@ public class ArmorRenderer
                     float g = (float)(color >> 8 & 255) / 255.0F;
                     float b = (float)(color & 255) / 255.0F;
 
-                    this.renderArmorParts(part, matrices, vertexConsumers, light, armorItem, innerModel, r, g, b, null);
-                    this.renderArmorParts(part, matrices, vertexConsumers, light, armorItem, innerModel, 1F, 1F, 1F, "overlay");
+                    this.renderArmorParts(piece, matrices, vertexConsumers, light, armorItem, innerModel, r, g, b, null);
+                    this.renderArmorParts(piece, matrices, vertexConsumers, light, armorItem, innerModel, 1F, 1F, 1F, "overlay");
                 }
                 else
                 {
-                    this.renderArmorParts(part, matrices, vertexConsumers, light, armorItem, innerModel, 1F, 1F, 1F, null);
+                    this.renderArmorParts(piece, matrices, vertexConsumers, light, armorItem, innerModel, 1F, 1F, 1F, null);
                 }
 
                 ArmorTrim trim = ArmorTrim.getTrim(entity.getWorld().getRegistryManager(), itemStack, true).orElse(null);
@@ -112,18 +116,18 @@ public class ArmorRenderer
                     /* The trim glint rides on the trim shells (union) instead of a second scaled
                      * part draw, which would desync from them and z-fight. The base armor keeps
                      * its own glint at scale 1. */
-                    this.renderTrim(part, armorItem.getMaterial(), matrices, vertexConsumers, light, trim, innerModel, hasGlint);
+                    this.renderTrim(piece, armorItem.getMaterial(), matrices, vertexConsumers, light, trim, innerModel, hasGlint);
                 }
 
                 if (hasGlint)
                 {
-                    this.renderGlint(part, matrices, vertexConsumers, light);
+                    this.renderGlint(piece, matrices, vertexConsumers, light);
                 }
             }
         }
     }
 
-    private void renderSoft(ModelPart part, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, IEntity entity, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, ArmorItem armorItem, boolean innerModel, ItemStack itemStack)
+    private void renderSoft(ArmorPiece piece, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, IEntity entity, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, ArmorItem armorItem, boolean innerModel, ItemStack itemStack)
     {
         List<SoftArmorPass.Surface> surfaces = new ArrayList<>();
         ArmorTrim trim = ArmorTrim.getTrim(entity.getWorld().getRegistryManager(), itemStack, true).orElse(null);
@@ -146,7 +150,7 @@ public class ArmorRenderer
             sprite = this.armorTrimsAtlas.getSprite(innerModel ? trim.getLeggingsModelId(armorItem.getMaterial()) : trim.getGenericModelId(armorItem.getMaterial()));
         }
 
-        if (SoftArmorDeferred.tryDefer(List.of(part), matrices, new SoftArmorDeferred.Piece(entity, itemStack, light, alpha, ui, limbs, surfaces, sprite, trim, itemStack.hasGlint())))
+        if (SoftArmorDeferred.tryDefer(List.of(piece), matrices, new SoftArmorDeferred.Piece(entity, itemStack, light, alpha, ui, limbs, surfaces, sprite, trim, itemStack.hasGlint())))
         {
             return;
         }
@@ -158,7 +162,7 @@ public class ArmorRenderer
 
         try
         {
-            SoftArmorPass.render(part, matrices, consumers, light, alpha, surfaces, sprite, itemStack.hasGlint());
+            SoftArmorPass.render(piece, matrices, consumers, light, alpha, surfaces, sprite, itemStack.hasGlint());
         }
         finally
         {
@@ -196,14 +200,14 @@ public class ArmorRenderer
         return bipedModel.head;
     }
 
-    private void renderArmorParts(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorItem item, boolean secondTextureLayer, float red, float green, float blue, String overlay)
+    private void renderArmorParts(ArmorPiece piece, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorItem item, boolean secondTextureLayer, float red, float green, float blue, String overlay)
     {
         VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderLayer.getArmorCutoutNoCull(this.getArmorTexture(item, secondTextureLayer, overlay)));
 
-        part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV, red, green, blue, 1F);
+        piece.render(matrices, vertexConsumer, light, 1F, red, green, blue);
     }
 
-    private void renderTrim(ModelPart part, ArmorMaterial material, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
+    private void renderTrim(ArmorPiece piece, ArmorMaterial material, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
     {
         Sprite sprite = this.armorTrimsAtlas.getSprite(leggings ? trim.getLeggingsModelId(material) : trim.getGenericModelId(material));
         VertexConsumer trimConsumer = sprite.getTextureSpecificVertexConsumer(vertexConsumers.getBuffer(TexturedRenderLayers.getArmorTrims(trim.getPattern().value().decal())));
@@ -219,10 +223,7 @@ public class ArmorRenderer
         {
             for (float scale : ArmorTrimShells.scales())
             {
-                matrices.push();
-                matrices.scale(scale, scale, scale);
-                part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV, 1F, 1F, 1F, 1F);
-                matrices.pop();
+                piece.render(matrices, vertexConsumer, light, scale);
             }
         }
         finally
@@ -231,9 +232,9 @@ public class ArmorRenderer
         }
     }
 
-    private void renderGlint(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
+    private void renderGlint(ArmorPiece piece, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
     {
-        part.render(matrices, vertexConsumers.getBuffer(RenderLayer.getArmorEntityGlint()), light, OverlayTexture.DEFAULT_UV, 1F, 1F, 1F, 1F);
+        piece.render(matrices, vertexConsumers.getBuffer(RenderLayer.getArmorEntityGlint()), light, 1F);
     }
 
     private BipedEntityModel getModel(EquipmentSlot slot)

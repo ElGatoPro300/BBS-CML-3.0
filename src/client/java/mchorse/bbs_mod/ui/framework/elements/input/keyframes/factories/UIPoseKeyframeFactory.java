@@ -106,6 +106,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         controls.add(this.poseEditor.transform);
         controls.add(UI.label(UIKeys.POSE_CONTEXT_FIX));
         controls.add(this.poseEditor.fix);
+
         controls.add(this.poseColorRow());
 
         if (this.poseEditor.texture.isVisible())
@@ -400,6 +401,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 poseT.scale.set(1F, 1F, 1F);
                 poseT.resetRotation();
                 poseT.rotate2.zero();
+                poseT.bend.zero();
             });
             this.refillTransform();
         }
@@ -491,6 +493,13 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 poseT.scale.y += dy;
                 poseT.scale.z += dz;
             });
+        }
+
+        @Override
+        protected void editBend(Consumer<PoseTransform> edit)
+        {
+            this.checkRealtimeKeyframe();
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), edit);
         }
 
         @Override

@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIBendRow;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -424,6 +425,14 @@ public class UIPoseEditor extends UIElement
             UIPoseEditor.this.syncPoseTransformToSelection();
         }
 
+        @Override
+        protected void editBend(Consumer<PoseTransform> edit)
+        {
+            this.preCallback();
+            UIPoseEditor.this.forEachSelectedPose(edit);
+            this.postCallback();
+        }
+
         UIPosePropTransform()
         {
             this.enableHotkeys();
@@ -489,6 +498,7 @@ public class UIPoseEditor extends UIElement
         {
             lastLimb = "";
             this.fix.setValue(0F);
+            this.transform.setBendJoint(null);
             this.color.setColor(Colors.WHITE);
             this.lighting.setValue(false);
             this.noShading.setValue(false);
@@ -506,6 +516,7 @@ public class UIPoseEditor extends UIElement
         PoseTransform poseTransform = this.pose.get(primary);
 
         this.fix.setValue(poseTransform.fix);
+        this.transform.setBendJoint(UIBendRow.jointOf(this.model, primary));
         this.color.setColor(poseTransform.color.getARGBColor());
         this.lighting.setValue(poseTransform.lighting == 0F);
         this.noShading.setValue(poseTransform.noshadingOpacity);

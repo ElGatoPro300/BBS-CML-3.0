@@ -453,6 +453,10 @@ public class UIReplaysEditor extends UIElement {
                 this.filterLabels.put(ReplayChannelSheetBuilder.filterKey(sheet), sheet.title);
             }
         }
+        else
+        {
+            ParticleEmitterTrackRow.labelFilters(sheets, this.filterLabels);
+        }
 
         ReplayChannelSheetBuilder.applyDisabledFilter(sheets, BBSSettings.disabledSheets.get());
         ReplayTrackActions.applyStyles(this.replay, sheets);

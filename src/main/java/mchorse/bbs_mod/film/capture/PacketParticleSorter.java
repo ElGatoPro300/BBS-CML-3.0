@@ -151,6 +151,12 @@ public final class PacketParticleSorter
             emitters.addAll(again.finish());
         }
 
+        /* A trail that the capture cut in two is one emitter again (PS17) */
+        List<PacketEmitterMerger.Emitter> joined = EmitterJoin.join(emitters);
+
+        emitters.clear();
+        emitters.addAll(joined);
+
         List<EmitterClusters.Cluster> clusters = EmitterClusters.splitAll(emitters);
         boolean[] isHeavy = new boolean[clusters.size()];
         List<EmitterClusters.Cluster> groups = new ArrayList<>();

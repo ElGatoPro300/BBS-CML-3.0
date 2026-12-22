@@ -111,6 +111,7 @@ final class CubicMaterialLoader
                 String key = group.id + "/material_" + index++;
                 while (model.getGroup(key) != null || owners.containsKey(key)) key += "_";
                 ModelGroup child = new ModelGroup(key);
+                child.limbPart = true;
                 child.meshes.addAll(partition.getValue());
                 group.children.add(child);
                 owners.put(child.id, group.id);

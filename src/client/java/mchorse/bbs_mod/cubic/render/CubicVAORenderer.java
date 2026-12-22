@@ -32,9 +32,9 @@ public class CubicVAORenderer extends CubicCubeRenderer
     @Override
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
     {
-        ModelVAO modelVAO = this.model.getVaos().get(group);
+        ModelVAO modelVAO = group.visible ? this.model.getDrawVao(group) : null;
 
-        if (modelVAO != null && group.visible)
+        if (modelVAO != null)
         {
             float r = this.r * group.color.r;
             float g = this.g * group.color.g;
