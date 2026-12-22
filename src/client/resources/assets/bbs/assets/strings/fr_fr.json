@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "la lumiere est appriquée à la forme comme celle des torches, la lumiere du ciel, du temps de la journée, etc",
     "bbs.ui.forms.editors.general.movement_speed": "Vitesse",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Cette option change uniquement la vitesse quand vous vous transformez en ce form!",
+    "bbs.ui.forms.editors.general.preview": "Temps d’aperçu",
     "bbs.ui.forms.editors.general.shader_shadow": "Ombre du shader",
     "bbs.ui.forms.editors.general.step_height": "Hauteur de marche",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Lorsqu’il est spécifié, un préfixe spécial sera affiché dans les pistes de keyframes et dans le sélecteur d’attachments, à la place d’un chemin tel que « 0/1/2 ».",

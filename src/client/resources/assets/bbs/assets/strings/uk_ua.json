@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "Чи застосовується до форми освітлення, наприклад, світло смолоскипа, неба, часу доби і т.д.",
     "bbs.ui.forms.editors.general.movement_speed": "Швидкість",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Ця опція не змінює швидкість руху вже готового запису актора. Тільки для трансформованого гравця!",
+    "bbs.ui.forms.editors.general.preview": "Час попереднього перегляду",
     "bbs.ui.forms.editors.general.shader_shadow": "Тінь шейдерів",
     "bbs.ui.forms.editors.general.step_height": "Висота кроку",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Якщо вказано, у доріжках ключових кадрів замість шляху типу \"0/1/2\" буде відображатися спеціальний префікс.",

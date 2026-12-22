@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "การใช้แสงกับรูปทรง เช่น แสงคบเพลิง, แสงจากท้องฟ้า, แสงตามช่วงเวลาของวัน ฯลฯ",
     "bbs.ui.forms.editors.general.movement_speed": "ความเร็ว",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "ตัวเลือกนี้จะไม่เปลี่ยนความเร็วการเคลื่อนไหวของนักแสดงในรีเพลย์ มีผลเฉพาะกับผู้เล่นที่แปลงร่างเท่านั้น!",
+    "bbs.ui.forms.editors.general.preview": "เวลาตัวอย่าง",
     "bbs.ui.forms.editors.general.shader_shadow": "เงาของเชดเดอร์",
     "bbs.ui.forms.editors.general.step_height": "ความสูงของการก้าว",
     "bbs.ui.forms.editors.general.track_name-tooltip": "เมื่อระบุชื่อไว้ ระบบจะแสดงคำนำพิเศษในแทร็กคีย์เฟรมและตัวเลือกจุดแนบ แทนที่จะใช้เส้นทางอย่าง “0/1/2”",

@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "Məşəl işığı, göy üzü işığı, günün saatı və s. kimi formaya işıqlandırma tətbiq olunub-olunmadığı.",
     "bbs.ui.forms.editors.general.movement_speed": "Sürət",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Bu seçim daha əvvəl artıq qeyd edilmiş aktyorların hərəkət sürətini dəyişdirmir. Yalnızca dönüşən oyunçu üçündür!",
+    "bbs.ui.forms.editors.general.preview": "Önbaxış vaxtı",
     "bbs.ui.forms.editors.general.shader_shadow": "Shader kölgəsi",
     "bbs.ui.forms.editors.general.step_height": "Addım hündürlüyü",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Göstərildikdə, açar kadr xətlərində və əlavə seçicidə “0/1/2” kimi rəqəmlər əvəzinə xüsusi bir ad göstərilir.",

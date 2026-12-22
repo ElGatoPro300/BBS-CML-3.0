@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "האם מיושמת תאורה על הצורה כמו אור לפיד, אור שמיים, שעה ביום וכו'.",
     "bbs.ui.forms.editors.general.movement_speed": "מהירות",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "אפשרות זו אינה משנה את מהירות התנועה של שחקן שידור חוזר. רק עבור השחקן המורפו!",
+    "bbs.ui.forms.editors.general.preview": "זמן תצוגה מקדימה",
     "bbs.ui.forms.editors.general.shader_shadow": "הצל של שאדר",
     "bbs.ui.forms.editors.general.step_height": "גובה המדרגה",
     "bbs.ui.forms.editors.general.track_name-tooltip": "כאשר צוין, קידומת מיוחדת תוצג ברצועות ה-keyframe ובבורר הקבצים המצורפים במקום נתיב כמו \"0/1/2\"",

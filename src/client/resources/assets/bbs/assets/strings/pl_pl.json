@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "Czy światło jest stosowane do formy, takie jak światło pochodni, światło nieba, pora dnia itp.",
     "bbs.ui.forms.editors.general.movement_speed": "Prędkość",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Ta opcja nie zmienia prędkości ruchu aktora powtórki. Tylko dla zmorfowanego gracza!",
+    "bbs.ui.forms.editors.general.preview": "Czas podglądu",
     "bbs.ui.forms.editors.general.shader_shadow": "Cień shaderów",
     "bbs.ui.forms.editors.general.step_height": "Wysokość kroków",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Gdy określone, specjalny przedrostek będzie wyświetlony w ścieżkach klatek kluczowych i selektorze załączników zamiast ścieżki typu \"0/1/2\"",

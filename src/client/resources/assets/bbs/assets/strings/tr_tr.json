@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "Meşale ışığı, gökyüzü ışığı, günün saati vb. gibi forma aydınlatma uygulanıp uygulanmadığı.",
     "bbs.ui.forms.editors.general.movement_speed": "Hız",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Bu seçenek daha önce zaten kaydedilmiş aktörlerin hareket hızını değiştirmez. Sadece dönüşen oyuncu içindir!",
+    "bbs.ui.forms.editors.general.preview": "Önizleme zamanı",
     "bbs.ui.forms.editors.general.shader_shadow": "Shader gölgesi",
     "bbs.ui.forms.editors.general.step_height": "Adım yüksekliği",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Belirtildiğinde, keyframe hatlarında ve eklenti seçicide “0/1/2” gibi bir sayılar yerine özel bir isim görüntülenir.",

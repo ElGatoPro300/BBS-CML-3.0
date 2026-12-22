@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "Meghatározza, hogy a forma kapjon-e világítást (például fáklyafény, égbolt világítás vagy napszak szerinti fény).",
     "bbs.ui.forms.editors.general.movement_speed": "Sebesség",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Ez az opció nem változtatja meg egy visszajátszás színész mozgási sebességét. Csak az átalakított játékosra vonatkozik!",
+    "bbs.ui.forms.editors.general.preview": "Előnézeti idő",
     "bbs.ui.forms.editors.general.shader_shadow": "Árnyékoló árnyék",
     "bbs.ui.forms.editors.general.step_height": "Lépésmagasság",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Ha meg van adva, a kulcsképkocka sávok és rögzítési helyek listájában ez a név jelenik meg a „0/1/2” útvonal helyett.",

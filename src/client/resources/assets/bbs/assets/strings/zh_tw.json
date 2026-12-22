@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "形態是否接受光照，如火把光照、天空光照、晝夜環境光等",
     "bbs.ui.forms.editors.general.movement_speed": "速度",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "該選項不會更改回放演員的移動速度，僅適用於偽裝的玩家！",
+    "bbs.ui.forms.editors.general.preview": "預覽時間",
     "bbs.ui.forms.editors.general.shader_shadow": "著色器陰影",
     "bbs.ui.forms.editors.general.step_height": "上樓高度",
     "bbs.ui.forms.editors.general.track_name-tooltip": "後，關鍵幀軌道和附件選擇器中將顯示特殊前綴，而非“0/1/2”這樣的路徑",

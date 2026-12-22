@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "Ob die Form Beleuchtung bekommen soll durch Dinge wie Fackel-Licht, Himmel-Licht, Tageszeit, etc.",
     "bbs.ui.forms.editors.general.movement_speed": "Geschwindigkeit",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Diese Option verändert die Geschwindigkeit nicht für den Wiedergabe-Schauspieler. Nur für den gemorphten Spieler!",
+    "bbs.ui.forms.editors.general.preview": "Vorschauzeit",
     "bbs.ui.forms.editors.general.shader_shadow": "Schatten des Shaders",
     "bbs.ui.forms.editors.general.step_height": "Schritthöhe",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Wenn spezifiziert wird ein spezieller Prefix in Keyframe-Spuren und der Körperteil-Auswahl angezeigt statt Pfaden wie \"0/1/2\"",

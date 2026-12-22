@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "횃불 조명, 하늘 조명, 시간대 등 조명이 폼에 적용되는지 여부",
     "bbs.ui.forms.editors.general.movement_speed": "속도",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "이 옵션은 리플레이 액터의 이동 속도를 변경하지 않습니다. 변형된 플레이어에게만 적용됩니다!",
+    "bbs.ui.forms.editors.general.preview": "미리보기 시간",
     "bbs.ui.forms.editors.general.shader_shadow": "Shader's shadow",
     "bbs.ui.forms.editors.general.step_height": "계단 높이",
     "bbs.ui.forms.editors.general.track_name-tooltip": "When specified, a special prefix will be displayed in keyframe tracks and attachment picker instead of a path like \"0/1/2\"",

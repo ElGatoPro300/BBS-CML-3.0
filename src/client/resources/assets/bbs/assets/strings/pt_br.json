@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "Se a iluminação é aplicada à forma, como a luz da tocha, luz do céu, hora do dia, etc.",
     "bbs.ui.forms.editors.general.movement_speed": "Velocidade",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Esta opção não altera a velocidade de movimento de um ator de uma reprodução. Somente para o jogador transformado!",
+    "bbs.ui.forms.editors.general.preview": "Tempo da prévia",
     "bbs.ui.forms.editors.general.shader_shadow": "Sombras da shader's",
     "bbs.ui.forms.editors.general.step_height": "Altura do passo",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Quando especificado, um prefixo especial será exibido nas faixas de quadros-chave e no seletor de anexos em vez de um caminho como \"0/1/2\".",

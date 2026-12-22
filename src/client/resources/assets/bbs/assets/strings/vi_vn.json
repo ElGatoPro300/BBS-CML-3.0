@@ -2412,6 +2412,7 @@
     "bbs.ui.forms.editors.general.lighting-tooltip": "nếu Có bật ánh sáng cho form như ánh sáng từ đuốc, ánh sáng bầu trời, thời gian trong ngày, v.v.",
     "bbs.ui.forms.editors.general.movement_speed": "tốc độ",
     "bbs.ui.forms.editors.general.movement_speed-tooltip": "Tuỳ chỉnh này không chỉnh tốc độ của replay. Mà chỉ cho người biến đổi!",
+    "bbs.ui.forms.editors.general.preview": "Thời gian xem trước",
     "bbs.ui.forms.editors.general.shader_shadow": "Bóng hader",
     "bbs.ui.forms.editors.general.step_height": "bước cao",
     "bbs.ui.forms.editors.general.track_name-tooltip": "Khi được chỉ định, một tiền tố đặc biệt sẽ được hiển thị trong các track keyframe và trình chọn đính kèm thay vì đường dẫn như \"0/1/2\"",
