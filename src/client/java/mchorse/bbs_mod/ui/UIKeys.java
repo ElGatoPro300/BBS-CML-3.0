@@ -126,6 +126,9 @@ public class UIKeys
     public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
     public static final IKey FILM_PROJECT_EXPORT = L10n.lang("bbs.ui.film.project.export");
     public static final IKey FILM_PROJECT_IMPORT = L10n.lang("bbs.ui.film.project.import");
+    public static final IKey FILM_PROJECT_WORLD = L10n.lang("bbs.ui.film.project.world");
+    public static final IKey FILM_PROJECT_WORLD_WARNING = L10n.lang("bbs.ui.film.project.world.warning");
+    public static final IKey FILM_PROJECT_WORLD_EMPTY = L10n.lang("bbs.ui.film.project.world.empty");
     public static final IKey FILM_BACKUPS_MENU = L10n.lang("bbs.ui.film.backups.menu");
     public static final IKey FILM_BACKUPS_TITLE = L10n.lang("bbs.ui.film.backups.title");
     public static final IKey FILM_BACKUPS_EMPTY = L10n.lang("bbs.ui.film.backups.empty");
