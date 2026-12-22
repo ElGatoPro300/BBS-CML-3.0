@@ -9,6 +9,9 @@ auto-capture mobs / projectiles*, *Mob capture on Alt / conditions / summary*, a
 `recordingAutoCaptureMobs`, `recordingAutoCaptureProjectiles`, `recordingAutoCaptureMobActions`,
 `recordingMobCaptureOnAlt`, `recordingMobCaptureConditions*`.
 
+Follow-up: entities that appear during a take are in
+[mob-capture-new-entities-blueprint.md](mob-capture-new-entities-blueprint.md) (NE series).
+
 ---
 
 ## 1. Problem statement

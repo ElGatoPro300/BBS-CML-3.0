@@ -1,0 +1,309 @@
+# Mob capture: entities that appear during a take (NE series)
+
+> **Status:** NE0 (this document) written, no code yet. Decisions signed off in conversation on 2026-12-22. **Reworked the
+> same day:** the options are split in *Player capture* and *Entity capture*, with tabs in the record menu, in place of the first NE1 (a plain take
+> with no option at all). The phases were numbered again. Extends
+> [mob-capture-blueprint.md](mob-capture-blueprint.md). 3.0 only: 2.2 has no such feature, so there is nothing to port.
+
+---
+
+## 1. Problem statement
+
+The mob capture makes a replay of the entities picked in its window when the take starts, of the ones the player hits or uses, of the
+successor of a captured mob that is converted, and of the experience orbs that appear. Every other entity born during the take is lost: an
+iron golem next to villagers, a horde of zombies, a spawn egg, a calf. The film then misses a part of the scene, or shows a real entity made
+by an action clip, which walks where it wants.
+
+Wanted: an option that records those entities too, each as a replay that appears at the tick it was born, with a submenu that chooses the
+types (**Exclude** or **Include**), and with no real copy of them when the film plays.
+
+With it, the options of the capture are put in order: some of them (ropes, orbs, particles) are about what the player does and apply to every
+take, but they can only be seen and changed in the window of nearby mobs. They get a place of their own.
+
+## 2. What the code does today (read on 2026-12-22)
+
+### 2.1 Capture
+
+| Piece | What matters here |
+|---|---|
+| `MobCaptureRecorder.capture(film, tick, target, refresh, inherit, vanilla)` | Makes the replay (form, hitbox, shadow, group) and starts the session. **Everything a new entity needs is here already**; with an `inherit` it also calls `MobDeathCapture.appear`, which hides the replay before the tick. |
+| `openTypeGroup(film, typeId, label)` | The group of a type in this take, made once. |
+| `ConversionTracker` + `CLIENT_MOB_CONVERSION` (`c19`) | The server announces an entity by id; the client waits until it is in its world, then captures it. **The model to follow.** |
+| `OrbCapture` | Scans around the player for orbs of `age <= 20`. **Not the model to follow**, see 2.2. |
+| `MobCaptureRecorder` size | 1292 lines, over the limit of the rules: the feature goes in classes of its own and the recorder must not grow. |
+
+### 2.2 Why the client cannot tell a birth on its own
+
+`Entity.age` on the client counts from the moment the client got the entity. An old zombie that comes into tracking range looks newborn. For
+orbs this is harmless; for mobs it would capture everything the player walks up to. Only the server knows.
+
+### 2.3 Where births go through on the server (read in the 1.21.1 bytecode)
+
+All of these end in `ServerWorld.spawnEntity`, which `ServerWorldMixin.onSpawnEntity` hooks already (it calls
+`ActionManager.spawnedEntity`):
+
+- breeding (`AnimalEntity.breed`), natural spawns (`SpawnHelper`), golems (`LargeEntitySpawnHelper`), spawn eggs and `/summon`
+  (`EntityType`), slimes that split (`SlimeEntity.remove`);
+- conversions as well: `MobEntity.convertTo`, and the lightning of a pig or a villager, which does **not** use `convertTo`.
+
+Entities read from a chunk go through `loadEntities` / `addEntities`, which do **not** call `spawnEntity`, so a loaded entity is never taken
+for a birth.
+
+Natural spawns happen **at least 24 blocks** from the player (`576` squared distance), often outside the default radius of 32: the entity has
+to be remembered until it comes near (D-NE5).
+
+### 2.4 Playback: what would make a real copy
+
+- Using an item records **two** clips: the action, with **Don't spawn entities** (`ActionClip.capturedSpawns`) switched on by
+  `ActionRecorder.spawned`, and a `SpawnEntityActionClip` that makes the entity, with its UUID in `recorded_identity`. The toggle asked for
+  exists; what is missing is to switch off the second clip when the entity has a replay.
+- `ActionRecorder.composeClips` does this for orbs, by type. By type is not enough here: an excluded type must still be spawned by its clip.
+- The form of a captured mob keeps its UUID in `mobNBT`, and `EntityActionTarget.isCaptured` already reads it so that an interaction with a
+  captured mob does not reach the real one. So feeding two captured cows makes no second calf.
+- `FilmDocumentController.receiveActions` gets the clips after the take ended, when the captured replays are in the film.
+
+### 2.5 Options that apply to a plain take but live in the window of nearby mobs
+
+A take started without the window sends no `MobCaptureSetup`, and the recorder then reads the **saved** choices: ropes, orbs, particle effects,
+world particles, particle types and excluded NBT keys. So a plain take already records the fishing line, the leads and the swirls of the player,
+which is wanted, but the only place to see or change those options is a window about mobs that such a take never opens.
+
+### 2.5b The record menu
+
+- `UIRecordOverlayPanel` (280 x 170) has the icons of the keyframe groups and the toggle *Add mobs* (`mobToMorph`, off each time it opens). With it
+  on, picking a group closes the menu, opens `UIMobCaptureOverlayPanel` (500 x 480, tabs *Entities* and *Conditions*) and the take starts from
+  there. Closing that window opens the menu again (`onMobCaptureCancel`).
+- The same class, without the toggle, is the menu that inserts a keyframe (`UIFilmController`, Ctrl). It must not get the tabs.
+- The record key in the world opens the capture window only with the setting *mob capture on Alt*; without it the take starts at once.
+- Children drawn outside a `UIOverlayPanel` do get their clicks (`dispatchToChildren` does not look at the area of the parent), and a click that
+  nothing takes closes the window. The first 4 pixels at each side of an edge belong to its resizing, and `afterResizeApplied` keeps only the
+  panel inside the screen, not what sticks out of it. The size and place of a window are saved by class (`getLayoutId`).
+
+### 2.6 Co-op takes
+
+Ropes, orbs, particle effects and world particles are off in a co-op take since RP8 (`93af2d801`), on purpose:
+`CoopSessionClient.sendTakeDirect` sends **only the keyframes of the player**, so a replay made by the take, or a modifier on it, stays in the
+client that recorded it and never reaches the film of the room. Every member would also record the same orb, one copy each. New entities have
+both problems, so they are off too. Section 9 says what it would take to change that.
+
+### 2.7 Takes recorded from the editor
+
+`FilmRecordingSession` uses the same `MobCaptureRecorder`, but tells nothing to the server: there is no `ActionRecorder`, so
+`hasActiveRecorders` is false and **conversions and hits are not announced either**. The player stands in for the controlled replay
+(`FilmActorControl.toggleControl` teleports it there), so the player is a valid origin of the area in both kinds of take.
+
+## 3. Decisions
+
+| Id | Decision |
+|---|---|
+| D-NE1 | **The options are split by what they are about** (section 6.1). *Player capture* applies to **every** take, with or without entities. *Entity capture* applies only to a take that has it on: no picks, area, sounds or new entities without it. The settings of *Settings › Recording* (capture by hitting, projectiles, mob actions) stay as they are. |
+| D-NE1b | The record menu loses the toggle *Add mobs* and gets **two tabs that stick out at its lower right**: *Entity capture* and *Player capture*. The entities one has its own toggle inside. |
+| D-NE1c | **The group icons stay visible on every tab and always start the take.** The step of the second window goes away: what is chosen in the tabs is what the take uses. |
+| D-NE1d | The toggle of the entities starts **off** each time the menu opens, as today, and its tab is lit while it is on, so a take does not fill with mobs because of a choice made days before. The other choices are saved, as today. |
+| D-NE1e | *Player capture* in the singular ("Captura del jugador"): the one who records. The option *Capture players*, which is about the **others**, is renamed *Include other players* so the two are not confused. It stays with the entities. |
+| D-NE1f | One value per option, also when it reaches captured entities (the lead of a captured mob, its swirls). It is not repeated in the other tab; the tooltip says it covers both. |
+| D-NE1g | The excluded NBT keys are an option of the entities, but a mob captured by hitting it in a plain take keeps using the saved list, as today: it says **how** a mob is written, not whether it is captured. |
+| D-NE2 | New option **Record new entities** in *Entity capture* › *Conditions*, **on** by default. Off with the entities off. |
+| D-NE3 | The server announces births. The feature needs the mod on the server; the window says so when it is missing (section 6.3). |
+| D-NE4 | **The area follows the player** when the origin is the player, and is fixed when it is a point. The world particles use the same area while the entities are on, so both agree; with them off they are taken from wherever the server sends them, as today. The list of the Entities tab is still made once, when the window is open. |
+| D-NE5 | An announced entity is a **candidate for the whole take**: it is captured the first time it is inside the area, and its replay is hidden before that tick. A zombie born 40 blocks away that walks to the player is recorded. |
+| D-NE6 | For new entities **the height always counts** (a sphere), also with *Include height* off: otherwise the area is a column that takes the mobs of every cave under the scene. |
+| D-NE7 | Types: mode **Exclude** (default) or **Include**, with **one list per mode**, both saved. With a shared list, a change of mode would turn its meaning around. Exclude with an empty list records everything; Include with an empty list records nothing, and the submenu says so. |
+| D-NE8 | **No limit by default.** The submenu has *Maximum new entities*, `0` for no limit. When a limit is reached the author is told once during the take and at its end, with how many were left out. |
+| D-NE9 | The replays go in the group of their type (`openTypeGroup`), the same one as the entities picked at the start. |
+| D-NE10 | What has a system of its own, or acts on the world, is never a candidate and is not listed (section 4). |
+| D-NE11 | A conversion is not a birth. The successor of a captured mob follows it as today; the successor of a mob that was **not** captured is not taken, as the author left that mob out. |
+| D-NE12 | Duplicates are avoided **by UUID, entity by entity**, never by type. |
+| D-NE13 | Off in co-op takes, as the other options (2.6). |
+
+## 4. What is never a new entity
+
+| Left out | Why |
+|---|---|
+| Players, film actors | Players have their own options; an actor is a replay already |
+| Items | `WorldItemActionClip`, `ItemDropActionClip` |
+| Projectiles (`ProjectileEntity`: arrows, rockets, bobbers, bullets of the gun) | `ProjectileCapture`, `ProjectileActionClip`, Fishing line |
+| Experience orbs, leash knots | `OrbCapture`, `LeashCapture` |
+| Primed TNT, falling blocks, lightning | They change the world: a replay would show them, but nothing would explode, land or burn. Their clips and blocks play them for real |
+| Area effect clouds, markers, interactions, ominous item spawners | Nothing to draw as a form |
+| **What the film itself spawns** | Entities made while a clip runs (`ActionManager.executions` not empty) or by the playback are in the film already |
+
+The rest are candidates: living entities, boats, minecarts, armor stands, end crystals, item frames, paintings, displays, and the entities of
+other mods.
+
+## 5. Architecture
+
+### 5.1 Domain (pure Java, `src/main`, `mchorse.bbs_mod.film.capture`)
+
+| Class | Role |
+|---|---|
+| `EntityTypeFilter` | `record (Mode mode, Set<String> types)`, `accepts(String typeId)`. Ids of a mod that is not loaded are kept |
+| `SpawnCandidates` | The announced ids. `announce(id)`; `tick(Resolver, Sink)` resolves each one: not in the client world yet (dropped after a wait of 200 ticks), removed, refused by the filter, outside the area (stays), inside (captured). Holds the limit and counts what it left out |
+| `CaptureArea` | The area of a take around an origin that moves or not; gives a `CaptureConditions` per tick, with or without the height. Replaces the fixed area of `PacketParticleCapture` |
+
+`Resolver` and `Sink` are interfaces, as in `ConversionTracker`, so `tools/check_capture_domain.py` can test the class with no game.
+
+### 5.2 Server adapter (`src/main`)
+
+- **`CaptureListeners`** (owned by `ActionManager`): the players with a capture running. The client starts and stops it with a new packet,
+  `SERVER_MOB_CAPTURE` (`s17`: running, wants births), so it works the same from the editor and in the world. Same permission checks as
+  `handleActionRecording`; cleared on disconnect and when the server stops.
+- `broadcastMobConversion` and `broadcastMobCombatHit` go to the recorders **and** the listeners, each player once. This gives the editor takes
+  the conversions and hits they miss today (2.7).
+- **`CLIENT_ENTITY_SPAWNED`** (`c22`: entity id), sent by `ActionManager.spawnedEntity` when `executions` is empty, no conversion is running
+  and `CapturableSpawns.accepts(entity)`, to the listeners that want births, in the same world and within 256 blocks (the largest radius).
+- **`CapturableSpawns`**: section 4, in one place, used by the server and by the list of the submenu.
+- `MobEntityMixin.convertTo` wraps the call instead of only reading its return, to mark that a conversion is running. The lightning of a pig or
+  a villager needs no mark: the client runs the search for successors first (5.3).
+
+With nobody listening the cost is a check of an empty set per spawn.
+
+### 5.3 Client adapter (`src/client`)
+
+- **`SpawnCapture`**: holds `SpawnCandidates`, resolves ids in the `ClientWorld`, opens the group of the type and calls the recorder. It
+  refreshes the film UI once per tick, not once per entity, so a horde does not rebuild the list twenty times.
+- **Order in `recordTick`:** sessions, then `captureSuccessors`, then new entities. What a conversion takes is captured already and is not taken
+  twice. The early return for no sessions and no conversions has to count the candidates.
+- `capture` gets the "appears at this tick" flag apart from `inherit`, so a new entity and a successor share `MobDeathCapture.appear`.
+- The recorder gets **two setups**, `PlayerCaptureSetup` (always there) and `MobCaptureSetup` (`null` with the entities off), in place of the nullable
+  `Boolean` fields (`recordRopes`, `recordOrbs`, ...) that fall back to the saved choice. Both are read from the same saved group,
+  `ValueMobCaptureConditions`, with the same ids, so nobody loses their choices and there is nothing to migrate.
+
+### 5.4 No duplicates at playback
+
+`CapturedSpawnClips` (`src/main`, `actions`), called by `receiveActions` before the clips go into the replay, for every
+`SpawnEntityActionClip` of the take:
+
+| Case | Result |
+|---|---|
+| `recorded_identity` is the UUID of a captured mob of the film | The clip is switched off (kept, as for orbs), so the author can switch it on again |
+| Only a passenger of its data is captured (an excluded chicken with a captured zombie) | The passenger is taken out of the data; the rest spawns |
+| None is captured | Nothing changes: it spawns as today |
+
+The UUID reader of `EntityActionTarget` moves to a shared helper. This also mends a case that is wrong today: a mob from a spawn egg that the
+player then hits is captured **and** spawned.
+
+No new toggle is needed: **Don't spawn entities** is in every action clip and stays as it is. The clip that spawns has its own *Enabled*.
+
+## 6. Interface
+
+### 6.0 Record menu (`UIRecordOverlayPanel`)
+
+```
++--------------------------------------+        +------------------------------------------------+
+| Record                             x |        | Record                                       x |
+|                                      |        |  [x] Capture entities                          |
+|   Pick a group of keyframes to       |        |  | Entities | Conditions |                     |
+|   record:                            |        |  ... the pages of today's window ...           |
+|                                      +---+    |                                                +---+
+|                                      | E |    |                                                |=E |
+|                                      +---+    |                                                +---+
+|  (o)(o)(o)(o)(o)(o)(o)(o)(o)(o)      | P |    |  (o)(o)(o)(o)(o)(o)(o)(o)(o)(o)                | P |
++--------------------------------------+---+    +------------------------------------------------+---+
+      no tab open (as today)                          Entity capture open
+```
+
+- **E**: *Entity capture*. **P**: *Player capture*. Icons with a tooltip; a click opens the page, a click on the open one goes back to the small menu.
+  E is lit with the accent color while the entities are on, whichever page is open.
+- The window grows to the size of the page and comes back. Each page has its own saved size (`getLayoutId` with the page), and none of them is
+  the one of the menu that inserts keyframes, which has no tabs.
+- The tabs start past the 4 pixels of the resizing, and the panel leaves room for them when it is clamped to the screen (2.5b).
+- With *Capture entities* off, its pages are shown but disabled. With it on and nothing picked and *Record new entities* off, the take is a plain one.
+- `UIRecordOverlayPanel` only holds the tabs. The pages are elements of their own (`UIEntityCapturePage`, `UIPlayerCapturePage`), so the window of
+  the record key in the world is made of the same ones: tabs *Entities*, *Conditions* and *Player*, the toggle and its *Start* button.
+
+### 6.1 Where each option goes
+
+| *Player capture* (every take) | *Entity capture* (only with it on) |
+|---|---|
+| Record ropes | Entities in range, vanilla playback |
+| Record experience orbs | Radius, *Include height*, origin and coordinates |
+| Record particle effects | *Include other players*, name tags, ModelForms |
+| Record world particles and particle types | Record mob sounds |
+| | Excluded NBT keys |
+| | **Record new entities** and **Types of new entities…** |
+
+*Types of new entities…* is disabled while *Record new entities* is off. The summary of the Entities page gets one line with the state of the
+option.
+
+### 6.2 Submenu (`UISpawnTypesOverlayPanel`)
+
+- **Mode**: *Exclude* / *Include*, with one line below that says what it does now ("Everything is recorded except the list", "Only the list is
+  recorded", "The list is empty: nothing is recorded").
+- Two lists with a search each: **all types** and **chosen types**. A click moves a type from one to the other. A row shows the name of the game
+  in the language of the player and the id; the search reads both, so `zombie`, a translated name or the id of a mod all work.
+- **Clear** empties the list of the current mode.
+- **Maximum new entities** (`0`: no limit), with a tooltip about the cost of many replays.
+
+Built with `UISearchList`, as the panels of the excluded keys are. All of it is saved in `ValueMobCaptureConditions`.
+
+### 6.3 The mod on the server
+
+- The tooltip of the toggle always says that in multiplayer the server needs the mod.
+- When the player is on a server without it (`ClientNetwork.isIsBBSModOnServer()` false), the page shows a visible notice below the toggle and
+  the toggle is disabled, keeping its saved value.
+
+### 6.4 Texts
+
+In the 22 languages in the same change, with parity checked. The names of the types are the ones of the game.
+
+## 7. Phases (one per request)
+
+| Phase | Scope | Result | Difficulty · reasoning |
+|---|---|---|---|
+| **NE0** ✅ | This blueprint | — | Low · medium |
+| **NE1** | The split: `PlayerCaptureSetup` next to `MobCaptureSetup`, the recorder with both and no nullable fields; the options of the player leave *Conditions* for `UIPlayerCapturePage`, a third tab of the capture window; *Include other players* | The same takes as today, with the options in their place | Low · medium: every reader of the options, on the client and in the packet of the action recording |
+| **NE2** | The record menu: the two tabs, the pages, the toggle inside *Entity capture*, sizes per page; the second window and `onMobCaptureCancel` go away in the editor | The options of the player can be changed without the entities, and a take starts with one click | Medium · medium: sizes, small screens, keys, the insert-keyframe menu untouched |
+| **NE3** | `CaptureListeners`, `s17`, `c22`, `CapturableSpawns`, conversion mark; conversions and hits in editor takes | Editor takes follow conversions and hits | Medium · high: threads, permissions, disconnects, what the film spawns |
+| **NE4** | `EntityTypeFilter`, `SpawnCandidates`, `CaptureArea`, `SpawnCapture`, the toggle and its value, groups; the area follows the player, also for world particles; domain checks | New entities are recorded | Medium · high: order of the tick, replays that appear, many at once |
+| **NE5** | `CapturedSpawnClips` and the shared UUID helper; domain check | No real copy when the film plays | Low · medium |
+| **NE6** | Submenu, limit, notices, summary, server tip, texts | The types can be chosen | Medium · medium |
+| **NE7** | Closure: review of the limits, documents, in-game checklist | — | Low · low |
+
+NE4 can be tried with the default (Exclude, empty). Checks extend `tools/check_capture_domain.py`; no new script.
+
+## 8. Risks
+
+- **NE2 changes a known flow.** Who is used to the toggle and the second window finds tabs instead. The rule about not removing elements of the interface is
+  kept: every option is still there, one click nearer. The commit message has to say where they went.
+- **Two windows with the same pages** (the menu and the one of the record key): they share the elements, so an option is written once.
+- **Many replays.** With no limit, a long take at night can make hundreds. The cost is one session per entity per tick and one actor-less replay
+  when it plays. The notice, the filter and the limit are the answer; NE4 measures a horde of 50 in game.
+- **Caves.** The sphere takes the mobs of a cave within the radius. A smaller radius or the filter helps; "only what the player sees" is a
+  possible follow-up, not planned.
+- **A birth at the start.** An entity born between the window and the end of the countdown is neither picked nor announced to a running take. The
+  listener starts when the take is asked for, before the countdown, and the candidates wait until the take runs.
+- **Server versions.** A server with an older version of the mod does not know `s17`: births are not recorded and nothing else changes. NE3 checks that
+  the unknown packet is ignored.
+
+## 9. Limits and what is left out
+
+- **The world goes on during playback.** Real villagers can make another golem, and a real spawner another zombie. Only what the film does is
+  controlled.
+- **A thrown egg** flies again as a real projectile and can hatch a real chick, by chance, next to the captured one.
+- **Explosions.** A captured creeper from an egg explodes only in the picture, as any captured creeper.
+- **A captured mount with an excluded rider** loses the rider: its clip is switched off as a whole.
+- **Co-op takes** (2.6). To support them, one member (the host) would record the world and `sendTakeDirect` would carry the captured replays, as
+  `RecordingMobs` does for a take of one player; the room must agree on who records and drop repeated UUIDs. It would bring back ropes, orbs and
+  particles too, so it is a series of its own, after this one, if the author wants it.
+- **Orbs keep their own option and class.** `OrbCapture` flies the orb into who takes it, which a plain replay does not.
+
+## 10. In-game checklist (to walk at NE7)
+
+1. Breed two cows: the calf appears at its tick, small, in the group of its type; when the film plays there is one calf.
+2. A spawn egg on the ground and on an adult; one that is then hit; a dispenser with an egg.
+3. An iron golem built by the player, and one made by villagers.
+4. A horde by `/summon` and one that is born far away and walks to the player; a jockey with its rider excluded and with both.
+5. A slime that splits; a pig struck by lightning, captured and not captured; a villager turned by a zombie.
+6. Walk out of the starting area: births near the player are recorded. The same with a fixed point as the origin: they are not.
+7. A mob born in a cave far below, *Include height* off: not recorded.
+8. Exclude and Include with a list, and Include empty; the lists survive a change of mode and a restart.
+9. A limit of 3 with 5 births: the notice, and three replays.
+10. A take with the entities off: ropes, orbs and particles as *Player capture* says, and no picks, area, sounds or new entities. Each of its options
+    off: it is not recorded.
+11. The same births in a take recorded from the editor, and in one that starts in the middle of a film with other replays that spawn things.
+12. Multiplayer: a server with the mod and one without it (the notice). A co-op take: nothing of this.
+13. Undo after the take: one step.
+14. The record menu: both tabs, the window dragged to the right edge and with a big interface scale (the tabs stay on the screen), the keys of the groups
+    on every tab, *Outside*, and the menu that inserts a keyframe with no tabs.
+15. The record key in the world with *mob capture on Alt* on and off. The options saved before this series are still there.
