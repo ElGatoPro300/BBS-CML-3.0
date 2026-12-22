@@ -35,9 +35,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public class FormProperties extends ValueGroup
 {
+    private static final Pattern COLOR_TRACK = Pattern.compile("(?:\\d+/)*color");
+
     public final Map<String, KeyframeChannel> properties = new HashMap<>();
 
     public static void applyColorMetadata(Form form, KeyframeSegment<?> segment)
@@ -74,6 +77,8 @@ public class FormProperties extends ValueGroup
 
         if (value instanceof KeyframeChannel channel)
         {
+            adapt(channel, property);
+
             return channel;
         }
 
@@ -303,6 +308,8 @@ public class FormProperties extends ValueGroup
             return;
         }
 
+        adapt(value, property);
+
         KeyframeSegment segment = value.find(tick);
 
         boolean colorTrack = isColorTrack(value.getId());
@@ -495,10 +502,22 @@ public class FormProperties extends ValueGroup
         return mixed == null ? interpolated : mixed;
     }
 
-    /** The colour track of a form or of one of its body parts (the carrier of the no shading flag). */
-    private static boolean isColorTrack(String id)
+    /**
+     * The colour track of a form or of one of its body parts (the carrier of the no shading flag): {@code color}, {@code 0/color}...
+     * A colour of something inside a form (a material, an addon's value) is not it.
+     */
+    public static boolean isColorTrack(String id)
     {
-        return "color".equals(id) || id.endsWith("/color");
+        return COLOR_TRACK.matcher(id).matches();
+    }
+
+    /** A channel saved with another factory than the one its property has now takes the one of the property when it can. */
+    private static void adapt(KeyframeChannel channel, BaseValue property)
+    {
+        if (property instanceof BaseKeyframeFactoryValue<?> factoryValue && channel.getFactory() != factoryValue.getFactory())
+        {
+            channel.convert(factoryValue.getFactory());
+        }
     }
 
     private Object interpolateValue(KeyframeChannel value, Object current, KeyframeSegment segment, float blend)

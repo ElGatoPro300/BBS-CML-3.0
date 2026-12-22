@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render.vanilla;
 
+import mchorse.bbs_mod.client.rendering.armor.ArmorPiece;
 import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.utils.ReversedWindingConsumer;
@@ -7,9 +8,7 @@ import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 
@@ -42,7 +41,7 @@ final class SoftArmorPass
      * @param trim  the trim sprite of the piece, or {@code null}
      * @param glint whether the stack is enchanted
      */
-    static void render(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, TextureAtlasSprite trim, boolean glint)
+    static void render(ArmorPiece piece, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, TextureAtlasSprite trim, boolean glint)
     {
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
@@ -56,7 +55,7 @@ final class SoftArmorPass
 
         try
         {
-            renderLayers(part, matrices, consumers, light, alpha, surfaces, trim, glint);
+            renderLayers(piece, matrices, consumers, light, alpha, surfaces, trim, glint);
         }
         finally
         {
@@ -67,7 +66,7 @@ final class SoftArmorPass
         }
     }
 
-    private static void renderLayers(ModelPart part, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, TextureAtlasSprite trim, boolean glint)
+    private static void renderLayers(ArmorPiece piece, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, TextureAtlasSprite trim, boolean glint)
     {
         boolean depth = SoftArmorPolicy.writesDepth(alpha);
 
@@ -80,7 +79,7 @@ final class SoftArmorPass
 
             for (Surface surface : layer.isBase() ? surfaces : Collections.<Surface>singletonList(null))
             {
-                drawShell(part, matrices, consumer(layer, consumers, surface, trim, alpha, depth), light, layer);
+                drawShell(piece, matrices, consumer(layer, consumers, surface, trim, alpha, depth), light, layer);
                 consumers.endBatch();
                 RecolorVertexConsumer.clearActiveColor();
             }
@@ -94,7 +93,7 @@ final class SoftArmorPass
             {
                 for (Surface surface : surfaces)
                 {
-                    drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.GLINT, consumers, surface, null, alpha, depth), light, SoftArmorPolicy.Layer.GLINT);
+                    drawShell(piece, matrices, consumer(SoftArmorPolicy.Layer.GLINT, consumers, surface, null, alpha, depth), light, SoftArmorPolicy.Layer.GLINT);
                     consumers.endBatch();
                 }
             }
@@ -137,11 +136,8 @@ final class SoftArmorPass
         return new RecolorVertexConsumer(consumer, new Color(red, green, blue, alpha));
     }
 
-    private static void drawShell(ModelPart part, PoseStack matrices, VertexConsumer consumer, int light, SoftArmorPolicy.Layer layer)
+    private static void drawShell(ArmorPiece piece, PoseStack matrices, VertexConsumer consumer, int light, SoftArmorPolicy.Layer layer)
     {
-        matrices.pushPose();
-        matrices.scale(layer.scale(), layer.scale(), layer.scale());
-        part.render(matrices, consumer, light, OverlayTexture.NO_OVERLAY);
-        matrices.popPose();
+        piece.render(matrices, consumer, light, layer.scale());
     }
 }

@@ -436,6 +436,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.main;
     }
 
+    public FilmDockLayout getDock()
+    {
+        return this.dock;
+    }
+
     @Override
     public EditorLayoutNode getLayoutRoot()
     {
@@ -795,6 +800,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.closingPanel = false;
         }
 
+        this.videoWindows.releasePlayers();
         this.lifecycle.close();
     }
 
@@ -1112,6 +1118,15 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void renderPanelBackground(UIContext context)
     {
         super.renderPanelBackground(context);
+
+        /* With the interface hidden render() doesn't run, but detached windows can still edit the film */
+        this.videoWindows.sync(context);
+
+        if (this.undoHandler != null && !this.recorder.isExporting())
+        {
+            this.undoHandler.submitUndo();
+        }
+
         this.preview.renderMenuBackdrop(context);
         this.tickLogic.update(context);
     }
@@ -1154,7 +1169,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void render(UIContext context)
     {
         this.presentation.capture(BBSRendering.getTexture());
-        this.videoWindows.sync();
+        this.videoWindows.sync(context);
         this.filmUserActivity.updateActiveTime(Minecraft.getInstance(), context, this.getData());
 
         if (this.controller.isControlling())

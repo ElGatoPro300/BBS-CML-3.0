@@ -9,7 +9,7 @@ import java.nio.file.Files;
 /** Where the skins of players are kept, so a form of a player can use them. */
 public final class SkinManager
 {
-    private static final String SKINS_SUBPATH = "models/playerskins";
+    private static final String SKINS_SUBPATH = "textures/skins";
 
     private SkinManager()
     {}

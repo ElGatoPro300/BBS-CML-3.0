@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.cubic.data.model;
 
 import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.cubic.bend.BendDeformer;
+import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -9,6 +11,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -37,10 +40,112 @@ public class ModelGroup implements IMapSerializable, RigBone
 
     public Quaternionf orient;
     public Vector3f offset;
+    /** The angle the pose adds to the joint inside the limb, in degrees. */
+    public final Vector3f bend = new Vector3f();
+    /** How the limb bends, or {@code null} when it does not. */
+    public BoneBend joint;
+    /** Whether an importer split this group from its parent (by material): it is a part of that limb and bends as it does. */
+    public boolean limbPart;
+    /** Whether this bone goes with the half of its parent that moves when the parent bends. */
+    public boolean followsBend = true;
+    /** What the file of the model says about the two above, for a bone the config says nothing about. */
+    public BoneBend importedJoint;
+    public boolean importedFollow = true;
 
     public ModelGroup(String id)
     {
         this.id = id;
+    }
+
+    /** The group whose joint and pivot shape this one: itself, or the limb it is a part of. */
+    public ModelGroup getLimb()
+    {
+        return this.limbPart && this.parent != null ? this.parent.getLimb() : this;
+    }
+
+    /** The angle of the pose, with the one of the parent when the bend inherits it. The rest angle of the limb is not in it. */
+    public Vector3f getBendAngle(Vector3f angle)
+    {
+        return this.getBendAngle(angle, true);
+    }
+
+    private Vector3f getBendAngle(Vector3f angle, boolean posed)
+    {
+        ModelGroup limb = this.getLimb();
+        ModelGroup above = limb.parent == null ? null : limb.parent.getLimb();
+
+        if (limb.joint == null || !limb.joint.inherit || above == null || above.joint == null)
+        {
+            return posed ? angle.set(limb.bend) : angle.zero();
+        }
+
+        above.getBendAngle(angle, posed).add(above.joint.rest);
+
+        for (int i = 0; i < 3; i++)
+        {
+            angle.setComponent(i, (posed ? limb.bend.get(i) : 0F) + (above.joint.isEnabled(i) ? angle.get(i) : 0F));
+        }
+
+        return angle;
+    }
+
+    /** The bend of the limb as it is posed now, or {@code null} when it is straight. */
+    public BendDeformer createDeformer()
+    {
+        return this.createDeformer(true);
+    }
+
+    /** @param posed {@code false} for the bend the limb has at rest */
+    public BendDeformer createDeformer(boolean posed)
+    {
+        ModelGroup limb = this.getLimb();
+
+        if (limb.joint == null)
+        {
+            return null;
+        }
+
+        BendDeformer deformer = new BendDeformer(limb.joint, limb.getBendAngle(new Vector3f(), posed));
+
+        return deformer.isActive() ? deformer : null;
+    }
+
+    /**
+     * The turn of what is attached to the half of this limb that moves, in the space of the vertices of the model (blocks),
+     * or {@code null} when the limb is straight.
+     */
+    public Matrix4f createBendMatrix()
+    {
+        return this.createBendMatrix(this.createDeformer());
+    }
+
+    private Matrix4f createBendMatrix(BendDeformer deformer)
+    {
+        if (deformer == null)
+        {
+            return null;
+        }
+
+        Vector3f pivot = this.getLimb().initial.pivot;
+
+        return new Matrix4f()
+            .scale(1F / 16F)
+            .translate(pivot)
+            .mul(deformer.getFullMatrix(new Matrix4f()))
+            .translate(-pivot.x, -pivot.y, -pivot.z)
+            .scale(16F);
+    }
+
+    /** The turn the bend of the parent gives to this bone, or {@code null}. A part of a limb is deformed with it instead. */
+    public Matrix4f createParentBendMatrix()
+    {
+        return this.createParentBendMatrix(true);
+    }
+
+    /** @param posed {@code false} for the bend the parent has at rest */
+    public Matrix4f createParentBendMatrix(boolean posed)
+    {
+        return this.parent == null || this.limbPart || !this.followsBend ? null : this.parent.createBendMatrix(this.parent.createDeformer(posed));
     }
 
     @Override
@@ -130,6 +235,7 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.current.copy(this.initial);
         this.orient = null;
         this.offset = null;
+        this.bend.zero();
     }
 
     @Override

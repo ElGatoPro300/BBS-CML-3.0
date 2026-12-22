@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.ICubicRenderer;
+import mchorse.bbs_mod.cubic.render.vao.BentVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
@@ -676,7 +677,9 @@ public final class OutlineGeometryRenderer
                 }
 
                 Map<ModelGroup, ModelVAO> shells = this.instance.getOutlineShells().get(this.model, layer.inflate(), this.filtersOf(layer.style()));
-                ModelVAO shell = shells.get(group);
+                ModelVAO straight = shells.get(group);
+                ModelVAO shell = BentVaos.of(straight, group);
+                ModelVAO shellWalls = straight == null ? null : BentVaos.of(straight.getWalls(), group);
 
                 if (shell != null)
                 {
@@ -703,7 +706,7 @@ public final class OutlineGeometryRenderer
                             GlintModelPass.fadedByLimb(opacity, () ->
                             {
                                 ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
-                                this.drawWalls(program, shell.getWalls(), matrices, painted, byUv, faces, r, g, b, a, light, overlay);
+                                this.drawWalls(program, shellWalls, matrices, painted, byUv, faces, r, g, b, a, light, overlay);
                             });
                         }
                         finally
@@ -729,7 +732,7 @@ public final class OutlineGeometryRenderer
                     Link image = this.redraw == Redraw.PLAIN ? OutlineMeshShellDraw.imageOf(this.instance, group, this.texture) : null;
 
                     paint.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
-                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
+                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, group, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
                 }
             }
         }

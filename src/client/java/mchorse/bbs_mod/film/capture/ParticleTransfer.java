@@ -98,7 +98,7 @@ public final class ParticleTransfer
      * Changes the replays of the film and lists them again, as one step of undo: the new replay, what goes into it and what leaves the
      * source, and whatever the editor adds to the new replay when it lists it, are not steps of their own.
      */
-    private static void edit(Film film, Consumer<Replays> change)
+    static void edit(Film film, Consumer<Replays> change)
     {
         UIFilmUndoHandler undo = Films.undoHandlerOf(film);
         boolean step = undo != null && !undo.isTaking();
@@ -336,7 +336,7 @@ public final class ParticleTransfer
 
     /** Takes an emitter out of its group, with every track of it. */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void removeEmitter(Replay from, String prefix, ParticleGroupForm source, ParticleEmitterEntry entry)
+    static void removeEmitter(Replay from, String prefix, ParticleGroupForm source, ParticleEmitterEntry entry)
     {
         for (BaseValue value : entry.getAll())
         {

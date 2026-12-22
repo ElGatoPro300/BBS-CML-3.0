@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.capture.ParticleEmitterMerge;
 import mchorse.bbs_mod.film.capture.ParticleGroupConversion;
 import mchorse.bbs_mod.film.capture.ParticleGroupStreams;
 import mchorse.bbs_mod.film.capture.ParticleStreamConversion;
@@ -49,6 +50,7 @@ public final class ParticleGroupActions
         menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ALL, () -> this.makeStream(false));
         menu.action(Icons.CONVERT, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_ONE, () -> this.makeStream(true));
         menu.action(Icons.MOVE_TO, UIKeys.PARTICLE_TRANSFER_SUBMENU, this::pickToSend);
+        menu.action(Icons.CONVERT, UIKeys.PARTICLE_MERGE_SUBMENU, this::pickToMerge);
     }
 
     /** Adds an emitter with the values of a new one, and shows it. */
@@ -197,6 +199,55 @@ public final class ParticleGroupActions
         }
 
         UIParticleEmitterPickOverlay.open(context, this.form.emitters.entries(), this.host.shown(), (entries, move, close) -> this.send(entries, move, close));
+    }
+
+    /** Opens the window that picks the two emitters to merge. */
+    public void pickToMerge()
+    {
+        UIContext context = this.host.context();
+
+        if (ParticleStreamConversion.filmOf(this.form) == null)
+        {
+            context.notifyError(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_NO_FILM);
+
+            return;
+        }
+
+        UIParticleEmitterPickOverlay.openPair(context, this.form.emitters.entries(), this.host.shown(), (first, second, close) -> this.merge(first, second, close));
+    }
+
+    /**
+     * Asks for the stretch of each of the two emitters, and merges them.
+     *
+     * @param close closes the window that picked the emitters, once they are merged
+     */
+    private void merge(ParticleEmitterEntry x, ParticleEmitterEntry y, Runnable close)
+    {
+        UIContext context = this.host.context();
+        Film film = ParticleStreamConversion.filmOf(this.form);
+        ParticleEmitterMerge.Plan plan = film == null ? null : ParticleEmitterMerge.plan(film, this.form, x, y);
+
+        if (plan == null)
+        {
+            context.notifyError(UIKeys.FORMS_EDITORS_PARTICLE_GROUP_STREAM_NO_FILM);
+
+            return;
+        }
+
+        List<ParticleEmitterEntry> all = this.form.emitters.entries();
+
+        UIParticleEmitterMergeOverlay.open(context, plan, UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTER.format(all.indexOf(plan.first()) + 1),
+            UIKeys.FORMS_EDITORS_PARTICLE_GROUP_EMITTER.format(all.indexOf(plan.second()) + 1), (made, verdict, closeMerge) ->
+            {
+                String gone = made.second().getId();
+
+                ParticleEmitterMerge.apply(film, this.form, made, verdict);
+                this.host.show(made.first());
+                this.host.removed(gone);
+                closeMerge.run();
+                close.run();
+                context.notifyInfo(UIKeys.PARTICLE_MERGE_DONE);
+            });
     }
 
     /**
