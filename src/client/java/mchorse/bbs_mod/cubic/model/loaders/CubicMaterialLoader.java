@@ -138,6 +138,23 @@ final class CubicMaterialLoader
         model.initialize();
     }
 
+    /** The texture for an image that is inside of a model file. */
+    static Link embedded(String name, byte[] image) throws IOException
+    {
+        try
+        {
+            return solid(name, image, new float[] {1F, 1F, 1F, 1F});
+        }
+        catch (IOException exception)
+        {
+            throw exception;
+        }
+        catch (Exception exception)
+        {
+            throw new IOException("Unable to read the texture " + name, exception);
+        }
+    }
+
     private static Link solid(String name, byte[] bytes, float[] color) throws Exception
     {
         ModelScene.Material material = new ModelScene.Material(name, bytes, null, null, color, true, "BLEND", 0.5F, 0F, 1F);

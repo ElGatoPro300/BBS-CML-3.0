@@ -76,6 +76,15 @@ public class UIKeys
     public static final IKey MODELS_GEOMETRY_INFLATE = L10n.lang("bbs.ui.models.geometry.inflate");
     public static final IKey MODELS_GEOMETRY_BOX_UV = L10n.lang("bbs.ui.models.geometry.box_uv");
     public static final IKey MODELS_GEOMETRY_UNSUPPORTED = L10n.lang("bbs.ui.models.geometry.unsupported");
+    public static final IKey MODELS_BLOCKBENCH_EXPORT = L10n.lang("bbs.ui.models.blockbench.export");
+    public static final IKey MODELS_BLOCKBENCH_OVERWRITE = L10n.lang("bbs.ui.models.blockbench.overwrite");
+    public static final IKey MODELS_BLOCKBENCH_EXPORTED = L10n.lang("bbs.ui.models.blockbench.exported");
+    public static final IKey MODELS_BLOCKBENCH_EXPORTED_CHANGED = L10n.lang("bbs.ui.models.blockbench.exported_changed");
+    public static final IKey MODELS_BLOCKBENCH_UNSUPPORTED = L10n.lang("bbs.ui.models.blockbench.unsupported");
+    public static final IKey MODELS_BLOCKBENCH_SAVE_FIRST = L10n.lang("bbs.ui.models.blockbench.save_first");
+    public static final IKey MODELS_BLOCKBENCH_CONVERT = L10n.lang("bbs.ui.models.blockbench.convert");
+    public static final IKey MODELS_BLOCKBENCH_CONVERT_CONFIRM = L10n.lang("bbs.ui.models.blockbench.convert_confirm");
+    public static final IKey MODELS_BLOCKBENCH_CONVERTED = L10n.lang("bbs.ui.models.blockbench.converted");
     public static final IKey MODELS_GEOMETRY_ROOT = L10n.lang("bbs.ui.models.geometry.root");
     public static final IKey ABOUT_TITLE = L10n.lang("bbs.ui.about.title");
     public static final IKey ABOUT_SUBTITLE = L10n.lang("bbs.ui.about.subtitle");
@@ -1274,6 +1283,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_GENERAL_BONE_TRACKS = L10n.lang("bbs.ui.forms.editors.general.bone_tracks");
     public static final IKey FORMS_EDITORS_GENERAL_BONE_TRACKS_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.bone_tracks-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_DISPLAY = L10n.lang("bbs.ui.forms.editors.general.display");
+    public static final IKey FORMS_EDITORS_GENERAL_PREVIEW = L10n.lang("bbs.ui.forms.editors.general.preview");
     public static final IKey FORMS_EDITORS_GENERAL_HITBOX = L10n.lang("bbs.ui.forms.editors.general.hitbox");
     public static final IKey FORMS_EDITORS_GENERAL_HITBOX_EYE_HEIGHT = L10n.lang("bbs.ui.forms.editors.general.hitbox_eye_height");
     public static final IKey FORMS_EDITORS_GENERAL_HITBOX_FIT_MOB = L10n.lang("bbs.ui.forms.editors.general.hitbox_fit_mob");

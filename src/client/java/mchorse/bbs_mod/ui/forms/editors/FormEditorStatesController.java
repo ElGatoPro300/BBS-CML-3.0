@@ -175,6 +175,11 @@ public class FormEditorStatesController
             return this.getCursor(this.editor.renderer.getPreviewTransition(context));
         }
 
+        if (this.editor.form != null && this.editor.form.playsOnPreviewClock())
+        {
+            return this.previewClock.getTime();
+        }
+
         return this.editor.renderer.getPreviewTick(context);
     }
 

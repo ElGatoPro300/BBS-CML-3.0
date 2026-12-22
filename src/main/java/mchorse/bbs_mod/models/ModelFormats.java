@@ -6,7 +6,7 @@ import java.util.Locale;
 /** Shared discovery/import/reload suffixes. SNB is detected by its JSON marker, not a new suffix. */
 public final class ModelFormats
 {
-    public static final List<String> SUFFIXES = List.of(".bbs.json", ".geo.json", ".bobj", ".obj", ".vox", ".fbx", ".gltf", ".glb", ".mimodel", ".miobject");
+    public static final List<String> SUFFIXES = List.of(".bbs.json", ".geo.json", ".bobj", ".obj", ".vox", ".fbx", ".gltf", ".glb", ".mimodel", ".miobject", ".bbmodel");
 
     private ModelFormats()
     {}
