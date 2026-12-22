@@ -3112,6 +3112,7 @@ public class UIKeys
     public static final IKey TRANSFORMS_CONTEXT_INVERT = L10n.lang("bbs.ui.transforms.context.invert");
     public static final IKey TRANSFORMS_CONTEXT_INVERTS = L10n.lang("bbs.ui.transforms.context.inverts");
     public static final IKey TRANSFORMS_CONTEXT_INVERTS_OPTIONS = L10n.lang("bbs.ui.transforms.context.inverts_options");
+    public static final IKey TRANSFORMS_CONTEXT_INVERT_BEND = L10n.lang("bbs.ui.transforms.context.invert_bend");
     public static final IKey TRANSFORMS_CONTEXT_INVERT_PIVOT = L10n.lang("bbs.ui.transforms.context.invert_pivot");
     public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION = L10n.lang("bbs.ui.transforms.context.invert_rotation");
     public static final IKey TRANSFORMS_CONTEXT_INVERT_SCALE = L10n.lang("bbs.ui.transforms.context.invert_scale");
@@ -3128,6 +3129,7 @@ public class UIKeys
     public static final IKey TRANSFORMS_CONTEXT_RESET = L10n.lang("bbs.ui.transforms.context.reset");
     public static final IKey TRANSFORMS_CONTEXT_RESETS = L10n.lang("bbs.ui.transforms.context.resets");
     public static final IKey TRANSFORMS_CONTEXT_RESETS_OPTIONS = L10n.lang("bbs.ui.transforms.context.resets_options");
+    public static final IKey TRANSFORMS_CONTEXT_RESET_BEND = L10n.lang("bbs.ui.transforms.context.reset_bend");
     public static final IKey TRANSFORMS_CONTEXT_RESET_PIVOT = L10n.lang("bbs.ui.transforms.context.reset_pivot");
     public static final IKey TRANSFORMS_CONTEXT_RESET_ROTATION = L10n.lang("bbs.ui.transforms.context.reset_rotation");
     public static final IKey TRANSFORMS_CONTEXT_RESET_SCALE = L10n.lang("bbs.ui.transforms.context.reset_scale");

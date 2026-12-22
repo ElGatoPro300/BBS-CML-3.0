@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIBendRow;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -52,7 +53,6 @@ public class UIPoseEditor extends UIElement
     /** The categories of bones the user made, only when the setting for them is on */
     public UIPoseBoneCategories categories;
     public UITrackpad fix;
-    public UIPoseBend bend;
     public UIColor color;
     public UIToggle lighting;
     private UIElement appearanceRow;
@@ -112,7 +112,6 @@ public class UIPoseEditor extends UIElement
                 this.applyChildren((p) -> this.setFix(p, (float) this.fix.getValue()));
             });
         });
-        this.bend = new UIPoseBend((axis, value) -> this.forEachSelectedPose((pt) -> this.setBend(pt, axis, value)));
         this.color = new UIColor((c) -> this.applyColorToSelection(c));
         this.color.withAlpha();
         this.color.context((menu) ->
@@ -176,7 +175,7 @@ public class UIPoseEditor extends UIElement
             this.add(this.categories);
         }
 
-        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, this.bend, this.appearanceRow, this.texture, this.noShading.marginTop(4), this.armorOpacity.marginTop(4), this.transform.marginTop(4));
+        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, this.appearanceRow, this.texture, this.noShading.marginTop(4), this.armorOpacity.marginTop(4), this.transform.marginTop(4));
     }
 
     private void applyChildren(Consumer<PoseTransform> consumer)
@@ -351,7 +350,6 @@ public class UIPoseEditor extends UIElement
         this.noShading.setVisible(hasBones);
         this.armorOpacity.setVisible(hasBones);
         this.transform.setVisible(hasBones);
-        this.updateBend(hasBones && UIPoseBend.canBend(this.model));
         /* A hidden control still takes its place in the column: the one that is not shown (the texture of a bone, for a mob) is taken out of it */
         boolean showTexture = hasBones && this.model != null;
 
@@ -375,23 +373,6 @@ public class UIPoseEditor extends UIElement
 
         this.groups.setCurrentScroll(CollectionUtils.getSafe(list, i));
         this.pickBones(this.groups.getCurrent());
-    }
-
-    /** The bends are only in the column for a model that has some (see the texture above for the owners that arrange the controls). */
-    private void updateBend(boolean visible)
-    {
-        this.bend.setVisible(visible);
-
-        if (!visible && this.bend.getParent() == this)
-        {
-            this.bend.removeFromParent();
-            this.resize();
-        }
-        else if (visible && this.bend.getParent() == null)
-        {
-            this.addAfter(this.fix, this.bend);
-            this.resize();
-        }
     }
 
     /** Selects all the bones given that the list has, as a selection made by hand would. */
@@ -442,6 +423,14 @@ public class UIPoseEditor extends UIElement
         {
             super.editSecondaryRotation(edit);
             UIPoseEditor.this.syncPoseTransformToSelection();
+        }
+
+        @Override
+        protected void editBend(Consumer<PoseTransform> edit)
+        {
+            this.preCallback();
+            UIPoseEditor.this.forEachSelectedPose(edit);
+            this.postCallback();
         }
 
         UIPosePropTransform()
@@ -509,7 +498,7 @@ public class UIPoseEditor extends UIElement
         {
             lastLimb = "";
             this.fix.setValue(0F);
-            this.bend.setValue(null, null);
+            this.transform.setBendJoint(null);
             this.color.setColor(Colors.WHITE);
             this.lighting.setValue(false);
             this.noShading.setValue(false);
@@ -527,7 +516,7 @@ public class UIPoseEditor extends UIElement
         PoseTransform poseTransform = this.pose.get(primary);
 
         this.fix.setValue(poseTransform.fix);
-        this.bend.setValue(poseTransform.bend, UIPoseBend.jointOf(this.model, primary));
+        this.transform.setBendJoint(UIBendRow.jointOf(this.model, primary));
         this.color.setColor(poseTransform.color.getARGBColor());
         this.lighting.setValue(poseTransform.lighting == 0F);
         this.noShading.setValue(poseTransform.noshadingOpacity);
@@ -619,11 +608,6 @@ public class UIPoseEditor extends UIElement
     protected void setFix(PoseTransform transform, float value)
     {
         transform.fix = value;
-    }
-
-    protected void setBend(PoseTransform transform, int axis, float value)
-    {
-        transform.bend.setComponent(axis, value);
     }
 
     protected void setColor(PoseTransform transform, int value)

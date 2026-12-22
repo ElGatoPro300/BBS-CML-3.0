@@ -107,11 +107,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         controls.add(UI.label(UIKeys.POSE_CONTEXT_FIX));
         controls.add(this.poseEditor.fix);
 
-        if (this.poseEditor.bend.isVisible())
-        {
-            controls.add(this.poseEditor.bend);
-        }
-
         controls.add(this.poseColorRow());
 
         if (this.poseEditor.texture.isVisible())
@@ -303,12 +298,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         }
 
         @Override
-        protected void setBend(PoseTransform transform, int axis, float value)
-        {
-            apply(this.editor, this.keyframe, this.getGroup(transform), (poseT) -> poseT.bend.setComponent(axis, value));
-        }
-
-        @Override
         protected void setColor(PoseTransform transform, int value)
         {
             apply(this.editor, this.keyframe, this.getGroup(transform), (poseT) -> poseT.color.set(value));
@@ -412,6 +401,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 poseT.scale.set(1F, 1F, 1F);
                 poseT.resetRotation();
                 poseT.rotate2.zero();
+                poseT.bend.zero();
             });
             this.refillTransform();
         }
@@ -503,6 +493,13 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 poseT.scale.y += dy;
                 poseT.scale.z += dz;
             });
+        }
+
+        @Override
+        protected void editBend(Consumer<PoseTransform> edit)
+        {
+            this.checkRealtimeKeyframe();
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), edit);
         }
 
         @Override
