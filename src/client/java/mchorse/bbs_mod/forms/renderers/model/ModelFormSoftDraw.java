@@ -14,6 +14,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.render.BentLimb;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -515,11 +516,12 @@ public final class ModelFormSoftDraw
 
         for (ModelGroup bone : bones)
         {
-            ModelVAO vao = request.model().getVaos().get(bone);
+            ModelVAO vao = request.model().getDrawVao(bone);
             Matrix4f boneMatrix = bone.index >= 0 && bone.index < matrices.matrices.size() ? matrices.matrices.get(bone.index) : null;
 
             int count = vao == null ? 0 : vao.getPieceCount();
-            boolean inside = this.cameraInside(eye, boneMatrix, bone);
+            float[] box = this.geometryBox(request.model(), bone);
+            boolean inside = this.cameraInside(eye, boneMatrix, box);
 
             if (count > 1 && count <= MAX_PIECES_PER_LIMB && count <= budget && boneMatrix != null)
             {
@@ -533,12 +535,12 @@ public final class ModelFormSoftDraw
                 continue;
             }
 
-            Vector3f center = this.geometryCenter(bone);
+            Vector3f center = this.geometryCenter(box);
             CubicRenderer.PivotFrame frame = frames.get(bone.id);
 
             if (center != null && boneMatrix != null)
             {
-                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center), inside, this.radius(eye, boneMatrix, bone)));
+                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center), inside, this.radius(eye, boneMatrix, box)));
             }
             else if (frame != null)
             {
@@ -554,10 +556,8 @@ public final class ModelFormSoftDraw
     }
 
     /** Half the diagonal of the box around the cubes of a bone, in eye space: how far its surface reaches from its center. */
-    private double radius(Matrix4f eye, Matrix4f boneMatrix, ModelGroup bone)
+    private double radius(Matrix4f eye, Matrix4f boneMatrix, float[] box)
     {
-        float[] box = this.geometryBox(bone);
-
         if (box == null)
         {
             return 0D;
@@ -576,19 +576,24 @@ public final class ModelFormSoftDraw
     }
 
     /** The center of the box around the cubes of a bone, in the units the cubes are drawn in; {@code null} without cubes. */
-    private Vector3f geometryCenter(ModelGroup bone)
+    private Vector3f geometryCenter(float[] box)
     {
-        float[] box = this.geometryBox(bone);
-
         return box == null ? null : new Vector3f((box[0] + box[3]) * 0.5F, (box[1] + box[4]) * 0.5F, (box[2] + box[5]) * 0.5F);
     }
 
     /** The box around the cubes of a bone as min x, y, z then max x, y, z, in the units the cubes are drawn in; {@code null} without cubes. */
-    private float[] geometryBox(ModelGroup bone)
+    private float[] geometryBox(ModelInstance model, ModelGroup bone)
     {
         if (bone.cubes.isEmpty())
         {
             return null;
+        }
+
+        BentLimb limb = model.getBentLimb(bone);
+
+        if (limb != null)
+        {
+            return limb.getBox();
         }
 
         Vector3f min = new Vector3f(Float.MAX_VALUE);
@@ -604,10 +609,8 @@ public final class ModelFormSoftDraw
     }
 
     /** Whether the camera is inside the box around the cubes of a bone: from inside, every face of the limb points away from it. */
-    private boolean cameraInside(Matrix4f eye, Matrix4f boneMatrix, ModelGroup bone)
+    private boolean cameraInside(Matrix4f eye, Matrix4f boneMatrix, float[] box)
     {
-        float[] box = this.geometryBox(bone);
-
         if (box == null || boneMatrix == null)
         {
             return false;

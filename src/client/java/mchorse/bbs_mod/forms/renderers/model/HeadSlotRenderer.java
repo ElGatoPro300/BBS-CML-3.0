@@ -183,7 +183,7 @@ public final class HeadSlotRenderer
 
     private Matrix4f headMatrix(ModelInstance model)
     {
-        Matrix4f matrix = this.bones.get(model.getHeadBone()).matrix();
+        Matrix4f matrix = this.bones.get(model.getHeadBone()).attachment();
 
         if (matrix == null)
         {
@@ -191,7 +191,7 @@ public final class HeadSlotRenderer
 
             if (helmet != null)
             {
-                matrix = this.bones.get(helmet.group).matrix();
+                matrix = this.bones.get(helmet.group).attachment();
             }
         }
 

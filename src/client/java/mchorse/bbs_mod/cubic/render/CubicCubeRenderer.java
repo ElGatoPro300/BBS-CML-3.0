@@ -22,8 +22,6 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import java.util.Map;
-
 public class CubicCubeRenderer implements ICubicRenderer
 {
     private final static Vector3f v1 = new Vector3f();
@@ -55,6 +53,7 @@ public class CubicCubeRenderer implements ICubicRenderer
 
     private ModelVertex modelVertex = new ModelVertex();
     private ShapeKeys shapeKeys;
+    private BentLimbCache bends;
 
     public static void moveToPivot(MatrixStack stack, Vector3f pivot)
     {
@@ -116,9 +115,26 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.a = a;
     }
 
+    /** Lets the limbs bend: the shapes come from the cache of the model. */
+    public CubicCubeRenderer withBends(BentLimbCache bends)
+    {
+        this.bends = bends;
+
+        return this;
+    }
+
     @Override
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
     {
+        BentLimb limb = this.bends == null ? null : this.bends.get(group, this.shapeKeys);
+
+        if (limb != null)
+        {
+            this.renderBent(builder, stack, group, limb);
+
+            return false;
+        }
+
         for (ModelCube cube : group.cubes)
         {
             this.renderCube(builder, stack, group, cube);
@@ -169,43 +185,9 @@ public class CubicCubeRenderer implements ICubicRenderer
 
         for (int i = 0, c = baseData.vertices.size() / 3; i < c; i++)
         {
-            v1.set(baseData.vertices.get(i * 3));
-            v2.set(baseData.vertices.get(i * 3 + 1));
-            v3.set(baseData.vertices.get(i * 3 + 2));
-
-            n1.set(baseData.normals.get(i * 3));
-            n2.set(baseData.normals.get(i * 3 + 1));
-            n3.set(baseData.normals.get(i * 3 + 2));
-
-            u1.set(baseData.uvs.get(i * 3));
-            u2.set(baseData.uvs.get(i * 3 + 1));
-            u3.set(baseData.uvs.get(i * 3 + 2));
-
-            /* Apply shape keys */
-            if (this.shapeKeys != null && this.shapeKeys.shapeKeys != null)
-            {
-                for (Map.Entry<String, Float> entry : this.shapeKeys.shapeKeys.entrySet())
-                {
-                    ModelData data = mesh.data.get(entry.getKey());
-                    float value = entry.getValue();
-
-                    if (data != null)
-                    {
-                        /* final = temporary + lerp(initial, current, x) - initial */
-                        this.relativeShift(v1, baseData.vertices.get(i * 3), data.vertices.get(i * 3), value);
-                        this.relativeShift(v2, baseData.vertices.get(i * 3 + 1), data.vertices.get(i * 3 + 1), value);
-                        this.relativeShift(v3, baseData.vertices.get(i * 3 + 2), data.vertices.get(i * 3 + 2), value);
-
-                        this.relativeShift(n1, baseData.normals.get(i * 3), data.normals.get(i * 3), value);
-                        this.relativeShift(n2, baseData.normals.get(i * 3 + 1), data.normals.get(i * 3 + 1), value);
-                        this.relativeShift(n3, baseData.normals.get(i * 3 + 2), data.normals.get(i * 3 + 2), value);
-
-                        this.relativeShift(u1, baseData.uvs.get(i * 3), data.uvs.get(i * 3), value);
-                        this.relativeShift(u2, baseData.uvs.get(i * 3 + 1), data.uvs.get(i * 3 + 1), value);
-                        this.relativeShift(u3, baseData.uvs.get(i * 3 + 2), data.uvs.get(i * 3 + 2), value);
-                    }
-                }
-            }
+            mesh.readVertex(i * 3, this.shapeKeys, v1, n1, u1);
+            mesh.readVertex(i * 3 + 1, this.shapeKeys, v2, n2, u2);
+            mesh.readVertex(i * 3 + 2, this.shapeKeys, v3, n3, u3);
 
             /* Write vertices */
             this.normal.set(n1.x, n1.y, n1.z);
@@ -227,17 +209,21 @@ public class CubicCubeRenderer implements ICubicRenderer
         stack.pop();
     }
 
-    private void relativeShift(Vector3f temp, Vector3f initial, Vector3f current, float x)
+    /** Draws a limb as its joint bends it, in place of its cubes and meshes. */
+    private void renderBent(BufferBuilder builder, MatrixStack stack, ModelGroup group, BentLimb limb)
     {
-        temp.x = temp.x + Lerps.lerp(initial.x, current.x, x) - initial.x;
-        temp.y = temp.y + Lerps.lerp(initial.y, current.y, x) - initial.y;
-        temp.z = temp.z + Lerps.lerp(initial.z, current.z, x) - initial.z;
-    }
+        float[] positions = limb.getPositions();
+        float[] normals = limb.getNormals();
+        float[] uvs = limb.getUvs();
 
-    private void relativeShift(Vector2f temp, Vector2f initial, Vector2f current, float x)
-    {
-        temp.x = temp.x + Lerps.lerp(initial.x, current.x, x) - initial.x;
-        temp.y = temp.y + Lerps.lerp(initial.y, current.y, x) - initial.y;
+        for (int i = 0, c = limb.getVertexCount(); i < c; i++)
+        {
+            this.modelVertex.vertex.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+            this.modelVertex.uv.set(uvs[i * 2], uvs[i * 2 + 1]);
+            this.normal.set(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
+            stack.peek().getNormalMatrix().transform(this.normal);
+            this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
+        }
     }
 
     protected void writeVertex(BufferBuilder builder, MatrixStack stack, ModelGroup group, ModelVertex vertex, Vector3f normal)

@@ -48,6 +48,7 @@ public class CubicRenderer
     private static boolean processRenderRecursively(ICubicRenderer renderProcessor, BufferBuilder builder, MatrixStack stack, Model model, ModelGroup group)
     {
         stack.push();
+        renderProcessor.applyParentBend(stack, group);
         renderProcessor.applyGroupTransformations(stack, group);
 
         if (group.visible)
@@ -111,6 +112,7 @@ public class CubicRenderer
     private static void collectPivotFramesRec(MatrixStack stack, ModelGroup group, Set<String> wanted, Map<String, PivotFrame> out, boolean applyStretch)
     {
         stack.push();
+        ICubicRenderer.bendWithParent(stack, group);
 
         if (applyStretch)
         {
