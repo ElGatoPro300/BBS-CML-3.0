@@ -12,6 +12,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * The soft draws waiting for the flush of the current frame. It only keeps and
@@ -22,7 +23,18 @@ import java.util.List;
 public class SoftDrawQueue
 {
     private final SoftBatch<SoftDrawEntry> batch = new SoftBatch<>();
+    private final Supplier<Supplier<Runnable>> retainerSource;
     private boolean flushing;
+
+    public SoftDrawQueue()
+    {
+        this(null);
+    }
+
+    public SoftDrawQueue(Supplier<Supplier<Runnable>> retainerSource)
+    {
+        this.retainerSource = retainerSource;
+    }
 
     /** Whether a flush is running; draws made during it must stay live, never be queued again. */
     public boolean isFlushing()
@@ -45,6 +57,8 @@ public class SoftDrawQueue
 
         /* Addons wrap the draw itself; the scopes BBS keeps go around what they return */
         Runnable held = SoftTransparencyEvents.SUBMIT.invoker().wrap(draw);
+        Supplier<Runnable> retainer = this.retainerSource != null ? this.retainerSource.get() : null;
+        Runnable onRelease = retainer != null ? retainer.get() : null;
 
         this.batch.add(spec, new SoftDrawEntry(
             new Matrix4f(BBSRendering.getProjectionMatrix()),
@@ -52,7 +66,8 @@ public class SoftDrawQueue
             new Matrix4f(BBSRendering.getModelViewMatrix()),
             SoftFogSnapshot.capture(),
             RenderSystem.getShaderLights(),
-            ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(held)))
+            ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(held))),
+            onRelease
         ));
     }
 
@@ -75,7 +90,11 @@ public class SoftDrawQueue
 
     public void beginFrame()
     {
-        this.batch.clear();
+        for (SoftBatch.Entry<SoftDrawEntry> entry : this.batch.drain())
+        {
+            entry.payload().release();
+        }
+
         this.flushing = false;
     }
 

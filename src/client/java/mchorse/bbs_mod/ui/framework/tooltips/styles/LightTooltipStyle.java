@@ -16,7 +16,7 @@ public class LightTooltipStyle extends TooltipStyle
     @Override
     public int getTextColor()
     {
-        return 0;
+        return Colors.A100;
     }
 
     @Override

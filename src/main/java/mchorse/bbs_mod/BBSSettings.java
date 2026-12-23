@@ -89,7 +89,7 @@ public class BBSSettings {
 	public static ValueOverlayLayouts overlayLayouts;
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
-	public static ValueInt userIntefaceScale;
+	public static ValueFloat userIntefaceScale;
 	public static ValueInt tooltipStyle;
 	public static ValueInt taskBarPosition;
 	public static ValueFloat fov;
@@ -322,10 +322,10 @@ public class BBSSettings {
 	public static ValueBoolean recordingAutoCaptureMobActions;
 	public static ValueBoolean recordingVanillaMobPlaybackDefault;
 	public static ValueBoolean recordingMobNbtForTextureMods;
+	public static ValueBoolean recordingHideCapturedEntities;
 	public static ValueBoolean recordingMobCaptureOnAlt;
 	public static ValueBoolean recordingSoundRealDuration;
 	public static ValueBoolean recordingSoundOneTickWhole;
-	public static ValueBoolean recordingMobCaptureConditionsSummary;
 	public static ValueMobCaptureConditions recordingMobCaptureConditions;
 	/** Whether a moving world item gets a corrective clip every N ticks; off, only its spawn and its changes are recorded. */
 	public static ValueBoolean recordingItemPositionCorrection;
@@ -793,7 +793,7 @@ public class BBSSettings {
         builder.register(textureBrowser);
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
-		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
+		userIntefaceScale = builder.getFloat("ui_scale", 2F, 0F, 4F);
 		tooltipStyle = builder.getInt("tooltip_style", 1);
 		taskBarPosition = builder.getInt("task_bar_position", 0, 0, 3);
 		fov = builder.getFloat("fov", 40, 0, 180);
@@ -1013,10 +1013,10 @@ public class BBSSettings {
 		recordingAutoCaptureMobActions = builder.getBoolean("auto_capture_mob_actions", true);
 		recordingVanillaMobPlaybackDefault = builder.getBoolean("vanilla_mob_playback_default", false);
 		recordingMobNbtForTextureMods = builder.getBoolean("mob_nbt_texture_mods", true);
+		recordingHideCapturedEntities = builder.getBoolean("hide_captured_entities", true);
 		recordingMobCaptureOnAlt = builder.getBoolean("mob_capture_on_alt", false);
 		recordingSoundRealDuration = builder.getBoolean("sound_real_duration", true);
 		recordingSoundOneTickWhole = builder.getBoolean("sound_one_tick_whole", false);
-		recordingMobCaptureConditionsSummary = builder.getBoolean("mob_capture_conditions_summary", true);
 		recordingMobCaptureConditions = new ValueMobCaptureConditions("mob_capture_conditions");
 		builder.register(recordingMobCaptureConditions);
 		recordingMobCaptureConditions.invisible();

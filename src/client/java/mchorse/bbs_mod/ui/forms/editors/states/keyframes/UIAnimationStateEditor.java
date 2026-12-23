@@ -134,6 +134,14 @@ public class UIAnimationStateEditor extends UIElement
         return this.state;
     }
 
+    /** Whether a track of the state has keys: a container with many entries leaves out the ones not in use, unless their tracks have. */
+    private boolean hasKeys(String path)
+    {
+        KeyframeChannel<?> channel = this.state.properties.properties.get(path);
+
+        return channel != null && !channel.isEmpty();
+    }
+
     public void setState(AnimationState state)
     {
         UIKeyframes lastEditor = null;
@@ -164,7 +172,7 @@ public class UIAnimationStateEditor extends UIElement
         List<UIKeyframeSheet> formSheets = new ArrayList<>();
 
         ModelMaterialTracks.prepare(this.editor.form);
-        for (String key : FormUtils.collectPropertyPaths(this.editor.form))
+        for (String key : FormUtils.collectPropertyPaths(this.editor.form, this::hasKeys, false))
         {
             KeyframeChannel property = this.state.properties.getOrCreate(this.editor.form, key);
 

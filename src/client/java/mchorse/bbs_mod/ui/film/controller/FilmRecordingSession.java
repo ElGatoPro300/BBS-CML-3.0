@@ -184,11 +184,10 @@ public class FilmRecordingSession
 
         this.host.actorControl().toggleMousePointer(false);
 
-        this.openRecordOverlay(false);
+        this.openRecordOverlay();
     }
 
-    /** @param mobToMorph whether the option to pick the nearby mobs starts on (when the mobs window was closed without starting) */
-    private void openRecordOverlay(boolean mobToMorph)
+    private void openRecordOverlay()
     {
         UIRecordOverlayPanel panel = new UIRecordOverlayPanel(
             UIKeys.FILM_CONTROLLER_RECORD_TITLE,
@@ -197,16 +196,13 @@ public class FilmRecordingSession
             true
         );
 
-        panel.onMobCaptureCancel(() -> this.openRecordOverlay(true));
-        panel.setMobToMorph(mobToMorph);
-
         UIIcon icon = new UIIcon(Icons.UPLOAD, (b) -> panel.submit(Arrays.asList("outside")));
 
         icon.tooltip(UIKeys.FILM_GROUPS_OUTSIDE);
-        panel.bar.add(icon);
+        panel.addGroup(icon);
         panel.keys().register(Keys.RECORDING_GROUP_OUTSIDE, icon::clickItself);
 
-        UIOverlay.addOverlay(this.host.uiContext(), panel);
+        UIOverlay.addOverlay(this.host.uiContext(), panel, 440, 380);
     }
 
     public void startRecording(List<String> groups)
@@ -242,13 +238,8 @@ public class FilmRecordingSession
         }
 
         /* What the mob capture overlay picked is captured at the start of the take */
-        MobCaptureSetup setup = MobCaptureSetup.pending;
-
-        if (setup != null)
-        {
-            BBSModClient.getFilms().getEditorMobCapture().bulkCapture(this.host.panel().getData(), this.recordingTick, setup);
-            MobCaptureSetup.pending = null;
-        }
+        BBSModClient.getFilms().getEditorMobCapture().begin(film, this.recordingTick, MobCaptureSetup.pending);
+        MobCaptureSetup.pending = null;
         this.recording = true;
         this.recordingCountdown = Math.max(0, TimeUtils.toTick(BBSSettings.recordingCountdown.get()));
         this.recordingGroups = groups;

@@ -102,6 +102,26 @@ final class ServerFilmActionHandlers
         });
     }
 
+    /** A client started or ended a capture: from then on it is told what happens to the mobs around the player. */
+    static void handleMobCapture(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    {
+        boolean running = buf.readBoolean();
+        boolean births = buf.readBoolean();
+        boolean allowed = PermissionUtils.arePanelsAllowed(server, player) && BbsOpManager.canEdit(player, BbsOpDomain.RECORD);
+
+        server.execute(() ->
+        {
+            if (running && allowed)
+            {
+                BBSMod.getActions().startCapture(player, births);
+            }
+            else
+            {
+                BBSMod.getActions().stopCapture(player.getUuid());
+            }
+        });
+    }
+
     static void handleToggleFilm(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))

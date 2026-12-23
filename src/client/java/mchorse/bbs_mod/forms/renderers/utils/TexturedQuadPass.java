@@ -139,6 +139,12 @@ public final class TexturedQuadPass
             {
                 drawEffects(plan, bounds, spec.format(), spec.shader(), drawStack, color, spec);
                 drawGlint(glint, color.a, texture, drawStack, space, quadXY, uvXY, spec.overlay(), light);
+
+                /* What the model forms inside wrote in the second attachment is added over the quad with the emission boost of the pack, so only that blooms */
+                if (spec.emission() != null)
+                {
+                    drawEmission(spec.emission(), drawStack, quadXY, uvXY, spec.frontNz(), color.a);
+                }
             }
 
             ShellGroupPasses.each(form, wholePlan, formOpacity, color.a, shellGlint,
@@ -554,9 +560,36 @@ public final class TexturedQuadPass
         float frontNz,
         boolean cullFaces,
         FlatGlintSpace glintSpace,
-        CurvedPlaneGeometry.CurveConfig curve
+        CurvedPlaneGeometry.CurveConfig curve,
+        Texture emission
     )
     {
+        public Spec(
+            Form form,
+            VertexFormat format,
+            Texture texture,
+            Supplier<ShaderProgram> shader,
+            MatrixStack matrices,
+            Color color,
+            float[] quadXY,
+            float[] uvXY,
+            int overlay,
+            int light,
+            boolean ui,
+            boolean picking,
+            boolean still,
+            boolean framebufferMode,
+            boolean linear,
+            boolean mipmap,
+            float frontNz,
+            boolean cullFaces,
+            FlatGlintSpace glintSpace,
+            CurvedPlaneGeometry.CurveConfig curve
+        )
+        {
+            this(form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light, ui, picking, still, framebufferMode, linear, mipmap, frontNz, cullFaces, glintSpace, curve, null);
+        }
+
         public Spec(
             Form form,
             VertexFormat format,
@@ -579,7 +612,7 @@ public final class TexturedQuadPass
             FlatGlintSpace glintSpace
         )
         {
-            this(form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light, ui, picking, still, framebufferMode, linear, mipmap, frontNz, cullFaces, glintSpace, null);
+            this(form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light, ui, picking, still, framebufferMode, linear, mipmap, frontNz, cullFaces, glintSpace, null, null);
         }
     }
 }

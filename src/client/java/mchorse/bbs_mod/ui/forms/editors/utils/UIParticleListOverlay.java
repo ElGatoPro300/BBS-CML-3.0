@@ -13,10 +13,8 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
-import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UITabStrip;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
@@ -32,14 +30,15 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Tabbed Vanilla Particle picker overlay with All/Favorites tabs, mod/namespace filter,
- * live animated sprite/item preview, and live argument editing.
+ * live animated sprite/item preview, and live argument editing. As a {@link #picker} it stays open to add types to a list
+ * or take them off it, in place of the arguments.
  */
 public final class UIParticleListOverlay extends UIOverlayPanel
 {
@@ -48,7 +47,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
     private static final int TAB_BAR_HEIGHT = 22;
     private static final int CONTROL_HEIGHT = 20;
     private static final int HEADER_CARD_HEIGHT = 36;
-    private static final int STAR_ZONE_WIDTH = 22;
+    private static final long DOUBLE_CLICK = 300L;
     private static final int STAR_ACTIVE_COLOR = 0xffffc845;
     private static final int STAR_INACTIVE_COLOR = 0x88aab3c2;
 
@@ -62,6 +61,9 @@ public final class UIParticleListOverlay extends UIOverlayPanel
     private final Map<String, Integer> namespaceCounts;
     private final Consumer<Identifier> callback;
     private final Consumer<String> argumentsCallback;
+    /** Whether a type is in the list this picks for; {@code null} when it picks one type. */
+    private final Predicate<String> chosen;
+    private final Consumer<String> toggle;
 
     private final UITabStrip tabs;
     private final UIElement leftPane;
@@ -78,11 +80,24 @@ public final class UIParticleListOverlay extends UIOverlayPanel
     private final UIVanillaParticlePreview preview;
     private final UITextbox argumentsField;
     private final UIButton exampleButton;
+    private final UIButton pickButton;
 
     private Tab activeTab = Tab.ALL;
     private String selectedNamespace = RegistryNamespaceCatalog.NAMESPACE_ALL;
     private String selectedId = "";
     private String currentArguments = "";
+    private long lastClick;
+
+    /**
+     * Picks the types of a list, any number of them.
+     *
+     * @param chosen whether a type is in the list
+     * @param toggle puts a type in the list, or takes it off when it is there
+     */
+    public static UIParticleListOverlay picker(Predicate<String> chosen, Consumer<String> toggle)
+    {
+        return new UIParticleListOverlay(null, null, null, chosen, toggle);
+    }
 
     public UIParticleListOverlay(ParticleSettings selected, Consumer<Identifier> callback)
     {
@@ -91,12 +106,19 @@ public final class UIParticleListOverlay extends UIOverlayPanel
 
     public UIParticleListOverlay(ParticleSettings selected, Consumer<Identifier> callback, Consumer<String> argumentsCallback)
     {
+        this(selected, callback, argumentsCallback, null, null);
+    }
+
+    private UIParticleListOverlay(ParticleSettings selected, Consumer<Identifier> callback, Consumer<String> argumentsCallback, Predicate<String> chosen, Consumer<String> toggle)
+    {
         super(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_TITLE);
 
         this.resizable(460, 290);
 
         this.callback = callback;
         this.argumentsCallback = argumentsCallback;
+        this.chosen = chosen;
+        this.toggle = toggle;
 
         for (Identifier id : Registries.PARTICLE_TYPE.getIds())
         {
@@ -123,18 +145,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         this.modButton = new UIButton(IKey.EMPTY, (b) -> this.openNamespaceMenu());
         this.modButton.relative(this.leftPane).xy(0, 0).w(1F).h(CONTROL_HEIGHT);
 
-        this.rows = new ParticleList(this::onRowSelected, this::toggleFavorite);
-        this.rows.background();
-
-        for (String id : this.allIds)
-        {
-            Identifier rid = Identifier.tryParse(id);
-            ParticleSettings iconSettings = new ParticleSettings();
-
-            iconSettings.particle = rid;
-            iconSettings.arguments = id.equals(this.selectedId) ? this.currentArguments : "";
-            this.rows.icons.put(id, new VanillaParticleIcon(iconSettings));
-        }
+        this.rows = new ParticleList(this::onRowSelected, this::toggleFavorite, chosen);
 
         this.list = new UISearchList<>(this.rows);
         this.list.label(UIKeys.GENERAL_SEARCH);
@@ -186,7 +197,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
 
         headerCard.add(this.selectedTitleLabel, this.selectedIdLabel, this.favoriteButton, this.copyButton);
 
-        int argsAreaH = 44;
+        int argsAreaH = chosen == null ? 44 : CONTROL_HEIGHT;
 
         this.preview = new UIVanillaParticlePreview();
         this.preview.relative(this.rightPane).xy(0, HEADER_CARD_HEIGHT + 6).w(1F).h(1F, -(HEADER_CARD_HEIGHT + argsAreaH + 12));
@@ -206,7 +217,10 @@ public final class UIParticleListOverlay extends UIOverlayPanel
 
         argsContainer.add(argsLabel, this.exampleButton, this.argumentsField);
 
-        this.rightPane.add(headerCard, this.preview, argsContainer);
+        this.pickButton = new UIButton(UIKeys.GENERAL_ADD, (b) -> this.togglePicked());
+        this.pickButton.relative(this.rightPane).x(0).y(1F, -argsAreaH).w(1F).h(argsAreaH);
+
+        this.rightPane.add(headerCard, this.preview, chosen == null ? argsContainer : this.pickButton);
         this.content.add(this.tabs, this.leftPane, this.rightPane);
 
         this.updateNamespaceButtonLabel();
@@ -358,8 +372,11 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         }
 
         String id = values.get(0);
+        long now = System.currentTimeMillis();
+        boolean twice = id.equals(this.selectedId) && now - this.lastClick < DOUBLE_CLICK;
 
         this.selectedId = id;
+        this.lastClick = twice ? 0L : now;
 
         Identifier rid = Identifier.tryParse(id);
 
@@ -369,6 +386,26 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         }
 
         this.updateSelectionDetails();
+
+        if (twice)
+        {
+            this.togglePicked();
+        }
+    }
+
+    private void togglePicked()
+    {
+        if (this.toggle != null && !this.selectedId.isEmpty())
+        {
+            this.toggle.accept(this.selectedId);
+            this.updatePickButton();
+        }
+    }
+
+    private void updatePickButton()
+    {
+        this.pickButton.setEnabled(!this.selectedId.isEmpty());
+        this.pickButton.label = this.chosen != null && this.chosen.test(this.selectedId) ? UIKeys.GENERAL_REMOVE : UIKeys.GENERAL_ADD;
     }
 
     private void onArgumentsEdited(String args)
@@ -430,6 +467,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         }
 
         this.updateFavoriteButton();
+        this.updatePickButton();
         this.refreshSelectedPreview();
     }
 
@@ -445,7 +483,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
 
             iconSettings.particle = rid;
             iconSettings.arguments = this.currentArguments;
-            this.rows.icons.put(this.selectedId, new VanillaParticleIcon(iconSettings));
+            this.rows.setIcon(this.selectedId, iconSettings);
         }
     }
 
@@ -460,78 +498,46 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         );
     }
 
-    private static final class ParticleList extends UIStringList
+    /** Every type, with a star for the favorites at the end of the row and a bar at the start for the ones that are in the list this picks for. */
+    private static final class ParticleList extends UIParticleIdList
     {
-        private final Map<String, VanillaParticleIcon> icons = new HashMap<>();
         private final Consumer<String> onToggleFavorite;
+        private final Predicate<String> chosen;
 
-        private ParticleList(Consumer<List<String>> callback, Consumer<String> onToggleFavorite)
+        private ParticleList(Consumer<List<String>> callback, Consumer<String> onToggleFavorite, Predicate<String> chosen)
         {
             super(callback);
 
             this.onToggleFavorite = onToggleFavorite;
-            this.scroll.scrollItemSize = 30;
+            this.chosen = chosen;
         }
 
         @Override
-        public boolean subMouseClicked(UIContext context)
+        protected void clickAction(String id)
         {
-            if (this.area.isInside(context) && context.mouseButton == 0 && this.isInsideStarZone(context.mouseX))
-            {
-                String clicked = this.getElementAt(this.scroll.getIndex(context.mouseX, context.mouseY));
-
-                if (clicked != null && this.onToggleFavorite != null)
-                {
-                    this.onToggleFavorite.accept(clicked);
-
-                    return true;
-                }
-            }
-
-            return super.subMouseClicked(context);
+            this.onToggleFavorite.accept(id);
         }
 
         @Override
-        protected void renderElementPart(UIContext context, String element, int i, int x, int y, boolean hover, boolean selected)
+        protected void renderElementPart(UIContext context, String id, int i, int x, int y, boolean hover, boolean selected)
         {
-            FontRenderer font = context.batcher.getFont();
-            int iconX = x + 4;
-            int iconY = y + (this.scroll.scrollItemSize - 20) / 2;
+            super.renderElementPart(context, id, i, x, y, hover, selected);
 
-            context.batcher.box(iconX, iconY, iconX + 20, iconY + 20, Colors.A25);
-
-            VanillaParticleIcon icon = this.icons.get(element);
-
-            if (icon != null)
+            if (this.chosen != null && this.chosen.test(id))
             {
-                icon.draw(context, iconX + 1, iconY + 1, 18, 18, Colors.WHITE);
+                context.batcher.box(x, y, x + 2, y + this.scroll.scrollItemSize, Colors.A100 | BBSSettings.primaryColor.get());
             }
+        }
 
-            int colon = element.indexOf(':');
-            String path = colon >= 0 ? element.substring(colon + 1) : element;
-            String ns = RegistryNamespaceCatalog.extractNamespace(element);
-            int textX = iconX + 24;
-            int maxW = Math.max(20, this.area.w - (textX - this.area.x) - STAR_ZONE_WIDTH - 4);
-            String title = font.limitToWidth(path, maxW);
-            String sub = font.limitToWidth(ns, maxW);
-
-            context.batcher.textShadow(title, textX, y + 4, hover || selected ? Colors.HIGHLIGHT : Colors.WHITE);
-            context.batcher.textShadow(sub, textX, y + 16, Colors.LIGHTEST_GRAY);
-
-            boolean favorite = KeyFavorites.isFavorite(BBSSettings.favoriteParticles, element);
+        @Override
+        protected void renderAction(UIContext context, String id, int x, int y, boolean hover)
+        {
+            boolean favorite = KeyFavorites.isFavorite(BBSSettings.favoriteParticles, id);
 
             if (favorite || hover)
             {
-                int starX = this.area.ex() - STAR_ZONE_WIDTH + 3;
-                int starY = y + (this.scroll.scrollItemSize - 16) / 2;
-
-                context.batcher.icon(Icons.FAVORITE, favorite ? STAR_ACTIVE_COLOR : STAR_INACTIVE_COLOR, starX, starY);
+                context.batcher.icon(Icons.FAVORITE, favorite ? STAR_ACTIVE_COLOR : STAR_INACTIVE_COLOR, x, y);
             }
-        }
-
-        private boolean isInsideStarZone(int mouseX)
-        {
-            return mouseX >= this.area.ex() - STAR_ZONE_WIDTH && mouseX <= this.area.ex();
         }
     }
 }
