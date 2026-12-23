@@ -12,7 +12,8 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.LeashKnotEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.vehicle.VehicleEntity;
+import net.minecraft.entity.vehicle.AbstractMinecartEntity;
+import net.minecraft.entity.vehicle.BoatEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtDouble;
 import net.minecraft.nbt.NbtElement;
@@ -66,7 +67,7 @@ public class DamageControl
 
         for (Entity entity : this.world.iterateEntities())
         {
-            if (entity instanceof LivingEntity || entity instanceof VehicleEntity)
+            if (entity instanceof LivingEntity || entity instanceof BoatEntity || entity instanceof AbstractMinecartEntity)
             {
                 this.rememberPlace(entity);
             }
