@@ -211,16 +211,15 @@ final class OutlineMobLayersDraw
             color = new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
         }
 
-        int mask = scope.maskOf(style);
+        OutlineCut cut = scope.cutOf(style);
 
-        if (!pack && mask != 0)
+        if (!pack)
         {
-            OutlineGeometryPaint.mask(program, true, scope.overBody(style));
-            RenderSystem.setShaderTexture(3, mask);
+            cut.apply(program);
         }
 
         try (PackEmission boost = boosted ? new PackEmission(program, emission) : null;
-             PackBodyMask hidden = pack && mask != 0 && PackBodyMask.supports(program) ? new PackBodyMask(program, mask) : null)
+             PackBodyMask hidden = pack ? cut.pack(program, 0) : null)
         {
             for (Map.Entry<OutlineMobShells.Scope.Batch, List<OutlineMobCuboid>> group : groups.entrySet())
             {
@@ -299,14 +298,13 @@ final class OutlineMobLayersDraw
         OutlineImmediateLayers.run(mine, alpha, !scope.replaying, scope.space, (program, grow, color, layer) ->
         {
             OutlineGeometryStyle style = layer.style();
-            int mask = scope.maskOf(style);
-            boolean masked = mask != 0;
+            OutlineCut cut = scope.cutOf(style);
+            boolean masked = !cut.isNone();
             Runnable remask = () ->
             {
                 if (!pack && masked)
                 {
-                    OutlineGeometryPaint.mask(program, true, scope.overBody(style));
-                    RenderSystem.setShaderTexture(3, mask);
+                    cut.apply(program);
                 }
             };
 
@@ -336,7 +334,7 @@ final class OutlineMobLayersDraw
                 boolean gradient = spread != null && spread.isVisible() && sideColors == null && !textured;
 
                 try (PackEmission boost = boosted ? new PackEmission(program, emission) : null;
-                     PackBodyMask hidden = pack && masked && PackBodyMask.supports(program) ? new PackBodyMask(program, mask) : null)
+                     PackBodyMask hidden = pack ? cut.pack(program, 0) : null)
                 {
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
@@ -524,7 +522,7 @@ final class OutlineMobLayersDraw
 
         scope.eachGroup(() ->
         {
-            scope.bodyMask = scope.renderMask();
+            scope.bodyMask = scope.renderMask(false);
             scope.findFieldCuboids();
 
             try

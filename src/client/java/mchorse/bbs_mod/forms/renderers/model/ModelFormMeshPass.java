@@ -178,6 +178,13 @@ final class ModelFormMeshPass
         {
             this.renderSurfacesOnly(geometry, model, newStack, program, color, light, overlay, colorPlan, colorBounds, glintTable, shapeKeys, modelTexture, draw);
 
+            OutlineGeometryTable overBody = ModelFormCubeShells.of(resolveShellsWithGlow(outlineTable, colorPlan, groups, outlineTable != null && shellPlain, splitColor));
+
+            if (overBody != null)
+            {
+                new ModelFormCubeShells(model, newStack, elements, colorBounds, program, color, light, overlay, shellTexture, modelTexture, shapeKeys, textures, originalMaterials, glintTable, bodyOff).draw(overBody, true);
+            }
+
             return;
         }
 
@@ -192,7 +199,14 @@ final class ModelFormMeshPass
 
         if (SoftGlintDefer.isOnly())
         {
-            this.renderGlintOnly(model, newStack, color, light, overlay, glintTable, shapeKeys, textures, originalMaterials, outlineTable, shellTexture, elements, shellAlpha, modelTexture);
+            this.renderGlintOnly(model, newStack, color, light, overlay, glintTable, shapeKeys, textures, originalMaterials, ModelFormCubeShells.around(outlineTable), shellTexture, elements, shellAlpha, modelTexture);
+
+            OutlineGeometryTable overBody = ModelFormCubeShells.of(outlineTable);
+
+            if (overBody != null)
+            {
+                new ModelFormCubeShells(model, newStack, elements, colorBounds, program, color, light, overlay, shellTexture, modelTexture, shapeKeys, textures, originalMaterials, glintTable, false).drawGlint(overBody);
+            }
 
             return;
         }
@@ -200,8 +214,8 @@ final class ModelFormMeshPass
         boolean shellFirst = outlineTable != null && shellPlain && SoftReplay.drawsShell() && SoftReplay.drawsLive();
         OutlineGeometryTable outlines = resolveShellsWithGlow(outlineTable, colorPlan, groups, shellFirst, splitColor);
         /* The outlines around every cube are drawn after the body; the ones around the form, which the body paints over, before it (null when there are none) */
-        OutlineGeometryTable cubes = shellFirst && !splitColor && !bodyOff && ModelFormCubeShells.supports(model, colorPlan, shellAlpha, color.a) ? outlines.onlyStyles(OutlineGeometryRenderer::showsOverBody) : null;
-        OutlineGeometryTable shells = outlines == null ? null : cubes == null ? outlines.aroundForm() : outlines.onlyStyles((style) -> !OutlineGeometryRenderer.showsOverBody(style));
+        OutlineGeometryTable cubes = SoftReplay.drawsOverBody() ? ModelFormCubeShells.of(outlines) : null;
+        OutlineGeometryTable shells = ModelFormCubeShells.around(outlines);
 
         int[] firstMask = {0};
         int[] shellMask = {0};
@@ -274,7 +288,7 @@ final class ModelFormMeshPass
             firstMask[0] = ModelFormShellPass.bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
         }
 
-        if (splitColor)
+        if (splitColor && shells != null)
         {
             this.renderSplitColorBeforeBody(model, newStack, program, color, light, colorBounds, groups, shellFirstDraw, shellOnlyDraw, glintFirst);
         }
@@ -316,7 +330,7 @@ final class ModelFormMeshPass
 
         if (cubes != null)
         {
-            ModelFormCubeShells.draw(model, newStack, cubes, elements, program, shellAlpha, light, shellTexture, modelTexture, glintTable, () -> ModelFormShellPass.bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials));
+            new ModelFormCubeShells(model, newStack, elements, colorBounds, program, color, light, overlay, shellTexture, modelTexture, shapeKeys, textures, originalMaterials, glintTable, bodyOff).draw(cubes, SoftReplay.drawsLive());
         }
 
         if (shellGlint || cubes != null)
@@ -372,15 +386,13 @@ final class ModelFormMeshPass
         }
     }
 
-    private void renderGlintOnly(ModelInstance model, MatrixStack newStack, Color color, int light, int overlay, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlines, Link shellTexture, ColorElementPlans elements, float shellAlpha, int modelTexture)
+    private void renderGlintOnly(ModelInstance model, MatrixStack newStack, Color color, int light, int overlay, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, float shellAlpha, int modelTexture)
     {
-        if (outlines == null)
+        if (outlineTable == null)
         {
             return;
         }
 
-        /* The body is translucent: its outline goes around the form, as its color does (see ModelFormShellPass#shellPieces) */
-        OutlineGeometryTable outlineTable = outlines.aroundForm();
         int hidden = ModelFormShellPass.bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
         GlintElementViews onShells = GlintElementViews.of(glintTable, outlineTable);
         Runnable onOutline = () -> onShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, shellAlpha)), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->

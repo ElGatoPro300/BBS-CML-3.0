@@ -19,12 +19,4 @@ public record OutlineGeometryLayer(OutlineGeometryStyle style, float inflate, Re
     {
         return this.inflate - this.style.width();
     }
-
-    /** @return the same shell around the form only, for a draw that cannot show the ones of the cubes */
-    public OutlineGeometryLayer aroundForm()
-    {
-        OutlineGeometryStyle around = this.style.withPerCube(OutlineGeometryStyle.AROUND_FORM);
-
-        return around == this.style ? this : new OutlineGeometryLayer(around, this.inflate, this.membership);
-    }
 }

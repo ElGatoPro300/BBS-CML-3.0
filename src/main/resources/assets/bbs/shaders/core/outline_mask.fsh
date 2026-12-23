@@ -1,8 +1,8 @@
 #version 150
 
+#moj_import <bbs:bbs_body_mask.glsl>
+
 uniform sampler2D Sampler0;
-/* The silhouette of the body, where the shell of an outline (Geometry) is left out, as the color of that outline is (UseMask in outline_geometry.fsh) */
-uniform sampler2D Sampler3;
 uniform int UseMask;
 /* 1 when the contour has an opacity of its own (its output layer): what is captured is in the silhouette whatever alpha its vertices have */
 uniform float SolidAlpha;
@@ -18,7 +18,7 @@ out vec4 fragColor[2];
 
 void main()
 {
-    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
+    if (bbsBodyMaskShown(UseMask) <= 0.0)
     {
         discard;
     }

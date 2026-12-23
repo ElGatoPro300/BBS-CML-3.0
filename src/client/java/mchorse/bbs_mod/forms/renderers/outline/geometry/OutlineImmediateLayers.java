@@ -162,7 +162,7 @@ public final class OutlineImmediateLayers
 
                 if (color != null)
                 {
-                    geometry.draw(program, layer.inflate() / 16F, color, layer);
+                    OutlineGeometryPaint.layer(layer.style(), () -> geometry.draw(program, layer.inflate() / 16F, color, layer));
                 }
             }
         }

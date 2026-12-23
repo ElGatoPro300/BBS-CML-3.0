@@ -76,9 +76,15 @@ public final class OutlineGroupShells
 
     public static int premask()
     {
+        return premask(false);
+    }
+
+    /** @param withDepth whether the depth of the bodies of the group is needed too (see {@link OutlineBodyMask#depthOf}) */
+    public static int premask(boolean withDepth)
+    {
         Frame frame = entered != null ? entered : active;
 
-        return frame == null ? 0 : frame.premask();
+        return frame == null ? 0 : frame.premask(withDepth);
     }
 
     /** Wraps a draw that a queue replays after the frame closed, so it runs inside the group it was submitted from: it gets the silhouette of the whole group and its anchor, as a live draw does. */
@@ -228,7 +234,7 @@ public final class OutlineGroupShells
         /** The frame that was open when this one was isolated from it, or {@code null}. */
         private Frame outer;
 
-        private int premask()
+        private int premask(boolean withDepth)
         {
             if (this.preBody == null)
             {
@@ -240,7 +246,7 @@ public final class OutlineGroupShells
                 this.preSlot = 1 + nextSlot++ % (OutlineBodyMask.SLOTS - 1);
             }
 
-            return OutlineBodyMask.render(this.preBody, this.preSlot, this.preHolder);
+            return OutlineBodyMask.render(this.preBody, this.preSlot, this.preHolder, withDepth);
         }
     }
 }

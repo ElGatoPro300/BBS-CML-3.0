@@ -29,7 +29,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.GameRenderer;
@@ -52,7 +51,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -62,7 +60,7 @@ import java.util.function.Supplier;
  * innermost. It takes two passes around the draw of the body: the color of the shells before it, without writing depth, so the
  * body covers what is not the rim; and the depth of every layer of each group after it (the nearest wins), so a shader pack that reads the
  * depth buffer does not take the rim for the sky. The layers that go around every cube instead of the form are drawn after the
- * body (see {@link #drawOverBody}). All of it is skipped while the shadow map of a shader pack is drawn.
+ * body (see {@link #showsOverBody}). All of it is skipped while the shadow map of a shader pack is drawn.
  */
 public final class OutlineGeometryRenderer
 {
@@ -166,28 +164,16 @@ public final class OutlineGeometryRenderer
         return VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
     }
 
-    /** @return whether the outline of a layer shows over the body too, so {@link #drawOverBody} draws it and not the pass before the body */
+    /** @return whether the outline of a layer shows over the body too, so it is drawn after the body and not before it */
     public static boolean showsOverBody(OutlineGeometryStyle style)
     {
-        return OutlineGeometryPaint.overBody(style, usesPackProgram()) > 0F;
+        return OutlineGeometryPaint.overBody(style) > 0F;
     }
 
-    /**
-     * Draws the shells that show over the body (the outline around every cube) once an opaque body is drawn: their depth and then their color, so the nearest shell of a pixel is the one that is
-     * seen and only what is in front of it hides it.
-     *
-     * @param silhouette makes the silhouette of the body; asked only while the inner lines of some layer fade, since no other case needs it
-     * @return the silhouette, or 0 when it was not needed
-     */
-    public static int drawOverBody(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture, IntSupplier silhouette)
+    /** @return whether the inner lines of a layer are fading, which needs the silhouette of the body */
+    public static boolean fades(OutlineGeometryStyle style)
     {
-        boolean pack = usesPackProgram();
-        int mask = table.hasStyle((style) -> OutlineGeometryPaint.fades(style, pack)) ? silhouette.getAsInt() : 0;
-
-        drawDepth(instance, stack, table, texture);
-        drawColor(instance, stack, table, opacity, light, texture, null, mask);
-
-        return mask;
+        return OutlineGeometryPaint.fades(style);
     }
 
     /** Writes the depth of every layer of each group where the body is not in front of it, and no color. */
@@ -416,7 +402,7 @@ public final class OutlineGeometryRenderer
         redraw(instance, stack, table, program, tint, light, texture, redraw, only, 0);
     }
 
-    /** @param mask the texture of the silhouette of the body that hides the faces of the outline where it is set (0 for none); only a program that reads it (one of a pack that was patched) uses it */
+    /** @param mask the texture of the silhouette of the body that hides the faces of the outline where it is set (0 for none); only a program that reads it uses it (see {@link OutlineCut}) */
     public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
@@ -452,17 +438,6 @@ public final class OutlineGeometryRenderer
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(false);
-        }
-
-        /* The silhouette of a translucent body, for a program of ours (the model, the capture of the halo, the emission): it discards where the body is, as the body does where it is opaque and is
-         * drawn over the outline. The programs of a pack read it through PackBodyMask (see ShellRenderer) */
-        GlUniform hidden = mask != 0 && !VanillaFormColorPass.usesPack() ? shader.getUniform("UseMask") != null ? shader.getUniform("UseMask") : shader.getUniform("UseBodyMask") : null;
-        int previousMask = RenderSystem.getShaderTexture(3);
-
-        if (hidden != null)
-        {
-            RenderSystem.setShaderTexture(3, mask);
-            hidden.set(1);
         }
 
         /* The shells of the first draw and of a paint are drawn inside the pass of the color effects, whose program (a pack's) runs them on the sample: the outline has a white texture and its color
@@ -508,12 +483,6 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
-            if (hidden != null)
-            {
-                hidden.set(0);
-                RenderSystem.setShaderTexture(3, previousMask);
-            }
-
             if (late)
             {
                 OutlineMobEffects.late(shader.getGlRef(), 0);

@@ -164,24 +164,6 @@ public final class OutlineGeometryTable
         return table.isEmpty() ? null : table;
     }
 
-    /** @return a table whose outlines all go around the form only (this one when they already do), for a draw that cannot show the ones of the cubes */
-    public OutlineGeometryTable aroundForm()
-    {
-        if (!this.hasStyle((style) -> style.perCube() > OutlineGeometryStyle.AROUND_FORM))
-        {
-            return this;
-        }
-
-        OutlineGeometryTable table = new OutlineGeometryTable();
-
-        for (Contribution contribution : this.contributions)
-        {
-            table.contributions.add(new Contribution(contribution.style.withPerCube(OutlineGeometryStyle.AROUND_FORM), contribution.limbs, contribution.form, contribution.membership, contribution.hidden));
-        }
-
-        return table;
-    }
-
     private OutlineGeometryTable only(Predicate<Contribution> shown)
     {
         OutlineGeometryTable table = new OutlineGeometryTable();

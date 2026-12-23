@@ -5,6 +5,7 @@
 #moj_import <bbs:bbs_color_adjustments.glsl>
 #moj_import <bbs:bbs_surface_color.glsl>
 #moj_import <bbs:bbs_color_mask.glsl>
+#moj_import <bbs:bbs_body_mask.glsl>
 
 uniform vec4 ColorModulator;
 uniform float FogStart;
@@ -42,12 +43,7 @@ uniform int GradientCount;
 uniform int Capture;
 
 uniform sampler2D Sampler0;
-/* The silhouette of the body (the alpha is set where it covers the pixel), by the screen coordinate, when the outline is drawn after the
-   shader pack: the body is not drawn over it then, so the fragments it would cover are discarded */
-uniform sampler2D Sampler3;
 uniform int UseMask;
-/* How much of what the silhouette covers is drawn: 0 discards it, in between it has that opacity (the outline of the cubes that fades in over the body) */
-uniform float MaskedOpacity;
 /* How the texture and the color combine: 0 the color only, 1 multiply, 2 the texture only, 3 add, 4 screen, 5 mix */
 uniform int TextureMode;
 /* The share of the texture in the mix */
@@ -145,16 +141,11 @@ void main()
 {
     emissionColor = vec4(0.0);
 
-    float shown = 1.0;
+    float shown = bbsBodyMaskShown(UseMask);
 
-    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
+    if (shown <= 0.0)
     {
-        if (MaskedOpacity <= 0.0)
-        {
-            discard;
-        }
-
-        shown = MaskedOpacity;
+        discard;
     }
 
     vec4 base = vec4(1.0);

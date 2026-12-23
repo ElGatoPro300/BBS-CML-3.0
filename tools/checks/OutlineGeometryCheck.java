@@ -356,7 +356,6 @@ public class OutlineGeometryCheck
         OutlineGeometryTable onlyCubes = mixed.onlyStyles((shown) -> shown.perCube() > 0F);
 
         check(onlyCubes.formLayers().size() == 1 && near(onlyCubes.formLayers().get(0).inflate(), 1F) && mixed.onlyStyles((shown) -> shown.width() > 5F) == null, "the shells that are left out still count in the distance of the others");
-        check(!mixed.aroundForm().hasStyle((shown) -> shown.perCube() > 0F) && mixed.aroundForm().formLayers().size() == 2, "a draw that cannot show the outline of the cubes gets the same shells around the form");
 
         /* What a modifier contributes by scope, for the form being drawn and for the one it is nested in */
         ModifierEnv env = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
