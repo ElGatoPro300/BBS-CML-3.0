@@ -1,0 +1,34 @@
+package mchorse.bbs_mod.modifiers.geometry;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * The bones of a form as it is posed in a draw, which is all the effects see of it. Whoever draws the form gives it, from the geometry it is going to
+ * draw: if something rebuilt the faces before (a bevel), the boxes are the ones of the new faces and not the ones of the model. Zero-UI.
+ *
+ * <p>What is outside of the bones is asked for with {@link mchorse.bbs_mod.modifiers.runtime.PieceReach#FORM}: everything of a form without them, and the
+ * body parts that hang from no bone, or from one the form does not have.</p>
+ */
+public interface GeometrySource
+{
+    /** The bones, in the order they are drawn; empty for a form without them. */
+    Collection<String> bones();
+
+    /** @return the bone a bone hangs from, or an empty text (or {@code null}) for one that hangs from none */
+    String parent(String bone);
+
+    /**
+     * What is drawn with a bone: its own faces, and the armor and the held item that follow it. Whatever is left out of the box of its piece is moved too
+     * far, and forward when it sticks out on the leading side.
+     *
+     * @return the parts; empty for a bone that only holds others
+     */
+    List<GeometryPiece.Part> parts(String bone);
+
+    /** @return the body parts that hang from a bone, as they are posed; empty when there are none */
+    default List<GeometryPiece.Part> bodyParts(String bone)
+    {
+        return List.of();
+    }
+}

@@ -1,10 +1,10 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done; no code yet. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a done** (2026-12-23): the core of the geometry base is in the code and no type uses it yet; next is SF1b. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
-> `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states. **SF1a can start.**
+> `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
 
 ## 1. What is built
 
@@ -106,6 +106,9 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF17 | **The path ends at a sharp change of direction**, as it does at a cut (section 5.1). |
 | D-SF18 | **The core of the geometry sub-API comes first** (SF1a), so Smear is written on it from the start. The mesh engine waits for the mode that needs it (SF6). |
 | D-SF19 | **What is cut is decided by each edge**, by how long it is for the curve it has to follow, and not by how many faces the model has. A dense mesh is left as it is, and a coarse one is cut whatever its format (section 6.3). |
+| D-SF20 | **The mode of a model is always the one the user chose.** It never changes to Simple because of how many faces the model has. |
+| D-SF21 | **The faces come from who draws the form, never from the model file.** A later bevel makes vertices the model does not have, and everything after it has to work the same (section 22). |
+| D-SF22 | **A body part goes along with what it hangs from**: with the form in the Form scope, unless Include body parts is off, and always with a chosen limb, as the held items and the armor do. It is a piece of its own only when it was chosen by itself and nothing above it takes it. |
 
 ## 5. The source of motion
 
@@ -342,10 +345,21 @@ public interface MeshDeform extends GeometryDeform
 order → the pass draws the bone. The two steps are apart because the walk is pure Java and runs before the pose exists, as the ropes do with their settings.
 
 - **`GeometryChain`** is asked by bone and not by piece: two modifiers can group the same bones in different pieces. When all its deforms are matrices it is **one** matrix, and nothing else is made. This is the whole of Simple.
+- **`PieceReach`** joins the scope, the limbs and their weights, once for every modifier that works by pieces. Each piece has its **weight** (`GeometryPiece#weight`), so a limb or a scope that is keyed comes in little by little and does not jump at half.
+- **`GeometrySource`** is all the effects see of a form: its bones, what each one hangs from, and everything drawn with each one, with its box and its matrix. Each way of drawing gives its own (from SF3).
+- **The box of a piece has everything that moves with it**: the faces, the armor, the held item and the body parts. Simple stretches what is outside of the box too, and too much: an arm 0.25 blocks wide with a sword that sticks out one block, and not measured, throws its tip
+  2 blocks forward in a smear of 0.5.
+- **`GeometryChains`** joins the source with the table once per draw, and every pass asks it: `bone` for a bone, its armor and its item, `bodyParts` for what hangs from it (they differ when a modifier leaves the body parts out), and `takers` for who takes them.
+  A form hands `takers` to its body parts, so one that was chosen together with its limb is not deformed twice.
+- **The name `PieceReach.FORM`** is what a form has outside of its bones: all of a form without them, and the body parts that hang from none.
+- **The window of the motion is the longest one of the tree** and not the one of each form: a body part that goes along needs its past too, and its own table does not say so (SF2).
+- **The matrices are in the space of the root of the form** and go in front of the one of the bone, so the bones of a piece share one.
+- **Naming the capability.** The table is registered when `GeometryTable` is first used, so the class that registers a type has to name `GeometryTable.CAPABILITY` (SF1b).
 - **`GeometryContext`** says what the draw offers: the motion (from SF1b) and whether the form can deform a **mesh**. An effect that would need one and cannot have it gives its matrix instead. This is how Curved falls back to Simple
   (D-SF1), also over the size limit of a structure (D-SF11), with no question about the type of form anywhere.
 - **A deform only depends on** the piece, the context and its parameters. It never reads what another one wrote: the box of a piece is the one of the pose, before any deform. So the order adds up as in the rest of the stack
   and the key of the cache is complete.
+- **For SF8:** a deform can have a matrix and also leave cells out (the dissolve in Simple). Then the matrix of the chain is not enough, so SF6 has to make `GeometryChain` say that it needs the cells too.
 - **Neutral means nothing.** An effect with no strength is not put in the table and an empty table is `null`, so a form without geometry modifiers pays one comparison.
 
 **Mesh engine (names to confirm in SF6):**
@@ -368,7 +382,7 @@ order → the pass draws the bone. The two steps are apart because the walk is p
   depend on the camera, so the world, the shadow, the glint and a paused film share one mesh. About 16 are kept per model, the one used longest ago is
   written again, and one that a queued translucent draw still needs is not touched until the end of the frame.
 - A twist or a taper later writes `move` and `cuts` and works in every form at once. That is the test of the design.
-- A bevel does not fit here and should not: it is of the **Edit** family.
+- A bevel does not fit here and should not: it is of the **Edit** family. What it asks of these phases is in section 22.
 
 **Openness.** The contract is internal until a second geometry modifier has used it. Then it is documented for addons, which already register modifier types.
 
@@ -391,7 +405,7 @@ exists; no new walk and no `instanceof` in a renderer.
 | BOBJ, emoticon, scene model (FBX, glTF, SNB) | Form, limbs | SF11, SF11b | Skinned mesh |
 | Particles, light, anchor, trail | Not supported | Not supported | Notice through `evaluateFormSupport` |
 
-A body part is a form of its own and follows its row. In the Form scope the body parts are included, as one piece with the form.
+A body part is a form of its own and follows its row, but it goes along with the form or the limb it hangs from, as one piece (D-SF22). A framebuffer draws its body parts in its own image, so they only go with the image.
 
 A flat form that moves straight towards its own face shows nothing in either mode: it has no width in that direction, so no part of it trails behind. A
 billboard that faces the camera takes only the travel of its centre as motion, or the turn of the camera would smear it.
@@ -483,9 +497,9 @@ variables and one set of texts.
 
 | Class | Layer | Role |
 |---|---|---|
-| `modifiers/geometry/`: `IGeometryModifier`, `GeometryTarget`, `GeometryEffect`, `GeometryDeform`, `GeometryTable`, `GeometryPiece`, `GeometryContext`, `GeometryChain` | Domain, new (SF1a) | The core of section 7 |
+| `modifiers/geometry/`: `IGeometryModifier`, `GeometryTarget`, `GeometryEffect`, `GeometryDeform`, `GeometryTable`, `GeometryPiece`, `GeometrySource`, `GeometryContext`, `GeometryChain`, `GeometryChains` | Domain, new (SF1a) | The core of section 7 |
 | `modifiers/geometry/mesh/`: `MeshDeform`, `GeometryFace`, `GeometryEdge`, `FaceGrid`, `GeometryPoints`, `GeometryCell`, `GeometryKey`, `GeometryDriver` | Domain, new (SF6) | The mesh engine of section 7 |
-| `modifiers/runtime/`: `LimbPieces` | Domain, new (SF1a) | From the chosen limbs to pieces (a bone and its children, or each bone apart), next to `LimbReach`. Motion Lines uses it too |
+| `modifiers/runtime/`: `PieceReach` | Domain, new (SF1a) | The pieces a modifier reaches (the form, or a bone and its children, or each bone apart) and the weight of each one, next to `LimbReach` and `PoseReach`. Motion Lines uses it too |
 | `modifiers/motion/`: `MotionPath`, `MotionFrame`, `MotionSettings`, `MotionStrength` | Domain, new (SF1b) | Path, which motion counts, shared parameters, speed to strength |
 | `modifiers/smear/`: `SmearModifier`, `SmearModifierType`, `SmearVariables`, `SmearMode`, `SmearDeform` | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
@@ -514,7 +528,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF0d** ✅ | The references read again (section 19) | |
 | **SF0e** ✅ | Deformer systems with an open license (section 20) | |
 | **SF0f** ✅ | The model formats and how dense they are (section 21) | |
-| **SF1a** | After SC1 to SC4. Core of the geometry sub-API: capability, table registered in the walk that exists, effect, deform as a matrix, pieces, chain per bone. No type uses it yet: nothing changes on screen | **Medium** · reasoning high. Little code, but all that comes later stands on it |
+| **SF1a** ✅ | Core of the geometry sub-API: capability, table registered in the walk that exists, effect, deform as a matrix, pieces, chain per bone. No type uses it yet: nothing changes on screen | **Medium** · reasoning high. Little code, but all that comes later stands on it |
 | **SF1b** | Domain on that core: `motion/`, the maths of Simple, `SmearModifier` with its parameters. Not registered yet | **Medium** · reasoning medium |
 | **SF2** | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, the time of each group from `ModifierTimeline` (SC2), cuts | **High** · reasoning high. The riskiest phase |
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
@@ -551,6 +565,7 @@ checked with throwaway fixtures, kept out of the commit:
 - A cut, the first tick and a still form give no smear.
 - Of the core (SF1a): a form with no geometry modifier has no table; the chain keeps the stack order, also when two modifiers group the same bone in different pieces; several matrices give the same as one after the other;
   an effect that needs a mesh gives its matrix where there is none.
+- Of the pieces (SF1a): a body part does not smear by itself in the Form scope, nor twice when it is chosen with its limb; a limb keyed from 0 to 1 comes in little by little; the tip of an item that sticks out does not go past where it is.
 - A piece that spins in place gives one that does not jump from frame to frame, also when it starts to travel.
 - A bounce smears only from the turn on, and all the points of a piece are cut at the same moment.
 - A window shorter than a step reaches the previous hold, and nothing changes during the hold.
@@ -856,6 +871,23 @@ Cutting the eyes as a cube would make about 5,100 points where 816 are enough. N
 
 - **In a dense mesh the cost is the repeated points, not the cuts.** The skinned meshes keep three corners per triangle with nothing shared: 15,000 for the emoticon, when a closed mesh has about a sixth of different places. It is why SF11 shares them.
 - **It leaves the skinning on the GPU while it smears** (it is used from 2,048 corners on), so a dense model pays that too. To measure in SF11 with the 5,000 triangles of the emoticon and with an FBX of 50,000.
-- **A size limit for models**, as the structures have (D-SF11), would use Simple above it. **Proposed**, with the same setting: it is decided in SF11 with those numbers.
+- **No size limit for models** (D-SF20). A dense model in Curved stays in Curved, whatever it costs. SF11 measures it to make it cheaper, not to decide for the user.
 - **The hull of the outline** of a BOBJ (`OutlineBobjHull`) does a skinning of its own, so it needs the same hook, or the outline would stay behind.
 - **The edges between materials.** Each material of a scene is a mesh apart that knows nothing of its neighbour. The rule by edge is what keeps them together, as long as both look at the place at rest and not at the order of the corners.
+
+## 22. Modifiers that make new vertices
+
+A bevel, a subdivision or a remesh make vertices that the model does not have. None is in this series, but these phases must not close the way to them. The order is the one of section 7: edit, bend of the joint, deforms. So what a deform gets may be a mesh
+that no file contains.
+
+| Rule | Phase that keeps it |
+|---|---|
+| A piece is measured from the faces that are going to be drawn. `GeometrySource` is given by who draws, so a bevel changes the box with no change in any effect | SF1a ✅ |
+| The mesh engine takes its faces **at rest from one place**, and not from `ModelCube` or `CompiledData` in each adapter. An edit goes in that place | SF6 |
+| Nothing is found by the index of a vertex or a face in the file. A cell is known by its place in the mesh it was given, and the key of a kept mesh has the **version of the faces** in it, so changing the bevel does not show an old one | SF6 |
+| Faces of 3 or 4 corners, with a normal for each corner: a rounded edge is lit by them | SF6 |
+| Every value of a vertex can be **mixed from others**: place, normal, texture, colour, opacity, weights, shape keys, the bone it is picked by. The cuts already need it, and a new vertex of a bevel is a mix of the corners around it | SF6, SF11b |
+| The number of vertices of a skinned mesh may differ from the one of the file, so its buffers and its ranges by bone are made for the mesh it has now | SF11b |
+| The cuts are chosen on the edited mesh. The thin faces of a bevel have short edges, so the rule by edge (D-SF19) leaves them alone on that side with nothing added | SF6 |
+
+What stays for the series of the bevel: its maths, the faces a joint cuts, the outline (section 17.1) and how long an edited mesh is kept.

@@ -1,0 +1,25 @@
+package mchorse.bbs_mod.modifiers.geometry;
+
+/**
+ * What a geometry modifier asks for in one evaluation, with its parameters already read. It knows nothing of the pose: {@link #prepare} is called
+ * later, for each piece and draw, when it is known. It never changes, as the draws of a frame share it. Zero-UI.
+ */
+public interface GeometryEffect
+{
+    /**
+     * How far back it needs to know the motion of the form, in ticks; 0 when it does not. The body parts that go along need it as well, and their own
+     * tables do not say so: the window of a tree of forms is the longest one in it.
+     */
+    default float motionWindow()
+    {
+        return 0F;
+    }
+
+    /**
+     * Its result may only depend on the piece (its weight too), the context and the parameters, and never on what another effect does: it is what lets
+     * the order of the stack decide how they add up, and a result be used again.
+     *
+     * @return the deform of the piece, or {@code null} when there is nothing to do to it
+     */
+    GeometryDeform prepare(GeometryPiece piece, GeometryContext context);
+}

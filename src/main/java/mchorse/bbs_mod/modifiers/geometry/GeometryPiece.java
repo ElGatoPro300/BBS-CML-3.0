@@ -1,0 +1,83 @@
+package mchorse.bbs_mod.modifiers.geometry;
+
+import mchorse.bbs_mod.utils.AABB;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.List;
+
+/**
+ * The bones an effect treats as one thing, so an arm with an elbow does not break in two: a chosen limb with its children, one bone, or the whole form.
+ * It is measured as it is posed and before any effect, whatever else is in the stack. Zero-UI.
+ *
+ * @param bones  every bone of the piece, also the ones with no geometry
+ * @param parts  everything drawn with those bones; there is at least one
+ * @param weight how much the modifier acts on this piece, above 0 and up to 1, besides the strength it has as a whole
+ */
+public record GeometryPiece(List<String> bones, List<Part> parts, float weight)
+{
+    /**
+     * Something drawn with a bone: its faces, an item, a body part.
+     *
+     * @param bone   the bone it is drawn with, whose motion it follows
+     * @param box    the box around its faces at rest, in a space of its own
+     * @param matrix from that space to the one of the root of the form, as it is posed
+     */
+    public record Part(String bone, AABB box, Matrix4f matrix)
+    {}
+
+    /** The corner of a box that is the furthest along a direction ({@code side} 1) or against it (-1), without going through the eight. */
+    private static float reach(Part part, Vector3f direction, float side)
+    {
+        AABB box = part.box();
+        Matrix4f matrix = part.matrix();
+        float halfX = (float) box.w * 0.5F;
+        float halfY = (float) box.h * 0.5F;
+        float halfZ = (float) box.d * 0.5F;
+        float x = direction.x * matrix.m00() + direction.y * matrix.m01() + direction.z * matrix.m02();
+        float y = direction.x * matrix.m10() + direction.y * matrix.m11() + direction.z * matrix.m12();
+        float z = direction.x * matrix.m20() + direction.y * matrix.m21() + direction.z * matrix.m22();
+        float origin = direction.x * matrix.m30() + direction.y * matrix.m31() + direction.z * matrix.m32();
+        float middle = origin + x * ((float) box.x + halfX) + y * ((float) box.y + halfY) + z * ((float) box.z + halfZ);
+
+        return middle + side * (Math.abs(x * halfX) + Math.abs(y * halfY) + Math.abs(z * halfZ));
+    }
+
+    public GeometryPiece
+    {
+        bones = List.copyOf(bones);
+        parts = List.copyOf(parts);
+
+        if (parts.isEmpty())
+        {
+            throw new IllegalArgumentException("a piece needs the geometry of a bone at least");
+        }
+    }
+
+    /** @return how far the piece gets along a direction of the space of the root, measured from its origin */
+    public float max(Vector3f direction)
+    {
+        float max = Float.NEGATIVE_INFINITY;
+
+        for (Part part : this.parts)
+        {
+            max = Math.max(max, reach(part, direction, 1F));
+        }
+
+        return max;
+    }
+
+    /** @return where the piece starts along a direction of the space of the root, measured from its origin */
+    public float min(Vector3f direction)
+    {
+        float min = Float.POSITIVE_INFINITY;
+
+        for (Part part : this.parts)
+        {
+            min = Math.min(min, reach(part, direction, -1F));
+        }
+
+        return min;
+    }
+}

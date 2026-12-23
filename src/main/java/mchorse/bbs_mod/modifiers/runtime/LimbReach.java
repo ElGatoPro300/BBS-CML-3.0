@@ -9,7 +9,9 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -86,10 +88,35 @@ public record LimbReach(boolean whole, List<String> limbs)
 
         List<String> limbs = new ArrayList<>();
         boolean whole = false;
+
+        for (Map.Entry<String, Float> entry : weights(modifier, env, prefix).entrySet())
+        {
+            if (entry.getValue() < ModifierTargetWeights.ON_THRESHOLD)
+            {
+                continue;
+            }
+
+            if (entry.getKey().equals(LimbTarget.SELF_SEGMENT))
+            {
+                whole = true;
+            }
+            else
+            {
+                limbs.add(entry.getKey());
+            }
+        }
+
+        return new LimbReach(whole, limbs);
+    }
+
+    /**
+     * How much each limb of the form being drawn is chosen, above 0 and up to 1: the stored limbs, the ones keyed per limb and the ones a rule brings
+     * in. By their id relative to that form: {@code limb/<bone>}, or {@code self} for its base transform. The limbs of the forms below it are not there.
+     */
+    static Map<String, Float> weights(Modifier modifier, ModifierEnv env, String prefix)
+    {
         String id = modifier.instanceId.get();
         Set<String> targets = modifier.targetFilter.targets.get();
-
-        /* The stored limbs, the ones keyed per limb, and the ones a rule brings in: each is in when its weight reaches the threshold */
         Set<String> candidates = new HashSet<>(ModifierTargetWeights.collectCandidatePaths(targets, env.maps(), id));
         ModifierOverrides overrides = env.overrides();
 
@@ -98,6 +125,8 @@ public record LimbReach(boolean whole, List<String> limbs)
             candidates.addAll(overrides.setMembers(id, ModifierTargetWeights.TARGETS_PARAM));
         }
 
+        Map<String, Float> weights = new LinkedHashMap<>();
+
         for (String path : candidates)
         {
             if (!path.startsWith(prefix))
@@ -105,26 +134,21 @@ public record LimbReach(boolean whole, List<String> limbs)
                 continue;
             }
 
-            float weight = ModifierTargetWeights.resolve(env.keyContext(), env.maps(), id, path, env.tick(), targets);
+            String local = path.substring(prefix.length());
 
-            if (weight < ModifierTargetWeights.ON_THRESHOLD)
+            if (!local.equals(LimbTarget.SELF_SEGMENT) && !local.startsWith(LimbTarget.LIMB_SEGMENT + "/"))
             {
                 continue;
             }
 
-            /* Relative to the form being drawn: its own limbs only, not the ones of the forms below it */
-            String local = path.substring(prefix.length());
+            float weight = ModifierTargetWeights.resolve(env.keyContext(), env.maps(), id, path, env.tick(), targets);
 
-            if (local.equals(LimbTarget.SELF_SEGMENT))
+            if (weight > 0F)
             {
-                whole = true;
-            }
-            else if (local.startsWith(LimbTarget.LIMB_SEGMENT + "/"))
-            {
-                limbs.add(local);
+                weights.put(local, weight);
             }
         }
 
-        return new LimbReach(whole, limbs);
+        return weights;
     }
 }
