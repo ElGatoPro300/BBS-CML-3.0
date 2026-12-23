@@ -4,6 +4,7 @@ import mchorse.bbs_mod.api.adapter.AddonLoader;
 import mchorse.bbs_mod.api.client.events.RegisterClientCameraClipsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterClipPanelsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterClipRenderersEvent;
+import mchorse.bbs_mod.api.client.events.RegisterFilmInterfaceEvent;
 import mchorse.bbs_mod.api.client.events.RegisterFormEditorsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterFormPanelsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterFormRenderersEvent;
@@ -199,6 +200,7 @@ final class ClientSettingsBootstrap
         BBSMod.events.post(new RegisterClipRenderersEvent());
         BBSMod.events.post(new RegisterValueWidgetsEvent());
         BBSMod.events.post(new RegisterPreviewOverlaysEvent());
+        BBSMod.events.post(new RegisterFilmInterfaceEvent());
         BBSMod.events.post(new RegisterImportersEvent());
         HotbarTracks.register(trackPresentations);
         BossBarTracks.register(trackPresentations);

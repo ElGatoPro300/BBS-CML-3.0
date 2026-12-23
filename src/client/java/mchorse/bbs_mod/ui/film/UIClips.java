@@ -501,6 +501,12 @@ public class UIClips extends UIElement
         return this.embedded != null;
     }
 
+    /** The button that closes the embedded view; its placement is kept from one view to the next */
+    public UIIcon getEmbeddedCloseButton()
+    {
+        return this.embeddedClose;
+    }
+
     public UIElement getEmbeddedView()
     {
         return this.embedded;

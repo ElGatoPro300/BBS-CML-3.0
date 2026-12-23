@@ -18,10 +18,10 @@ public final class MobCaptureHooks
     private MobCaptureHooks()
     {}
 
-    /** Hitting or using an entity during a take adds it to the film. */
+    /** Hitting or using an entity during a take adds it to the film, unless the film already plays it and so it cannot be seen. */
     public static void onEntityInteraction(Entity target)
     {
-        if (!MobCaptureRecorder.isEnabled())
+        if (!MobCaptureRecorder.isEnabled() || CapturedEntityHider.hides(target))
         {
             return;
         }
@@ -37,23 +37,33 @@ public final class MobCaptureHooks
     /** The server reported a hit: it becomes a clip on the captured mobs that took part in it. */
     public static void onCombat(int victimId, int sourceId, int projectileId, float amount, byte kind)
     {
-        Take take = MobCaptureRecorder.isEnabled() ? take() : null;
+        Take take = take();
 
         if (take != null)
         {
-            MobActionCapture.handleCombat(take.film(), take.tick(), take.capture(), take.projectiles(), victimId, sourceId, projectileId, amount, kind);
+            MobActionCapture.handleCombat(take.film(), take.tick(), take.capture(), take.projectiles(), take.recordsActions(), victimId, sourceId, projectileId, amount, kind);
         }
     }
 
-    /** The server reported that a mob became another one: the capture follows the successor. */
+    /** The server reported that a mob became another one: the capture follows the successor, also from the countdown on. */
     public static void onConversion(int oldEntityId, int newEntityId)
     {
-        Take take = MobCaptureRecorder.isEnabled() ? take() : null;
+        Take take = take(true);
 
         if (take != null)
         {
             take.capture().onConversion(take.film(), oldEntityId, newEntityId);
         }
+    }
+
+    /** The server reported a birth: it is noted during the countdown too, for when the take runs. */
+    public static void onEntitySpawned(int entityId)
+    {
+        Films films = BBSModClient.getFilms();
+        Recorder recorder = films.getRecorder();
+        MobCaptureRecorder capture = recorder == null ? films.getEditorMobCapture() : recorder.getMobCapture();
+
+        capture.announceBirth(entityId);
     }
 
     public static void onParticlePacket(ClientboundLevelParticlesPacket packet)
@@ -130,15 +140,21 @@ public final class MobCaptureHooks
         return take != null && take.capture().takesSwirlsOf(entity);
     }
 
-    /** The take that is running right now: its film, its tick and the capture that belongs to it. */
+    /** The take that is running right now: its film, its tick, the capture that belongs to it and whether the server records the actions of the player. */
     private static Take take()
+    {
+        return take(false);
+    }
+
+    /** @param countdown whether a take that is still counting down is given too */
+    private static Take take(boolean countdown)
     {
         Films films = BBSModClient.getFilms();
         Recorder recorder = films.getRecorder();
 
         if (recorder != null)
         {
-            return recorder.hasNotStarted() ? null : new Take(recorder.getMobCapture(), recorder.getProjectileCapture(), recorder.film, recorder.getTick());
+            return recorder.hasNotStarted() && !countdown ? null : new Take(recorder.getMobCapture(), recorder.getProjectileCapture(), recorder.film, recorder.getTick(), true);
         }
 
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -151,14 +167,14 @@ public final class MobCaptureHooks
 
         UIFilmController controller = panel.getController();
 
-        if (controller.isRecording() && controller.getRecordingCountdown() <= 0)
+        if (controller.isRecording() && (countdown || controller.getRecordingCountdown() <= 0))
         {
-            return new Take(films.getEditorMobCapture(), films.getEditorProjectileCapture(), panel.getData(), panel.getCursor());
+            return new Take(films.getEditorMobCapture(), films.getEditorProjectileCapture(), panel.getData(), panel.getCursor(), false);
         }
 
         return null;
     }
 
-    private record Take(MobCaptureRecorder capture, ProjectileCapture projectiles, Film film, int tick)
+    private record Take(MobCaptureRecorder capture, ProjectileCapture projectiles, Film film, int tick, boolean recordsActions)
     {}
 }

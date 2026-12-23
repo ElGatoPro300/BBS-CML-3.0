@@ -345,16 +345,16 @@ public abstract class UIModelRenderer extends UIElement
 
         Minecraft mc = Minecraft.getInstance();
 
-        float rx = (float) Math.round(mc.getWindow().getScreenWidth() / (double) context.menu.width);
-        float ry = (float) Math.round(mc.getWindow().getScreenHeight() / (double) context.menu.height);
+        double rx = mc.getWindow().getScreenWidth() / (double) Math.max(1, context.menu.width);
+        double ry = mc.getWindow().getScreenHeight() / (double) Math.max(1, context.menu.height);
         float size = BBSModClient.getOriginalFramebufferScale();
 
-        int vx = (int) (this.area.x * rx);
-        int vy = (int) (mc.getWindow().getScreenHeight() - (this.area.y + this.area.h) * ry);
-        int vw = (int) (this.area.w * rx);
-        int vh = (int) (this.area.h * ry);
+        int vx = (int) Math.round(this.area.x * rx * size);
+        int vy = (int) Math.round((mc.getWindow().getScreenHeight() - (this.area.y + this.area.h) * ry) * size);
+        int vw = Math.max(1, (int) Math.round(this.area.w * rx * size));
+        int vh = Math.max(1, (int) Math.round(this.area.h * ry * size));
 
-        GlStateManager._viewport((int) (vx * size), (int) (vy * size), (int) (vw * size), (int) (vh * size));
+        GlStateManager._viewport(vx, vy, vw, vh);
         this.camera.updatePerspectiveProjection(vw, vh);
         this.camera.updateView();
     }

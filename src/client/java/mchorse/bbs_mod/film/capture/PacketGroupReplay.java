@@ -103,14 +103,9 @@ final class PacketGroupReplay
 
         BaseValue.edit(film.replays, (replays) ->
         {
-            Replay replay = replays.addReplay();
-            ParticleGroupForm form = new ParticleGroupForm();
+            Replay replay = ParticleReplays.add(replays, label, position);
 
-            replay.label.set(label);
-            replay.keyframes.x.insert(0F, position[0]);
-            replay.keyframes.y.insert(0F, position[1]);
-            replay.keyframes.z.insert(0F, position[2]);
-            writeInto(replay, form, emitters, anchor);
+            writeInto(replay, new ParticleGroupForm(), emitters, anchor);
 
             made[0] = replay;
             alsoInside.run();

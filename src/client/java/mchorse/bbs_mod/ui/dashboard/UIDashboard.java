@@ -114,6 +114,7 @@ public class UIDashboard extends UIBaseMenu
             }
 
             this.copyCurrentEntityCamera();
+            this.syncMenuBar();
         });
         this.menuBar = new UIMenuBar(this);
         /* The whole viewport: a panel bar down one side runs the full height of the
@@ -180,6 +181,18 @@ public class UIDashboard extends UIBaseMenu
                 UIKeys.DASHBOARD_OPTIFINE_EW_TITLE,
                 UIKeys.DASHBOARD_OPTIFINE_EW_DESCRIPTION
             ));
+        }
+    }
+
+    /** Follows whether the open panel wants the menu bar. */
+    public void syncMenuBar()
+    {
+        boolean visible = this.panels.panel == null || this.panels.panel.hasMenuBar();
+
+        if (this.menuBar != null && this.menuBar.isVisible() != visible)
+        {
+            this.menuBar.setVisible(visible);
+            this.panels.setTopInset(visible ? UIMenuBar.HEIGHT : 0);
         }
     }
 
