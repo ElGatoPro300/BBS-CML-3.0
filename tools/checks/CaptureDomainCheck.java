@@ -6,12 +6,18 @@ import mchorse.bbs_mod.film.capture.DeathTimeline.Action;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Observation;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Phase;
 import mchorse.bbs_mod.film.capture.DeathTimeline.Step;
+import mchorse.bbs_mod.film.capture.EntityTypeFilter;
+import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.capture.RailAngles;
 import mchorse.bbs_mod.film.capture.RollingSoundPlan;
+import mchorse.bbs_mod.film.capture.SpawnCandidates;
 import mchorse.bbs_mod.film.capture.VolumeKeys;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Checks the sessions, the death timeline and the conversion tracker of the mob capture. */
@@ -27,6 +33,7 @@ public final class CaptureDomainCheck
         mobsThatVanish();
         playerRespawn();
         conversions();
+        births();
         railAngles();
         rollingSound();
 
@@ -219,6 +226,73 @@ public final class CaptureDomainCheck
 
         expect("a removal is forgotten after the time", tracker.takeRemoval(4) == null);
         expect("only young mobs are successors", ConversionTracker.isFreshSuccessor(5) && !ConversionTracker.isFreshSuccessor(6));
+    }
+
+    private static void births()
+    {
+        SpawnCandidates candidates = new SpawnCandidates();
+        List<Integer> captured = new ArrayList<>();
+        Map<Integer, SpawnCandidates.Place> places = new HashMap<>();
+        SpawnCandidates.Resolver resolver = (id) -> places.getOrDefault(id, SpawnCandidates.Place.AWAY);
+
+        candidates.announce(9);
+        candidates.announce(4);
+        candidates.announce(6);
+        candidates.announce(4);
+        places.put(6, SpawnCandidates.Place.REFUSED);
+
+        for (int i = 0; i < 1000; i++)
+        {
+            candidates.tick(resolver, captured::add);
+        }
+
+        expect("a birth out of the area waits for the whole take", captured.isEmpty() && !candidates.isEmpty());
+
+        places.put(4, SpawnCandidates.Place.INSIDE);
+        places.put(6, SpawnCandidates.Place.INSIDE);
+        places.put(9, SpawnCandidates.Place.INSIDE);
+        candidates.tick(resolver, captured::add);
+        candidates.tick(resolver, captured::add);
+
+        expect("births are captured once, in order, and never a refused one", captured.equals(List.of(9, 4)) && candidates.isEmpty());
+
+        Set<String> cow = Set.of("minecraft:cow");
+
+        expect("no type is left out at first", EntityTypeFilter.EVERYTHING.accepts("minecraft:cow"));
+        expect("Exclude leaves out the listed types", !new EntityTypeFilter(EntityTypeFilter.Mode.EXCLUDE, cow).accepts("minecraft:cow") && new EntityTypeFilter(EntityTypeFilter.Mode.EXCLUDE, cow).accepts("mod:beast"));
+        expect("Include takes only the listed types", new EntityTypeFilter(EntityTypeFilter.Mode.INCLUDE, cow).accepts("minecraft:cow") && !new EntityTypeFilter(EntityTypeFilter.Mode.INCLUDE, cow).accepts("mod:beast"));
+        expect("Include with no types takes nothing", !new EntityTypeFilter(EntityTypeFilter.Mode.INCLUDE, Set.of()).accepts("minecraft:cow"));
+
+        candidates.begin(2);
+        captured.clear();
+
+        for (int id = 20; id < 25; id++)
+        {
+            candidates.announce(id);
+            places.put(id, SpawnCandidates.Place.INSIDE);
+        }
+
+        candidates.tick(resolver, (id) -> id != 20 && captured.add(id));
+
+        expect("the limit counts what was captured, and the rest is left out", captured.equals(List.of(21, 22)) && candidates.getLeftOut() == 2);
+        expect("the limit is told once", candidates.takeWarning() && !candidates.takeWarning());
+
+        MobCaptureSetup setup = new MobCaptureSetup();
+
+        setup.newEntityList().add("minecraft:cow");
+        setup.newEntityMode = EntityTypeFilter.Mode.INCLUDE;
+
+        expect("each mode has its own list", setup.newEntityList().isEmpty() && !setup.newEntityTypes().accepts("minecraft:cow"));
+
+        setup.newEntityMode = EntityTypeFilter.Mode.EXCLUDE;
+
+        expect("the list of a mode is still there on coming back", !setup.newEntityTypes().accepts("minecraft:cow") && setup.newEntityTypes().accepts("minecraft:pig"));
+        expect("the area follows the player", setup.area(100D, 0D, 0D).contains(110D, 0D, 0D) && !setup.area(0D, 0D, 0D).contains(110D, 0D, 0D));
+        expect("a birth far below is out of the area", setup.area(0D, 0D, 0D).contains(0D, -60D, 0D) && !setup.area(0D, 0D, 0D).withHeight().contains(0D, -60D, 0D));
+
+        setup.usePlayerOrigin = false;
+
+        expect("a point as the origin stays", !setup.area(100D, 0D, 0D).contains(110D, 0D, 0D));
     }
 
     private static void railAngles()

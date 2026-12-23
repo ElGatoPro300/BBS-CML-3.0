@@ -199,6 +199,69 @@ These hooks let a rendering or editor addon work without mixins into BBS.
 
 **Settings panel.** `SettingsBuilder.category(id, icon)` gives a category of an addon's settings its own icon. `SettingsPanelEvents.BEFORE_OPTIONS/AFTER_OPTIONS` run around the building of the options of a category, with the settings owner, the category, the option list (its first child is the header), the lower-case filter and a refresh callback. Check the owner's id: category ids are only unique within one owner. Labels must use translation keys, as everywhere else.
 
+## Film editor automation
+
+`mchorse.bbs_mod.api.client.editor` lets a client addon (a script runner, an importer, an MCP server or any other bridge to an external program) drive the film editor. It is `@Experimental`. BBS itself opens no port and ships no bridge: the transport, its authentication and what a remote caller may do belong to the addon.
+
+| Class | Use |
+|---|---|
+| `FilmEditorApi` | List, read, open, create and save films; edit the open one; undo and redo; tick, playback and picked replay |
+| `EditorCatalogApi` | Ids of forms, clips, keyframe types, interpolations, models and assets; bones, shape keys and animations of a model; animatable properties of a form |
+| `ViewportCaptureApi` | PNG of the film viewport without the interface |
+| `api.values.ValueTree` | Describe and read any value of a film by path |
+| `api.film.FilmEdits` | Set data by path, add clips, find channels, insert and remove keyframes |
+
+`FilmEditorApi.edit` hands out a copy of the open film. What the callback changed is applied as one undo step and goes to the server and to the collaborators like an edit of the user. If the callback throws, the film is left alone.
+
+```java
+/* From a thread of the addon */
+List<List<String>> changed = MinecraftClient.getInstance().submit(() -> FilmEditorApi.edit((film) ->
+{
+    Replay replay = film.replays.getList().get(0);
+
+    FilmEdits.insertKeyframe(FilmEdits.getChannel(replay, "x"), 0F, new DoubleType(10D), "linear");
+    FilmEdits.insertKeyframe(FilmEdits.getChannel(replay, "x"), 40F, new DoubleType(25D), "sine_inout");
+    FilmEdits.addClip(film.camera, "bbs:idle", 0, 40, -1, null);
+})).get(10, TimeUnit.SECONDS);
+```
+
+Rules:
+
+- Everything runs on the client thread and throws `IllegalStateException` elsewhere, except the plain lists of types in `EditorCatalogApi`, `ValueTree` and `FilmEdits`. Never block the client thread on a returned future.
+- Edits, undo, playback and captures need the film editor on screen. Refusals are a `FilmEditorException` with a `Reason` (`READ_ONLY`, `BUSY`, `UNSAVED_CHANGES`, `DELEGATED`...). Translate the reason; the message is technical.
+- A path is a list of segments, not a joined string: the id of a form property can contain a slash, as in `["replays", "0", "properties", "0/color"]`.
+- `edit` does not save. Group related changes in one call, since each call copies the film.
+- Loading data is lenient, as in the film files. `FilmEdits.set` returns the data that the value ended up with, so compare it when the input is not trusted.
+- `EditorCatalogApi.describeModel` returns null while the model loads: retry while `isModelPending` is true.
+- A capture shows the last drawn frame, so wait a couple of frames after an edit or a change of tick.
+
+## Film editor interface
+
+An addon can change the look of the film editor without mixins into it. This part is `@Experimental` too.
+
+**Bars.** `RegisterFilmInterfaceEvent.register(Supplier<FilmInterface>)` says which bars the editor has: menu bar, project tabs, column of icons on either side, gizmo bar, and icons of the addon in the column and under the preview. The supplier returns null to leave the interface as it is; the last registered one is asked first. Call `FilmInterfaceApi.refresh()` when a setting of the addon changes the answer. The menu bar comes back by itself in the other panels.
+
+**Panels.** `FilmInterfaceApi.getLayout()` and `setLayout(FilmLayout)` read and replace the arrangement of the dock. `FilmLayout` has the ids of the panels, and `FilmLayout.createDefault()` is the one of BBS. `setLayout` replaces the layout of the user: keep the one from `getLayout()` to give it back.
+
+**Actors window.** `FilmInterfaceApi.toggleActors(right, width)` shows the Actors and Properties panels in a window, for a layout that hides them.
+
+**Close button of an embedded view.** `UIClips.getEmbeddedCloseButton()` can be placed once; it keeps its place.
+
+```java
+@Subscribe
+public void onInterface(RegisterFilmInterfaceEvent event)
+{
+    event.register(() -> !MySettings.CLASSIC.get() ? null : FilmInterface.DEFAULT
+        .withMenuBar(false)
+        .withTabs(false)
+        .withGizmoBar(false)
+        .withSideBar(FilmInterface.SideBar.RIGHT, (panel) -> List.of(
+            new UIIcon(Icons.GEAR, (b) -> panel.dashboard.openSettings()))));
+}
+```
+
+An interface without the menu bar must have its own way to the settings, as in the example.
+
 ## Multiplayer, commands and morph transports
 
 These hooks let addons integrate cleanly with BBS's unified `/bbs` command tree, collaborative permissions, per-server local mode, and external morph synchronization (such as friend-to-friend relays on servers without BBS).

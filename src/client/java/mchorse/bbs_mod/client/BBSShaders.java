@@ -11,6 +11,7 @@ import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.ui.film.effects.PostProcessPipelines;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -97,6 +98,11 @@ public class BBSShaders
     public static RenderPipeline particleMaskPipeline;
     public static RenderPipeline povHandDepthPipeline;
     public static RenderPipeline depthCopyPipeline;
+    public static RenderPipeline uiSharpBilinearPipeline;
+    public static RenderPipeline uiTextSharpPipeline;
+    /* What the GUI draws take: one of each, as every new one has a sorting key of its own */
+    public static GuiPipeline uiSharpBilinearGui;
+    public static GuiPipeline uiTextSharpGui;
 
     public static RenderPipeline pickerPreviewPipeline;
     public static RenderPipeline pickerBillboardPipeline;
@@ -129,6 +135,31 @@ public class BBSShaders
         colorEffectsLayer = null;
         outlineHorizontalLayer = null;
         outlineCompositeLayer = null;
+
+        uiSharpBilinearPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_sharp_bilinear"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_sharp_bilinear"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_sharp_bilinear"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
+            .withCull(false)
+            .build());
+
+        uiTextSharpPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_text_sharp"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_text_sharp"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_text_sharp"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
+            .withCull(false)
+            .build());
+
+        uiSharpBilinearGui = BbsRenderPipelines.guiPipeline(uiSharpBilinearPipeline);
+        uiTextSharpGui = BbsRenderPipelines.guiPipeline(uiTextSharpPipeline);
 
         modelPipeline = registerColorPipeline(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG_LIGHT_DIR)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/model"))
@@ -726,6 +757,18 @@ public class BBSShaders
     public static RenderPipeline getPickerModelsProgram()
     {
         return pickerModelsPipeline;
+    }
+
+    /** Sharp-bilinear UI shader for icons/textures at fractional GUI scales. */
+    public static RenderPipeline getUiSharpBilinear()
+    {
+        return uiSharpBilinearPipeline;
+    }
+
+    /** Sharp-bilinear text shader for vanilla bitmap glyphs at fractional GUI scales. */
+    public static RenderPipeline getUiTextSharp()
+    {
+        return uiTextSharpPipeline;
     }
 
     public static RenderType getColorEffectsLayer()

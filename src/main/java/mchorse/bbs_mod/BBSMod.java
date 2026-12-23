@@ -789,6 +789,7 @@ public class BBSMod implements ModInitializer
         AssetLockManager.registerBlockEvents();
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ServerCrusherPool.remove(handler.getPlayer().getUUID()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BlockPickerModes.remove(handler.getPlayer().getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> actions.stopCapture(handler.getPlayer().getUUID()));
 
         ActionHandler.registerHandlers(actions);
 

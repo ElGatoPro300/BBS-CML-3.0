@@ -28,6 +28,12 @@ public class UIDashboardPanel extends UIElement
         return true;
     }
 
+    /** Whether the menu bar of the dashboard is over this panel while it is open */
+    public boolean hasMenuBar()
+    {
+        return true;
+    }
+
     public boolean canPause()
     {
         return true;

@@ -24,6 +24,12 @@ public final class CaptureConditions
         this.includeHeight = includeHeight;
     }
 
+    /** The same area as a sphere, whether its height counts or not. */
+    public CaptureConditions withHeight()
+    {
+        return new CaptureConditions(this.size, this.originX, this.originY, this.originZ, true);
+    }
+
     /** Squared distance to the origin, flat unless the height counts. */
     public double distanceSq(double x, double y, double z)
     {

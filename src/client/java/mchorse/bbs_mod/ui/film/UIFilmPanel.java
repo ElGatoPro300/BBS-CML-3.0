@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
+import mchorse.bbs_mod.api.client.editor.FilmInterface;
 import mchorse.bbs_mod.api.client.events.FilmEditorDocumentEvent;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.controller.CameraController;
@@ -37,7 +38,6 @@ import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
-import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.utils.IUIOrbitKeysHandler;
 import mchorse.bbs_mod.ui.dock.DockLayoutHost;
 import mchorse.bbs_mod.ui.dock.DockStackInfo;
@@ -154,6 +154,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     static final String PANEL_MODIFIERS_TIMELINE_ID = "modifiersTimeline";
     static final String PANEL_VARIABLES_ID = "variables";
     final FilmDockLayout dock;
+    public final FilmInterfaceController interfaceController = new FilmInterfaceController(this);
 
     /**
      * Initialize the camera editor with a camera profile.
@@ -256,8 +257,20 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         BBSSettings.editorPreviewResolutionScale.postCallback(refreshPreviewOnVideoResolution);
         BBSSettings.editorMergeReplayProperties.postCallback((v, f) -> this.replayPanelsModeChanged());
 
-        this.selectionPanel.relative(this).y(UIDataTabs.TABS_HEIGHT_PX).w(1F).h(1F, -UIDataTabs.TABS_HEIGHT_PX);
+        this.selectionPanel.full(this.editor);
         this.add(this.selectionPanel);
+        this.interfaceController.apply();
+    }
+
+    void layoutBars(boolean tabs, FilmInterface.SideBar sideBar)
+    {
+        this.layoutBars(tabs, sideBar != FilmInterface.SideBar.NONE, sideBar == FilmInterface.SideBar.LEFT);
+    }
+
+    @Override
+    public boolean hasMenuBar()
+    {
+        return this.interfaceController.hasMenuBar();
     }
 
     /** The setting outlives dashboards, so a callback left by a discarded panel must not act. */
@@ -1031,6 +1044,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.documentController.runWithoutDirty(() -> film.thumbnail.set(encoded));
             super.forceSave();
         }
+    }
+
+    /** Fills the editor with a film that code created, with the defaults of a new one. */
+    public void fillNewFilm(Film film)
+    {
+        this.fillDefaultData(film);
+        this.documentController.skipDetails();
+        this.fill(film);
     }
 
     public void openFilmProperties()

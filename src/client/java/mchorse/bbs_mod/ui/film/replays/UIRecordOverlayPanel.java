@@ -5,11 +5,12 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.film.replays.capture.UIMobCaptureOverlayPanel;
-import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.film.replays.capture.UICaptureCard;
+import mchorse.bbs_mod.ui.film.replays.capture.UICaptureTabs;
+import mchorse.bbs_mod.ui.film.replays.capture.UIEntityCapturePage;
+import mchorse.bbs_mod.ui.film.replays.capture.UIPlayerCapturePage;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -18,8 +19,22 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * The menu that picks the group of keyframes to record or to insert. For a take it also has the tabs of what the take captures, whose
+ * pages open in this same window, which keeps its size: the groups stay below them and start the take from any of them. With no page
+ * open it shows the main switches of the tabs.
+ */
 public class UIRecordOverlayPanel extends UIMessageOverlayPanel
 {
+    private static final int MARGIN = 12;
+    private static final int PAGE_TOP = 8;
+    private static final int BAR_SPACE = 38;
+    /** Between the groups and the message over them. */
+    private static final int MESSAGE_GAP = 4;
+    private static final int MESSAGE_SPACE = 24;
+    private static final int GROUP_WIDTH = 22;
+    private static final int GROUP_GAP = 4;
+
     public UIIcon all;
     public UIIcon left;
     public UIIcon right;
@@ -33,23 +48,24 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
     public UIElement bar;
 
     private final Consumer<List<String>> callback;
-    private final boolean mobToMorphOption;
-    private UIToggle mobToMorph;
-    private Runnable onMobCaptureCancel;
+    /** The pages and their tabs, {@code null} in a menu that starts no take. */
+    private UIEntityCapturePage entities;
+    private UIPlayerCapturePage player;
+    private UICaptureCard card;
+    private UICaptureTabs tabs;
+    private UICaptureTabs.Page page;
 
     public UIRecordOverlayPanel(IKey title, IKey message, Consumer<List<String>> callback)
     {
         this(title, message, callback, false);
     }
 
-    /** @param mobToMorphOption whether the panel offers to pick the nearby mobs before the take starts */
-    public UIRecordOverlayPanel(IKey title, IKey message, Consumer<List<String>> callback, boolean mobToMorphOption)
+    /** @param capture whether the menu starts a take, and so has the tabs of what it captures */
+    public UIRecordOverlayPanel(IKey title, IKey message, Consumer<List<String>> callback, boolean capture)
     {
         super(title, message);
 
-        this.mobToMorphOption = mobToMorphOption;
-
-        this.resizable(280, mobToMorphOption ? 170 : 140);
+        this.resizable(280, 140);
 
         this.callback = callback;
 
@@ -73,23 +89,19 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         this.rotation.tooltip(UIKeys.FILM_GROUPS_ONLY_ROTATION);
         this.posRot.tooltip(UIKeys.FILM_GROUPS_ONLY_POS_ROT);
 
-        this.bar = UI.row(this.all, this.left, this.right, this.triggers, this.extra1, this.extra2, this.position, this.rotation, this.posRot);
+        this.bar = UI.row(GROUP_GAP, this.all, this.left, this.right, this.triggers, this.extra1, this.extra2, this.position, this.rotation, this.posRot);
 
         for (UIIcon icon : this.bar.getChildren(UIIcon.class))
         {
             icon.w(0);
         }
 
-        this.bar.relative(this.content).x(0.5F).y(1F, -6).w(1F, -12).anchor(0.5F, 1F);
+        this.bar.relative(this.content).x(0.5F).y(1F, -6).anchor(0.5F, 1F);
+        this.updateBarWidth();
 
-        if (this.mobToMorphOption)
+        if (capture)
         {
-            this.mobToMorph = new UIToggle(UIKeys.FILM_RECORD_MOB_TO_MORPH, false, (b) -> {});
-
-            this.mobToMorph.tooltip(UIKeys.FILM_RECORD_MOB_TO_MORPH_TOOLTIP);
-            /* Above the icon bar, so it does not cover the groups */
-            this.mobToMorph.relative(this.content).x(0.5F).y(1F, -42).w(1F, -12).anchor(0.5F, 1F);
-            this.content.add(this.mobToMorph);
+            this.addCapturePages();
         }
 
         this.content.add(this.bar);
@@ -105,45 +117,84 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         this.keys().register(Keys.RECORDING_GROUP_POS_ROT, this.posRot::clickItself);
     }
 
-    /** What to do when the nearby mobs window is closed without starting: the owner opens this panel again. */
-    public UIRecordOverlayPanel onMobCaptureCancel(Runnable callback)
+    /** Adds a group at the end of the row. */
+    public void addGroup(UIIcon icon)
     {
-        this.onMobCaptureCancel = callback;
-
-        return this;
+        icon.w(0);
+        this.bar.add(icon);
+        this.updateBarWidth();
     }
 
-    public UIRecordOverlayPanel setMobToMorph(boolean value)
+    /** The groups stay together in the middle, however wide the window is. */
+    private void updateBarWidth()
     {
-        if (this.mobToMorph != null)
+        int count = this.bar.getChildren(UIIcon.class).size();
+
+        this.bar.w(count * GROUP_WIDTH + (count - 1) * GROUP_GAP);
+    }
+
+    private void addCapturePages()
+    {
+        this.resizable(360, 300);
+        /* It asks for a group, so it goes right over them */
+        this.message.relative(this.content).x(0.5F).y(1F, -BAR_SPACE + MESSAGE_GAP).w(0.9F).anchor(0.5F, 1F);
+        this.entities = new UIEntityCapturePage(false);
+        this.entities.open();
+        this.player = new UIPlayerCapturePage();
+        this.tabs = new UICaptureTabs(this, this.entities::isCapturing, this::togglePage);
+
+        for (UIElement element : List.of(this.entities, this.player))
         {
-            this.mobToMorph.setValue(value);
+            element.relative(this.content).x(MARGIN).y(PAGE_TOP).w(1F, -MARGIN * 2).h(1F, -(PAGE_TOP + BAR_SPACE));
+            element.setVisible(false);
+            this.content.add(element);
         }
 
-        return this;
+        this.card = new UICaptureCard(Icons.MORPH, UIKeys.FILM_MOB_CAPTURE_CAPTURE_ENTITIES, this.entities::isCapturing, this.entities::setCapturing).summary(this.entities::summary);
+        this.card.tooltip(UIKeys.FILM_MOB_CAPTURE_CARD_TOOLTIP);
+        this.card.relative(this.content).x(0.5F).y(0.5F, -(BAR_SPACE + MESSAGE_SPACE) / 2).anchor(0.5F, 0.5F);
+
+        this.content.add(this.card);
+        this.add(this.tabs);
+        this.onClose((event) -> this.entities.save());
+    }
+
+    /** Opens the page, or goes back to the start when it is the one that is open. */
+    private void togglePage(UICaptureTabs.Page page)
+    {
+        this.page = this.page == page ? null : page;
+
+        this.tabs.select(this.page);
+        this.message.setVisible(this.page == null);
+        this.card.setVisible(this.page == null);
+        this.entities.setVisible(this.page == UICaptureTabs.Page.ENTITIES);
+        this.player.setVisible(this.page == UICaptureTabs.Page.PLAYER);
+
+        if (this.page == UICaptureTabs.Page.ENTITIES)
+        {
+            this.entities.open();
+        }
+    }
+
+    /** The menu of a take has its own size and place, apart from the one that inserts keyframes. */
+    @Override
+    public String getLayoutId()
+    {
+        return this.tabs == null ? super.getLayoutId() : super.getLayoutId() + ".capture";
+    }
+
+    @Override
+    protected int getBottomMargin()
+    {
+        return this.tabs == null ? 0 : UICaptureTabs.SIZE;
     }
 
     public void submit(List<String> groups)
     {
-        if (this.mobToMorph != null && this.mobToMorph.getValue())
+        /* The entities picked wait in the setup until the take starts, which is what the callback does next */
+        if (this.entities != null)
         {
-            UIContext context = this.getContext();
-            Consumer<List<String>> callback = this.callback;
-
-            this.close();
-
-            /* The mobs picked wait in the setup until the take starts, which is what the callback does next */
-            UIMobCaptureOverlayPanel.openOnContext(context, (setup) ->
-            {
-                MobCaptureSetup.pending = setup;
-
-                if (callback != null)
-                {
-                    callback.accept(groups);
-                }
-            }, this.onMobCaptureCancel);
-
-            return;
+            MobCaptureSetup.pending = this.entities.take();
         }
 
         this.close();
@@ -152,5 +203,8 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         {
             this.callback.accept(groups);
         }
+
+        /* A take that could not start must not leave them to the next one */
+        MobCaptureSetup.pending = null;
     }
 }

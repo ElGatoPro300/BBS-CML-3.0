@@ -76,13 +76,20 @@ public class SoftEntryRunner
         }
         finally
         {
-            this.restore(savedProjection, savedProjectionType, modelViewStack, savedModelView, savedFog);
-            if (savedLights != null)
+            try
             {
-                RenderSystem.setShaderLights(savedLights);
-            }
+                this.restore(savedProjection, savedProjectionType, modelViewStack, savedModelView, savedFog);
+                if (savedLights != null)
+                {
+                    RenderSystem.setShaderLights(savedLights);
+                }
 
-            savedOverrides.restore();
+                savedOverrides.restore();
+            }
+            finally
+            {
+                entry.release();
+            }
         }
     }
 

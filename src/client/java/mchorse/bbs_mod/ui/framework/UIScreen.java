@@ -88,6 +88,11 @@ public class UIScreen extends Screen implements IFileDropListener
         return this.menu;
     }
 
+    public double getScaleOverride()
+    {
+        return this.scale.getOverride();
+    }
+
     public void update()
     {
         this.scale.refresh(this.minecraft);

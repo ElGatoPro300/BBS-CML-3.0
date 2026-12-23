@@ -58,6 +58,7 @@ public class UITrackpad extends UIBaseTextbox
     public double normal = 0.25D;
     public double weak = 0.05D;
     public double increment = 1D;
+    public double sliderStep;
     public double min = Float.NEGATIVE_INFINITY;
     public double max = Float.POSITIVE_INFINITY;
     public boolean integer;
@@ -180,6 +181,14 @@ public class UITrackpad extends UIBaseTextbox
     public UITrackpad increment(double increment)
     {
         this.increment = increment;
+
+        return this;
+    }
+
+    /** Snaps slider drags to multiples of {@code step} while still allowing free manual typing. */
+    public UITrackpad sliderStep(double step)
+    {
+        this.sliderStep = step;
 
         return this;
     }

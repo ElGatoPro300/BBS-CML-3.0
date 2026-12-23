@@ -1,11 +1,14 @@
 package mchorse.bbs_mod.mixin;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.EntityInteractionCapture;
 import mchorse.bbs_mod.morphing.IMorphProvider;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.ValueInput;
@@ -32,6 +35,13 @@ public class PlayerEntityMixin
     private InteractionResult bbs$recordEntityInteraction(Entity entity, InteractionHand hand, Vec3 hit, Operation<InteractionResult> original)
     {
         return EntityInteractionCapture.record((Player) (Object) this, entity, hand, null, () -> original.call(entity, hand, hit));
+    }
+
+    /** A player is not damaged through the method of the other living entities. */
+    @Inject(method = "actuallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V", at = @At("HEAD"))
+    private void bbs$saveAttacker(ServerLevel world, DamageSource source, float amount, CallbackInfo info)
+    {
+        BBSMod.getActions().attackedWith(source.getEntity());
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
