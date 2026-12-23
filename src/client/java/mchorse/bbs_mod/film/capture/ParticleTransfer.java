@@ -93,7 +93,6 @@ public final class ParticleTransfer
         return new double[] {replay.keyframes.x.interpolate(0F), replay.keyframes.y.interpolate(0F), replay.keyframes.z.interpolate(0F)};
     }
 
-    /** A new, empty form in a new replay at the place of the source. */
     /**
      * Changes the replays of the film and lists them again, as one step of undo: the new replay, what goes into it and what leaves the
      * source, and whatever the editor adds to the new replay when it lists it, are not steps of their own.
@@ -123,16 +122,13 @@ public final class ParticleTransfer
         }
     }
 
+    /** A new, empty form in a new replay at the place of the source. */
     private static Replay made(Film film, Replay source, boolean stream)
     {
-        Replay replay = film.replays.addReplay();
-        double[] at = position(source);
+        String label = (stream ? UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL : UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL).get();
+        Replay replay = ParticleReplays.add(film.replays, label, position(source));
 
         replay.form.set(stream ? new ParticleStreamForm() : new ParticleGroupForm());
-        replay.label.set((stream ? UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL : UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_LABEL).get());
-        replay.keyframes.x.insert(0F, at[0]);
-        replay.keyframes.y.insert(0F, at[1]);
-        replay.keyframes.z.insert(0F, at[2]);
 
         return replay;
     }

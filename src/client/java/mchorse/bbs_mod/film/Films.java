@@ -218,13 +218,8 @@ public class Films
         }
 
         /* What the mob capture overlay picked is captured at the start of the take */
-        MobCaptureSetup setup = MobCaptureSetup.pending;
-
-        if (setup != null)
-        {
-            this.recorder.getMobCapture().bulkCapture(film, tick, setup);
-            MobCaptureSetup.pending = null;
-        }
+        this.recorder.getMobCapture().begin(film, tick, MobCaptureSetup.pending);
+        MobCaptureSetup.pending = null;
         CollabRecordingSync.beginSession(film);
 
         if (ClientNetwork.isIsBBSModOnServer())

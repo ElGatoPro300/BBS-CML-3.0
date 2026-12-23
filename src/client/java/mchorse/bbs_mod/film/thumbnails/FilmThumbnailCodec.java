@@ -21,20 +21,10 @@ public final class FilmThumbnailCodec
 
     public static String encode(byte[] rgba, int width, int height) throws IOException
     {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                int i = ((height - y - 1) * width + x) * 4;
-                image.setRGB(x, y, (rgba[i] & 255) << 16 | (rgba[i + 1] & 255) << 8 | rgba[i + 2] & 255);
-            }
-        }
+        BufferedImage image = createImage(rgba, width, height);
         while (true)
         {
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            ImageIO.write(image, "png", output);
-            String encoded = Base64.getEncoder().encodeToString(output.toByteArray());
+            String encoded = Base64.getEncoder().encodeToString(writePng(image));
             if (encoded.length() <= MAX_ENCODED_LENGTH)
             {
                 return encoded;
@@ -52,6 +42,36 @@ public final class FilmThumbnailCodec
             }
             image = reduced;
         }
+    }
+
+    /** Encodes pixels read from OpenGL (the first row is the bottom one) as an opaque PNG, with no limit of size. */
+    public static byte[] toPng(ImageData pixels) throws IOException
+    {
+        return writePng(createImage(pixels.rgba(), pixels.width(), pixels.height()));
+    }
+
+    private static BufferedImage createImage(byte[] rgba, int width, int height)
+    {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = ((height - y - 1) * width + x) * 4;
+                image.setRGB(x, y, (rgba[i] & 255) << 16 | (rgba[i + 1] & 255) << 8 | rgba[i + 2] & 255);
+            }
+        }
+
+        return image;
+    }
+
+    private static byte[] writePng(BufferedImage image) throws IOException
+    {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        ImageIO.write(image, "png", output);
+
+        return output.toByteArray();
     }
 
     public static ImageData decode(String encoded) throws IOException

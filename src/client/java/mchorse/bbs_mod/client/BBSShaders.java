@@ -57,6 +57,8 @@ public class BBSShaders
     public static final ShaderProgramKey SURFACE_EMISSION_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/surface_emission"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey SURFACE_DARKENING_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/surface_darkening"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey POV_HAND_DEPTH_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/pov_hand_depth"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey UI_SHARP_BILINEAR_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/ui_sharp_bilinear"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey UI_TEXT_SHARP_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/ui_text_sharp"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
 
     private static final List<Runnable> LOADERS = new ArrayList<>();
 
@@ -87,6 +89,8 @@ public class BBSShaders
     private static ShaderProgram enchantGlint;
     private static ShaderProgram particleMask;
     private static ShaderProgram povHandDepth;
+    private static ShaderProgram uiSharpBilinear;
+    private static ShaderProgram uiTextSharp;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -117,6 +121,8 @@ public class BBSShaders
         softArmorGlint = loader.getOrCreateProgram(SOFT_ARMOR_GLINT_KEY);
         enchantGlint = loader.getOrCreateProgram(ENCHANT_GLINT_KEY);
         povHandDepth = loader.getOrCreateProgram(POV_HAND_DEPTH_KEY);
+        uiSharpBilinear = loader.getOrCreateProgram(UI_SHARP_BILINEAR_KEY);
+        uiTextSharp = loader.getOrCreateProgram(UI_TEXT_SHARP_KEY);
         model = loadColorProgram(loader, MODEL_KEY, colorDefines);
         textModel = loadColorProgram(loader, TEXT_MODEL_KEY, colorDefines);
         textEmission = loadColorProgram(loader, TEXT_EMISSION_KEY, colorDefines);
@@ -337,6 +343,18 @@ public class BBSShaders
     public static ShaderProgram getPickerModelsProgram()
     {
         return pickerModels;
+    }
+
+    /** Sharp-bilinear UI shader for icons/textures at fractional GUI scales. */
+    public static ShaderProgram getUiSharpBilinear()
+    {
+        return uiSharpBilinear;
+    }
+
+    /** Sharp-bilinear text shader for vanilla bitmap glyphs at fractional GUI scales. */
+    public static ShaderProgram getUiTextSharp()
+    {
+        return uiTextSharp;
     }
 
     /** Resolves a vanilla {@link ShaderProgramKey} through the 1.21.4 {@link ShaderLoader}. */

@@ -138,6 +138,11 @@ public class UIValueMap
         {
             UITrackpad trackpad = UIValueFactory.floatUI(value, null);
 
+            if (value == BBSSettings.userIntefaceScale)
+            {
+                trackpad.sliderStep(1D);
+            }
+
             /* Sliders carry a value box beside their track, so they need the extra room */
             trackpad.w(trackpad.isSlider() ? SLIDER_WIDTH : CONTROL_WIDTH);
 

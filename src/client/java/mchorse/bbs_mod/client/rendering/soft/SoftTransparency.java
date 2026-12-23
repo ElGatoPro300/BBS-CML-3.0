@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * The soft transparency services of the client, built once: renderers ask the
@@ -15,10 +16,11 @@ import java.util.List;
  */
 public class SoftTransparency
 {
-    private final SoftDrawQueue queue = new SoftDrawQueue();
-    private final SoftDrawQueue postComposite = new SoftDrawQueue();
+    private final SoftDrawQueue queue = new SoftDrawQueue(() -> this.submitRetainer);
+    private final SoftDrawQueue postComposite = new SoftDrawQueue(() -> this.submitRetainer);
     private final SoftDrawGate gate = new SoftDrawGate(this.queue, this.postComposite);
     private final SoftFlushScheduler scheduler = new SoftFlushScheduler(this.queue, this.postComposite, new SoftEntryRunner(), new PostCompositeDepth());
+    private Supplier<Runnable> submitRetainer;
 
     public SoftDrawQueue getQueue()
     {
@@ -38,6 +40,20 @@ public class SoftTransparency
     public SoftFlushScheduler getScheduler()
     {
         return this.scheduler;
+    }
+
+    /**
+     * Retains a resource for every draw submitted to either queue while this scope is open:
+     * {@code retainer} is called on each submit and its returned callback runs when that entry
+     * finishes or is discarded on the next frame.
+     */
+    public RetainScope retainSubmissions(Supplier<Runnable> retainer)
+    {
+        Supplier<Runnable> previous = this.submitRetainer;
+
+        this.submitRetainer = retainer;
+
+        return new RetainScope(this, previous);
     }
 
     /**
@@ -90,6 +106,25 @@ public class SoftTransparency
             {
                 this.soft.closePreview(this.held);
             }
+        }
+    }
+
+    /** The scope opened by {@link #retainSubmissions}; restores the outer retainer on close. */
+    public static final class RetainScope implements AutoCloseable
+    {
+        private final SoftTransparency soft;
+        private final Supplier<Runnable> previous;
+
+        private RetainScope(SoftTransparency soft, Supplier<Runnable> previous)
+        {
+            this.soft = soft;
+            this.previous = previous;
+        }
+
+        @Override
+        public void close()
+        {
+            this.soft.submitRetainer = this.previous;
         }
     }
 }

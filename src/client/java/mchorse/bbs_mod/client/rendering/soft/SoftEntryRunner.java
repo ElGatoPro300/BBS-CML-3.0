@@ -70,16 +70,23 @@ public class SoftEntryRunner
         }
         finally
         {
-            this.restore(savedProjection, savedProjectionType, modelViewStack, savedModelView, savedDepthMask, savedFog);
-            RenderSystem.setShaderLights(savedLight0, savedLight1);
+            try
+            {
+                this.restore(savedProjection, savedProjectionType, modelViewStack, savedModelView, savedDepthMask, savedFog);
+                RenderSystem.setShaderLights(savedLight0, savedLight1);
 
-            if (savedDepthTest)
-            {
-                RenderSystem.enableDepthTest();
+                if (savedDepthTest)
+                {
+                    RenderSystem.enableDepthTest();
+                }
+                else
+                {
+                    RenderSystem.disableDepthTest();
+                }
             }
-            else
+            finally
             {
-                RenderSystem.disableDepthTest();
+                entry.release();
             }
         }
     }

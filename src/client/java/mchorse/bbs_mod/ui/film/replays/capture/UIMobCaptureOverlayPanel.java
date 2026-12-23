@@ -1,13 +1,8 @@
 package mchorse.bbs_mod.ui.film.replays.capture;
 
-import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.film.capture.CaptureConditions;
-import mchorse.bbs_mod.film.capture.MobCaptureAreaScanner;
-import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
-import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -15,75 +10,36 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
 
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * The window that opens before a take to pick the mobs around the player to put in the film. It
- * has two tabs, the entities found (with a summary of the conditions) and the conditions of the
- * search, and hands the choices over as a {@link MobCaptureSetup} when the take starts.
+ * The window that the record key opens over the game before a take, to pick the mobs around the player to put in the film. It has the
+ * pages of the record menu of the film editor, and hands the choices about the entities over when the take starts.
  */
 public class UIMobCaptureOverlayPanel extends UIOverlayPanel
 {
     private static final int MARGIN = 12;
     private static final int DESCRIPTION_HEIGHT = 36;
-    private static final int PAGES_TOP = 8 + DESCRIPTION_HEIGHT + 4 + MobCaptureTabButton.HEIGHT + 8;
+    private static final int PAGES_TOP = 8 + DESCRIPTION_HEIGHT + 4;
     private static final int FOOTER_SPACE = 36;
     private static final int BUTTON_WIDTH = 100;
     private static final int BUTTON_GAP = 8;
-    private static final int TAB_LINE = 0xFF3C3C3C;
 
     private static UIMobCaptureOverlayPanel opened;
 
-    private final MobCaptureSetup setup = new MobCaptureSetup();
     private final Consumer<MobCaptureSetup> callback;
-    private final Set<String> openedTypes = new HashSet<>();
-    /** The entities that already got their starting mark of the vanilla mob playback. */
-    private final Set<Integer> vanillaSeen = new HashSet<>();
-    private final MobCaptureTabButton entitiesTab;
-    private final MobCaptureTabButton conditionsTab;
-    private final MobCaptureEntitiesTab entities;
-    private final MobCaptureConditionsTab conditions;
-    private Map<String, MobCaptureAreaScanner.TypeBucket> buckets = new LinkedHashMap<>();
-    private boolean showingConditions;
-    /** Runs when the window is closed without starting the take (null when nobody waits for that). */
-    private Runnable onCancel;
-    private boolean started;
+    private final UIEntityCapturePage entities = new UIEntityCapturePage(true);
+    private final UIPlayerCapturePage player = new UIPlayerCapturePage();
+    private final UICaptureTabs tabs;
 
     /**
-     * Opens it over a window that is already open (the film editor). The choices go to the callback
-     * when the take starts; closing it without starting calls {@code onCancel}.
+     * Opens it over the game, as the window of a screen of its own.
+     *
+     * @param callback gets the choices when the take starts, {@code null} when it captures no entities
      */
-    public static void openOnContext(UIContext context, Consumer<MobCaptureSetup> callback, Runnable onCancel)
-    {
-        if (context == null || isOpened())
-        {
-            return;
-        }
-
-        UIMobCaptureOverlayPanel panel = new UIMobCaptureOverlayPanel(callback);
-
-        panel.onCancel = onCancel;
-        panel.onClose((event) ->
-        {
-            if (!panel.started && panel.onCancel != null)
-            {
-                panel.onCancel.run();
-            }
-        });
-
-        UIOverlay.addOverlay(context, panel, 500, 480);
-    }
-
-    /** Opens it over the game, as the window of a screen of its own. */
     public static void openInGame(Consumer<MobCaptureSetup> callback)
     {
         if (isOpened())
@@ -125,41 +81,12 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
         this.callback = callback;
         this.resizable(400, 420);
 
-        this.setup.loadFromPreferences();
-        this.syncOrigin();
-
         UIText description = new UIText(UIKeys.FILM_MOB_CAPTURE_DESCRIPTION).textAnchorX(0.5F);
 
         description.relative(this.content).x(0.5F).y(8).w(0.9F).h(DESCRIPTION_HEIGHT).anchorX(0.5F);
 
-        this.entitiesTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_ENTITIES, Icons.LIST, (b) -> this.showTab(false));
-        this.conditionsTab = new MobCaptureTabButton(UIKeys.FILM_MOB_CAPTURE_TAB_CONDITIONS, Icons.GEAR, (b) -> this.showTab(true));
-
-        UIElement tabs = new UIElement()
-        {
-            @Override
-            public void render(UIContext context)
-            {
-                super.render(context);
-
-                context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), TAB_LINE);
-            }
-        };
-
-        tabs.relative(this.content).x(MARGIN).y(8 + DESCRIPTION_HEIGHT + 4).w(1F, -MARGIN * 2).h(MobCaptureTabButton.HEIGHT);
-        this.entitiesTab.relative(tabs).x(0).y(0);
-        this.conditionsTab.relative(this.entitiesTab).x(1F).y(0);
-        tabs.add(this.entitiesTab, this.conditionsTab);
-
-        this.entities = new MobCaptureEntitiesTab(this.setup, this.openedTypes, () -> this.showTab(true), this::rescan);
-        this.conditions = new MobCaptureConditionsTab(this.setup, () ->
-        {
-            this.syncOrigin();
-            this.rescan();
-        }, this.entities::updateSummary);
-
         this.entities.relative(this.content).x(MARGIN).y(PAGES_TOP).w(1F, -MARGIN * 2).h(1F, -(PAGES_TOP + FOOTER_SPACE));
-        this.conditions.relative(this.content).x(MARGIN).y(PAGES_TOP).w(1F, -MARGIN * 2).h(1F, -(PAGES_TOP + FOOTER_SPACE));
+        this.player.relative(this.content).x(MARGIN).y(PAGES_TOP).w(1F, -MARGIN * 2).h(1F, -(PAGES_TOP + FOOTER_SPACE));
 
         UIButton cancel = new UIButton(UIKeys.GENERAL_CANCEL, (b) -> this.close());
         UIButton start = new UIButton(UIKeys.FILM_MOB_CAPTURE_START, (b) -> this.start());
@@ -172,106 +99,40 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
         footer.w(BUTTON_WIDTH * 2 + BUTTON_GAP).h(20);
         footer.relative(this.content).x(0.5F).y(1F, -MARGIN).anchor(0.5F, 1F);
 
-        this.content.add(description, tabs, this.entities, this.conditions, footer);
+        this.tabs = new UICaptureTabs(this, this.entities::isCapturing, this::showPage);
+        this.content.add(description, this.entities, this.player, footer);
+        this.add(this.tabs);
 
-        this.showTab(false);
-        this.rescan();
+        this.showPage(UICaptureTabs.Page.ENTITIES);
+        this.onClose((event) -> this.entities.save());
 
         opened = this;
     }
 
     @Override
-    public void render(UIContext context)
+    protected int getBottomMargin()
     {
-        /* With the player as the origin, the origin is where the player is now */
-        if (this.setup.usePlayerOrigin)
-        {
-            this.syncOrigin();
-            this.conditions.syncFields();
-            this.entities.updateSummary();
-        }
-
-        super.render(context);
+        return UICaptureTabs.SIZE;
     }
 
-    private void showTab(boolean conditionsTab)
+    private void showPage(UICaptureTabs.Page page)
     {
-        this.showingConditions = conditionsTab;
-
-        this.entitiesTab.setSelected(!conditionsTab);
-        this.conditionsTab.setSelected(conditionsTab);
-        this.entities.setVisible(!conditionsTab);
-        this.conditions.setVisible(conditionsTab);
-
-        if (!conditionsTab)
-        {
-            this.entities.updateSummary();
-            this.entities.layout();
-        }
-
+        this.tabs.select(page);
+        this.entities.setVisible(page == UICaptureTabs.Page.ENTITIES);
+        this.player.setVisible(page == UICaptureTabs.Page.PLAYER);
         this.content.resize();
-    }
 
-    /** Looks for the mobs again with the current conditions and rebuilds the list. */
-    private void rescan()
-    {
-        this.syncOrigin();
-
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
-
-        this.buckets = player == null ? new LinkedHashMap<>() : MobCaptureAreaScanner.scan(this.area(), this.setup.capturePlayers);
-
-        /* What was picked and is no longer in the area is forgotten */
-        Set<Integer> found = new HashSet<>();
-
-        this.buckets.values().forEach((bucket) -> bucket.entities.forEach((entity) -> found.add(entity.getId())));
-        this.setup.selectedEntityIds.retainAll(found);
-        this.setup.vanillaPlaybackEntityIds.retainAll(found);
-
-        /* An entity seen for the first time starts with the default of the settings; what the user changes after stays */
-        if (BBSSettings.recordingVanillaMobPlaybackDefault.get())
+        if (page == UICaptureTabs.Page.ENTITIES)
         {
-            this.buckets.values().forEach((bucket) -> bucket.entities.forEach((entity) ->
-            {
-                if (this.vanillaSeen.add(entity.getId()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
-                {
-                    this.setup.vanillaPlaybackEntityIds.add(entity.getId());
-                }
-            }));
+            this.entities.open();
         }
-
-        this.entities.show(this.buckets, this.area());
-
-        if (this.entities.getParent() != null)
-        {
-            this.content.resize();
-        }
-    }
-
-    /** With the player as the origin, the origin is where the player is now. */
-    private void syncOrigin()
-    {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
-
-        if (this.setup.usePlayerOrigin && player != null)
-        {
-            this.setup.originX = player.getX();
-            this.setup.originY = player.getY();
-            this.setup.originZ = player.getZ();
-        }
-    }
-
-    private CaptureConditions area()
-    {
-        return new CaptureConditions(this.setup.areaSize, this.setup.originX, this.setup.originY, this.setup.originZ, this.setup.includeHeight);
     }
 
     private void start()
     {
-        this.setup.saveToPreferences();
-        this.setup.captureMobs = true;
-        this.started = true;
+        MobCaptureSetup setup = this.entities.take();
+
         this.close();
-        this.callback.accept(this.setup);
+        this.callback.accept(setup);
     }
 }

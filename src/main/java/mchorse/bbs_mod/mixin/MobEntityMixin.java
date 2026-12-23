@@ -9,9 +9,9 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.server.world.ServerWorld;
 
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 /**
  * Tell the recording players when vanilla converts a mob into another type (villager to
@@ -21,20 +21,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(MobEntity.class)
 public class MobEntityMixin
 {
-    @Inject(method = "convertTo(Lnet/minecraft/entity/EntityType;Lnet/minecraft/entity/conversion/EntityConversionContext;Lnet/minecraft/entity/SpawnReason;Lnet/minecraft/entity/conversion/EntityConversionContext$Finalizer;)Lnet/minecraft/entity/mob/MobEntity;", at = @At("RETURN"))
-    private <T extends MobEntity> void bbs$onConvertTo(EntityType<T> entityType, EntityConversionContext context, SpawnReason reason, EntityConversionContext.Finalizer<T> finalizer, CallbackInfoReturnable<T> info)
+    @WrapMethod(method = "convertTo(Lnet/minecraft/entity/EntityType;Lnet/minecraft/entity/conversion/EntityConversionContext;Lnet/minecraft/entity/SpawnReason;Lnet/minecraft/entity/conversion/EntityConversionContext$Finalizer;)Lnet/minecraft/entity/mob/MobEntity;")
+    private <T extends MobEntity> T bbs$convert(EntityType<T> entityType, EntityConversionContext context, SpawnReason reason, EntityConversionContext.Finalizer<T> finalizer, Operation<T> original)
     {
-        T converted = info.getReturnValue();
         MobEntity self = (MobEntity) (Object) this;
 
-        if (converted == null || !(self.getWorld() instanceof ServerWorld serverWorld))
+        if (!(self.getWorld() instanceof ServerWorld serverWorld))
         {
-            return;
+            return original.call(entityType, context, reason, finalizer);
         }
 
-        if (BBSMod.getActions().hasActiveRecorders(serverWorld))
-        {
-            BBSMod.getActions().broadcastMobConversion(serverWorld, self.getId(), converted.getId());
-        }
+        return BBSMod.getActions().convertMob(serverWorld, self, () -> original.call(entityType, context, reason, finalizer));
     }
 }

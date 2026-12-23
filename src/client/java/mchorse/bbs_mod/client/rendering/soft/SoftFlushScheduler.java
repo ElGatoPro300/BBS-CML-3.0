@@ -99,14 +99,19 @@ public class SoftFlushScheduler
         boolean opaque = false;
         boolean depthTest = useDepth && this.depth.restoreInto(target, opaque);
         List<SoftBatch.Entry<SoftDrawEntry>> entries = this.postComposite.beginFlush();
+        int next = 0;
 
         try
         {
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
 
-            for (SoftBatch.Entry<SoftDrawEntry> entry : entries)
+            while (next < entries.size())
             {
+                SoftBatch.Entry<SoftDrawEntry> entry = entries.get(next);
+
+                next += 1;
+
                 /* An entry that asks for the opaque depth (the picture of a framebuffer form with No shading) gets it put in the target; the next entry that does not ask gets the live one back */
                 if (entry.spec().opaqueDepth() != opaque)
                 {
@@ -119,6 +124,12 @@ public class SoftFlushScheduler
         }
         finally
         {
+            while (next < entries.size())
+            {
+                entries.get(next).payload().release();
+                next += 1;
+            }
+
             this.postComposite.endFlush();
             this.releaseLightmap();
             RenderSystem.enableDepthTest();
@@ -181,6 +192,7 @@ public class SoftFlushScheduler
         }
 
         List<SoftBatch.Entry<SoftDrawEntry>> entries = this.queue.beginFlush();
+        int next = 0;
 
         try
         {
@@ -189,13 +201,22 @@ public class SoftFlushScheduler
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
 
-            for (SoftBatch.Entry<SoftDrawEntry> entry : entries)
+            while (next < entries.size())
             {
+                SoftBatch.Entry<SoftDrawEntry> entry = entries.get(next);
+
+                next += 1;
                 this.runner.run(entry.spec(), entry.payload());
             }
         }
         finally
         {
+            while (next < entries.size())
+            {
+                entries.get(next).payload().release();
+                next += 1;
+            }
+
             this.queue.endFlush();
             this.releaseLightmap();
             /* A soft flush must not leave depth writes or colour masks dirty for later world draws. */
