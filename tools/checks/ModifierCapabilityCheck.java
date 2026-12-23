@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.effects.IMaterialModifier;
 import mchorse.bbs_mod.modifiers.effects.IOutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.effects.IOutlineModifier;
 import mchorse.bbs_mod.modifiers.effects.MaterialTarget;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.OutlineGeometryTarget;
 import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
 import mchorse.bbs_mod.modifiers.glint.GlintClock;
@@ -25,6 +26,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.material.MaterialModifier;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
@@ -33,6 +35,8 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilities;
+import mchorse.bbs_mod.modifiers.runtime.ModifierCapability;
 import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityCollect;
 import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityTables;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameCache;
@@ -46,6 +50,8 @@ import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -110,8 +116,83 @@ public class ModifierCapabilityCheck
         }
     }
 
+    /** What a type outside of the core brings: its interface and its table. */
+    private interface IWeightModifier
+    {
+        void contributeWeight(List<String> table, String prefix, ModifierEnv env);
+    }
+
+    /** A modifier with that table and one of the old ones. */
+    private static class WeightModifier extends ColorTintModifier implements IWeightModifier
+    {
+        private final String name;
+
+        private WeightModifier(String name)
+        {
+            this.name = name;
+        }
+
+        @Override
+        public void contributeWeight(List<String> table, String prefix, ModifierEnv env)
+        {
+            table.add(this.name + "@" + env.tick());
+        }
+    }
+
+    /** A new table is one registration: the collector, the walk and the tables of the others do not change. */
+    private static void checkRegistered()
+    {
+        Form form = new LabelForm();
+        WeightModifier first = new WeightModifier("first");
+        WeightModifier off = new WeightModifier("off");
+        WeightModifier last = new WeightModifier("last");
+
+        off.muted.set(true);
+        first.colorR.set(0.5F);
+
+        for (Modifier modifier : List.of(first, off, last))
+        {
+            form.modifiers.addModifier(modifier);
+        }
+
+        ModifierCapabilityTables before = weights(form);
+        ModifierCapability<String> weight = ModifierCapabilities.register(
+            "weight", IWeightModifier.class, () -> new ArrayList<String>(),
+            (modifier, table, place, env, pass) -> modifier.contributeWeight(table, place.prefix(), env),
+            (table, pass) -> table.isEmpty() ? null : String.join(" ", table)
+        );
+        ModifierCapabilityTables after = weights(form);
+
+        check("first@7.0 last@7.0".equals(after.get(weight)), "a registered capability collects its table in the order of the stack: " + after.get(weight));
+        check(before.get(weight) == null, "tables collected before it was registered have nothing of it");
+        check(before.color().equals(after.color()) && !after.color().isEmpty(), "the same modifier still gives its colour");
+        check(weights(new LabelForm()) == ModifierCapabilityTables.NONE, "a form with no modifiers has no tables");
+
+        boolean refused = false;
+
+        try
+        {
+            ModifierCapabilities.register("weight", IWeightModifier.class, () -> new ArrayList<String>(), (modifier, table, place, env, pass) -> {}, (table, pass) -> table);
+        }
+        catch (IllegalArgumentException e)
+        {
+            refused = true;
+        }
+
+        check(refused, "two capabilities cannot have the same id");
+    }
+
+    private static ModifierCapabilityTables weights(Form form)
+    {
+        return ModifierCapabilityCollect.collect(form, ModifierKeyframeContext.FORM_DEFAULTS, null, 7F, null, ColorLimits.DEFAULT, Float.NaN);
+    }
+
+    /** The tables as separate walks give them. */
+    private record Separate(ColorPassPlan color, GlintTable glint, MaterialTable material, OutlineTable outline, OutlineGeometryTable outlineGeometry)
+    {}
+
     /** The tables as the five walks of one capability each gave them before the single walk. */
-    private static ModifierCapabilityTables separate(Setup setup)
+    private static Separate separate(Setup setup)
     {
         Form form = setup.form;
         ColorTable color = new ColorTable();
@@ -146,18 +227,16 @@ public class ModifierCapabilityCheck
             (modifier) -> modifier instanceof IOutlineGeometryModifier,
             (modifier, place, env) -> ((IOutlineGeometryModifier) modifier).contributeOutlineGeometry(new OutlineGeometryTarget(form, outlineGeometry, place.prefix()), env));
 
-        return new ModifierCapabilityTables(
+        return new Separate(
             colorReached ? color.plan(ColorLimits.DEFAULT) : ColorPassPlan.EMPTY,
             glintReached && !glint.isEmpty() ? glint : null,
             materialReached && !material.isEmpty() ? material : null,
             outlineReached && !outline.isEmpty() ? outline : null,
-            geometryReached && !outlineGeometry.isEmpty() ? outlineGeometry : null,
-            null,
-            null
+            geometryReached && !outlineGeometry.isEmpty() ? outlineGeometry : null
         );
     }
 
-    private static void same(ModifierCapabilityTables expected, ModifierCapabilityTables actual)
+    private static void same(Separate expected, ModifierCapabilityTables actual)
     {
         check(expected.color().equals(actual.color()), "the colour plan of the single walk");
         check(!actual.color().isEmpty(), "the tint gives a colour plan");
@@ -244,6 +323,8 @@ public class ModifierCapabilityCheck
 
         check(report != null && line(report, Section.RULES).contains(" 1.0 "), "one preparation of the rules");
         check(report != null && line(report, Section.RULES_REUSED).trim().endsWith("1.0"), "the other walk reuses it");
+
+        checkRegistered();
 
         System.out.println(failures == 0 ? "ModifierCapabilityCheck OK" : failures + " failure(s)");
 

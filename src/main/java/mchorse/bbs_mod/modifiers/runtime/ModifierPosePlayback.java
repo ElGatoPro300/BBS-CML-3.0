@@ -230,7 +230,7 @@ public final class ModifierPosePlayback
         /* Even when no modifier moves the pose: the rules it prepares are read after it */
         ModifierStackWalk.visit(
             form, ModifierHostStacks.of(form, contextModifiers), context, maps, tick, contextModifiers,
-            (modifier) -> modifier instanceof IPoseModifier && (accept == null || accept.test(modifier)) ? 1 : 0, visitor
+            (modifier) -> modifier instanceof IPoseModifier && (accept == null || accept.test(modifier)), visitor
         );
 
         ModifierProfiler.end(ModifierProfiler.Section.POSE_WALK, start);

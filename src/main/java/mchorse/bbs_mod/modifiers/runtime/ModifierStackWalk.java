@@ -12,7 +12,6 @@ import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 
 import java.util.List;
 import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
 
 /**
  * The walk over the stacks that reach a form ({@link ModifierHostStacks}): the ancestors' (outermost first), the form's own, then the context
@@ -47,40 +46,21 @@ public final class ModifierStackWalk
         Visitor visitor
     )
     {
-        return walkMask(form, context, maps, tick, contextModifiers, (modifier) -> relevant.test(modifier) ? 1 : 0, visitor) != 0;
-    }
-
-    /**
-     * The same walk for several capabilities at once: a modifier takes part when it has any of the bits, and each bit tells a
-     * capability it implements.
-     *
-     * @param bits the capabilities of a modifier (0: it does not take part)
-     * @return the bits of every modifier that reaches the form, together (0: nothing is visited, and no rule is prepared)
-     */
-    public static int walkMask(
-        Form form,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick,
-        ModifierStack contextModifiers,
-        ToIntFunction<Modifier> bits,
-        Visitor visitor
-    )
-    {
         if (!ModifiersFeatures.isEnabled() || form == null || context == null)
         {
-            return 0;
+            return false;
         }
 
         ModifierHostStacks stacks = ModifierHostStacks.of(form, contextModifiers);
-        int mask = stacks.mask(bits);
 
-        if (mask != 0)
+        if (!stacks.contain(relevant))
         {
-            visit(form, stacks, context, maps, tick, contextModifiers, bits, visitor);
+            return false;
         }
 
-        return mask;
+        visit(form, stacks, context, maps, tick, contextModifiers, relevant, visitor);
+
+        return true;
     }
 
     /** What changes the time of a form at any depth of the tree, and of its modifiers, for what reads the form without walking its stacks. */
@@ -97,7 +77,7 @@ public final class ModifierStackWalk
         ModifierKeyframeMaps maps,
         float tick,
         ModifierStack contextModifiers,
-        ToIntFunction<Modifier> bits,
+        Predicate<Modifier> relevant,
         Visitor visitor
     )
     {
@@ -120,7 +100,7 @@ public final class ModifierStackWalk
 
             for (Modifier modifier : stack)
             {
-                if (bits.applyAsInt(modifier) == 0)
+                if (!relevant.test(modifier))
                 {
                     continue;
                 }

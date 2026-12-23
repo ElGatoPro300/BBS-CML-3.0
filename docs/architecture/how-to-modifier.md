@@ -230,8 +230,9 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
 
 * **Capabilities that collect into a per-form table** (`IColorModifier`, `IGlintModifier`, `IMaterialModifier`, `IOutlineModifier`,
   `IOutlineGeometryModifier`) are gathered by **one walk** per form and arming in each frame (`ModifierCapabilityCollect`), and every draw
-  reads the result through `ModifierFrameTables` (client). A new capability of that kind adds its bit, its table and its field of
-  `ModifierCapabilityTables` there; it does not add a walk of its own nor a resolver of its own. The Variables rules are prepared once
+  reads the result through `ModifierFrameTables` (client). A new capability of that kind keeps its interface, its target and its table in
+  **its own package** and registers them with `ModifierCapabilities#register`; its draws read `ModifierFrameTables.of(form).get(...)`. It does not
+  touch the core, nor add a walk of its own nor a resolver of its own. The Variables rules are prepared once
   per arming and frame (`ModifierRuleHost#prepareForFrame`) and reused by the pose walk and the capability walk.
 * **Hooks instead of `instanceof` in consumers:** `Modifier#sync(List)` (read the other modifiers of the host before a walk),
   `Modifier#configureForForm(Form)` (defaults for the form the editor adds it to), `Modifier#appendTrackShape(StringBuilder)` (what

@@ -1,6 +1,6 @@
 # Modifiers: one core for the stack (SC0)
 
-> **Status:** SC0 to SC3 and SC5 done (2026-12-23), none seen in the game yet. Next: SC4. For **3.0.1**, on the branch `master-for-smart`, before the
+> **Status:** SC0 to SC5 done (2026-12-23), none seen in the game yet. What the Smear Frames need is ready. Left: SC6, SC7 (optional) and SC8. For **3.0.1**, on the branch `master-for-smart`, before the
 > [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). The decisions are closed (section 8).
 > Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
 > [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
@@ -40,7 +40,7 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 | **K6** | **Only the overlays follow the fade of an animation state.** A Shake, a Math or a Replace in a state start and end at full strength | Test: with a fade of 0.5 a Transform Overlay moves half; a Shake and a Math move the same as with 1 |
 | **K7** | **The scope of a pose modifier is read by hand in four appliers** (Shake, Formula, Transform Overlay, Pose Overlay), three of them with a copy of the same private method | Reading |
 | **K8** ✅ SC3 | **There are two walks over the same tree of stacks**, `ModifierPosePlayback` and `ModifierStackWalk`. The first one does not fill `framebufferBoundary`. Nothing reads it there today | Reading |
-| **K9** | **A new table is three edits in the core** (a bit, a branch, a field of a record with seven), and an addon cannot add one | Reading |
+| **K9** ✅ SC4 | **A new table is three edits in the core** (a bit, a branch, a field of a record with seven), and an addon cannot add one | Reading |
 | **K10** | **A Trail and an Array are joined by a special case**, only when there are exactly those two (`CopyNesting#planFollowing`) | Reading |
 | **K11** | **Texts that are out of date.** The tip of the list says that dragging a track changes its owner (it has not since O3), and two sections of the design document say that the lowest track runs first | Reading |
 | **K12** ✅ SC3 | **A Step does not hold everything in a nested form** (found in SC1). The walk on the properties only looks at the stack of each form. A modifier of a body part, below a Step of the parent form or of the replay, has its pose held and its property bindings not. The particles of a body part are not held either by a Step of the parent form (reading, SC2) | Test at tick 40 with a Step of 16: the pose walk gives 32 and the property walk 40 |
@@ -151,6 +151,7 @@ public final class ModifierCapability<T>
      * @param contribute writes one modifier on the table
      * @param finish     the table the draws read, or null when it says nothing
      */
+    /* As written in SC4: in ModifierCapabilities, and with where the form is and the pass (section 10) */
     public static <M, T, R> ModifierCapability<R> register(String id, Class<M> marker, Supplier<T> table, Contributor<M, T> contribute, Finisher<T, R> finish)
 }
 ```
@@ -187,7 +188,7 @@ Each phase compiles, is one commit or more, and keeps the behaviour except where
 | **SC1** ✅ | `ModifierClock`: the six walks and the Action Overlay use it. **Fixes the Action Overlay** | K2, K3 | **Medium** · reasoning high |
 | **SC2** ✅ | `ITimeModifier`, `TimeTarget`, `ModifierTimeline`. The Step implements it and `StepTimeline` goes away. The rule on the `time` of a Step is read in the one loop | K4, K13 to K15 | **High** · reasoning high. 56 calls in film, live, physics, particles and the walks |
 | **SC3** ✅ | One walk, and the gate in the core. The walk on the properties takes the same order as the others | K5, K8, K12, K16 | **High** · reasoning high. Every modifier goes through it |
-| **SC4** | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
+| **SC4** ✅ | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
 | **SC5** ✅ | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
 | **SC6** | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
 | **SC7** | *Optional:* the general form of the Trail that follows an Array | K10 | **Medium** · reasoning high |
@@ -336,3 +337,21 @@ Nothing outside the `step` package and its panel asks for a `StepModifier` now. 
 **To see in the game:** a modifier switched off with its eye, with the one of its folder, with a key and with a rule; a Trail switched off with its fade; a form with a body part (a particle form, a model with physics) and a Step on the parent, with "Include body parts" on and off.
 
 **For the notes of 3.0.1:** *A Step on a form now holds everything in its body parts: particles, physics and the properties their modifiers change. The option "Include body parts" of the Step works.*
+
+### SC4 ✅ Tables that can grow (2026-12-23)
+
+| Class (`modifiers/runtime`) | What it has |
+|---|---|
+| `ModifierCapability` | One capability with a table: what a modifier implements, how the table is made, written and closed. It is also the key its table is read with |
+| `ModifierCapabilities` | The list, `register`, and the seven that existed. The clock of the Glint is in the contributor of the Glint |
+| `ModifierCapabilityTables` | `get(capability)`. The old methods (`color()`, `glint()`...) read from it, so **no renderer changed** |
+
+- **Adding a table** is one constant in the package of the type: `ModifierCapabilities.register("smear", ISmearModifier.class, SmearTable::new, contributor, finisher)`. The class of the type has to name that constant, so it exists before the first form with the modifier is drawn. If it is late, the table starts on the next draw.
+- **The contributor** gets the modifier, the table, where the form is from its stack (`ModifierStackPlace`), the evaluation and the pass (the form, the limits of the colour shader, the real tick).
+- **No bits.** A table is made by the first modifier that writes on it, so the mask of the walk went away and with it a limit of 32 capabilities.
+- **Compared with the code before:** the 100 010 results of SC3 are the same, with no exception.
+- **Checks:** `check_modifier_capability.py` registers a table of its own, from outside of the core, on a modifier that also gives colour.
+- **Cost** outside the game: 10 modifiers with tables, 1.78 to 1.54 µs; 10 without, the same; a form with none, 0.02 µs more.
+- **Internal** until the geometry has used it. Then it is documented for addons.
+
+**To see in the game:** nothing new. A form with colours, glint, outlines, a rope and particles looks as before.

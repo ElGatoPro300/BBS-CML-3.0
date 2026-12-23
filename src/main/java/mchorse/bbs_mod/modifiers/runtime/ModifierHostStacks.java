@@ -9,7 +9,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.ToIntFunction;
+import java.util.function.Predicate;
 
 /**
  * The stacks of modifiers that reach a form, in the order they run: the ones of its ancestors (outermost first), its own, and the context stack of
@@ -68,20 +68,21 @@ final class ModifierHostStacks
         return new ModifierStackPlace(this.chain.prefixFrom(from), this.chain.uidPathFrom(from), this.crossesFramebuffer(from));
     }
 
-    /** @return the bits of every modifier of the stacks, together */
-    int mask(ToIntFunction<Modifier> bits)
+    /** Whether some modifier of the stacks is one of the asked, on or off. */
+    boolean contain(Predicate<Modifier> relevant)
     {
-        int mask = 0;
-
         for (int i = 0; i < this.size(); i++)
         {
             for (Modifier modifier : this.get(i))
             {
-                mask |= bits.applyAsInt(modifier);
+                if (relevant.test(modifier))
+                {
+                    return true;
+                }
             }
         }
 
-        return mask;
+        return false;
     }
 
     /** What changes the time of the form and of its modifiers; nothing is allocated when no modifier of the stacks does (the common case). */
