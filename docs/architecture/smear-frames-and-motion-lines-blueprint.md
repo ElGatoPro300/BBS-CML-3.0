@@ -60,8 +60,6 @@ What BBSVFX does that is **not** followed:
 | Stretch along the motion | Smear Frames |
 | Motion lines | Motion Lines |
 
-**Idea, not decided:** a Trail preset ready to use that looks like the multiples of a smear frame. It needs no code of this series, only a preset.
-
 ## 3. What exists today
 
 | Piece | Use here |
@@ -99,6 +97,8 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF13 | **The dissolve is part of the Smear**, so the author does not add one modifier per limb. It uses the pattern of the Texture Transition, with a hard edge of whole pixels. |
 | D-SF14 | **Flat forms get Curved too** (billboard, image, video, framebuffer, label), and so does the fluid form. |
 | D-SF15 | **The first person arm stays out** of this series. |
+| D-SF16 | **Simple always acts on the pieces it is given**, also on one that only spins in place, even if it looks odd. Which limbs smear is the choice of the author, through the Limb scope (section 6.2). |
+| D-SF17 | **The path ends at a sharp change of direction**, as it does at a cut (section 5.1). |
 
 ## 5. The source of motion
 
@@ -110,6 +110,8 @@ start of the window).
 
 - The number of samples depends on the window (one per tick, between 2 and 8), blended between them.
 - A sample past the start of the form, or across a cut (a step longer than the cut distance), ends the path there.
+- **A sharp change of direction** ends it too (D-SF17): a ball that bounces or an arm that comes back smears only from the turn on. It is sharp when a step goes more than 90 degrees away from the one after it (first
+  guess, set in the game in SF4). It is decided **once per piece**, by the point that gives its direction (section 6.2), and not per vertex: neighbours with paths of different length would tear the mesh.
 
 ### 5.2 Which motion counts
 
@@ -181,9 +183,9 @@ stretched twice, and an item or an armor takes the same matrix. Normals use the 
 
 `squash` thins the other two axes to keep the volume. `w` has a minimum of 1/16 of a block.
 
-**To settle in SF1: a piece that spins in place.** The speed is the one of a corner and the direction the one of the centre. A head that turns has fast corners and a centre that hardly moves, so its direction would be
-noise and the smear would flicker. Proposal: in Simple the length also comes from the path of the **centre**, so a pure spin has no smear there and Curved is the mode that shows it.
-BBSVFX met the same case: its stretch turned a head into a pyramid, and it is off by default for that reason.
+**A piece that spins in place** (D-SF16). Its corners are fast and its centre hardly moves, so the direction of the centre would be noise and the smear would flicker. There the direction and the length come from **one fixed point**
+of the box, the middle of its upper front edge, which moves whatever the axis of the spin: a head that turns stretches the way its face goes. The change from the centre to that point is gradual, by how little the centre
+moves next to the corners. The result can look odd, which is accepted: the author takes the limb out of the scope if it is not wanted. A piece with no motion at all has nothing to follow, and Manual is the way there.
 
 ### 6.3 Curved
 
@@ -472,6 +474,8 @@ checked with throwaway fixtures, kept out of the commit:
 - The dissolve leaves the same cells out in each pass and frame, and none at 0.
 - The identity of a cell does not depend on the pose nor on the frame; in the split layout a cell that moves does not drag its neighbours.
 - A cut, the first tick and a still form give no smear.
+- A piece that spins in place gives one that does not jump from frame to frame, also when it starts to travel.
+- A bounce smears only from the turn on, and all the points of a piece are cut at the same moment.
 - A window shorter than a step reaches the previous hold, and nothing changes during the hold.
 
 In the game (the author, or on request):
@@ -503,8 +507,8 @@ In the game (the author, or on request):
 - **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer does not take part in it, so the slow path is used while it smears, as with the recorder of `MobQuadSorter`.
 - **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
-- **A sharp change of direction.** A ball that bounces or an arm that comes back inside the window folds the mesh over itself with no turn at all. It is a known fault of the method of SMEAR (section 19.3). Proposal for SF7: the
-  path also ends where the direction turns back, as it does at a cut. The window is short (2 ticks by default), so it is only seen with a long one.
+- **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, is hardly
+  seen with the short window by default.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.
 
 ## 15. What is closed and what is taken for granted
@@ -696,4 +700,4 @@ The branch `dev` went on after `afe46188a`: a weld can bend along a curve (`e76f
 ### 19.3 The papers
 
 HAL does not serve the papers to an automated reader, so only their summaries were read this time, and never the code of the add-on. The follow-up of 2025 is about smears that cross **themselves**, by a local turn or by a sharp
-change of direction such as a bounce. How it solves it was **not** read. The two cases are in section 14 with an answer of our own.
+change of direction such as a bounce. How it solves it was **not** read. The two cases have an answer of our own in sections 5.1 and 14.
