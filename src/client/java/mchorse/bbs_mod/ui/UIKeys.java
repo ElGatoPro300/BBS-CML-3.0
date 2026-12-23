@@ -3824,4 +3824,8 @@ public class UIKeys
     public static final IKey COLLAB_HUB_OFFLINE_LOCKS = L10n.lang("bbs.collab.hub.offline.locks");
     public static final IKey COLLAB_HUB_OFFLINE_COMMITS = L10n.lang("bbs.collab.hub.offline.commits");
     public static final IKey COLLAB_HUB_OFFLINE_BEHAVIORS = L10n.lang("bbs.collab.hub.offline.behaviors");
+
+    /* Gamepad */
+    public static final IKey GAMEPAD_PICK = L10n.lang("bbs.ui.gamepad.pick");
+    public static final IKey GAMEPAD_COMBINED = L10n.lang("bbs.ui.gamepad.combined");
 }

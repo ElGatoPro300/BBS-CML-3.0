@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.settings.ui;
 
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.settings.value.ValueGamepadBinding;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -39,6 +40,12 @@ public class UIValueFactory
 
     public static String getValueLabelKey(BaseValue value)
     {
+        if (value instanceof ValueGamepadBinding binding)
+        {
+            /* The buttons are called the same in every context */
+            return "keybinds.config.gamepad." + binding.getButton().id;
+        }
+
         List<String> segments = value.getPathSegments();
         String prefix = segments.remove(0);
 

@@ -19,7 +19,16 @@ public enum GamepadAction
     ARROW_UP("arrow_up"),
     ARROW_DOWN("arrow_down"),
     DELETE("delete"),
-    PRECISION("precision");
+    PRECISION("precision"),
+    /** The same as without the modifier, or as in the interface when the context doesn't say anything. */
+    INHERIT("inherit"),
+    /** Gives the other buttons their second binding while it is held. */
+    MODIFIER("modifier"),
+    HOLD_SHIFT("hold_shift"),
+    HOLD_CONTROL("hold_control"),
+    HOLD_ALT("hold_alt"),
+    SCROLL_UP("scroll_up"),
+    SCROLL_DOWN("scroll_down");
 
     public final String id;
 

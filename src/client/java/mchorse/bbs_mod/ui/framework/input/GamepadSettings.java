@@ -4,21 +4,22 @@ import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.value.ValueGamepadBinding;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.input.GamepadAction;
+import mchorse.bbs_mod.ui.input.GamepadBinding;
 import mchorse.bbs_mod.ui.input.GamepadButton;
+import mchorse.bbs_mod.ui.input.GamepadContext;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
+import mchorse.bbs_mod.ui.input.GamepadLayout;
 
 import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Registers the Gamepad customization category inside {@code keybinds.json}
- * (Settings -> Keybinds -> Gamepad) with sensitivity controls and all 16 Xbox button bindings.
+ * Registers the gamepad categories inside {@code keybinds.json}: sensitivity along with the
+ * bindings of the interface, and the bindings of every other context.
  */
 public final class GamepadSettings
 {
-    public static final String CATEGORY = "gamepad";
-
-    private static final Map<GamepadButton, ValueGamepadBinding> BUTTONS = new EnumMap<>(GamepadButton.class);
+    private static final Map<GamepadContext, Map<GamepadButton, ValueGamepadBinding>> BINDINGS = new EnumMap<>(GamepadContext.class);
 
     public static ValueFloat cursorSpeed;
     public static ValueFloat scrollSpeed;
@@ -30,48 +31,98 @@ public final class GamepadSettings
 
     public static void register(SettingsBuilder builder)
     {
-        builder.category(CATEGORY);
+        for (GamepadContext context : GamepadContext.values())
+        {
+            builder.category(context.category);
 
+            if (context == GamepadContext.INTERFACE)
+            {
+                registerSensitivity(builder);
+            }
+
+            registerBindings(builder, context);
+        }
+    }
+
+    private static void registerSensitivity(SettingsBuilder builder)
+    {
         cursorSpeed = builder.getFloat("cursor_speed", GamepadInputMath.CURSOR_SPEED_PX_PER_SEC, 100F, 1500F);
         scrollSpeed = builder.getFloat("scroll_speed", GamepadInputMath.SCROLL_SPEED_PER_SEC, 2F, 40F);
         deadzone = builder.getFloat("deadzone", GamepadInputMath.STICK_DEADZONE, 0.02F, 0.5F);
         triggerThreshold = builder.getFloat("trigger_threshold", 0.35F, 0.1F, 0.95F);
+    }
 
-        BUTTONS.clear();
+    private static void registerBindings(SettingsBuilder builder, GamepadContext context)
+    {
+        Map<GamepadButton, ValueGamepadBinding> bindings = new EnumMap<>(GamepadButton.class);
+        GamepadLayout layout = GamepadLayout.getDefault(context);
 
         for (GamepadButton button : GamepadButton.values())
         {
-            ValueGamepadBinding binding = new ValueGamepadBinding(button.id, button.defaultAction);
+            ValueGamepadBinding plain = new ValueGamepadBinding(button.id, button, layout.getPlain(button, context));
+            ValueGamepadBinding combined = new ValueGamepadBinding("combined_" + button.id, button, layout.getCombined(button));
 
-            builder.register(binding);
-            BUTTONS.put(button, binding);
+            combined.invisible();
+            plain.setCombined(combined);
+            builder.register(plain);
+            builder.register(combined);
+            bindings.put(button, plain);
         }
+
+        BINDINGS.put(context, bindings);
     }
 
-    public static GamepadAction getAction(GamepadButton button)
+    /**
+     * What a button does right now. A combination that isn't set does the same as the button alone,
+     * and a button that isn't set in a context does the same as in the interface.
+     */
+    public static GamepadBinding getBinding(GamepadContext context, GamepadButton button, boolean modifier)
     {
-        ValueGamepadBinding value = BUTTONS.get(button);
+        GamepadBinding binding = find(context, button, modifier);
 
-        return value != null ? value.get() : button.defaultAction;
+        if (binding.is(GamepadAction.INHERIT) && context != GamepadContext.INTERFACE)
+        {
+            binding = find(GamepadContext.INTERFACE, button, modifier);
+        }
+
+        return binding.is(GamepadAction.INHERIT) ? GamepadBinding.NONE : binding;
+    }
+
+    private static GamepadBinding find(GamepadContext context, GamepadButton button, boolean modifier)
+    {
+        ValueGamepadBinding value = BINDINGS.get(context).get(button);
+
+        if (modifier && !value.getCombined().get().is(GamepadAction.INHERIT))
+        {
+            return value.getCombined().get();
+        }
+
+        /* The combination of the interface comes before the plain binding of the context */
+        if (modifier && context != GamepadContext.INTERFACE && !BINDINGS.get(GamepadContext.INTERFACE).get(button).getCombined().get().is(GamepadAction.INHERIT))
+        {
+            return GamepadBinding.INHERIT;
+        }
+
+        return value.get();
     }
 
     public static float getCursorSpeed()
     {
-        return cursorSpeed != null ? cursorSpeed.get() : GamepadInputMath.CURSOR_SPEED_PX_PER_SEC;
+        return cursorSpeed.get();
     }
 
     public static float getScrollSpeed()
     {
-        return scrollSpeed != null ? scrollSpeed.get() : GamepadInputMath.SCROLL_SPEED_PER_SEC;
+        return scrollSpeed.get();
     }
 
     public static float getDeadzone()
     {
-        return deadzone != null ? deadzone.get() : GamepadInputMath.STICK_DEADZONE;
+        return deadzone.get();
     }
 
     public static float getTriggerThreshold()
     {
-        return triggerThreshold != null ? triggerThreshold.get() : 0.35F;
+        return triggerThreshold.get();
     }
 }

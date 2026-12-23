@@ -1,34 +1,31 @@
 package mchorse.bbs_mod.ui.input;
 
 /**
- * Pure domain list of all 16 standard Xbox / GLFW gamepad digital and trigger inputs
- * with their persisted setting ids and default UI actions.
+ * The 16 buttons of a standard gamepad, triggers included, with the id their settings have.
  */
 public enum GamepadButton
 {
-    A("a", GamepadAction.LEFT_CLICK),
-    B("b", GamepadAction.ESCAPE),
-    X("x", GamepadAction.RIGHT_CLICK),
-    Y("y", GamepadAction.SPACE),
-    LB("lb", GamepadAction.BACK),
-    RB("rb", GamepadAction.FORWARD),
-    LT("lt", GamepadAction.PRECISION),
-    RT("rt", GamepadAction.NONE),
-    L3("l3", GamepadAction.MIDDLE_CLICK),
-    R3("r3", GamepadAction.ENTER),
-    DPAD_UP("dpad_up", GamepadAction.ARROW_UP),
-    DPAD_DOWN("dpad_down", GamepadAction.ARROW_DOWN),
-    DPAD_LEFT("dpad_left", GamepadAction.BACK),
-    DPAD_RIGHT("dpad_right", GamepadAction.FORWARD),
-    VIEW("view", GamepadAction.DELETE),
-    MENU("menu", GamepadAction.ESCAPE);
+    A("a"),
+    B("b"),
+    X("x"),
+    Y("y"),
+    LB("lb"),
+    RB("rb"),
+    LT("lt"),
+    RT("rt"),
+    L3("l3"),
+    R3("r3"),
+    DPAD_UP("dpad_up"),
+    DPAD_DOWN("dpad_down"),
+    DPAD_LEFT("dpad_left"),
+    DPAD_RIGHT("dpad_right"),
+    VIEW("view"),
+    MENU("menu");
 
     public final String id;
-    public final GamepadAction defaultAction;
 
-    GamepadButton(String id, GamepadAction defaultAction)
+    GamepadButton(String id)
     {
         this.id = id;
-        this.defaultAction = defaultAction;
     }
 }

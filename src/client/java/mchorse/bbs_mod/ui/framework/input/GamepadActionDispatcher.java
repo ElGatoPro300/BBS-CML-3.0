@@ -2,13 +2,18 @@ package mchorse.bbs_mod.ui.framework.input;
 
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.input.GamepadAction;
+import mchorse.bbs_mod.ui.input.GamepadBinding;
 import mchorse.bbs_mod.ui.input.VirtualInputState;
 import mchorse.bbs_mod.ui.textures.UITextureBrowser;
+import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
+import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.util.List;
+
 /**
- * Sends the actions of a gamepad to a menu as the mouse and key events it already understands.
+ * Sends the bindings of a gamepad to a menu as the mouse and key events it already understands.
  *
  * <p>Every press has its release and is held in the {@link VirtualInputState} in between, so
  * whatever asks whether a button or a key is down gets the same answer as with real hardware.</p>
@@ -20,73 +25,107 @@ final class GamepadActionDispatcher
 
     private final VirtualInputState state;
 
+    /**
+     * What a press turned into, to repeat it and to let go of the very same thing.
+     *
+     * @param key main key, or a mouse button when negative, as in {@link KeyCombo}; {@code null} for none
+     * @param scroll notches of the wheel, sent again on every repeat
+     */
+    record Press(GamepadBinding binding, Integer key, List<Integer> modifiers, int scroll)
+    {}
+
     GamepadActionDispatcher(VirtualInputState state)
     {
         this.state = state;
     }
 
-    void press(UIBaseMenu menu, GamepadAction action, int x, int y)
+    Press press(UIBaseMenu menu, GamepadBinding binding, int x, int y)
     {
-        int button = this.getMouseButton(action);
+        Press press = this.resolve(menu, binding, x, y);
 
-        if (button >= 0)
+        for (int modifier : press.modifiers)
         {
-            if (this.state.pressButton(button))
+            this.state.pressKey(modifier);
+        }
+
+        this.scroll(menu, press, x, y);
+
+        if (press.key != null)
+        {
+            if (press.key <= 0)
             {
-                menu.mouseClicked(x, y, button);
+                if (this.state.pressButton(-press.key))
+                {
+                    menu.mouseClicked(x, y, -press.key);
+                }
             }
-
-            return;
+            else if (this.state.pressKey(press.key))
+            {
+                menu.handleKey(press.key, 0, GLFW.GLFW_PRESS, 0);
+            }
         }
 
-        int navigation = this.getNavigationButton(action);
+        return press;
+    }
 
-        if (navigation >= 0 && this.isOverTextureBrowser(menu, x, y))
+    void repeat(UIBaseMenu menu, Press press, int x, int y)
+    {
+        this.scroll(menu, press, x, y);
+
+        if (press.key != null && press.key > 0)
         {
-            menu.mouseClicked(x, y, navigation);
-            menu.mouseReleased(x, y, navigation);
-
-            return;
-        }
-
-        int key = this.getKey(action);
-
-        if (key >= 0 && this.state.pressKey(key))
-        {
-            menu.handleKey(key, 0, GLFW.GLFW_PRESS, 0);
+            menu.handleKey(press.key, 0, GLFW.GLFW_REPEAT, 0);
         }
     }
 
-    void repeat(UIBaseMenu menu, GamepadAction action)
+    void release(UIBaseMenu menu, Press press, int x, int y)
     {
-        int key = this.getKey(action);
-
-        if (key >= 0 && this.state.isKeyHeld(key))
+        if (press.key != null)
         {
-            menu.handleKey(key, 0, GLFW.GLFW_REPEAT, 0);
+            if (press.key <= 0)
+            {
+                if (this.state.releaseButton(-press.key))
+                {
+                    menu.mouseReleased(x, y, -press.key);
+                }
+            }
+            else if (this.state.releaseKey(press.key))
+            {
+                menu.handleKey(press.key, 0, GLFW.GLFW_RELEASE, 0);
+            }
+        }
+
+        for (int modifier : press.modifiers)
+        {
+            this.state.releaseKey(modifier);
         }
     }
 
-    void release(UIBaseMenu menu, GamepadAction action, int x, int y)
+    private void scroll(UIBaseMenu menu, Press press, int x, int y)
     {
-        int button = this.getMouseButton(action);
-
-        if (button >= 0)
+        if (press.scroll != 0)
         {
-            if (this.state.releaseButton(button))
+            menu.mouseScrolled(x, y, 0D, press.scroll);
+        }
+    }
+
+    private Press resolve(UIBaseMenu menu, GamepadBinding binding, int x, int y)
+    {
+        if (binding.shortcut() != null)
+        {
+            KeyCombo combo = KeybindSettings.getCombo(binding.shortcut());
+
+            if (combo == null || combo.keys.isEmpty())
             {
-                menu.mouseReleased(x, y, button);
+                return new Press(binding, null, List.of(), 0);
             }
 
-            return;
+            return new Press(binding, combo.getMainKey(), List.copyOf(combo.keys.subList(1, combo.keys.size())), 0);
         }
 
-        int key = this.getKey(action);
+        int scroll = binding.is(GamepadAction.SCROLL_UP) ? 1 : (binding.is(GamepadAction.SCROLL_DOWN) ? -1 : 0);
 
-        if (key >= 0 && this.state.releaseKey(key))
-        {
-            menu.handleKey(key, 0, GLFW.GLFW_RELEASE, 0);
-        }
+        return new Press(binding, this.getKey(menu, binding.action(), x, y), List.of(), scroll);
     }
 
     private boolean isOverTextureBrowser(UIBaseMenu menu, int x, int y)
@@ -102,40 +141,26 @@ final class GamepadActionDispatcher
         return false;
     }
 
-    private int getMouseButton(GamepadAction action)
+    private Integer getKey(UIBaseMenu menu, GamepadAction action, int x, int y)
     {
         return switch (action)
         {
-            case LEFT_CLICK -> GLFW.GLFW_MOUSE_BUTTON_LEFT;
-            case RIGHT_CLICK -> GLFW.GLFW_MOUSE_BUTTON_RIGHT;
-            case MIDDLE_CLICK -> GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
-            default -> -1;
-        };
-    }
-
-    private int getNavigationButton(GamepadAction action)
-    {
-        return switch (action)
-        {
-            case BACK -> MOUSE_BACK;
-            case FORWARD -> MOUSE_FORWARD;
-            default -> -1;
-        };
-    }
-
-    private int getKey(GamepadAction action)
-    {
-        return switch (action)
-        {
+            case LEFT_CLICK -> -GLFW.GLFW_MOUSE_BUTTON_LEFT;
+            case RIGHT_CLICK -> -GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+            case MIDDLE_CLICK -> -GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
             case ESCAPE -> GLFW.GLFW_KEY_ESCAPE;
             case SPACE -> GLFW.GLFW_KEY_SPACE;
             case ENTER -> GLFW.GLFW_KEY_ENTER;
-            case BACK -> GLFW.GLFW_KEY_LEFT;
-            case FORWARD -> GLFW.GLFW_KEY_RIGHT;
+            /* The texture browser is the one that goes through its history with the side buttons of the mouse */
+            case BACK -> this.isOverTextureBrowser(menu, x, y) ? -MOUSE_BACK : GLFW.GLFW_KEY_LEFT;
+            case FORWARD -> this.isOverTextureBrowser(menu, x, y) ? -MOUSE_FORWARD : GLFW.GLFW_KEY_RIGHT;
             case ARROW_UP -> GLFW.GLFW_KEY_UP;
             case ARROW_DOWN -> GLFW.GLFW_KEY_DOWN;
             case DELETE -> GLFW.GLFW_KEY_DELETE;
-            default -> -1;
+            case HOLD_SHIFT -> GLFW.GLFW_KEY_LEFT_SHIFT;
+            case HOLD_CONTROL -> GLFW.GLFW_KEY_LEFT_CONTROL;
+            case HOLD_ALT -> GLFW.GLFW_KEY_LEFT_ALT;
+            default -> null;
         };
     }
 }

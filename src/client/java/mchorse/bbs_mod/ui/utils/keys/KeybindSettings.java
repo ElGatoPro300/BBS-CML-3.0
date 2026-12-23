@@ -8,14 +8,17 @@ import mchorse.bbs_mod.ui.framework.input.GamepadSettings;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class KeybindSettings
 {
     private static final List<Class> classes = new ArrayList<>();
+    private static final Map<String, KeyCombo> shortcuts = new LinkedHashMap<>();
 
     public static void registerClasses()
     {
@@ -29,6 +32,18 @@ public class KeybindSettings
         {
             classes.add(clazz);
         }
+    }
+
+    /** @return every shortcut there is, by its category and id ({@code camera/flight}) */
+    public static Map<String, KeyCombo> getCombos()
+    {
+        return Collections.unmodifiableMap(shortcuts);
+    }
+
+    /** @return the shortcut with that category and id, or {@code null} if there is none */
+    public static KeyCombo getCombo(String shortcut)
+    {
+        return shortcuts.get(shortcut);
     }
 
     public static void register(SettingsBuilder builder)
@@ -53,6 +68,7 @@ public class KeybindSettings
             for (KeyCombo combo : comboList)
             {
                 builder.register(new ValueKeyCombo(combo.id, combo));
+                shortcuts.put(key + "/" + combo.id, combo);
             }
         }
 

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.input.GamepadAction;
+import mchorse.bbs_mod.ui.input.GamepadBinding;
 import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
 import mchorse.bbs_mod.ui.input.GamepadSnapshot;
@@ -31,8 +32,8 @@ public final class GamepadInputController
 
     private final GamepadButton[] all = GamepadButton.values();
     private final boolean[] down = new boolean[this.all.length];
-    /** The action each button pressed, kept so its release matches even if the binding changes meanwhile. */
-    private final GamepadAction[] pressed = new GamepadAction[this.all.length];
+    /** What each button pressed, kept so its release matches even if the binding or the context change meanwhile. */
+    private final GamepadActionDispatcher.Press[] pressed = new GamepadActionDispatcher.Press[this.all.length];
     private final KeyRepeat[] repeats = new KeyRepeat[this.all.length];
     private final WheelAccumulator wheel = new WheelAccumulator();
     private final float[] stick = new float[2];
@@ -91,7 +92,7 @@ public final class GamepadInputController
 
         if (!parked)
         {
-            boolean precision = this.isHeld(snapshot, GamepadAction.PRECISION);
+            boolean precision = this.isHeld(GamepadAction.PRECISION);
 
             this.movePointer(menu, window, snapshot, mouseX, mouseY, delta * (precision ? PRECISION_MULTIPLIER : 1F));
             this.scroll(menu, snapshot, mouseX, mouseY, delta * (precision ? PRECISION_MULTIPLIER : 1F));
@@ -255,25 +256,21 @@ public final class GamepadInputController
 
         if (isDown && !wasDown)
         {
-            GamepadAction action = GamepadSettings.getAction(this.all[index]);
-
-            if (action == GamepadAction.NONE || action == GamepadAction.PRECISION)
-            {
-                return;
-            }
-
             if (!parked)
             {
                 pointer.activate(menu, window, mouseX, mouseY);
             }
 
-            this.pressed[index] = action;
+            int x = this.getX(menu, mouseX);
+            int y = this.getY(menu, mouseY);
+            GamepadBinding binding = GamepadSettings.getBinding(GamepadContexts.find(menu, x, y), this.all[index], this.isHeld(GamepadAction.MODIFIER));
+
             this.repeats[index].start(now);
-            this.dispatch(() -> this.getDispatcher().press(menu, action, this.getX(menu, mouseX), this.getY(menu, mouseY)));
+            this.dispatch(() -> this.press(menu, index, binding, x, y));
         }
         else if (isDown && this.pressed[index] != null && this.repeats[index].poll(now))
         {
-            this.dispatch(() -> this.getDispatcher().repeat(menu, this.pressed[index]));
+            this.dispatch(() -> this.getDispatcher().repeat(menu, this.pressed[index], this.getX(menu, mouseX), this.getY(menu, mouseY)));
         }
         else if (!isDown)
         {
@@ -281,18 +278,33 @@ public final class GamepadInputController
         }
     }
 
+    private void press(UIBaseMenu menu, int index, GamepadBinding binding, int x, int y)
+    {
+        GamepadActionDispatcher.Press press = this.getDispatcher().press(menu, binding, x, y);
+
+        if (this.attached)
+        {
+            this.pressed[index] = press;
+        }
+        else
+        {
+            /* The press closed the menu, which has already let go of everything else */
+            this.getDispatcher().release(menu, press, x, y);
+        }
+    }
+
     private void release(UIBaseMenu menu, int index, int x, int y)
     {
-        GamepadAction action = this.pressed[index];
+        GamepadActionDispatcher.Press press = this.pressed[index];
 
-        if (action == null)
+        if (press == null)
         {
             return;
         }
 
         this.pressed[index] = null;
         this.repeats[index].stop();
-        this.dispatch(() -> this.getDispatcher().release(menu, action, x, y));
+        this.dispatch(() -> this.getDispatcher().release(menu, press, x, y));
     }
 
     /** Marks the events as the gamepad's own, so they aren't taken for clicks of the real mouse. */
@@ -331,11 +343,11 @@ public final class GamepadInputController
         return pointer.isActive(menu) ? pointer.getY() : mouseY;
     }
 
-    private boolean isHeld(GamepadSnapshot snapshot, GamepadAction action)
+    private boolean isHeld(GamepadAction action)
     {
-        for (GamepadButton button : this.all)
+        for (GamepadActionDispatcher.Press press : this.pressed)
         {
-            if (snapshot.isDown(button) && GamepadSettings.getAction(button) == action)
+            if (press != null && press.binding().is(action))
             {
                 return true;
             }

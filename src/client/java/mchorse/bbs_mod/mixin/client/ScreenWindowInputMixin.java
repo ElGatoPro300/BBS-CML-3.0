@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.window.AltGrControl;
+import mchorse.bbs_mod.ui.input.VirtualInputState;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
 import net.minecraft.client.MinecraftClient;
@@ -22,7 +23,7 @@ public abstract class ScreenWindowInputMixin
     @Inject(method = "hasControlDown", at = @At("HEAD"), cancellable = true)
     private static void bbs$windowControl(CallbackInfoReturnable<Boolean> cir)
     {
-        if (bbs$isHeldByGamepad(GLFW.GLFW_KEY_LEFT_CONTROL))
+        if (bbs$isHeldByGamepad(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL))
         {
             cir.setReturnValue(true);
 
@@ -53,14 +54,16 @@ public abstract class ScreenWindowInputMixin
         bbs$modifier(cir, GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT);
     }
 
-    private static boolean bbs$isHeldByGamepad(int key)
+    private static boolean bbs$isHeldByGamepad(int left, int right)
     {
-        return BBSModClient.getGamepad().getState().isKeyHeld(key);
+        VirtualInputState state = BBSModClient.getGamepad().getState();
+
+        return state.isKeyHeld(left) || state.isKeyHeld(right);
     }
 
     private static void bbs$modifier(CallbackInfoReturnable<Boolean> cir, int left, int right)
     {
-        if (bbs$isHeldByGamepad(left))
+        if (bbs$isHeldByGamepad(left, right))
         {
             cir.setReturnValue(true);
 

@@ -4,39 +4,64 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.input.GamepadAction;
+import mchorse.bbs_mod.ui.input.GamepadBinding;
+import mchorse.bbs_mod.ui.input.GamepadButton;
 
 /**
- * What a gamepad button does, saved by the id of the action. Files from before saved its ordinal,
+ * What a gamepad button does, saved as text. The first files saved the ordinal of the action,
  * which is still read.
  */
-public class ValueGamepadBinding extends BaseValueBasic<GamepadAction>
+public class ValueGamepadBinding extends BaseValueBasic<GamepadBinding>
 {
-    public ValueGamepadBinding(String id, GamepadAction action)
+    private final GamepadButton button;
+    /** The binding of the same button along with the modifier, shown in the same row. */
+    private ValueGamepadBinding combined;
+
+    public ValueGamepadBinding(String id, GamepadButton button, GamepadBinding binding)
     {
-        super(id, action);
+        super(id, binding);
+
+        this.button = button;
+    }
+
+    public GamepadButton getButton()
+    {
+        return this.button;
+    }
+
+    public ValueGamepadBinding getCombined()
+    {
+        return this.combined;
+    }
+
+    public void setCombined(ValueGamepadBinding combined)
+    {
+        this.combined = combined;
     }
 
     @Override
     public BaseType toData()
     {
-        return new StringType(this.value.id);
+        return new StringType(this.value.toString());
     }
 
     @Override
     public void fromData(BaseType data)
     {
+        GamepadBinding binding = null;
+
         if (data.isNumeric())
         {
-            this.value = GamepadAction.byOrdinal(data.asNumeric().intValue());
+            binding = GamepadBinding.of(GamepadAction.byOrdinal(data.asNumeric().intValue()));
         }
         else if (data.isString())
         {
-            GamepadAction action = GamepadAction.byId(data.asString());
+            binding = GamepadBinding.parse(data.asString());
+        }
 
-            if (action != null)
-            {
-                this.value = action;
-            }
+        if (binding != null)
+        {
+            this.value = binding;
         }
     }
 }
