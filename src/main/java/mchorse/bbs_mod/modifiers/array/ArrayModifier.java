@@ -160,9 +160,7 @@ public class ArrayModifier extends GeneratorModifier
             return 0D;
         }
 
-        double envelope = this.keyedFloat(context, maps, "envelope", tick, this.envelope.get());
-
-        return Double.isNaN(envelope) ? 1D : Math.max(0D, Math.min(1D, envelope));
+        return this.envelopeAt(context, maps, tick);
     }
 
     /**

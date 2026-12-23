@@ -39,7 +39,7 @@ public final class ModifierPlaybackFrame
     private EntityAngleOffsets replayAngleOffsets = EntityAngleOffsets.NONE;
     /* Trail copies: the instance whose rules apply to the modifiers; ROOT otherwise. */
     private InstanceContext instance = InstanceContext.ROOT;
-    /* The fade of the animation state that armed the frame (1 otherwise): the Overlay modifiers scale their intensity by it; reset by set / clear. */
+    /* The fade of the animation state that armed the frame (1 otherwise): its modifiers scale their strength by it; reset by set / clear. */
     private float blend = 1F;
     /* A Trail copy is drawn with the frame it was given: the animation states do not arm it again while it is held. */
     private boolean held;
@@ -99,12 +99,33 @@ public final class ModifierPlaybackFrame
     /** The fade of the animation state that armed the frame, 0 to 1; call it after {@link #set}. */
     public void setBlend(float blend)
     {
-        this.blend = blend;
+        /* A state that is killed with no fade gives a number that is not one */
+        this.blend = blend > 0F ? Math.min(1F, blend) : 0F;
+        this.generation += 1;
     }
 
     public float getBlend()
     {
         return this.blend;
+    }
+
+    /** The fade a modifier follows: the one of the animation state for the modifiers of that state, 1 for the ones of the form. */
+    public float fadeOf(Modifier modifier)
+    {
+        if (this.blend == 1F || this.contextModifiers == null)
+        {
+            return 1F;
+        }
+
+        for (Modifier each : this.contextModifiers.getAllTyped())
+        {
+            if (each == modifier)
+            {
+                return this.blend;
+            }
+        }
+
+        return 1F;
     }
 
     /** While held, an animation state leaves the frame as it is (a Trail copy is drawn at a time of its own). Not reset by set / clear. */

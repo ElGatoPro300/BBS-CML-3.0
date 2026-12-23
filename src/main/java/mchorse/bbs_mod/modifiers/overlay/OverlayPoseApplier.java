@@ -4,13 +4,10 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.PoseReach;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -23,7 +20,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * What an Pose Overlay does at each pose of the walk. The pose of the form (in the Form scope, owner form only) or the bones the
@@ -48,32 +44,12 @@ public final class OverlayPoseApplier
             return;
         }
 
-        ModifierKeyframeContext context = env.keyContext();
-        float tick = env.tick();
-        String instanceId = overlay.instanceId.get();
+        PoseReach reach = PoseReach.of(overlay, target, env);
 
-        float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, overlay.envelope.get()))
-            * target.blend();
-        float epsilon = ModifierScopeWeights.applyEpsilon();
-
-        if (envelope <= epsilon)
+        if (reach != null)
         {
-            return;
+            new Pass(overlay, maps, env.tick(), target.prefix(), reach).run(pose);
         }
-
-        /* The Form scope belongs to the owner form only */
-        String prefix = target.prefix();
-        float formStrength = prefix.isEmpty()
-            ? ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, overlay.targetFilter) * envelope
-            : 0F;
-        float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, overlay.targetFilter) * envelope;
-
-        if (formStrength <= epsilon && limbStrength <= epsilon)
-        {
-            return;
-        }
-
-        new Pass(overlay, maps, context, tick, prefix, formStrength, limbStrength).run(pose);
     }
 
     /** One walk of the overlay over one pose. */
@@ -81,24 +57,17 @@ public final class OverlayPoseApplier
     {
         private final String instanceId;
         private final ModifierKeyframeMaps maps;
-        private final ModifierKeyframeContext context;
-        private final Set<String> targets;
         private final float tick;
         private final String prefix;
-        private final float formStrength;
-        private final float limbStrength;
-        private final float epsilon = ModifierScopeWeights.applyEpsilon();
+        private final PoseReach reach;
 
-        private Pass(OverlayPoseModifier overlay, ModifierKeyframeMaps maps, ModifierKeyframeContext context, float tick, String prefix, float formStrength, float limbStrength)
+        private Pass(OverlayPoseModifier overlay, ModifierKeyframeMaps maps, float tick, String prefix, PoseReach reach)
         {
             this.instanceId = overlay.instanceId.get();
             this.maps = maps;
-            this.context = context;
-            this.targets = overlay.targetFilter.targets.get();
             this.tick = tick;
             this.prefix = prefix;
-            this.formStrength = formStrength;
-            this.limbStrength = limbStrength;
+            this.reach = reach;
         }
 
         private void run(Pose pose)
@@ -109,9 +78,9 @@ public final class OverlayPoseApplier
 
             for (String bone : new ArrayList<>(pose.transforms.keySet()))
             {
-                float weight = this.weightOf(this.prefix + LimbTarget.boneId(bone));
+                float weight = this.reach.any(this.prefix + LimbTarget.boneId(bone));
 
-                if (weight > this.epsilon)
+                if (weight > 0F)
                 {
                     this.bone(pose, bone, weight, overridden.get(bone));
                 }
@@ -121,9 +90,9 @@ public final class OverlayPoseApplier
         /** The "Pose base": the whole pose of the form, added to its bones. */
         private void base(Pose pose)
         {
-            float weight = this.weightOf(this.prefix + LimbTarget.SELF_SEGMENT);
+            float weight = this.reach.any(this.prefix + LimbTarget.SELF_SEGMENT);
 
-            if (weight <= this.epsilon)
+            if (weight <= 0F)
             {
                 return;
             }
@@ -164,19 +133,6 @@ public final class OverlayPoseApplier
             }
 
             OverlayMath.addBone(pose.get(bone), track, weight);
-        }
-
-        /** How much of the overlay a target gets: the Form scope for the owner, plus what the Limb scope ticks (keys and rules included). */
-        private float weightOf(String limbPath)
-        {
-            float weight = this.formStrength;
-
-            if (this.limbStrength > this.epsilon)
-            {
-                weight += this.limbStrength * ModifierTargetWeights.resolve(this.context, this.maps, this.instanceId, limbPath, this.tick, this.targets);
-            }
-
-            return Math.min(1F, weight);
         }
 
         /** The per-bone values the rules wrote, by bone, for the form this walk is about. */

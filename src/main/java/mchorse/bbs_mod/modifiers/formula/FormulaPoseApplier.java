@@ -3,22 +3,13 @@ package mchorse.bbs_mod.modifiers.formula;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
-import mchorse.bbs_mod.utils.pose.Pose;
-import mchorse.bbs_mod.utils.pose.PoseTransform;
+import mchorse.bbs_mod.modifiers.runtime.PoseReach;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
 /**
@@ -44,38 +35,12 @@ public final class FormulaPoseApplier
 
     public static void apply(FormulaModifier modifier, Operation operation, PoseTarget target, ModifierEnv env)
     {
-        Pose pose = target.pose();
-        Transform formTransform = target.formTransform();
-        Transform bodyPartTransform = target.partTransform();
-        String prefix = target.prefix();
-        ModifierKeyframeContext context = env.keyContext();
-        ModifierKeyframeMaps maps = env.maps();
-        float tick = env.tick();
-
         /* The replay pose bindings go first and are independent of the Form and Limb scopes, as the Shake's */
-        FormulaBindingApplier.applyPose(modifier, operation, pose, target.positionPath(), env);
+        FormulaBindingApplier.applyPose(modifier, operation, target.pose(), target.positionPath(), env);
 
-        /* Without keyed weights, no target below this host means nothing to apply */
-        if (!prefix.isEmpty() && maps == null && !anyTargetUnder(modifier.targetFilter.targets.get(), prefix))
-        {
-            return;
-        }
+        PoseReach reach = PoseReach.of(modifier, target, env);
 
-        String instanceId = modifier.instanceId.get();
-
-        float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, modifier.envelope.get()));
-
-        if (envelope <= 0F)
-        {
-            return;
-        }
-
-        boolean ownerLevel = prefix.isEmpty();
-        float epsilon = ModifierScopeWeights.applyEpsilon();
-        float formStrength = ownerLevel ? ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, modifier.targetFilter) * envelope : 0F;
-        float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, modifier.targetFilter) * envelope;
-
-        if (formStrength <= epsilon && limbStrength <= epsilon)
+        if (reach == null)
         {
             return;
         }
@@ -83,63 +48,18 @@ public final class FormulaPoseApplier
         /* Once per target: the variables of the tick and the instance, and the formula (or the two around the tick) */
         FormulaEvaluation evaluation = modifier.evaluation(env);
         ToDoubleFunction<String> mask = ModifierComponentMaskWeights.resolver(
-            context, maps, instanceId, tick, modifier.componentMask, defaults(modifier)
+            env.keyContext(), env.maps(), modifier.instanceId.get(), env.tick(), modifier.componentMask, defaults(modifier)
         );
 
-        /* The Form scope belongs to the owner form only */
-        if (ownerLevel && formStrength > epsilon && formTransform != null)
+        if (reach.form() > 0F)
         {
-            operate(operation, formTransform, mask, evaluation, formStrength);
+            operate(operation, target.formTransform(), mask, evaluation, reach.form());
         }
 
-        if (limbStrength <= epsilon)
-        {
-            return;
-        }
+        PoseReach.LimbVisitor limbs = (transform, limbPath, strength) -> operate(operation, transform, mask, evaluation, strength);
 
-        Set<String> targets = modifier.targetFilter.targets.get();
-
-        /* The owner's base transform is the "self" pseudo-bone */
-        if (ownerLevel && formTransform != null)
-        {
-            limb(operation, formTransform, LimbTarget.SELF_SEGMENT, mask, evaluation, limbStrength, context, maps, instanceId, tick, targets, epsilon);
-        }
-
-        if (pose != null)
-        {
-            for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
-            {
-                limb(operation, entry.getValue(), prefix + LimbTarget.boneId(entry.getKey()), mask, evaluation, limbStrength, context, maps, instanceId, tick, targets, epsilon);
-            }
-        }
-
-        if (bodyPartTransform != null && target.part() != null)
-        {
-            limb(operation, bodyPartTransform, prefix + LimbTarget.bodyPartSelfId(target.part().getUid()), mask, evaluation, limbStrength, context, maps, instanceId, tick, targets, epsilon);
-        }
-    }
-
-    private static void limb(
-        Operation operation,
-        Transform transform,
-        String limbPath,
-        ToDoubleFunction<String> mask,
-        FormulaEvaluation evaluation,
-        float limbStrength,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        float tick,
-        Set<String> targets,
-        float epsilon
-    )
-    {
-        float strength = limbStrength * ModifierTargetWeights.resolve(context, maps, instanceId, limbPath, tick, targets);
-
-        if (strength > epsilon)
-        {
-            operate(operation, transform, mask, evaluation, strength);
-        }
+        reach.forEachTransform(limbs);
+        reach.forEachBone(limbs);
     }
 
     /**
@@ -163,18 +83,5 @@ public final class FormulaPoseApplier
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
         return type == null ? ModifierTransformComponent.SHAKE_DEFAULT_IDS : type.getDefaultComponentMask();
-    }
-
-    private static boolean anyTargetUnder(Set<String> targets, String prefix)
-    {
-        for (String target : targets)
-        {
-            if (target.startsWith(prefix))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

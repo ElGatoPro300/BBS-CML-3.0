@@ -274,9 +274,7 @@ public final class ModifierClipOverlay
             return 0D;
         }
 
-        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-            shake, ModifierKeyframeContext.FILM_CLIP, maps, filmTick
-        );
+        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(shake, env);
 
         if (sample == null)
         {

@@ -258,6 +258,8 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
   call a modifier that is off. Ask it yourself only to read your keys at **another**
   tick than the one you were given. The envelope and the scope are yours: check them
   inside the method.
+  Read the envelope with `Modifier#strengthAt(env)`: it has the fade of the animation state in it. A pose modifier asks `PoseReach` how strong it
+  is on the form, on a body part and on each bone, and keeps only its maths.
   Honour `envelope` only if you declare it with `IModifierType#supportsEnvelope()`; the inspector shows the Envelope row only for those
   types (see "the Envelope control that most types ignore" in the Trail blueprint).
 * Order is the contract: two effects that do not commute (a scale before a

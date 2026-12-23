@@ -1,17 +1,38 @@
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.modifiers.formula.MathModifier;
+import mchorse.bbs_mod.modifiers.formula.ReplaceModifier;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.material.MaterialModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+import mchorse.bbs_mod.modifiers.rope.LeashModifier;
+import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityCollect;
+import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityTables;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
+import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+import mchorse.bbs_mod.utils.pose.Transform;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -50,6 +71,55 @@ public class ModifierTypeContractCheck
         check(new RenderLayerReach(RenderLayerSet.of(1)).reaches(RenderLayerSet.of(0, 1)), "render layers: an element in {0,1} is reached through 1");
         check(!new RenderLayerReach(RenderLayerSet.EMPTY).reaches(base), "render layers: the empty list reaches nothing");
         check(RenderLayerSet.of(-1, 256, 5).toList().equals(List.of(5)), "render layers: numbers out of range are ignored");
+    }
+
+    /** A modifier of an animation state follows its fade as if its envelope was lower, and one of the form does not notice the state. */
+    private static void checkFade()
+    {
+        ShakeModifier shake = new ShakeModifier();
+        MathModifier math = new MathModifier();
+        ReplaceModifier replace = new ReplaceModifier();
+        MaterialModifier material = new MaterialModifier();
+
+        shake.amount.set(1F);
+        math.formula.set("2");
+        replace.formula.set("2");
+        material.smoothness.set(0.8F);
+
+        for (Modifier modifier : List.of(shake, math, replace, material, new LeashModifier()))
+        {
+            String name = modifier.getType().path;
+            String full = drawn(modifier, true, 1F);
+            String half = drawn(modifier, true, 0.5F);
+
+            check(!half.equals(full), name + ": it follows the fade of its state");
+            check(drawn(modifier, false, 0.5F).equals(drawn(modifier, false, 1F)), name + ": the fade of a state leaves the modifiers of the form alone");
+            check(drawn(modifier, true, Float.NaN).equals(drawn(modifier, true, 0F)), name + ": a fade that is not a number is none");
+
+            modifier.envelope.set(0.5F);
+            check(drawn(modifier, true, 1F).equals(half), name + ": half of the fade is half of the envelope");
+        }
+    }
+
+    /** What a modifier does to a form that plays a state, as text. */
+    private static String drawn(Modifier modifier, boolean ofState, float fade)
+    {
+        Form form = new LabelForm();
+        ModifierStack context = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.STATE);
+        ModifierKeyframeContext keys = ModifierKeyframeContext.ANIMATION_STATE;
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        Transform transform = new Transform();
+
+        (ofState ? context : form.modifiers).addModifier(modifier);
+        form.modifierPlayback.set(keys, maps, 7F, context);
+        form.modifierPlayback.setBlend(fade);
+        ModifierPosePlayback.applyToFormTransform(transform, form, keys, maps, 7F, context);
+
+        ModifierCapabilityTables tables = ModifierCapabilityCollect.collect(form, keys, maps, 7F, context, ColorLimits.DEFAULT, Float.NaN);
+        PbrValues values = tables.material() == null ? PbrValues.EMPTY : tables.material().resolve(null, null);
+        String ropes = tables.rope() == null ? "" : tables.rope().entries().stream().map((rope) -> String.valueOf(rope.settings().opacity())).toList().toString();
+
+        return transform.translate + " " + transform.scale + " " + transform.rotate + " " + values + " " + ropes;
     }
 
     /** The role of a type and the storage of the render layers: default omitted from the data, round trip, not animatable. */
@@ -94,6 +164,9 @@ public class ModifierTypeContractCheck
 
     public static void main(String[] args) throws IOException
     {
+        /* The forms read the settings of the mod */
+        BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "modifier-type-contract-check.json")));
+        BBSSettings.modifiersEnabled.set(true);
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
 
         check(ModifierRegistry.INSTANCE.all().size() >= 4, "the built-in types are registered");
@@ -102,6 +175,8 @@ public class ModifierTypeContractCheck
 
         Set<String> ids = new HashSet<>();
         String english = Files.readString(Path.of("src/client/resources/assets/bbs/assets/strings/en_us.json"), StandardCharsets.UTF_8);
+
+        checkFade();
 
         for (IModifierType type : ModifierRegistry.INSTANCE.all())
         {

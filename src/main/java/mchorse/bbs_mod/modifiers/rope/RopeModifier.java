@@ -178,7 +178,7 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
             sag,
             this.keyedColor(env.keyContext(), env.maps(), "color_", env.tick(), this.colorR, this.colorG, this.colorB, this.colorA),
             this.keyedColor(env.keyContext(), env.maps(), "color2_", env.tick(), this.color2R, this.color2G, this.color2B, this.color2A),
-            Math.max(0F, Math.min(1F, this.keyedFloat(env, "envelope", this.envelope.get()))),
+            this.strengthAt(env),
             RopeHand.at(this.keyedFloat(env, "hand", this.hand.get())),
             RopeAnchor.at(this.keyedFloat(env, "origin_anchor", this.originAnchor.get())),
             this.keyedFloat(env, "origin_x", this.originX.get()),

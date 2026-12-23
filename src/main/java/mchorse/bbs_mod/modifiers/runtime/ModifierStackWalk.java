@@ -105,7 +105,7 @@ public final class ModifierStackWalk
                     continue;
                 }
 
-                ModifierEnv own = clock.envOf(modifier, stackEnv);
+                ModifierEnv own = clock.envOf(modifier, stackEnv).withFade(form.modifierPlayback.fadeOf(modifier));
 
                 if (ModifierGate.open(modifier, own))
                 {

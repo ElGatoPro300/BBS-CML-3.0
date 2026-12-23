@@ -18,12 +18,14 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
  * @param instance   the instance of the generator above the modifier ({@link InstanceContext#ROOT} when none)
  * @param framebufferBoundary whether a framebuffer form lies between the stack of the modifier and the form it is evaluated for: what that form draws is
  *                   another scene, drawn into its own target, so the Form scope with Include body parts does not go in
+ * @param fade       how far in the animation state that owns the modifier is, 0 to 1 (1 for the modifiers of anything else); it is part of the
+ *                   strength of the modifier ({@link mchorse.bbs_mod.modifiers.model.Modifier#strengthAt})
  */
-public record ModifierEnv(float tick, ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, InstanceContext instance, boolean framebufferBoundary)
+public record ModifierEnv(float tick, ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, InstanceContext instance, boolean framebufferBoundary, float fade)
 {
     public ModifierEnv(float tick, ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, InstanceContext instance)
     {
-        this(tick, keyContext, maps, instance, false);
+        this(tick, keyContext, maps, instance, false, 1F);
     }
 
     /** The rule overrides the host left for this evaluation, or {@code null}. */
@@ -34,16 +36,21 @@ public record ModifierEnv(float tick, ModifierKeyframeContext keyContext, Modifi
 
     public ModifierEnv withTick(float other)
     {
-        return new ModifierEnv(other, this.keyContext, this.maps, this.instance, this.framebufferBoundary);
+        return new ModifierEnv(other, this.keyContext, this.maps, this.instance, this.framebufferBoundary, this.fade);
     }
 
     public ModifierEnv withFramebufferBoundary(boolean boundary)
     {
-        return new ModifierEnv(this.tick, this.keyContext, this.maps, this.instance, boundary);
+        return new ModifierEnv(this.tick, this.keyContext, this.maps, this.instance, boundary, this.fade);
     }
 
     public ModifierEnv withInstance(InstanceContext other)
     {
-        return new ModifierEnv(this.tick, this.keyContext, this.maps, other, this.framebufferBoundary);
+        return new ModifierEnv(this.tick, this.keyContext, this.maps, other, this.framebufferBoundary, this.fade);
+    }
+
+    public ModifierEnv withFade(float other)
+    {
+        return other == this.fade ? this : new ModifierEnv(this.tick, this.keyContext, this.maps, this.instance, this.framebufferBoundary, other);
     }
 }

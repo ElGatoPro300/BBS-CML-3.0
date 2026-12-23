@@ -111,7 +111,7 @@ final class ModifierShakeReplayBindings
         ModifierKeyframeContext context = env.keyContext();
         ModifierKeyframeMaps maps = env.maps();
         float tick = env.tick();
-        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(shake, context, maps, tick);
+        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(shake, env);
 
         if (sample == null)
         {
@@ -140,7 +140,7 @@ final class ModifierShakeReplayBindings
         ModifierKeyframeMaps maps = env.maps();
         float tick = env.tick();
         double total = 0D;
-        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(shake, context, maps, tick);
+        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(shake, env);
 
         if (sample == null)
         {

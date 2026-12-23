@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 
 /**
@@ -67,12 +66,10 @@ public final class ModifierReplayShakeSample
      */
     public static ModifierReplayShakeSample resolve(
         ShakeModifier shake,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
+        ModifierEnv env
     )
     {
-        return ModifierChannelOverlay.resolveShakeSample(shake, context, maps, tick);
+        return ModifierChannelOverlay.resolveShakeSample(shake, env);
     }
 
     static ModifierReplayShakeSample atAngle(float angle, float strength, float angleBase)

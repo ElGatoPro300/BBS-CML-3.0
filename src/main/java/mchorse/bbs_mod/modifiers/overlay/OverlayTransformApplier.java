@@ -4,14 +4,10 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
-import mchorse.bbs_mod.utils.pose.Transform;
+import mchorse.bbs_mod.modifiers.runtime.PoseReach;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * What an Transform Overlay does at each target of the pose walk: the transform of the owner form (Form scope, and the
@@ -26,93 +22,26 @@ public final class OverlayTransformApplier
 
     public static void apply(OverlayTransformModifier overlay, PoseTarget target, ModifierEnv env)
     {
-        Transform formTransform = target.formTransform();
-        Transform partTransform = target.isBodyPart() ? target.partTransform() : null;
-
-        if (formTransform == null && partTransform == null)
+        if (target.formTransform() == null && !target.isBodyPart())
         {
             return;
         }
 
-        String prefix = target.prefix();
-        ModifierKeyframeContext context = env.keyContext();
-        ModifierKeyframeMaps maps = env.maps();
-        float tick = env.tick();
-        Set<String> targets = overlay.targetFilter.targets.get();
+        PoseReach reach = PoseReach.of(overlay, target, env);
 
-        /* Without keys no target below this host means nothing to apply */
-        if (!prefix.isEmpty() && maps == null && !anyTargetUnder(targets, prefix))
+        if (reach == null)
         {
             return;
         }
 
-        String instanceId = overlay.instanceId.get();
+        float[] channels = read(overlay, env.keyContext(), env.maps(), env.tick());
 
-        float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, overlay.envelope.get()))
-            * target.blend();
-        float epsilon = ModifierScopeWeights.applyEpsilon();
-
-        if (envelope <= epsilon)
+        if (reach.form() > 0F)
         {
-            return;
+            OverlayMath.add(target.formTransform(), channels, reach.form());
         }
 
-        /* The Form scope belongs to the owner form only */
-        boolean ownerLevel = prefix.isEmpty();
-        float formStrength = ownerLevel && formTransform != null
-            ? ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, overlay.targetFilter) * envelope
-            : 0F;
-        float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, overlay.targetFilter) * envelope;
-
-        if (formStrength <= epsilon && limbStrength <= epsilon)
-        {
-            return;
-        }
-
-        float[] channels = read(overlay, context, maps, tick);
-
-        if (formStrength > epsilon)
-        {
-            OverlayMath.add(formTransform, channels, formStrength);
-        }
-
-        if (limbStrength <= epsilon)
-        {
-            return;
-        }
-
-        /* The base transform of the owner is the "self" target, the one of a body part is the self of that part */
-        if (ownerLevel && formTransform != null)
-        {
-            addLimb(overlay, formTransform, LimbTarget.SELF_SEGMENT, channels, limbStrength, context, maps, tick, targets);
-        }
-
-        if (partTransform != null)
-        {
-            String limbPath = prefix + LimbTarget.bodyPartSelfId(target.part().getUid());
-
-            addLimb(overlay, partTransform, limbPath, channels, limbStrength, context, maps, tick, targets);
-        }
-    }
-
-    private static void addLimb(
-        OverlayTransformModifier overlay,
-        Transform transform,
-        String limbPath,
-        float[] channels,
-        float limbStrength,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick,
-        Set<String> targets
-    )
-    {
-        float weight = ModifierTargetWeights.resolve(context, maps, overlay.instanceId.get(), limbPath, tick, targets) * limbStrength;
-
-        if (weight > ModifierScopeWeights.applyEpsilon())
-        {
-            OverlayMath.add(transform, channels, weight);
-        }
+        reach.forEachTransform((transform, limbPath, strength) -> OverlayMath.add(transform, channels, strength));
     }
 
     /** The value of each channel at the tick: the stored one, then its keys, then the rules. */
@@ -130,18 +59,5 @@ public final class OverlayTransformApplier
         }
 
         return channels;
-    }
-
-    private static boolean anyTargetUnder(Set<String> targets, String prefix)
-    {
-        for (String target : targets)
-        {
-            if (target.startsWith(prefix))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -439,7 +439,7 @@ public final class ModifierReplayOverlay
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                ModifierEnv env = clock.envOf(modifier);
+                ModifierEnv env = clock.envOf(modifier).withFade(form.modifierPlayback.fadeOf(modifier));
 
                 if (ModifierGate.open(modifier, env))
                 {

@@ -3,8 +3,6 @@ package mchorse.bbs_mod.modifiers.material;
 import mchorse.bbs_mod.modifiers.effects.IMaterialModifier;
 import mchorse.bbs_mod.modifiers.effects.MaterialTarget;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
@@ -51,46 +49,46 @@ public class MaterialModifier extends Modifier implements IMaterialModifier
         return MaterialModifierType.ID;
     }
 
-    public PbrValues values(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    public PbrValues values(ModifierEnv env)
     {
-        float envWeight = this.keyedFloat(keyContext, maps, "envelope", tick, this.envelope.get());
+        float strength = this.strengthAt(env);
 
-        if (envWeight <= 0F)
+        if (strength <= 0F)
         {
             return PbrValues.EMPTY;
         }
 
         return PbrValues.of(
-            this.keyedFloat(keyContext, maps, "smoothness", tick, this.smoothness.get()),
-            this.keyedFloat(keyContext, maps, "metallic", tick, this.metallic.get()),
-            this.keyedFloat(keyContext, maps, "sss", tick, this.sss.get()),
-            this.keyedFloat(keyContext, maps, "emission", tick, this.emission.get()),
-            this.keyedFloat(keyContext, maps, "relief", tick, this.relief.get()),
+            this.keyedFloat(env, "smoothness", this.smoothness.get()),
+            this.keyedFloat(env, "metallic", this.metallic.get()),
+            this.keyedFloat(env, "sss", this.sss.get()),
+            this.keyedFloat(env, "emission", this.emission.get()),
+            this.keyedFloat(env, "relief", this.relief.get()),
             PbrFormat.fromId(this.format.get())
-        ).weighted(envWeight);
+        ).weighted(strength);
     }
 
     /** @return the face culling at the tick: the keyed or stored index, or "model" when the envelope of the modifier is off */
-    public MaterialCulling culling(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    public MaterialCulling culling(ModifierEnv env)
     {
         String id = this.instanceId.get();
-        float envWeight = this.keyedFloat(keyContext, maps, "envelope", tick, this.envelope.get());
+        float strength = this.strengthAt(env);
 
-        if (envWeight <= 0F)
+        if (strength <= 0F)
         {
             return MaterialCulling.MODEL;
         }
 
         return MaterialCulling.fromIndex(ModifierParamResolver.resolveEnum(
-            keyContext, maps, maps == null ? null : maps.getEvaluationOverrides(), id, "culling", tick, Math.round(this.culling.get()), MaterialCulling.OPTIONS.size()
+            env.keyContext(), env.maps(), env.overrides(), id, "culling", env.tick(), Math.round(this.culling.get()), MaterialCulling.OPTIONS.size()
         ));
     }
 
     @Override
     public void contributeMaterial(MaterialTarget target, ModifierEnv env)
     {
-        PbrValues resolved = this.values(env.keyContext(), env.maps(), env.tick());
-        MaterialCulling culling = this.culling(env.keyContext(), env.maps(), env.tick());
+        PbrValues resolved = this.values(env);
+        MaterialCulling culling = this.culling(env);
 
         /* A culling alone is a contribution: the PBR channels being neutral does not leave the modifier with nothing to do */
         if (resolved.isNeutral() && culling == MaterialCulling.MODEL)

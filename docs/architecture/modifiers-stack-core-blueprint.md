@@ -1,6 +1,6 @@
 # Modifiers: one core for the stack (SC0)
 
-> **Status:** SC0 to SC5 done (2026-12-23), none seen in the game yet. What the Smear Frames need is ready. Left: SC6, SC7 (optional) and SC8. For **3.0.1**, on the branch `master-for-smart`, before the
+> **Status:** SC0 to SC6 done (2026-12-23), none seen in the game yet. What the Smear Frames need is ready. Left: SC7 (optional) and SC8. For **3.0.1**, on the branch `master-for-smart`, before the
 > [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). The decisions are closed (section 8).
 > Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
 > [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
@@ -37,8 +37,8 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 | **K3** ✅ SC1 | **The time of a modifier is worked out in six places**, with the same recipe written again: the tick of the generator, then the rule on `time`, then the Step. K2 is a seventh walk that never got it, and the one of the copies (`CopyRenderer`) lacks the Step | Reading |
 | **K4** ✅ SC2 | **The Step is a special case.** `StepTimeline` looks for `StepModifier` in 16 loops, most of them the same but for one condition. Another modifier that changes the time would need the same places again | Reading |
 | **K5** ✅ SC3 | **Each type decides by itself whether it is on.** About 19 places ask for `muted` and the keyed `enabled` | Reading |
-| **K6** | **Only the overlays follow the fade of an animation state.** A Shake, a Math or a Replace in a state start and end at full strength | Test: with a fade of 0.5 a Transform Overlay moves half; a Shake and a Math move the same as with 1 |
-| **K7** | **The scope of a pose modifier is read by hand in four appliers** (Shake, Formula, Transform Overlay, Pose Overlay), three of them with a copy of the same private method | Reading |
+| **K6** ✅ SC6 | **Only the overlays follow the fade of an animation state.** A Shake, a Math or a Replace in a state start and end at full strength | Test: with a fade of 0.5 a Transform Overlay moves half; a Shake and a Math move the same as with 1 |
+| **K7** ✅ SC6 | **The scope of a pose modifier is read by hand in four appliers** (Shake, Formula, Transform Overlay, Pose Overlay), three of them with a copy of the same private method | Reading |
 | **K8** ✅ SC3 | **There are two walks over the same tree of stacks**, `ModifierPosePlayback` and `ModifierStackWalk`. The first one does not fill `framebufferBoundary`. Nothing reads it there today | Reading |
 | **K9** ✅ SC4 | **A new table is three edits in the core** (a bit, a branch, a field of a record with seven), and an addon cannot add one | Reading |
 | **K10** | **A Trail and an Array are joined by a special case**, only when there are exactly those two (`CopyNesting#planFollowing`) | Reading |
@@ -190,7 +190,7 @@ Each phase compiles, is one commit or more, and keeps the behaviour except where
 | **SC3** ✅ | One walk, and the gate in the core. The walk on the properties takes the same order as the others | K5, K8, K12, K16 | **High** · reasoning high. Every modifier goes through it |
 | **SC4** ✅ | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
 | **SC5** ✅ | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
-| **SC6** | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
+| **SC6** ✅ | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
 | **SC7** | *Optional:* the general form of the Trail that follows an Array | K10 | **Medium** · reasoning high |
 | **SC8** | The tip of the list in the 22 languages, the design document, `how-to-modifier.md` (time, gate, strength, a new table), review of the limits, in-game checklist | K11 | **Low** · reasoning low |
 
@@ -231,7 +231,7 @@ They run on the code **before** the change first, so a failure that was already 
 | Id | Decision |
 |---|---|
 | **D-SC1** | **The colours are fixed on this branch (SC5) and only that is brought to `master` with a cherry-pick**, for a second release candidate of 3.0 |
-| **D-SC2** | **Every modifier with an envelope follows the fade of the animation state** (SC6): Shake, Math, Replace, Material, ropes, Trail and Array, as the overlays do. A state with a Shake comes in little by little and not at once. The ones with no envelope (colours, glint, outlines, particles) stay as they are |
+| **D-SC2** | **Every modifier with an envelope follows the fade of the animation state** (SC6): Shake, Math, Replace, Material and ropes, as the overlays do (a Trail and an Array draw no copies from a state: section 10, SC6). A state with a Shake comes in little by little and not at once. The ones with no envelope (colours, glint, outlines, particles) stay as they are |
 
 **What D-SC1 asks of SC5:**
 
@@ -355,3 +355,25 @@ Nothing outside the `step` package and its panel asks for a `StepModifier` now. 
 - **Internal** until the geometry has used it. Then it is documented for addons.
 
 **To see in the game:** nothing new. A form with colours, glint, outlines, a rope and particles looks as before.
+
+### SC6 ✅ How strong, and where (2026-12-23)
+
+| What | Where |
+|---|---|
+| `Modifier#envelopeAt(context, maps, tick)` | The envelope, 0 to 1, with its keys and rules. Twelve places read it by hand |
+| `Modifier#strengthAt(env)` | The envelope times the fade. The overlays, Shake, Math, Replace, Material and the ropes read it |
+| `ModifierEnv#fade` | The fade of the state, for the modifiers **of that state**. The walks put it there (`ModifierPlaybackFrame#fadeOf`) |
+| `PoseReach` (`modifiers/runtime`) | How strong a modifier is on the form, its base transform, a body part and each bone. The four pose appliers keep their maths: 452 lines less, 182 in the new class |
+
+- **Only what belongs to the state fades.** The fade was kept for the whole form, so taking it as it was would also weaken a Shake of the form each time a state starts or ends.
+- **Kept as it was:** the keys a state has for a modifier *of the form* apply at once, with no fade. Mixing them is mixing each value with the stored one, which is another feature.
+- **A Trail or an Array in a state draws no copies**, before this phase too: nothing that draws copies looks at the stack of a state. There is nothing to fade, so the part of D-SC2 about them waits for that.
+- **Material:** its values fade; the culling is a step, on while the strength is above 0.
+- **A fade that is not a number is none.** A state killed with no fade out could give one (0/0).
+- **Compared with the code before**, over 5000 random scenes (100 010 results): with no fade all are the same. With a fade of 0.6, 335 change, all in a state that owns a modifier with an envelope.
+- **Checks:** `check_modifier_type_contract.py` also covers, for Shake, Math, Replace, Material and Leash, that half of the fade is half of the envelope and that a modifier of the form does not notice the state. The seven checks of section 7 pass before and after.
+- **Cost** outside the game, 10 Shakes: on 40 bones 34.9 to 35.5 µs, on a form 5.6 to 6.4 µs.
+
+**To see in the game** (not in the state editor, whose preview draws a state with no fade): a state with fade in and fade out and a Shake, a Math, a Material and a Leash in it; the same Shake in the form, which must not change when the state starts or ends.
+
+**For the notes of 3.0.1:** *The modifiers of an animation state now come in and go out with its fade: Shake, Math, Replace, Material, Leash and Fishing line, as the Overlays did.*

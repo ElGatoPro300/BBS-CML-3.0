@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
@@ -212,9 +213,7 @@ public final class ModifierChannelOverlay
      */
     public static ModifierReplayShakeSample resolveShakeSample(
         ShakeModifier shake,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
+        ModifierEnv env
     )
     {
         if (shake == null)
@@ -222,19 +221,15 @@ public final class ModifierChannelOverlay
             return null;
         }
 
+        ModifierKeyframeContext context = env.keyContext();
+        ModifierKeyframeMaps maps = env.maps();
+        float tick = env.tick();
         String instanceId = shake.instanceId.get();
-        float envelope = ModifierParamResolver.resolveFloatHost(
-            context, maps, instanceId, "envelope", tick, shake.envelope.get()
-        );
+        float envelope = shake.strengthAt(env);
 
         if (envelope <= 0F)
         {
             return null;
-        }
-
-        if (envelope > 1F)
-        {
-            envelope = 1F;
         }
 
         float amount = ModifierParamResolver.resolveFloatHost(

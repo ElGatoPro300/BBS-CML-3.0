@@ -150,6 +150,23 @@ public abstract class Modifier extends ValueGroup
         return ModifierParamResolver.resolveBooleanHost(context, maps, this.instanceId.get(), param, tick, stored);
     }
 
+    /** The envelope at a tick (keyed, driven by a rule, or the stored value), between 0 and 1. */
+    public float envelopeAt(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        float value = this.keyedFloat(context, maps, "envelope", tick, this.envelope.get());
+
+        return Float.isNaN(value) ? 1F : Math.max(0F, Math.min(1F, value));
+    }
+
+    /**
+     * How strong the modifier is in an evaluation, 0 to 1: its envelope times the fade of the animation state it belongs to. Every type with an
+     * envelope reads it here.
+     */
+    public float strengthAt(ModifierEnv env)
+    {
+        return this.envelopeAt(env.keyContext(), env.maps(), env.tick()) * env.fade();
+    }
+
     /** {@link #keyedFloat(ModifierKeyframeContext, ModifierKeyframeMaps, String, float, float)} at the tick of an evaluation. */
     protected float keyedFloat(ModifierEnv env, String param, float stored)
     {
