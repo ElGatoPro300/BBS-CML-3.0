@@ -7,6 +7,8 @@ import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.IViewport;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.IViewportStack;
+import mchorse.bbs_mod.ui.framework.input.GamepadInputController;
+import mchorse.bbs_mod.ui.framework.input.TouchInputController;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.renderers.InputRenderer;
@@ -51,6 +53,8 @@ public abstract class UIBaseMenu
 
     /** Last cursor this menu pushed to GLFW; owned here so it is not process-global. */
     private Cursors.Cursor appliedCursor = Cursors.Cursor.ARROW;
+    private final TouchInputController touchInput = new TouchInputController();
+    private final GamepadInputController gamepadInput = new GamepadInputController();
 
     public UIBaseMenu()
     {
@@ -154,6 +158,7 @@ public abstract class UIBaseMenu
 
             this.context.popViewport();
 
+            this.touchInput.onMouseClicked(mouseX, mouseY, mouseButton, element);
             result = element != null;
         }
 
@@ -201,6 +206,11 @@ public abstract class UIBaseMenu
     public boolean mouseReleased(int mouseX, int mouseY, int mouseButton)
     {
         if (this.handleControlCaptureMouse(mouseButton, false))
+        {
+            return true;
+        }
+
+        if (this.touchInput.onMouseReleased(mouseButton))
         {
             return true;
         }
@@ -285,6 +295,16 @@ public abstract class UIBaseMenu
         {
             mouseX = mouseY = -1;
         }
+        else
+        {
+            this.gamepadInput.poll(this, mouseX, mouseY);
+
+            if (this.gamepadInput.isActive())
+            {
+                mouseX = this.gamepadInput.getCursorX();
+                mouseY = this.gamepadInput.getCursorY();
+            }
+        }
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
 
@@ -320,6 +340,8 @@ public abstract class UIBaseMenu
             CoopSessionClient.renderPopup(this.context.batcher, this.width, this.height);
         }
 
+        this.touchInput.updateAndRender(this, mouseX, mouseY);
+        this.gamepadInput.renderCursor(this);
         this.postRenderMenu(context);
 
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
