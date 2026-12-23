@@ -165,6 +165,7 @@ public class ClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.CLIENT_SKIN, (client, handler, buf, responseSender) -> handleSkinPacket(client, buf));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.CLIENT_MOB_COMBAT_ACTION, (client, handler, buf, responseSender) -> handleMobCombatPacket(client, buf));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.CLIENT_MOB_CONVERSION, (client, handler, buf, responseSender) -> handleMobConversionPacket(client, buf));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.CLIENT_ENTITY_SPAWNED, (client, handler, buf, responseSender) -> handleEntitySpawnedPacket(client, buf));
         CollabPermissionClientNetwork.registerClient();
         CollabLockClientNetwork.registerClient();
         CollabBehaviorClientNetwork.registerClient();
@@ -500,6 +501,13 @@ public class ClientNetwork
         client.execute(() -> MobCaptureHooks.onConversion(oldEntityId, newEntityId));
     }
 
+    private static void handleEntitySpawnedPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        int entityId = buf.readInt();
+
+        client.execute(() -> MobCaptureHooks.onEntitySpawned(entityId));
+    }
+
     private static void handleAnimationStateModelBlockPacket(MinecraftClient client, PacketByteBuf buf)
     {
         BlockPos pos = buf.readBlockPos();
@@ -654,6 +662,33 @@ public class ClientNetwork
         buf.writeBoolean(orbs);
 
         sendIfConnected(ServerNetwork.SERVER_ACTION_RECORDING, buf);
+    }
+
+    /** Whether the server can tell what happens to the mobs around: it needs the mod, in a version that knows how. */
+    public static boolean isMobCaptureOnServer()
+    {
+        return isBBSModOnServer && ClientPlayNetworking.canSend(ServerNetwork.SERVER_MOB_CAPTURE);
+    }
+
+    /**
+     * Tells the server that a capture started or ended, so it tells what happens to the mobs around: their hits and conversions.
+     * A server with an older mod does not know this, and is not told.
+     *
+     * @param births whether the entities that appear are wanted too
+     */
+    public static void sendMobCapture(boolean running, boolean births)
+    {
+        if (!isMobCaptureOnServer())
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeBoolean(running);
+        buf.writeBoolean(births);
+
+        sendIfConnected(ServerNetwork.SERVER_MOB_CAPTURE, buf);
     }
 
     public static void sendToggleFilm(String filmId, boolean withCamera)

@@ -27,6 +27,15 @@ public interface IDynamicTrackContainer
     }
 
     /**
+     * @return whether {@link #getTrackPaths(Predicate)} lists one entry at a time, so the other ones can only be reached in a timeline
+     *         with a control that goes through them
+     */
+    default boolean isPaged()
+    {
+        return false;
+    }
+
+    /**
      * @return the channel of the entry, made when the entry is not there yet; {@code null} when the path cannot be
      *         the one of an entry
      */

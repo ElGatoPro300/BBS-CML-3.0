@@ -65,6 +65,7 @@ public class ServerNetwork
     public static final Identifier CLIENT_MOB_CONVERSION = new Identifier(BBSMod.MOD_ID, "c19");
     public static final Identifier CLIENT_ITEM_COLLECTED = new Identifier(BBSMod.MOD_ID, "c20");
     public static final Identifier CLIENT_SKIN = new Identifier(BBSMod.MOD_ID, "c21");
+    public static final Identifier CLIENT_ENTITY_SPAWNED = new Identifier(BBSMod.MOD_ID, "c22");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
@@ -86,6 +87,7 @@ public class ServerNetwork
     public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = new Identifier(BBSMod.MOD_ID, "s14");
     public static final Identifier SERVER_SET_GAME_MODE = new Identifier(BBSMod.MOD_ID, "s15");
     public static final Identifier SERVER_BLOCK_PICKER_MODE = new Identifier(BBSMod.MOD_ID, "s16");
+    public static final Identifier SERVER_MOB_CAPTURE = new Identifier(BBSMod.MOD_ID, "s17");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
@@ -147,6 +149,7 @@ public class ServerNetwork
         ServerPlayNetworking.registerGlobalReceiver(SERVER_APPLY_FILM_PLAYER_SETTINGS, (server, player, handler, buf, responder) -> ServerPlayerPacketHandlers.handleApplyFilmPlayerSettings(server, player, buf));
         ServerPlayNetworking.registerGlobalReceiver(SERVER_SET_GAME_MODE, (server, player, handler, buf, responder) -> ServerPlayerPacketHandlers.handleSetGameModePacket(server, player, buf));
         ServerPlayNetworking.registerGlobalReceiver(SERVER_BLOCK_PICKER_MODE, (server, player, handler, buf, responder) -> ServerPlayerPacketHandlers.handleBlockPickerModePacket(player, buf));
+        ServerPlayNetworking.registerGlobalReceiver(SERVER_MOB_CAPTURE, (server, player, handler, buf, responder) -> ServerFilmActionHandlers.handleMobCapture(server, player, buf));
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -424,5 +427,15 @@ public class ServerNetwork
         buf.writeInt(newEntityId);
 
         ServerPlayNetworking.send(player, CLIENT_MOB_CONVERSION, buf);
+    }
+
+    /** An entity was born near a player that captures the ones that appear. */
+    public static void sendEntitySpawned(ServerPlayerEntity player, int entityId)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(entityId);
+
+        ServerPlayNetworking.send(player, CLIENT_ENTITY_SPAWNED, buf);
     }
 }

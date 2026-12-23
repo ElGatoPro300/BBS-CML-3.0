@@ -2,11 +2,13 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.text.RtlAwtTextRenderer;
 import mchorse.bbs_mod.text.RtlFontManager;
 import mchorse.bbs_mod.text.RtlTextEngine;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.Direction;
@@ -374,7 +376,39 @@ public class Batcher2D
         x -= w * ax;
         y -= h * ay;
 
-        this.texturedBox(BBSModClient.getTextures().getTexture(icon.texture), color, x, y, w, h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        Texture texture = BBSModClient.getTextures().getTexture(icon.texture);
+
+        if (UIScreenScale.isFractional() && BBSShaders.getUiSharpBilinear() != null)
+        {
+            this.sharpTexturedBox(texture, color, x, y, w, h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        }
+        else
+        {
+            this.texturedBox(texture, color, x, y, w, h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        }
+    }
+
+    private void sharpTexturedBox(Texture texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
+    {
+        RenderSystem.setShaderTexture(0, texture.id);
+        RenderSystem.bindTexture(texture.id);
+
+        int prevMin = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER);
+        int prevMag = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER);
+
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+
+        try
+        {
+            this.texturedBox(BBSShaders::getUiSharpBilinear, texture.id, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
+        }
+        finally
+        {
+            RenderSystem.bindTexture(texture.id);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, prevMin);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, prevMag);
+        }
     }
 
     public void iconArea(Icon icon, float x, float y, float w, float h)
@@ -564,6 +598,11 @@ public class Batcher2D
             {
                 return;
             }
+        }
+
+        if (UISharpText.draw(this.context, target.getRenderer(), label, (int) x, (int) y, color, shadow))
+        {
+            return;
         }
 
         this.context.drawText(target.getRenderer(), label, (int) x, (int) y, color, shadow);
