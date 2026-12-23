@@ -87,6 +87,25 @@ Its own notes list the costs:
 
 ## 5. Execution modes for a shader modifier
 
+### 5.1 The modes at a glance
+
+A mode is **how** an effect is drawn. It is internal: the user picks an effect, not a mode.
+
+| Mode | What it does, step by step | Light on the form | Can open holes | For what | Status |
+|---|---|---|---|---|---|
+| **A** | BBS draws the form once, with the effect inside its own shader | BBS only | Yes | Effects without a shader pack | Replaced by F. Its hook in `model.fsh` would only return for L4 |
+| **B** | The form is taken out of the scene, drawn alone in its own buffer, and put back with the effect | The one of the game, not the pack's | Yes | What leaves the silhouette: flames, halos, turbulence | **Planned**, second delivery |
+| **C** | The form is drawn as always; then a filter runs over the pixels it covers | Kept | No | What moves or mixes pixels: Pixelate | **Planned**, first delivery |
+| **D** | The effect is written inside the shaders of the pack | The pack's | Yes | — | **Rejected**: it depends on the source of each pack |
+| **E** | The form is drawn with a shader of the mod into a layer that is handed to the pack | The one of the shader, not the pack's | Yes | Particles and materials of Photon | Out of the core, in the Photon addon |
+| **F** | The form is drawn as always; then it is drawn again on top with the effect, which reads the colour already lit | Kept | Only with the bridge | What changes or adds to the look: hologram, fresnel, scan lines, glow, tints | **Main route**, second delivery |
+| **Bridge** | The pack's program says where it puts each vertex; the holes are cut there before the pack draws | Kept, and light goes in through the holes | **Yes, with their shadow** | Dissolve, cuts, invisible zones. It works together with F and G | **Planned**, third delivery |
+| **G** | The new colour of the form is drawn into a screen-size buffer, and the pack uses it as the texture of the form | The pack lights the new colour | Only with the bridge | What replaces the look: marble, gold, a Photon material | **Planned**, third delivery |
+
+Global effects (the whole screen) are not in the table: they are passes over the finished picture and draw no form.
+
+### 5.2 Details and references
+
 | Mode | How | Under a shader pack | Reference |
 |---|---|---|---|
 | **A. In-pipeline** (replaced by F) | A hook function in the mod's model program (`model.fsh`), one compiled variant per shader | Only without a pack, and in the post-composite (No shading) queue, which already draws with the BBS model program | Photon's modular particle material (Kila); the current colour / PBR path of 3.0 |
@@ -408,9 +427,9 @@ Three deliveries, each useful by itself, so the work can stop after any of them:
 
 ### 14.7 Kept for the future: "Render shader into the texture"
 
-An option of an effect, not a route of the system. The effect is evaluated into a texture of the form (each face in its own area), and the form is drawn as always with it, so BBS or the pack lights the result. In the same test it came within 3.4 / 255 at 16 pixels per texel, for about 0.03 ms.
+A value of the Lighting option (section 14.8), not a route of the system. The effect is evaluated into a texture of the form (each face in its own area), and the form is drawn as always with it, so BBS or the pack lights the result. In the same test it came within 3.4 / 255 at 16 pixels per texel, for about 0.03 ms.
 
-Mode G now covers what it gave over mode F (a replaced base colour lit by the pack), so it is less needed. Its costs are a resolution tied to the texture and heavy textures on models with many faces (the 3D skins, with about 9,000, need 2048 to 4096 at that quality).
+Mode G now covers what it gave over mode F (a replaced base colour lit by the pack), so it is less needed. What it still offers is a **look**: the effect sticks to the pixels of the texture, and at a low resolution it is pixelated like the game. Its costs are a resolution tied to the texture and heavy textures on models with many faces (the 3D skins, with about 9,000, need 2048 to 4096 at that quality).
 
 ### 14.8 Mode G: a new base colour, lit by the pack
 
@@ -445,13 +464,16 @@ The difference is thin lines at the hard edges of the pattern. A shift of half a
 
 | Value | Result |
 |---|---|
-| **Keep the lighting of the scene** (default) | Mode G: BBS or the pack lights the new material |
-| **Own** | The light of the game, without the pack's shadows on the form |
+| **Default** | Mode G: BBS or the pack lights the new material |
+| **Own light** | The light of the game, without the pack's shadows on the form |
 | **Unlit** | The plain colour, for energy, screens or neon |
+| **Divide (approximate)** | The light is worked out by dividing the lit form by the colour of its texture, and the new colour is multiplied by it |
+| **Render into the texture** (later) | The effect goes into the texture of the form, which is then lit as always (section 14.7) |
 
 - It is hidden for effects that only modify the lit form, where it changes nothing.
 - When several effects on the same form ask for different lighting, the last one of the stack wins.
-- Dividing is not offered to the user: dark clothes and strong colours would look wrong. It stays as an internal fallback for when mode G cannot run.
+- **Divide** is offered because the author wants the choice to be the user's. Its label says it is approximate and its tooltip warns that dark or strong colours look wrong. It is also the automatic fallback for when mode G cannot run.
+- **Render into the texture** is not in the menu until it exists.
 
 **Limits**
 

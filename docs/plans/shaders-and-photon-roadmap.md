@@ -47,13 +47,13 @@ The addon already has, per its runtime features document: animated per-object pa
 
 ## 4. L3 — Shader modifiers API
 
-The design is in the [research note, section 14](../architecture/shader-modifiers-research.md#14-effects-on-forms-without-touching-the-packs-2026-12-23). Its rule: an effect works on any form, with and without a shader pack, **without patches per pack**. Mode D (injecting code into the packs) is rejected.
+The design is in the [research note, section 14](../architecture/shader-modifiers-research.md#14-effects-on-forms-without-touching-the-packs-2026-12-23). Its rule: an effect works on any form, with and without a shader pack, **without patches per pack**. Mode D (injecting code into the packs) is rejected. What each mode (A to G) does is in the [table of modes](../architecture/shader-modifiers-research.md#51-the-modes-at-a-glance).
 
 Three deliveries, each useful by itself, so the work can stop after any of them:
 
 1. **Base** (about 16–26 phases): domain contracts, starting with the per-instance **parameter schema**; runtime of passes, mask service by scope, the **Pixelate** modifier, the **Custom shader** modifier (full-screen and masked), global full-screen effects, and the **minimal node seam** (`IShaderSource`, a registration event, an "Edit..." hook, the versioned include as a public contract).
 2. **Effects on the form** (about 11–18 phases): **mode F**, which redraws the form with the effect over what the pack or BBS already lit (hologram, fresnel, scan lines, glow, tints); isolated forms (mode B); the migration of `EffectsClip` and the seven fixed post shaders.
-3. **Exact cut and new colours** (about 7–11 phases): the **clip-position bridge**, which asks the pack's program where it puts each vertex and cuts the holes there (dissolve and holes, with their shadows); and **mode G**, which gives the pack the new base colour of the form in a screen-size buffer so that the pack lights it. Effects that replace the colour get a **Lighting** option: keep the lighting of the scene (default), own, or unlit.
+3. **Exact cut and new colours** (about 7–11 phases): the **clip-position bridge**, which asks the pack's program where it puts each vertex and cuts the holes there (dissolve and holes, with their shadows); and **mode G**, which gives the pack the new base colour of the form in a screen-size buffer so that the pack lights it. Effects that replace the colour get a **Lighting** option: default (BBS or the pack lights the new colour), own light, unlit, or divide (approximate); render into the texture may come later.
 
 Checks, guides and closures add 3–5 phases spread over the three.
 
@@ -63,7 +63,7 @@ Checks, guides and closures add 3–5 phases spread over the three.
 
 **Decided:** the format of a user shader and the versioned include (research note, section 13.4). They are the only choices that are hard to change later, because user files will depend on them: the blueprint validates them with three sample shaders before any code.
 
-**Kept for the future:** "Render shader into the texture", as an option of an effect (research note, section 14.7). Mode G makes it less needed.
+**Kept for the future:** "Render shader into the texture", as one more value of the Lighting option (research note, section 14.7). Mode G makes it less needed.
 
 **To investigate when L3 reaches it:** whether the "silhouette only" mask mode of Pixelate is needed at all, and whether it is viable; the blocky silhouette may be enough.
 
