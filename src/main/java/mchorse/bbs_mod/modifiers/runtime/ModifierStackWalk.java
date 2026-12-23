@@ -4,18 +4,15 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
@@ -89,21 +86,31 @@ public final class ModifierStackWalk
             return 0;
         }
 
-        Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
-        InstanceContext instance = form.modifierPlayback.getInstance();
-        List<Modifier> order = stepOrder(form, chain, split);
+        ModifierEnv env = new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance());
+        ModifierClock clock = ModifierClock.form(env, form.modifierPlayback.getModifierTicks(), stepOrder(form, chain, split));
 
         ModifierRuleHost.prepareForFrame(form.modifierPlayback, maps, context, tick, owner.modifiers, contextModifiers);
 
         for (int i = 0; i < chain.depth(); i++)
         {
-            walkStack(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(), chain.prefixFrom(i), crossesFramebuffer(chain, i), bits, visitor, context, maps, tick, ticks, order, instance);
+            walkStack(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(), chain.prefixFrom(i), crossesFramebuffer(chain, i), bits, visitor, clock, env);
         }
 
-        walkStack(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head(), "", false, bits, visitor, context, maps, tick, ticks, order, instance);
-        walkStack(split.tail(), chain.prefixFrom(0), crossesFramebuffer(chain, 0), bits, visitor, context, maps, tick, ticks, order, instance);
+        walkStack(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head(), "", false, bits, visitor, clock, env);
+        walkStack(split.tail(), chain.prefixFrom(0), crossesFramebuffer(chain, 0), bits, visitor, clock, env);
 
         return mask;
+    }
+
+    /** {@link #stepOrder(Form, ModifierHostChain, ModifierEvaluationOrder.Split)} for what reads a form without walking its stacks. */
+    public static List<Modifier> stepOrder(Form form, ModifierStack contextModifiers)
+    {
+        ModifierHostChain chain = form.modifierPlayback.hostChain(form);
+        Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
+
+        return stepOrder(form, chain, ModifierEvaluationOrder.split(
+            owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
+        ));
     }
 
     /**
@@ -182,14 +189,12 @@ public final class ModifierStackWalk
         boolean framebufferBoundary,
         ToIntFunction<Modifier> bits,
         Visitor visitor,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float baseTick,
-        Map<Modifier, Float> ticks,
-        List<Modifier> order,
-        InstanceContext instance
+        ModifierClock clock,
+        ModifierEnv env
     )
     {
+        ModifierEnv stackEnv = framebufferBoundary ? env.withFramebufferBoundary(true) : env;
+
         for (Modifier modifier : stack)
         {
             if (bits.applyAsInt(modifier) == 0)
@@ -197,18 +202,7 @@ public final class ModifierStackWalk
                 continue;
             }
 
-            float tick = ticks == null ? baseTick : ticks.getOrDefault(modifier, baseTick);
-
-            /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
-            tick = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), tick);
-
-            /* The modifiers after a Step read the stepped time of the form */
-            if (order != null)
-            {
-                tick = StepTimeline.formTime(order, modifier, context, maps, tick);
-            }
-
-            visitor.visit(modifier, prefix, new ModifierEnv(tick, context, maps, instance, framebufferBoundary));
+            visitor.visit(modifier, prefix, clock.envOf(modifier, stackEnv));
         }
     }
 }

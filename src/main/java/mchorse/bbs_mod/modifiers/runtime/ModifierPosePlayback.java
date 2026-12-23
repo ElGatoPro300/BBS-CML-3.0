@@ -7,19 +7,15 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IPoseModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
-import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -232,7 +228,6 @@ public final class ModifierPosePlayback
 
         long start = ModifierProfiler.start();
         ModifierHostChain chain = form.modifierPlayback.hostChain(form);
-        Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
 
         /* The context stack is owned by the root form of the tree; its anchored
          * modifiers interleave with the root stack, the rest run last. */
@@ -242,14 +237,18 @@ public final class ModifierPosePlayback
         ModifierEvaluationOrder.Split split = ModifierEvaluationOrder.split(
             owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
         );
-        List<Modifier> order = ModifierStackWalk.stepOrder(form, chain, split);
+        ModifierClock clock = ModifierClock.form(
+            new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()),
+            form.modifierPlayback.getModifierTicks(),
+            ModifierStackWalk.stepOrder(form, chain, split)
+        );
 
         for (int i = 0; i < chain.depth(); i++)
         {
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
                 i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(),
-                chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick, ticks, order, accept
+                chain.prefixFrom(i), chain.uidPathFrom(i), clock, accept
             );
         }
 
@@ -257,20 +256,20 @@ public final class ModifierPosePlayback
         {
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
-                form.modifiers.getAllTyped(), "", "", context, maps, tick, ticks, order, accept
+                form.modifiers.getAllTyped(), "", "", clock, accept
             );
         }
         else
         {
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
-                split.head(), "", "", context, maps, tick, ticks, order, accept
+                split.head(), "", "", clock, accept
             );
         }
 
         walkStack(
             form, formTransform, pose, bodyPartTransform, bodyPart,
-            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick, ticks, order, accept
+            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), clock, accept
         );
 
         ModifierProfiler.end(ModifierProfiler.Section.POSE_WALK, start);
@@ -289,16 +288,11 @@ public final class ModifierPosePlayback
         List<Modifier> stack,
         String prefix,
         String positionPath,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float baseTick,
-        Map<Modifier, Float> ticks,
-        List<Modifier> order,
+        ModifierClock clock,
         Predicate<Modifier> accept
     )
     {
         PoseTarget target = new PoseTarget(form, formTransform, pose, bodyPartTransform, bodyPart, prefix, positionPath);
-        InstanceContext instance = form.modifierPlayback.getInstance();
 
         for (Modifier modifier : stack)
         {
@@ -307,18 +301,7 @@ public final class ModifierPosePlayback
                 continue;
             }
 
-            float tick = ticks == null ? baseTick : ticks.getOrDefault(modifier, baseTick);
-
-            /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
-            tick = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), tick);
-
-            /* The modifiers after a Step read the stepped time of the form */
-            if (order != null)
-            {
-                tick = StepTimeline.formTime(order, modifier, context, maps, tick);
-            }
-
-            effect.applyPose(target, new ModifierEnv(tick, context, maps, instance));
+            effect.applyPose(target, clock.envOf(modifier));
         }
     }
 

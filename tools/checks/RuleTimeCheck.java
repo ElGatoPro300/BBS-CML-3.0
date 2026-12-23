@@ -1,7 +1,15 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.cubic.animation.ActionConfigPatch;
+import mchorse.bbs_mod.cubic.animation.ActionsConfig;
+import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.effects.ColorTarget;
+import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
+import mchorse.bbs_mod.modifiers.effects.IColorModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -9,11 +17,15 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsTrack;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTransformModifier;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
 import mchorse.bbs_mod.modifiers.step.StepModifier;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
@@ -28,13 +40,17 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Checks (TM1) that a rule on the time of a modifier moves the tick it reads its own keys at, through the walks the renderers use,
  * and that two of them agree: the pose walk (a Transform Overlay on the transform of the form) and the stack walk of the visitors
  * (Color, Glint, Outline). The example is the one of the blueprint: each copy of a Trail plays a keyed track from its own age
  * (<code>var.tick - var.copy.time</code>), the original is left alone, and a Step before the overlay snaps the time the rule gave.
+ * The last part asks every walk for the time of one modifier: they have to agree (SC1).
  */
 public class RuleTimeCheck
 {
@@ -42,6 +58,8 @@ public class RuleTimeCheck
     private static final double LAG = 10D;
     private static final float PRESENT = 40F;
     private static final float STEP = 8F;
+    /** Where every walk is asked: a tick the Step does not fall on. */
+    private static final float AT = 45F;
 
     private static int failures;
 
@@ -179,6 +197,124 @@ public class RuleTimeCheck
         }
     }
 
+    /** A modifier that takes part in every walk over a stack and keeps the tick each one gave it. */
+    private static class Probe extends OverlayTransformModifier implements IChannelModifier, IColorModifier
+    {
+        private final Map<String, Float> ticks = new TreeMap<>();
+
+        @Override
+        public void applyPose(PoseTarget target, ModifierEnv env)
+        {
+            this.ticks.put("pose", env.tick());
+        }
+
+        @Override
+        public void contributeColor(ColorTarget target, ModifierEnv env)
+        {
+            this.ticks.put("tables", env.tick());
+        }
+
+        @Override
+        public void overlayFormProperties(Form form, ModifierEnv env)
+        {
+            this.ticks.put("properties", env.tick());
+        }
+
+        @Override
+        public double replayTrackDelta(String trackId, ModifierEnv env)
+        {
+            this.ticks.put("channels", env.tick());
+
+            return 0D;
+        }
+    }
+
+    private static VariableRule timeRule(Modifier target, String expression)
+    {
+        VariableRule rule = new VariableRule("time of " + target.instanceId.get());
+
+        rule.targetModifier.set(target.instanceId.get());
+        rule.targetParam.set("time");
+        rule.mode.set(RuleMode.EXPRESSION.id);
+        rule.expression.set(expression);
+
+        return rule;
+    }
+
+    /**
+     * Every walk gives a modifier the same time: the pose, the tables, the properties of the form, the channels of the entity and the
+     * actions of the model, with a Step that covers all of them. A walk that works the time out by itself is left behind when the
+     * recipe changes, which is what happened to the Action Overlay.
+     *
+     * @param given the tick a generator gave the modifiers for a copy, or {@code NaN}; the actions are read without it, as a copy
+     *              replays the pose of the original
+     */
+    private static void checkEveryWalk(String name, boolean step, String rule, float given, float expected, float actionsExpected)
+    {
+        ModifierKeyframeContext keys = ModifierKeyframeContext.FILM_REPLAY;
+        Form form = new LabelForm();
+        ModifierStack context = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        Probe probe = new Probe();
+        OverlayActionsModifier actions = new OverlayActionsModifier();
+
+        if (step)
+        {
+            StepModifier modifier = new StepModifier();
+
+            modifier.step.set(STEP);
+            modifier.groupMovement.set(true);
+            modifier.groupPose.set(true);
+            context.addModifier(modifier);
+        }
+
+        context.addModifier(probe);
+        context.addModifier(actions);
+
+        if (rule != null)
+        {
+            VariablesModifier variables = new VariablesModifier();
+
+            variables.rules.addRule(timeRule(probe, rule));
+            variables.rules.addRule(timeRule(actions, rule));
+            context.addModifier(variables);
+        }
+
+        /* A key on every tick, whose speed is the tick */
+        KeyframeChannel<ActionsOverlay> track = (KeyframeChannel<ActionsOverlay>) maps.getOrCreate(
+            OverlayActionsTrack.pathOf(actions.instanceId.get()), KeyframeFactories.ACTIONS_OVERLAY
+        );
+
+        for (int tick = 0; tick <= 60; tick++)
+        {
+            ActionConfigPatch patch = new ActionConfigPatch();
+            ActionsOverlay overlay = new ActionsOverlay();
+
+            patch.speed = (float) tick;
+            overlay.slots.put("walking", patch);
+            track.insert((float) tick, overlay);
+        }
+
+        Map<Modifier, Float> ticks = Float.isNaN(given) ? null : new IdentityHashMap<>(Map.of(probe, given, actions, given));
+
+        form.modifierPlayback.set(keys, maps, AT, context);
+        form.modifierPlayback.setModifierTicks(ticks);
+
+        ModifierPosePlayback.applyToFormTransform(new Transform(), form, keys, maps, AT, context);
+        ModifierStackWalk.walk(
+            form, keys, maps, AT, context, (modifier) -> modifier instanceof IColorModifier,
+            (modifier, prefix, env) -> ((IColorModifier) modifier).contributeColor(null, env)
+        );
+        ModifierReplayOverlay.applyPropertyOverlays(form, keys, maps, AT, context);
+        ModifierReplayOverlay.overlayNumericTrack("x", 0F, keys, maps, AT, form.modifiers, context, ticks, InstanceContext.ROOT);
+
+        check(probe.ticks.size() == 4 && probe.ticks.values().stream().allMatch((tick) -> near(tick, expected)), name + ": every walk gives the tick " + expected + ", they gave " + probe.ticks);
+
+        ActionsConfig config = OverlayActionsApplier.apply(new ActionsConfig(), form, context, keys, maps, AT, InstanceContext.ROOT);
+
+        check(near(config.getConfig("walking").speed, actionsExpected), name + ": the Action Overlay reads the tick " + actionsExpected + ", it read " + config.getConfig("walking").speed);
+    }
+
     public static void main(String[] args)
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "rule-time-check.json")));
@@ -248,6 +384,13 @@ public class RuleTimeCheck
 
             check(near(stepped.group(i), snapped / 10D), "a Step before the overlay snaps the time the rule gave: the copy " + i + " reads " + snapped);
         }
+
+        checkEveryWalk("plain", false, null, Float.NaN, 45F, 45F);
+        checkEveryWalk("a rule on the time", false, "10", Float.NaN, 10F, 10F);
+        checkEveryWalk("a Step before", true, null, Float.NaN, 40F, 40F);
+        checkEveryWalk("a Step over what the rule gave", true, "21", Float.NaN, 16F, 16F);
+        checkEveryWalk("a copy of a Trail", false, null, 30F, 30F, 45F);
+        checkEveryWalk("a copy of a Trail, with a Step before", true, null, 30F, 24F, 40F);
 
         if (failures > 0)
         {

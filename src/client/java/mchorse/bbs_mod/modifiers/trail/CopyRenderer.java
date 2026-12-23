@@ -11,7 +11,7 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClock;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -86,9 +86,7 @@ public final class CopyRenderer
             }
         }
 
-        Map<Modifier, Float> ticks = null;
-        float copyTime = (float) instance.time();
-        ModifierEnv env = new ModifierEnv(copyTime, context, maps, instance.context());
+        ModifierClock clock = null;
 
         for (int i = from + 1; from >= 0 && i < ordered.size(); i++)
         {
@@ -97,17 +95,18 @@ public final class CopyRenderer
                 continue;
             }
 
-            if (ticks == null)
+            if (clock == null)
             {
                 /* The rules are evaluated once for this copy, then every modifier reads them. */
                 ModifierRuleHost.prepareAtPresent(maps, context, (float) now, ordered, instance.context());
-                ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, context, maps);
+                clock = ModifierClock.form(
+                    new ModifierEnv((float) instance.time(), context, maps, instance.context()),
+                    CopyTiming.modifierTicks(ordered, trails, instance, now, context, maps),
+                    ordered
+                );
             }
 
-            /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at */
-            float at = ModifierOwnTime.resolveHost(maps, ordered.get(i).instanceId.get(), ticks.getOrDefault(ordered.get(i), copyTime));
-
-            effect.applyToCopy(state, env.withTick(at));
+            effect.applyToCopy(state, clock.envOf(ordered.get(i)));
         }
 
         return state;

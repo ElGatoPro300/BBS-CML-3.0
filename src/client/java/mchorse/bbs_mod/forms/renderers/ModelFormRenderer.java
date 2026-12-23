@@ -292,7 +292,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         return OverlayActionsApplier.apply(
-            actions, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(),
+            actions, this.form, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(),
             () -> this.sortedAnimations(model)
         );
     }
@@ -341,10 +341,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         Supplier<List<String>> names = () -> this.sortedAnimations(model);
         /* The config the original would have at this time first, then the one of the copy: its rules are the ones left prepared for the draw */
         ActionsConfig root = OverlayActionsApplier.apply(
-            base, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), InstanceContext.ROOT, names
+            base, this.form, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), InstanceContext.ROOT, names
         );
         ActionsConfig own = OverlayActionsApplier.apply(
-            base, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(), names
+            base, this.form, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(), names
         );
 
         if (own.equals(root))

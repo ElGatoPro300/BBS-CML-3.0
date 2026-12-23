@@ -37,6 +37,11 @@ public record ModifierEnv(float tick, ModifierKeyframeContext keyContext, Modifi
         return new ModifierEnv(other, this.keyContext, this.maps, this.instance, this.framebufferBoundary);
     }
 
+    public ModifierEnv withFramebufferBoundary(boolean boundary)
+    {
+        return new ModifierEnv(this.tick, this.keyContext, this.maps, this.instance, boundary);
+    }
+
     public ModifierEnv withInstance(InstanceContext other)
     {
         return new ModifierEnv(this.tick, this.keyContext, this.maps, other, this.framebufferBoundary);

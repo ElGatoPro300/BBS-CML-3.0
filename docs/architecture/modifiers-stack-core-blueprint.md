@@ -1,6 +1,6 @@
 # Modifiers: one core for the stack (SC0)
 
-> **Status:** SC0 and SC5 done (2026-12-23), SC5 not seen in the game yet. Next: SC1. For **3.0.1**, on the branch `master-for-smart`, before the
+> **Status:** SC0, SC1 and SC5 done (2026-12-23), SC1 and SC5 not seen in the game yet. Next: SC2. For **3.0.1**, on the branch `master-for-smart`, before the
 > [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). The decisions are closed (section 8).
 > Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
 > [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
@@ -33,8 +33,8 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 | Id | Finding | How it was confirmed |
 |---|---|---|
 | **K1** ✅ SC5 | **The order of the colours is ignored.** The plan always runs every Tint, then every Paint, then every Grade. A Grade above a Tint gives the same as below. It is decision D-C12 of the colour series, taken from 2.2, and nothing in the editor says it | Test: both orders give `TINT GRADE` and the same colour |
-| **K2** | **The Action Overlay ignores the time.** A Step above it does not hold it and a rule on `time` does nothing, though the catalog offers that rule | Test at tick 40: with a rule of 10 a Transform Overlay reads 10 and the Action Overlay 40; with a Step of 16 they read 32 and 40 |
-| **K3** | **The time of a modifier is worked out in six places**, with the same recipe written again: the tick of the generator, then the rule on `time`, then the Step. K2 is a seventh walk that never got it, and the one of the copies (`CopyRenderer`) lacks the Step | Reading |
+| **K2** ✅ SC1 | **The Action Overlay ignores the time.** A Step above it does not hold it and a rule on `time` does nothing, though the catalog offers that rule | Test at tick 40: with a rule of 10 a Transform Overlay reads 10 and the Action Overlay 40; with a Step of 16 they read 32 and 40 |
+| **K3** ✅ SC1 | **The time of a modifier is worked out in six places**, with the same recipe written again: the tick of the generator, then the rule on `time`, then the Step. K2 is a seventh walk that never got it, and the one of the copies (`CopyRenderer`) lacks the Step | Reading |
 | **K4** | **The Step is a special case.** `StepTimeline` looks for `StepModifier` in 16 loops, most of them the same but for one condition. Another modifier that changes the time would need the same places again | Reading |
 | **K5** | **Each type decides by itself whether it is on.** About 19 places ask for `muted` and the keyed `enabled` | Reading |
 | **K6** | **Only the overlays follow the fade of an animation state.** A Shake, a Math or a Replace in a state start and end at full strength | Test: with a fade of 0.5 a Transform Overlay moves half; a Shake and a Math move the same as with 1 |
@@ -43,6 +43,8 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 | **K9** | **A new table is three edits in the core** (a bit, a branch, a field of a record with seven), and an addon cannot add one | Reading |
 | **K10** | **A Trail and an Array are joined by a special case**, only when there are exactly those two (`CopyNesting#planFollowing`) | Reading |
 | **K11** | **Texts that are out of date.** The tip of the list says that dragging a track changes its owner (it has not since O3), and two sections of the design document say that the lowest track runs first | Reading |
+| **K12** | **A Step does not hold everything in a nested form** (found in SC1). The walk on the properties only looks at the stack of each form. A modifier of a body part, below a Step of the parent form or of the replay, has its pose held and its property bindings not | Test at tick 40 with a Step of 16: the pose walk gives 32 and the property walk 40 |
+| **K13** | **A rule on the `time` of a Step does nothing** (found in SC1), though the catalog offers it. The Step reads its keys at the time it is asked for | Test: a keyed step read with a rule of 0 gives the same as without the rule |
 
 ## 4. Goal and limits
 
@@ -50,7 +52,7 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 
 **Rules of the series:**
 
-- Behaviour stays **identical**, apart from K1, K2 and K6, which are faults and are named in the notes of the version.
+- Behaviour stays **identical**, apart from K1, K2, K6, K12 and K13, which are faults and are named in the notes of the version.
 - **The renderers are touched as little as possible.** The 3.0 lives in eight more branches, one per game version. In all of them the domain of the modifiers differs from `master` in **one** file. Of the nine client files this series touches, up to five differ.
 - **Java 17.** The branches 1.20.1 and 1.20.4 compile with it, so no `switch` over patterns nor record patterns.
 - No change of saved data (section 8 says when the colours would need a mark).
@@ -176,9 +178,9 @@ Each phase compiles, is one commit or more, and keeps the behaviour except where
 | Phase | Content | Closes | Difficulty and reasoning |
 |---|---|---|---|
 | **SC0** ✅ | This blueprint | | |
-| **SC1** | `ModifierClock`: the six walks and the Action Overlay use it. **Fixes the Action Overlay** | K2, K3 | **Medium** · reasoning high |
-| **SC2** | `ITimeModifier`, `TimeTarget`, `ModifierTimeline`. The Step implements it and `StepTimeline` goes away | K4 | **High** · reasoning high. 56 calls in film, live, physics, particles and the walks |
-| **SC3** | One walk, and the gate in the core | K5, K8 | **High** · reasoning high. Every modifier goes through it |
+| **SC1** ✅ | `ModifierClock`: the six walks and the Action Overlay use it. **Fixes the Action Overlay** | K2, K3 | **Medium** · reasoning high |
+| **SC2** | `ITimeModifier`, `TimeTarget`, `ModifierTimeline`. The Step implements it and `StepTimeline` goes away. The rule on the `time` of a Step is read in the one loop | K4, K13 | **High** · reasoning high. 56 calls in film, live, physics, particles and the walks |
+| **SC3** | One walk, and the gate in the core. The walk on the properties takes the same order as the others | K5, K8, K12 | **High** · reasoning high. Every modifier goes through it |
 | **SC4** | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
 | **SC5** ✅ | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
 | **SC6** | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
@@ -258,3 +260,19 @@ The detail is at the end of [color-modifiers-blueprint.md](color-modifiers-bluep
 **To see in the game:** a Grade above and below a Tint on a model, with and without a pack; the same on particles; an old 2.2 form with a paint and a grade.
 
 **For the notes of the release candidate:** *The Tint, Paint and Grade modifiers now run in the order of the list. Projects saved with a previous beta or candidate of 3.0 look different where a Grade or a Paint is above a Tint, or a Grade is above a Paint. To get the previous look back, put them in the order Tint, Paint, Grade.*
+
+### SC1 ✅ One clock for every walk (2026-12-23)
+
+`ModifierClock` (`modifiers/runtime`) has the recipe: the tick of the generator, the rule on `time`, the Steps before. It is made once per walk (`form`, `channel` or `clip`, for what the walk reads) and gives each modifier its `ModifierEnv`. The pose, the tables, the properties, the channels, the clips,
+the copies and the Action Overlay ask it, and nothing else calls `ModifierOwnTime#resolveHost`. `StepTimeline` stays behind it until SC2.
+
+- **The Action Overlay** is held by a Step and follows the rule on its `time`. It takes the order of the whole tree, as the pose does, so a Step of a parent form counts for a state on a nested one. The ticks of a generator are left out, as section 5.1 says. `OverlayActionsApplier#apply` takes the form instead of its stack.
+- **The copies** (`CopyRenderer#stateOf`) now count the Steps too. Nothing changes on screen: no type implements `ICopyModifier` yet.
+- **Compared with the code before:** 33 437 readings over 3000 random sets of stacks (nested forms, anchors, two or more Steps, keys, rules, ticks of a copy). The pose, the tables, the properties, the channels and the clips are identical. Only the Action Overlay and the copies change, and only with a Step or a rule.
+- **Checks:** `check_rule_time.py` asks every walk for the time of one modifier (all but the clips, which need a film, and the copies, which are in the client; the comparison covers both). It fails with the old Action Overlay. The five checks of section 7 pass before and after.
+- **Cost** with 10 modifiers, outside the game: the same time or a little less, and up to 1 KB less memory per pose walk with a Step.
+- **Found on the way:** K12 and K13. They are left for SC3 and SC2, which rewrite those two places.
+
+**To see in the game:** an Action Overlay with several keys, below a Step of 8; the same with a rule on its `time`; and inside a Trail.
+
+**For the notes of 3.0.1:** *The Action Overlay now follows the Step above it and the rules on its time. A film that has one below a Step will show its actions change on the steps.*

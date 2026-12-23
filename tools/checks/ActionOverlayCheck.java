@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.animation.ActionConfig;
 import mchorse.bbs_mod.cubic.animation.ActionConfigPatch;
 import mchorse.bbs_mod.cubic.animation.ActionOverlayMath;
@@ -6,6 +7,7 @@ import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
@@ -29,11 +31,13 @@ import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.io.File;
 import java.util.List;
 import java.util.Set;
 
@@ -299,7 +303,7 @@ public class ActionOverlayCheck
 
     private static ActionsConfig apply(ActionsConfig base, ModifierStack stack, ModifierKeyframeMaps maps, float tick)
     {
-        return OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, tick, InstanceContext.ROOT);
+        return OverlayActionsApplier.apply(base, new LabelForm(), stack, ModifierKeyframeContext.FILM_REPLAY, maps, tick, InstanceContext.ROOT);
     }
 
     private static void checkApplier()
@@ -380,7 +384,7 @@ public class ActionOverlayCheck
 
     private static ActionsConfig applyNamed(ActionsConfig base, ModifierStack stack, ModifierKeyframeMaps maps, float tick, List<String> animations)
     {
-        return OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, tick, InstanceContext.ROOT, () -> animations);
+        return OverlayActionsApplier.apply(base, new LabelForm(), stack, ModifierKeyframeContext.FILM_REPLAY, maps, tick, InstanceContext.ROOT, () -> animations);
     }
 
     private static void checkFields()
@@ -490,8 +494,8 @@ public class ActionOverlayCheck
         InstanceContext first = InstanceContext.builder(null, 1, 4).timeOffset(5D).build();
         InstanceContext last = InstanceContext.builder(null, 3, 4).timeOffset(15D).build();
 
-        ActionsConfig root = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, InstanceContext.ROOT);
-        ActionsConfig own = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
+        ActionsConfig root = OverlayActionsApplier.apply(base, new LabelForm(), stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, InstanceContext.ROOT);
+        ActionsConfig own = OverlayActionsApplier.apply(base, new LabelForm(), stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
 
         check(root.equals(own), "a difference that comes from time alone (a key) is the same for the copy and the root: no variant");
 
@@ -504,16 +508,16 @@ public class ActionOverlayCheck
         curve.toValue.set(5F);
         variables.rules.addRule(curve);
 
-        ActionsConfig rootRule = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, InstanceContext.ROOT);
-        ActionsConfig firstRule = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, first);
-        ActionsConfig lastRule = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
+        ActionsConfig rootRule = OverlayActionsApplier.apply(base, new LabelForm(), stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, InstanceContext.ROOT);
+        ActionsConfig firstRule = OverlayActionsApplier.apply(base, new LabelForm(), stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, first);
+        ActionsConfig lastRule = OverlayActionsApplier.apply(base, new LabelForm(), stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
 
         check(rootRule.actions.get("walking").speed == 1F, "a rule over the place of the copy gives the root the start of the curve");
         check(!firstRule.equals(rootRule) && !lastRule.equals(rootRule), "and a copy a config of its own: it needs a variant");
         check(lastRule.actions.get("walking").speed == 5F && firstRule.actions.get("walking").speed > 1F && firstRule.actions.get("walking").speed < 5F,
             "each copy has the value of its place");
 
-        ActionsConfig again = OverlayActionsApplier.apply(base, null, stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
+        ActionsConfig again = OverlayActionsApplier.apply(base, new LabelForm(), stack, ModifierKeyframeContext.FILM_REPLAY, maps, 20F, last);
 
         check(again.equals(lastRule), "the same copy at the same time gives an equal config, so its variant is not reconfigured");
     }
@@ -667,6 +671,9 @@ public class ActionOverlayCheck
 
     public static void main(String[] args)
     {
+        /* A form reads the settings when it is made */
+        BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "action-overlay-check.json")));
+
         checkPatch();
         checkMerge();
         checkData();

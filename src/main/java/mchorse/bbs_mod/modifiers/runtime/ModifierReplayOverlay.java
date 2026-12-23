@@ -17,11 +17,9 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureLayers;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -425,28 +423,16 @@ public final class ModifierReplayOverlay
         float tick
     )
     {
-        ModifierEnv env = new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance());
         /* A Trail copy: the modifiers after the Trail read the current tick, the ones before it the copy's. */
-        Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
-
-        boolean steps = StepTimeline.hasStep(stack);
+        ModifierClock clock = ModifierClock.form(
+            new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()), form.modifierPlayback.getModifierTicks(), stack
+        );
 
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                float own = ticks == null ? tick : ticks.getOrDefault(modifier, tick);
-
-                /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
-                own = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), own);
-
-                /* The modifiers after a Step read the stepped time of the form */
-                if (steps)
-                {
-                    own = StepTimeline.formTime(stack, modifier, context, maps, own);
-                }
-
-                effect.overlayFormProperties(form, own == tick ? env : env.withTick(own));
+                effect.overlayFormProperties(form, clock.envOf(modifier));
             }
         }
     }
@@ -605,25 +591,13 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        ModifierEnv env = new ModifierEnv(tick, context, maps, instance);
-        boolean steps = StepTimeline.hasStep(stack);
+        ModifierClock clock = ModifierClock.channel(new ModifierEnv(tick, context, maps, instance), ticks, stack, trackId);
 
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                float own = ticks == null ? tick : ticks.getOrDefault(modifier, tick);
-
-                /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
-                own = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), own);
-
-                /* The modifiers after a Step read the stepped time of that channel */
-                if (steps)
-                {
-                    own = StepTimeline.channelTime(stack, modifier, context, maps, trackId, own);
-                }
-
-                value[0] = effect.applyReplayTrack(trackId, value[0], own == tick ? env : env.withTick(own));
+                value[0] = effect.applyReplayTrack(trackId, value[0], clock.envOf(modifier));
             }
         }
     }

@@ -4,6 +4,8 @@ import mchorse.bbs_mod.cubic.animation.ActionConfig;
 import mchorse.bbs_mod.cubic.animation.ActionOverlayMath;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
@@ -13,7 +15,9 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClock;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
@@ -24,9 +28,9 @@ import java.util.function.Supplier;
 /**
  * What the Action Overlays of a stack do to the actions of a form at a tick. The overlays are read in stack order (the order of
  * the walk, whatever their place against a Trail); the ones that are muted or switched off are left out. Each one, over the result
- * of the layers below it, first overrides the fields its key marks at the tick, then takes the values the rules wrote for its
- * slots ({@code limb.<slot>.<field>}, see {@link OverlayActionsVariables}) on top of that, a slot with no key included. Zero-UI,
- * no engine types.
+ * of the layers below it, first overrides the fields its key marks at its own time (see {@link ModifierClock}), then takes the values
+ * the rules wrote for its slots ({@code limb.<slot>.<field>}, see {@link OverlayActionsVariables}) on top of that, a slot with no key
+ * included. Zero-UI, no engine types.
  *
  * <p>The overlay is part of the config of the form itself, so the original solves its pose with it and the copies of a Trail or
  * an Array show it with their own delay (they replay the solved pose of the original). A copy that needs a config of its own
@@ -72,7 +76,7 @@ public final class OverlayActionsApplier
     /** The same, for hosts that have no animations to name (the rules cannot change the animation then). */
     public static ActionsConfig apply(
         ActionsConfig base,
-        ModifierStack formStack,
+        Form form,
         ModifierStack contextStack,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -80,21 +84,25 @@ public final class OverlayActionsApplier
         InstanceContext instance
     )
     {
-        return apply(base, formStack, contextStack, context, maps, tick, instance, List::of);
+        return apply(base, form, contextStack, context, maps, tick, instance, List::of);
     }
 
     /**
      * The config with the overlays of the stacks over it, or {@code base} itself when nothing applies (no keys, none enabled,
      * nothing marked, no rule), so the caller can keep comparing configs cheaply.
      *
-     * @param formStack    the modifiers of the form (an Overlay never lives there; kept so the order is the one of the walk)
+     * <p>Each overlay is read at the time the other modifiers of the stack are: a rule on its {@code time}, then the Steps before it.
+     * The times a generator gives to the modifiers of a copy are left out on purpose: a copy replays the pose of the original, so its
+     * actions are the ones the original had then.</p>
+     *
+     * @param form         the form the actions are of; its stacks give the order (an Overlay never lives in them)
      * @param contextStack the modifiers of the film replay or of the animation state; without it there is nothing to apply
      * @param maps         the keys of the host; without them (the form editor, a live entity) there is nothing to apply
      * @param animations   the animations of the model sorted by name, read only when a rule needs them (index 1 is the first)
      */
     public static ActionsConfig apply(
         ActionsConfig base,
-        ModifierStack formStack,
+        Form form,
         ModifierStack contextStack,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -108,21 +116,30 @@ public final class OverlayActionsApplier
             return base;
         }
 
-        List<Modifier> ordered = ModifierEvaluationOrder.merge(formStack, contextStack);
+        List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, contextStack);
+        ModifierEnv env = new ModifierEnv(tick, context, maps, instance == null ? InstanceContext.ROOT : instance);
 
         /* The switch and the values of an overlay can be driven by a rule: the rules of this tick are prepared as the pose walk does */
-        ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, instance == null ? InstanceContext.ROOT : instance);
+        ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, env.instance());
 
+        ModifierClock clock = ModifierClock.form(env, null, ModifierStackWalk.stepOrder(form, contextStack));
         ActionsConfig result = null;
 
         for (Modifier modifier : ordered)
         {
-            if (!(modifier instanceof OverlayActionsModifier overlay) || !isActive(overlay, context, maps, tick))
+            if (!(modifier instanceof OverlayActionsModifier overlay))
             {
                 continue;
             }
 
-            ActionsOverlay layer = layerOf(overlay, maps, tick);
+            float own = clock.tickOf(overlay);
+
+            if (!isActive(overlay, context, maps, own))
+            {
+                continue;
+            }
+
+            ActionsOverlay layer = layerOf(overlay, maps, own);
             List<LimbVariableId> rules = rulesOf(overlay, maps);
 
             if (layer == null && rules.isEmpty())

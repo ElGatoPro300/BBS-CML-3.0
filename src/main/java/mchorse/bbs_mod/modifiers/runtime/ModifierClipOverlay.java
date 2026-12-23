@@ -16,7 +16,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
@@ -241,24 +240,16 @@ public final class ModifierClipOverlay
 
         ModifierRuleHost.prepare(maps, ModifierKeyframeContext.FILM_CLIP, filmTick, stack.getAllTyped());
 
-        ModifierEnv env = new ModifierEnv(filmTick, ModifierKeyframeContext.FILM_CLIP, maps, InstanceContext.ROOT);
-
         List<Modifier> ordered = stack.getAllTyped();
-        boolean steps = StepTimeline.hasStep(ordered);
+        ModifierClock clock = ModifierClock.clip(
+            new ModifierEnv(filmTick, ModifierKeyframeContext.FILM_CLIP, maps, InstanceContext.ROOT), ordered, clipUid, trackId
+        );
 
         for (Modifier modifier : ordered)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
-                float at = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), filmTick);
-
-                /* The modifiers after a Step read the stepped time of that clip track */
-                ModifierEnv own = steps
-                    ? env.withTick(StepTimeline.clipTime(ordered, modifier, ModifierKeyframeContext.FILM_CLIP, maps, clipUid, trackId, at))
-                    : at == filmTick ? env : env.withTick(at);
-
-                value = effect.applyClipTrack(clipUid, trackId, value, own);
+                value = effect.applyClipTrack(clipUid, trackId, value, clock.envOf(modifier));
             }
         }
 
