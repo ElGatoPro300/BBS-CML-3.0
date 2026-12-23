@@ -6,13 +6,13 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GlyphRenderState;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
@@ -35,7 +35,7 @@ public final class UISharpText
     {
         RenderPipeline pipeline = BBSShaders.uiTextSharpPipeline;
 
-        if (glyph == null || pipeline == null || glyph.pipeline().getVertexFormat() != DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP)
+        if (glyph == null || pipeline == null || glyph.pipeline() != RenderPipelines.GUI_TEXT)
         {
             return glyph;
         }
