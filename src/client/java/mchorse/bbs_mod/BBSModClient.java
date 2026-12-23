@@ -68,6 +68,7 @@ import mchorse.bbs_mod.ui.dashboard.addons.AddonIconSourcePack;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIQuickReplayOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
@@ -372,23 +373,23 @@ public class BBSModClient implements ClientModInitializer
         return dashboard;
     }
 
-    public static int getGUIScale()
+    public static float getGUIScale()
     {
         MinecraftClient client = MinecraftClient.getInstance();
 
         if (client.currentScreen instanceof UIScreen)
         {
-            return Math.max(1, (int) client.getWindow().getScaleFactor());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getScaleFactor());
         }
 
-        int scale = BBSSettings.userIntefaceScale.get();
+        double scale = UIScreenScale.resolve(BBSSettings.userIntefaceScale.get());
 
-        if (scale == 0)
+        if (scale <= 0D)
         {
-            return Math.max(1, (int) client.getWindow().getScaleFactor());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getScaleFactor());
         }
 
-        return scale;
+        return (float) scale;
     }
 
     public static float getOriginalFramebufferScale()

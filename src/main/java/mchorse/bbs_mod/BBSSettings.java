@@ -89,7 +89,7 @@ public class BBSSettings {
 	public static ValueOverlayLayouts overlayLayouts;
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
-	public static ValueInt userIntefaceScale;
+	public static ValueFloat userIntefaceScale;
 	public static ValueInt tooltipStyle;
 	public static ValueInt taskBarPosition;
 	public static ValueFloat fov;
@@ -793,7 +793,7 @@ public class BBSSettings {
         builder.register(textureBrowser);
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
-		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
+		userIntefaceScale = builder.getFloat("ui_scale", 2F, 0F, 4F);
 		tooltipStyle = builder.getInt("tooltip_style", 1);
 		taskBarPosition = builder.getInt("task_bar_position", 0, 0, 3);
 		fov = builder.getFloat("fov", 40, 0, 180);

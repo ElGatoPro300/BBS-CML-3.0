@@ -83,6 +83,7 @@ public class UIFilmPreview extends UIElement
     public UIIcon renderQueue;
     public UIIcon shaders;
     private final FilmViewportStrip strip;
+    private boolean gizmoBarEnabled = true;
     private final TimelineInteractionController interactions = new TimelineInteractionController();
 
     public UIFilmPreview(UIFilmPanel filmPanel)
@@ -264,7 +265,18 @@ public class UIFilmPreview extends UIElement
 
     void setGizmoToolbarVisible(boolean visible)
     {
-        this.gizmoToolbar.getRoot().setVisible(visible);
+        this.gizmoToolbar.getRoot().setVisible(visible && this.gizmoBarEnabled);
+    }
+
+    /** Without the bar the viewport takes its room. */
+    void setGizmoBarEnabled(boolean enabled)
+    {
+        if (this.gizmoBarEnabled != enabled)
+        {
+            this.gizmoBarEnabled = enabled;
+            this.setGizmoToolbarVisible(!this.strip.areButtonsHidden());
+            this.syncTransportLayout();
+        }
     }
 
     void syncTransportLayout()
@@ -311,7 +323,7 @@ public class UIFilmPreview extends UIElement
     /* Asked for while the preview is still being built, before the gizmo bar exists */
     private int getLaneWidth()
     {
-        if (this.strip != null && this.strip.areButtonsHidden())
+        if (!this.gizmoBarEnabled || (this.strip != null && this.strip.areButtonsHidden()))
         {
             return 0;
         }

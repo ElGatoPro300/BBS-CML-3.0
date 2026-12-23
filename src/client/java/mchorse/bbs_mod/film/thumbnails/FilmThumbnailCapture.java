@@ -18,11 +18,17 @@ public final class FilmThumbnailCapture
 {
     public static FilmThumbnailCodec.ImageData read(Texture source)
     {
+        return read(source, FilmThumbnailCodec.MAX_EDGE);
+    }
+
+    /** @param maxEdge the longest side of the result; a smaller source keeps its size */
+    public static FilmThumbnailCodec.ImageData read(Texture source, int maxEdge)
+    {
         if (source == null || source.width < 1 || source.height < 1)
         {
             throw new IllegalArgumentException("Scene texture is unavailable");
         }
-        float scale = Math.min(1F, FilmThumbnailCodec.MAX_EDGE / (float) Math.max(source.width, source.height));
+        float scale = Math.min(1F, maxEdge / (float) Math.max(source.width, source.height));
         int width = Math.max(1, Math.round(source.width * scale));
         int height = Math.max(1, Math.round(source.height * scale));
         int packBuffer = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
