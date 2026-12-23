@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
+import mchorse.bbs_mod.ui.input.GamepadAction;
+import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -13,11 +15,14 @@ import org.lwjgl.system.MemoryStack;
 
 /**
  * Client adapter that polls the first connected GLFW gamepad for the currently focused
- * BBS window (main or detached) and drives a virtual cursor + common UI actions.
+ * BBS window (main or detached), reading all 16 Xbox buttons/triggers and both sticks
+ * using the customizable bindings in {@link GamepadSettings}.
  */
 public final class GamepadInputController
 {
-    private final boolean[] prevButtons = new boolean[GLFW.GLFW_GAMEPAD_BUTTON_LAST + 1];
+    private static final float PRECISION_MULTIPLIER = 0.35F;
+
+    private final boolean[] prevButtons = new boolean[GamepadButton.values().length];
     private final float[] stickBuf = new float[2];
 
     private boolean active;
@@ -86,18 +91,24 @@ public final class GamepadInputController
                 return;
             }
 
+            float deadzone = GamepadSettings.getDeadzone();
+            float threshold = GamepadSettings.getTriggerThreshold();
+            boolean precision = this.isPrecisionHeld(state, threshold);
+
             GamepadInputMath.shapeStick(
                 state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X),
                 state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y),
-                GamepadInputMath.STICK_DEADZONE,
+                deadzone,
                 this.stickBuf
             );
 
             if (this.stickBuf[0] != 0F || this.stickBuf[1] != 0F)
             {
+                float speed = GamepadSettings.getCursorSpeed() * (precision ? PRECISION_MULTIPLIER : 1F);
+
                 this.ensureActive(menu, osMouseX, osMouseY);
-                this.cursorX = GamepadInputMath.clampCoord(this.cursorX + this.stickBuf[0] * GamepadInputMath.CURSOR_SPEED_PX_PER_SEC * dt, menu.width);
-                this.cursorY = GamepadInputMath.clampCoord(this.cursorY + this.stickBuf[1] * GamepadInputMath.CURSOR_SPEED_PX_PER_SEC * dt, menu.height);
+                this.cursorX = GamepadInputMath.clampCoord(this.cursorX + this.stickBuf[0] * speed * dt, menu.width);
+                this.cursorY = GamepadInputMath.clampCoord(this.cursorY + this.stickBuf[1] * speed * dt, menu.height);
             }
 
             int cx = this.active ? this.getCursorX() : osMouseX;
@@ -106,24 +117,23 @@ public final class GamepadInputController
             GamepadInputMath.shapeStick(
                 state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X),
                 state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y),
-                GamepadInputMath.STICK_DEADZONE,
+                deadzone,
                 this.stickBuf
             );
 
             if (this.stickBuf[0] != 0F || this.stickBuf[1] != 0F)
             {
-                double h = -this.stickBuf[0] * GamepadInputMath.SCROLL_SPEED_PER_SEC * dt;
-                double v = -this.stickBuf[1] * GamepadInputMath.SCROLL_SPEED_PER_SEC * dt;
+                float scrollSpeed = GamepadSettings.getScrollSpeed() * (precision ? PRECISION_MULTIPLIER : 1F);
+                double h = -this.stickBuf[0] * scrollSpeed * dt;
+                double v = -this.stickBuf[1] * scrollSpeed * dt;
 
                 menu.mouseScrolled(cx, cy, h, v);
             }
 
-            this.handleButton(menu, state, GLFW.GLFW_GAMEPAD_BUTTON_A, cx, cy, osMouseX, osMouseY);
-            this.handleButton(menu, state, GLFW.GLFW_GAMEPAD_BUTTON_X, cx, cy, osMouseX, osMouseY);
-            this.handleButton(menu, state, GLFW.GLFW_GAMEPAD_BUTTON_B, cx, cy, osMouseX, osMouseY);
-            this.handleButton(menu, state, GLFW.GLFW_GAMEPAD_BUTTON_Y, cx, cy, osMouseX, osMouseY);
-            this.handleButton(menu, state, GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER, cx, cy, osMouseX, osMouseY);
-            this.handleButton(menu, state, GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER, cx, cy, osMouseX, osMouseY);
+            for (GamepadButton button : GamepadButton.values())
+            {
+                this.handleButton(menu, state, button, threshold, cx, cy, osMouseX, osMouseY);
+            }
         }
     }
 
@@ -144,14 +154,22 @@ public final class GamepadInputController
         menu.context.batcher.box(x, y - 4, x + 1, y + 5, Colors.WHITE);
     }
 
-    private void handleButton(UIBaseMenu menu, GLFWGamepadState state, int button, int cx, int cy, int osMouseX, int osMouseY)
+    private void handleButton(UIBaseMenu menu, GLFWGamepadState state, GamepadButton button, float threshold, int cx, int cy, int osMouseX, int osMouseY)
     {
-        boolean down = state.buttons(button) == GLFW.GLFW_PRESS;
-        boolean wasDown = this.prevButtons[button];
+        boolean down = readButton(state, button, threshold);
+        int ordinal = button.ordinal();
+        boolean wasDown = this.prevButtons[ordinal];
 
-        this.prevButtons[button] = down;
+        this.prevButtons[ordinal] = down;
 
         if (down == wasDown)
+        {
+            return;
+        }
+
+        GamepadAction action = GamepadSettings.getAction(button);
+
+        if (action == GamepadAction.NONE || action == GamepadAction.PRECISION)
         {
             return;
         }
@@ -163,42 +181,104 @@ public final class GamepadInputController
             cy = this.getCursorY();
         }
 
-        switch (button)
+        this.dispatchAction(menu, action, down, cx, cy);
+    }
+
+    private void dispatchAction(UIBaseMenu menu, GamepadAction action, boolean down, int cx, int cy)
+    {
+        switch (action)
         {
-            case GLFW.GLFW_GAMEPAD_BUTTON_A ->
+            case LEFT_CLICK ->
             {
                 if (down) menu.mouseClicked(cx, cy, 0);
                 else menu.mouseReleased(cx, cy, 0);
             }
-            case GLFW.GLFW_GAMEPAD_BUTTON_X ->
+            case RIGHT_CLICK ->
             {
                 if (down) menu.mouseClicked(cx, cy, 1);
                 else menu.mouseReleased(cx, cy, 1);
             }
-            case GLFW.GLFW_GAMEPAD_BUTTON_B ->
+            case MIDDLE_CLICK ->
+            {
+                if (down) menu.mouseClicked(cx, cy, 2);
+                else menu.mouseReleased(cx, cy, 2);
+            }
+            case ESCAPE ->
             {
                 if (down) menu.handleKey(GLFW.GLFW_KEY_ESCAPE, 0, GLFW.GLFW_PRESS, 0);
             }
-            case GLFW.GLFW_GAMEPAD_BUTTON_Y ->
+            case SPACE ->
             {
                 if (down) menu.handleKey(GLFW.GLFW_KEY_SPACE, 0, GLFW.GLFW_PRESS, 0);
             }
-            case GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER ->
+            case ENTER ->
+            {
+                if (down) menu.handleKey(GLFW.GLFW_KEY_ENTER, 0, GLFW.GLFW_PRESS, 0);
+            }
+            case BACK ->
             {
                 if (down && !menu.mouseClicked(cx, cy, 3))
                 {
                     menu.handleKey(GLFW.GLFW_KEY_LEFT, 0, GLFW.GLFW_PRESS, 0);
                 }
             }
-            case GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER ->
+            case FORWARD ->
             {
                 if (down && !menu.mouseClicked(cx, cy, 4))
                 {
                     menu.handleKey(GLFW.GLFW_KEY_RIGHT, 0, GLFW.GLFW_PRESS, 0);
                 }
             }
+            case ARROW_UP ->
+            {
+                if (down) menu.handleKey(GLFW.GLFW_KEY_UP, 0, GLFW.GLFW_PRESS, 0);
+            }
+            case ARROW_DOWN ->
+            {
+                if (down) menu.handleKey(GLFW.GLFW_KEY_DOWN, 0, GLFW.GLFW_PRESS, 0);
+            }
+            case DELETE ->
+            {
+                if (down) menu.handleKey(GLFW.GLFW_KEY_DELETE, 0, GLFW.GLFW_PRESS, 0);
+            }
             default -> {}
         }
+    }
+
+    private boolean isPrecisionHeld(GLFWGamepadState state, float threshold)
+    {
+        for (GamepadButton button : GamepadButton.values())
+        {
+            if (GamepadSettings.getAction(button) == GamepadAction.PRECISION && readButton(state, button, threshold))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean readButton(GLFWGamepadState state, GamepadButton button, float threshold)
+    {
+        return switch (button)
+        {
+            case A -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_A) == GLFW.GLFW_PRESS;
+            case B -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_B) == GLFW.GLFW_PRESS;
+            case X -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_X) == GLFW.GLFW_PRESS;
+            case Y -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_Y) == GLFW.GLFW_PRESS;
+            case LB -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER) == GLFW.GLFW_PRESS;
+            case RB -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER) == GLFW.GLFW_PRESS;
+            case LT -> (state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER) + 1F) * 0.5F >= threshold;
+            case RT -> (state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) + 1F) * 0.5F >= threshold;
+            case L3 -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_THUMB) == GLFW.GLFW_PRESS;
+            case R3 -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_THUMB) == GLFW.GLFW_PRESS;
+            case DPAD_UP -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP) == GLFW.GLFW_PRESS;
+            case DPAD_DOWN -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN) == GLFW.GLFW_PRESS;
+            case DPAD_LEFT -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT) == GLFW.GLFW_PRESS;
+            case DPAD_RIGHT -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT) == GLFW.GLFW_PRESS;
+            case VIEW -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_BACK) == GLFW.GLFW_PRESS;
+            case MENU -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_START) == GLFW.GLFW_PRESS;
+        };
     }
 
     private void ensureActive(UIBaseMenu menu, int osMouseX, int osMouseY)
@@ -218,14 +298,17 @@ public final class GamepadInputController
             int cx = this.getCursorX();
             int cy = this.getCursorY();
 
-            if (this.prevButtons[GLFW.GLFW_GAMEPAD_BUTTON_A])
+            for (GamepadButton button : GamepadButton.values())
             {
-                menu.mouseReleased(cx, cy, 0);
-            }
+                if (this.prevButtons[button.ordinal()])
+                {
+                    GamepadAction action = GamepadSettings.getAction(button);
 
-            if (this.prevButtons[GLFW.GLFW_GAMEPAD_BUTTON_X])
-            {
-                menu.mouseReleased(cx, cy, 1);
+                    if (action == GamepadAction.LEFT_CLICK || action == GamepadAction.RIGHT_CLICK || action == GamepadAction.MIDDLE_CLICK)
+                    {
+                        this.dispatchAction(menu, action, false, cx, cy);
+                    }
+                }
             }
         }
 

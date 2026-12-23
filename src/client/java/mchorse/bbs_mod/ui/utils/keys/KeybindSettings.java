@@ -4,6 +4,7 @@ import mchorse.bbs_mod.collab.coop.CoopKeys;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.value.ValueKeyCombo;
 import mchorse.bbs_mod.ui.Keys;
+import mchorse.bbs_mod.ui.framework.input.GamepadSettings;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -54,6 +55,8 @@ public class KeybindSettings
                 builder.register(new ValueKeyCombo(combo.id, combo));
             }
         }
+
+        GamepadSettings.register(builder);
     }
 
     private static void readKeyCombos(Map<String, List<KeyCombo>> combos, Class clazz)
