@@ -119,6 +119,8 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
     public void rebuild()
     {
+        double savedScroll = this.scroll.getScroll();
+
         this.clear();
 
         /* 1. Quick Access (Pinned folders) */
@@ -175,6 +177,8 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         }
 
         this.update();
+        this.scroll.setScroll(savedScroll);
+        this.scroll.clamp();
     }
 
     private void addBranch(Link folder, int depth, String customTitle)

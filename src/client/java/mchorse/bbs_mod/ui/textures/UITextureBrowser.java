@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.textures;
 import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.importers.IImportPathProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.textures.browser.TextureBrowserState;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +32,7 @@ import java.util.Locale;
 /**
  * Windows Explorer style texture browser orchestrator.
  */
-public class UITextureBrowser extends UIElement implements IFolderTreeHost
+public class UITextureBrowser extends UIElement implements IFolderTreeHost, IImportPathProvider
 {
     public static final int TOP_BAR_H = 48;
     public static final int STATUS_BAR_H = 18;
@@ -771,6 +773,37 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     protected IUIElement childrenKeyPressed(UIContext context)
     {
         return this.navigation.keyPressed(context) ? this : super.childrenKeyPressed(context);
+    }
+
+    @Override
+    public File getImporterPath()
+    {
+        if (!this.canBeSeen() || this.isCurrentTabEditor())
+        {
+            return null;
+        }
+
+        Link current = this.getPath();
+
+        if (TextureFiles.isReadOnly(current))
+        {
+            return null;
+        }
+
+        File folder = TextureFiles.file(current);
+
+        if (folder != null && !folder.exists())
+        {
+            folder.mkdirs();
+        }
+
+        return folder;
+    }
+
+    @Override
+    public void onFilesImported()
+    {
+        this.reload();
     }
 
     @Override

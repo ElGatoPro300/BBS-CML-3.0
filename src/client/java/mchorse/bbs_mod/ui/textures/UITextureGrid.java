@@ -147,6 +147,17 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         return this.selection.contains(entry.link());
     }
 
+    public void selectAll()
+    {
+        List<Link> all = this.links();
+
+        if (!all.isEmpty())
+        {
+            this.selection.replace(all);
+            this.selectionChanged();
+        }
+    }
+
     public void select(TextureEntry entry, boolean multi)
     {
         if (entry == null)
