@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IPoseModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -237,10 +238,11 @@ public final class ModifierPosePlayback
         ModifierEvaluationOrder.Split split = ModifierEvaluationOrder.split(
             owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
         );
-        ModifierClock clock = ModifierClock.form(
+        ModifierClock clock = new ModifierClock(
             new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()),
             form.modifierPlayback.getModifierTicks(),
-            ModifierStackWalk.stepOrder(form, chain, split)
+            ModifierStackWalk.timeOrder(form, chain, split),
+            TimeTarget.MODIFIER
         );
 
         for (int i = 0; i < chain.depth(); i++)

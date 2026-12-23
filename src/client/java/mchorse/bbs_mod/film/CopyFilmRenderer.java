@@ -15,11 +15,14 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
+import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
+import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
@@ -121,7 +124,8 @@ public final class CopyFilmRenderer
             )
         );
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
-        float lead = StepTimeline.leadTime(ordered, generator.modifier(), ModifierKeyframeContext.FILM_REPLAY, maps, now);
+        ModifierTimeline timeline = ModifierTimeline.of(ordered, ModifierKeyframeContext.FILM_REPLAY, maps);
+        float lead = timeline.timeOf(TimeTarget.ANY, now, generator.modifier());
         List<CopyInstance> plan = CopyNesting.plan(levels, lead);
         /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the rest steps */
         ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, form);
@@ -165,7 +169,7 @@ public final class CopyFilmRenderer
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
             /* The copies start from the stepped time, which can be behind now by a step: the bake has to reach back that much more */
-            CopyAdapters.armBake(form, now, CopyNesting.window(levels) + StepTimeline.leadLag(ordered, generator.modifier(), ModifierKeyframeContext.FILM_REPLAY, maps, now));
+            CopyAdapters.armBake(form, now, CopyNesting.window(levels) + timeline.lagOf(TimeTarget.ANY, now, generator.modifier()));
             CopyAdapters.armPoseResultSide(form, generator, ordered);
         }
     }
@@ -181,7 +185,7 @@ public final class CopyFilmRenderer
             return null;
         }
 
-        StepTimeline.ProceduralSplit split = FilmModifierPlayback.proceduralSplit(replay, form, FormUtilsClient.getBones(form), now);
+        ProceduralSplit split = FilmModifierPlayback.proceduralSplit(replay, form, FormUtilsClient.getBones(form), now);
         List<MobStepGroup> groups = new ArrayList<>();
 
         for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
@@ -237,7 +241,7 @@ public final class CopyFilmRenderer
         Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
 
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
-        replay.properties.applyProperties(form, poseT, 1F, (channel, pose, at) -> at + (StepTimeline.isTransformChannel(channel) ? transformShift : propertiesShift));
+        replay.properties.applyProperties(form, poseT, 1F, (channel, pose, at) -> at + (StepProperties.isTransformChannel(channel) ? transformShift : propertiesShift));
         FilmModifierPlayback.apply(form, replay, poseT, ticks, instance.context());
         /* The wall clock of a glint is put back to the moment of the copy */
         FilmModifierPlayback.setRealTick(form, now);

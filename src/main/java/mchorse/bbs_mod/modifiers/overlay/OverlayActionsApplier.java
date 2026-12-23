@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
@@ -122,7 +123,7 @@ public final class OverlayActionsApplier
         /* The switch and the values of an overlay can be driven by a rule: the rules of this tick are prepared as the pose walk does */
         ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, env.instance());
 
-        ModifierClock clock = ModifierClock.form(env, null, ModifierStackWalk.stepOrder(form, contextStack));
+        ModifierClock clock = new ModifierClock(env, null, ModifierStackWalk.timeOrder(form, contextStack), TimeTarget.MODIFIER);
         ActionsConfig result = null;
 
         for (Modifier modifier : ordered)

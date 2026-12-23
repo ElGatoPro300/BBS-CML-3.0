@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.array;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
@@ -242,8 +244,10 @@ public class ArrayModifier extends GeneratorModifier
     @Override
     public boolean drawsCopies(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return this.master(context, maps, tick) > 0D
-            && (this.settings(context, maps, tick).fitType() == ArrayFitType.FIT_LENGTH || this.settings(context, maps, tick).count() > 1);
+        float own = ModifierTimeline.of(ordered, context, maps).timeOf(TimeTarget.ANY, tick, this);
+
+        return this.master(context, maps, own) > 0D
+            && (this.settings(context, maps, own).fitType() == ArrayFitType.FIT_LENGTH || this.settings(context, maps, own).count() > 1);
     }
 
     /** The size of the form and the offset object come from the adapter; without them the level uses 1 block and no object. */
@@ -258,19 +262,21 @@ public class ArrayModifier extends GeneratorModifier
         CopyEnvironment environment
     )
     {
-        ArraySettings settings = withMaster(this.settings(context, maps, tick), this.master(context, maps, tick));
+        /* The keyed parameters of an Array read the time of the Steps above it, as the ones of a Trail do */
+        float own = ModifierTimeline.of(ordered, context, maps).timeOf(TimeTarget.ANY, tick, this);
+        ArraySettings settings = withMaster(this.settings(context, maps, own), this.master(context, maps, own));
         ArrayHost host = this.host(
             firstTick,
             environment == null ? null : environment.formSize(),
-            environment == null || environment.objects() == null ? null : environment.objects().of(this, context, maps, tick),
+            environment == null || environment.objects() == null ? null : environment.objects().of(this, context, maps, own),
             (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue())
         );
         /* The poses of the copies run behind the present by their lag: the history has to reach back that far */
-        double window = (ArrayPlanner.count(settings, host, tick) - 1) * settings.delay();
+        double window = (ArrayPlanner.count(settings, host, own) - 1) * settings.delay();
 
         /* Where the copy k is relative to the form at a time: the step (which an object offset moves) applied k times, in the world axes */
         double[] size = host.formSize();
-        int count = ArrayPlanner.count(settings, host, tick);
+        int count = ArrayPlanner.count(settings, host, own);
         boolean world = settings.space() != ArraySpace.LOCAL;
         CopyNesting.Motion motion = new CopyNesting.Motion()
         {
@@ -294,7 +300,7 @@ public class ArrayModifier extends GeneratorModifier
             }
         };
 
-        return new CopyNesting.Level(ArrayPlanner.of(settings, host), window, host.objectOffset(tick) == null ? null : motion, null);
+        return new CopyNesting.Level(ArrayPlanner.of(settings, host), window, host.objectOffset(own) == null ? null : motion, null);
     }
 
     @Override

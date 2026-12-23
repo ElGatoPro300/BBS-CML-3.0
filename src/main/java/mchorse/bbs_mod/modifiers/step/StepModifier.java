@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.modifiers.step;
 
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.effects.ITimeModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -10,9 +11,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 /**
  * Makes what it covers move on steps (stop-motion): the values are read at a tick snapped to a grid, so they hold and then
  * jump. It covers the groups that are on, the bindings (single channels) and, in the Limb scope, the chosen bones. One step
- * for every target. Reading the time for the walks and the renderers belongs to later phases; this class is the data.
+ * for every target. {@link StepCoverage} says what it covers.
  */
-public class StepModifier extends Modifier
+public class StepModifier extends Modifier implements ITimeModifier
 {
     /** Ticks between two steps. */
     public final ValueFloat step = new ValueFloat("step", StepClock.DEFAULT_STEP, StepClock.MIN_STEP, StepClock.MAX_STEP);
@@ -49,25 +50,55 @@ public class StepModifier extends Modifier
         return StepModifierType.ID;
     }
 
-    /** The settings at a tick: the keyed values (with the Variables rules in force on the host), the stored ones for the rest. */
-    public StepSettings settings(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    @Override
+    public boolean coversTime(TimeTarget target, ModifierEnv env)
     {
-        return new StepSettings(
-            this.keyedFloat(keyContext, maps, "step", tick, this.step.get()),
-            this.keyedFloat(keyContext, maps, "offset", tick, this.offset.get()),
-            this.keyedFlag(keyContext, maps, StepGroups.MOVEMENT, tick, this.groupMovement.get()),
-            this.keyedFlag(keyContext, maps, StepGroups.POSE, tick, this.groupPose.get()),
-            this.keyedFlag(keyContext, maps, StepGroups.PROCEDURAL, tick, this.groupProcedural.get()),
-            this.keyedFlag(keyContext, maps, StepGroups.PHYSICS, tick, this.groupPhysics.get()),
-            this.keyedFlag(keyContext, maps, StepGroups.TRANSFORM, tick, this.groupTransform.get()),
-            this.keyedFlag(keyContext, maps, StepGroups.PROPERTIES, tick, this.groupProperties.get()),
-            this.keyedFlag(keyContext, maps, StepGroups.TEXTURES, tick, this.groupTextures.get()),
-            this.keyedFlag(keyContext, maps, StepGroups.CLIP, tick, this.groupClip.get()));
+        return StepCoverage.covers(this, target, env);
     }
 
-    /** Whether the modifier takes part at a tick: not muted and its keyed {@code enabled} on. */
-    public boolean isActive(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    @Override
+    public float applyTime(float time, ModifierEnv env)
     {
-        return !this.isMuted() && this.keyedFlag(keyContext, maps, "enabled", tick, this.enabled.get());
+        return StepClock.stepped(time, this.keyedFloat(env, "step", this.step.get()), this.keyedFloat(env, "offset", this.offset.get()));
+    }
+
+    @Override
+    public float timeLag(ModifierEnv env)
+    {
+        return Math.max(1F, this.keyedFloat(env, "step", this.step.get())) + Math.abs(this.keyedFloat(env, "offset", this.offset.get()));
+    }
+
+    @Override
+    public boolean coversSingleProperties()
+    {
+        return StepCoverage.bindsProperties(this);
+    }
+
+    /** Whether the modifier takes part: not muted and its keyed {@code enabled} on. */
+    boolean isActive(ModifierEnv env)
+    {
+        return !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
+    }
+
+    /** Whether a group of targets ({@link StepGroups}) is on. */
+    boolean covers(String group, ModifierEnv env)
+    {
+        return this.keyedFlag(env, group, this.group(group).get());
+    }
+
+    private ValueBoolean group(String id)
+    {
+        return switch (id)
+        {
+            case StepGroups.MOVEMENT -> this.groupMovement;
+            case StepGroups.POSE -> this.groupPose;
+            case StepGroups.PROCEDURAL -> this.groupProcedural;
+            case StepGroups.PHYSICS -> this.groupPhysics;
+            case StepGroups.TRANSFORM -> this.groupTransform;
+            case StepGroups.PROPERTIES -> this.groupProperties;
+            case StepGroups.TEXTURES -> this.groupTextures;
+            case StepGroups.CLIP -> this.groupClip;
+            default -> throw new IllegalArgumentException("Unknown group of the Step: " + id);
+        };
     }
 }

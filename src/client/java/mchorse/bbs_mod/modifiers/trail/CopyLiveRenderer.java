@@ -11,8 +11,8 @@ import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -206,7 +206,7 @@ public final class CopyLiveRenderer
         /* The bones of a mob that a Step in the Limb scope shows at another time: the copy replays the animation of that time for them */
         if (form instanceof MobForm && hold != null)
         {
-            StepTimeline.ProceduralSplit split = hold.split(FormUtilsClient.getBones(form), clock + 1F);
+            ProceduralSplit split = hold.split(FormUtilsClient.getBones(form), clock + 1F);
             List<MobStepGroup> groups = new ArrayList<>();
 
             for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())

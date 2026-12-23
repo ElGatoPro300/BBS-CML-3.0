@@ -242,7 +242,7 @@ So `IModifierType#reachesBodyPartsInFormScope(Modifier)` (default false; Outline
 
 | Piece | Where | Role |
 |---|---|---|
-| `ParticleStepClock.steppedTime(Form)` | `modifiers/step` (client) | Reads the stack like the other renderers (the armed playback frame of a film or a state, or the form defaults on `LiveModifierClock`), asks `StepTimeline.proceduralCovered` and `proceduralTime`. Returns `NaN` when nothing holds the form. |
+| `ParticleStepClock.steppedTime(Form)` | `modifiers/step` (client) | Reads the stack like the other renderers (the armed playback frame of a film or a state, or the form defaults on `LiveModifierClock`), asks `ModifierTimeline` for the procedural time. Returns `NaN` when nothing holds the form. |
 | `ParticleStepHold` | `particles/emitter` | The copy: per particle position, previous position, rotation, previous rotation, speed, facing direction, the 3x3 matrix, the age and a copy of the local variables (only when it has any); plus the transition and the emitter age of the moment. Arrays are reused, so a refresh does not allocate once warm. |
 | `ParticleEmitter#hold` and `renderParticles` | `particles/emitter` | When `hold` is set, `render` draws the held list at the held transition, with the emitter age swapped for the draw. Each particle gets its held state **swapped in** before its components run and **swapped out** after (`finally`), so the live state is never lost. |
 | `ParticleFormRenderer#render3D` | `forms/renderers` | Asks the clock, refreshes or clears the hold, sets `emitter.hold` for the draw only (cleared in a `finally`). The hold lives on the renderer, as the Trail and Step states do; no global state. |

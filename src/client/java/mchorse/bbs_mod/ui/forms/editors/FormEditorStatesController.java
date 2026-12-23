@@ -6,9 +6,9 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -270,7 +270,9 @@ public class FormEditorStatesController
 
     private void applyState(Form form, AnimationState state, float tick)
     {
-        StepProperties.apply(state.properties, form, form, ModifierEvaluationOrder.merge(form.modifiers, state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes, tick, 1F);
+        ModifierTimeline timeline = ModifierTimeline.of(form.modifiers, state.contextModifiers, ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes);
+
+        StepProperties.apply(state.properties, form, form, timeline, tick, 1F);
         form.modifierPlayback.set(
             ModifierKeyframeContext.ANIMATION_STATE,
             state.modifierKeyframes,

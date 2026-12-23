@@ -3,13 +3,10 @@ package mchorse.bbs_mod.modifiers.step;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
-
-import java.util.List;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 
 /**
  * The stepped time of a particle form: when a Step Interpolation covers its Procedural group (the animation that is not keyed, which for
@@ -25,7 +22,7 @@ public final class ParticleStepClock
     /** @return the stepped tick, or {@code NaN} when no active Step holds the form (the particles are drawn live) */
     public static float steppedTime(Form form)
     {
-        if (form == null || !ModifiersFeatures.isEnabled() || !StepTimeline.hasStep(form.modifiers.getAllTyped()))
+        if (form == null || !ModifiersFeatures.isEnabled())
         {
             return Float.NaN;
         }
@@ -37,28 +34,12 @@ public final class ParticleStepClock
             return Float.NaN;
         }
 
-        ModifierKeyframeContext context = ModifierKeyframeContext.FORM_DEFAULTS;
-        ModifierKeyframeMaps maps = null;
-        float tick = LiveModifierClock.now();
-        List<Modifier> stack;
+        boolean armed = frame.isExplicit();
+        float tick = armed ? frame.getTick() : LiveModifierClock.now();
+        ModifierTimeline timeline = armed
+            ? ModifierTimeline.of(form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps())
+            : ModifierTimeline.of(form.modifiers, null, ModifierKeyframeContext.FORM_DEFAULTS, null);
 
-        if (frame.isExplicit())
-        {
-            context = frame.getContext();
-            maps = frame.getMaps();
-            tick = frame.getTick();
-            stack = ModifierEvaluationOrder.merge(form.modifiers, frame.getContextModifiers());
-        }
-        else
-        {
-            stack = ModifierEvaluationOrder.merge(form.modifiers, null);
-        }
-
-        if (!StepTimeline.proceduralCovered(stack, context, maps, tick))
-        {
-            return Float.NaN;
-        }
-
-        return StepTimeline.proceduralTime(stack, null, context, maps, "", null, tick);
+        return timeline.covers(TimeTarget.PROCEDURAL, tick) ? timeline.timeOf(TimeTarget.PROCEDURAL, tick) : Float.NaN;
     }
 }

@@ -73,7 +73,7 @@ What BBSVFX does that is **not** followed:
 | `TrailFilmAxes.position`, `TrailPath` | World position of a replay at any tick, and the cut distance for teleports |
 | `TrailAnchor` | The words for global and local motion: World, Follow position, Follow rotation |
 | `FilmAnchorSampler.posedMatrices` | The matrices of a replay at any tick, on private copies of the forms. **Not to be called in the middle of a draw** |
-| `StepTimeline`, `FilmModifierPlayback.movementTime` / `poseTime` / `transformTime` | The stepped time of each group |
+| `ModifierTimeline` (asked with a `TimeTarget`), `FilmModifierPlayback.movementTime` / `poseTime` / `transformTime` | The stepped time of each group |
 | `ModifierCapabilityCollect`, `ModifierCapabilityTables`, `ModifierFrameTables` | One walk per form and frame that fills a table per capability |
 | `BentLimbCache`, `BentLimb`, `BentVaos`, `ArmorBends` | A limb with its own deformed mesh, already read by the body, outline, glint, soft draw and armor |
 | `CustomVertexConsumerProvider.setSubstitute` | Wraps the vertices of what vanilla draws (mobs, items, blocks) |
@@ -722,7 +722,7 @@ nothing to sort.
 **What is left for the series of Build:**
 
 - The order of the pieces and the clock of each one, in pure Java, shared by the two modes.
-- A tick per limb. Today a modifier is evaluated with **one tick for all its limbs** (`ModifierEnv`). The stack would run once per group of limbs that share their time, as `StepTimeline.proceduralSplit` groups the bones of a mob.
+- A tick per limb. Today a modifier is evaluated with **one tick for all its limbs** (`ModifierEnv`). The stack would run once per group of limbs that share their time, as `ProceduralSplit` groups the bones of a mob.
 - The index and the life of each limb as context variables, so the rules of a Variables modifier reach them.
 - `BakedStructure.groupByBlock` already knows which faces belong to each block.
 

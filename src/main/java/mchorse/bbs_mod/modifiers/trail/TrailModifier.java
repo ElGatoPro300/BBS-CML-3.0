@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -8,7 +9,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -297,7 +298,7 @@ public class TrailModifier extends GeneratorModifier
     public boolean drawsCopies(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         /* The keyed parameters of a Trail read the stepped time of the Steps above it (its fade holds between steps) */
-        float own = StepTimeline.leadTime(ordered, this, context, maps, tick);
+        float own = ModifierTimeline.of(ordered, context, maps).timeOf(TimeTarget.ANY, tick, this);
 
         return TrailFactors.master(this, context, maps, own) > 0D && this.settings(context, maps, own).copies() > 0;
     }
@@ -314,7 +315,7 @@ public class TrailModifier extends GeneratorModifier
     )
     {
         TrailAxisProvider axes = environment == null ? null : environment.axes();
-        float own = StepTimeline.leadTime(ordered, this, context, maps, tick);
+        float own = ModifierTimeline.of(ordered, context, maps).timeOf(TimeTarget.ANY, tick, this);
         TrailSettings settings = this.settings(context, maps, own);
 
         if (!allowDistance)

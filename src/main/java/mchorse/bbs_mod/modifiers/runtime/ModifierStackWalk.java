@@ -4,11 +4,11 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 
 import java.util.ArrayList;
@@ -87,7 +87,7 @@ public final class ModifierStackWalk
         }
 
         ModifierEnv env = new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance());
-        ModifierClock clock = ModifierClock.form(env, form.modifierPlayback.getModifierTicks(), stepOrder(form, chain, split));
+        ModifierClock clock = new ModifierClock(env, form.modifierPlayback.getModifierTicks(), timeOrder(form, chain, split), TimeTarget.MODIFIER);
 
         ModifierRuleHost.prepareForFrame(form.modifierPlayback, maps, context, tick, owner.modifiers, contextModifiers);
 
@@ -102,31 +102,31 @@ public final class ModifierStackWalk
         return mask;
     }
 
-    /** {@link #stepOrder(Form, ModifierHostChain, ModifierEvaluationOrder.Split)} for what reads a form without walking its stacks. */
-    public static List<Modifier> stepOrder(Form form, ModifierStack contextModifiers)
+    /** {@link #timeOrder(Form, ModifierHostChain, ModifierEvaluationOrder.Split)} for what reads a form without walking its stacks. */
+    public static List<Modifier> timeOrder(Form form, ModifierStack contextModifiers)
     {
         ModifierHostChain chain = form.modifierPlayback.hostChain(form);
         Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
 
-        return stepOrder(form, chain, ModifierEvaluationOrder.split(
+        return timeOrder(form, chain, ModifierEvaluationOrder.split(
             owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
         ));
     }
 
     /**
-     * The modifiers of every stack the walk visits, in the order it visits them, when a Step is among them; {@code null}
-     * otherwise (the common case: nothing is allocated and nothing is asked of the Step).
+     * The modifiers of every stack the walk visits, in the order it visits them, when one that changes the time is
+     * among them; {@code null} otherwise (the common case: nothing is allocated).
      */
-    static List<Modifier> stepOrder(Form form, ModifierHostChain chain, ModifierEvaluationOrder.Split split)
+    static List<Modifier> timeOrder(Form form, ModifierHostChain chain, ModifierEvaluationOrder.Split split)
     {
-        boolean steps = StepTimeline.hasStep(split.head()) || StepTimeline.hasStep(split.tail()) || StepTimeline.hasStep(form.modifiers.getAllTyped());
+        boolean changes = ModifierTimeline.has(split.head()) || ModifierTimeline.has(split.tail()) || ModifierTimeline.has(form.modifiers.getAllTyped());
 
-        for (int i = 1; i < chain.depth() && !steps; i++)
+        for (int i = 1; i < chain.depth() && !changes; i++)
         {
-            steps = StepTimeline.hasStep(chain.ancestor(i).modifiers.getAllTyped());
+            changes = ModifierTimeline.has(chain.ancestor(i).modifiers.getAllTyped());
         }
 
-        if (!steps)
+        if (!changes)
         {
             return null;
         }

@@ -10,14 +10,11 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.step.StepAgeShift;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import net.minecraft.world.World;
@@ -196,7 +193,7 @@ public final class ModelPhysicsRuntime
      * @param lookup the film tick the keys are read at ({@code NaN}: the clock of the chain)
      * @param lag    ticks the Procedural group put the clock of the entity behind
      */
-    private record StepSource(List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float lookup, float lag)
+    private record StepSource(ModifierTimeline timeline, float lookup, float lag)
     {}
 
     private static StepSource stepSource(IEntity entity, ModelForm form)
@@ -208,20 +205,11 @@ public final class ModelPhysicsRuntime
 
         ModifierPlaybackFrame frame = form.modifierPlayback;
         boolean armed = frame.getContext() != ModifierKeyframeContext.FORM_DEFAULTS && frame.getMaps() != null;
-        ModifierStack contextModifiers = armed ? frame.getContextModifiers() : null;
+        ModifierTimeline timeline = armed
+            ? ModifierTimeline.of(form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps())
+            : ModifierTimeline.of(form.modifiers, null, ModifierKeyframeContext.FORM_DEFAULTS, null);
 
-        if (!StepTimeline.hasStep(form.modifiers.getAllTyped()) && (contextModifiers == null || !StepTimeline.hasStep(contextModifiers.getAllTyped())))
-        {
-            return null;
-        }
-
-        return new StepSource(
-            ModifierEvaluationOrder.merge(form.modifiers, contextModifiers),
-            armed ? frame.getContext() : ModifierKeyframeContext.FORM_DEFAULTS,
-            armed ? frame.getMaps() : null,
-            armed ? frame.getTick() : Float.NaN,
-            StepAgeShift.of(entity)
-        );
+        return timeline.isEmpty() ? null : new StepSource(timeline, armed ? frame.getTick() : Float.NaN, StepAgeShift.of(entity));
     }
 
     private static ModelPhysicsConfig.Wind resolveWindDirection(ModelPhysicsConfig.Wind wind, Matrix4f baseTransform)
@@ -318,7 +306,7 @@ public final class ModelPhysicsRuntime
             /* What the Procedural group of a Step put behind is given back: the physics answer to their own chip */
             float clock = age + transition + steps.lag();
             float lookup = Float.isNaN(steps.lookup()) ? clock : steps.lookup();
-            float stepped = clock - (lookup - StepTimeline.physicsTime(steps.stack(), steps.context(), steps.maps(), "", ids.get(0), lookup));
+            float stepped = clock - (lookup - steps.timeline().timeOf(TimeTarget.physics("", ids.get(0)), lookup));
 
             if (stepped != age + transition)
             {

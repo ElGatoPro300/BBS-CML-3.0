@@ -4,37 +4,39 @@ import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-
-import java.util.List;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 /**
- * Applies the keyed properties and poses of a form (a replay of a film, an animation state) at the time the Step Interpolation
- * modifiers of the stack say: the Pose and Properties groups, the bindings on a property or on a bone, the chosen bones of the
- * Limb scope and the components of a property. Without a Step in the stack it is the plain {@code applyProperties}.
+ * Applies the keyed properties and poses of a form (a replay of a film, an animation state) at the time the modifiers of the stack that change
+ * it say ({@link ModifierTimeline}): each property, transform, bone of a pose and component of a property at its own. Without any it is the
+ * plain {@code applyProperties}.
  */
 public final class StepProperties
 {
     private StepProperties()
     {}
 
-    /**
-     * @param source the form the stack and the stable paths belong to (the form the replay plays, or the live form)
-     * @param stack  the modifiers in the order they run
-     */
-    public static void apply(FormProperties properties, Form form, Form source, List<Modifier> stack, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, float blend)
+    /** Whether a channel of the properties of a form is a transform track of the form (not a bone of a pose). */
+    public static boolean isTransformChannel(KeyframeChannel<?> channel)
     {
-        if (!StepTimeline.hasStep(stack))
+        return channel.getFactory() == KeyframeFactories.TRANSFORM && !PerLimbService.isPoseBoneChannel(channel.getId());
+    }
+
+    /** @param source the form the timeline and the stable paths belong to (the form the replay plays, or the live form) */
+    public static void apply(FormProperties properties, Form form, Form source, ModifierTimeline timeline, float tick, float blend)
+    {
+        if (timeline.isEmpty())
         {
             properties.applyProperties(form, tick, blend);
 
             return;
         }
 
-        boolean paths = StepTimeline.hasPropertyBinding(stack);
+        boolean paths = timeline.coversSingleProperties();
 
         properties.applyProperties(form, tick, blend, new FormProperties.ChannelTick()
         {
@@ -47,33 +49,50 @@ public final class StepProperties
             @Override
             public float ofComponent(KeyframeChannel channel, String componentId, float at)
             {
-                return StepTimeline.propertyComponentTime(stack, context, maps, FormPropertyPaths.toStable(source, channel.getId()), componentId, StepTimeline.isTransformChannel(channel), at);
+                String path = FormPropertyPaths.toStable(source, channel.getId());
+
+                return timeline.timeOf(isTransformChannel(channel) ? TimeTarget.transform(path, componentId) : TimeTarget.property(path, componentId), at);
             }
 
             @Override
             public float of(KeyframeChannel channel, boolean pose, float at)
             {
-                String stable = null;
                 PerLimbService.PoseBonePath bonePath = PerLimbService.parsePoseBonePath(channel.getId());
                 String propertyKey = bonePath != null ? bonePath.propertyKey() : channel.getId();
-                String bone = bonePath == null ? null : bonePath.bone();
-
                 /* The pose of a nested body part is placed by the persistent ids of its chain, as the limbs of the Limb scope are written */
-                String stableKey = propertyKey.contains("/") ? FormPropertyPaths.toStable(source, propertyKey) : propertyKey;
-                String prefix = StepTimeline.limbPrefix(stableKey);
+                String stable = propertyKey.contains("/") ? FormPropertyPaths.toStable(source, propertyKey) : propertyKey;
+                String path = paths ? stable : null;
 
-                if (paths)
+                if (isTransformChannel(channel))
                 {
-                    stable = stableKey;
+                    return timeline.timeOf(TimeTarget.transform(path, null), at);
                 }
 
-                if (StepTimeline.isTransformChannel(channel))
-                {
-                    return StepTimeline.transformTime(stack, context, maps, paths ? stableKey : null, at);
-                }
-
-                return StepTimeline.propertyTime(stack, null, context, maps, pose, prefix, stable, bone, at);
+                return timeline.timeOf(pose ? TimeTarget.pose(path, limbsOf(stable), bonePath == null ? null : bonePath.bone()) : TimeTarget.property(path, null), at);
             }
         });
+    }
+
+    /**
+     * The chain of body parts the limbs of the Limb scope are written with, for the pose property at a stable path: the
+     * persistent ids before the name of the property become {@code bp/<id>/} each ({@code a/b/pose} gives {@code bp/a/bp/b/}),
+     * and a property of the form itself gives {@code ""}.
+     */
+    private static String limbsOf(String stablePath)
+    {
+        if (stablePath == null)
+        {
+            return null;
+        }
+
+        String[] segments = stablePath.split("/");
+        StringBuilder out = new StringBuilder();
+
+        for (int i = 0; i < segments.length - 1; i++)
+        {
+            out.append(LimbTarget.BODY_PART_SEGMENT).append('/').append(segments[i]).append('/');
+        }
+
+        return out.toString();
     }
 }

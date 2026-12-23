@@ -7,21 +7,20 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureLayers;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
+import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 import mchorse.bbs_mod.modifiers.step.StepProperties;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -103,7 +102,7 @@ public final class FilmModifierPlayback
     {
         Form source = replay.form.get() != null ? replay.form.get() : form;
 
-        StepProperties.apply(replay.properties, form, source, stepStack(replay, form), ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, tick, 1F);
+        StepProperties.apply(replay.properties, form, source, timeline(replay, form), tick, 1F);
 
         /* The groups the replay is in come after its own tracks */
         GroupApplication.applyOverrides(replay, form, tick);
@@ -112,27 +111,25 @@ public final class FilmModifierPlayback
     /** The time each movement channel of the entity of a replay is read at: stepped by the Step modifiers that cover it. */
     public static ReplayKeyframes.ChannelTime movementTime(Replay replay, Form form)
     {
-        List<Modifier> stack = stepStack(replay, form);
+        ModifierTimeline timeline = timeline(replay, form);
 
-        if (!StepTimeline.hasStep(stack))
+        if (timeline.isEmpty())
         {
             return ReplayKeyframes.ChannelTime.NONE;
         }
-
-        ModifierKeyframeMaps maps = replay.modifierKeyframes;
 
         return new ReplayKeyframes.ChannelTime()
         {
             @Override
             public float of(String channelId, float tick)
             {
-                return StepTimeline.channelTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, maps, channelId, tick);
+                return timeline.timeOf(TimeTarget.channel(channelId), tick);
             }
 
             @Override
             public boolean steps(String channelId, float tick)
             {
-                return StepTimeline.channelCovered(stack, ModifierKeyframeContext.FILM_REPLAY, maps, channelId, tick);
+                return timeline.covers(TimeTarget.channel(channelId), tick);
             }
         };
     }
@@ -140,77 +137,42 @@ public final class FilmModifierPlayback
     /** The time the procedural animation of the form is shown at: stepped by the Procedural group of the Steps of the replay. */
     public static float poseTime(Replay replay, Form form, float tick)
     {
-        List<Modifier> stack = stepStack(replay, form);
-
-        if (!StepTimeline.hasStep(stack))
-        {
-            return tick;
-        }
-
-        return StepTimeline.proceduralTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, "", null, tick);
+        return timeline(replay, form).timeOf(TimeTarget.PROCEDURAL, tick);
     }
 
     /**
      * The time the procedural animation of the whole form is shown at, and the bones the Procedural group of the Steps of the replay shows at another
      * one (the Limb scope of a Step), grouped by that time.
      */
-    public static StepTimeline.ProceduralSplit proceduralSplit(Replay replay, Form form, Collection<String> bones, float tick)
+    public static ProceduralSplit proceduralSplit(Replay replay, Form form, Collection<String> bones, float tick)
     {
-        List<Modifier> stack = stepStack(replay, form);
-
-        if (!StepTimeline.hasStep(stack))
-        {
-            return new StepTimeline.ProceduralSplit(tick, Map.of());
-        }
-
-        return StepTimeline.proceduralSplit(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, bones, tick);
+        return ProceduralSplit.of(timeline(replay, form), bones, tick);
     }
 
     /** How many ticks the animated textures are behind the clock at a tick: the Textures group steps their frame. */
     public static int textureShift(Replay replay, Form form, float tick)
     {
-        List<Modifier> stack = stepStack(replay, form);
-
-        if (!StepTimeline.hasStep(stack) || !StepTimeline.texturesCovered(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, tick))
-        {
-            return 0;
-        }
-
-        return (int) (Math.floor(StepTimeline.textureTime(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, tick)) - Math.floor(tick));
+        return (int) (Math.floor(timeline(replay, form).timeOf(TimeTarget.TEXTURES, tick)) - Math.floor(tick));
     }
 
     /** The time the Transform group of the Steps of the replay shows at a tick. */
     public static float transformTime(Replay replay, Form form, float tick)
     {
-        List<Modifier> stack = stepStack(replay, form);
-
-        if (!StepTimeline.hasStep(stack))
-        {
-            return tick;
-        }
-
-        return StepTimeline.transformTime(stack, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, null, tick);
+        return timeline(replay, form).timeOf(TimeTarget.TRANSFORMS, tick);
     }
 
     /** The time the Properties group of the Steps of the replay shows at a tick. */
     public static float propertiesTime(Replay replay, Form form, float tick)
     {
-        List<Modifier> stack = stepStack(replay, form);
-
-        if (!StepTimeline.hasStep(stack))
-        {
-            return tick;
-        }
-
-        return StepTimeline.propertyTime(stack, null, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, false, "", null, null, tick);
+        return timeline(replay, form).timeOf(TimeTarget.PROPERTIES, tick);
     }
 
-    /** The modifiers of the replay in the order they run: the ones of the form it plays and the ones of the replay itself. */
-    private static List<Modifier> stepStack(Replay replay, Form form)
+    /** What changes the time in a replay: the modifiers of the form it plays and the ones of the replay itself, in the order they run. */
+    private static ModifierTimeline timeline(Replay replay, Form form)
     {
         Form source = replay.form.get() != null ? replay.form.get() : form;
 
-        return source == null ? List.of() : ModifierEvaluationOrder.merge(source.modifiers, replay.contextModifiers);
+        return source == null ? ModifierTimeline.NONE : ModifierTimeline.of(source.modifiers, replay.contextModifiers, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
     }
 
     /**

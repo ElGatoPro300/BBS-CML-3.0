@@ -5,11 +5,13 @@ import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -27,9 +29,11 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.step.StepModifier;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
@@ -315,6 +319,51 @@ public class RuleTimeCheck
         check(near(config.getConfig("walking").speed, actionsExpected), name + ": the Action Overlay reads the tick " + actionsExpected + ", it read " + config.getConfig("walking").speed);
     }
 
+    /** A keyed track on a modifier. */
+    private static KeyframeChannel<Float> track(ModifierKeyframeMaps maps, Modifier modifier, String param)
+    {
+        return (KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(modifier.instanceId.get(), param), KeyframeFactories.FLOAT);
+    }
+
+    /** A rule on the time of a Step moves where the Step reads its own keys, not the time it steps. */
+    private static void checkStepOwnTime()
+    {
+        ModifierKeyframeContext keys = ModifierKeyframeContext.FILM_REPLAY;
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        StepModifier step = new StepModifier();
+        VariablesModifier variables = new VariablesModifier();
+        List<Modifier> order = List.of(step, variables);
+        KeyframeChannel<Float> size = track(maps, step, "step");
+
+        size.insert(0F, 7F);
+        size.insert(30F, 16F);
+
+        ModifierRuleHost.prepare(maps, keys, AT, order);
+        check(near(ModifierTimeline.of(order, keys, maps).timeOf(TimeTarget.MODIFIER, AT), 32D), "a keyed Step reads its keys at the time that reaches it (16: 45 gives 32)");
+
+        variables.rules.addRule(timeRule(step, "0"));
+        ModifierRuleHost.prepare(maps, keys, AT, order);
+        check(near(ModifierTimeline.of(order, keys, maps).timeOf(TimeTarget.MODIFIER, AT), 42D), "a rule on its time moves its own keys only (7: 45 gives 42)");
+    }
+
+    /** A generator reads its keys at the time of the Steps above it: the count of an Array goes past one between two steps. */
+    private static void checkGeneratorTime()
+    {
+        ModifierKeyframeContext keys = ModifierKeyframeContext.FILM_REPLAY;
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        ArrayModifier array = new ArrayModifier();
+        StepModifier step = new StepModifier();
+        KeyframeChannel<Float> count = track(maps, array, "count");
+
+        step.step.set(STEP);
+        count.insert(0F, 1F);
+        count.insert(41F, 1F);
+        count.insert(44F, 5F);
+
+        check(array.drawsCopies(List.of(array, step), keys, maps, AT), "an Array above a Step reads the real time");
+        check(!array.drawsCopies(List.of(step, array), keys, maps, AT), "an Array below a Step holds between two steps");
+    }
+
     public static void main(String[] args)
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "rule-time-check.json")));
@@ -391,6 +440,8 @@ public class RuleTimeCheck
         checkEveryWalk("a Step over what the rule gave", true, "21", Float.NaN, 16F, 16F);
         checkEveryWalk("a copy of a Trail", false, null, 30F, 30F, 45F);
         checkEveryWalk("a copy of a Trail, with a Step before", true, null, 30F, 24F, 40F);
+        checkStepOwnTime();
+        checkGeneratorTime();
 
         if (failures > 0)
         {

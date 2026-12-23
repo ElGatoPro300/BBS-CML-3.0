@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -17,7 +18,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -86,7 +86,7 @@ public final class ModifierClipOverlay
 
         List<Modifier> ordered = film.clipModifiers.getAllTyped();
 
-        if (!StepTimeline.hasStep(ordered))
+        if (!ModifierTimeline.has(ordered))
         {
             return clipRelativeTick;
         }
@@ -103,7 +103,7 @@ public final class ModifierClipOverlay
 
         ModifierRuleHost.prepare(maps, ModifierKeyframeContext.FILM_CLIP, filmTick, ordered);
 
-        float stepped = StepTimeline.clipTime(ordered, null, ModifierKeyframeContext.FILM_CLIP, maps, clipUid, trackId, filmTick);
+        float stepped = ModifierTimeline.of(ordered, ModifierKeyframeContext.FILM_CLIP, maps).timeOf(TimeTarget.clip(clipUid, trackId), filmTick);
 
         return clipRelativeTick - (filmTick - stepped);
     }
@@ -241,8 +241,8 @@ public final class ModifierClipOverlay
         ModifierRuleHost.prepare(maps, ModifierKeyframeContext.FILM_CLIP, filmTick, stack.getAllTyped());
 
         List<Modifier> ordered = stack.getAllTyped();
-        ModifierClock clock = ModifierClock.clip(
-            new ModifierEnv(filmTick, ModifierKeyframeContext.FILM_CLIP, maps, InstanceContext.ROOT), ordered, clipUid, trackId
+        ModifierClock clock = new ModifierClock(
+            new ModifierEnv(filmTick, ModifierKeyframeContext.FILM_CLIP, maps, InstanceContext.ROOT), null, ordered, TimeTarget.clip(clipUid, trackId)
         );
 
         for (Modifier modifier : ordered)

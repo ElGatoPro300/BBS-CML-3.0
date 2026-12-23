@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -424,8 +425,8 @@ public final class ModifierReplayOverlay
     )
     {
         /* A Trail copy: the modifiers after the Trail read the current tick, the ones before it the copy's. */
-        ModifierClock clock = ModifierClock.form(
-            new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()), form.modifierPlayback.getModifierTicks(), stack
+        ModifierClock clock = new ModifierClock(
+            new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()), form.modifierPlayback.getModifierTicks(), stack, TimeTarget.MODIFIER
         );
 
         for (Modifier modifier : stack)
@@ -591,7 +592,7 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        ModifierClock clock = ModifierClock.channel(new ModifierEnv(tick, context, maps, instance), ticks, stack, trackId);
+        ModifierClock clock = new ModifierClock(new ModifierEnv(tick, context, maps, instance), ticks, stack, TimeTarget.channel(trackId));
 
         for (Modifier modifier : stack)
         {

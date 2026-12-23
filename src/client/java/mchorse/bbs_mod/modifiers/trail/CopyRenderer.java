@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.effects.ICopyModifier;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -99,10 +100,11 @@ public final class CopyRenderer
             {
                 /* The rules are evaluated once for this copy, then every modifier reads them. */
                 ModifierRuleHost.prepareAtPresent(maps, context, (float) now, ordered, instance.context());
-                clock = ModifierClock.form(
+                clock = new ModifierClock(
                     new ModifierEnv((float) instance.time(), context, maps, instance.context()),
                     CopyTiming.modifierTicks(ordered, trails, instance, now, context, maps),
-                    ordered
+                    ordered,
+                    TimeTarget.MODIFIER
                 );
             }
 
