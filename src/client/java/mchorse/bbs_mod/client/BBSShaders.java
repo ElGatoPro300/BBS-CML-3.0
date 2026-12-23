@@ -90,6 +90,8 @@ public class BBSShaders
     public static RenderPipeline outlineCompositePipeline;
     public static RenderPipeline particleMaskPipeline;
     public static RenderPipeline povHandDepthPipeline;
+    public static RenderPipeline uiSharpBilinearPipeline;
+    public static RenderPipeline uiTextSharpPipeline;
 
     public static RenderPipeline pickerPreviewPipeline;
     public static RenderPipeline pickerBillboardPipeline;
@@ -123,6 +125,28 @@ public class BBSShaders
         colorEffectsLayer = null;
         outlineHorizontalLayer = null;
         outlineCompositeLayer = null;
+
+        uiSharpBilinearPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_sharp_bilinear"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_sharp_bilinear"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_sharp_bilinear"))
+            .withSampler("Sampler0")
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .withCull(false)
+            .build());
+
+        uiTextSharpPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_text_sharp"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_text_sharp"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_text_sharp"))
+            .withSampler("Sampler0")
+            .withSampler("Sampler2")
+            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .build());
 
         modelPipeline = registerColorPipeline(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/model"))
@@ -811,6 +835,18 @@ public class BBSShaders
     public static GlProgram getPickerModelsProgram()
     {
         return getProgram(pickerModelsPipeline);
+    }
+
+    /** Sharp-bilinear UI shader for icons/textures at fractional GUI scales. */
+    public static GlProgram getUiSharpBilinear()
+    {
+        return getProgram(uiSharpBilinearPipeline);
+    }
+
+    /** Sharp-bilinear text shader for vanilla bitmap glyphs at fractional GUI scales. */
+    public static GlProgram getUiTextSharp()
+    {
+        return getProgram(uiTextSharpPipeline);
     }
 
     public static RenderType getColorEffectsLayer()

@@ -77,19 +77,26 @@ public class SoftEntryRunner
         }
         finally
         {
-            this.restore(savedProjection, savedProjectionType, modelViewStack, savedModelView, savedDepthMask, savedFog);
-            if (savedLights != null)
+            try
             {
-                RenderSystem.setShaderLights(savedLights);
-            }
+                this.restore(savedProjection, savedProjectionType, modelViewStack, savedModelView, savedDepthMask, savedFog);
+                if (savedLights != null)
+                {
+                    RenderSystem.setShaderLights(savedLights);
+                }
 
-            if (savedDepthTest)
-            {
-                GlStateManager._enableDepthTest();
+                if (savedDepthTest)
+                {
+                    GlStateManager._enableDepthTest();
+                }
+                else
+                {
+                    GlStateManager._disableDepthTest();
+                }
             }
-            else
+            finally
             {
-                GlStateManager._disableDepthTest();
+                entry.release();
             }
         }
     }

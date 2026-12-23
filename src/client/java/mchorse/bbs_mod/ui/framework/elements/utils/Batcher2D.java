@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
 import mchorse.bbs_mod.graphics.GuiTriangleMesh;
@@ -16,6 +17,7 @@ import mchorse.bbs_mod.text.RtlAwtTextRenderer;
 import mchorse.bbs_mod.text.RtlFontManager;
 import mchorse.bbs_mod.text.RtlTextEngine;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.Direction;
@@ -556,7 +558,40 @@ public class Batcher2D
         x -= w * ax;
         y -= h * ay;
 
-        this.texturedBox(BBSModClient.getTextures().getTexture(icon.texture), color, x, y, w, h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        Texture texture = BBSModClient.getTextures().getTexture(icon.texture);
+
+        if (UIScreenScale.isFractional() && BBSShaders.uiSharpBilinearPipeline != null)
+        {
+            this.sharpTexturedBox(texture, color, x, y, w, h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        }
+        else
+        {
+            this.texturedBox(texture, color, x, y, w, h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        }
+    }
+
+    private void sharpTexturedBox(Texture texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
+    {
+        if (texture == null || textureW <= 0 || textureH <= 0 || w <= 0F || h <= 0F)
+        {
+            return;
+        }
+
+        Identifier id = AdoptedTexture.identifier(texture.id, textureW, textureH, true);
+
+        if (id == null)
+        {
+            return;
+        }
+
+        if (Colors.getA(color) <= 0F)
+        {
+            color = Colors.opaque(color);
+        }
+
+        this.context.blit(BBSShaders.uiSharpBilinearPipeline, id,
+            (int) x, (int) y, u1, v1, (int) w, (int) h,
+            (int) (u2 - u1), (int) (v2 - v1), textureW, textureH, this.applyOpacity(color));
     }
 
     public void sizedIcon(Icon icon, int color, float x, float y, float width, float height)

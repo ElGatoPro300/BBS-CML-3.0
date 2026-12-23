@@ -23,6 +23,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,6 +35,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -50,6 +52,7 @@ public class ActionManager
      */
     private final Map<ServerLevel, DamageControl> session = new HashMap<>();
     private final Deque<Execution> executions = new ArrayDeque<>();
+    private final CaptureListeners captures = new CaptureListeners();
 
     private record Execution(ServerLevel world, ActionClip clip, RecordedActionSession session)
     {}
@@ -133,21 +136,35 @@ public class ActionManager
         }
     }
 
-    /**
-     * Whether any player of the world is recording actions, so the damage and
-     * conversion hooks can skip all their work on servers that are not recording.
-     */
-    public boolean hasActiveRecorders(ServerLevel world)
+    /** The client of the player started a capture, in the world or from the film editor. */
+    public void startCapture(ServerPlayer player, boolean births)
     {
-        for (ServerPlayer player : this.recorders.keySet())
+        /* The take of another player is running: its start is the one that counts */
+        if (this.captures.isEmpty())
         {
-            if (player != null && player.level() == world)
-            {
-                return true;
-            }
+            this.controls(player.level(), DamageControl::rememberPlaces);
         }
 
-        return false;
+        this.captures.start(player, births);
+    }
+
+    public void stopCapture(UUID player)
+    {
+        this.captures.stop(player);
+    }
+
+    /**
+     * Whether any player of the world is recording or capturing, so the damage hook can skip
+     * all its work on servers where nobody is.
+     */
+    public boolean isCapturing(ServerLevel world)
+    {
+        return (!this.recorders.isEmpty() || !this.captures.isEmpty()) && world.players().stream().anyMatch(this::isCapturing);
+    }
+
+    private boolean isCapturing(ServerPlayer player)
+    {
+        return this.recorders.containsKey(player) || this.captures.contains(player);
     }
 
     /**
@@ -155,9 +172,9 @@ public class ActionManager
      */
     public void broadcastMobCombatHit(ServerLevel world, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
     {
-        for (ServerPlayer player : this.recorders.keySet())
+        for (ServerPlayer player : world.players())
         {
-            if (player != null && player.level() == world)
+            if (this.isCapturing(player))
             {
                 ServerNetwork.sendMobCombatAction(player, victimEntityId, sourceEntityId, projectileEntityId, amount, kind);
             }
@@ -165,17 +182,28 @@ public class ActionManager
     }
 
     /**
-     * Notify recording clients so the mob capture can follow vanilla mob conversions.
+     * Converts a mob and notifies the clients that capture, so the mob capture can follow it. The mob it
+     * turns into is not a birth.
      */
-    public void broadcastMobConversion(ServerLevel world, int oldEntityId, int newEntityId)
+    public <T extends Entity> T convertMob(ServerLevel world, Entity mob, Supplier<T> operation)
     {
-        for (ServerPlayer player : this.recorders.keySet())
+        /* It is gone without being damaged, so it is saved here to come back with the world */
+        this.changedEntity(mob);
+
+        T converted = this.captures.withoutBirths(operation);
+
+        if (converted != null && this.isCapturing(world))
         {
-            if (player != null && player.level() == world)
+            for (ServerPlayer player : world.players())
             {
-                ServerNetwork.sendMobConversion(player, oldEntityId, newEntityId);
+                if (this.isCapturing(player))
+                {
+                    ServerNetwork.sendMobConversion(player, mob.getId(), converted.getId());
+                }
             }
         }
+
+        return converted;
     }
 
     public boolean isTracking()
@@ -195,6 +223,7 @@ public class ActionManager
         this.dc.clear();
         this.session.clear();
         this.executions.clear();
+        this.captures.clear();
     }
 
     public void tick()
@@ -404,10 +433,33 @@ public class ActionManager
             }
             else
             {
-                damageControl.restore();
+                this.restore(damageControl);
                 this.dc.remove(world);
             }
         }
+    }
+
+    /** The entities that come back with the world are not births. */
+    private void restore(DamageControl control)
+    {
+        this.withoutBirths(control::restore);
+    }
+
+    /** Turns a mob into another one, for the ones that vanilla does not convert: the new one is not a birth, and the old one is saved to come back with the world. */
+    public void transformMob(Entity mob, Runnable operation)
+    {
+        this.changedEntity(mob);
+        this.withoutBirths(operation);
+    }
+
+    private void withoutBirths(Runnable operation)
+    {
+        this.captures.withoutBirths(() ->
+        {
+            operation.run();
+
+            return null;
+        });
     }
 
     public void resetDamage(ServerLevel world)
@@ -424,7 +476,7 @@ public class ActionManager
                 }
             }
 
-            dc.restore();
+            this.restore(dc);
             this.dc.remove(world);
         }
     }
@@ -466,14 +518,14 @@ public class ActionManager
 
         if (playbacks != null)
         {
-            playbacks.restore();
+            this.restore(playbacks);
         }
 
         DamageControl editors = this.session.get(world);
 
         if (editors != null)
         {
-            editors.restore();
+            this.restore(editors);
         }
     }
 
@@ -498,7 +550,7 @@ public class ActionManager
                 }
             }
 
-            control.restore();
+            this.restore(control);
         }
     }
 
@@ -518,6 +570,8 @@ public class ActionManager
         {
             return;
         }
+
+        this.captures.born(entity, (player) -> ServerNetwork.sendEntitySpawned(player, entity.getId()));
 
         for (ActionRecorder recorder : this.recorders.values())
         {
@@ -541,7 +595,25 @@ public class ActionManager
             return;
         }
 
-        this.controls(entity.level(), (control) -> control.changedEntity(entity));
+        if (entity instanceof Player)
+        {
+            this.controls(entity.level(), (control) -> control.changedEntity(entity));
+
+            return;
+        }
+
+        /* The ones that ride together go back together; a player that is with them stays where it is */
+        entity.getRootVehicle().getSelfAndPassengers().filter((part) -> !(part instanceof Player)).forEach((part) ->
+            this.controls(part.level(), (control) -> control.changedEntity(part)));
+    }
+
+    /** An entity hurt another one: it is saved as well, or it would stay next to its victim when the world comes back. A player stays where it is. */
+    public void attackedWith(Entity attacker)
+    {
+        if (attacker != null && !(attacker instanceof Player))
+        {
+            this.changedEntity(attacker);
+        }
     }
 
     public boolean isFirstPersonReplayPlayer(ServerPlayer entity)

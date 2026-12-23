@@ -289,9 +289,18 @@ public class FormUtils
      */
     public static List<String> collectPropertyPaths(Form form, Predicate<String> hasKeys)
     {
+        return collectPropertyPaths(form, hasKeys, true);
+    }
+
+    /**
+     * @param pages whether the timeline has the control that goes through the entries of a paged container; without it those containers
+     *              list all their tracks, since the ones left out could not be reached
+     */
+    public static List<String> collectPropertyPaths(Form form, Predicate<String> hasKeys, boolean pages)
+    {
         List<String> properties = new ArrayList<>();
 
-        collectPropertyPaths(form, properties, "", hasKeys);
+        collectPropertyPaths(form, properties, "", hasKeys, pages);
 
         /* There is no need to animate body part anchor properties */
         Iterator<String> it = properties.iterator();
@@ -309,10 +318,10 @@ public class FormUtils
 
     public static void collectPropertyPaths(Form form, List<String> properties, String prefix)
     {
-        collectPropertyPaths(form, properties, prefix, null);
+        collectPropertyPaths(form, properties, prefix, null, true);
     }
 
-    private static void collectPropertyPaths(Form form, List<String> properties, String prefix, Predicate<String> hasKeys)
+    private static void collectPropertyPaths(Form form, List<String> properties, String prefix, Predicate<String> hasKeys, boolean pages)
     {
         if (form == null || !form.animatable.get())
         {
@@ -326,7 +335,7 @@ public class FormUtils
                 if (property instanceof IDynamicTrackContainer container)
                 {
                     String owner = StringUtils.combinePaths(prefix, property.getId());
-                    List<String> paths = hasKeys == null
+                    List<String> paths = hasKeys == null || !pages && container.isPaged()
                         ? container.getTrackPaths()
                         : container.getTrackPaths((path) -> hasKeys.test(owner + "/" + path));
 
@@ -345,7 +354,7 @@ public class FormUtils
         {
             String newPrefix = StringUtils.combinePaths(prefix, String.valueOf(i));
 
-            collectPropertyPaths(all.get(i).getForm(), properties, newPrefix, hasKeys);
+            collectPropertyPaths(all.get(i).getForm(), properties, newPrefix, hasKeys, pages);
         }
     }
 

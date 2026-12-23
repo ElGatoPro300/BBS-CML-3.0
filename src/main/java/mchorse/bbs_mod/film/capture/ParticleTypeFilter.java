@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.film.capture;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 
@@ -15,10 +15,10 @@ public final class ParticleTypeFilter
     private ParticleTypeFilter()
     {}
 
-    /** @return the ids of the text, each with its namespace; empty for a text with none */
+    /** @return the ids of the text in their order, each with its namespace; empty for a text with none */
     public static Set<String> parse(String text)
     {
-        Set<String> types = new HashSet<>();
+        Set<String> types = new LinkedHashSet<>();
 
         if (text == null)
         {
@@ -41,6 +41,12 @@ public final class ParticleTypeFilter
     /** @param types what {@link #parse} gave; empty accepts every type */
     public static boolean accepts(Set<String> types, String particle)
     {
-        return types.isEmpty() || types.contains(particle);
+        return accepts(types, false, particle);
+    }
+
+    /** @param exclude whether the types are the ones left out, and not the only ones accepted; with none, every type is accepted either way */
+    public static boolean accepts(Set<String> types, boolean exclude, String particle)
+    {
+        return types.isEmpty() || types.contains(particle) != exclude;
     }
 }

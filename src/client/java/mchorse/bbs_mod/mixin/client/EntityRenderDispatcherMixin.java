@@ -3,11 +3,13 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.bridge.IEntityRenderState;
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
+import mchorse.bbs_mod.film.capture.CapturedEntityHider;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -21,6 +23,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -30,6 +33,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 @Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin
 {
+    /** The entities of the world that a film plays with replays are not seen twice. */
+    @Inject(method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
+    private void bbs$hideCapturedEntity(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> info)
+    {
+        if (CapturedEntityHider.hides(entity))
+        {
+            info.setReturnValue(false);
+        }
+    }
+
     @Inject(method = "submit", at = @At("HEAD"), cancellable = true)
     private void bbs$hideRemovedRecordedItem(EntityRenderState state, CameraRenderState camera,
         double x, double y, double z, PoseStack matrices, SubmitNodeCollector queue, CallbackInfo info)

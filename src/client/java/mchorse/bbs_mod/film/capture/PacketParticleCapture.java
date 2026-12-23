@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.film.capture;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.pov.PovClientParticles;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -9,11 +8,7 @@ import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.UIBaseMenu;
-import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 
 import java.util.ArrayList;
@@ -29,22 +24,31 @@ import java.util.Set;
 final class PacketParticleCapture
 {
     private final PacketParticleSorter sorter = new PacketParticleSorter(PacketEmitterMerger.DEFAULT_LIMIT);
-    /** The types the overlay chose, {@code null} until it says, which leaves the saved choice. */
-    private Set<String> types;
-    /** The area of the take; {@code null} until the overlay says, which takes the packets of the whole reach of the server. */
+    /** The types the take records, or the ones it leaves out; empty for all of them. */
+    private Set<String> types = Set.of();
+    private boolean exclude;
+    /** The area of the take; {@code null} in one with no entities, which takes the packets of the whole reach of the server. */
     private CaptureConditions area;
 
-    /** The choices of the overlay for this take. */
-    void begin(String typesText, CaptureConditions area)
+    /** The choices for this take. */
+    void begin(PlayerCaptureSetup setup, CaptureConditions area)
     {
-        this.types = ParticleTypeFilter.parse(typesText);
+        this.types = ParticleTypeFilter.parse(setup.worldParticleTypes());
+        this.exclude = setup.excludeParticleTypes();
+        this.moveTo(area);
+    }
+
+    /** The area is around the player, who moves. */
+    void moveTo(CaptureConditions area)
+    {
         this.area = area;
     }
 
     void clear()
     {
         this.sorter.clear();
-        this.types = null;
+        this.types = Set.of();
+        this.exclude = false;
         this.area = null;
     }
 
@@ -67,9 +71,8 @@ final class PacketParticleCapture
         }
 
         String particle = settings.particle.toString();
-        Set<String> accepted = this.types != null ? this.types : ParticleTypeFilter.parse(BBSSettings.recordingMobCaptureConditions.worldParticleTypes.get());
 
-        if (!ParticleTypeFilter.accepts(accepted, particle) || this.area != null && !this.area.contains(packet.getX(), packet.getY(), packet.getZ()))
+        if (!ParticleTypeFilter.accepts(this.types, this.exclude, particle) || this.area != null && !this.area.contains(packet.getX(), packet.getY(), packet.getZ()))
         {
             return false;
         }
@@ -79,9 +82,9 @@ final class PacketParticleCapture
             packet.getMaxSpeed(), packet.getCount());
         boolean kept = this.sorter.add(tick, event);
 
-        if (!kept && this.sorter.takeWarning() && Minecraft.getInstance().player != null)
+        if (!kept && this.sorter.takeWarning())
         {
-            Minecraft.getInstance().gui.setOverlayMessage(Component.literal(this.full().get()), false);
+            TakeNotices.duringTake(this.full());
         }
 
         return kept;
@@ -100,17 +103,7 @@ final class PacketParticleCapture
 
         if (this.sorter.getRefused() > 0)
         {
-            IKey message = this.full();
-
-            Minecraft.getInstance().execute(() ->
-            {
-                UIBaseMenu menu = UIScreen.getCurrentMenu();
-
-                if (menu != null)
-                {
-                    menu.context.notifyError(message);
-                }
-            });
+            TakeNotices.afterTake(this.full());
         }
 
         /* Separate effects (another type, or far apart) are a Particle group each, and a heavy one a Particle stream */
@@ -148,15 +141,11 @@ final class PacketParticleCapture
 
         BaseValue.edit(film.replays, (replays) ->
         {
-            Replay replay = replays.addReplay();
+            Replay replay = ParticleReplays.add(replays, UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get() + suffix, anchor);
             ParticleStreamForm form = new ParticleStreamForm();
 
             form.events.set(part.stream().toText());
             replay.form.set(form);
-            replay.label.set(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLES_STREAM_LABEL.get() + suffix);
-            replay.keyframes.x.insert(0F, anchor[0]);
-            replay.keyframes.y.insert(0F, anchor[1]);
-            replay.keyframes.z.insert(0F, anchor[2]);
 
             made[0] = replay;
         });

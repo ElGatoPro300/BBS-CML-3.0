@@ -1,39 +1,39 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.capture.BurstArea;
 import mchorse.bbs_mod.film.capture.EmitterClusters;
 import mchorse.bbs_mod.film.capture.EmitterPool;
 import mchorse.bbs_mod.film.capture.PacketEmitterMerger;
 import mchorse.bbs_mod.film.capture.PacketEmitterWriter;
-import mchorse.bbs_mod.film.capture.PacketPathThinner;
-import mchorse.bbs_mod.particles.preset.ParticlePreset;
-import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
-import mchorse.bbs_mod.particles.preset.ParticlePresetFiles;
-import mchorse.bbs_mod.particles.preset.ParticlePresetRecorder;
 import mchorse.bbs_mod.film.capture.PacketParticleEvent;
 import mchorse.bbs_mod.film.capture.PacketParticleSorter;
-import mchorse.bbs_mod.film.capture.ParticleStream;
+import mchorse.bbs_mod.film.capture.PacketPathThinner;
+import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.film.capture.ParticleGroupStreams;
+import mchorse.bbs_mod.film.capture.ParticleStream;
 import mchorse.bbs_mod.film.capture.ParticleStreamBridge;
 import mchorse.bbs_mod.film.capture.ParticleStreamMerge;
 import mchorse.bbs_mod.film.capture.ParticleStreamParts;
 import mchorse.bbs_mod.film.capture.ParticleTypeFilter;
-import mchorse.bbs_mod.film.capture.ParticleEffectsCaptureWriter;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleGroupSettings;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.math.ModifierMathBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.math.ModifierMathBuilder;
 import mchorse.bbs_mod.modifiers.particleeffects.AgeGradient;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifierType;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSettings;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsSpecs;
+import mchorse.bbs_mod.modifiers.rope.LeashModifierType;
 import mchorse.bbs_mod.particles.emission.ParticleBudget;
 import mchorse.bbs_mod.particles.emission.ParticleEmission;
 import mchorse.bbs_mod.particles.emission.ParticleEmission.Spawn;
@@ -42,15 +42,31 @@ import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 import mchorse.bbs_mod.particles.emission.ParticleTimeline;
 import mchorse.bbs_mod.particles.emission.ParticleTimeline.Mode;
 import mchorse.bbs_mod.particles.emission.ParticleTimeline.Plan;
-
+import mchorse.bbs_mod.particles.preset.ParticlePreset;
+import mchorse.bbs_mod.particles.preset.ParticlePresetEntries;
+import mchorse.bbs_mod.particles.preset.ParticlePresetFiles;
+import mchorse.bbs_mod.particles.preset.ParticlePresetRecorder;
 import mchorse.bbs_mod.settings.SettingsBuilder;
+import mchorse.bbs_mod.utils.interps.Lerps;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /** Checks the pure side of the shared particle engine and the dynamic track containers of the forms. */
 public final class ParticleEmissionCheck
@@ -248,13 +264,13 @@ public final class ParticleEmissionCheck
         expect("a burst does not start with no count or with no burst", !ParticleEffectsSpecs.burstStarts(off, null) && !ParticleEffectsSpecs.burstStarts(steady, null));
         expect("a burst starts again after the count fell to 0", ParticleEffectsSpecs.burstStarts(burst, off) && !ParticleEffectsSpecs.burstStarts(off, burst));
 
-        ParticlePresetFiles.Loaded shipped = ParticlePresetFiles.readFolder(java.nio.file.Path.of("src/main/resources/assets/bbs/particle_presets"));
+        ParticlePresetFiles.Loaded shipped = ParticlePresetFiles.readFolder(Path.of("src/main/resources/assets/bbs/particle_presets"));
 
         expect("the presets that ship with the mod are all read", shipped.problems().isEmpty() && shipped.presets().size() >= 20);
 
-        java.util.Map<String, String> language = new com.google.gson.Gson().fromJson(readText("src/client/resources/assets/bbs/assets/strings/en_us.json"), new com.google.gson.reflect.TypeToken<java.util.Map<String, String>>() {}.getType());
+        Map<String, String> language = new Gson().fromJson(readText("src/client/resources/assets/bbs/assets/strings/en_us.json"), new TypeToken<Map<String, String>>() {}.getType());
 
-        for (java.util.Map.Entry<String, ParticlePreset> preset : shipped.presets().entrySet())
+        for (Map.Entry<String, ParticlePreset> preset : shipped.presets().entrySet())
         {
             ParticlePreset value = preset.getValue();
 
@@ -272,9 +288,9 @@ public final class ParticleEmissionCheck
     {
         try
         {
-            return java.nio.file.Files.readString(java.nio.file.Path.of(path));
+            return Files.readString(Path.of(path));
         }
-        catch (java.io.IOException exception)
+        catch (IOException exception)
         {
             throw new IllegalStateException(exception);
         }
@@ -290,7 +306,7 @@ public final class ParticleEmissionCheck
         expect("an effect that is twice in the list weighs double", ParticleEffectsCaptureWriter.swirlChance(false, false, 3, 2) == 2F / 12F);
         expect("no effects, no chance", ParticleEffectsCaptureWriter.swirlChance(false, false, 0, 0) == 0F);
 
-        mchorse.bbs_mod.forms.forms.Form form = new ModelForm();
+        Form form = new ModelForm();
         ParticleEffectsModifier made = ParticleEffectsCaptureWriter.add(form, "minecraft:entity_effect", "{\"color\":[1,0,0,1]}", 0.25F, true);
 
         expect("a captured swirl is found again by its effect", ParticleEffectsCaptureWriter.find(form, "minecraft:entity_effect", "{\"color\":[1,0,0,1]}") == made);
@@ -320,7 +336,7 @@ public final class ParticleEmissionCheck
             && Math.abs(many.halfY() - 0.75F) < 1.0E-5F && Math.abs(many.centerY() - 0.5F) < 1.0E-5F);
         expect("one particle is a point", BurstArea.estimate(1, 1, 2, 3, 1, 2, 3).halfX() == 0F);
 
-        mchorse.bbs_mod.forms.forms.Form form = new ModelForm();
+        Form form = new ModelForm();
         ParticleEffectsModifier burst = ParticleEffectsCaptureWriter.addBurst(form, "minecraft:heart", "{}", false);
 
         expect("a burst modifier gives nothing until a count is keyed", burst.mode.get() == 1F && burst.count.get() == 0F && burst.areaMode.get() == 1F);
@@ -333,7 +349,7 @@ public final class ParticleEmissionCheck
         ParticleEffectsCaptureWriter.keyBurst(maps, burst, 20F, 5);
 
         @SuppressWarnings("unchecked")
-        mchorse.bbs_mod.utils.keyframes.KeyframeChannel<Float> count = (mchorse.bbs_mod.utils.keyframes.KeyframeChannel<Float>) maps.get(
+        KeyframeChannel<Float> count = (KeyframeChannel<Float>) maps.get(
             ModifierKeyframePaths.path(burst.instanceId.get(), "count"));
 
         expect("a burst is its count for one tick", count.interpolate(4F) == 3F && count.interpolate(3F) == 0F && count.interpolate(5F) == 0F);
@@ -438,7 +454,7 @@ public final class ParticleEmissionCheck
         expect("and grows with the height as the game's does, by half", Math.abs(ParticleEffectsCaptureWriter.emitterRadius(1.8F) - 0.35F) < 1.0E-5F);
         expect("a height under zero is none", ParticleEffectsCaptureWriter.emitterRadius(-3F) == 0.125F);
 
-        mchorse.bbs_mod.forms.forms.Form form = new ModelForm();
+        Form form = new ModelForm();
         ParticleEffectsModifier totem = ParticleEffectsCaptureWriter.addEmitter(form, "minecraft:totem_of_undying", "{}", 1.8F, false);
 
         expect("an emitter makes about eight particles a tick from a sphere", totem.mode.get() == 0F && totem.count.get() == 8F && totem.frequency.get() == 1F
@@ -510,8 +526,8 @@ public final class ParticleEmissionCheck
 
         try
         {
-            mchorse.bbs_mod.math.IExpression age = builder.parse("var.particle.age * 2");
-            mchorse.bbs_mod.math.IExpression life = builder.parse("var.copy.life * 2");
+            IExpression age = builder.parse("var.particle.age * 2");
+            IExpression life = builder.parse("var.copy.life * 2");
 
             builder.setInstance(InstanceContext.builder(InstanceContext.ROOT, 0, 1).life(7D).build(), 50D);
 
@@ -562,7 +578,7 @@ public final class ParticleEmissionCheck
         expect("the gate that is on is stored and read back", modifier.toData().asMap().has("disable_on_actors") && copy.disableOnActors.get());
         expect("the gate is not animatable", !new ParticleEffectsModifierType().getAnimatableParams().contains("disable_on_actors"));
         expect("the particle type declares the gate", new ParticleEffectsModifierType().supportsActorGate());
-        expect("another type does not", !new mchorse.bbs_mod.modifiers.rope.LeashModifierType().supportsActorGate());
+        expect("another type does not", !new LeashModifierType().supportsActorGate());
     }
 
     private static PacketParticleEvent packet(String particle, double x, int count, float speed)
@@ -574,8 +590,11 @@ public final class ParticleEmissionCheck
     {
         expect("an empty filter takes every type", ParticleTypeFilter.accepts(ParticleTypeFilter.parse(""), "minecraft:flame"));
         expect("a type with no namespace is a vanilla one", ParticleTypeFilter.parse("Flame, heart;minecraft:smoke  mod:spark")
-            .equals(java.util.Set.of("minecraft:flame", "minecraft:heart", "minecraft:smoke", "mod:spark")));
+            .equals(Set.of("minecraft:flame", "minecraft:heart", "minecraft:smoke", "mod:spark")));
         expect("a type that is not listed is left out", !ParticleTypeFilter.accepts(ParticleTypeFilter.parse("flame"), "minecraft:heart"));
+
+        expect("Exclude takes every type but the listed ones", !ParticleTypeFilter.accepts(ParticleTypeFilter.parse("flame"), true, "minecraft:flame")
+            && ParticleTypeFilter.accepts(ParticleTypeFilter.parse("flame"), true, "minecraft:heart") && ParticleTypeFilter.accepts(ParticleTypeFilter.parse(""), true, "minecraft:flame"));
 
         PacketParticleEvent one = packet("minecraft:flame", 5.5D, 0, 0.1F);
         PacketEmitterMerger merger = new PacketEmitterMerger(16);
@@ -745,14 +764,14 @@ public final class ParticleEmissionCheck
     private static void jitter()
     {
         PacketParticleEvent smoke = new PacketParticleEvent("minecraft:campfire_cosy_smoke", "", 10.5D, 64D, 3.5D, 0F, 0F, 0F, 1F, 0);
-        java.util.Random random = new java.util.Random(7L);
+        Random random = new Random(7L);
 
         for (int interval : new int[] {1, 2, 5})
         {
             for (double late : new double[] {0.05D, 0.2D})
             {
                 /* The packet due at a tick comes a tick late or early: ticks may then hold two packets, or none */
-                List<Integer> arrivals = new java.util.ArrayList<>();
+                List<Integer> arrivals = new ArrayList<>();
                 int total = 300;
 
                 for (int i = 0; i < total; i++)
@@ -761,7 +780,7 @@ public final class ParticleEmissionCheck
                 }
 
                 arrivals.set(0, Math.max(0, arrivals.get(0)));
-                java.util.Collections.sort(arrivals);
+                Collections.sort(arrivals);
 
                 PacketParticleSorter sorter = new PacketParticleSorter(16);
 
@@ -1256,7 +1275,7 @@ public final class ParticleEmissionCheck
 
     private static void streamMerge()
     {
-        List<ParticleStream.Event> from = new java.util.ArrayList<>();
+        List<ParticleStream.Event> from = new ArrayList<>();
 
         for (int tick = 0; tick < 10; tick++)
         {
@@ -1282,7 +1301,7 @@ public final class ParticleEmissionCheck
     private static void curves()
     {
         /* A circle: the smooth keys are fewer than the straight ones, and every place is put back within the tolerance by the engine's formula */
-        List<double[]> circle = new java.util.ArrayList<>();
+        List<double[]> circle = new ArrayList<>();
 
         for (int i = 0; i < 600; i++)
         {
@@ -1308,9 +1327,9 @@ public final class ParticleEmissionCheck
             for (int tick = a.tick() + 1; tick < b.tick(); tick++)
             {
                 double x = (double) (tick - a.tick()) / (b.tick() - a.tick());
-                double dx = circle.get(tick)[0] - mchorse.bbs_mod.utils.interps.Lerps.cubicHermite(before.x(), a.x(), b.x(), after.x(), x);
-                double dz = circle.get(tick)[2] - mchorse.bbs_mod.utils.interps.Lerps.cubicHermite(before.z(), a.z(), b.z(), after.z(), x);
-                double dy = circle.get(tick)[1] - mchorse.bbs_mod.utils.interps.Lerps.cubicHermite(before.y(), a.y(), b.y(), after.y(), x);
+                double dx = circle.get(tick)[0] - Lerps.cubicHermite(before.x(), a.x(), b.x(), after.x(), x);
+                double dz = circle.get(tick)[2] - Lerps.cubicHermite(before.z(), a.z(), b.z(), after.z(), x);
+                double dy = circle.get(tick)[1] - Lerps.cubicHermite(before.y(), a.y(), b.y(), after.y(), x);
 
                 worst = Math.max(worst, Math.sqrt(dx * dx + dy * dy + dz * dz));
             }
@@ -1319,9 +1338,9 @@ public final class ParticleEmissionCheck
         expect("the smooth keys put every place back within the tolerance", smooth != null && worst <= PacketPathThinner.TOLERANCE + 1E-9);
 
         /* A straight path needs no curve, and a path of noise is not worth one */
-        List<double[]> line = new java.util.ArrayList<>();
+        List<double[]> line = new ArrayList<>();
         Random noise = new Random(3L);
-        List<double[]> noisy = new java.util.ArrayList<>();
+        List<double[]> noisy = new ArrayList<>();
 
         for (int i = 0; i < 200; i++)
         {
@@ -1352,7 +1371,7 @@ public final class ParticleEmissionCheck
         entry.count.set(9);
         entry.offsetY.set(2.5F);
 
-        mchorse.bbs_mod.data.types.MapType data = (mchorse.bbs_mod.data.types.MapType) entry.toData();
+        MapType data = (MapType) entry.toData();
         ParticleEmitterEntry back = new ParticleEmitterEntry("e9");
 
         back.fromData(data);
@@ -1461,7 +1480,7 @@ public final class ParticleEmissionCheck
 
         /* Parts of a stream: two effects far apart are two parts; one leaves the stream and the kind that no event uses goes with it */
         List<ParticleStream.Kind> twoKinds = List.of(new ParticleStream.Kind("minecraft:flame", ""), new ParticleStream.Kind("minecraft:cloud", ""));
-        List<ParticleStream.Event> pairs = new java.util.ArrayList<>();
+        List<ParticleStream.Event> pairs = new ArrayList<>();
 
         for (int tick = 0; tick < 40; tick++)
         {
@@ -1505,7 +1524,7 @@ public final class ParticleEmissionCheck
 
         /* The bridge makes emitters of what plays: the types, the range and the shift of the stream, under the limit of a group */
         List<ParticleStream.Kind> two = List.of(new ParticleStream.Kind("minecraft:smoke", ""), new ParticleStream.Kind("minecraft:flame", ""));
-        List<ParticleStream.Event> events = new java.util.ArrayList<>();
+        List<ParticleStream.Event> events = new ArrayList<>();
 
         for (int tick = 0; tick < 100; tick++)
         {
@@ -1595,18 +1614,18 @@ public final class ParticleEmissionCheck
         expect("and gives them back", ParticlePresetEntries.read(added.get(0), heart.tracks()).equals(heart));
         expect("a particle with no namespace is the game's", ParticlePresetEntries.addTo(form.emitters, minimal).get(0).particle.get().equals("minecraft:flame"));
 
-        java.nio.file.Path folder = java.nio.file.Files.createTempDirectory("bbs-presets");
+        Path folder = Files.createTempDirectory("bbs-presets");
 
         try
         {
             ParticlePresetFiles.save(folder, "Animals/Love", preset);
-            java.nio.file.Files.writeString(folder.resolve("flame.json"), "{\"format\":1,\"emitters\":[{\"particle\":\"flame\"}]}");
-            java.nio.file.Files.writeString(folder.resolve("broken.json"), "{\"format\":1,\"emitters\":[{\"particle\":\"flame\",\"count\":-1}]}");
-            java.nio.file.Files.writeString(folder.resolve("notes.txt"), "not a preset");
+            Files.writeString(folder.resolve("flame.json"), "{\"format\":1,\"emitters\":[{\"particle\":\"flame\"}]}");
+            Files.writeString(folder.resolve("broken.json"), "{\"format\":1,\"emitters\":[{\"particle\":\"flame\",\"count\":-1}]}");
+            Files.writeString(folder.resolve("notes.txt"), "not a preset");
 
             ParticlePresetFiles.Loaded loaded = ParticlePresetFiles.readFolder(folder);
 
-            expect("a folder gives the presets by the path of their file, in lower case", loaded.presets().keySet().equals(java.util.Set.of("flame", "animals/love")));
+            expect("a folder gives the presets by the path of their file, in lower case", loaded.presets().keySet().equals(Set.of("flame", "animals/love")));
             expect("a file that is wrong is told, and does not stop the others", loaded.problems().size() == 1 && loaded.problems().get(0).startsWith("broken: "));
             expect("a folder that is not there holds nothing", ParticlePresetFiles.readFolder(folder.resolve("nothing")).presets().isEmpty());
 
@@ -1616,7 +1635,7 @@ public final class ParticleEmissionCheck
             {
                 ParticlePresetFiles.save(folder, "../outside", preset);
             }
-            catch (java.io.IOException exception)
+            catch (IOException exception)
             {
                 refused = true;
             }
@@ -1627,33 +1646,33 @@ public final class ParticleEmissionCheck
         }
         finally
         {
-            try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(folder))
+            try (Stream<Path> files = Files.walk(folder))
             {
-                files.sorted(java.util.Comparator.reverseOrder()).forEach((file) -> file.toFile().delete());
+                files.sorted(Comparator.reverseOrder()).forEach((file) -> file.toFile().delete());
             }
         }
     }
 
     /** Record event: the keys relative to the first, the id of a name, and a preset that is written and read back with its tracks. */
-    private static void recording(java.nio.file.Path folder) throws Exception
+    private static void recording(Path folder) throws Exception
     {
-        java.util.Map<String, List<ParticlePreset.Key>> absolute = new java.util.LinkedHashMap<>();
+        Map<String, List<ParticlePreset.Key>> absolute = new LinkedHashMap<>();
 
         absolute.put("offset_y", List.of(new ParticlePreset.Key(50, 2D), new ParticlePreset.Key(40, 1D)));
         absolute.put("count", List.of(new ParticlePreset.Key(45, 8D)));
         absolute.put("radius", List.of());
 
-        java.util.Map<String, List<ParticlePreset.Key>> relative = ParticlePresetRecorder.relative(absolute);
+        Map<String, List<ParticlePreset.Key>> relative = ParticlePresetRecorder.relative(absolute);
 
         expect("the first key of all the tracks is tick 0", relative.get("offset_y").get(0).tick() == 0 && relative.get("count").get(0).tick() == 5);
         expect("the keys keep their order and their distance", relative.get("offset_y").get(1).tick() == 10 && relative.get("offset_y").get(1).value() == 2D);
         expect("a track with no keys is left out", !relative.containsKey("radius") && relative.size() == 2);
 
-        List<java.util.Map<String, List<ParticlePreset.Key>>> two = ParticlePresetRecorder.relativeAll(List.of(
-            java.util.Map.of("count", List.of(new ParticlePreset.Key(30, 1D))), java.util.Map.of("count", List.of(new ParticlePreset.Key(20, 1D)))));
+        List<Map<String, List<ParticlePreset.Key>>> two = ParticlePresetRecorder.relativeAll(List.of(
+            Map.of("count", List.of(new ParticlePreset.Key(30, 1D))), Map.of("count", List.of(new ParticlePreset.Key(20, 1D)))));
 
         expect("several emitters share the first key", two.get(0).get("count").get(0).tick() == 10 && two.get(1).get("count").get(0).tick() == 0);
-        expect("no keys at all gives no tracks", ParticlePresetRecorder.relative(java.util.Map.of()).isEmpty());
+        expect("no keys at all gives no tracks", ParticlePresetRecorder.relative(Map.of()).isEmpty());
 
         expect("a name is an id of lower case and underscores", ParticlePresetRecorder.idOf("  My Big  Boom! 2 ").equals("my_big_boom_2"));
         expect("a name with no letter or digit has the fallback id", ParticlePresetRecorder.idOf("!!!").equals(ParticlePresetRecorder.FALLBACK_ID));

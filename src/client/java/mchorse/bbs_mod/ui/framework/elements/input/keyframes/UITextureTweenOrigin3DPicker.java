@@ -435,16 +435,16 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float screenX = this.area.x + guiMatrix.m30();
         float screenY = this.area.y + guiMatrix.m31();
 
-        float rx = (float) Math.round(mc.getWindow().getWidth() / (double) Math.max(1, context.menu.width));
-        float ry = (float) Math.round(mc.getWindow().getHeight() / (double) Math.max(1, context.menu.height));
+        double rx = mc.getWindow().getWidth() / (double) Math.max(1, context.menu.width);
+        double ry = mc.getWindow().getHeight() / (double) Math.max(1, context.menu.height);
         float scale = BBSModClient.getOriginalFramebufferScale();
 
-        int vx = (int) (screenX * rx);
-        int vy = (int) (mc.getWindow().getHeight() - (screenY + this.area.h) * ry);
-        int vw = Math.max(1, (int) (this.area.w * rx));
-        int vh = Math.max(1, (int) (this.area.h * ry));
+        int vx = (int) Math.round(screenX * rx * scale);
+        int vy = (int) Math.round((mc.getWindow().getHeight() - (screenY + this.area.h) * ry) * scale);
+        int vw = Math.max(1, (int) Math.round(this.area.w * rx * scale));
+        int vh = Math.max(1, (int) Math.round(this.area.h * ry * scale));
 
-        GlStateManager._viewport((int) (vx * scale), (int) (vy * scale), (int) (vw * scale), (int) (vh * scale));
+        GlStateManager._viewport(vx, vy, vw, vh);
     }
 
     private void renderGrid(Matrix4f view, ModelBindingGeometry.Bounds bounds)
