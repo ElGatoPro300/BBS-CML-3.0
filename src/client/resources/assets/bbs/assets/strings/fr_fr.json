@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Style des infosbulles",
     "bbs.config.appearance.tooltip_style-comment": "Cette option autorise a changer le style des infobulles de l'interface",
     "bbs.config.appearance.touch_mode": "Mode tactile",
-    "bbs.config.appearance.touch_mode-comment": "Active les gestes tactiles à un doigt (appui long pour le clic droit et glissement pour faire défiler les listes) dans la fenêtre principale et les fenêtres détachées",
+    "bbs.config.appearance.touch_mode-comment": "Permet d'utiliser les doigts dans la fenêtre principale et les fenêtres détachées : appui long pour le clic droit et glissement pour faire défiler les listes. Sous Windows, deux doigts permettent aussi de zoomer et de déplacer",
     "bbs.config.appearance.track_lines": "Lignes de pistes",
     "bbs.config.appearance.track_lines-comment": "Affiche des lignes horizontales colorées sur chaque piste de keyframes dans la feuille d'exposition (dope sheet).",
     "bbs.config.appearance.track_opacity": "Opacité des lignes de piste",

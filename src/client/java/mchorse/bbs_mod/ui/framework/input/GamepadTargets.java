@@ -48,7 +48,7 @@ final class GamepadTargets
     }
 
     /** What is on top takes all the input, so nothing below it can be reached. */
-    private static UIElement getRoot(UIBaseMenu menu)
+    static UIElement getRoot(UIBaseMenu menu)
     {
         if (menu.context.hasContextMenu())
         {

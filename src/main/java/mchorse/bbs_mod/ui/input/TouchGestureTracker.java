@@ -1,11 +1,10 @@
 package mchorse.bbs_mod.ui.input;
 
 /**
- * Pure domain state machine for single-finger touch ergonomics:
- * - Long-press (within a small deadzone) converts into a right-click gesture.
- * - Dragging beyond the deadzone on a scrollable surface scrolls it by as many pixels.
- * - Dragging after a short hold is left to the surface, which may reorder its elements.
- * Zero Minecraft or GLFW dependencies.
+ * Tells what a finger is doing: a tap, a long press, scrolling a surface or dragging something.
+ *
+ * <p>Nothing is known when the finger comes down, so whoever uses it sends the click when the
+ * gesture turns out to be one, and not before.</p>
  */
 public final class TouchGestureTracker
 {
@@ -21,98 +20,83 @@ public final class TouchGestureTracker
         HOLDING,
         LONG_PRESSED,
         SCROLLING,
-        DRAGGING_CONTROL
+        DRAGGING
     }
 
     private State state = State.IDLE;
+    private TouchSurface surface = TouchSurface.EMPTY;
     private int startX;
     private int startY;
     private int lastX;
     private int lastY;
     private long pressTimeMs;
-    private boolean canScrollDrag;
     private int scrollX;
     private int scrollY;
 
-    public void reset()
-    {
-        this.state = State.IDLE;
-        this.canScrollDrag = false;
-        this.scrollX = 0;
-        this.scrollY = 0;
-    }
-
-    public void press(int x, int y, long nowMs, boolean canScrollDrag)
+    public void press(int x, int y, long nowMs, TouchSurface surface)
     {
         this.state = State.HOLDING;
-        this.startX = x;
-        this.startY = y;
-        this.lastX = x;
-        this.lastY = y;
+        this.surface = surface;
+        this.startX = this.lastX = x;
+        this.startY = this.lastY = y;
         this.pressTimeMs = nowMs;
-        this.canScrollDrag = canScrollDrag;
-        this.scrollX = 0;
-        this.scrollY = 0;
+        this.scrollX = this.scrollY = 0;
     }
 
-    public boolean release()
+    /** @return what the finger was doing; {@link State#HOLDING} is a tap */
+    public State release()
     {
-        boolean wasLongPressed = this.state == State.LONG_PRESSED;
+        State state = this.state;
 
-        this.reset();
+        this.state = State.IDLE;
+        this.scrollX = this.scrollY = 0;
 
-        return wasLongPressed;
+        return state;
     }
 
-    /**
-     * Advances the gesture state for the current pointer position and timestamp.
-     *
-     * @return {@code true} on the exact frame a long-press completes.
-     */
+    /** @return whether the state has just changed */
     public boolean update(int x, int y, long nowMs)
     {
-        if (this.state == State.IDLE || this.state == State.LONG_PRESSED || this.state == State.DRAGGING_CONTROL)
-        {
-            return false;
-        }
-
-        int dxFromStart = x - this.startX;
-        int dyFromStart = y - this.startY;
-        boolean movedPastDeadzone = (dxFromStart * dxFromStart + dyFromStart * dyFromStart) > (DEADZONE_PX * DEADZONE_PX);
-
-        if (this.state == State.HOLDING)
-        {
-            if (movedPastDeadzone)
-            {
-                this.state = this.canScrollDrag && nowMs - this.pressTimeMs < SCROLL_WINDOW_MS ? State.SCROLLING : State.DRAGGING_CONTROL;
-                this.lastX = x;
-                this.lastY = y;
-
-                return false;
-            }
-
-            if (nowMs - this.pressTimeMs >= LONG_PRESS_MS)
-            {
-                this.state = State.LONG_PRESSED;
-
-                return true;
-            }
-
-            return false;
-        }
-
         if (this.state == State.SCROLLING)
         {
-            int stepX = x - this.lastX;
-            int stepY = y - this.lastY;
-
+            this.scrollX += x - this.lastX;
+            this.scrollY += y - this.lastY;
             this.lastX = x;
             this.lastY = y;
-            this.scrollX += stepX;
-            this.scrollY += stepY;
+
+            return false;
+        }
+
+        if (this.state != State.HOLDING)
+        {
+            return false;
+        }
+
+        int dx = x - this.startX;
+        int dy = y - this.startY;
+
+        if (dx * dx + dy * dy > DEADZONE_PX * DEADZONE_PX)
+        {
+            this.state = nowMs - this.pressTimeMs < SCROLL_WINDOW_MS && this.canScroll(dx, dy) ? State.SCROLLING : State.DRAGGING;
+            this.lastX = x;
+            this.lastY = y;
+
+            return true;
+        }
+
+        if (nowMs - this.pressTimeMs >= LONG_PRESS_MS)
+        {
+            this.state = State.LONG_PRESSED;
+
+            return true;
         }
 
         return false;
+    }
+
+    private boolean canScroll(int dx, int dy)
+    {
+        return this.surface == TouchSurface.SCROLL || (this.surface == TouchSurface.SCROLL_VERTICAL && Math.abs(dy) > Math.abs(dx));
     }
 
     public int consumeScrollX()
@@ -134,31 +118,29 @@ public final class TouchGestureTracker
     }
 
     /**
-     * Progress in {@code [0, 1]} for rendering the long-press indicator ring.
+     * Progress in {@code [0, 1]} for rendering the long-press indicator.
      * Returns {@code 0} before {@link #INDICATOR_DELAY_MS} or outside {@link State#HOLDING}.
      */
     public float getLongPressProgress(long nowMs)
     {
-        if (this.state != State.HOLDING)
-        {
-            return 0F;
-        }
-
         long elapsed = nowMs - this.pressTimeMs;
 
-        if (elapsed < INDICATOR_DELAY_MS)
+        if (this.state != State.HOLDING || elapsed < INDICATOR_DELAY_MS)
         {
             return 0F;
         }
 
-        float span = Math.max(1F, (float) (LONG_PRESS_MS - INDICATOR_DELAY_MS));
-
-        return Math.min(1F, (elapsed - INDICATOR_DELAY_MS) / span);
+        return Math.min(1F, (elapsed - INDICATOR_DELAY_MS) / (float) (LONG_PRESS_MS - INDICATOR_DELAY_MS));
     }
 
     public State getState()
     {
         return this.state;
+    }
+
+    public TouchSurface getSurface()
+    {
+        return this.surface;
     }
 
     public int getStartX()

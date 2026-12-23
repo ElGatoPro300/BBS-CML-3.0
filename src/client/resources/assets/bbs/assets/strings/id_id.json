@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Gaya tooltip",
     "bbs.config.appearance.tooltip_style-comment": "Opsi ini memungkinkan untuk mengubah gaya tooltip GUI",
     "bbs.config.appearance.touch_mode": "Mode sentuh",
-    "bbs.config.appearance.touch_mode-comment": "Mengaktifkan gestur sentuh satu jari (tekan lama untuk klik kanan dan seret untuk menggulir daftar) di jendela utama dan jendela terpisah",
+    "bbs.config.appearance.touch_mode-comment": "Memungkinkan penggunaan jari di jendela utama dan jendela terpisah: tekan lama untuk klik kanan dan seret untuk menggulir daftar. Di Windows, dua jari juga bisa memperbesar dan menggeser",
     "bbs.config.appearance.track_lines": "Garis trek",
     "bbs.config.appearance.track_lines-comment": "Menampilkan garis tengah horizontal berwarna pada setiap trek keyframe di dope sheet.",
     "bbs.config.appearance.track_opacity": "Opasitas garis trek",

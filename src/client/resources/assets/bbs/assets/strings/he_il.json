@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "סגנון טיפים",
     "bbs.config.appearance.tooltip_style-comment": "אפשרות זו מאפשרת לשנות את סגנון תיאור הכלים של ה-GUI",
     "bbs.config.appearance.touch_mode": "מצב מגע",
-    "bbs.config.appearance.touch_mode-comment": "מפעיל מחוות מגע באצבע אחת (לחיצה ארוכה ללחיצה ימנית וגרירה לגלילת רשימות) בחלון הראשי ובחלונות נפרדים",
+    "bbs.config.appearance.touch_mode-comment": "מאפשר שימוש באצבעות בחלון הראשי ובחלונות המנותקים: לחיצה ארוכה ללחיצה ימנית וגרירה לגלילת רשימות. ב-Windows אפשר גם להגדיל ולהזיז בשתי אצבעות",
     "bbs.config.appearance.track_lines": "קווי רצועות",
     "bbs.config.appearance.track_lines-comment": "מציג קווים אופקיים צבעוניים על כל רצועת פריימים מרכזיים בדף התזמון.",
     "bbs.config.appearance.track_opacity": "אטימות קווי הרצועות",

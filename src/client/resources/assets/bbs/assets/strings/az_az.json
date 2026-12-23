@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Məlumat qutusu tərzi",
     "bbs.config.appearance.tooltip_style-comment": "Bu seçim interfeysin məlumat qutusu tərzinin dəyişdirilməsinə imkan verir",
     "bbs.config.appearance.touch_mode": "Toxunma rejimi",
-    "bbs.config.appearance.touch_mode-comment": "Əsas və ayrılmış pəncərələrdə tək barmaqla toxunma jestlərini (sağ klik üçün uzun basma və siyahıları sürüşdürmək üçün çəkmə) aktivləşdirir",
+    "bbs.config.appearance.touch_mode-comment": "Əsas və ayrılmış pəncərələrdə barmaqlarla işləməyə imkan verir: sağ klik üçün uzun basma, siyahıları sürüşdürmək üçün çəkmə. Windows-da iki barmaqla yaxınlaşdırmaq və hərəkət etdirmək də olur",
     "bbs.config.appearance.track_lines": "Trek xətləri",
     "bbs.config.appearance.track_lines-comment": "Dope sheet-dəki hər açar kadr trekində rəngli üfüqi mərkəz xətlərini göstərir.",
     "bbs.config.appearance.track_opacity": "Trek xətlərinin qeyri-şəffaflığı",

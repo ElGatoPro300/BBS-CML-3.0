@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "ٹوول ٹِپ کا انداز",
     "bbs.config.appearance.tooltip_style-comment": "GUI کی ٹوول ٹِپ کے انداز کو تبدیل کرنے کی اجازت",
     "bbs.config.appearance.touch_mode": "ٹچ موڈ",
-    "bbs.config.appearance.touch_mode-comment": "مرکزی اور الگ ونڈوز میں ایک انگلی کے ٹچ اشارے (دائیں کلک کے لیے دیر تک دبانا اور فہرستیں اسکرول کرنے کے لیے گھسیٹنا) فعال کرتا ہے",
+    "bbs.config.appearance.touch_mode-comment": "مرکزی اور الگ ونڈوز میں انگلیوں کا استعمال ممکن بناتا ہے: دائیں کلک کے لیے دیر تک دبائیں اور فہرستیں اسکرول کرنے کے لیے گھسیٹیں۔ Windows پر دو انگلیوں سے زوم اور حرکت بھی ممکن ہے",
     "bbs.config.appearance.track_lines": "ٹریک لائنز",
     "bbs.config.appearance.track_lines-comment": "ڈوپ شیٹ میں ہر کی فریم ٹریک پر رنگین افقی سنٹر لائنز دکھاتا ہے۔",
     "bbs.config.appearance.track_opacity": "ٹریک کی لکیروں کی غیر شفافیت",

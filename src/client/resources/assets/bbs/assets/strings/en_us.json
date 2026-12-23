@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Tooltip style",
     "bbs.config.appearance.tooltip_style-comment": "This option allows to change GUI tooltip style",
     "bbs.config.appearance.touch_mode": "Touch mode",
-    "bbs.config.appearance.touch_mode-comment": "Enables single-finger touch ergonomics (long-press for right-click and drag scrolling on lists) in the main and detached windows",
+    "bbs.config.appearance.touch_mode-comment": "Lets you use your fingers in the main and detached windows: long press for right click, and drag to scroll the lists. On Windows two fingers also zoom and move",
     "bbs.config.appearance.track_lines": "Track lines",
     "bbs.config.appearance.track_lines-comment": "Displays colored horizontal center lines on each keyframe track in the dope sheet.",
     "bbs.config.appearance.track_opacity": "Track line opacity",

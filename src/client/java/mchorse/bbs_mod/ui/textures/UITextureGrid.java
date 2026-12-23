@@ -587,13 +587,6 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         }
     }
 
-    /** Drops the marquee or the drag that a press started, for when the press turns out to be a scroll. */
-    public void cancelDrag()
-    {
-        this.marquee = false;
-        this.browser.drag.cancel();
-    }
-
     private void updateMarquee(UIContext context)
     {
         if (!this.marquee)

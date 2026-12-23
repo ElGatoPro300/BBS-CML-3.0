@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "툴팁 스타일",
     "bbs.config.appearance.tooltip_style-comment": "이 옵션으로 GUI 툴팁 스타일을 변경할 수 있습니다",
     "bbs.config.appearance.touch_mode": "터치 모드",
-    "bbs.config.appearance.touch_mode-comment": "메인 창 및 분리된 창에서 한 손가락 터치 제스처(길게 눌러 우클릭, 드래그하여 목록 스크롤)를 활성화합니다",
+    "bbs.config.appearance.touch_mode-comment": "메인 창과 분리된 창에서 손가락을 사용할 수 있습니다. 길게 누르면 오른쪽 클릭, 끌면 목록이 스크롤됩니다. Windows에서는 두 손가락으로 확대/축소와 이동도 가능합니다",
     "bbs.config.appearance.track_lines": "트랙 라인",
     "bbs.config.appearance.track_lines-comment": "도프 시트의 각 키프레임 트랙에 색상 수평 중심선을 표시합니다.",
     "bbs.config.appearance.track_opacity": "트랙 선 불투명도",

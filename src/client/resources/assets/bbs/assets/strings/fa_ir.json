@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "سبک راهنما",
     "bbs.config.appearance.tooltip_style-comment": "این گزینه به شما امکان می‌دهد سبک راهنما رابط کاربری را تغییر دهید",
     "bbs.config.appearance.touch_mode": "حالت لمسی",
-    "bbs.config.appearance.touch_mode-comment": "ژست‌های لمسی تک‌انگشتی (نگه‌داشتن برای کلیک راست و کشیدن برای پیمایش فهرست‌ها) را در پنجره اصلی و پنجره‌های جداشده فعال می‌کند",
+    "bbs.config.appearance.touch_mode-comment": "امکان استفاده از انگشتان در پنجره اصلی و پنجره‌های جداشده: فشار طولانی برای کلیک راست و کشیدن برای پیمایش فهرست‌ها. در Windows با دو انگشت می‌توان بزرگ‌نمایی و جابه‌جا کرد",
     "bbs.config.appearance.track_lines": "خطوط ترک‌ها",
     "bbs.config.appearance.track_lines-comment": "خطوط افقی رنگی را روی هر ترک فریم کلیدی در dope sheet نمایش می‌دهد.",
     "bbs.config.appearance.track_opacity": "میزان کدری خطوط مسیر",

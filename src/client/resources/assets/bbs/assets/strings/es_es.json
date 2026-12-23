@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Estilo de descripción emergente",
     "bbs.config.appearance.tooltip_style-comment": "Esta opción permite cambiar el estilo de la descripción emergente de la GUI",
     "bbs.config.appearance.touch_mode": "Modo táctil",
-    "bbs.config.appearance.touch_mode-comment": "Activa gestos táctiles de un dedo (pulsación larga para clic derecho y arrastre para desplazarse en listas) en la ventana principal y emergentes",
+    "bbs.config.appearance.touch_mode-comment": "Permite usar los dedos en la ventana principal y las separadas: pulsación larga para clic derecho y arrastrar para desplazar las listas. En Windows, con dos dedos también se hace zoom y se mueve la vista",
     "bbs.config.appearance.track_lines": "Líneas de pistas",
     "bbs.config.appearance.track_lines-comment": "Muestra líneas horizontales coloreadas en cada pista de keyframes en el dope sheet.",
     "bbs.config.appearance.track_opacity": "Opacidad de las líneas de pista",

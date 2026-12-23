@@ -7,7 +7,7 @@ import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import net.minecraft.client.MinecraftClient;
 
 /**
- * The cursor a gamepad moves. There is one, and it belongs to the menu whose window has the focus.
+ * The cursor a gamepad or a finger moves. There is one, and it belongs to the menu whose window has the focus.
  *
  * <p>It also answers in window coordinates, so the code that reads or warps the system cursor
  * (dragging a trackpad past the edge of the window, picking in the world) works with it.</p>

@@ -26,6 +26,17 @@ public final class FocusFinder
             return this.y + this.h / 2F;
         }
 
+        /** @return the closest coordinate that is inside */
+        public int clampX(int px)
+        {
+            return Math.max(this.x, Math.min(this.x + this.w - 1, px));
+        }
+
+        public int clampY(int py)
+        {
+            return Math.max(this.y, Math.min(this.y + this.h - 1, py));
+        }
+
         public boolean contains(float px, float py)
         {
             return px >= this.x && py >= this.y && px < this.x + this.w && py < this.y + this.h;
@@ -87,6 +98,33 @@ public final class FocusFinder
             if (box.contains(x, y) && (best < 0 || box.w * box.h < boxes.get(best).w * boxes.get(best).h))
             {
                 best = i;
+            }
+        }
+
+        return best;
+    }
+
+    /** @return the box at the point or else the closest one that isn't farther than the reach, or -1 */
+    public static int findNear(List<Box> boxes, int x, int y, int reach)
+    {
+        int best = findAt(boxes, x, y);
+
+        if (best >= 0)
+        {
+            return best;
+        }
+
+        double bestDistance = reach;
+
+        for (int i = 0; i < boxes.size(); i++)
+        {
+            Box box = boxes.get(i);
+            double distance = Math.hypot(box.clampX(x) - x, box.clampY(y) - y);
+
+            if (distance <= bestDistance)
+            {
+                best = i;
+                bestDistance = distance;
             }
         }
 

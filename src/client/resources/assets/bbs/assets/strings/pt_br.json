@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Aparência das Dicas",
     "bbs.config.appearance.tooltip_style-comment": "Opção que permite alterar a aparência de dicas",
     "bbs.config.appearance.touch_mode": "Modo toque",
-    "bbs.config.appearance.touch_mode-comment": "Ativa gestos de toque com um dedo (toque longo para clique direito e arrastar para rolar listas) na janela principal e nas janelas destacadas",
+    "bbs.config.appearance.touch_mode-comment": "Permite usar os dedos na janela principal e nas separadas: toque longo para clique direito e arrastar para rolar as listas. No Windows, com dois dedos também é possível dar zoom e mover",
     "bbs.config.appearance.track_lines": "Linhas de faixas",
     "bbs.config.appearance.track_lines-comment": "Exibe linhas horizontais coloridas em cada faixa de keyframes na dope sheet.",
     "bbs.config.appearance.track_opacity": "Opacidade das linhas das faixas",

@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "نمط تلميح الأدوات",
     "bbs.config.appearance.tooltip_style-comment": "ﻳﺴﻤﺢ ﻫﺬﺍ ﺍﻟﺨﻴﺎﺭ ﺑﺘﻐﻴﻴﺮ ﻧﻤﻂ ﺗﻠﻤﻴﺢ ﺍﻷﺩﻭﺍﺕ ﻓﻲ ﻭﺍﺟﻬﺔ ﺍﻟﻤﺴﺘﺨﺪﻡ ﺍﻟﺮﺳﻮﻣﻴﺔ",
     "bbs.config.appearance.touch_mode": "وضع اللمس",
-    "bbs.config.appearance.touch_mode-comment": "يفعّل إيماءات اللمس بإصبع واحد (الضغط المطوّل للنقر بالزر الأيمن والسحب لتمرير القوائم) في النافذة الرئيسية والنوافذ المنفصلة",
+    "bbs.config.appearance.touch_mode-comment": "يتيح استخدام الأصابع في النافذة الرئيسية والنوافذ المنفصلة: ضغطة مطولة للنقر بالزر الأيمن وسحب لتمرير القوائم. على Windows يمكن أيضًا التكبير والتحريك بإصبعين",
     "bbs.config.appearance.track_lines": "خطوط المسارات",
     "bbs.config.appearance.track_lines-comment": "يعرض خطوطًا أفقية ملونة على كل مسار إطارات رئيسية في جدول الحركة.",
     "bbs.config.appearance.track_opacity": "عتامة خطوط المسارات",

@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Bilgi kutucuğu tarzı",
     "bbs.config.appearance.tooltip_style-comment": "Bu seçenek arayüzün bilgi kutucuğu stilinin değiştirilmesini sağlar",
     "bbs.config.appearance.touch_mode": "Dokunmatik mod",
-    "bbs.config.appearance.touch_mode-comment": "Ana ve ayrılmış pencerelerde tek parmak dokunmatik hareketlerini (sağ tık için uzun basma ve listelerde sürükleyerek kaydırma) etkinleştirir",
+    "bbs.config.appearance.touch_mode-comment": "Ana ve ayrılmış pencerelerde parmakların kullanılmasını sağlar: sağ tık için uzun basma, listeleri kaydırmak için sürükleme. Windows üzerinde iki parmakla yakınlaştırma ve taşıma da yapılır",
     "bbs.config.appearance.track_lines": "İz çizgileri",
     "bbs.config.appearance.track_lines-comment": "Dope sheet'teki her anahtar kare izinde renkli yatay merkez çizgileri görüntüler.",
     "bbs.config.appearance.track_opacity": "Kanal çizgisi opaklığı",

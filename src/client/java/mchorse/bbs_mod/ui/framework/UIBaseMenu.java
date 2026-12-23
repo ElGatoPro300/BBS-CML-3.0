@@ -108,7 +108,7 @@ public abstract class UIBaseMenu
 
     public void onClose(UIBaseMenu nextMenu)
     {
-        this.releaseGamepad();
+        this.releaseVirtualInput();
 
         /* Finish any window close that was still animating, so its callback still runs */
         this.context.runDeferred();
@@ -117,9 +117,10 @@ public abstract class UIBaseMenu
         this.appliedCursor = Cursors.apply(Cursors.Cursor.ARROW, this.appliedCursor);
     }
 
-    /** Lets go of what the gamepad holds here, for when the menu stops receiving input. */
-    public void releaseGamepad()
+    /** Lets go of what the gamepad and the fingers hold here, for when the menu stops receiving input. */
+    public void releaseVirtualInput()
     {
+        this.touchInput.cancel(this);
         this.gamepadInput.detach(this);
     }
 
@@ -153,7 +154,16 @@ public abstract class UIBaseMenu
     {
         boolean result = false;
 
-        this.gamepadInput.onMouseClicked(this);
+        if (!this.gamepadInput.isDispatching() && this.touchInput.onMouseClicked(this, mouseX, mouseY, mouseButton))
+        {
+            return true;
+        }
+
+        if (!this.touchInput.isPointing())
+        {
+            this.gamepadInput.onMouseClicked(this);
+        }
+
         this.context.setMouse(mouseX, mouseY, mouseButton);
 
         if (this.handleControlCaptureMouse(mouseButton, true))
@@ -168,11 +178,6 @@ public abstract class UIBaseMenu
             IUIElement element = this.root.mouseClicked(this.context);
 
             this.context.popViewport();
-
-            if (!this.gamepadInput.isDispatching())
-            {
-                this.touchInput.onMouseClicked(mouseX, mouseY, mouseButton, element);
-            }
 
             result = element != null;
         }
@@ -240,7 +245,7 @@ public abstract class UIBaseMenu
             return true;
         }
 
-        if (!this.gamepadInput.isDispatching() && this.touchInput.onMouseReleased(mouseButton))
+        if (!this.gamepadInput.isDispatching() && this.touchInput.onMouseReleased(this, mouseX, mouseY, mouseButton))
         {
             return true;
         }
@@ -323,6 +328,7 @@ public abstract class UIBaseMenu
     {
         GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
 
+        this.touchInput.update(this, mouseX, mouseY, this.shouldParkMouseWhileControlling());
         this.gamepadInput.poll(this, mouseX, mouseY, this.shouldParkMouseWhileControlling());
 
         /* Asked again, as a button of the gamepad may have just started or ended the control */
@@ -370,7 +376,7 @@ public abstract class UIBaseMenu
             CoopSessionClient.renderPopup(this.context.batcher, this.width, this.height);
         }
 
-        this.touchInput.updateAndRender(this, mouseX, mouseY);
+        this.touchInput.render(this);
         this.gamepadInput.render(this);
         this.postRenderMenu(context);
 

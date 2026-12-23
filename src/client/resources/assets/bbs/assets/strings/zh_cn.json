@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "工具提示样式",
     "bbs.config.appearance.tooltip_style-comment": "此选项允许更改 GUI 工具提示的样式",
     "bbs.config.appearance.touch_mode": "触控模式",
-    "bbs.config.appearance.touch_mode-comment": "在主窗口和独立弹窗中启用单指触控手势（长按模拟右键、拖动滚动列表）",
+    "bbs.config.appearance.touch_mode-comment": "可在主窗口和分离窗口中使用手指操作：长按为右键点击，拖动可滚动列表。在 Windows 上还可用双指缩放和移动",
     "bbs.config.appearance.track_lines": "轨道引导线",
     "bbs.config.appearance.track_lines-comment": "在律表（Dope Sheet）的每个关键帧轨道上显示彩色水平中心线。",
     "bbs.config.appearance.track_opacity": "轨道线不透明度",

@@ -70,6 +70,7 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.framework.input.GamepadInput;
+import mchorse.bbs_mod.ui.framework.input.TouchInput;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
@@ -116,6 +117,7 @@ public class BBSModClient implements ClientModInitializer
     private static final FluidLiveManager liveFluids = new FluidLiveManager();
     private static final DetachedWindowManager windows = new DetachedWindowManager();
     private static final GamepadInput gamepad = new GamepadInput();
+    private static final TouchInput touch = new TouchInput();
     private static final ClientVideoExportController videoExport = new ClientVideoExportController();
     private static final GradualFilmConverter filmConverter = new GradualFilmConverter();
     private static FramebufferManager framebuffers;
@@ -188,6 +190,11 @@ public class BBSModClient implements ClientModInitializer
     public static GamepadInput getGamepad()
     {
         return gamepad;
+    }
+
+    public static TouchInput getTouch()
+    {
+        return touch;
     }
 
     public static GradualFilmConverter getFilmConverter()
