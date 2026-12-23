@@ -107,7 +107,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
      * right away: so the sound is silenced and the stop is asked again every tick for a few ticks, instead of finishing the sound at once.
      */
     @Override
-    public void stop()
+    public void stopPlaying()
     {
         this.stopping = true;
         this.volume = 0F;
@@ -252,7 +252,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         if (!this.repeat && played >= seconds)
         {
             this.phased = true;
-            this.stop();
+            this.stopPlaying();
 
             return;
         }
@@ -280,7 +280,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
             /* Nobody asks for it any more (the film was left): it is stopped now, not left held */
             if (this.alive != null && !this.alive.getAsBoolean())
             {
-                this.stop();
+                this.stopPlaying();
 
                 return;
             }

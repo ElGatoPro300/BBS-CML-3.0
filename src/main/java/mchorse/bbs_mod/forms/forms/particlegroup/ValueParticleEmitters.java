@@ -139,6 +139,12 @@ public final class ValueParticleEmitters extends ValueGroup implements IDynamicT
     }
 
     @Override
+    public boolean isPaged()
+    {
+        return true;
+    }
+
+    @Override
     public List<String> getTrackPaths(Predicate<String> hasKeys)
     {
         List<String> paths = new ArrayList<>();

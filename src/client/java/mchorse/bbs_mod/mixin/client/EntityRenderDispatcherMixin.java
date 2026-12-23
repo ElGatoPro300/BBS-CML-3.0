@@ -2,8 +2,10 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
+import mchorse.bbs_mod.film.capture.CapturedEntityHider;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 
+import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
@@ -17,6 +19,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -26,6 +29,16 @@ import org.joml.Quaternionf;
 @Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin
 {
+    /** The entities of the world that a film plays with replays are not seen twice. */
+    @Inject(method = "shouldRender(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
+    private void bbs$hideCapturedEntity(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> info)
+    {
+        if (CapturedEntityHider.hides(entity))
+        {
+            info.setReturnValue(false);
+        }
+    }
+
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void bbs$hideRemovedRecordedItem(Entity entity, double x, double y, double z,
         float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider consumers, int light, CallbackInfo info)

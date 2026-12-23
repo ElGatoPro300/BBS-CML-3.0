@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.actions.CapturedSpawnClips;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
@@ -38,6 +39,7 @@ final class FilmDocumentController
 {
     private final UIFilmPanel panel;
     private boolean newFilm;
+    private boolean showDetails = true;
     private boolean dirty;
     private boolean suppressDirty;
 
@@ -97,6 +99,13 @@ final class FilmDocumentController
         this.panel.presentation.initialize(data);
 
         this.newFilm = true;
+        this.showDetails = true;
+    }
+
+    /** The next new film is filled without the window of its details, as no user asked for it. */
+    void skipDetails()
+    {
+        this.showDetails = false;
     }
 
     void fillData(Film data, FilmLifecycleController lifecycle, FilmEditorUserActivity userActivity)
@@ -145,12 +154,13 @@ final class FilmDocumentController
         if (this.newFilm)
         {
             Clip main = this.panel.getData().camera.get(0);
+            boolean details = this.showDetails;
 
             this.panel.cameraEditor.clips.setSelected(main);
             this.panel.cameraEditor.pickClip(main);
             this.panel.getContext().defer(() ->
             {
-                if (this.panel.getData() == data)
+                if (details && this.panel.getData() == data)
                 {
                     this.panel.presentation.openProperties();
                 }
@@ -223,9 +233,8 @@ final class FilmDocumentController
                 Clips newClips = new Clips("", BBSMod.getFactoryActionClips());
 
                 newClips.fromData(clips);
-
+                CapturedSpawnClips.leaveOut(newClips, film);
                 replay.actions.copyOver(newClips, tick);
-
             });
 
             /* The actions of a take come back after it ended: they are part of its step of the history */

@@ -27,6 +27,7 @@ public class LivingEntityMixin
     {
         Entity attacker = source.getAttacker();
         BBSMod.getActions().changedEntity((Entity) (Object) this);
+        BBSMod.getActions().attackedWith(attacker);
 
         if (!source.isIndirect() && attacker != null && attacker.getClass() == ServerPlayerEntity.class)
         {
@@ -46,13 +47,13 @@ public class LivingEntityMixin
 
     /**
      * Tell the recording players about a hit, so the mob capture can place combat clips
-     * on the captured replays. Skipped entirely when nobody is recording in this world.
+     * on the captured replays. Skipped entirely when nobody is recording or capturing in this world.
      */
     private void bbs$broadcastMobCombat(DamageSource source, float amount, Entity attacker)
     {
         LivingEntity target = (LivingEntity) (Object) this;
 
-        if (!(target.getWorld() instanceof ServerWorld serverWorld) || !BBSMod.getActions().hasActiveRecorders(serverWorld))
+        if (!(target.getWorld() instanceof ServerWorld serverWorld) || !BBSMod.getActions().isCapturing(serverWorld))
         {
             return;
         }

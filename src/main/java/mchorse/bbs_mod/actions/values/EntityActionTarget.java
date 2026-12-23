@@ -1,22 +1,17 @@
 package mchorse.bbs_mod.actions.values;
 
+import mchorse.bbs_mod.actions.CapturedMobs;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import java.util.Comparator;
 import java.util.UUID;
@@ -91,46 +86,9 @@ public final class EntityActionTarget extends ValueGroup
 
     private boolean isCaptured(Film film)
     {
-        UUID id;
+        UUID id = CapturedMobs.parse(this.uuid.get());
 
-        try
-        {
-            id = UUID.fromString(this.uuid.get());
-        }
-        catch (IllegalArgumentException exception)
-        {
-            return false;
-        }
-
-        for (Replay replay : film.replays.getList())
-        {
-            if (replay.form.get() instanceof MobForm mob && id.equals(uuidOf(mob.mobNBT.get())))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** The UUID that the NBT of a mob form keeps from the mob it was captured from, or {@code null}. */
-    private static UUID uuidOf(String nbt)
-    {
-        if (!nbt.contains("UUID"))
-        {
-            return null;
-        }
-
-        try
-        {
-            NbtCompound compound = StringNbtReader.parse(nbt);
-
-            return compound.containsUuid("UUID") ? compound.getUuid("UUID") : null;
-        }
-        catch (CommandSyntaxException exception)
-        {
-            return null;
-        }
+        return id != null && CapturedMobs.contains(film, id);
     }
 
     public Entity find(ServerWorld world)

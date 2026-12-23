@@ -1,0 +1,24 @@
+#version 150
+
+#moj_import <bbs:bbs_sharp_bilinear.glsl>
+
+uniform sampler2D Sampler0;
+uniform vec4 ColorModulator;
+
+in vec4 vertexColor;
+in vec2 texCoord0;
+
+out vec4 fragColor;
+
+void main()
+{
+    vec2 uv = bbsSharpBilinearUv(texCoord0, vec2(textureSize(Sampler0, 0)));
+    vec4 color = texture(Sampler0, uv) * vertexColor * ColorModulator;
+
+    if (color.a <= 0.004)
+    {
+        discard;
+    }
+
+    fragColor = color;
+}

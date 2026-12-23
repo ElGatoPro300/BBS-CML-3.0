@@ -37,6 +37,8 @@ import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FollowingSoundInstance;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.capture.CapturedEntityHider;
+import mchorse.bbs_mod.film.capture.EntityCaptureMemory;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.FormCategories;
@@ -66,6 +68,7 @@ import mchorse.bbs_mod.ui.dashboard.addons.AddonIconSourcePack;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIQuickReplayOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
@@ -150,6 +153,8 @@ public class BBSModClient implements ClientModInitializer
     private static ModelBlockItemRenderer modelBlockItemRenderer = new ModelBlockItemRenderer();
     private static GunItemRenderer gunItemRenderer = new GunItemRenderer();
     private static Films films;
+    /** Apart from the films, which are made again in every world; made the first time a menu opens, when the settings are there. */
+    private static EntityCaptureMemory entityCaptureMemory;
     private static GunZoom gunZoom;
     private static float originalFramebufferScale;
 
@@ -246,6 +251,17 @@ public class BBSModClient implements ClientModInitializer
     public static Films getFilms()
     {
         return films;
+    }
+
+    /** What the menus of the capture of entities were left with. */
+    public static EntityCaptureMemory getEntityCaptureMemory()
+    {
+        if (entityCaptureMemory == null)
+        {
+            entityCaptureMemory = new EntityCaptureMemory();
+        }
+
+        return entityCaptureMemory;
     }
 
     public static GunZoom getGunZoom()
@@ -357,23 +373,23 @@ public class BBSModClient implements ClientModInitializer
         return dashboard;
     }
 
-    public static int getGUIScale()
+    public static float getGUIScale()
     {
         MinecraftClient client = MinecraftClient.getInstance();
 
         if (client.currentScreen instanceof UIScreen)
         {
-            return Math.max(1, (int) client.getWindow().getScaleFactor());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getScaleFactor());
         }
 
-        int scale = BBSSettings.userIntefaceScale.get();
+        double scale = UIScreenScale.resolve(BBSSettings.userIntefaceScale.get());
 
-        if (scale == 0)
+        if (scale <= 0D)
         {
-            return Math.max(1, (int) client.getWindow().getScaleFactor());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getScaleFactor());
         }
 
-        return scale;
+        return (float) scale;
     }
 
     public static float getOriginalFramebufferScale()
@@ -655,6 +671,7 @@ public class BBSModClient implements ClientModInitializer
 
             cameraController.update();
             films.updateRecordingNotices();
+            CapturedEntityHider.update(films);
             CollabPresenceClient.stepCursors();
             CollabPresenceClient.flushPendingCursor();
             CollabCommitClientNetwork.tickCommitColors();

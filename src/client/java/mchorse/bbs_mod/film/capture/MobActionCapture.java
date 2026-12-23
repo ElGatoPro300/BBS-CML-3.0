@@ -17,15 +17,16 @@ import net.minecraft.entity.Entity;
 /**
  * Writes the hits the server reports into the action clips of the captured mobs: a captured
  * attacker swings and hits, and a captured victim that nobody captured the attacker of is
- * damaged. The hits of the recording player are left out, its own recorded actions already
- * carry them and playing both would hit twice.
+ * damaged. The hits of the recording player are left out when its own recorded actions already
+ * carry them, as playing both would hit twice.
  */
 final class MobActionCapture
 {
     private MobActionCapture()
     {}
 
-    static void handleCombat(Film film, int tick, MobCaptureRecorder capture, ProjectileCapture projectiles, int victimId, int sourceId, int projectileId, float amount, byte kind)
+    /** @param recordsActions whether the take records the actions of the player, its hits among them: the ones of the editor do not */
+    static void handleCombat(Film film, int tick, MobCaptureRecorder capture, ProjectileCapture projectiles, boolean recordsActions, int victimId, int sourceId, int projectileId, float amount, byte kind)
     {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientWorld world = client.world;
@@ -35,7 +36,7 @@ final class MobActionCapture
             return;
         }
 
-        if (!BBSSettings.recordingAutoCaptureMobActions.get() || sourceId == client.player.getId())
+        if (!BBSSettings.recordingAutoCaptureMobActions.get() || recordsActions && sourceId == client.player.getId())
         {
             return;
         }
