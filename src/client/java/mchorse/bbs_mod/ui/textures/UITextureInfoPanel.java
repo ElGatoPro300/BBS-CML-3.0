@@ -96,33 +96,42 @@ public class UITextureInfoPanel extends UIElement
             }
         });
 
-        this.copy = new UIIcon(Icons.COPY, (b) ->
+        this.copy = TextureEditorStyle.icon(Icons.COPY, UIKeys.TEXTURES_COPY, (b) ->
         {
             if (this.link != null)
             {
                 Window.setClipboard(this.link.toString());
-            }
-        });
-        this.copy.tooltip(UIKeys.TEXTURES_COPY, Direction.LEFT);
 
-        this.openFolder = new UIIcon(Icons.FOLDER, (b) ->
-        {
-            if (this.link != null)
-            {
-                File file = TextureFiles.file(this.link);
-
-                if (file != null && file.exists())
+                if (this.getContext() != null)
                 {
-                    UIUtils.openFolder(file.isDirectory() ? file : file.getParentFile());
+                    this.getContext().notifySuccess(UIKeys.TEXTURES_COPY);
                 }
             }
         });
-        this.openFolder.tooltip(UIKeys.TEXTURE_OPEN_FOLDER, Direction.LEFT);
+        this.copy.tooltip(UIKeys.TEXTURES_COPY, Direction.TOP);
 
-        this.playback = new UIIcon(() -> this.playing ? Icons.PAUSE : Icons.PLAY, b -> this.playing = !this.playing);
-        this.playback.tooltip(UIKeys.TEXTURES_BROWSER_PLAYBACK);
-        this.fit = new UIIcon(Icons.REFRESH, b -> this.zoom = 1F);
-        this.fit.tooltip(UIKeys.TEXTURES_BROWSER_FIT);
+        this.openFolder = TextureEditorStyle.icon(Icons.FOLDER, UIKeys.TEXTURE_OPEN_FOLDER, (b) ->
+        {
+            if (this.link != null)
+            {
+                File folder = TextureFiles.existingFolder(this.link);
+
+                if (folder != null)
+                {
+                    UIUtils.openFolder(folder);
+                }
+                else if (this.getContext() != null)
+                {
+                    this.getContext().notifyError(UIKeys.GENERAL_ERROR);
+                }
+            }
+        });
+        this.openFolder.tooltip(UIKeys.TEXTURE_OPEN_FOLDER, Direction.TOP);
+
+        this.playback = TextureEditorStyle.icon(() -> this.playing ? Icons.PAUSE : Icons.PLAY, UIKeys.TEXTURES_BROWSER_PLAYBACK, b -> this.playing = !this.playing);
+        this.playback.tooltip(UIKeys.TEXTURES_BROWSER_PLAYBACK, Direction.TOP);
+        this.fit = TextureEditorStyle.icon(Icons.REFRESH, UIKeys.TEXTURES_BROWSER_FIT, b -> this.zoom = 1F);
+        this.fit.tooltip(UIKeys.TEXTURES_BROWSER_FIT, Direction.TOP);
         UIElement buttonsRow = UI.row(4, this.copy, this.openFolder, this.playback, this.fit);
         buttonsRow.h(20);
 
@@ -193,8 +202,8 @@ public class UITextureInfoPanel extends UIElement
     @Override
     public void render(UIContext context)
     {
-        int outline = 0x18ffffff;
-        int bg = 0x28000000;
+        int outline = TextureEditorStyle.outline();
+        int bg = TextureEditorStyle.panel();
 
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
         context.batcher.box(this.area.x, this.area.y, this.area.x + 1, this.area.ey(), outline);
@@ -224,8 +233,8 @@ public class UITextureInfoPanel extends UIElement
             /* Big preview box */
             if (previewH > 30)
             {
-                context.batcher.box(previewX, previewY, previewX + previewW, previewY + previewH, 0x38000000);
-                context.batcher.outline(previewX, previewY, previewX + previewW, previewY + previewH, 0x20ffffff, 1);
+                context.batcher.box(previewX, previewY, previewX + previewW, previewY + previewH, TextureEditorStyle.recessed());
+                context.batcher.outline(previewX, previewY, previewX + previewW, previewY + previewH, TextureEditorStyle.outline(), 1);
 
                 this.previewArea.set(previewX, previewY, previewW, previewH);
                 context.batcher.clip(this.previewArea, context);

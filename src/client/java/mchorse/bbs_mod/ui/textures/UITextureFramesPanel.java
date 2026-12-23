@@ -192,13 +192,31 @@ public final class UITextureFramesPanel extends UIElement
                     int index = project.frameOrder.get()[frame];
                     int x = index % columns * width;
                     int y = index / columns * height;
-                    this.area.render(context.batcher, 0xff202020);
+                    boolean activeFrame = Math.floorMod(editor.session().frame, order.length) == frame;
+                    boolean hovered = this.area.isInside(context);
+
+                    this.area.render(context.batcher, TextureEditorStyle.recessed());
+
+                    if (activeFrame)
+                    {
+                        TextureEditorStyle.selectionGradient(context.batcher, this.area.x, this.area.y, this.area.ex(), this.area.ey());
+                    }
+                    else if (hovered)
+                    {
+                        this.area.render(context.batcher, TextureEditorStyle.hover());
+                    }
+
                     context.batcher.texturedBox(texture, Colors.WHITE, this.area.x + 2, this.area.y + 2, 36, 30,
                         x, y, x + width, y + height, texture.width, texture.height);
                     context.batcher.text(String.valueOf(frame + 1), this.area.x + 4, this.area.y + 34, Colors.WHITE);
-                    if (Math.floorMod(editor.session().frame, order.length) == frame)
+
+                    if (activeFrame)
                     {
-                            context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.WHITE);
+                        context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), TextureEditorStyle.accent());
+                    }
+                    else if (hovered)
+                    {
+                        context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), TextureEditorStyle.accentSoft());
                     }
                 }
             };
