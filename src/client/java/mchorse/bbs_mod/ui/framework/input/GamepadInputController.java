@@ -317,6 +317,7 @@ public final class GamepadInputController
 
         for (int i = 0, c = Math.max(Math.abs(x), Math.abs(y)); i < c; i++)
         {
+            menu.recordGamepadScroll(y != 0 ? Integer.signum(y) : Integer.signum(x));
             menu.mouseScrolled(active ? pointer.getX() : mouseX, active ? pointer.getY() : mouseY, Integer.signum(x), Integer.signum(y));
         }
     }
@@ -353,6 +354,7 @@ public final class GamepadInputController
             int y = this.getY(menu, mouseY);
             GamepadBinding binding = GamepadSettings.getBinding(context, this.all[index], this.isHeld(GamepadAction.MODIFIER));
 
+            menu.recordGamepadButton(this.all[index]);
             this.repeats[index].start(now);
             this.dispatch(() -> this.press(menu, index, binding, x, y));
 

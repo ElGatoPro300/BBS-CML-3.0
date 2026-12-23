@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.IViewportStack;
 import mchorse.bbs_mod.ui.framework.input.GamepadInputController;
 import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
 import mchorse.bbs_mod.ui.framework.input.TouchInputController;
+import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.renderers.InputRenderer;
@@ -272,7 +273,7 @@ public abstract class UIBaseMenu
 
     public boolean handleKey(int key, int scanCode, int action, int mods)
     {
-        if (action == GLFW.GLFW_PRESS)
+        if (action == GLFW.GLFW_PRESS && !this.gamepadInput.isDispatching())
         {
             inputRenderer.keyPressed(this.context, key);
         }
@@ -294,6 +295,16 @@ public abstract class UIBaseMenu
         }
 
         return false;
+    }
+
+    public void recordGamepadButton(GamepadButton button)
+    {
+        inputRenderer.gamepadButtonPressed(this.context, button);
+    }
+
+    public void recordGamepadScroll(int scroll)
+    {
+        inputRenderer.setGamepadScroll(scroll);
     }
 
     public void handleTextInput(int key)

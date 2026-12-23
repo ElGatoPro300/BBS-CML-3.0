@@ -278,6 +278,11 @@ public class Icons
     public static final Icon MOUSE_RMB = new Icon(ATLAS_EXTRA, "mouse_rmb", 31, 20, 6, 7, 64, 64);
     public static final Icon MOUSE_BODY = new Icon(ATLAS_EXTRA, "mouse_body", 24, 28, 14, 18, 64, 64);
 
+    public static final Icon GAMEPAD_BTN_ROUND = new Icon(ATLAS_EXTRA, "gamepad_btn_round", 0, 46, 18, 18, 64, 64);
+    public static final Icon GAMEPAD_PILL_LEFT = new Icon(ATLAS_EXTRA, "gamepad_pill_left", 20, 46, 6, 18, 64, 64);
+    public static final Icon GAMEPAD_PILL_REPEATABLE = new Icon(ATLAS_EXTRA, "gamepad_pill_repeatable", 26, 46, 8, 18, 64, 64);
+    public static final Icon GAMEPAD_PILL_RIGHT = new Icon(ATLAS_EXTRA, "gamepad_pill_right", 34, 46, 6, 18, 64, 64);
+
     public static Icon register(Icon icon)
     {
         if (ICONS.containsKey(icon.id))
