@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** SF0 written and SF0b (how each form is drawn, section 16) done, no code yet. Decisions signed off in
-> conversation (2026-12-22); section 15 lists what is still open. Follows
+> **Status:** SF0 written; SF0b (how each form is drawn, section 16) and SF0c (the bevel and the welds of BBS FS, section 17)
+> done; no code yet. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`.
 
 ## 1. What is built
@@ -35,6 +35,7 @@ every pass that draws it.
 | [BBSVFX](https://github.com/xavineditor/BBSVFX) (Xavin) | MIT | Smear and motion lines per bone |
 | [BBSVFX-CML-port](https://github.com/CameleonGamer/BBSVFX-CML-port) | MIT | The same logic adapted to CML 2.0 and 2.1 |
 | [SMEAR](https://hal.science/hal-04576817v1) (Basset, Bénard, Barla, SIGGRAPH 2024) | Paper; its [Blender add-on](https://extensions.blender.org/add-ons/smear/) is GPL-3 | Elongated in-betweens by motion offsets |
+| [BBS FS](https://github.com/Wemppy4/bbs-fs) (Wemppy) | MIT | The bevel it had and removed, and its welds (section 17) |
 
 **No code is copied from any of them.** The code of the GPL add-on was not read and must not be. What is taken is ideas:
 
@@ -69,7 +70,7 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 
 | Id | Decision |
 |---|---|
-| D-SF1 | **One modifier, two modes.** `mode` is stored, not keyed. Curved falls back to Simple on a form that cannot, and the panel says so. |
+| D-SF1 | **One modifier, two modes.** `mode` is stored, not keyed, and is **Simple by default**, also once Curved exists. Curved falls back to Simple on a form that cannot, and the panel says so. |
 | D-SF2 | **The Step Interpolation is respected.** Under a Step the smear goes from the previous held pose to the current one and **stays for the whole hold**. There is no duration parameter: the author switches the modifier on for the moments that need it (`enabled` and `envelope` are keyed). |
 | D-SF3 | **It is meant for short moments.** The defaults look right on a fast movement; no parameter exists only to hide it the rest of the time besides the minimum speed. |
 | D-SF4 | **Global and local motion** use the words of the Trail anchor (section 5.2). Default: World. |
@@ -81,7 +82,7 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF10 | **Picking and gizmos use the form without smear.** |
 | D-SF11 | **Structures are included** in Curved, up to a size set by the user; above it they use Simple. |
 | D-SF12 | **Motion Lines is a separate modifier** and shares only the source of motion. |
-| D-SF13 | **The dissolve is part of the Smear**, so the author does not add one modifier per limb. It uses the pattern of the Texture Transition. |
+| D-SF13 | **The dissolve is part of the Smear**, so the author does not add one modifier per limb. It uses the pattern of the Texture Transition, with a hard edge of whole pixels. |
 | D-SF14 | **Flat forms get Curved too** (billboard, image, video, framebuffer, label), and so does the fluid form. |
 | D-SF15 | **The first person arm stays out** of this series. |
 
@@ -177,10 +178,12 @@ p' = path(p, t · L / length of the path)
 - Each vertex follows its own bone, so an elbow that bends counts. The box and the strength belong to the piece.
 - `lead` pushes the leading side forward along the present direction. It does not read the future, which a live form does not have.
 - `noise` changes the length by strips of the texture, for ragged ends.
-- Normals are made again from the deformed faces, and the tangents with them for the shader packs.
+- The normal of a point comes from its **neighbours in the grid** after they moved, not from the face at rest nor from each cell: the first looks like a flat
+  sticker over a bend and the second shows facets. The tangents for the shader packs are made with them.
 
 A cube has 8 corners, so a face is cut into a grid before it is deformed. The level (1, 2, 4 or 8 cuts per side) comes from how
-much the path turns: a straight one needs none. The cut mesh is kept per limb and level; only the positions change per frame.
+much the path turns: a straight one needs none. The cut mesh is kept per limb and level; only the positions change per frame. A face
+that turns is cut along **both** sides: long cells crease into a sawtooth when a face twists.
 
 ### 6.4 Dissolve
 
@@ -259,8 +262,13 @@ public interface GeometryDeform
 }
 ```
 
-- **`GeometryPiece`**: the bones of the piece, its box and its spaces. **`GeometryFace`**: 3 or 4 corners with their normals and UV. **`FaceGrid`**: the cut.
+- **`GeometryPiece`**: the bones of the piece, its box and its spaces. **`GeometryFace`**: 3 or 4 corners with their normals and UV. **`FaceGrid`**: the cut, as
+  points shared by the cells around them. The place of a point on the texture never changes, so per frame only positions and normals are made, once per point.
+- A cell that is left out is only missing from the **list of cells**. The points do not change.
 - **`GeometryDriver`** runs the deforms of a piece in stack order over its faces and makes the normals again. It is the only one that does.
+- **A posed mesh is kept by what shaped it** (the path of the bone in its own space, the bend, the parameters read) and not by who drew it. The space of the bone does not
+  depend on the camera, so the world, the shadow, the glint and a paused film share one mesh. About 16 are kept per model, the one used longest ago is
+  written again, and one that a queued translucent draw still needs is not touched until the end of the frame.
 - A twist or a taper later writes `move` and `cuts` and works in every form at once. That is the test of the design.
 - A bevel does not fit here and should not: it is of the **Edit** family.
 
@@ -404,7 +412,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
-| **SF6** | Base of section 7: contract, driver, `FaceGrid` with cells left out, table, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
+| **SF6** | Base of section 7: contract, driver, `FaceGrid` with shared points and cells left out, table, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
 | **SF7** | Curved on cubic models: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
@@ -454,19 +462,16 @@ In the game (the author, or on request):
   repeat the whole film up to eight times. SF2 needs a variant that keeps every sample of the window in **one** pass, and measures it in a long film. If it
   is still too much, the evaluation is the one of a Trail copy without history, which is cheaper and less exact in the walk cycle.
 - **Memory of the bake.** It is recorded for the forms with an active Smear or Lines only, and dropped when they end.
-- **Cost of Curved.** Measured in section 16.4: 0.1 to 0.6 ms per player on the CPU. It is only paid while something moves over the minimum speed.
+- **Cost of Curved.** Measured in section 16.4: 0.05 to 0.2 ms per player on the CPU. It is only paid while something moves over the minimum speed.
 - **Structures.** By the same figures 100,000 vertices are about 2 ms per frame. Hence the limit.
 - **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer does not take part in it, so the slow path is used while it smears, as with the recorder of `MobQuadSorter`.
 - **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.
 
-## 15. Open points and what is taken for granted
+## 15. What is closed and what is taken for granted
 
-**Open, to be answered by the author:**
-
-1. **Hard edge of the dissolve.** Leaving cells out gives whole pixels, without the soft edge or the glow of the Dissipation (section 6.4).
-2. **Default mode.** Proposed: Simple until SF7, then Curved for a new modifier, as it falls back by itself. The ones already saved keep theirs.
+**Closed by the author:** the dissolve has a hard edge, and the default mode is Simple.
 
 **Told to the author, with no objection:**
 
@@ -487,7 +492,7 @@ Read in the code. Nothing was run in the game.
 
 | Way | What was found | What it asks for |
 |---|---|---|
-| **Limb mesh** | The body, the glint and the colour passes draw the buffer of `getDrawVao`. The shells go through `BentVaos`, which cuts and bends a VAO that keeps its data (`setData`). `updateGeometry` already replaces positions, normals and tangents of a live buffer | The same steps with another maths. The caches keep 8 shapes by **angle**; a smear changes in each frame, so it needs one buffer per draw that is written again, shared by the passes of that draw |
+| **Limb mesh** | The body, the glint and the colour passes draw the buffer of `getDrawVao`. The shells go through `BentVaos`, which cuts and bends a VAO that keeps its data (`setData`). `updateGeometry` already replaces positions, normals and tangents of a live buffer | The same steps with another maths. The caches keep 8 shapes by **angle**; here the key is the one of section 7 and the queued draws have to hold theirs |
 | **Skinned mesh** | One place: `BOBJModelVAO.updateMesh`, right after `processData`. The arrays are on the CPU there | A hook in that place, no GPU skinning while it smears, and the mesh marked as changed. The triangles are not cut, so a coarse mesh bends in few steps |
 | **Vertex stream** | Mobs, items, blocks, text, armor and block entities end in `CustomVertexConsumerProvider.getBuffer`. `MobQuadSorter` already records quads and writes them later, and `GlintFormUvConsumer` already takes a position back to the space of the form | A consumer that keeps four vertices, takes them to the form, runs the driver and writes the cells |
 | **Flat mesh** | Billboard, video and framebuffer share `TexturedQuadPass`. Everything there takes the four corners (`quadXY`), about twenty-five methods between that class, `OutlineFlatPass` and `OutlineFlatContour` | A `FlatMesh` in place of the corners. The most scattered change of the four |
@@ -506,22 +511,24 @@ outline should show them flat. Not seen in the game. `FlatMesh` fixes it in SF10
 - **The end of a quad.** Text and glint layers have no normal, so a vertex does not say when it ends. The last quad is written before the layer changes or is drawn, where `MobQuadSorter.flushActive` is called.
 - **Structures** draw from a GPU buffer without a shader pack. While they smear they take the CPU path (`BakedStructure.render`), the one they always use with a pack.
 - **Extruded** builds its mesh in `TextureExtruder` and does not keep the arrays: it has to keep them (`setData`) when a form asks. Its pixels are cut already, so it needs no more cuts.
-- **BOBJ dissolve:** a triangle that is left out collapses into a point, as the mesh cannot lose faces. The pattern is of triangles and not of pixels.
-- **Copies of a model.** Several forms share one model, so the deformed buffers belong to the draw and not to the model.
+- **BOBJ dissolve:** a triangle that is left out collapses into a point, as the mesh cannot lose faces. The pattern is of triangles and not of pixels. The tangents are made **before** the collapse: a triangle without area breaks them.
+- **Copies of a model.** Several forms share one model, so a deformed buffer is found by its key and never by the model alone.
 
 ### 16.4 Cost
 
-A throwaway test outside the game: a player with both layers (72 faces), a path of 4 samples, a direction and a box per vertex, normals made again.
+A throwaway test outside the game: a player with both layers (72 faces), a path of 4 samples, a direction and a box per point, normals made again. The first
+version made each corner of each triangle by itself; the second shares the points, as the welds of BBS FS do (section 17).
 
-| Case | Faces | Time per player |
-|---|---|---|
-| Corners only | 72 | 0.01 ms |
-| 4 cuts per side | 1,152 | 0.15 ms |
-| 8 cuts per side | 4,608 | 0.60 ms |
-| Dissolve, cells of 1 texel | 3,264 | 0.42 ms |
-| Dissolve, cells of 2 texels | 816 | 0.10 ms |
+| Case | Points | Each corner by itself | Shared points |
+|---|---|---|---|
+| Corners only | 288 | 0.01 ms | 0.01 ms |
+| 4 cuts per side | 1,800 | 0.15 ms | 0.06 ms |
+| 8 cuts per side | 5,832 | 0.60 ms | 0.20 ms |
+| Dissolve, cells of 1 texel | 4,360 | 0.42 ms | 0.16 ms |
+| Dissolve, cells of 2 texels | 1,400 | 0.10 ms | 0.05 ms |
 
-It leaves out sending the vertices to the GPU and the tangents of a shader pack. Twenty players at 4 cuts are about 3 ms per frame. 8 cuts are only worth it in wide turns.
+With shared points and a list of cells there is also about a quarter of the data to send (42 KB and not 162 for 4 cuts). It leaves out the sending itself and the tangents of a shader pack.
+Twenty players at 4 cuts are a little over 1 ms per frame. 8 cuts are only worth it in wide turns.
 
 ### 16.5 Verdict
 
@@ -533,3 +540,52 @@ It leaves out sending the vertices to the GPU and the tangents of a shader pack.
 | Skinned mesh | Medium | One place to hook |
 
 No form is blocked. The hard part of the series is still the source of motion (SF2), which both modes and the lines need.
+
+## 17. SF0c: the bevel and the welds of BBS FS ✅ (read-only, December 2026)
+
+Read in the history of the repository. Nothing of it was run.
+
+### 17.1 The bevel
+
+There is no branch of its own: it is one commit, `f1adf484b` (2026-07-08), in the history of every branch, removed whole two weeks later by `211ff34dc` and its twin `c0c10a089`. The message says it was
+removed **by request** and gives no technical reason, so none is assumed here.
+
+What it was: two values of the **model** (radius in pixels and segments), not of a form and not animated. `ModelCubeBevel` rebuilt the faces of each cube once, before its buffers were made: each face
+got smaller by the radius, each edge became a strip of a quarter of a cylinder and each corner an eighth of a sphere.
+
+| What it shows | For us |
+|---|---|
+| It runs once and the result is kept | Confirms the **Edit** family of section 7, apart from Deform |
+| The faces it makes are ordinary ones, so what comes after did not know about it | Confirms the order: edit, bend, deform |
+| It first had to teach the renderers to take **triangles** and a **normal per vertex**. That part stayed when the bevel left | Ours skip any face without 4 corners (`CubicCubeRenderer`, `CubicVAOBuilderRenderer`, `BendCutter`) and have one normal per face. `GeometryFace` takes 3 or 4 corners and their normals from the start |
+| The welded faces were left sharp, with a list of faces it could not touch | A bevel here has to leave alone the faces that a joint cuts |
+| A corner that took one single point of the texture broke the tangents | No face without area on the texture. The same rule is in the BOBJ dissolve (section 16.3) |
+| It changed the faces of the model itself | As a modifier it cannot: a model is shared by all its forms. It needs a version of the mesh per set of parameters |
+
+With 2 segments a cube goes from 6 faces to 62, and with 4 to 182.
+
+**A future bevel needs, before anything else:** triangles and normals per vertex in the cubic renderers, a version of the mesh per set of parameters, and an answer for the outline (`OutlineShellBuilder` works from the box of
+each cube and faces of 4 corners). None of it is needed by Smear, so it is **not** added to this series.
+
+### 17.2 The welds
+
+More useful than the bevel. They bend the joint between two bones, as our cubic bends do, and they went through the problem Curved has: a mesh with a new shape in each frame.
+
+| Step | What they did | What it taught them |
+|---|---|---|
+| June | Cut and bend in each pass, on the CPU | Almost every bone of an animated character left its buffer, in the world, the picking and the shadow |
+| `ca6eece00`, August | Pose it once in the space of the model and keep it by a key made of the pose | The maths does not depend on the camera, so all the passes share it and a paused film costs nothing |
+| `069e40554`, September | Make each point once and let the cells share it | 384 points were being made where 81 were enough |
+| `dba394d7c`, September | Normals from the grid after it moved | With the ones of the rest the light stays flat over a bend |
+| `afe46188a`, October (`WeldMesh`, `WeldBandVAO`) | Lay the grid out once; per frame, only positions and normals go to the GPU | It replaced the two versions before it |
+
+They ended where section 7 wants to start. What this changes in the plan is already written in sections 6.3, 7 and 16: shared points, normals from the neighbours, cuts along both sides, a cache by key and a mesh lent to the queued draws.
+
+### 17.3 What does not carry over
+
+- Their band covers cubic models only. The other three ways of section 16.1 have no precedent there.
+- Their grid draws with a list of cells. Our limb buffers also hold the pieces the soft queue sorts and the sides of the shells, both as ranges of vertices. SF6 decides if they become ranges of cells or if the shared points are written out per corner, which
+  keeps the gain on the CPU and gives up the one of the data.
+- They have no motion source: SF2 stays as hard as it was.
+
+**Verdict.** SF6 and SF7 start from a known answer and lose most of their doubts; their difficulty goes from finding the design to writing it. The phases do not change.
