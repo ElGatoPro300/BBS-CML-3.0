@@ -1,0 +1,240 @@
+# Modifiers: one core for the stack (SC0)
+
+> **Status:** SC0 written (2026-12-23), no code yet. For **3.0.1**, on the branch `master-for-smart`, before the
+> [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). Two decisions are open (section 8).
+> Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
+> [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
+
+## 1. The question
+
+Does the stack work as the one of Blender? There, a modifier takes the result of the ones above it, changes it and hands it on. It does not know which ones they are, and the order is the only thing that joins them.
+
+**Answer: mostly yes, and it does not need a rewrite.** Two things do not follow the order, and one subject (time) still makes some modifiers and some renderers know about others.
+
+What was checked: the code as it is at `1001be11d`, the two documents above, and two throwaway tests outside the game. Nothing was seen in the game. The manual of Blender was only read through search extracts, as its site refuses automated
+readers, and its source code (GPL) was not opened.
+
+## 2. What is right already
+
+| Point | State |
+|---|---|
+| Order | One list, from the top row to the bottom row. Form and film modifiers mix through anchors (`ModifierEvaluationOrder`) |
+| A modifier does not know its neighbours | It implements capabilities (`modifiers/effects`) and the walks call whatever has them |
+| Two modifiers on the same thing | The state or the table they write to decides how they add up |
+| Cost | A form with 10 modifiers and no keys: 1.9 µs for the pose walk and 1.0 µs for the tables, outside the game. In the heavy scene of the audit the modifiers were about 3 ms of a frame of 40, and the draws of the copies the rest |
+| Domain without the game | Only two migrations import a logger |
+
+**One difference is kept on purpose.** Blender hands a mesh from one modifier to the next. Here each kind of data has a table of its own (pose, colour, glint, outline...), as a form is not one mesh: it is a pose, textures and several passes, many of them drawn by the game.
+The order holds inside each table, and against a Trail, an Array and a Step. Modifiers of different tables do not affect each other, so their order between them says nothing. The modifiers that change the geometry are the first that need a real chain, and they have one
+(`GeometryChain`, section 7 of the Smear blueprint).
+
+## 3. What is not
+
+| Id | Finding | How it was confirmed |
+|---|---|---|
+| **K1** | **The order of the colours is ignored.** The plan always runs every Tint, then every Paint, then every Grade. A Grade above a Tint gives the same as below. It is decision D-C12 of the colour series, taken from 2.2, and nothing in the editor says it | Test: both orders give `TINT GRADE` and the same colour |
+| **K2** | **The Action Overlay ignores the time.** A Step above it does not hold it and a rule on `time` does nothing, though the catalog offers that rule | Test at tick 40: with a rule of 10 a Transform Overlay reads 10 and the Action Overlay 40; with a Step of 16 they read 32 and 40 |
+| **K3** | **The time of a modifier is worked out in six places**, with the same recipe written again: the tick of the generator, then the rule on `time`, then the Step. K2 is a seventh walk that never got it, and the one of the copies (`CopyRenderer`) lacks the Step | Reading |
+| **K4** | **The Step is a special case.** `StepTimeline` looks for `StepModifier` in 16 loops, most of them the same but for one condition. Another modifier that changes the time would need the same places again | Reading |
+| **K5** | **Each type decides by itself whether it is on.** About 19 places ask for `muted` and the keyed `enabled` | Reading |
+| **K6** | **Only the overlays follow the fade of an animation state.** A Shake, a Math or a Replace in a state start and end at full strength | Test: with a fade of 0.5 a Transform Overlay moves half; a Shake and a Math move the same as with 1 |
+| **K7** | **The scope of a pose modifier is read by hand in four appliers** (Shake, Formula, Transform Overlay, Pose Overlay), three of them with a copy of the same private method | Reading |
+| **K8** | **There are two walks over the same tree of stacks**, `ModifierPosePlayback` and `ModifierStackWalk`. The first one does not fill `framebufferBoundary`. Nothing reads it there today | Reading |
+| **K9** | **A new table is three edits in the core** (a bit, a branch, a field of a record with seven), and an addon cannot add one | Reading |
+| **K10** | **A Trail and an Array are joined by a special case**, only when there are exactly those two (`CopyNesting#planFollowing`) | Reading |
+| **K11** | **Texts that are out of date.** The tip of the list says that dragging a track changes its owner (it has not since O3), and two sections of the design document say that the lowest track runs first | Reading |
+
+## 4. Goal and limits
+
+**Goal.** What a modifier needs to know about the others (when it runs, whether it runs, how strong) is answered in **one place** of the core. A modifier only says what it does.
+
+**Rules of the series:**
+
+- Behaviour stays **identical**, apart from K1, K2 and K6, which are faults and are named in the notes of the version.
+- **The renderers are touched as little as possible.** The 3.0 lives in eight more branches, one per game version. In all of them the domain of the modifiers differs from `master` in **one** file. Of the nine client files this series touches, up to five differ.
+- **Java 17.** The branches 1.20.1 and 1.20.4 compile with it, so no `switch` over patterns nor record patterns.
+- No change of saved data, except the mark of K1 if it is needed (section 8).
+
+**Not done, and why:**
+
+| Left out | Why |
+|---|---|
+| Keeping the merged list of a stack between frames | Merging costs 0.17 µs and 552 bytes for 10 modifiers. Not worth a cache that can be out of date |
+| One mesh or one state that goes through every modifier | Section 2 |
+| Parameters by instance instead of by type (F3 of the audit) | It belongs to the first phase of the shader modifiers (L3), which is what asks for it |
+| Moving the classes of each type to other packages | It would touch hundreds of imports in nine branches and change nothing that runs. New types follow the rule of SC4 |
+
+## 5. Design
+
+### 5.1 Time (K2, K3, K4)
+
+**What changes the time is a capability**, and the Step is its first type:
+
+```java
+/** A modifier that changes the time that what comes after it is read at. */
+public interface ITimeModifier   // modifiers/effects
+{
+    /** Whether it changes the time of a target. The tick of the env is the time the ones before it left. */
+    boolean coversTime(TimeTarget target, ModifierEnv env);
+
+    /** The time after it. */
+    float applyTime(ModifierEnv env);
+
+    /** The most that time can be behind the real one, in ticks: how much more history a copy has to keep. */
+    float timeLag(ModifierEnv env);
+}
+```
+
+**`TimeTarget`** (`modifiers/runtime`) says **what** is read. It is a record with a kind and what that kind needs, made by factories. It takes the place of the methods of `StepTimeline`:
+
+| Kind | Takes the place of |
+|---|---|
+| `MODIFIER` (the keys of a modifier of the Form or Limb scope) | `formTime` |
+| `PROPERTY` (path, component), `POSE` (path, prefix, bone), `TRANSFORM` (path, component) | `propertyTime`, `propertyComponentTime`, `transformTime` |
+| `PROCEDURAL`, `PHYSICS` (prefix, bone), `TEXTURES` | `proceduralTime`, `physicsTime`, `textureTime` |
+| `CHANNEL` (id), `CLIP` (clip, track) | `channelTime`, `clipTime` |
+| `ANY` (anything it steps) | `leadTime`, `leadLag` |
+
+**`ModifierTimeline`** (`modifiers/runtime`) has the only loop: it folds the time through the modifiers with the capability, down to a modifier or to the end. `covers`, `lag` and `has` ask the same list. The groups of a Step, its bindings and its scope stay in the
+`step` package, inside one `coversTime`.
+
+**`ModifierClock`** is the recipe of K3 for one walk: the tick of the generator, the rule on `time`, the timeline. It gives the `ModifierEnv` of each modifier. Every walk uses it:
+
+| Walk | Target it asks for |
+|---|---|
+| Pose, tables | `MODIFIER` |
+| Properties of the form | `MODIFIER` |
+| Channels of the entity, clips | `CHANNEL`, `CLIP` |
+| Copies of a generator | `MODIFIER` |
+| Actions of a model | `MODIFIER`, without the ticks of a generator: a copy replays the pose of the original, so its overlays are read at the time of the original (decision of the Action Overlay series) |
+
+**For the Smear Frames:** SF2 needs the time of each group (movement, pose, transform) at a past moment. It asks `ModifierTimeline` and does not learn what a Step is.
+
+### 5.2 One walk (K8)
+
+`ModifierPosePlayback` keeps its entry points and leaves the loop: it becomes a visitor of `ModifierStackWalk`, which also gives the path of the properties of each stack. There is one order of ancestors, form and film, in one method.
+
+**Care:** the pose walk prepares the Variables rules even when it has nothing to do, and other code reads what it left on the maps (the planner of the copies, `FilmObjectOffsets`, `ParticleAgeRamp`). That has to stay: the rules are prepared as today, whoever takes part.
+
+### 5.3 Whether it runs (K5)
+
+The walk asks before it calls: a modifier that is muted, or whose `enabled` is off at its tick, is not visited. The capability methods lose that code.
+
+- `ModifierGate.open(modifier, env)` is that question. What reads a modifier at **other** ticks (the ropes and the particles, which make past ticks again) asks it too.
+- `Modifier#gatesItself()`, false by default, is for the ones that still act when they are off. A Trail that was just switched off fades out.
+- A Step is asked by the timeline, at the time it receives.
+
+### 5.4 How strong, and where (K6, K7)
+
+- `Modifier#strengthAt(env)`: the envelope between 0 and 1, times the fade of the animation state. The fade travels in `ModifierEnv`, so nobody asks the frame for it.
+- `PoseReach` (`modifiers/runtime`, next to `LimbReach`): from a target and an env, how strong the modifier is on the form, on its base transform, on a body part or on a bone. The four appliers use it and keep only their maths.
+
+### 5.5 Tables that can grow (K9)
+
+A capability with a table is described by an object and registered, instead of written in the collector:
+
+```java
+/** A capability whose modifiers fill a table for each form. */
+public final class ModifierCapability<T>
+{
+    /**
+     * @param marker     what a modifier implements to take part
+     * @param table      makes an empty table
+     * @param contribute writes one modifier on the table
+     * @param finish     the table the draws read, or null when it says nothing
+     */
+    public static <M, T, R> ModifierCapability<R> register(String id, Class<M> marker, Supplier<T> table, Contributor<M, T> contribute, Finisher<T, R> finish)
+}
+```
+
+- `ModifierCapabilityTables#get(capability)` gives the table. The seven that exist keep their methods (`color()`, `glint()`...), which read from it, so **no renderer changes**.
+- What is special of one type leaves the collector: the clock of the Glint goes to the contributor of the Glint.
+- **Rule from here on:** a new type keeps its interface, its target and its table in **its own package** and registers them. `modifiers/effects` keeps only what is common. The seven old ones stay where they are.
+- It is internal, as the geometry contract, until one more type has used it. Then it is documented for addons.
+
+### 5.6 Colours in the order of the stack (K1)
+
+`ColorTable#plan` writes the effects of the shader (Tint, Paint, Grade) in the order they were contributed. The shader already runs them in the order it is given, on models and on particles, so it does not change.
+
+| Stays as it is | Why |
+|---|---|
+| Glows and luminous paints after the effects of the shader | They are draws of their own, over the form |
+| The alphas | They only multiply or set the opacity |
+| The pass over the whole texture, used where the shader cannot run | It takes one grade and one paint, in a fixed order. To look at in SC5; if it cannot follow the order it is a row of the table of limits |
+
+What goes past the limit of effects of the shader is now the **last ones of the stack**, and `ColorLimitOverflow` says the same. Saved films are section 8.
+
+### 5.7 Trail and Array (K10)
+
+The case that exists: a Trail spaced by distance follows the path of **each copy** of the Array after it, instead of the path of the form. With one more generator it stops doing it. The general form is that any generator spaced by distance follows the copies of the one after it, at any place of the
+nesting. It is written only if a film shows that it is missed (section 6, SC7).
+
+## 6. Phases
+
+Each phase compiles, is one commit or more, and keeps the behaviour except where it says so. One phase per request.
+
+| Phase | Content | Closes | Difficulty and reasoning |
+|---|---|---|---|
+| **SC0** ✅ | This blueprint | | |
+| **SC1** | `ModifierClock`: the six walks and the Action Overlay use it. **Fixes the Action Overlay** | K2, K3 | **Medium** · reasoning high |
+| **SC2** | `ITimeModifier`, `TimeTarget`, `ModifierTimeline`. The Step implements it and `StepTimeline` goes away | K4 | **High** · reasoning high. 56 calls in film, live, physics, particles and the walks |
+| **SC3** | One walk, and the gate in the core | K5, K8 | **High** · reasoning high. Every modifier goes through it |
+| **SC4** | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
+| **SC5** | Colours in the order of the stack | K1 | **Medium** · reasoning medium. Little code; the care is in the saved films |
+| **SC6** | `strengthAt` and `PoseReach`, with the fade of the states if it is decided | K6, K7 | **Medium** · reasoning medium |
+| **SC7** | *Optional:* the general form of the Trail that follows an Array | K10 | **Medium** · reasoning high |
+| **SC8** | The tip of the list in the 22 languages, the design document, `how-to-modifier.md` (time, gate, strength, a new table), review of the limits, in-game checklist | K11 | **Low** · reasoning low |
+
+**Order against the Smear Frames.** SC1 to SC4 go **before** SF1a: SF1a registers its table with SC4, `SmearModifier` leaves the gate to the core and SF2 asks the timeline. SC5 to SC8 do not depend on Smear and can go before, between or after its phases.
+
+**Cut line.** After any phase the code is complete. If time runs short, SC1 is worth having by itself, as it fixes a fault.
+
+## 7. Verification
+
+**The net.** The checks that covered this part were pruned on 2026-12-16 (`307e3f296`), and what is left covers little of it (`check_rule_time.py`, `check_modifier_capability.py`, `check_color_modifiers.py`, `check_modifier_type_contract.py`). SC1 to SC3 and SC6 bring back **into the scratch folder**,
+from the commit before that one:
+
+| Phase | Checks brought back |
+|---|---|
+| SC1, SC2 | `StepCheck`, `ModifierOwnTimeCheck`, `RuleTimeTrailCheck`, `RuleTimeStateCheck`, `ReplayOrderCheck` |
+| SC3 | `TrailPhasesCheck`, `ResultPoseDeltasCheck`, `MathPoseCheck`, `ReplacePoseCheck`, `OverlayTransformCheck`, `OverlayTextureCheck`, `TrailFactorsCheck` |
+| SC6 | The ones of SC3 |
+
+They run on the code **before** the change first, so a failure that was already there is not blamed on the phase. They are kept out of the commits, by the rule of `AGENTS.md`.
+
+- **Comparison.** SC2 and SC3 also compare the old and the new code over the same stacks made at random (types, scopes, keys, two Steps, a Trail, a rule on `time`), number by number.
+- **One check is worth keeping:** that **every** walk gives a modifier the same time. It is what failed in K2 without anybody noticing. It goes into `check_rule_time.py`, which already compares two walks.
+- **The other versions.** After the merge, the conflicts expected are in `StepLiveHold`, `CopyFilmRenderer`, `CopyLiveRenderer` and `CopyRenderer` (1.21.11 and 26.x).
+
+**In the game (the author, or on request):**
+
+- [ ] An Action Overlay with several keys, below a Step of 8, and with a rule on `time`. The same inside a Trail.
+- [ ] A Step with each of its groups on its own, in a film and on a morphed player, with a mob, a model with physics and a particle form.
+- [ ] A Trail of 10 copies and an Array, with the Step above and below.
+- [ ] A Trail switched off with its fade out.
+- [ ] A Grade above and below a Tint, on a model, a mob, a block, a label and a particle, with a shader pack and without.
+- [ ] A film of 3.0 with a Grade above a Tint: it looks the same as in 3.0.
+- [ ] A state with a Shake that fades in and out.
+- [ ] A film with several kinds of modifiers looks the same before and after SC1 to SC4.
+
+## 8. Open decisions
+
+**Q1. The colours and the films already saved (SC5).** With the new order, a film with a Grade above a Tint would change its look. A stack is saved as a plain list, with no version to tell the old ones apart.
+
+| Option | What it means |
+|---|---|
+| **A. In 3.0, before it is published** *(recommended if there is still time)* | This phase alone goes to `master`. Nobody has a film made with a published 3.0, so there is nothing to keep |
+| **B. In 3.0.1, with a mark** | Each colour modifier saved from 3.0.1 on carries a mark. Without it, the effects that meet on a form run in the old order. When the two orders would differ, the panel says it and offers to change to the new one, as one step of undo. Old films look the same, at the price of an old path to keep |
+| **C. In 3.0.1, without a mark** | The simplest. Some films change their look |
+
+Without an answer, the plan is **B**.
+
+**Q2. The fade of the animation states (SC6).** Should every modifier with an envelope follow the fade of the state it is in, as the overlays do? Proposal: **yes** (Shake, Math, Replace, Material, ropes, Trail and Array). It changes how a state with a Shake looks today: it would come in little by little. The ones with no
+envelope (colours, glint, outlines, particles) would stay as they are.
+
+## 9. Risks
+
+- **K2 changes films.** An Action Overlay below a Step will start to be held. It is what the Step promises, but a film may have been made around the fault. It goes in the notes of the version.
+- **Two Steps with keys.** Today "is it covered" reads the settings at the real tick and "what time is it" at the time the Step before left. The fold reads both at the second one. They only differ with two Steps whose groups are keyed. The comparison of SC2 has to count that case apart.
+- **Rules left on the maps.** What the Variables rules give is kept in a place shared by the whole replay, and some code trusts that another walk left it there (section 5.2). SC3 keeps that as it is. Making it travel with the draw would be cleaner, but it is not needed by anything here.
+- **Merges.** While this branch is apart, `master` goes on with fixes for 3.0. `StepTimeline` disappears in SC2: a fix in it has to be moved by hand.

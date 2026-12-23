@@ -2,7 +2,8 @@
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
 > (the references read again, section 19) and SF0e (deformer systems with an open license, section 20) done; no code yet. Decisions signed off in conversation (2026-12-22), none left open. Follows
-> [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`.
+> [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
+> **Before SF1a:** phases SC1 to SC4 of [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), which give this series the time of each group, the switch of a modifier and a table that can be registered.
 
 ## 1. What is built
 
@@ -271,7 +272,8 @@ adapters and not one per form:
 | **Core** | The capability, the table, what a modifier asks for, the deform of a piece as a matrix, and how several of them add up on a bone | SF1a |
 | **Mesh engine** | Faces, cuts, points, cells, normals, the cache, and the four adapters | SF6 on |
 
-**Contract**, without imports of the game. The capability goes in `modifiers/effects`, next to the others (`IRopeModifier`, `RopeTarget`), and the rest in `modifiers/geometry`:
+**Contract**, without imports of the game. Everything goes in `modifiers/geometry`, the capability and its target too, and the table is **registered** as a `ModifierCapability` instead of
+written in the collector (SC4 of the stack core series):
 
 ```java
 /* ---- Core, SF1a ---- */
@@ -462,14 +464,13 @@ variables and one set of texts.
 
 | Class | Layer | Role |
 |---|---|---|
-| `modifiers/effects/`: `IGeometryModifier`, `GeometryTarget` | Domain, new (SF1a) | The capability, next to the ones that exist |
-| `modifiers/geometry/`: `GeometryEffect`, `GeometryDeform`, `GeometryTable`, `GeometryPiece`, `GeometryContext`, `GeometryChain` | Domain, new (SF1a) | The core of section 7 |
+| `modifiers/geometry/`: `IGeometryModifier`, `GeometryTarget`, `GeometryEffect`, `GeometryDeform`, `GeometryTable`, `GeometryPiece`, `GeometryContext`, `GeometryChain` | Domain, new (SF1a) | The core of section 7 |
 | `modifiers/geometry/mesh/`: `MeshDeform`, `GeometryFace`, `FaceGrid`, `GeometryPoints`, `GeometryCell`, `GeometryKey`, `GeometryDriver` | Domain, new (SF6) | The mesh engine of section 7 |
 | `modifiers/runtime/`: `LimbPieces` | Domain, new (SF1a) | From the chosen limbs to pieces (a bone and its children, or each bone apart), next to `LimbReach`. Motion Lines uses it too |
 | `modifiers/motion/`: `MotionPath`, `MotionFrame`, `MotionSettings`, `MotionStrength` | Domain, new (SF1b) | Path, which motion counts, shared parameters, speed to strength |
 | `modifiers/smear/`: `SmearModifier`, `SmearModifierType`, `SmearVariables`, `SmearMode`, `SmearDeform` | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
-| `ModifierCapabilityCollect`, `ModifierCapabilityTables` | Domain, changed | Two tables more |
+| `ModifierCapability` | Domain, used | Registers the two tables; the collector does not change (SC4) |
 | `modifiers/motion/` (client): `MotionSampler`, `FilmMotionSource`, `LiveMotionSource` | Adapter, new | History or evaluation of the past |
 | `CopyAdapters` | Adapter, changed | The bake is armed by whoever needs it, with the longest window |
 | `cubic/render/DeformedLimbCache` | Adapter, new | The mesh of a limb deformed for one draw, over `BentLimbCache` |
@@ -493,9 +494,9 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF0** ✅ | This blueprint | |
 | **SF0d** ✅ | The references read again (section 19) | |
 | **SF0e** ✅ | Deformer systems with an open license (section 20) | |
-| **SF1a** | Core of the geometry sub-API: capability, table in the walk that exists, effect, deform as a matrix, pieces, chain per bone. No type uses it yet: nothing changes on screen | **Medium** · reasoning high. Little code, but all that comes later stands on it |
+| **SF1a** | After SC1 to SC4. Core of the geometry sub-API: capability, table registered in the walk that exists, effect, deform as a matrix, pieces, chain per bone. No type uses it yet: nothing changes on screen | **Medium** · reasoning high. Little code, but all that comes later stands on it |
 | **SF1b** | Domain on that core: `motion/`, the maths of Simple, `SmearModifier` with its parameters. Not registered yet | **Medium** · reasoning medium |
-| **SF2** | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, Step, cuts | **High** · reasoning high. The riskiest phase |
+| **SF2** | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, the time of each group from `ModifierTimeline` (SC2), cuts | **High** · reasoning high. The riskiest phase |
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
