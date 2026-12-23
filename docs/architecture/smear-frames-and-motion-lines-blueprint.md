@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19) done; no code yet. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19) and SF0e (deformer systems with an open license, section 20) done; no code yet. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`.
 
 ## 1. What is built
@@ -37,6 +37,9 @@ every pass that draws it.
 | [SMEAR](https://hal.science/hal-04576817v1) (Basset, Bénard, Barla, SIGGRAPH 2024) | Paper; its [Blender add-on](https://extensions.blender.org/add-ons/smear/) is GPL-3 | Elongated in-betweens by motion offsets |
 | [Trajectory-aware Smears](https://mostyle.github.io/blog/mig2025) (Tremolieres, Basset, Bénard, Barla, MIG 2025) | Paper | The follow-up of SMEAR. Only its summary could be read (section 19.3) |
 | [BBS FS](https://github.com/Wemppy4/bbs-fs) (Wemppy) | MIT | The bevel it had and removed, and its welds (section 17) |
+
+| [Deform](https://github.com/keenanwoodall/Deform) (Keenan Woodall) | MIT | How a finished system of stacked deformers is organized (section 20.1) |
+| [HelpfulScripts](https://github.com/cjacobwade/HelpfulScripts) (Chris Wade) | MIT | A smear made in a vertex shader (section 20.2) |
 
 **No code is copied from any of them.** The code of the GPL add-on was not read and must not be. What is taken is ideas:
 
@@ -99,6 +102,7 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF15 | **The first person arm stays out** of this series. |
 | D-SF16 | **Simple always acts on the pieces it is given**, also on one that only spins in place, even if it looks odd. Which limbs smear is the choice of the author, through the Limb scope (section 6.2). |
 | D-SF17 | **The path ends at a sharp change of direction**, as it does at a cut (section 5.1). |
+| D-SF18 | **The core of the geometry sub-API comes first** (SF1a), so Smear is written on it from the start. The mesh engine waits for the mode that needs it (SF6). |
 
 ## 5. The source of motion
 
@@ -134,7 +138,7 @@ In this order, as `TrailSampler` does:
 3. Otherwise nothing: no smear.
 
 **Found in the code (for SF2):** the history is emptied in each draw of a form with no Trail nor Array, so a Smear alone would never have a past to read. Three places do it: `CopyFilmRenderer`,
-`CopyLiveRenderer` and `CopyPreviewRenderer` (`CopyAdapters.clearBake`). They have to ask whether **anybody** needs the history, not only a generator. The same three disarm it before they draw the copies.
+`CopyLiveRenderer` and `CopyPreviewRenderer` (`CopyAdapters.clearBake`). They have to ask whether **anybody** needs the history, not only a generator: the longest window that the copies and the effects of the form ask for (`GeometryEffect#motionWindow`, section 7). The same three disarm it before they draw the copies.
 
 Physics cannot be evaluated again, so a jump may show a slightly different smear from the same frame reached by playing. The Trail has the same limit.
 
@@ -260,33 +264,74 @@ adapters and not one per form:
 | Picking, gizmos, anchors, ropes, camera trackers | No (D-SF10) |
 | Colour mask and gradient boxes (`ModelColorBounds`), texture bindings, fluid contacts, hitbox | No: they keep the form at rest or posed, so a gradient does not slide |
 
-**Contract (names to confirm in SF6), in `modifiers/geometry`, without imports of the game:**
+**Two parts, built at two moments** (D-SF18):
+
+| Part | What it holds | Phase |
+|---|---|---|
+| **Core** | The capability, the table, what a modifier asks for, the deform of a piece as a matrix, and how several of them add up on a bone | SF1a |
+| **Mesh engine** | Faces, cuts, points, cells, normals, the cache, and the four adapters | SF6 on |
+
+**Contract**, without imports of the game. The capability goes in `modifiers/effects`, next to the others (`IRopeModifier`, `RopeTarget`), and the rest in `modifiers/geometry`:
 
 ```java
+/* ---- Core, SF1a ---- */
+
 /** A modifier that changes the shape of what is drawn. */
 public interface IGeometryModifier
 {
     void contributeGeometry(GeometryTarget target, ModifierEnv env);
 }
 
-/** One deform of a piece for one draw, with its parameters already read. */
+/** What a modifier asks for, with its parameters already read. It knows nothing of the pose. */
+public interface GeometryEffect
+{
+    /** How far back it needs to know the motion, in ticks; 0 when it does not. */
+    float motionWindow();
+
+    /** The deform of one piece for this draw, or null when there is nothing to do. */
+    GeometryDeform prepare(GeometryPiece piece, GeometryContext context);
+}
+
+/** What one effect does to one piece in one draw. */
 public interface GeometryDeform
 {
-    /** The matrix that does the same on the whole piece, or null when only the points can tell. */
+    /** The matrix that does it on the whole piece, or null when only the points can tell. */
     Matrix4f matrix();
+}
 
+/* ---- Mesh engine, SF6 ---- */
+
+/** A deform that needs the points or the cells. With a matrix it only chooses cells, and move is not called. */
+public interface MeshDeform extends GeometryDeform
+{
     /** How many cells a side of this face needs; 1 leaves it as it is. */
     int cuts(GeometryFace face, int side);
 
     /** Whether the cells move apart from each other, so they cannot share their points. */
     boolean splits();
 
-    void move(Vector3f point, GeometryCell cell);
+    /** Moves all the points of a bone at once. */
+    void move(GeometryPoints points);
 
     /** Whether a cell is drawn. */
     boolean keeps(GeometryCell cell);
+
+    /** Writes everything its result depends on, so a mesh is only used again when it is the same. */
+    void key(GeometryKey key);
 }
 ```
+
+**The way of a draw:** the walk collects the effects in the `GeometryTable` (parameters only) → for each piece, `prepare` gives a deform (now the pose and the motion are known) → a `GeometryChain` per **bone** holds them in stack
+order → the pass draws the bone. The two steps are apart because the walk is pure Java and runs before the pose exists, as the ropes do with their settings.
+
+- **`GeometryChain`** is asked by bone and not by piece: two modifiers can group the same bones in different pieces. When all its deforms are matrices it is **one** matrix, and nothing else is made. This is the whole of Simple.
+- **`GeometryContext`** says what the draw offers: the motion (from SF1b) and whether the form can deform a **mesh**. An effect that would need one and cannot have it gives its matrix instead. This is how Curved falls back to Simple
+  (D-SF1), also over the size limit of a structure (D-SF11), with no question about the type of form anywhere.
+- **A deform only depends on** the piece, the context and its parameters. It never reads what another one wrote: the box of a piece is the one of the pose, before any deform. So the order adds up as in the rest of the stack
+  and the key of the cache is complete.
+- **Neutral means nothing.** An effect with no strength is not put in the table and an empty table is `null`, so a form without geometry modifiers pays one comparison.
+
+**Mesh engine (names to confirm in SF6):**
 
 - **`GeometryPiece`**: the bones of the piece, its box and its spaces. **`GeometryFace`**: 3 or 4 corners with their normals and UV. **`FaceGrid`**: the cut, as
   points shared by the cells around them. The place of a point on the texture never changes, so per frame only positions and normals are made, once per point.
@@ -295,7 +340,9 @@ public interface GeometryDeform
 - **`GeometryCell`**: what a cell is, the same in every frame: its bone, its piece (the cube), its face, its place in the grid and on the texture, and its centre at rest.
   In a structure the piece is the block. Its bone, piece and face can always be read, as points are only shared inside a face. Its place in the grid and its centre
   mean something to `move` only when the cells split; a shared point belongs to several.
-- **`GeometryDriver`** runs the deforms of a piece in stack order over its faces and makes the normals again. It is the only one that does.
+- **`GeometryPoints`**: the points of one bone, in plain arrays, with the cell of each one when they are split. A deform gets all of them in one call: what is the same for the whole bone (its direction, its box) is worked out once,
+  and a loop over an array is what Java runs best.
+- **`GeometryDriver`** runs the deforms of a piece in stack order over its faces and makes the normals again, **once, at the end**, whatever the number of deforms. It is the only one that does.
 - **A posed mesh is kept by what shaped it** (the path of the bone in its own space, the bend, the parameters read) and not by who drew it. The space of the bone does not
   depend on the camera, so the world, the shadow, the glint and a paused film share one mesh. About 16 are kept per model, the one used longest ago is
   written again, and one that a queued translucent draw still needs is not touched until the end of the frame.
@@ -415,8 +462,11 @@ variables and one set of texts.
 
 | Class | Layer | Role |
 |---|---|---|
-| `modifiers/motion/`: `MotionPath`, `MotionFrame`, `MotionSettings`, `MotionStrength`, `MotionPieces` | Domain, new | Path, which motion counts, shared parameters, speed to strength, bones to pieces |
-| `modifiers/geometry/`: `IGeometryModifier`, `GeometryDeform`, `GeometryPiece`, `GeometryFace`, `GeometryCell`, `GeometryTarget`, `GeometryTable`, `GeometryDriver`, `FaceGrid` | Domain, new | The base of section 7 and the cut of the faces |
+| `modifiers/effects/`: `IGeometryModifier`, `GeometryTarget` | Domain, new (SF1a) | The capability, next to the ones that exist |
+| `modifiers/geometry/`: `GeometryEffect`, `GeometryDeform`, `GeometryTable`, `GeometryPiece`, `GeometryContext`, `GeometryChain` | Domain, new (SF1a) | The core of section 7 |
+| `modifiers/geometry/mesh/`: `MeshDeform`, `GeometryFace`, `FaceGrid`, `GeometryPoints`, `GeometryCell`, `GeometryKey`, `GeometryDriver` | Domain, new (SF6) | The mesh engine of section 7 |
+| `modifiers/runtime/`: `LimbPieces` | Domain, new (SF1a) | From the chosen limbs to pieces (a bone and its children, or each bone apart), next to `LimbReach`. Motion Lines uses it too |
+| `modifiers/motion/`: `MotionPath`, `MotionFrame`, `MotionSettings`, `MotionStrength` | Domain, new (SF1b) | Path, which motion counts, shared parameters, speed to strength |
 | `modifiers/smear/`: `SmearModifier`, `SmearModifierType`, `SmearVariables`, `SmearMode`, `SmearDeform` | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
 | `ModifierCapabilityCollect`, `ModifierCapabilityTables` | Domain, changed | Two tables more |
@@ -442,12 +492,14 @@ Each phase compiles and is one commit or more. One phase per request.
 |---|---|---|
 | **SF0** ✅ | This blueprint | |
 | **SF0d** ✅ | The references read again (section 19) | |
-| **SF1** | Domain: `motion/`, the maths of Simple, `SmearModifier`. Not registered yet | **Medium** · reasoning medium |
+| **SF0e** ✅ | Deformer systems with an open license (section 20) | |
+| **SF1a** | Core of the geometry sub-API: capability, table in the walk that exists, effect, deform as a matrix, pieces, chain per bone. No type uses it yet: nothing changes on screen | **Medium** · reasoning high. Little code, but all that comes later stands on it |
+| **SF1b** | Domain on that core: `motion/`, the maths of Simple, `SmearModifier` with its parameters. Not registered yet | **Medium** · reasoning medium |
 | **SF2** | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, Step, cuts | **High** · reasoning high. The riskiest phase |
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
-| **SF6** | Base of section 7: contract, driver, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, table, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
+| **SF6** | Mesh engine of section 7: `MeshDeform`, driver, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
 | **SF7** | Curved on cubic models: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
@@ -474,6 +526,8 @@ checked with throwaway fixtures, kept out of the commit:
 - The dissolve leaves the same cells out in each pass and frame, and none at 0.
 - The identity of a cell does not depend on the pose nor on the frame; in the split layout a cell that moves does not drag its neighbours.
 - A cut, the first tick and a still form give no smear.
+- Of the core (SF1a): a form with no geometry modifier has no table; the chain keeps the stack order, also when two modifiers group the same bone in different pieces; several matrices give the same as one after the other;
+  an effect that needs a mesh gives its matrix where there is none.
 - A piece that spins in place gives one that does not jump from frame to frame, also when it starts to travel.
 - A bounce smears only from the turn on, and all the points of a piece are cut at the same moment.
 - A window shorter than a step reaches the previous hold, and nothing changes during the hold.
@@ -662,7 +716,7 @@ nothing to sort.
 
 1. **Split points.** A smear needs the cells to share their points. A face that flies in on its own cannot, or it would drag its neighbours.
 2. **A stable identity** (`GeometryCell`), so the order of the pieces is the same in every frame.
-3. **`move` knows the cell**, as a cube or a block has to move as one.
+3. **`move` knows the cell** of each point (`GeometryPoints`), as a cube or a block has to move as one.
 
 **What is left for the series of Build:**
 
@@ -701,3 +755,44 @@ The branch `dev` went on after `afe46188a`: a weld can bend along a curve (`e76f
 
 HAL does not serve the papers to an automated reader, so only their summaries were read this time, and never the code of the add-on. The follow-up of 2025 is about smears that cross **themselves**, by a local turn or by a sharp
 change of direction such as a bounce. How it solves it was **not** read. The two cases have an answer of our own in sections 5.1 and 14.
+
+## 20. SF0e: deformer systems with an open license ✅ (read-only, December 2026)
+
+Another Blender add-on whose code could be read was looked for, and **none was found**: SMEAR, smear-lab, Obake Smear, TimeSlice and EAD are GPL, and the rest are paid or do not say their license. Their code was not opened. Two projects
+for Unity with the MIT license were read instead. One of them is closer to what is built here than an add-on would be. Nothing was run and no code was copied.
+
+### 20.1 Deform
+
+A stack of deformers over any mesh, with about thirty of them (twist, bend, taper, squash, noise, lattice). It is the job of our Deform family, finished and in use.
+
+| What it does | For us |
+|---|---|
+| Each deformer gets **all the points** in one call and not one by one | Changes the contract: `move` takes the points of a bone (section 7) |
+| It prepares what is common first, then runs | Confirms `prepare` apart from `move` |
+| Each deformer **declares** what it changes, and only that is sent to the GPU | Ours is told by the type: a matrix sends nothing, a `MeshDeform` sends positions and normals |
+| The normals are made **once**, after the last deformer | Confirms the driver |
+| It always starts from the mesh at rest, never from the last frame | Confirms the same. What accumulates is not the same when scrubbing and when playing |
+| A deformer can ask for the box **after** the ones before it | Not followed: ours is the one of the pose, so a deform does not depend on its neighbours and the cache key is complete |
+| Twist or bend work along an **axis of their own**, with a start and an end; past them the points go on straight | What a future twist will need. It fits in `prepare` with no change to the contract |
+| A mask mixes the result with the points of before, by zone | Not built. The driver has both sets of points, so it can be added later without touching any deform |
+| By default the result is ready in the **next** frame, to use the other cores | Not followed: a video needs the exact frame. If the cost asks for it, the pieces can be shared among cores inside the frame |
+| It never cuts the mesh: a simple one bends badly | Our cubes have 8 corners, so `cuts` has no model to follow there |
+
+### 20.2 The smear in a shader
+
+It drags the vertices behind the centre towards the place where the object was some frames ago, with noise for ragged ends.
+
+| What it does | For us |
+|---|---|
+| It works in the vertex shader | Not followed: a shader pack replaces the programs, so the smear would be lost with it (and in its shadows) |
+| It counts frames, so the length changes with the frame rate | Confirms ticks |
+| Its noise is fixed in the **world**, so the ragged ends slide over the object as it moves | Confirms ours, fixed on the texture (section 6.3) |
+| It limits the length on each axis apart, which turns the direction | `max_length` limits the length of the vector and keeps its direction |
+
+### 20.3 What changed in the plan
+
+The contract of section 7 had three gaps, found by comparing it with Deform and with how our tables are filled:
+
+1. **It mixed what is asked with what is done.** The walk runs before the pose and the motion are known, so a modifier could not hand over a finished deform. Now it gives a `GeometryEffect`, and the deform comes from `prepare`.
+2. **It did not say how to know that a mesh is still good.** The cache was to be kept "by what shaped it" and no deform had a way to tell it. Now there is `key`.
+3. **It did not say who decides to fall back to Simple.** Now the draw says what it can do (`GeometryContext`) and the effect answers.
