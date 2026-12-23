@@ -873,6 +873,7 @@ public class UIKeys
     public static final IKey FILM_GROUPS_ALL = L10n.lang("bbs.ui.film.groups.all");
     public static final IKey FILM_GROUPS_EXTRA_1 = L10n.lang("bbs.ui.film.groups.extra_1");
     public static final IKey FILM_GROUPS_EXTRA_2 = L10n.lang("bbs.ui.film.groups.extra_2");
+    public static final IKey FILM_GROUPS_GAMEPAD = L10n.lang("bbs.ui.film.groups.gamepad");
     public static final IKey FILM_GROUPS_LEFT_STICK = L10n.lang("bbs.ui.film.groups.left_stick");
     public static final IKey FILM_GROUPS_ONLY_POSITION = L10n.lang("bbs.ui.film.groups.only_position");
     public static final IKey FILM_GROUPS_ONLY_POS_ROT = L10n.lang("bbs.ui.film.groups.pos_rot");
@@ -3827,4 +3828,10 @@ public class UIKeys
     public static final IKey COLLAB_HUB_OFFLINE_LOCKS = L10n.lang("bbs.collab.hub.offline.locks");
     public static final IKey COLLAB_HUB_OFFLINE_COMMITS = L10n.lang("bbs.collab.hub.offline.commits");
     public static final IKey COLLAB_HUB_OFFLINE_BEHAVIORS = L10n.lang("bbs.collab.hub.offline.behaviors");
+
+    /* Gamepad */
+    public static final IKey GAMEPAD_AUTO = L10n.lang("bbs.ui.gamepad.auto");
+    public static final IKey GAMEPAD_DISCONNECTED = L10n.lang("bbs.ui.gamepad.disconnected");
+    public static final IKey GAMEPAD_PICK = L10n.lang("bbs.ui.gamepad.pick");
+    public static final IKey GAMEPAD_COMBINED = L10n.lang("bbs.ui.gamepad.combined");
 }

@@ -373,7 +373,9 @@ public class Scroll
 
     public boolean mouseScroll(UIContext context)
     {
-        boolean canceled = this.mouseScroll(context.mouseX, context.mouseY, context.mouseWheel);
+        boolean canceled = context.isDragScroll()
+            ? this.dragScroll(context.mouseX, context.mouseY, context.getDragScroll(this.direction))
+            : this.mouseScroll(context.mouseX, context.mouseY, context.mouseWheel);
 
         if (canceled)
         {
@@ -381,6 +383,19 @@ public class Scroll
         }
 
         return canceled;
+    }
+
+    /** Follows a finger exactly, with no easing. */
+    private boolean dragScroll(int x, int y, int delta)
+    {
+        double lastScroll = this.targetScroll;
+
+        if (this.area.isInside(x, y))
+        {
+            this.setScroll(this.targetScroll - delta);
+        }
+
+        return lastScroll != this.targetScroll;
     }
 
     /**
