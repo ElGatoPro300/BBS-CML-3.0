@@ -34,8 +34,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 public class EntityRenderDispatcherMixin
 {
     /** The entities of the world that a film plays with replays are not seen twice. */
-    @Inject(method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
-    private void bbs$hideCapturedEntity(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> info)
+    @Inject(method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDDF)Z", at = @At("HEAD"), cancellable = true)
+    private void bbs$hideCapturedEntity(Entity entity, Frustum frustum, double x, double y, double z, float partialTick, CallbackInfoReturnable<Boolean> info)
     {
         if (CapturedEntityHider.hides(entity))
         {
