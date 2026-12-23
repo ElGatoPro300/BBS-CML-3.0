@@ -36,6 +36,20 @@ public final class GamepadSnapshot
         this.setTrigger(GamepadButton.RT, right, threshold);
     }
 
+    /** @return whether someone is touching the gamepad */
+    public boolean isUsed(float deadzone)
+    {
+        for (boolean button : this.buttons)
+        {
+            if (button)
+            {
+                return true;
+            }
+        }
+
+        return Math.hypot(this.leftX, this.leftY) > deadzone || Math.hypot(this.rightX, this.rightY) > deadzone;
+    }
+
     public void clear()
     {
         this.leftX = this.leftY = this.rightX = this.rightY = 0F;

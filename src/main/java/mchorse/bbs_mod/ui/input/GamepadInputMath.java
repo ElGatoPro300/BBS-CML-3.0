@@ -9,6 +9,7 @@ public final class GamepadInputMath
     public static final float STICK_DEADZONE = 0.16F;
     public static final float CURSOR_SPEED_PX_PER_SEC = 520F;
     public static final float SCROLL_SPEED_PER_SEC = 14F;
+    public static final float LOOK_DEGREES_PER_SEC = 160F;
 
     private GamepadInputMath()
     {}

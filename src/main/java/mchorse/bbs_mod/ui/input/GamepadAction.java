@@ -28,7 +28,14 @@ public enum GamepadAction
     HOLD_CONTROL("hold_control"),
     HOLD_ALT("hold_alt"),
     SCROLL_UP("scroll_up"),
-    SCROLL_DOWN("scroll_down");
+    SCROLL_DOWN("scroll_down"),
+    /** Makes the sticks fly the camera while it is held, in the panels where the camera is free. */
+    FLY_CAMERA("fly_camera"),
+    FLY_UP("fly_up"),
+    FLY_DOWN("fly_down"),
+    SPRINT("sprint"),
+    SLOT_PREVIOUS("slot_previous"),
+    SLOT_NEXT("slot_next");
 
     public final String id;
 

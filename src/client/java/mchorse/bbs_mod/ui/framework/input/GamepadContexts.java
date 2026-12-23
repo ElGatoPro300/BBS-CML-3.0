@@ -18,7 +18,8 @@ public final class GamepadContexts
     private GamepadContexts()
     {}
 
-    public static GamepadContext find(UIBaseMenu menu, int x, int y)
+    /** @param fly whether the button that flies the camera while held is down */
+    public static GamepadContext find(UIBaseMenu menu, int x, int y, boolean fly)
     {
         if (UIOverlay.has(menu.context) || menu.context.hasContextMenu())
         {
@@ -32,7 +33,7 @@ public final class GamepadContexts
             return GamepadContext.ACTOR;
         }
 
-        if (film != null && film.isFlying())
+        if ((film != null && film.isFlying()) || (fly && film == null && menu instanceof UIDashboard dashboard && dashboard.orbitUI.getControl()))
         {
             return GamepadContext.FLIGHT;
         }

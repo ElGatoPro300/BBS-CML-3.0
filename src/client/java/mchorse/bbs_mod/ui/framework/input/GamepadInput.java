@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.input;
 
+import mchorse.bbs_mod.ui.input.GamepadMotion;
 import mchorse.bbs_mod.ui.input.VirtualInputState;
 
 /**
@@ -11,6 +12,8 @@ public final class GamepadInput
     private final GamepadPointer pointer = new GamepadPointer();
     private final VirtualInputState state = new VirtualInputState();
     private final GamepadActionDispatcher dispatcher = new GamepadActionDispatcher(this.state);
+    private final GamepadMotion motion = new GamepadMotion();
+    private final GamepadDriver driver = new GamepadDriver(this.motion);
 
     public GamepadDevice getDevice()
     {
@@ -26,6 +29,17 @@ public final class GamepadInput
     public VirtualInputState getState()
     {
         return this.state;
+    }
+
+    /** Movement of the controlled actor. */
+    public GamepadMotion getMotion()
+    {
+        return this.motion;
+    }
+
+    GamepadDriver getDriver()
+    {
+        return this.driver;
     }
 
     GamepadActionDispatcher getDispatcher()

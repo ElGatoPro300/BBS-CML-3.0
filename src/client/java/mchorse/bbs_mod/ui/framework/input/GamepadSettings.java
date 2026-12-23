@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.input;
 
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.value.ValueGamepadBinding;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.input.GamepadAction;
 import mchorse.bbs_mod.ui.input.GamepadBinding;
@@ -25,6 +26,8 @@ public final class GamepadSettings
     public static ValueFloat scrollSpeed;
     public static ValueFloat deadzone;
     public static ValueFloat triggerThreshold;
+    public static ValueFloat lookSpeed;
+    public static ValueBoolean invertLook;
 
     private GamepadSettings()
     {}
@@ -50,6 +53,8 @@ public final class GamepadSettings
         scrollSpeed = builder.getFloat("scroll_speed", GamepadInputMath.SCROLL_SPEED_PER_SEC, 2F, 40F);
         deadzone = builder.getFloat("deadzone", GamepadInputMath.STICK_DEADZONE, 0.02F, 0.5F);
         triggerThreshold = builder.getFloat("trigger_threshold", 0.35F, 0.1F, 0.95F);
+        lookSpeed = builder.getFloat("look_speed", GamepadInputMath.LOOK_DEGREES_PER_SEC, 20F, 500F);
+        invertLook = builder.getBoolean("invert_look", false);
     }
 
     private static void registerBindings(SettingsBuilder builder, GamepadContext context)
@@ -124,5 +129,16 @@ public final class GamepadSettings
     public static float getTriggerThreshold()
     {
         return triggerThreshold.get();
+    }
+
+    /** Degrees per second with the stick all the way. */
+    public static float getLookSpeed()
+    {
+        return lookSpeed.get();
+    }
+
+    public static boolean isLookInverted()
+    {
+        return invertLook.get();
     }
 }

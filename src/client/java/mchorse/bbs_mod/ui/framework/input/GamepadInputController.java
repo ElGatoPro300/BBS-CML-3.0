@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.input.GamepadAction;
 import mchorse.bbs_mod.ui.input.GamepadBinding;
 import mchorse.bbs_mod.ui.input.GamepadButton;
+import mchorse.bbs_mod.ui.input.GamepadContext;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
 import mchorse.bbs_mod.ui.input.GamepadSnapshot;
 import mchorse.bbs_mod.ui.input.KeyRepeat;
@@ -85,12 +86,25 @@ public final class GamepadInputController
 
         this.lastFrame = now;
 
-        if (parked || this.wasMouseMoved(handle))
+        GamepadContext context = this.getContext(menu, mouseX, mouseY);
+        boolean driving = context == GamepadContext.FLIGHT || context == GamepadContext.ACTOR;
+
+        if (driving || this.wasMouseMoved(handle))
         {
             input.getPointer().clear(menu);
         }
 
-        if (!parked)
+        input.getMotion().clear();
+
+        if (context == GamepadContext.FLIGHT)
+        {
+            input.getDriver().fly(menu, snapshot, this.getAmount(snapshot, GamepadAction.FLY_UP) - this.getAmount(snapshot, GamepadAction.FLY_DOWN), delta);
+        }
+        else if (context == GamepadContext.ACTOR)
+        {
+            input.getDriver().control(GamepadContexts.getFilm(menu), snapshot, this.isHeld(GamepadAction.SPRINT), delta);
+        }
+        else if (!parked)
         {
             boolean precision = this.isHeld(GamepadAction.PRECISION);
 
@@ -100,7 +114,7 @@ public final class GamepadInputController
 
         for (int i = 0; i < this.all.length && this.attached; i++)
         {
-            this.handleButton(menu, window, snapshot, i, now, mouseX, mouseY, parked);
+            this.handleButton(menu, window, snapshot, i, now, mouseX, mouseY);
         }
     }
 
@@ -120,6 +134,7 @@ public final class GamepadInputController
         }
 
         BBSModClient.getGamepad().getPointer().clear(menu);
+        BBSModClient.getGamepad().getMotion().clear();
     }
 
     /** @return whether the event being delivered to the menu comes from the gamepad */
@@ -246,7 +261,7 @@ public final class GamepadInputController
         }
     }
 
-    private void handleButton(UIBaseMenu menu, DetachedWindow window, GamepadSnapshot snapshot, int index, long now, int mouseX, int mouseY, boolean parked)
+    private void handleButton(UIBaseMenu menu, DetachedWindow window, GamepadSnapshot snapshot, int index, long now, int mouseX, int mouseY)
     {
         boolean isDown = snapshot.isDown(this.all[index]);
         boolean wasDown = this.down[index];
@@ -256,17 +271,24 @@ public final class GamepadInputController
 
         if (isDown && !wasDown)
         {
-            if (!parked)
+            GamepadContext context = this.getContext(menu, mouseX, mouseY);
+
+            if (context == GamepadContext.INTERFACE || context == GamepadContext.TIMELINE)
             {
                 pointer.activate(menu, window, mouseX, mouseY);
             }
 
             int x = this.getX(menu, mouseX);
             int y = this.getY(menu, mouseY);
-            GamepadBinding binding = GamepadSettings.getBinding(GamepadContexts.find(menu, x, y), this.all[index], this.isHeld(GamepadAction.MODIFIER));
+            GamepadBinding binding = GamepadSettings.getBinding(context, this.all[index], this.isHeld(GamepadAction.MODIFIER));
 
             this.repeats[index].start(now);
             this.dispatch(() -> this.press(menu, index, binding, x, y));
+
+            if (binding.is(GamepadAction.SLOT_PREVIOUS) || binding.is(GamepadAction.SLOT_NEXT))
+            {
+                BBSModClient.getGamepad().getDriver().changeSlot(binding.is(GamepadAction.SLOT_NEXT) ? 1 : -1);
+            }
         }
         else if (isDown && this.pressed[index] != null && this.repeats[index].poll(now))
         {
@@ -327,6 +349,32 @@ public final class GamepadInputController
     private GamepadActionDispatcher getDispatcher()
     {
         return BBSModClient.getGamepad().getDispatcher();
+    }
+
+    private GamepadContext getContext(UIBaseMenu menu, int mouseX, int mouseY)
+    {
+        return GamepadContexts.find(menu, this.getX(menu, mouseX), this.getY(menu, mouseY), this.isHeld(GamepadAction.FLY_CAMERA));
+    }
+
+    /** @return how much an action is pressed: the pressure of a trigger, or all of it with a button */
+    private float getAmount(GamepadSnapshot snapshot, GamepadAction action)
+    {
+        float amount = 0F;
+
+        for (int i = 0; i < this.all.length; i++)
+        {
+            if (this.pressed[i] != null && this.pressed[i].binding().is(action))
+            {
+                amount = Math.max(amount, switch (this.all[i])
+                {
+                    case LT -> snapshot.leftTrigger;
+                    case RT -> snapshot.rightTrigger;
+                    default -> 1F;
+                });
+            }
+        }
+
+        return amount;
     }
 
     private int getX(UIBaseMenu menu, int mouseX)
