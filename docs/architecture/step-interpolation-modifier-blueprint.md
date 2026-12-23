@@ -597,3 +597,12 @@ The wall-clock glint of a copy is delayed to the moment of the copy (see the sec
 **Copies on the same place (live).** With a Step the time each copy reads its place at snaps to the grid, so with a step larger than the spacing of the copies (or a body that barely moves) several copies, and the original, can land on the same place and angle: they overlapped and added their opacity. `TrailLiveRenderer` keeps, of the copies of a same place (with the same offset, scale and rotation), the newest one and draws none under the original. Frozen copies are left alone. The film has the same snapping and is not changed. Not verified in game.
 
 **Live copies, as the film (replaces the per-copy snapping and the removal of the copies on the same place above).** The film places each copy at `lead - delay` (the plain times of the plan, the keys are not stepped again per copy), so all the copies hold together and keep their own place. The live path stepped the time of each copy again (`Plan#copyTime`), which made several copies fall on the same grid time and, with the removal of duplicates, left one. Both were taken out: the live copies are at `lead - delay` too, with the lead stepped by the whole stack (see the fade of the live copies). Not verified in game.
+
+## Since the stack core (3.0.1, 2026-12-23)
+
+The code of this document was rewritten in SC1 to SC3 of [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md). `StepTimeline` and `StepSettings` are gone: `ModifierTimeline` has the loop, `StepCoverage` what a Step covers and `ProceduralSplit` the bones of a mob. What changed for the user:
+
+- A Step on a form holds everything in its body parts: pose, properties, particles and physics. **Include body parts** (Form scope) leaves them out; it did nothing before.
+- A Step also holds an Action Overlay below it, and an Array with keyed parameters.
+- A Step placed in a replay or in an animation state also holds the particle forms.
+- A rule on the `time` of a Step works.

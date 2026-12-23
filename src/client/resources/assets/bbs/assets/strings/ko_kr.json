@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "이 윤곽선이 속한 렌더 레이어입니다. 이 중 하나를 포함하는 효과(예: 알파)가 윤곽선에 적용됩니다. 기본 폼은 레이어 0입니다.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "목록에서 이 렌더 레이어를 제거합니다.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "렌더 레이어",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "끌어 순서를 바꿉니다(위 = 먼저). 순서는 compose 방식을 바꿉니다(회전과 크기에는 영향을 주지만 이동만 하는 Shake에는 영향이 없습니다). form/film 드래그는 베이크 없이 소유권만 옮기고, 폼 기본에 추가가 플레이헤드를 베이크합니다.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "행을 끌어 순서를 바꿉니다(위 = 먼저 적용). 순서에 따라 결과가 달라집니다. 회전, 크기, 색상에는 영향을 주지만 이동만 하는 Shake에는 영향이 없습니다. 끌어도 수정자의 소유자는 바뀌지 않습니다. 바꾸려면 트랙을 오른쪽 클릭하고 \"폼으로 이동\" 또는 \"필름/상태로 이동\"을(를) 사용하세요. \"폼 기본에 추가\"는 재생 헤드 위치의 값도 베이크합니다.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "블록 추가",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "게임",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "접근 인수",

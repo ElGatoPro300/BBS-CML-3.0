@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Les couches de rendu auxquelles ce contour appartient. Un effet qui en inclut une, comme un alpha, agit sur le contour. La Form de base est la couche 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Retire cette couche de rendu de la liste.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Couches de rendu",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Glissez pour réordonner (haut = premier). L’ordre change la composition (il compte pour la rotation et l’échelle, pas pour les Shake de translation seule). Glisser form/film transfère la propriété sans bake ; « Ajouter à la base » bake le curseur.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Glissez les lignes pour les réordonner (haut = appliqué en premier). L’ordre change le résultat : il compte pour la rotation, l’échelle et les couleurs, pas pour les Shake qui ne font que déplacer. Glisser ne change jamais le propriétaire d’un modificateur : pour le changer, faites un clic droit sur sa piste et utilisez « Déplacer vers la forme » ou « Déplacer vers le film/état ». « Ajouter à la base du form » fige aussi les valeurs à la tête de lecture.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Ajouter un bloc",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Jeu",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Arguments d'approche",

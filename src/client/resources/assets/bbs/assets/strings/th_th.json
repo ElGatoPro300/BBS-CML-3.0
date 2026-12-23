@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "เลเยอร์เรนเดอร์ที่เส้นขอบนี้สังกัด เอฟเฟกต์ที่รวมเลเยอร์ใดเลเยอร์หนึ่งไว้ เช่น อัลฟา จะมีผลกับเส้นขอบ ฟอร์มพื้นฐานคือเลเยอร์ 0",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "ลบเลเยอร์เรนเดอร์นี้ออกจากรายการ",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "เลเยอร์เรนเดอร์",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "ลากเพื่อเรียงใหม่ (บน = ก่อน) ลำดับเปลี่ยนวิธี compose (มีผลกับการหมุนและสเกล แต่ไม่มีผลกับ Shake ที่เลื่อนตำแหน่งอย่างเดียว) ลาก form/film โอนเจ้าของโดยไม่เบก ใช้เพิ่มไปยังฟอร์มฐานเพื่อเบก playhead",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "ลากแถวเพื่อเรียงลำดับใหม่ (บน = ใช้ก่อน) ลำดับทำให้ผลลัพธ์เปลี่ยน: มีผลกับการหมุน สเกล และสี แต่ไม่มีผลกับ Shake ที่เลื่อนตำแหน่งอย่างเดียว การลากไม่เปลี่ยนเจ้าของของตัวปรับแต่ง หากต้องการเปลี่ยน ให้คลิกขวาที่แทร็กของมันแล้วใช้ \"ย้ายไปยังฟอร์ม\" หรือ \"ย้ายไปยังภาพยนตร์/สถานะ\" ส่วน \"เพิ่มไปยังฟอร์มฐาน\" จะเบกค่าที่ตำแหน่งหัวเล่นด้วย",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "เพิ่มบล็อก",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "เกม",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "อาร์กิวเมนต์ตอนปลาเข้ามา",

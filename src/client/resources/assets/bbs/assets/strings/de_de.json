@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Die Render-Ebenen, zu denen diese Kontur gehört. Ein Effekt, der eine davon einschließt, etwa ein Alpha, wirkt auf die Kontur. Die Basis-Form ist Ebene 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Entfernt diese Render-Ebene aus der Liste.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Render-Ebenen",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Zeilen ziehen zum Neuordnen (oben = zuerst). Reihenfolge ändert die Komposition (wichtig bei Rotation und Skalierung, nicht bei reinen Translations-Shakes). Ziehen zwischen Form/Film überträgt Eigentum ohne Einbrennen; „Zur Form-Basis“ brennt Playhead-Werte ein.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Zeilen ziehen, um sie neu zu ordnen (oben = zuerst angewendet). Die Reihenfolge ändert das Ergebnis: Sie zählt bei Rotation, Skalierung und Farben, nicht bei Shakes, die nur verschieben. Ziehen ändert nie den Besitzer eines Modifikators: Klicke dafür mit rechts auf seine Spur und wähle „In die Form verschieben“ oder „In Film/Zustand verschieben“. „Zur Form-Basis hinzufügen“ brennt zusätzlich die Werte an der Abspielposition ein.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Block hinzufügen",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Spiel",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Argumente beim Nähern",

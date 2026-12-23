@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "لایه‌های رندری که این کانتور به آن‌ها تعلق دارد. افکتی که یکی از آن‌ها را شامل شود، مثل آلفا، روی کانتور اثر می‌گذارد. فرم پایه لایهٔ 0 است.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "این لایهٔ رندر را از فهرست حذف می‌کند.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "لایه‌های رندر",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "برای مرتب‌سازی بکشید (بالا = اول). ترتیب شیوهٔ compose را عوض می‌کند (در چرخش و مقیاس اثر دارد، نه در Shakeهای فقط جابه‌جایی). کشیدن form/film مالکیت را بدون بیک جابه‌جا می‌کند؛ «افزودن به پایه» playhead را می‌پزد.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "برای تغییر ترتیب، ردیف‌ها را بکشید (بالا = اول اعمال می‌شود). ترتیب نتیجه را عوض می‌کند: برای چرخش، مقیاس و رنگ‌ها مهم است، نه برای Shakeهایی که فقط جابه‌جا می‌کنند. کشیدن هرگز مالک اصلاح‌گر را عوض نمی‌کند: برای تغییر آن روی ترکش راست‌کلیک کنید و «انتقال به فرم» یا «انتقال به فیلم/حالت» را بزنید. «افزودن به پایه فرم» مقدارهای محل نشانگر پخش را هم ثابت می‌کند.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "افزودن بلوک",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "بازی",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "آرگومان‌های نزدیک شدن",

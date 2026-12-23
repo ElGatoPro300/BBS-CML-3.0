@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "وہ رینڈر پرتیں جن سے یہ خاکہ تعلق رکھتا ہے۔ جو ایفیکٹ ان میں سے کسی کو شامل کرے، جیسے الفا، وہ خاکے پر اثر کرتا ہے۔ بنیادی فارم پرت 0 ہے۔",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "اس رینڈر پرت کو فہرست سے ہٹاتا ہے۔",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "رینڈر پرتیں",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "دوبارہ ترتیب کے لیے کھینچیں (اوپر = پہلے). ترتیب compose کا طریقہ بدلتی ہے (گردش اور اسکیل پر اثر پڑتا ہے، صرف ٹرانسلیشن والے Shake پر نہیں)۔ form/film کھینچنا بغیر بیک ملکیت منتقل کرتا ہے؛ فارم بیس میں شامل کریں playhead بیک کرتا ہے۔",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "ترتیب بدلنے کے لیے قطاریں کھینچیں (اوپر = پہلے لاگو)۔ ترتیب نتیجہ بدلتی ہے: یہ گردش، اسکیل اور رنگوں کے لیے اہم ہے، صرف جگہ بدلنے والے Shake کے لیے نہیں۔ کھینچنے سے موڈیفائر کا مالک کبھی نہیں بدلتا: اسے بدلنے کے لیے اس کے ٹریک پر دایاں کلک کریں اور \"فارم میں منتقل کریں\" یا \"فلم/حالت میں منتقل کریں\" استعمال کریں۔ \"فارم بیس میں شامل کریں\" پلے ہیڈ کی قدریں بھی بیک کرتا ہے۔",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "بلاک شامل کریں",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "گیم",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "قریب آنے کے دلائل",

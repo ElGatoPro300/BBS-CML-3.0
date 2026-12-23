@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Các lớp kết xuất mà đường viền này thuộc về. Hiệu ứng bao gồm một trong các lớp này, chẳng hạn alpha, sẽ tác động lên đường viền. Form cơ sở là lớp 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Xóa lớp kết xuất này khỏi danh sách.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Lớp kết xuất",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Kéo để sắp xếp lại (trên = trước). Thứ tự đổi cách compose (ảnh hưởng với xoay và co giãn, không ảnh hưởng với Shake chỉ dịch chuyển). Kéo form/film chuyển ownership không bake; Thêm vào form gốc bake playhead.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Kéo các hàng để sắp xếp lại (trên = áp dụng trước). Thứ tự làm thay đổi kết quả: quan trọng với xoay, tỉ lệ và màu sắc, không quan trọng với Shake chỉ dịch chuyển. Kéo không bao giờ đổi chủ sở hữu của modifier: để đổi, hãy nhấp chuột phải vào track của nó và dùng \"Chuyển sang form\" hoặc \"Chuyển sang phim/trạng thái\". \"Thêm vào form gốc\" còn bake các giá trị tại đầu phát.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Thêm khối",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Trò chơi",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Tham số khi cá đến",

@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "此轮廓所属的渲染层。包含其中任一层的效果（例如透明度）会作用于该轮廓。基础形态为第 0 层。",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "从列表中移除此渲染层。",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "渲染层",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "拖动以重排（顶部 = 先应用）。顺序会改变合成方式（对旋转和缩放有影响，仅位移的 Shake 则无影响）。在 form/film 间拖动只转移所有权不烘焙；“添加到形态基底”会烘焙播放头。",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "拖动行以重新排序（顶部 = 先应用）。顺序会改变结果：对旋转、缩放和颜色有影响，对仅位移的 Shake 没有影响。拖动不会改变修改器的所有者：如需更改，请右键点击它的轨道，使用“移到形态”或“移到影片/状态”。“添加到形态基底”还会烘焙播放头处的值。",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "添加方块",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "游戏",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "靠近参数",

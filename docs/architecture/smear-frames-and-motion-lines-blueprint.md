@@ -4,6 +4,8 @@
 > (the references read again, section 19) and SF0e (deformer systems with an open license, section 20) done; no code yet. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **Before SF1a:** phases SC1 to SC4 of [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), which give this series the time of each group, the switch of a modifier and a table that can be registered.
+> **Done (2026-12-23), the whole series SC0 to SC8.** What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
+> `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states. **SF1a can start.**
 
 ## 1. What is built
 
@@ -169,7 +171,7 @@ For each piece, from the box of its geometry:
 
 1. `speed`: blocks per tick of the corner of the box that moves the most. An arm is measured at the hand.
 2. `factor`: 0 below `min_speed`, 1 at `min_speed + speed_fade`, smooth in between.
-3. `length`: path length × `amount` × `factor` × `envelope`, no longer than `max_length`.
+3. `length`: path length × `amount` × `factor` × the strength (`Modifier#strengthAt`: the envelope and the fade of the state), no longer than `max_length`.
 
 Manual takes the vector as the path and skips 1 and 2.
 

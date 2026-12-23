@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Bu konturun aid olduğu render qatları. Bunlardan birini daxil edən effekt, məsələn alfa, kontura təsir edir. Əsas Form 0-cı qatdır.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Bu render qatını siyahıdan silir.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Render qatları",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Yenidən sıralamaq üçün sürükləyin (yuxarı = əvvəl). Sıra compose üsulunu dəyişir (fırlanma və miqyasda əhəmiyyətlidir, yalnız yerdəyişmə edən Shake-lərdə yox). Form/film sürüklemek bake olmadan sahibliyi ötürür; Form bazasına əlavə playhead-i bake edir.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Sıranı dəyişmək üçün sətirləri sürükləyin (yuxarı = əvvəl tətbiq olunur). Sıra nəticəni dəyişir: fırlanma, miqyas və rənglər üçün əhəmiyyətlidir, yalnız yerdəyişmə edən Shake-lər üçün yox. Sürükləmək modifikatorun sahibini heç vaxt dəyişmir: onu dəyişmək üçün trekinə sağ klikləyin və «Formaya köçür» və ya «Filmə/vəziyyətə köçür» seçin. «Form bazasına əlavə et» həm də oynatma göstəricisindəki dəyərləri sabitləyir.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Blok əlavə et",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Oyun",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Yaxınlaşma arqumentləri",

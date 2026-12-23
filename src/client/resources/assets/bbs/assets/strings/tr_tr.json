@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Bu konturun ait olduğu render katmanları. Bunlardan birini içeren bir efekt, örneğin bir alfa, konturun üzerinde etkili olur. Temel Form 0. katmandır.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Bu render katmanını listeden kaldırır.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Render katmanları",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Yeniden sıralamak için sürükleyin (üst = ilk). Sıra compose biçimini değiştirir (dönüş ve ölçekte önemlidir, yalnızca öteleme yapan Shake’lerde değil). Form/film sürüklemek sahipliği bake olmadan aktarır; Form tabanına ekle playhead’i bake eder.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Yeniden sıralamak için satırları sürükleyin (üst = önce uygulanır). Sıra sonucu değiştirir: dönüş, ölçek ve renklerde önemlidir, yalnızca öteleyen Shake’lerde değildir. Sürüklemek bir değiştiricinin sahibini asla değiştirmez: değiştirmek için izine sağ tıklayıp “Forma taşı” veya “Filme/duruma taşı” seçeneğini kullanın. “Form tabanına ekle” ayrıca oynatma başlığındaki değerleri sabitler.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Blok ekle",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Oyun",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Yaklaşma argümanları",

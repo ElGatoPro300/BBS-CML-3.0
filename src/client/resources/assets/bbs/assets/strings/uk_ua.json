@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Шари рендеру, до яких належить цей контур. Ефект, що включає один із них, наприклад альфа, діє на контур. Базова форма — шар 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Видаляє цей шар рендеру зі списку.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Шари рендеру",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Перетягніть для порядку (верх = першим). Порядок змінює спосіб compose (важливий для обертання та масштабу, не для Shake лише зі зсувом). Перенесення form/film змінює власність без запікання; «До бази форми» запікає курсор.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Перетягуйте рядки, щоб змінити порядок (верх = застосовується першим). Порядок змінює результат: він важливий для обертання, масштабу й кольорів, але не для Shake, які лише зсувають. Перетягування ніколи не змінює власника модифікатора: щоб змінити його, клацніть правою кнопкою його доріжку та виберіть «Перенести у форму» або «Перенести у фільм/стан». «Додати до бази форми» також запікає значення в позиції курсора відтворення.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Додати блок",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Гра",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Аргументи наближення",

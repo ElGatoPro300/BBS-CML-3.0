@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "The render layers this contour belongs to. An effect that includes one of them, such as an alpha, acts on the contour. The base form is layer 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Removes this render layer from the list.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Render layers",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Drag rows to reorder (top = applied first). Order changes how modifiers compose (it matters for rotation and scale, not for translate-only Shakes). Dragging between form and film transfers ownership without baking; use Add to form base to bake playhead values.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Drag rows to reorder (top = applied first). The order changes the result: it matters for rotation, scale and colors, not for Shakes that only move. Dragging never changes the owner of a modifier: to change it, right click its track and use \"Move to form\" or \"Move to film/state\". \"Add to form base\" also bakes the values at the playhead.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Add block",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Game",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Approach arguments",

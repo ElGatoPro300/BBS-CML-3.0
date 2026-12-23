@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "طبقات التصيير التي ينتمي إليها هذا المحيط. أي تأثير يتضمن إحداها، مثل الشفافية، يعمل على المحيط. الشكل الأساسي هو الطبقة 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "يزيل طبقة التصيير هذه من القائمة.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "طبقات التصيير",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسحب لإعادة الترتيب (الأعلى = أولاً). الترتيب يغيّر طريقة التركيب (يؤثر في الدوران والتحجيم، لا في Shake الإزاحة فقط). السحب بين form/film ينقل الملكية دون خبز؛ «إضافة إلى الأساس» يخبز رأس التشغيل.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسحب الصفوف لإعادة ترتيبها (الأعلى = يُطبَّق أولاً). الترتيب يغيّر النتيجة: فهو مهم للدوران والتحجيم والألوان، لا لمعدّلات Shake التي تُزيح فقط. السحب لا يغيّر مالك المعدّل أبداً: لتغييره انقر بالزر الأيمن على مساره واستخدم «نقل إلى الشكل» أو «نقل إلى الفيلم/الحالة». كما أن «إضافة إلى أساس النموذج» يخبز القيم عند رأس التشغيل.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "إضافة كتلة",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "اللعبة",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "وسائط الاقتراب",

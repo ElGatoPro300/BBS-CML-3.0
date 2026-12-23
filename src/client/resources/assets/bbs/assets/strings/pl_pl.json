@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Warstwy renderowania, do których należy ten kontur. Efekt, który zawiera jedną z nich, na przykład alfa, działa na kontur. Forma bazowa to warstwa 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Usuwa tę warstwę renderowania z listy.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Warstwy renderowania",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Przeciągnij, by zmienić kolejność (góra = pierwsze). Kolejność zmienia sposób compose (ma znaczenie dla obrotu i skali, nie dla Shake tylko z przesunięciem). Przeciąganie form/film przenosi własność bez wypalania; „Dodaj do bazy” wypala playhead.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Przeciągnij wiersze, aby zmienić kolejność (góra = stosowane najpierw). Kolejność zmienia wynik: ma znaczenie dla obrotu, skali i kolorów, a nie dla Shake, które tylko przesuwają. Przeciąganie nigdy nie zmienia właściciela modyfikatora: aby go zmienić, kliknij jego ścieżkę prawym przyciskiem i użyj „Przenieś do formy” lub „Przenieś do filmu/stanu”. „Dodaj do bazy form” dodatkowo wypala wartości z pozycji głowicy odtwarzania.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Dodaj blok",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Gra",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Argumenty zbliżania",

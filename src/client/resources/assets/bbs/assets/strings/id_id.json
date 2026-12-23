@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Layer render tempat kontur ini berada. Efek yang menyertakan salah satunya, seperti alfa, bekerja pada kontur. Form dasar adalah layer 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Menghapus layer render ini dari daftar.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Layer render",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Seret untuk mengurutkan ulang (atas = dulu). Urutan mengubah cara compose (berpengaruh pada rotasi dan skala, tidak pada Shake yang hanya translasi). Menyeret form/film mentransfer kepemilikan tanpa bake; Tambah ke form dasar mem-bake playhead.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Seret baris untuk mengurutkan ulang (atas = diterapkan lebih dulu). Urutan mengubah hasilnya: berpengaruh pada rotasi, skala, dan warna, tidak pada Shake yang hanya menggeser. Menyeret tidak pernah mengubah pemilik modifier: untuk mengubahnya, klik kanan treknya lalu pilih \"Pindahkan ke form\" atau \"Pindahkan ke film/status\". \"Tambah ke form dasar\" juga mem-bake nilai di posisi putar.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Tambah blok",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Game",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Argumen mendekat",

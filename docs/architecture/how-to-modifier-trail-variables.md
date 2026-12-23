@@ -42,6 +42,7 @@ In Distance spacing the controls change: **Distance** (blocks between copies, an
 
 - **Freeze off (sliding copies):** copy `k` is always `k * Distance` of path behind the form and moves with it. A stopped form keeps its copies where they are.
 - **Freeze on (fixed copies):** a copy is left behind each time the form advances `Distance`; it stays where it was taken. A stopped form creates no copies and loses none: the oldest is dropped only when a new one appears, and opacity fades smoothly towards that moment.
+- **With Arrays after the Trail** (films): when an Array has an **offset object**, each of its copies moves around the form, and the Trail follows the path of **each copy** instead of the one of the form. It works with any number of Arrays and Trails. An Array with a fixed step moves nothing, so the Trail follows the form. While something that places the copies has keys or a rule, or the object is a limb, fixed copies slide a little once the film is longer than **Max lookback**: raise it if it shows.
 - The pose of a copy is the one the form had when the path reached that point, so limbs match the slow motion.
 - The form-editor preview has no entity, so it uses Time spacing there.
 - With a long film, the path is only computed where the Trail is enabled and only as far as the film has been played.

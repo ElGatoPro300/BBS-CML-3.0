@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "Azok a renderelési rétegek, amelyekhez ez a körvonal tartozik. Az az effekt, amely tartalmazza valamelyiket, például egy alfa, a körvonalra hat. Az alap Form a 0. réteg.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Eltávolítja ezt a renderelési réteget a listából.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Renderelési rétegek",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Húzd az átrendezéshez (felül = első). A sorrend a compose módját változtatja (forgatásnál és skálázásnál számít, a csak eltolásos Shake-eknél nem). Form/film húzás bake nélkül viszi a tulajdont; „Hozzáadás a form alaphoz” süti a playheadet.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Húzd a sorokat az átrendezéshez (felül = elsőként alkalmazva). A sorrend megváltoztatja az eredményt: a forgatásnál, a skálázásnál és a színeknél számít, a csak eltoló Shake-eknél nem. A húzás soha nem változtatja meg a módosító tulajdonosát: ehhez kattints jobb gombbal a sávjára, és válaszd az „Áthelyezés formába” vagy az „Áthelyezés filmbe/állapotba” lehetőséget. A „Hozzáadás a form alaphoz” a lejátszófejnél lévő értékeket is rögzíti.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Blokk hozzáadása",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Játék",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Közeledés argumentumai",

@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "As camadas de renderização às quais este contorno pertence. Um efeito que inclua uma delas, como um alfa, atua sobre o contorno. O Form base é a camada 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "Remove esta camada de renderização da lista.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "Camadas de renderização",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Arraste para reordenar (topo = primeiro). A ordem muda o compose (importa para rotação e escala, não para Shakes só de translação). Arrastar form/film transfere propriedade sem bake; use Adicionar à base para bake do playhead.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Arraste as linhas para reordenar (topo = aplicado primeiro). A ordem muda o resultado: importa para a rotação, a escala e as cores, não para Shakes que só deslocam. Arrastar nunca muda o dono de um modificador: para o mudar, clique com o botão direito na pista dele e use \"Mover para a forma\" ou \"Mover para o filme/estado\". \"Adicionar à base do form\" também grava os valores do cursor de reprodução.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "Adicionar bloco",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "Jogo",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "Argumentos de aproximação",

@@ -3016,7 +3016,7 @@
     "bbs.ui.forms.editors.modifiers.render_layers.tip.output": "שכבות הרינדור שהמתאר הזה שייך להן. אפקט שכולל אחת מהן, כמו אלפא, פועל על המתאר. הטופס הבסיסי הוא שכבה 0.",
     "bbs.ui.forms.editors.modifiers.render_layers.tip.remove": "מסיר את שכבת הרינדור הזו מהרשימה.",
     "bbs.ui.forms.editors.modifiers.render_layers.title": "שכבות רינדור",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "גררו לסידור מחדש (למעלה = ראשון). הסדר משנה את אופן ה-compose (חשוב בסיבוב ובקנה מידה, לא ב-Shake של הזזה בלבד). גרירת form/film מעבירה בעלות בלי bake; «הוסף לבסיס» אופה את ה-playhead.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "גררו שורות כדי לסדר מחדש (למעלה = מוחל ראשון). הסדר משנה את התוצאה: הוא חשוב לסיבוב, לקנה מידה ולצבעים, ולא ל-Shake שרק מזיז. גרירה לעולם לא משנה את הבעלים של משנה: כדי לשנות אותו לחצו לחיצה ימנית על הרצועה שלו ובחרו «העברה לצורה» או «העברה לסרט/למצב». «הוסף לבסיס הטופס» גם אופה את הערכים שבסמן הניגון.",
     "bbs.ui.forms.editors.modifiers.rope.add_block": "הוספת בלוק",
     "bbs.ui.forms.editors.modifiers.rope.anchor_vanilla": "משחק",
     "bbs.ui.forms.editors.modifiers.rope.approaching_arguments": "ארגומנטים של ההתקרבות",

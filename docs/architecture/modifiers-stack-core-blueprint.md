@@ -1,6 +1,6 @@
 # Modifiers: one core for the stack (SC0)
 
-> **Status:** SC0 to SC7 done (2026-12-23), none seen in the game yet. What the Smear Frames need is ready. Left: SC8. For **3.0.1**, on the branch `master-for-smart`, before the
+> **Status:** **series closed**, SC0 to SC8 done (2026-12-23). Only the check in the game is left (section 11), by the author. What the Smear Frames need is ready. For **3.0.1**, on the branch `master-for-smart`, before the
 > [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). The decisions are closed (section 8).
 > Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
 > [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
@@ -42,7 +42,7 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 | **K8** ✅ SC3 | **There are two walks over the same tree of stacks**, `ModifierPosePlayback` and `ModifierStackWalk`. The first one does not fill `framebufferBoundary`. Nothing reads it there today | Reading |
 | **K9** ✅ SC4 | **A new table is three edits in the core** (a bit, a branch, a field of a record with seven), and an addon cannot add one | Reading |
 | **K10** ✅ SC7 | **A Trail and an Array are joined by a special case**, only when there are exactly those two (`CopyNesting#planFollowing`) | Reading |
-| **K11** | **Texts that are out of date.** The tip of the list says that dragging a track changes its owner (it has not since O3), and two sections of the design document say that the lowest track runs first | Reading |
+| **K11** ✅ SC8 | **Texts that are out of date.** The tip of the list says that dragging a track changes its owner (it has not since O3), and two sections of the design document say that the lowest track runs first | Reading |
 | **K12** ✅ SC3 | **A Step does not hold everything in a nested form** (found in SC1). The walk on the properties only looks at the stack of each form. A modifier of a body part, below a Step of the parent form or of the replay, has its pose held and its property bindings not. The particles of a body part are not held either by a Step of the parent form (reading, SC2) | Test at tick 40 with a Step of 16: the pose walk gives 32 and the property walk 40 |
 | **K13** ✅ SC2 | **A rule on the `time` of a Step does nothing** (found in SC1), though the catalog offers it. The Step reads its keys at the time it is asked for | Test: a keyed step read with a rule of 0 gives the same as without the rule |
 | **K14** ✅ SC2 | **A Step in a replay or in a state does not hold a particle form** (found in SC2). `ParticleStepClock` gave up when the form itself had no Step, though it then reads the stack of the host too | Test: the Step in the form gives 32 at tick 40, in the replay nothing |
@@ -194,7 +194,7 @@ Each phase compiles, is one commit or more, and keeps the behaviour except where
 | **SC5** ✅ | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
 | **SC6** ✅ | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
 | **SC7** ✅ | *Optional:* the general form of the Trail that follows an Array | K10, K17, K18 | **Medium** · reasoning high |
-| **SC8** | The tip of the list in the 22 languages, the design document, `how-to-modifier.md` (time, gate, strength, a new table), review of the limits, in-game checklist | K11 | **Low** · reasoning low |
+| **SC8** ✅ | The tip of the list in the 22 languages, the design document, `how-to-modifier.md` (time, gate, strength, a new table), review of the limits, in-game checklist | K11 | **Low** · reasoning low |
 
 **Order against the Smear Frames.** SC1 to SC4 go **before** SF1a: SF1a registers its table with SC4, `SmearModifier` leaves the gate to the core and SF2 asks the timeline. SC5 to SC8 do not depend on Smear and can go before, between or after its phases. SC5 does not depend on SC1 to SC4 either.
 
@@ -217,16 +217,7 @@ They run on the code **before** the change first, so a failure that was already 
 - **One check is worth keeping:** that **every** walk gives a modifier the same time. It is what failed in K2 without anybody noticing. It goes into `check_rule_time.py`, which already compares two walks.
 - **The other versions.** After the merge, the conflicts expected are in `StepLiveHold`, `CopyFilmRenderer`, `CopyLiveRenderer` and `CopyRenderer` (1.21.11 and 26.x).
 
-**In the game (the author, or on request):**
-
-- [ ] An Action Overlay with several keys, below a Step of 8, and with a rule on `time`. The same inside a Trail.
-- [ ] A Step with each of its groups on its own, in a film and on a morphed player, with a mob, a model with physics and a particle form.
-- [ ] A Trail of 10 copies and an Array, with the Step above and below.
-- [ ] A Trail switched off with its fade out.
-- [ ] A Grade above and below a Tint, on a model, a mob, a block, a label and a particle, with a shader pack and without.
-- [ ] A film with a Grade above a Tint, made before the change: it now follows the stack, and moving the Grade below the Tint gives the old look.
-- [ ] A state with a Shake that fades in and out.
-- [ ] A film with several kinds of modifiers looks the same before and after SC1 to SC4.
+**In the game (the author):** the list of the whole series is section 11.
 
 ## 8. Decisions (closed by the author, 2026-12-23)
 
@@ -396,3 +387,72 @@ Nothing outside the `step` package and its panel asks for a `StepModifier` now. 
 **To see in the game:** a Trail (Distance) and two Arrays, one with an offset object that turns around the form and one with a fixed step, in both orders; the same with Freeze on, after tick 200; a Trail that comes on in the middle of the film; moving the keys of the object while the film is paused.
 
 **For the notes of 3.0.1:** *A Trail spaced by distance follows the copies of the Arrays after it with any number of them. Its frozen copies no longer slide after 200 ticks, and a Trail that comes on in the middle of a film no longer shows copies from before.*
+
+### SC8 ✅ Texts, documents and limits (2026-12-23)
+
+- **The tip of the list** (`reorder_hint`, 22 languages) says that dragging only changes the order, how to change the owner, and that the order matters for the colours too. Each language names the options of the menu with its own labels. Not reviewed by a native speaker: Arabic, Azerbaijani, Persian, Hebrew, Hungarian, Thai and Urdu are
+  the ones to look at first.
+- **The design document** (`bbs-3.0-modifiers-and-variables.md`) said that the bottom track runs first, that each modifier sees the ones below, and that the order between the form and the film is not saved. The three are corrected.
+- **`how-to-modifier.md`** has a table of what the core answers and who does (order, time, switch, strength, reach, tables), and the names of classes that changed.
+- **The guides** of the Trail and of the Step, and the Smear blueprint, say what this series changed for them.
+- **Checks:** 34 of the 35 of the repository pass. `check_shared_library.py` does not compile, and is not of this series: it takes the first Gson of the Gradle cache, which here is 2.8.1. With 2.15.0 it passes.
+
+## 11. To see in the game
+
+Outside of the game everything is compared with the code before, number by number. What is left is what only the game shows.
+
+**The same as before**
+
+- [ ] A film with several kinds of modifiers (pose, colours, glint, outlines, a rope, particles) looks the same.
+- [ ] A modifier switched off with its eye, with the one of its folder, with a key and with a rule. A Trail switched off with its fade.
+
+**The time (SC1, SC2, SC3)**
+
+- [ ] An Action Overlay with several keys below a Step of 8; the same with a rule on its `time`; and inside a Trail.
+- [ ] A Step with each of its groups on its own, in a film and on a morphed player, with a mob, a model with physics and a particle form. The particle form also with the Step in the replay.
+- [ ] A Trail of 10 copies and an Array with keys, with the Step above and below.
+- [ ] A form with a body part (particles, a model with physics) and a Step on the parent, with "Include body parts" on and off.
+
+**The colours (SC5)**
+
+- [ ] A Grade above and below a Tint, on a model, a mob, a block, a label and a particle, with a shader pack and without.
+- [ ] A film with a Grade above a Tint made before the change: it follows the stack, and the Grade below the Tint gives the old look.
+- [ ] An old 2.2 form with a paint and a grade keeps its look.
+
+**The fade of the states (SC6)**, in the world and not in the state editor, whose preview has no fade
+
+- [ ] A state with fade in and out and a Shake, a Math, a Material and a Leash.
+- [ ] A Shake in the form itself does not change when the state starts or ends.
+
+**Trail and Array (SC7)**
+
+- [ ] A Trail (Distance) and two Arrays after it, one with an offset object that turns around the form and one with a fixed step, in both orders.
+- [ ] The same with Freeze on, after tick 200: the copies stay where they were left.
+- [ ] A Trail that comes on in the middle of the film shows nothing from before.
+- [ ] Moving the keys of the object with the film paused moves the copies.
+
+**The texts (SC8)**
+
+- [ ] The tip of the list, in Spanish and in another language: it fits, and its options are the ones of the menu.
+
+## 12. For the notes of 3.0.1
+
+- *A Step holds more of what is after it: the Action Overlay, the Arrays with keys, and everything in the body parts of the form (particles, physics, properties). Placed in a replay or in an animation state, it also holds the particle forms. Its option "Include body parts" works, and so does a rule on its time.* A film that has one of these
+  below a Step will show it change on the steps.
+- *The modifiers of an animation state come in and go out with its fade: Shake, Math, Replace, Material, Leash and Fishing line, as the Overlays did.*
+- *A Trail spaced by distance follows the copies of the Arrays after it, with any number of them. Its frozen copies no longer slide after 200 ticks, and a Trail that comes on in the middle of a film no longer shows copies from before.*
+- The colours in the order of the list are in the notes of the second release candidate of 3.0 (SC5).
+
+## 13. What stays as a limit
+
+Reviewed at the end of the series. None is left out for lack of time: each one is another feature, or cannot be done.
+
+| Limit | Why |
+|---|---|
+| A Trail or an Array in an animation state draws no copies | Another feature: nothing that draws copies looks at the stack of a state |
+| The keys a state has for a modifier **of the form** apply at once, with no fade | Another feature: each value would have to be mixed with the stored one |
+| Frozen copies slide when the Array has keys or a rule on what places its copies, or its object is a limb | The past of those copies changes from one frame to the next, so there is no path to keep |
+| A Trail follows the copies of an Array only in films | Live forms and the preview have no offset object |
+| A delay on an Array, or a Trail in between, does not shift the path a Trail follows | As before. It shows only when the speed changes a lot within that delay |
+| Colours on particles under a shader pack, with a mask read inside each particle | In the colour document |
+| Two GPU checks of the history (`GlowShaderCheck`, the negative paint of `ColorLayersShaderCheck`) fail on `master` too | From before the series, not looked into |
