@@ -2,25 +2,49 @@ package mchorse.bbs_mod.ui.framework;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.MinecraftClient;
 
-/** Owns the temporary BBS scale and restores the game's setting when the screen closes. */
+/** Owns the temporary BBS scale (including fractional factors) and restores the game's scale when the screen closes. */
 public final class UIScreenScale
 {
-    private int originalScale;
+    public static final double MIN_SCALE = 0.5D;
+    public static final double MAX_SCALE = 4D;
+    private static final double EPSILON = 1E-4D;
+
+    private double override;
     private boolean active;
     private boolean applying;
 
+    /** Resolves a configured {@code ui_scale} into a safe factor, or {@code 0} for Auto (game default). */
+    public static double resolve(float configured)
+    {
+        if (configured <= 0F)
+        {
+            return 0D;
+        }
+
+        return MathUtils.clamp(configured, MIN_SCALE, MAX_SCALE);
+    }
+
+    /** Returns the active fractional override for {@code Window.setScaleFactor}, or {@code 0} when inactive/Auto. */
+    public double getOverride()
+    {
+        if (!this.active || BBSRendering.canReplaceFramebuffer())
+        {
+            return 0D;
+        }
+
+        return this.override;
+    }
+
     public void open(MinecraftClient client)
     {
-        this.originalScale = client.options.getGuiScale().getValue();
         this.active = true;
+        this.override = resolve(BBSSettings.userIntefaceScale.get());
 
-        if (!this.refresh(client))
-        {
-            client.onResolutionChanged();
-        }
+        this.applyResolution(client);
     }
 
     public void close(MinecraftClient client)
@@ -28,8 +52,8 @@ public final class UIScreenScale
         if (this.active)
         {
             this.active = false;
-            client.options.getGuiScale().setValue(this.originalScale);
-            client.onResolutionChanged();
+            this.override = 0D;
+            this.applyResolution(client);
         }
     }
 
@@ -40,30 +64,32 @@ public final class UIScreenScale
             return false;
         }
 
-        int scale = BBSSettings.userIntefaceScale.get();
+        double target = resolve(BBSSettings.userIntefaceScale.get());
+        boolean overrideChanged = Math.abs(this.override - target) >= EPSILON;
+        boolean windowDrifted = target > 0D && Math.abs(client.getWindow().getScaleFactor() - target) >= EPSILON;
 
-        if (scale == 0)
-        {
-            scale = this.originalScale;
-        }
-
-        if (client.options.getGuiScale().getValue() == scale)
+        if (!overrideChanged && !windowDrifted)
         {
             return false;
         }
 
+        this.override = target;
+        this.applyResolution(client);
+
+        return true;
+    }
+
+    private void applyResolution(MinecraftClient client)
+    {
         this.applying = true;
 
         try
         {
-            client.options.getGuiScale().setValue(scale);
             client.onResolutionChanged();
         }
         finally
         {
             this.applying = false;
         }
-
-        return true;
     }
 }
