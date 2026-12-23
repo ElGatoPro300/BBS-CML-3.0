@@ -57,7 +57,7 @@ Three deliveries, each useful by itself, so the work can stop after any of them:
 
 Checks, guides and closures add 3–5 phases spread over the three.
 
-**Spike in game before the first delivery** (decided 2026-12-23): with Complementary and a pack that lights in its final passes. The spike covers the holes and mode G, which share the bridge, with one combined case: a form that turns to gold and then dissolves, with its shadow (research note, section 14.9). Both worked in tests outside the game, but nothing has run with Iris or a real pack yet. It also has to tell whether the order of the stack can be respected with the colour modifiers.
+**Spike in game: done** (2026-12-23, three packs and no pack, cubic models). The holes with their shadow, mode F, mode G and the order of the stack with the colour modifiers work without touching any pack. The new colour has to be painted for every limb together, since limb by limb it cost too much. Results, costs and what was not covered: research note, section 14.11. The code is on the branch `spike/shader-bridge`, not to be merged. **Next:** the blueprint of the first delivery.
 
 **Decisions closed by the author** (menu, order of the forms, copies, files, stack, lighting mode): research note, section 14.10. The base for geometry modifiers of Smear Frames comes before the second delivery.
 
@@ -78,7 +78,7 @@ Apply a Photon material (picked from Photon's materials folder) to any BBS form,
 **Chosen route: the material as a surface.** The Photon material does not draw the form; it only provides its **surface** (albedo, alpha, emission; normal and PBR where available). BBS keeps drawing its own geometry with its own program, so its lighting and every BBS effect (colour modifiers, glint, outline, framebuffer PBR, soft queue, picking) keep working:
 
 - **Without a pack:** BBS draws the form with that surface and lights it. This needs a surface hook in `model.fsh`, which L3 no longer builds (mode F does not use it), so it becomes part of L4.
-- **With a pack: open** (2026-12-23). It relied on mode D, which is rejected. A material that only adds to the lit form fits mode F of L3. One that replaces the base colour could go through mode G, so that the pack lights it. To confirm with the spike of L3 and close before the L4 blueprint (research note, sections 12.1 and 14.8).
+- **With a pack: open** (2026-12-23). It relied on mode D, which is rejected. A material that only adds to the lit form fits mode F of L3. One that replaces the base colour could go through mode G, so that the pack lights it. The spike of L3 confirmed mode G with a colour of its own; a Photon material has not been tried. To close before the L4 blueprint (research note, sections 12.1 and 14.8).
 - The graph is compiled in a **surface mode**: a function that returns the surface instead of a full program. Its built-in lighting is removed through the compiler's seams (`litVertexColor()` / `blockVertexColor()` return the unlit vertex colour), so the material does not light itself twice.
 - Per draw only the material's uniform block, samplers and the film time are bound; no geometry capture is needed.
 - Supported materials: shader graph materials, and Kila materials through Photon's own Kila-to-graph exporter (with the limits it lists). Photon-only nodes (particle data, custom data, dynamic lights) degrade to defaults on a form.

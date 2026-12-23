@@ -1,6 +1,6 @@
 # Shader modifiers — research note
 
-> **Status:** research only (2026-12-03, last updated 2026-12-23). No blueprint, no phases, no code. **Section 14 is the current design for effects on forms** (redraw over the lit form, the clip-position bridge for holes and their shadows, and the screen colour for effects that replace the base colour); mode D is rejected. Where an earlier section disagrees with section 14, section 14 wins. It gathers what other Minecraft rendering projects do with custom and prefabricated shaders, so the design of the **Shaders** category of modifiers (`ModifierUiCategory.SHADERS`, empty today) starts from proven ideas instead of guesses.
+> **Status:** research only (2026-12-03, last updated 2026-12-23). No blueprint and no phases yet; the technique was tried in game with a throwaway spike (section 14.11). **Section 14 is the current design for effects on forms** (redraw over the lit form, the clip-position bridge for holes and their shadows, and the screen colour for effects that replace the base colour); mode D is rejected. Where an earlier section disagrees with section 14, section 14 wins. It gathers what other Minecraft rendering projects do with custom and prefabricated shaders, so the design of the **Shaders** category of modifiers (`ModifierUiCategory.SHADERS`, empty today) starts from proven ideas instead of guesses.
 > **Purpose and rule:** the projects listed in section 2 were studied to learn their **architecture and ideas**, not to take their code. **No code is copied from them**: the 3.0 system is written from scratch on its own contracts (Domain / Adapter split, capabilities, zero-UI domain). Studying how others already solved the same problems cuts the design work and, above all, the research, the spikes and the in-game testing: it avoids inventing from zero what has already been proven to work (or proven not to). Some of the studied projects carry non-commercial licenses, which is one more reason to take concepts only. Credit for each idea goes to its project.
 > Related: [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities, `ICopyDrawEffect`), [shader-pack-patches.md](shader-pack-patches.md) (what already depends on pack patches), [framebuffer-pbr-blueprint.md](framebuffer-pbr-blueprint.md), [how-to-modifier.md](how-to-modifier.md).
 
@@ -130,7 +130,7 @@ Proposal: the mode is a **property of each effect**, and the user does not pick 
 | Piece | Feasibility | Note |
 |---|---|---|
 | Custom + prefabricated full-screen effects (global or masked) | High | Most infrastructure exists; the risk is the contract of the include and the reserved names. |
-| Effects on the surface of forms | Medium-high | Mode F, one route with and without a pack (section 14), with B and C for what it cannot do. No pack source is touched. To confirm in game with a spike first. |
+| Effects on the surface of forms | Medium-high | Mode F, one route with and without a pack (section 14), with B and C for what it cannot do. No pack source is touched. Confirmed in game on cubic models (section 14.11). |
 | Node editor | Later, large | The compiler is the smaller part; the **node canvas UI** is the large one. Doing 3.1 and 3.2 right now keeps it additive. |
 
 ## 8. Open decisions (before a blueprint)
@@ -359,13 +359,15 @@ Photon was read again (branch `1.21`, v2.2.14; ideas only, as section 2 says). T
 
 **When.** Iris runs the pack's deferred passes as translucents begin (`beginTranslucents`: it copies the depth without translucents, then runs them). The redraw of an opaque form goes **right after that and before the water**. BBS has no hook at that point yet: `SoftFlushScheduler` uses `AFTER_TRANSLUCENT` and `LAST`. For packs that light in their last passes, the existing post-composite queue is the place: the pack's lighting is kept and only its bloom and fog are missed.
 
-**The installed packs** (one per family, 21 of 52 zips; found by where the source reads the shadow map, so it is an approximation):
+**The installed packs** (one per family, 21 of 52 zips; found by reading their source, so it is an approximation; corrected after the spike):
 
-| Where the light is computed | Packs | Effect drawn |
+| Where a form is lit | Packs | Effect drawn |
 |---|---|---|
-| Entity program or deferred passes | 9: BSL 8, Complementary Reimagined and Unbound, Bliss, Chocapic13 V7, SEUS PTGI E7 and E9, Shrimple, Rethinking Voxels | Before the pack's final passes |
-| Final passes only | 10: BSL Standard, KUDA, Lagless, SEUS Renewed and v10.1, four Sildur's, Super Shaders | After the pack |
-| No shadows read | 2: the DOF packs | Before |
+| In the entity program, into a float picture | 8: BSL 8, Chocapic13 V7, Complementary Reimagined and Unbound, Shrimple, Rethinking Voxels, Sildur's v1.172 and v1.18 | Before the water, in that picture |
+| In the deferred passes | 3: Bliss, SEUS PTGI E7 and E9 | Before the water, in the scene |
+| In the final passes, or into a picture that is not float | 10: BSL Standard, the two DOF packs, KUDA, Lagless, SEUS Renewed and v10.1, the two older Sildur's, Super Shaders | After the pack, and the pack itself draws the bright parts with full light (section 14.11) |
+
+**The picture to use is the one the pack was drawing the form into**, asked to OpenGL at that moment (the first draw buffer of the bound framebuffer), and not always the scene: Sildur's v1.18 keeps its forms in a picture of its own and draws the water over it.
 
 ### 14.3 The clip-position bridge: exact holes and exact shadows
 
@@ -394,7 +396,7 @@ A hidden OpenGL window with a made-up pack program and a player of six boxes, co
 
 **Cost on the GPU:** mode F about 0.05–0.1 ms per form without holes. The bridge about 0.05 ms per form in the main view, and 0.37 ms in the shadow map with the form over half of it, far more than usual.
 
-**Not tested:** the game, Iris, a real pack, mode F with the captured positions, and any form other than boxes.
+The game, Iris and real packs were tested later: section 14.11.
 
 ### 14.5 Limits
 
@@ -403,7 +405,7 @@ A hidden OpenGL window with a made-up pack program and a player of six boxes, co
 - **Deformation.** The pack draws the form undeformed, so a deformed redraw would leave the original visible. The geometry has to be moved before the pack draws it. The base for geometry modifiers of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md) (section 7) is the natural place.
 - **Colour.** Each pack keeps its image in its own range and colour space, so the same effect can vary a little between packs.
 - **Resolution.** Some packs draw the world at a fraction of the screen; Photon reads that scale and mode F has to as well.
-- **One dependency on Iris:** the point where it links the pack's programs, plus the hook of section 14.2. Both are the same for every pack, but an Iris update can move them.
+- **Little dependency on Iris.** The capture is declared where Minecraft links any program (`GlProgramManager.linkProgram`), which the entity programs of a pack go through too. Iris is only asked for its scene and depth textures. An update can move them, but they are the same for every pack.
 
 ### 14.6 Deliveries, and what goes in an addon
 
@@ -480,8 +482,7 @@ The difference is thin lines at the hard edges of the pattern. A shift of half a
 
 **Limits**
 
-- Not tested in the game, with Iris or with a real pack. It needs the bridge, so the same spike decides both.
-- A form with a part behind the camera has vertices with no position on the screen: it needs a case of its own.
+- A triangle that passes behind the camera, leaves the screen or is very slanted has no good place in the buffer: its colour was stretched from very near. **Solved** in the spike with a cell of its own for each of them (section 14.11).
 - The normal and specular maps of the form have to go through the same buffer as extra attachments, since the UV is no longer the one of the form.
 - Where one part of the form covers another, a few pixels can read the wrong part (up to 139 of 497,000 were missing in the test).
 
@@ -516,7 +517,50 @@ The user never picks or combines modes. Each effect **declares** what it does (c
 | Colour modifiers together with a new base colour | The **stack** is respected: the ones above the effect colour it, the ones below are covered |
 | Lighting | A mode selector in each modifier (section 14.8) |
 
-**Technical questions left for the spike:**
+**Technical questions left for the spike** (both answered yes, section 14.11):
 
 1. Whether the bridge and mode G work with Iris and real packs.
 2. Whether the order of the stack can be respected with the colour modifiers, which today act inside the draw of the pack.
+
+### 14.11 Results of the spike in game (2026-12-23)
+
+Run with Minecraft 1.21.1, Iris 1.8.8, an RTX 3060 and a window of 2560×1017: without a pack, with Complementary Reimagined r5.10.1, Sildur's v1.18 Extreme-VL and an older Sildur's Extreme (which lights in its last passes). Cubic models only. The code is on the branch `spike/shader-bridge`; it is **not** to be merged.
+
+| Question | Result |
+|---|---|
+| Holes on screen, showing what is really behind | Yes, in every case |
+| The same holes in the shadow of the pack | Yes |
+| A new base colour lit by the pack (mode G) | Yes, with its shadows and at night |
+| A bright edge over the lit form (mode F) | Yes; it gets the bloom of Complementary |
+| The edge seen through the water | Yes, with both kinds of pack |
+| Colour modifiers above and below the new colour | Yes, for effects of the whole form. The log confirms it without a pack |
+| OpenGL errors, or programs that could not be captured | None |
+
+**What was learned, to keep in the blueprint**
+
+- **Cut with the alpha of the texture too.** The depth pass has to leave out the transparent texels, or the empty second layer of a skin hides what is under it.
+- **Cells for difficult triangles.** The buffer has two halves: the lower one is the screen, the upper one gives a cell to each triangle that has no good place there. Outside the game the mean error went from 16.2 to 1.0 (almost touching) and from 11.0 to 0.8 (inside the body), over 255.
+- **Paint one texel past every edge** (four shifted draws, then the depth is cleared and the real one goes on top). Without it a thin line showed along the diagonal of the faces, where the pack reads just outside a triangle.
+- **Packs that light at the end:** the pack draws the bright parts itself, a second time, with the light of a full block and a buffer that is transparent everywhere else. So they are seen through the water, dimmer than the ones drawn after the pack.
+- **Colours below the new colour** are worked out in the program that paints it, with the same GLSL include and the same uniforms as the model program (`bbs_color_mask.glsl`, `ColorLayerUniformScope`), so the formulas and the masks are the ones of BBS. The ones above stay in the program of the pack.
+
+**Cost.** Median milliseconds of GPU for one form in one pass (the distance was not fixed, so only a guide):
+
+| Form | Without a pack | With a pack |
+|---|---|---|
+| Plain | 0.01 | 0.04–0.08 |
+| Holes | 0.15 | 0.14–0.17 |
+| New colour | 2.17 | 0.77–0.87 |
+| Colour, holes and edge | 1.18 | 0.88–1.11 |
+
+Holes cost about 0.14 more in the shadow pass. The new colour is **too dear as the spike does it**, limb by limb: each one clears a buffer twice the size of the screen and changes the framebuffer. Measured outside the game for a form of 12 pieces:
+
+| How the colour is painted | Cost per form |
+|---|---|
+| Limb by limb, clearing the whole buffer | 0.37–0.39 ms |
+| Limb by limb, clearing only its rectangle | 0.26–0.31 ms |
+| **Every limb together, then the draws of the pack** | **0.03–0.14 ms** |
+
+**Rule for the blueprint:** capture every limb of a form first, paint them all in one go with a place of its own for each, and only then let the pack draw. To be confirmed in game.
+
+**Not covered:** mobs, blocks, items, flat forms, BOBJ, transparency, colours by limb, glows and luminous paints together with a new colour, and packs with a geometry shader in the shadow.
