@@ -278,7 +278,7 @@ public final class FilmEditorApi
         return panel;
     }
 
-    private static UIFilmPanel findPanel()
+    static UIFilmPanel findPanel()
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
 

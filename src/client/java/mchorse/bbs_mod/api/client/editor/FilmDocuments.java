@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 
 import net.minecraft.client.MinecraftClient;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -110,9 +111,9 @@ final class FilmDocuments
             return future;
         }
 
-        whenListed(id, future, (exists) ->
+        whenKeysArrive(future, (keys) ->
         {
-            if (exists)
+            if (keys.contains(id))
             {
                 future.completeExceptionally(new FilmEditorException(Reason.ALREADY_EXISTS, "There is already a film " + id));
 
@@ -124,17 +125,40 @@ final class FilmDocuments
             requireReplaceable(panel, id);
             FilmEditorApi.requireEditable(panel, id);
 
-            Film film = (Film) ContentType.FILMS.getRepository().create(id);
+            String folder = id.substring(0, id.lastIndexOf('/') + 1);
 
-            panel.fillDefaultData(film);
-            useFreeTab(panel);
-            panel.fill(film);
-            panel.save();
-            panel.requestNames();
-            future.complete(film);
+            if (folder.isEmpty() || keys.stream().anyMatch((key) -> key.startsWith(folder)))
+            {
+                createIn(panel, id, future);
+
+                return;
+            }
+
+            /* Saving into a folder that is not there fails without telling anyone */
+            ContentType.FILMS.getRepository().addFolder(folder, (added) -> answer(future, () ->
+            {
+                if (!added)
+                {
+                    throw new FilmEditorException(Reason.READ_ONLY, "Could not create the folder " + folder);
+                }
+
+                requireReplaceable(panel, id);
+                createIn(panel, id, future);
+            }));
         });
 
         return future;
+    }
+
+    private static void createIn(UIFilmPanel panel, String id, CompletableFuture<Film> future)
+    {
+        Film film = (Film) ContentType.FILMS.getRepository().create(id);
+
+        useFreeTab(panel);
+        panel.fillNewFilm(film);
+        panel.save();
+        panel.requestNames();
+        future.complete(film);
     }
 
     /** The dashboard on screen with the film editor in front: a film can only be filled into a panel that is showing */
@@ -188,23 +212,30 @@ final class FilmDocuments
 
     private static void whenListed(String id, CompletableFuture<?> future, Consumer<Boolean> callback)
     {
-        ContentType.FILMS.getRepository().requestKeys((keys) ->
-        {
-            /* The answer of a server can come after the time was up: the request is over then */
-            if (future.isDone())
-            {
-                return;
-            }
+        whenKeysArrive(future, (keys) -> callback.accept(keys.contains(id)));
+    }
 
-            try
-            {
-                callback.accept(keys.contains(id));
-            }
-            catch (RuntimeException exception)
-            {
-                future.completeExceptionally(exception);
-            }
-        });
+    private static void whenKeysArrive(CompletableFuture<?> future, Consumer<Collection<String>> callback)
+    {
+        ContentType.FILMS.getRepository().requestKeys((keys) -> answer(future, () -> callback.accept(keys)));
+    }
+
+    private static void answer(CompletableFuture<?> future, Runnable callback)
+    {
+        /* The answer of a server can come after the time was up: the request is over then */
+        if (future.isDone())
+        {
+            return;
+        }
+
+        try
+        {
+            callback.run();
+        }
+        catch (RuntimeException exception)
+        {
+            future.completeExceptionally(exception);
+        }
     }
 
     private static <T> CompletableFuture<T> createRequest()

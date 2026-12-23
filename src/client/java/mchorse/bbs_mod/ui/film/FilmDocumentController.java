@@ -39,6 +39,7 @@ final class FilmDocumentController
 {
     private final UIFilmPanel panel;
     private boolean newFilm;
+    private boolean showDetails = true;
     private boolean dirty;
     private boolean suppressDirty;
 
@@ -98,6 +99,13 @@ final class FilmDocumentController
         this.panel.presentation.initialize(data);
 
         this.newFilm = true;
+        this.showDetails = true;
+    }
+
+    /** The next new film is filled without the window of its details, as no user asked for it. */
+    void skipDetails()
+    {
+        this.showDetails = false;
     }
 
     void fillData(Film data, FilmLifecycleController lifecycle, FilmEditorUserActivity userActivity)
@@ -146,12 +154,13 @@ final class FilmDocumentController
         if (this.newFilm)
         {
             Clip main = this.panel.getData().camera.get(0);
+            boolean details = this.showDetails;
 
             this.panel.cameraEditor.clips.setSelected(main);
             this.panel.cameraEditor.pickClip(main);
             this.panel.getContext().defer(() ->
             {
-                if (this.panel.getData() == data)
+                if (details && this.panel.getData() == data)
                 {
                     this.panel.presentation.openProperties();
                 }

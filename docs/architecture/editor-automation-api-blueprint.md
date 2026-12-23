@@ -47,7 +47,22 @@ and response size limits. World actions, commands and web access are not part of
 * `fromData` is lenient: a wrong type can be ignored. `FilmEdits.set` returns the resulting data.
 * A film with a different number of clips or replays is one change of the whole list.
 
-## 6. To verify in game
+## 6. Interface of the film editor
 
-One `edit` gives one undo and one redo; a selected clip or replay survives; adding and removing replays;
-a second collaborator sees the change; capture with and without shaders; open and create from the world.
+An addon that restyles the editor (such as Classic UI) needed mixins, reflection on private fields and a class in the
+package of BBS, and each of them broke when the editor changed inside. Two values replace them:
+
+* `FilmInterface`: which bars there are and the icons an addon adds. It is asked for through
+  `RegisterFilmInterfaceEvent`, when an editor is built and on `FilmInterfaceApi.refresh()`, so nothing is patched into
+  a live editor and it survives a rebuilt dashboard. `ui.film.FilmInterfaceController` applies it.
+* `FilmLayout`: the arrangement of the dock, which is the stored setting of the user. BBS keeps no copy of the old one.
+
+`UIFilmActorsOverlay` shows the panels of the dock themselves, not copies, and gives them back when it closes.
+
+## 7. Verified in game
+
+Checked in single player on 1.21.1 (2026-12-22) with a throwaway addon: create in a folder that does not exist yet,
+edit, one undo and one redo per `edit`, a failed edit, the selection after adding and removing actors, save, read,
+list, open, playback, catalog, model and capture; and Classic UI rebuilt on the interface API, in its three modes.
+
+Still to check: a second collaborator sees the change, a dedicated server, and the capture with shaders.

@@ -73,7 +73,7 @@ public class UIDataTabs extends UIElement
             return;
         }
 
-        this.setVisible(true);
+        this.setVisible(this.panel.areTabsShown());
 
         double scrollPos = this.scroll.scroll.getScroll();
 

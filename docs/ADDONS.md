@@ -235,6 +235,33 @@ Rules:
 - `EditorCatalogApi.describeModel` returns null while the model loads: retry while `isModelPending` is true.
 - A capture shows the last drawn frame, so wait a couple of frames after an edit or a change of tick.
 
+## Film editor interface
+
+An addon can change the look of the film editor without mixins into it. This part is `@Experimental` too.
+
+**Bars.** `RegisterFilmInterfaceEvent.register(Supplier<FilmInterface>)` says which bars the editor has: menu bar, project tabs, column of icons on either side, gizmo bar, and icons of the addon in the column and under the preview. The supplier returns null to leave the interface as it is; the last registered one is asked first. Call `FilmInterfaceApi.refresh()` when a setting of the addon changes the answer. The menu bar comes back by itself in the other panels.
+
+**Panels.** `FilmInterfaceApi.getLayout()` and `setLayout(FilmLayout)` read and replace the arrangement of the dock. `FilmLayout` has the ids of the panels, and `FilmLayout.createDefault()` is the one of BBS. `setLayout` replaces the layout of the user: keep the one from `getLayout()` to give it back.
+
+**Actors window.** `FilmInterfaceApi.toggleActors(right, width)` shows the Actors and Properties panels in a window, for a layout that hides them.
+
+**Close button of an embedded view.** `UIClips.getEmbeddedCloseButton()` can be placed once; it keeps its place.
+
+```java
+@Subscribe
+public void onInterface(RegisterFilmInterfaceEvent event)
+{
+    event.register(() -> !MySettings.CLASSIC.get() ? null : FilmInterface.DEFAULT
+        .withMenuBar(false)
+        .withTabs(false)
+        .withGizmoBar(false)
+        .withSideBar(FilmInterface.SideBar.RIGHT, (panel) -> List.of(
+            new UIIcon(Icons.GEAR, (b) -> panel.dashboard.openSettings()))));
+}
+```
+
+An interface without the menu bar must have its own way to the settings, as in the example.
+
 ## Multiplayer, commands and morph transports
 
 These hooks let addons integrate cleanly with BBS's unified `/bbs` command tree, collaborative permissions, per-server local mode, and external morph synchronization (such as friend-to-friend relays on servers without BBS).
