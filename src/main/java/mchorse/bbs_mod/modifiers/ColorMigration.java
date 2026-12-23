@@ -42,7 +42,8 @@ import java.util.function.Function;
  *     modifiers (the switch of the old mask becomes the keyed {@code enabled} of the Color Mask);</li>
  *     <li>nothing is written back: the old key and tracks are gone from memory, so the next save drops them.</li>
  * </ul>
- * The old paint was never luminous: it was the shader paint. Colour channels above 1 are clamped by the new parameters.
+ * The old paint was never luminous: it was the shader paint. The old shader painted first and graded the result, so the paint goes above
+ * the grade in the stack. Colour channels above 1 are clamped by the new parameters.
  */
 public final class ColorMigration
 {
@@ -258,6 +259,15 @@ public final class ColorMigration
             needs[i] |= needs[3 + i];
         }
 
+        /* The paint first: it goes above the grade */
+        if (needs[1])
+        {
+            ColorPaintModifier modifier = paint(form);
+
+            copyEffect(track, maps, modifier, claimed, MASK_PAINT, needs, first, form, (fx) -> fx.paint().mask());
+            copySurface(track, maps, modifier.instanceId.get(), (fx) -> fx.paint());
+        }
+
         if (needs[0])
         {
             ColorGradeModifier modifier = grade(form);
@@ -270,14 +280,6 @@ public final class ColorMigration
             copyFloat(track, maps, id, "contrast", (fx) -> fx.contrast());
             copyFloat(track, maps, id, "hue", (fx) -> fx.hue());
             copyFloat(track, maps, id, "saturation", (fx) -> fx.saturation());
-        }
-
-        if (needs[1])
-        {
-            ColorPaintModifier modifier = paint(form);
-
-            copyEffect(track, maps, modifier, claimed, MASK_PAINT, needs, first, form, (fx) -> fx.paint().mask());
-            copySurface(track, maps, modifier.instanceId.get(), (fx) -> fx.paint());
         }
 
         if (needs[2])
@@ -430,9 +432,18 @@ public final class ColorMigration
         }
 
         ColorPaintModifier created = new ColorPaintModifier();
+        Modifier grade = find(form, GRADE_ID);
 
         created.instanceId.set(PAINT_ID);
-        form.modifiers.addModifier(created);
+
+        if (grade == null)
+        {
+            form.modifiers.addModifier(created);
+        }
+        else
+        {
+            form.modifiers.addModifier(form.modifiers.getAllTyped().indexOf(grade), created);
+        }
 
         return created;
     }

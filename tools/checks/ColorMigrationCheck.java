@@ -64,6 +64,36 @@ public class ColorMigrationCheck
         return new SpatialColorMask(true, shape, new SpatialColorMask.Vector(x, 2F, 3F), new SpatialColorMask.Vector(10F, 20F, 30F), new SpatialColorMask.Vector(4F, 5F, 6F), 0.25F);
     }
 
+    /** Whether a form has a paint and a grade, the paint above. */
+    private static boolean paintAboveGrade(ModelForm form)
+    {
+        int paint = -1;
+        int grade = -1;
+
+        for (int i = 0; i < form.modifiers.getAllTyped().size(); i++)
+        {
+            Modifier modifier = form.modifiers.getAllTyped().get(i);
+
+            paint = modifier instanceof ColorPaintModifier ? i : paint;
+            grade = modifier instanceof ColorGradeModifier ? i : grade;
+        }
+
+        return paint >= 0 && paint < grade;
+    }
+
+    /** An old track with a paint and a grade on. */
+    private static FormProperties paintAndGrade()
+    {
+        FormProperties properties = new FormProperties("properties");
+        KeyframeChannel<ColorEffects> track = new KeyframeChannel<>(ColorMigration.KEY, KeyframeFactories.COLOR_EFFECTS);
+
+        track.insert(0F, new ColorEffects(1F, 1F, 0F, 1F, SpatialColorMask.DISABLED, new SurfaceColor(1F, 0F, 0F, 0.5F, SpatialColorMask.DISABLED), SurfaceColor.DISABLED));
+        properties.properties.put(ColorMigration.KEY, track);
+        properties.add(track);
+
+        return properties;
+    }
+
     private static KeyframeChannel<?> keyed(ModifierKeyframeMaps maps, Modifier modifier, String param)
     {
         String id = modifier.instanceId.get();
@@ -122,6 +152,7 @@ public class ColorMigrationCheck
 
         check(plan.steps().size() == 3 && plan.steps().get(0).kind() == ColorPassPlan.Kind.PAINT, "the migrated modifiers make a plan with the paint, the grade and the glow");
         check(masked == 2, "the grade and the glow get their masks, the paint none");
+        check(paintAboveGrade(form), "the paint goes above the grade, as the old shader painted first");
 
         /* Neutral and absent values */
         ModelForm neutral = new ModelForm();
@@ -151,6 +182,7 @@ public class ColorMigrationCheck
         ColorMaskModifier trackedMask = find(tracked, ColorMigration.maskId(0), ColorMaskModifier.class);
 
         check(properties.properties.isEmpty(), "the old track is gone from the properties");
+        check(paintAboveGrade(tracked), "the paint of a track goes above its grade");
         check(trackedGrade != null && trackedPaint != null && trackedMask != null && find(tracked, ColorMigration.GLOW_ID, ColorGlowModifier.class) == null, "the effects the track used get a modifier, the others do not");
         check(trackedMask != null && trackedMask.shape.get().equals("ellipsoid") && trackedMask.colorTargets.get().equals(Set.of(ColorMigration.GRADE_ID)), "a mask that only the track had takes the first shape and points at its grade");
 
@@ -163,6 +195,15 @@ public class ColorMigrationCheck
         check(enabled != null && enabled.getKeyframes().size() == 2 && Boolean.FALSE.equals(enabled.getKeyframes().get(0).getValue()) && Boolean.TRUE.equals(enabled.getKeyframes().get(1).getValue()), "the switch of the old mask becomes the keyed enabled of the Color Mask");
         check(positionX != null && near((Float) positionX.getKeyframes().get(1).getValue(), 3F), "the mask position is keyed");
         check(intensity != null && near((Float) intensity.getKeyframes().get(1).getValue(), 0.75F), "the paint intensity is keyed");
+
+        /* A form that only had the grade, whose film keys the paint */
+        ModelForm graded = new ModelForm();
+        MapType gradedRaw = new MapType();
+
+        gradedRaw.put(ColorMigration.KEY, KeyframeFactories.COLOR_EFFECTS.toData(new ColorEffects(0.2F, 1F, 0F, 1F)));
+        ColorMigration.migrateForm(graded, gradedRaw);
+        ColorMigration.migrateTracks(graded, paintAndGrade(), new ModifierKeyframeMaps("modifier_keyframes"));
+        check(paintAboveGrade(graded), "a paint that only a track has goes above the grade the form already had");
 
         if (failures > 0)
         {
