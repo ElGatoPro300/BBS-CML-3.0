@@ -372,7 +372,7 @@ public class UIContext implements IViewportStack
         if (this.activeElement != null)
         {
             this.activeElement.focus(this);
-            this.adjustScroll((UIElement) element);
+            this.scrollTo((UIElement) element);
 
             if (select)
             {
@@ -381,7 +381,8 @@ public class UIContext implements IViewportStack
         }
     }
 
-    private void adjustScroll(UIElement element)
+    /** Scrolls the closest scroll view so the element can be seen. */
+    public void scrollTo(UIElement element)
     {
         UIScrollView scroll = null;
         UIElement original = element;

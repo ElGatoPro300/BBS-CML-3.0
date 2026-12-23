@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.input.VirtualInputState;
 public final class GamepadInput
 {
     private final GamepadDevice device = new GamepadDevice();
+    private final GamepadRumble rumble = new GamepadRumble(this.device);
     private final GamepadPointer pointer = new GamepadPointer();
     private final VirtualInputState state = new VirtualInputState();
     private final GamepadActionDispatcher dispatcher = new GamepadActionDispatcher(this.state);
@@ -35,6 +36,11 @@ public final class GamepadInput
     public GamepadMotion getMotion()
     {
         return this.motion;
+    }
+
+    public GamepadRumble getRumble()
+    {
+        return this.rumble;
     }
 
     GamepadDriver getDriver()

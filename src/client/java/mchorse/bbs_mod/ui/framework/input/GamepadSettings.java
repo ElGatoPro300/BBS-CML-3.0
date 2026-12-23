@@ -2,16 +2,21 @@ package mchorse.bbs_mod.ui.framework.input;
 
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.value.ValueGamepadBinding;
+import mchorse.bbs_mod.settings.value.ValueGamepadDevice;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.input.GamepadAction;
 import mchorse.bbs_mod.ui.input.GamepadBinding;
 import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.input.GamepadContext;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
 import mchorse.bbs_mod.ui.input.GamepadLayout;
+import mchorse.bbs_mod.ui.input.GamepadStyle;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,6 +27,9 @@ public final class GamepadSettings
 {
     private static final Map<GamepadContext, Map<GamepadButton, ValueGamepadBinding>> BINDINGS = new EnumMap<>(GamepadContext.class);
 
+    private static final List<ValueGamepadBinding> RADIAL = new ArrayList<>();
+    private static final String RADIAL_CATEGORY = "gamepad_radial";
+
     public static ValueFloat cursorSpeed;
     public static ValueFloat scrollSpeed;
     public static ValueFloat deadzone;
@@ -29,6 +37,13 @@ public final class GamepadSettings
     public static ValueFloat lookSpeed;
     public static ValueBoolean invertLook;
     public static ValueBoolean recordSticks;
+    /** GUID of the gamepad to use, empty for the first one there is. */
+    public static ValueGamepadDevice device;
+    /** Ordinal of a {@link GamepadStyle}. */
+    public static ValueInt buttonStyle;
+    public static ValueFloat vibration;
+    public static ValueBoolean showHints;
+    public static ValueBoolean screenKeyboard;
 
     private GamepadSettings()
     {}
@@ -50,10 +65,26 @@ public final class GamepadSettings
 
             registerBindings(builder, context);
         }
+
+        builder.category(RADIAL_CATEGORY);
+
+        for (int i = 0; i < GamepadLayout.RADIAL_SLOTS; i++)
+        {
+            ValueGamepadBinding slot = new ValueGamepadBinding("slot_" + (i + 1), null, GamepadLayout.getRadial(i));
+
+            builder.register(slot);
+            RADIAL.add(slot);
+        }
     }
 
     private static void registerSensitivity(SettingsBuilder builder)
     {
+        device = new ValueGamepadDevice("device");
+        builder.register(device);
+        buttonStyle = builder.getInt("button_style", GamepadStyle.AUTO.ordinal(), 0, GamepadStyle.values().length - 1);
+        vibration = builder.getFloat("vibration", 0.5F, 0F, 1F);
+        showHints = builder.getBoolean("show_hints", false);
+        screenKeyboard = builder.getBoolean("screen_keyboard", true);
         cursorSpeed = builder.getFloat("cursor_speed", GamepadInputMath.CURSOR_SPEED_PX_PER_SEC, 100F, 1500F);
         scrollSpeed = builder.getFloat("scroll_speed", GamepadInputMath.SCROLL_SPEED_PER_SEC, 2F, 40F);
         deadzone = builder.getFloat("deadzone", GamepadInputMath.STICK_DEADZONE, 0.02F, 0.5F);
@@ -114,6 +145,39 @@ public final class GamepadSettings
         }
 
         return value.get();
+    }
+
+    public static GamepadBinding getRadialBinding(int slot)
+    {
+        return RADIAL.get(slot).get();
+    }
+
+    /** @return the GUID of the gamepad to use, or an empty string */
+    public static String getDevice()
+    {
+        return device.get();
+    }
+
+    /** @return the style that was picked, which may be {@link GamepadStyle#AUTO} */
+    public static GamepadStyle getStyle()
+    {
+        return GamepadStyle.values()[buttonStyle.get()];
+    }
+
+    public static float getVibration()
+    {
+        return vibration.get();
+    }
+
+    /** Whether to always tell what the buttons do, and not only with the modifier held. */
+    public static boolean isShowingHints()
+    {
+        return showHints.get();
+    }
+
+    public static boolean hasScreenKeyboard()
+    {
+        return screenKeyboard.get();
     }
 
     public static float getCursorSpeed()

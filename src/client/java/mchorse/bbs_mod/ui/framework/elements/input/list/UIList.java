@@ -5,7 +5,9 @@ import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.input.IGamepadTargets;
 import mchorse.bbs_mod.ui.utils.Scroll;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.keys.KeyCodes;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -20,7 +22,7 @@ import java.util.function.Consumer;
  * 
  * This element allows managing scrolling vertical lists much easier
  */
-public abstract class UIList <T> extends UIElement
+public abstract class UIList <T> extends UIElement implements IGamepadTargets
 {
     /**
      * List of elements 
@@ -683,6 +685,29 @@ public abstract class UIList <T> extends UIElement
 
         this.list.add(to, value);
         this.setIndex(to);
+    }
+
+    /** The rows that can be seen, and the ones right before and after them to scroll to. */
+    @Override
+    public void collectGamepadTargets(Sink sink)
+    {
+        int size = this.scroll.scrollItemSize;
+
+        if (size <= 0 || this.scroll.direction != ScrollDirection.VERTICAL)
+        {
+            return;
+        }
+
+        int scroll = (int) this.scroll.getScroll();
+        int count = this.isFiltering() ? this.filtered.size() : this.list.size();
+        int last = Math.min(count - 1, (scroll + this.area.h) / size + 1);
+
+        for (int i = Math.max(0, scroll / size - 1); i <= last; i++)
+        {
+            int position = i * size;
+
+            sink.accept(i, this.area.x, this.area.y + position - scroll, this.area.w, size, () -> this.scroll.scrollIntoView(position));
+        }
     }
 
     @Override

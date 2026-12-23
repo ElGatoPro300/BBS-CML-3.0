@@ -68,6 +68,20 @@ final class GamepadActionDispatcher
         return press;
     }
 
+    /** Presses a key and lets go of it. */
+    void tap(UIBaseMenu menu, int key)
+    {
+        if (this.state.pressKey(key))
+        {
+            menu.handleKey(key, 0, GLFW.GLFW_PRESS, 0);
+        }
+
+        if (this.state.releaseKey(key))
+        {
+            menu.handleKey(key, 0, GLFW.GLFW_RELEASE, 0);
+        }
+    }
+
     void repeat(UIBaseMenu menu, Press press, int x, int y)
     {
         this.scroll(menu, press, x, y);

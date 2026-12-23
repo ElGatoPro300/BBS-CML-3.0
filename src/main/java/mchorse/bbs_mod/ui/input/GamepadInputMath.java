@@ -9,6 +9,8 @@ public final class GamepadInputMath
     public static final float STICK_DEADZONE = 0.16F;
     public static final float CURSOR_SPEED_PX_PER_SEC = 520F;
     public static final float SCROLL_SPEED_PER_SEC = 14F;
+    /** Pointing takes a clear push, not the way back to the center. */
+    private static final float SECTOR_DEADZONE = 0.5F;
     public static final float LOOK_DEGREES_PER_SEC = 160F;
 
     private GamepadInputMath()
@@ -47,6 +49,22 @@ public final class GamepadInputMath
 
         out[0] = rawX * invMag * scaled;
         out[1] = rawY * invMag * scaled;
+    }
+
+    /**
+     * @param count how many sectors the circle has, the first one centered at the top and the rest clockwise
+     * @return the sector the stick points at, or -1 while it is close to its center
+     */
+    public static int getSector(float x, float y, int count)
+    {
+        if (x * x + y * y < SECTOR_DEADZONE * SECTOR_DEADZONE)
+        {
+            return -1;
+        }
+
+        double turn = Math.atan2(x, -y) / (Math.PI * 2D);
+
+        return Math.floorMod((int) Math.round(turn * count), count);
     }
 
     public static float clampCoord(float value, int maxExclusive)

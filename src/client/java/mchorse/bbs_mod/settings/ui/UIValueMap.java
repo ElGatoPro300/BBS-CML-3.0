@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.value.ValueGamepadBinding;
+import mchorse.bbs_mod.settings.value.ValueGamepadDevice;
 import mchorse.bbs_mod.settings.value.ValueKeyCombo;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -49,6 +50,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.framework.input.GamepadBindings;
+import mchorse.bbs_mod.ui.framework.input.GamepadSettings;
 import mchorse.bbs_mod.ui.utils.ClientFFmpegDownloader;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -153,6 +155,11 @@ public class UIValueMap
 
         register(ValueInt.class, (value, ui) ->
         {
+            if (value == GamepadSettings.buttonStyle)
+            {
+                return Arrays.asList(UIValueFactory.column(GamepadBindings.createStyleDropdown(value), value));
+            }
+
             if (value == BBSSettings.modelPreviewMode)
             {
                 UIDropdown button = new UIDropdown(null);
@@ -247,6 +254,8 @@ public class UIValueMap
         });
 
         register(ValueGamepadBinding.class, (value, ui) -> Arrays.asList(GamepadBindings.createRow(value)));
+
+        register(ValueGamepadDevice.class, (value, ui) -> Arrays.asList(UIValueFactory.column(GamepadBindings.createDeviceButton(value), value)));
 
         register(ValueLanguage.class, (value, ui) ->
         {

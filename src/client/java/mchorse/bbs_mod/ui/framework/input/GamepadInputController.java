@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.input.GamepadContext;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
 import mchorse.bbs_mod.ui.input.GamepadSnapshot;
+import mchorse.bbs_mod.ui.input.GamepadStyle;
 import mchorse.bbs_mod.ui.input.KeyRepeat;
 import mchorse.bbs_mod.ui.input.WheelAccumulator;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
@@ -38,6 +39,9 @@ public final class GamepadInputController
     private final KeyRepeat[] repeats = new KeyRepeat[this.all.length];
     private final WheelAccumulator wheel = new WheelAccumulator();
     private final float[] stick = new float[2];
+    private final GamepadNavigator navigator = new GamepadNavigator();
+    private final GamepadKeyboard keyboard = new GamepadKeyboard();
+    private final GamepadRadialMenu radial = new GamepadRadialMenu();
     private final double[] rawX = new double[1];
     private final double[] rawY = new double[1];
 
@@ -63,6 +67,9 @@ public final class GamepadInputController
     {
         GamepadInput input = BBSModClient.getGamepad();
         DetachedWindow window = BBSModClient.getWindows().getActive();
+        /* A vibration ends even if this window has no longer the gamepad */
+        input.getRumble().update(System.currentTimeMillis());
+
         long handle = BBSSettings.gamepadMode.get() ? this.getFocusedHandle(window) : 0L;
 
         if (handle == 0L || !input.getDevice().refresh())
@@ -86,17 +93,30 @@ public final class GamepadInputController
 
         this.lastFrame = now;
 
+        if (this.keyboard.isOpen())
+        {
+            input.getMotion().clear();
+            this.updateKeyboard(menu, snapshot, now);
+
+            return;
+        }
+
         GamepadContext context = this.getContext(menu, mouseX, mouseY);
         boolean driving = context == GamepadContext.FLIGHT || context == GamepadContext.ACTOR;
 
         if (driving || this.wasMouseMoved(handle))
         {
             input.getPointer().clear(menu);
+            this.navigator.clear();
         }
 
         input.getMotion().clear();
 
-        if (context == GamepadContext.FLIGHT)
+        if (this.radial.isOpen())
+        {
+            this.updateRadial(snapshot);
+        }
+        else if (context == GamepadContext.FLIGHT)
         {
             input.getDriver().fly(menu, snapshot, this.getAmount(snapshot, GamepadAction.FLY_UP) - this.getAmount(snapshot, GamepadAction.FLY_DOWN), delta);
         }
@@ -110,6 +130,7 @@ public final class GamepadInputController
 
             this.movePointer(menu, window, snapshot, mouseX, mouseY, delta * (precision ? PRECISION_MULTIPLIER : 1F));
             this.scroll(menu, snapshot, mouseX, mouseY, delta * (precision ? PRECISION_MULTIPLIER : 1F));
+            this.navigator.update(menu, input.getPointer(), now);
         }
 
         for (int i = 0; i < this.all.length && this.attached; i++)
@@ -127,6 +148,9 @@ public final class GamepadInputController
         }
 
         this.attached = false;
+        this.keyboard.close();
+        this.radial.close();
+        this.navigator.clear();
 
         for (int i = 0; i < this.all.length; i++)
         {
@@ -135,6 +159,7 @@ public final class GamepadInputController
 
         BBSModClient.getGamepad().getPointer().clear(menu);
         BBSModClient.getGamepad().getDriver().rest(menu);
+        BBSModClient.getGamepad().getRumble().stop();
     }
 
     /** @return whether the event being delivered to the menu comes from the gamepad */
@@ -149,18 +174,52 @@ public final class GamepadInputController
         if (!this.dispatching)
         {
             BBSModClient.getGamepad().getPointer().clear(menu);
+            this.navigator.clear();
+            this.keyboard.close();
         }
     }
 
-    public void renderCursor(UIBaseMenu menu)
+    public void render(UIBaseMenu menu)
     {
-        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
-
-        if (!pointer.isActive(menu))
+        if (!this.attached)
         {
             return;
         }
 
+        GamepadStyle style = BBSModClient.getGamepad().getDevice().getStyle();
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+        boolean modifier = this.isHeld(GamepadAction.MODIFIER);
+
+        if (this.keyboard.isOpen())
+        {
+            this.keyboard.render(menu, style);
+        }
+        else if (this.radial.isOpen())
+        {
+            this.radial.render(menu);
+        }
+        else if (modifier || GamepadSettings.isShowingHints())
+        {
+            GamepadHints.render(menu, style, this.getContext(menu, menu.context.mouseX, menu.context.mouseY), modifier);
+        }
+
+        if (this.radial.isOpen() || !pointer.isActive(menu))
+        {
+            return;
+        }
+
+        if (this.navigator.isActive())
+        {
+            this.navigator.render(menu);
+        }
+        else if (!this.keyboard.isOpen())
+        {
+            this.renderCursor(menu, pointer);
+        }
+    }
+
+    private void renderCursor(UIBaseMenu menu, GamepadPointer pointer)
+    {
         int x = pointer.getX();
         int y = pointer.getY();
         int accent = BBSSettings.primaryColor(Colors.A100);
@@ -231,6 +290,7 @@ public final class GamepadInputController
         GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
         float speed = GamepadSettings.getCursorSpeed() * delta;
 
+        this.navigator.clear();
         pointer.activate(menu, window, mouseX, mouseY);
         pointer.move(this.stick[0] * speed, this.stick[1] * speed);
     }
@@ -269,6 +329,12 @@ public final class GamepadInputController
 
         this.down[index] = isDown;
 
+        /* A press that opened the keyboard or the ring takes the rest of the buttons with it */
+        if (isDown && (this.radial.isOpen() || this.keyboard.isOpen()))
+        {
+            return;
+        }
+
         if (isDown && !wasDown)
         {
             GamepadContext context = this.getContext(menu, mouseX, mouseY);
@@ -290,15 +356,85 @@ public final class GamepadInputController
             this.repeats[index].start(now);
             this.dispatch(() -> this.press(menu, index, binding, x, y));
 
-            BBSModClient.getGamepad().getDriver().act(menu, binding);
+            this.act(menu, binding, now);
         }
         else if (isDown && this.pressed[index] != null && this.repeats[index].poll(now))
         {
             this.dispatch(() -> this.getDispatcher().repeat(menu, this.pressed[index], this.getX(menu, mouseX), this.getY(menu, mouseY)));
+            this.navigate(menu, this.pressed[index], now);
         }
         else if (!isDown)
         {
             this.release(menu, index, this.getX(menu, mouseX), this.getY(menu, mouseY));
+        }
+    }
+
+    /** Does what an action has besides its key or mouse button. */
+    private void act(UIBaseMenu menu, GamepadBinding binding, long now)
+    {
+        if (!this.attached)
+        {
+            return;
+        }
+
+        if (binding.is(GamepadAction.RADIAL_MENU))
+        {
+            this.radial.open();
+        }
+        else if (binding.shortcut() == null && binding.action().isNavigation())
+        {
+            this.navigator.move(menu, BBSModClient.getGamepad().getPointer(), binding.action().navigateX, binding.action().navigateY, now);
+        }
+        else
+        {
+            BBSModClient.getGamepad().getDriver().act(menu, binding);
+        }
+    }
+
+    private void navigate(UIBaseMenu menu, GamepadActionDispatcher.Press press, long now)
+    {
+        if (press != null && press.binding().shortcut() == null && press.binding().action().isNavigation())
+        {
+            this.act(menu, press.binding(), now);
+        }
+    }
+
+    private void updateRadial(GamepadSnapshot snapshot)
+    {
+        boolean right = Math.hypot(snapshot.rightX, snapshot.rightY) > Math.hypot(snapshot.leftX, snapshot.leftY);
+
+        if (this.radial.point(right ? snapshot.rightX : snapshot.leftX, right ? snapshot.rightY : snapshot.leftY))
+        {
+            BBSModClient.getGamepad().getRumble().pulse(0.4F, 30L);
+        }
+    }
+
+    private void updateKeyboard(UIBaseMenu menu, GamepadSnapshot snapshot, long now)
+    {
+        GamepadInputMath.applyDeadzone(snapshot.leftX, snapshot.leftY, GamepadSettings.getDeadzone(), this.stick);
+        this.keyboard.update(menu, this.stick[0], this.stick[1], now);
+
+        for (int i = 0; i < this.all.length && this.attached; i++)
+        {
+            int index = i;
+            boolean isDown = snapshot.isDown(this.all[i]);
+            boolean wasDown = this.down[i];
+
+            this.down[i] = isDown;
+
+            if (!isDown)
+            {
+                this.release(menu, i, menu.context.mouseX, menu.context.mouseY);
+            }
+            else if (this.keyboard.isOpen() && this.pressed[i] == null && (!wasDown || this.repeats[i].poll(now)))
+            {
+                if (!wasDown)
+                {
+                    this.repeats[i].start(now);
+                }
+
+                this.dispatch(() -> this.keyboard.press(menu, this.getDispatcher(), this.all[index], wasDown));
+            }
         }
     }
 
@@ -329,6 +465,34 @@ public final class GamepadInputController
         this.pressed[index] = null;
         this.repeats[index].stop();
         this.dispatch(() -> this.getDispatcher().release(menu, press, x, y));
+
+        if (!this.attached)
+        {
+            return;
+        }
+
+        if (press.binding().is(GamepadAction.RADIAL_MENU) && this.radial.isOpen())
+        {
+            this.pick(menu, x, y);
+        }
+        else if (press.binding().is(GamepadAction.LEFT_CLICK) && GamepadSettings.hasScreenKeyboard())
+        {
+            this.keyboard.open(menu);
+        }
+    }
+
+    /** Does the action of the ring that was pointed at, as a press that is let go right away. */
+    private void pick(UIBaseMenu menu, int x, int y)
+    {
+        GamepadBinding binding = this.radial.pick();
+
+        this.dispatch(() -> this.getDispatcher().release(menu, this.getDispatcher().press(menu, binding, x, y), x, y));
+
+        /* The rest of what an action may do needs its button to be held */
+        if (this.attached && !binding.is(GamepadAction.RADIAL_MENU))
+        {
+            this.act(menu, binding, System.currentTimeMillis());
+        }
     }
 
     /** Marks the events as the gamepad's own, so they aren't taken for clicks of the real mouse. */

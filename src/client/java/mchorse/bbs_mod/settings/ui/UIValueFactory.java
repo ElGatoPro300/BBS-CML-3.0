@@ -40,7 +40,7 @@ public class UIValueFactory
 
     public static String getValueLabelKey(BaseValue value)
     {
-        if (value instanceof ValueGamepadBinding binding)
+        if (value instanceof ValueGamepadBinding binding && binding.getButton() != null)
         {
             /* The buttons are called the same in every context */
             return "keybinds.config.gamepad." + binding.getButton().id;

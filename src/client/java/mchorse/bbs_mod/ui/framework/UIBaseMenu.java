@@ -371,7 +371,7 @@ public abstract class UIBaseMenu
         }
 
         this.touchInput.updateAndRender(this, mouseX, mouseY);
-        this.gamepadInput.renderCursor(this);
+        this.gamepadInput.render(this);
         this.postRenderMenu(context);
 
         RenderSystem.depthFunc(GL11.GL_LEQUAL);

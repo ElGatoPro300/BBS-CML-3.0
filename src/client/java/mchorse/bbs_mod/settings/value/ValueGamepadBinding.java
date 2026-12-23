@@ -24,6 +24,7 @@ public class ValueGamepadBinding extends BaseValueBasic<GamepadBinding>
         this.button = button;
     }
 
+    /** @return the button it belongs to, or {@code null} for the actions of the ring */
     public GamepadButton getButton()
     {
         return this.button;
