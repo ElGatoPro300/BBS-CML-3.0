@@ -255,16 +255,23 @@ public interface GeometryDeform
     /** How many cells a side of this face needs; 1 leaves it as it is. */
     int cuts(GeometryFace face, int side);
 
-    void move(Vector3f point);
+    /** Whether the cells move apart from each other, so they cannot share their points. */
+    boolean splits();
 
-    /** Whether a cell is drawn, by its centre at rest and its place on the texture. */
-    boolean keeps(Vector3f center, int blockX, int blockY);
+    void move(Vector3f point, GeometryCell cell);
+
+    /** Whether a cell is drawn. */
+    boolean keeps(GeometryCell cell);
 }
 ```
 
 - **`GeometryPiece`**: the bones of the piece, its box and its spaces. **`GeometryFace`**: 3 or 4 corners with their normals and UV. **`FaceGrid`**: the cut, as
   points shared by the cells around them. The place of a point on the texture never changes, so per frame only positions and normals are made, once per point.
 - A cell that is left out is only missing from the **list of cells**. The points do not change.
+- The grid has two layouts, **shared** and **split** (section 18). Smear only uses the shared one; the split one is written and checked in SF6, as it would mean cutting the mesh again later.
+- **`GeometryCell`**: what a cell is, the same in every frame: its bone, its piece (the cube), its face, its place in the grid and on the texture, and its centre at rest.
+  In a structure the piece is the block. Its bone, piece and face can always be read, as points are only shared inside a face. Its place in the grid and its centre
+  mean something to `move` only when the cells split; a shared point belongs to several.
 - **`GeometryDriver`** runs the deforms of a piece in stack order over its faces and makes the normals again. It is the only one that does.
 - **A posed mesh is kept by what shaped it** (the path of the bone in its own space, the bend, the parameters read) and not by who drew it. The space of the bone does not
   depend on the camera, so the world, the shadow, the glint and a paused film share one mesh. About 16 are kept per model, the one used longest ago is
@@ -382,7 +389,7 @@ variables and one set of texts.
 | Class | Layer | Role |
 |---|---|---|
 | `modifiers/motion/`: `MotionPath`, `MotionFrame`, `MotionSettings`, `MotionStrength`, `MotionPieces` | Domain, new | Path, which motion counts, shared parameters, speed to strength, bones to pieces |
-| `modifiers/geometry/`: `IGeometryModifier`, `GeometryDeform`, `GeometryPiece`, `GeometryFace`, `GeometryTarget`, `GeometryTable`, `GeometryDriver`, `FaceGrid` | Domain, new | The base of section 7 and the cut of the faces |
+| `modifiers/geometry/`: `IGeometryModifier`, `GeometryDeform`, `GeometryPiece`, `GeometryFace`, `GeometryCell`, `GeometryTarget`, `GeometryTable`, `GeometryDriver`, `FaceGrid` | Domain, new | The base of section 7 and the cut of the faces |
 | `modifiers/smear/`: `SmearModifier`, `SmearModifierType`, `SmearVariables`, `SmearMode`, `SmearDeform` | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
 | `ModifierCapabilityCollect`, `ModifierCapabilityTables` | Domain, changed | Two tables more |
@@ -412,7 +419,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
-| **SF6** | Base of section 7: contract, driver, `FaceGrid` with shared points and cells left out, table, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
+| **SF6** | Base of section 7: contract, driver, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, table, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
 | **SF7** | Curved on cubic models: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
@@ -437,6 +444,7 @@ checked with throwaway fixtures, kept out of the commit:
 - In a turn, the pivot does not move and the leading side stays.
 - No gap between the faces of a cut cube, nor between two bones of a piece.
 - The dissolve leaves the same cells out in each pass and frame, and none at 0.
+- The identity of a cell does not depend on the pose nor on the frame; in the split layout a cell that moves does not drag its neighbours.
 - A cut, the first tick and a still form give no smear.
 - A window shorter than a step reaches the previous hold, and nothing changes during the hold.
 
@@ -589,3 +597,42 @@ They ended where section 7 wants to start. What this changes in the plan is alre
 - They have no motion source: SF2 stays as hard as it was.
 
 **Verdict.** SF6 and SF7 start from a known answer and lose most of their doubts; their difficulty goes from finding the design to writing it. The phases do not change.
+
+## 18. A future Build modifier: what the base foresees for it
+
+An idea of the author for later. It is **not part of this series**: no phase, no code and no closed parameters. It is here because it asks for three things that are cheap now and expensive afterwards.
+
+**The idea.** A form shows up little by little, piece by piece, in an order (a direction, a distance, at random), and each piece may come in with an animation of its own. One modifier with
+**two modes**, which take two different ways:
+
+| Mode | Unit | Who moves it | Way |
+|---|---|---|---|
+| **Limbs** | A limb | The modifiers of the stack | Not this base. As with a Trail: what is **above** Build applies as always, what is **below** runs once per limb, with a clock that starts when the limb shows up |
+| **Faces** | Loose faces, or faces grouped by cube or by block | Parameters of Build itself (fall, grow, fly in) | This base: `keeps` for what is shown and `move` for how it comes in. A cube or a block is a group of faces that moves as one |
+
+**Other modifiers in the Faces mode.** They go on working, on the **whole limb** and with one time for all its faces: a face has no clock that a modifier can read. This is a limit on purpose:
+
+- **Performance:** the colour modifiers are shared out by limbs. By face they would be evaluated, and sometimes drawn, hundreds or thousands of times.
+- **Complexity:** what is translucent is drawn back to front. A different opacity in each face would need all of them sorted.
+
+| Modifier | Limbs mode | Faces mode |
+|---|---|---|
+| Color Alpha, Tint, Paint, Grade, Glow, Glint | Each limb with its own clock: a fade or a tint as it comes in | The same on every visible face of the limb |
+| Color Mask | Each limb with its own clock | Its volume cuts through the faces as always, without knowing when each one showed up |
+| Shake, overlays of pose and transform | Each limb with its own clock | They move the limb with the faces it shows |
+
+An effect of colour **per face**, if it is wanted, is a parameter of Build (a colour of entry that fades away, for instance). To show a face gradually the dissolve is better than the opacity, as it has
+nothing to sort.
+
+**What SF6 foresees:**
+
+1. **Split points.** A smear needs the cells to share their points. A face that flies in on its own cannot, or it would drag its neighbours.
+2. **A stable identity** (`GeometryCell`), so the order of the pieces is the same in every frame.
+3. **`move` knows the cell**, as a cube or a block has to move as one.
+
+**What is left for the series of Build:**
+
+- The order of the pieces and the clock of each one, in pure Java, shared by the two modes.
+- A tick per limb. Today a modifier is evaluated with **one tick for all its limbs** (`ModifierEnv`). The stack would run once per group of limbs that share their time, as `StepTimeline.proceduralSplit` groups the bones of a mob.
+- The index and the life of each limb as context variables, so the rules of a Variables modifier reach them.
+- `BakedStructure.groupByBlock` already knows which faces belong to each block.
