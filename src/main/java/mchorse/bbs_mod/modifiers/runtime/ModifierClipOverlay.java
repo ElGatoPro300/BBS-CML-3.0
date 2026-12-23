@@ -242,14 +242,20 @@ public final class ModifierClipOverlay
 
         List<Modifier> ordered = stack.getAllTyped();
         ModifierClock clock = new ModifierClock(
-            new ModifierEnv(filmTick, ModifierKeyframeContext.FILM_CLIP, maps, InstanceContext.ROOT), null, ordered, TimeTarget.clip(clipUid, trackId)
+            new ModifierEnv(filmTick, ModifierKeyframeContext.FILM_CLIP, maps, InstanceContext.ROOT), null,
+            ModifierTimeline.of(ordered, ModifierKeyframeContext.FILM_CLIP, maps), TimeTarget.clip(clipUid, trackId)
         );
 
         for (Modifier modifier : ordered)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                value = effect.applyClipTrack(clipUid, trackId, value, clock.envOf(modifier));
+                ModifierEnv env = clock.envOf(modifier);
+
+                if (ModifierGate.open(modifier, env))
+                {
+                    value = effect.applyClipTrack(clipUid, trackId, value, env);
+                }
             }
         }
 

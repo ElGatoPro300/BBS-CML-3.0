@@ -365,26 +365,31 @@ public final class ModifierReplayOverlay
         ModifierRuleHost.prepareForInstance(
             maps, context, tick, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), form.modifierPlayback.getInstance()
         );
-        applyFormOverlays(form, contextModifiers, context, maps, tick);
+        applyFormOverlays(form, contextModifiers, contextModifiers, context, maps, tick);
     }
 
+    /**
+     * @param contextModifiers the context stack when the form is the one it is walked with, or {@code null}
+     * @param host             the context stack of the whole tree: it decides the time in the nested forms too
+     */
     private static void applyFormOverlays(
         Form form,
         ModifierStack contextModifiers,
+        ModifierStack host,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
         walkPropertyStack(
-            form, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), context, maps, tick
+            form, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), ModifierStackWalk.timeline(form, host, context, maps), context, maps, tick
         );
 
         for (BodyPart part : form.parts.getAllTyped())
         {
             if (part.getForm() != null)
             {
-                applyFormOverlays(part.getForm(), null, context, maps, tick);
+                applyFormOverlays(part.getForm(), null, host, context, maps, tick);
             }
         }
     }
@@ -419,6 +424,7 @@ public final class ModifierReplayOverlay
     private static void walkPropertyStack(
         Form form,
         List<Modifier> stack,
+        ModifierTimeline timeline,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
@@ -426,14 +432,19 @@ public final class ModifierReplayOverlay
     {
         /* A Trail copy: the modifiers after the Trail read the current tick, the ones before it the copy's. */
         ModifierClock clock = new ModifierClock(
-            new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()), form.modifierPlayback.getModifierTicks(), stack, TimeTarget.MODIFIER
+            new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()), form.modifierPlayback.getModifierTicks(), timeline, TimeTarget.MODIFIER
         );
 
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                effect.overlayFormProperties(form, clock.envOf(modifier));
+                ModifierEnv env = clock.envOf(modifier);
+
+                if (ModifierGate.open(modifier, env))
+                {
+                    effect.overlayFormProperties(form, env);
+                }
             }
         }
     }
@@ -592,13 +603,20 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        ModifierClock clock = new ModifierClock(new ModifierEnv(tick, context, maps, instance), ticks, stack, TimeTarget.channel(trackId));
+        ModifierClock clock = new ModifierClock(
+            new ModifierEnv(tick, context, maps, instance), ticks, ModifierTimeline.of(stack, context, maps), TimeTarget.channel(trackId)
+        );
 
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                value[0] = effect.applyReplayTrack(trackId, value[0], clock.envOf(modifier));
+                ModifierEnv env = clock.envOf(modifier);
+
+                if (ModifierGate.open(modifier, env))
+                {
+                    value[0] = effect.applyReplayTrack(trackId, value[0], env);
+                }
             }
         }
     }

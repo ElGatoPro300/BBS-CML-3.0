@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -114,11 +115,6 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
     @Override
     public void contributeRope(RopeTarget target, ModifierEnv env)
     {
-        if (this.isMuted() || !this.isOn(env))
-        {
-            return;
-        }
-
         LimbReach reach = LimbReach.of(this, env, target.prefix());
 
         if (reach.isNone())
@@ -131,13 +127,8 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
         if (settings.opacity() > 0F)
         {
             target.table().contribute(settings, reach.places(this), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
-                (tick) -> this.isOn(env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
+                (tick) -> ModifierGate.open(this, env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
         }
-    }
-
-    private boolean isOn(ModifierEnv env)
-    {
-        return this.keyedFlag(env, "enabled", this.enabled.get());
     }
 
     /** What holds the ropes of the type. */

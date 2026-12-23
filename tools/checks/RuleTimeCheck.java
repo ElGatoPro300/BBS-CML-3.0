@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
@@ -47,6 +48,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -54,7 +56,7 @@ import java.util.TreeMap;
  * and that two of them agree: the pose walk (a Transform Overlay on the transform of the form) and the stack walk of the visitors
  * (Color, Glint, Outline). The example is the one of the blueprint: each copy of a Trail plays a keyed track from its own age
  * (<code>var.tick - var.copy.time</code>), the original is left alone, and a Step before the overlay snaps the time the rule gave.
- * The last part asks every walk for the time of one modifier: they have to agree (SC1).
+ * The last part asks every walk for the time of one modifier: they have to agree (SC1), and none calls one that is off (SC3).
  */
 public class RuleTimeCheck
 {
@@ -194,7 +196,7 @@ public class RuleTimeCheck
 
             ModifierStackWalk.walk(
                 this.form, ModifierKeyframeContext.FILM_REPLAY, this.maps, shows, this.context,
-                (modifier) -> modifier == this.overlay, (modifier, prefix, env) -> ticks.add(env.tick())
+                (modifier) -> modifier == this.overlay, (modifier, place, env) -> ticks.add(env.tick())
             );
 
             return ticks.isEmpty() ? Float.NaN : ticks.get(0);
@@ -307,7 +309,7 @@ public class RuleTimeCheck
         ModifierPosePlayback.applyToFormTransform(new Transform(), form, keys, maps, AT, context);
         ModifierStackWalk.walk(
             form, keys, maps, AT, context, (modifier) -> modifier instanceof IColorModifier,
-            (modifier, prefix, env) -> ((IColorModifier) modifier).contributeColor(null, env)
+            (modifier, place, env) -> ((IColorModifier) modifier).contributeColor(null, env)
         );
         ModifierReplayOverlay.applyPropertyOverlays(form, keys, maps, AT, context);
         ModifierReplayOverlay.overlayNumericTrack("x", 0F, keys, maps, AT, form.modifiers, context, ticks, InstanceContext.ROOT);
@@ -317,6 +319,75 @@ public class RuleTimeCheck
         ActionsConfig config = OverlayActionsApplier.apply(new ActionsConfig(), form, context, keys, maps, AT, InstanceContext.ROOT);
 
         check(near(config.getConfig("walking").speed, actionsExpected), name + ": the Action Overlay reads the tick " + actionsExpected + ", it read " + config.getConfig("walking").speed);
+    }
+
+    /** What a Step of a parent form does to a body part, which it finds through the chain that leads to it. */
+    private static void checkBodyPart()
+    {
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        StepModifier step = new StepModifier();
+        ModifierTimeline timeline = ModifierTimeline.of(List.of(step), ModifierKeyframeContext.FILM_REPLAY, maps);
+        TimeTarget modifier = TimeTarget.MODIFIER.from("bp/a/");
+        TimeTarget arm = TimeTarget.procedural("", "arm").from("bp/a/");
+
+        step.step.set(STEP);
+        check(near(timeline.timeOf(modifier, AT), 40D) && near(timeline.timeOf(arm, AT), 40D), "a Step holds the body parts of its form");
+
+        step.targetFilter.includeBodyParts.set(false);
+        check(near(timeline.timeOf(modifier, AT), AT) && near(timeline.timeOf(arm, AT), AT), "and leaves them alone when it does not include them");
+        check(near(timeline.timeOf(TimeTarget.MODIFIER, AT), 40D), "which does not free its own form");
+
+        step.targetFilter.scope.set(ModifierScope.LIMB.id);
+        step.targetFilter.targets.set(Set.of("limb/arm"));
+        check(near(timeline.timeOf(arm, AT), AT), "a limb of the form is not the one with the same name in a body part");
+
+        step.targetFilter.targets.set(Set.of("bp/a/limb/arm"));
+        check(near(timeline.timeOf(arm, AT), 40D), "a limb of the body part is held when the Step chose it");
+    }
+
+    /** A modifier that is off is not called by any walk, whatever switches it off. */
+    private static void checkSwitch()
+    {
+        ModifierKeyframeContext keys = ModifierKeyframeContext.FILM_REPLAY;
+
+        for (String how : List.of("on", "eye", "stored", "keyed", "rule"))
+        {
+            Form form = new LabelForm();
+            ModifierStack context = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+            ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+            Probe probe = new Probe();
+
+            context.addModifier(probe);
+
+            switch (how)
+            {
+                case "eye" -> probe.muted.set(true);
+                case "stored" -> probe.enabled.set(false);
+                case "keyed" -> ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(probe.instanceId.get(), "enabled"), KeyframeFactories.BOOLEAN)).insert(0F, false);
+                case "rule" ->
+                {
+                    VariablesModifier variables = new VariablesModifier();
+                    VariableRule rule = timeRule(probe, "0");
+
+                    rule.targetParam.set("enabled");
+                    variables.rules.addRule(rule);
+                    context.addModifier(variables);
+                }
+                default ->
+                {}
+            }
+
+            form.modifierPlayback.set(keys, maps, AT, context);
+            ModifierPosePlayback.applyToFormTransform(new Transform(), form, keys, maps, AT, context);
+            ModifierStackWalk.walk(
+                form, keys, maps, AT, context, (modifier) -> modifier instanceof IColorModifier,
+                (modifier, place, env) -> ((IColorModifier) modifier).contributeColor(null, env)
+            );
+            ModifierReplayOverlay.applyPropertyOverlays(form, keys, maps, AT, context);
+            ModifierReplayOverlay.overlayNumericTrack("x", 0F, keys, maps, AT, form.modifiers, context, null, InstanceContext.ROOT);
+
+            check(probe.ticks.size() == (how.equals("on") ? 4 : 0), "switched by " + how + ": the walks that called it are " + probe.ticks.keySet());
+        }
     }
 
     /** A keyed track on a modifier. */
@@ -442,6 +513,8 @@ public class RuleTimeCheck
         checkEveryWalk("a copy of a Trail, with a Step before", true, null, 30F, 24F, 40F);
         checkStepOwnTime();
         checkGeneratorTime();
+        checkSwitch();
+        checkBodyPart();
 
         if (failures > 0)
         {

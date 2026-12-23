@@ -31,7 +31,7 @@ public final class FormulaChannelApplier
     }
 
     /**
-     * The envelope (zero when the modifier is muted or off) times the strength of the scope of the walk; {@code 0} when it applies
+     * The envelope times the strength of the scope of the walk; {@code 0} when it applies
      * to nothing. {@code scope} is the scope the walk belongs to: a replay walk reads the replay weight, a clip walk takes 1 for a
      * modifier of the clip scope and 0 for any other.
      */
@@ -41,11 +41,6 @@ public final class FormulaChannelApplier
         ModifierKeyframeMaps maps = env.maps();
         float tick = env.tick();
         String instanceId = modifier.instanceId.get();
-
-        if (modifier.isMuted() || !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "enabled", tick, modifier.enabled.get()))
-        {
-            return 0F;
-        }
 
         if (scope == ModifierScope.CLIP && modifier.targetFilter.getScope() != ModifierScope.CLIP)
         {

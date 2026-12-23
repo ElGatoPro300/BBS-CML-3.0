@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.List;
@@ -247,12 +248,7 @@ public class GlintCheck
         check(whole.coversForm(), "the base transform of a form (self) covers the whole form");
 
         byForm.muted.set(true);
-
-        GlintTable muted = new GlintTable();
-
-        byForm.contributeGlint(new GlintTarget(null, muted, ""), env);
-
-        check(muted.isEmpty(), "a muted modifier contributes nothing");
+        check(!ModifierGate.open(byForm, env), "a muted modifier is not called");
 
         /* Two modifiers on one form stack, and a rule only touches the modifier it names */
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
@@ -283,11 +279,7 @@ public class GlintCheck
 
         rules.add(ruledId, "enabled", OverrideOp.SET, 0D);
 
-        GlintTable off = new GlintTable();
-
-        ruled.contributeGlint(new GlintTarget(null, off, ""), film);
-
-        check(off.isEmpty(), "a rule can switch the modifier off");
+        check(!ModifierGate.open(ruled, film), "a rule can switch the modifier off");
 
         if (failures > 0)
         {

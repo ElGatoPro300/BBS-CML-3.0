@@ -133,13 +133,6 @@ public class GlintModifier extends Modifier implements IGlintModifier
     @Override
     public void contributeGlint(GlintTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
-
-        if (!enabled)
-        {
-            return;
-        }
-
         GlintStyle style = this.style(env.keyContext(), env.maps(), env.tick());
 
         ModifierScopeSplit.forEach(this, env, target.prefix(), (reach, weight) ->

@@ -19,7 +19,8 @@ import java.util.Set;
  *
  * <p>The scope narrows the groups that act on bones (pose, procedural, physics): with the Form weight on they reach every bone; with only the
  * Limb weight on they reach the chosen ones, or the whole form when it is chosen itself. The other groups and the bindings do not depend on
- * the scope. A Step of the Clip scope covers clip tracks and nothing else.</p>
+ * the scope. A Step of the Form scope leaves the body parts of its form alone when it does not include them; a binding on one still counts. A Step
+ * of the Clip scope covers clip tracks and nothing else.</p>
  */
 final class StepCoverage
 {
@@ -30,16 +31,16 @@ final class StepCoverage
     {
         boolean clip = target.kind() == TimeTarget.Kind.CLIP;
 
-        if (clip != (step.targetFilter.getScope() == ModifierScope.CLIP) || !step.isActive(env))
+        if (clip != (step.targetFilter.getScope() == ModifierScope.CLIP))
         {
             return false;
         }
 
         return switch (target.kind())
         {
-            case MODIFIER -> step.covers(StepGroups.POSE, env) || step.covers(StepGroups.PROPERTIES, env);
-            case PROPERTY -> step.covers(StepGroups.PROPERTIES, env) || bindsProperty(step, target);
-            case TRANSFORM -> step.covers(StepGroups.TRANSFORM, env) || bindsProperty(step, target);
+            case MODIFIER -> includes(step, target) && (step.covers(StepGroups.POSE, env) || step.covers(StepGroups.PROPERTIES, env));
+            case PROPERTY -> includes(step, target) && step.covers(StepGroups.PROPERTIES, env) || bindsProperty(step, target);
+            case TRANSFORM -> includes(step, target) && step.covers(StepGroups.TRANSFORM, env) || bindsProperty(step, target);
             case POSE -> step.covers(StepGroups.POSE, env) && reaches(step, target, env) || bindsPose(step, target);
             case PROCEDURAL -> step.covers(StepGroups.PROCEDURAL, env) && reaches(step, target, env);
             case PHYSICS -> step.covers(StepGroups.PHYSICS, env) && reaches(step, target, env);
@@ -78,13 +79,19 @@ final class StepCoverage
         return !step.replayBindings.getAllTyped().isEmpty();
     }
 
+    /** Whether the form a target belongs to is one the Step acts on: its own, or a body part when the Form scope includes them. */
+    private static boolean includes(StepModifier step, TimeTarget target)
+    {
+        return target.limbs() == null || target.limbs().isEmpty() || step.targetFilter.getScope() != ModifierScope.FORM || step.targetFilter.includeBodyParts.get();
+    }
+
     /** Whether the scope of the Step reaches a bone: the whole form, or the chosen limbs of the Limb scope. */
     private static boolean reaches(StepModifier step, TimeTarget target, ModifierEnv env)
     {
         String id = step.instanceId.get();
         float epsilon = ModifierScopeWeights.applyEpsilon();
 
-        if (ModifierScopeWeights.resolveForm(env.keyContext(), env.maps(), id, env.tick(), step.targetFilter) > epsilon)
+        if (ModifierScopeWeights.resolveForm(env.keyContext(), env.maps(), id, env.tick(), step.targetFilter) > epsilon && includes(step, target))
         {
             return true;
         }

@@ -115,8 +115,10 @@ public final class ModifierCapabilityCollect
         ParticleEffectsTable particleEffects = new ParticleEffectsTable();
         float reference = Float.isNaN(realTick) ? tick : realTick;
 
-        int reached = ModifierStackWalk.walkMask(form, context, maps, tick, contextModifiers, ModifierCapabilityCollect::bits, (modifier, prefix, env) ->
+        int reached = ModifierStackWalk.walkMask(form, context, maps, tick, contextModifiers, ModifierCapabilityCollect::bits, (modifier, place, env) ->
         {
+            String prefix = place.prefix();
+
             if (modifier instanceof IColorModifier colorModifier)
             {
                 colorModifier.contributeColor(new ColorTarget(form, color, prefix), env);

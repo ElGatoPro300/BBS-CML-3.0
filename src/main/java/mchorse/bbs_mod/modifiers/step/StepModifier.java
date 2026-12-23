@@ -74,12 +74,6 @@ public class StepModifier extends Modifier implements ITimeModifier
         return StepCoverage.bindsProperties(this);
     }
 
-    /** Whether the modifier takes part: not muted and its keyed {@code enabled} on. */
-    boolean isActive(ModifierEnv env)
-    {
-        return !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
-    }
-
     /** Whether a group of targets ({@link StepGroups}) is on. */
     boolean covers(String group, ModifierEnv env)
     {

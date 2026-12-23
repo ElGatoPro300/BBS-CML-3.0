@@ -205,10 +205,10 @@ public final class ModifierChannelOverlay
     }
 
     /**
-     * Resolve enabled / envelope / amount / scope mul / wave sample for a Shake
+     * Resolve envelope / amount / scope mul / wave sample for a Shake
      * instance under a channel-overlay scope. Shared by Replay and Clip walkers.
      *
-     * @return {@code null} when disabled or strength ~0
+     * @return {@code null} when the strength is ~0
      */
     public static ModifierReplayShakeSample resolveShakeSample(
         ShakeModifier shake,
@@ -223,15 +223,6 @@ public final class ModifierChannelOverlay
         }
 
         String instanceId = shake.instanceId.get();
-        boolean enabled = !shake.isMuted() && ModifierParamResolver.resolveBooleanHost(
-            context, maps, instanceId, "enabled", tick, shake.enabled.get()
-        );
-
-        if (!enabled)
-        {
-            return null;
-        }
-
         float envelope = ModifierParamResolver.resolveFloatHost(
             context, maps, instanceId, "envelope", tick, shake.envelope.get()
         );

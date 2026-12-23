@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 
 import java.util.List;
@@ -23,19 +22,7 @@ public abstract class ColorModifier extends Modifier
      */
     protected LimbReach reach(ColorTarget target, ModifierEnv env)
     {
-        if (!this.active(env))
-        {
-            return LimbReach.NONE;
-        }
-
         return LimbReach.of(this, env, target.prefix());
-    }
-
-    /** Whether the modifier takes part: it is not muted and its (keyed) {@code enabled} is on. */
-    protected boolean active(ModifierEnv env)
-    {
-        return !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
-            env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get());
     }
 
     /** The limbs to write on a table entry for a reach: none (the whole form) when it covers it. */

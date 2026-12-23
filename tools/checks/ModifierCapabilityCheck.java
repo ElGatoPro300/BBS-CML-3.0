@@ -122,14 +122,14 @@ public class ModifierCapabilityCheck
 
         boolean colorReached = ModifierStackWalk.walk(form, ModifierKeyframeContext.FILM_REPLAY, setup.maps, TICK, setup.context,
             (modifier) -> modifier instanceof IColorModifier,
-            (modifier, prefix, env) -> ((IColorModifier) modifier).contributeColor(new ColorTarget(form, color, prefix), env));
+            (modifier, place, env) -> ((IColorModifier) modifier).contributeColor(new ColorTarget(form, color, place.prefix()), env));
         boolean glintReached = ModifierStackWalk.walk(form, ModifierKeyframeContext.FILM_REPLAY, setup.maps, TICK, setup.context,
             (modifier) -> modifier instanceof IGlintModifier,
-            (modifier, prefix, env) ->
+            (modifier, place, env) ->
             {
                 int before = glint.size();
 
-                ((IGlintModifier) modifier).contributeGlint(new GlintTarget(form, glint, prefix), env);
+                ((IGlintModifier) modifier).contributeGlint(new GlintTarget(form, glint, place.prefix()), env);
 
                 if (TICK > env.tick())
                 {
@@ -138,13 +138,13 @@ public class ModifierCapabilityCheck
             });
         boolean materialReached = ModifierStackWalk.walk(form, ModifierKeyframeContext.FILM_REPLAY, setup.maps, TICK, setup.context,
             (modifier) -> modifier instanceof IMaterialModifier,
-            (modifier, prefix, env) -> ((IMaterialModifier) modifier).contributeMaterial(new MaterialTarget(form, material, prefix), env));
+            (modifier, place, env) -> ((IMaterialModifier) modifier).contributeMaterial(new MaterialTarget(form, material, place.prefix()), env));
         boolean outlineReached = ModifierStackWalk.walk(form, ModifierKeyframeContext.FILM_REPLAY, setup.maps, TICK, setup.context,
             (modifier) -> modifier instanceof IOutlineModifier,
-            (modifier, prefix, env) -> ((IOutlineModifier) modifier).contributeOutline(new OutlineTarget(form, outline, prefix), env));
+            (modifier, place, env) -> ((IOutlineModifier) modifier).contributeOutline(new OutlineTarget(form, outline, place.prefix()), env));
         boolean geometryReached = ModifierStackWalk.walk(form, ModifierKeyframeContext.FILM_REPLAY, setup.maps, TICK, setup.context,
             (modifier) -> modifier instanceof IOutlineGeometryModifier,
-            (modifier, prefix, env) -> ((IOutlineGeometryModifier) modifier).contributeOutlineGeometry(new OutlineGeometryTarget(form, outlineGeometry, prefix), env));
+            (modifier, place, env) -> ((IOutlineGeometryModifier) modifier).contributeOutlineGeometry(new OutlineGeometryTarget(form, outlineGeometry, place.prefix()), env));
 
         return new ModifierCapabilityTables(
             colorReached ? color.plan(ColorLimits.DEFAULT) : ColorPassPlan.EMPTY,

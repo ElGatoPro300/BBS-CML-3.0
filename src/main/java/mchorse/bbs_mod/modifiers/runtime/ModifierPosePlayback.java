@@ -7,16 +7,13 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IPoseModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
-import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -228,82 +225,47 @@ public final class ModifierPosePlayback
         }
 
         long start = ModifierProfiler.start();
-        ModifierHostChain chain = form.modifierPlayback.hostChain(form);
+        PoseVisitor visitor = new PoseVisitor(form, formTransform, pose, bodyPartTransform, bodyPart);
 
-        /* The context stack is owned by the root form of the tree; its anchored
-         * modifiers interleave with the root stack, the rest run last. */
-        Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
-        ModifierRuleHost.prepareForFrame(form.modifierPlayback, maps, context, tick, owner.modifiers, contextModifiers);
-
-        ModifierEvaluationOrder.Split split = ModifierEvaluationOrder.split(
-            owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
-        );
-        ModifierClock clock = new ModifierClock(
-            new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()),
-            form.modifierPlayback.getModifierTicks(),
-            ModifierStackWalk.timeOrder(form, chain, split),
-            TimeTarget.MODIFIER
-        );
-
-        for (int i = 0; i < chain.depth(); i++)
-        {
-            walkStack(
-                form, formTransform, pose, bodyPartTransform, bodyPart,
-                i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(),
-                chain.prefixFrom(i), chain.uidPathFrom(i), clock, accept
-            );
-        }
-
-        if (chain.depth() > 0)
-        {
-            walkStack(
-                form, formTransform, pose, bodyPartTransform, bodyPart,
-                form.modifiers.getAllTyped(), "", "", clock, accept
-            );
-        }
-        else
-        {
-            walkStack(
-                form, formTransform, pose, bodyPartTransform, bodyPart,
-                split.head(), "", "", clock, accept
-            );
-        }
-
-        walkStack(
-            form, formTransform, pose, bodyPartTransform, bodyPart,
-            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), clock, accept
+        /* Even when no modifier moves the pose: the rules it prepares are read after it */
+        ModifierStackWalk.visit(
+            form, ModifierHostStacks.of(form, contextModifiers), context, maps, tick, contextModifiers,
+            (modifier) -> modifier instanceof IPoseModifier && (accept == null || accept.test(modifier)) ? 1 : 0, visitor
         );
 
         ModifierProfiler.end(ModifierProfiler.Section.POSE_WALK, start);
     }
 
-    /**
-     * @param prefix        body-part chain from the stack owner to the host ({@code ""} for the owner)
-     * @param positionPath   stable property-path prefix from the stack owner to the host (for pose-binding paths)
-     */
-    private static void walkStack(
-        Form form,
-        Transform formTransform,
-        Pose pose,
-        Transform bodyPartTransform,
-        BodyPart bodyPart,
-        List<Modifier> stack,
-        String prefix,
-        String positionPath,
-        ModifierClock clock,
-        Predicate<Modifier> accept
-    )
+    /** Hands each modifier what it may write to; the target is the same for all the ones of a stack. */
+    private static final class PoseVisitor implements ModifierStackWalk.Visitor
     {
-        PoseTarget target = new PoseTarget(form, formTransform, pose, bodyPartTransform, bodyPart, prefix, positionPath);
+        private final Form form;
+        private final Transform formTransform;
+        private final Pose pose;
+        private final Transform partTransform;
+        private final BodyPart part;
+        private ModifierStackPlace place;
+        private PoseTarget target;
 
-        for (Modifier modifier : stack)
+        private PoseVisitor(Form form, Transform formTransform, Pose pose, Transform partTransform, BodyPart part)
         {
-            if (!(modifier instanceof IPoseModifier effect) || accept != null && !accept.test(modifier))
+            this.form = form;
+            this.formTransform = formTransform;
+            this.pose = pose;
+            this.partTransform = partTransform;
+            this.part = part;
+        }
+
+        @Override
+        public void visit(Modifier modifier, ModifierStackPlace place, ModifierEnv env)
+        {
+            if (this.place != place)
             {
-                continue;
+                this.place = place;
+                this.target = new PoseTarget(this.form, this.formTransform, this.pose, this.partTransform, this.part, place.prefix(), place.path());
             }
 
-            effect.applyPose(target, clock.envOf(modifier));
+            ((IPoseModifier) modifier).applyPose(this.target, env);
         }
     }
 

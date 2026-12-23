@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
@@ -154,7 +155,7 @@ public class ArrayModifier extends GeneratorModifier
      */
     public double master(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        if (this.isMuted() || !this.keyedFlag(context, maps, "enabled", tick, this.enabled.get()))
+        if (!ModifierGate.open(this, context, maps, tick))
         {
             return 0D;
         }

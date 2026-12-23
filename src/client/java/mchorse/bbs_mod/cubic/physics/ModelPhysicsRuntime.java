@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.step.StepAgeShift;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -206,8 +207,8 @@ public final class ModelPhysicsRuntime
         ModifierPlaybackFrame frame = form.modifierPlayback;
         boolean armed = frame.getContext() != ModifierKeyframeContext.FORM_DEFAULTS && frame.getMaps() != null;
         ModifierTimeline timeline = armed
-            ? ModifierTimeline.of(form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps())
-            : ModifierTimeline.of(form.modifiers, null, ModifierKeyframeContext.FORM_DEFAULTS, null);
+            ? ModifierStackWalk.timeline(form, frame.getContextModifiers(), frame.getContext(), frame.getMaps())
+            : ModifierStackWalk.timeline(form, null, ModifierKeyframeContext.FORM_DEFAULTS, null);
 
         return timeline.isEmpty() ? null : new StepSource(timeline, armed ? frame.getTick() : Float.NaN, StepAgeShift.of(entity));
     }

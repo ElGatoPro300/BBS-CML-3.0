@@ -50,8 +50,9 @@ public final class StepProperties
             public float ofComponent(KeyframeChannel channel, String componentId, float at)
             {
                 String path = FormPropertyPaths.toStable(source, channel.getId());
+                String limbs = limbsOf(path);
 
-                return timeline.timeOf(isTransformChannel(channel) ? TimeTarget.transform(path, componentId) : TimeTarget.property(path, componentId), at);
+                return timeline.timeOf(isTransformChannel(channel) ? TimeTarget.transform(path, componentId, limbs) : TimeTarget.property(path, componentId, limbs), at);
             }
 
             @Override
@@ -62,19 +63,20 @@ public final class StepProperties
                 /* The pose of a nested body part is placed by the persistent ids of its chain, as the limbs of the Limb scope are written */
                 String stable = propertyKey.contains("/") ? FormPropertyPaths.toStable(source, propertyKey) : propertyKey;
                 String path = paths ? stable : null;
+                String limbs = limbsOf(stable);
 
                 if (isTransformChannel(channel))
                 {
-                    return timeline.timeOf(TimeTarget.transform(path, null), at);
+                    return timeline.timeOf(TimeTarget.transform(path, null, limbs), at);
                 }
 
-                return timeline.timeOf(pose ? TimeTarget.pose(path, limbsOf(stable), bonePath == null ? null : bonePath.bone()) : TimeTarget.property(path, null), at);
+                return timeline.timeOf(pose ? TimeTarget.pose(path, limbs, bonePath == null ? null : bonePath.bone()) : TimeTarget.property(path, null, limbs), at);
             }
         });
     }
 
     /**
-     * The chain of body parts the limbs of the Limb scope are written with, for the pose property at a stable path: the
+     * The chain of body parts the limbs of the Limb scope are written with, for the property at a stable path: the
      * persistent ids before the name of the property become {@code bp/<id>/} each ({@code a/b/pose} gives {@code bp/a/bp/b/}),
      * and a property of the form itself gives {@code ""}.
      */

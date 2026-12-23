@@ -13,7 +13,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 
@@ -32,27 +31,6 @@ public final class CopyAdapters
 {
     private CopyAdapters()
     {
-    }
-
-    /** First enabled Trail of the modifiers in evaluation order, or {@code null}. */
-    public static TrailModifier find(
-        List<Modifier> ordered,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
-    )
-    {
-        for (Modifier modifier : ordered)
-        {
-            if (modifier instanceof TrailModifier trail
-                && !trail.isMuted()
-                && ModifierParamResolver.resolveBooleanHost(context, maps, trail.instanceId.get(), "enabled", tick, trail.enabled.get()))
-            {
-                return trail;
-            }
-        }
-
-        return null;
     }
 
     /**

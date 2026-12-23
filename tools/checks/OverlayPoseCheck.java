@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.overlay.OverlayPoseModifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayPoseTracks;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
@@ -216,10 +217,13 @@ public class OverlayPoseCheck
 
         pose.get("head");
         pose.get("arm");
-        overlay.applyPose(
-            new PoseTarget(null, null, pose, null, null, prefix, ""),
-            new ModifierEnv(0F, ModifierKeyframeContext.FILM_REPLAY, maps, InstanceContext.ROOT)
-        );
+        ModifierEnv env = new ModifierEnv(0F, ModifierKeyframeContext.FILM_REPLAY, maps, InstanceContext.ROOT);
+
+        /* The walk asks this before it calls a modifier */
+        if (ModifierGate.open(overlay, env))
+        {
+            overlay.applyPose(new PoseTarget(null, null, pose, null, null, prefix, ""), env);
+        }
 
         return pose;
     }

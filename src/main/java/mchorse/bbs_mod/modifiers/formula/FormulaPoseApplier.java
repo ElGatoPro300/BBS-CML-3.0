@@ -63,11 +63,6 @@ public final class FormulaPoseApplier
 
         String instanceId = modifier.instanceId.get();
 
-        if (modifier.isMuted() || !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "enabled", tick, modifier.enabled.get()))
-        {
-            return;
-        }
-
         float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, modifier.envelope.get()));
 
         if (envelope <= 0F)

@@ -252,9 +252,11 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
   deltas compose per bone, the shadow is on if anyone asks, the body parts are
   left out if anyone asks). Never look at what another modifier wrote. A draw
   step the renderer must run (a shader pass) goes through `addEffect`.
-* Muted, enabled, envelope and scope are **your** business: check them inside
-  the method (resolve `enabled` with `ModifierParamResolver`, honour `muted` and
-  `envelope`).
+* **Whether the modifier is on is not your business:** the walk asks `ModifierGate`
+  (the eye, the one of the folder, `enabled` with its keys and rules) and does not
+  call a modifier that is off. Ask it yourself only to read your keys at **another**
+  tick than the one you were given. The envelope and the scope are yours: check them
+  inside the method.
   Honour `envelope` only if you declare it with `IModifierType#supportsEnvelope()`; the inspector shows the Envelope row only for those
   types (see "the Envelope control that most types ignore" in the Trail blueprint).
 * Order is the contract: two effects that do not commute (a scale before a
@@ -383,7 +385,7 @@ UI-only work does not change domain `evaluate()` semantics.
 ### Domain
 
 - [ ] `MyModifier` + `Value*` fields; serializes with form/replay data model.
-- [ ] Each capability method respects `enabled`, `muted`, `envelope` and `ModifierTargetFilter`.
+- [ ] Each capability method respects `envelope` and `ModifierTargetFilter` (`enabled` and `muted` are asked by the walk, `ModifierGate`).
 - [ ] Dope tracks list `envelope` last; the folded parent row is `enabled` (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
 - [ ] `getDopeTrackParams()` overridden when `enabled` is in `getAnimatableParams()` (the package row must not also be a child row; Shake and Variables do it).

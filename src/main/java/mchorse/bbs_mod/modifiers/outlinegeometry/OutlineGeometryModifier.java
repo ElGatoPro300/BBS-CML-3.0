@@ -332,13 +332,6 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     @Override
     public void contributeOutlineGeometry(OutlineGeometryTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
-
-        if (!enabled)
-        {
-            return;
-        }
-
         LimbReach reach = LimbReach.of(this, env, target.prefix());
 
         if (reach.isNone())

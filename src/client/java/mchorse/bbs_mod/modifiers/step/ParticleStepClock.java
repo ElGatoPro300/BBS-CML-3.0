@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 
 /**
@@ -37,8 +38,8 @@ public final class ParticleStepClock
         boolean armed = frame.isExplicit();
         float tick = armed ? frame.getTick() : LiveModifierClock.now();
         ModifierTimeline timeline = armed
-            ? ModifierTimeline.of(form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps())
-            : ModifierTimeline.of(form.modifiers, null, ModifierKeyframeContext.FORM_DEFAULTS, null);
+            ? ModifierStackWalk.timeline(form, frame.getContextModifiers(), frame.getContext(), frame.getMaps())
+            : ModifierStackWalk.timeline(form, null, ModifierKeyframeContext.FORM_DEFAULTS, null);
 
         return timeline.covers(TimeTarget.PROCEDURAL, tick) ? timeline.timeOf(TimeTarget.PROCEDURAL, tick) : Float.NaN;
     }

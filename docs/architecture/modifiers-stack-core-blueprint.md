@@ -1,6 +1,6 @@
 # Modifiers: one core for the stack (SC0)
 
-> **Status:** SC0, SC1, SC2 and SC5 done (2026-12-23), none seen in the game yet. Next: SC3. For **3.0.1**, on the branch `master-for-smart`, before the
+> **Status:** SC0 to SC3 and SC5 done (2026-12-23), none seen in the game yet. Next: SC4. For **3.0.1**, on the branch `master-for-smart`, before the
 > [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). The decisions are closed (section 8).
 > Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
 > [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
@@ -36,17 +36,18 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 | **K2** ✅ SC1 | **The Action Overlay ignores the time.** A Step above it does not hold it and a rule on `time` does nothing, though the catalog offers that rule | Test at tick 40: with a rule of 10 a Transform Overlay reads 10 and the Action Overlay 40; with a Step of 16 they read 32 and 40 |
 | **K3** ✅ SC1 | **The time of a modifier is worked out in six places**, with the same recipe written again: the tick of the generator, then the rule on `time`, then the Step. K2 is a seventh walk that never got it, and the one of the copies (`CopyRenderer`) lacks the Step | Reading |
 | **K4** ✅ SC2 | **The Step is a special case.** `StepTimeline` looks for `StepModifier` in 16 loops, most of them the same but for one condition. Another modifier that changes the time would need the same places again | Reading |
-| **K5** | **Each type decides by itself whether it is on.** About 19 places ask for `muted` and the keyed `enabled` | Reading |
+| **K5** ✅ SC3 | **Each type decides by itself whether it is on.** About 19 places ask for `muted` and the keyed `enabled` | Reading |
 | **K6** | **Only the overlays follow the fade of an animation state.** A Shake, a Math or a Replace in a state start and end at full strength | Test: with a fade of 0.5 a Transform Overlay moves half; a Shake and a Math move the same as with 1 |
 | **K7** | **The scope of a pose modifier is read by hand in four appliers** (Shake, Formula, Transform Overlay, Pose Overlay), three of them with a copy of the same private method | Reading |
-| **K8** | **There are two walks over the same tree of stacks**, `ModifierPosePlayback` and `ModifierStackWalk`. The first one does not fill `framebufferBoundary`. Nothing reads it there today | Reading |
+| **K8** ✅ SC3 | **There are two walks over the same tree of stacks**, `ModifierPosePlayback` and `ModifierStackWalk`. The first one does not fill `framebufferBoundary`. Nothing reads it there today | Reading |
 | **K9** | **A new table is three edits in the core** (a bit, a branch, a field of a record with seven), and an addon cannot add one | Reading |
 | **K10** | **A Trail and an Array are joined by a special case**, only when there are exactly those two (`CopyNesting#planFollowing`) | Reading |
 | **K11** | **Texts that are out of date.** The tip of the list says that dragging a track changes its owner (it has not since O3), and two sections of the design document say that the lowest track runs first | Reading |
-| **K12** | **A Step does not hold everything in a nested form** (found in SC1). The walk on the properties only looks at the stack of each form. A modifier of a body part, below a Step of the parent form or of the replay, has its pose held and its property bindings not. The particles of a body part are not held either by a Step of the parent form (reading, SC2) | Test at tick 40 with a Step of 16: the pose walk gives 32 and the property walk 40 |
+| **K12** ✅ SC3 | **A Step does not hold everything in a nested form** (found in SC1). The walk on the properties only looks at the stack of each form. A modifier of a body part, below a Step of the parent form or of the replay, has its pose held and its property bindings not. The particles of a body part are not held either by a Step of the parent form (reading, SC2) | Test at tick 40 with a Step of 16: the pose walk gives 32 and the property walk 40 |
 | **K13** ✅ SC2 | **A rule on the `time` of a Step does nothing** (found in SC1), though the catalog offers it. The Step reads its keys at the time it is asked for | Test: a keyed step read with a rule of 0 gives the same as without the rule |
 | **K14** ✅ SC2 | **A Step in a replay or in a state does not hold a particle form** (found in SC2). `ParticleStepClock` gave up when the form itself had no Step, though it then reads the stack of the host too | Test: the Step in the form gives 32 at tick 40, in the replay nothing |
 | **K15** ✅ SC2 | **An Array does not follow the Step above it** (found in SC2). Its keyed parameters read the real time, and the ones of a Trail the stepped one | Test: with a Step of 16 at tick 40, a keyed delay is read at 40 by the Array and at 32 by the Trail |
+| **K16** ✅ SC3 | **"Include body parts" does nothing in a Step** (found in SC3), though its panel shows the option | Test: with the option off, a Step of 16 on the parent form holds a modifier of the body part all the same (32 at tick 40) |
 
 ## 4. Goal and limits
 
@@ -54,7 +55,7 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 
 **Rules of the series:**
 
-- Behaviour stays **identical**, apart from K1, K2, K6 and K12 to K15, which are faults and are named in the notes of the version.
+- Behaviour stays **identical**, apart from K1, K2, K6 and K12 to K16, which are faults and are named in the notes of the version.
 - **The renderers are touched as little as possible.** The 3.0 lives in eight more branches, one per game version. In all of them the domain of the modifiers differs from `master` in **one** file. Of the nine client files this series touches, up to five differ.
 - **Java 17.** The branches 1.20.1 and 1.20.4 compile with it, so no `switch` over patterns nor record patterns.
 - No change of saved data (section 8 says when the colours would need a mark).
@@ -128,7 +129,7 @@ public interface ITimeModifier   // modifiers/effects
 The walk asks before it calls: a modifier that is muted, or whose `enabled` is off at its tick, is not visited. The capability methods lose that code.
 
 - `ModifierGate.open(modifier, env)` is that question. What reads a modifier at **other** ticks (the ropes and the particles, which make past ticks again) asks it too.
-- `Modifier#gatesItself()`, false by default, is for the ones that still act when they are off. A Trail that was just switched off fades out.
+- The ones that still act when they are off keep their own answer: a Trail that was just switched off fades out. No walk visits them, so the hook that was planned for this (`Modifier#gatesItself()`) was not needed (section 10).
 - A Step is asked by the timeline, at the time it receives.
 
 ### 5.4 How strong, and where (K6, K7)
@@ -185,7 +186,7 @@ Each phase compiles, is one commit or more, and keeps the behaviour except where
 | **SC0** ✅ | This blueprint | | |
 | **SC1** ✅ | `ModifierClock`: the six walks and the Action Overlay use it. **Fixes the Action Overlay** | K2, K3 | **Medium** · reasoning high |
 | **SC2** ✅ | `ITimeModifier`, `TimeTarget`, `ModifierTimeline`. The Step implements it and `StepTimeline` goes away. The rule on the `time` of a Step is read in the one loop | K4, K13 to K15 | **High** · reasoning high. 56 calls in film, live, physics, particles and the walks |
-| **SC3** | One walk, and the gate in the core. The walk on the properties takes the same order as the others | K5, K8, K12 | **High** · reasoning high. Every modifier goes through it |
+| **SC3** ✅ | One walk, and the gate in the core. The walk on the properties takes the same order as the others | K5, K8, K12, K16 | **High** · reasoning high. Every modifier goes through it |
 | **SC4** | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
 | **SC5** ✅ | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
 | **SC6** | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
@@ -307,3 +308,31 @@ Nothing outside the `step` package and its panel asks for a `StepModifier` now. 
 **To see in the game:** a Step with each of its groups on its own, in a film and on a morphed player, with a mob, a model with physics and a particle form; the particle form also with the Step in the replay; a Trail and an Array with keys, below a Step.
 
 **For the notes of 3.0.1:** *A Step placed in the replay (or in an animation state) now also holds the particle forms. An Array with keyed parameters below a Step changes on the steps, as a Trail does. A rule on the time of a Step works.*
+
+### SC3 ✅ One walk, and the switch in the core (2026-12-23)
+
+| Class (`modifiers/runtime`) | What it has |
+|---|---|
+| `ModifierHostStacks` | The stacks that reach a form and their order: ancestors, the form, the context stack. The only place that knows it. The walk, the mask and the timeline ask it |
+| `ModifierStackPlace` | Where the form is, seen from the owner of a stack: the chain of limbs, the path of the properties, whether a framebuffer form is in between |
+| `ModifierStackWalk` | The walk. The pose is a visitor of it, as the tables were. It gives the timeline of a form at any depth too |
+| `ModifierGate` | Whether a modifier runs: its eye, the one of its folder, and `enabled` with its keys and rules |
+
+- **The switch.** The walks, the timeline and the Action Overlay ask `ModifierGate` before they call a modifier. The types lost their own question (14 places). The ropes and the particles ask it for the past ticks they make again.
+- **What still answers by itself, and why:** the Trail (it fades out after it is switched off), the Variables (they are read without the rules they are about to give), `ColorLimitOverflow` (it judges the stored values for the editor) and `entityTransformTracks` (it only looks at the eye, as it has no tick).
+- **Kept as it was:** the pose walk prepares the Variables rules even when nothing moves the pose, as section 5.2 asks.
+- **Nested forms (K12).** The timeline knows the chain from the owner of each modifier to the form, so a target is found from the point of view of that owner (`TimeTarget#from`). With that:
+  - the property bindings of a body part follow a Step of the parent form;
+  - the particles and the physics of a body part do too (the physics by reading: they need the game);
+  - a Step that chose the limb `arm` of the form no longer reaches a bone named `arm` of a body part.
+- **K16.** As a Step now holds everything in the body parts, the option that leaves them out had to work. A binding on a property of a body part still counts with it off.
+- **Order, as before:** a Step in the replay comes after the modifiers of the forms unless it is anchored before one, so it does not hold the modifiers of a body part. It holds its keys, its particles and its physics.
+- **Compared with the code before:** 100 010 results over 5000 random scenes with **every type** of modifier (values, scopes, limbs, bindings, keys, rules, copies; on, muted, disabled, keyed off), with what the pose, the seven tables, the properties, the channels, the clips and the actions leave. All are the same but 4, the four with a Step that leaves out the body parts (K16).
+- **Checks:** `check_rule_time.py` also covers that no walk calls a modifier that is off, whatever switches it off, and what a Step does to a body part. `check_glint.py`, `check_outline.py`, `check_outline_geometry.py`, `check_color_modifiers.py` and `check_overlay_pose.py` ask the gate where they called a muted modifier by hand. The seven checks of
+  section 7 pass (three of them with the same change).
+- **Cost** outside the game, 10 modifiers: the pose walk takes a little less, and about a third less when they are off. The walk on the properties takes 0.05 to 0.2 µs more, as it now looks at the stacks above.
+- **For addons:** a capability method is no longer called on a modifier that is off. One that still asks works the same.
+
+**To see in the game:** a modifier switched off with its eye, with the one of its folder, with a key and with a rule; a Trail switched off with its fade; a form with a body part (a particle form, a model with physics) and a Step on the parent, with "Include body parts" on and off.
+
+**For the notes of 3.0.1:** *A Step on a form now holds everything in its body parts: particles, physics and the properties their modifiers change. The option "Include body parts" of the Step works.*

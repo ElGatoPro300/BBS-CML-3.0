@@ -80,16 +80,6 @@ public final class ShakePoseApplier
             return;
         }
 
-        String instanceId = shake.instanceId.get();
-        boolean enabled = !shake.isMuted() && ModifierParamResolver.resolveBooleanHost(
-            context, maps, instanceId, "enabled", tick, shake.enabled.get()
-        );
-
-        if (!enabled)
-        {
-            return;
-        }
-
         ShakeContribution contribution = resolveShakeContribution(
             shake, context, maps, tick
         );

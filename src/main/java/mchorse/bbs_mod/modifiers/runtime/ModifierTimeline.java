@@ -20,9 +20,11 @@ import java.util.List;
 public final class ModifierTimeline
 {
     /** A stack where nothing changes the time: every answer is the tick that was asked. */
-    public static final ModifierTimeline NONE = new ModifierTimeline(List.of(), null, null);
+    public static final ModifierTimeline NONE = new ModifierTimeline(List.of(), null, null, null);
 
     private final List<Modifier> order;
+    /** The chain of body parts from the owner of each modifier to the form; {@code null} when all of them are the form's own. */
+    private final List<String> prefixes;
     private final ModifierKeyframeContext context;
     private final ModifierKeyframeMaps maps;
 
@@ -46,20 +48,24 @@ public final class ModifierTimeline
     /** @param order the modifiers in the order they run */
     public static ModifierTimeline of(List<Modifier> order, ModifierKeyframeContext context, ModifierKeyframeMaps maps)
     {
-        return has(order) ? new ModifierTimeline(order, context, maps) : NONE;
+        return has(order) ? new ModifierTimeline(order, null, context, maps) : NONE;
     }
 
-    /** The timeline of a form with the stack of its host (a film replay, an animation state), or {@code null} for no host stack. */
+    /**
+     * The timeline of a form that hangs from no other, with the stack of its host (a film replay, an animation state) or {@code null} for none. A
+     * form that may be a body part takes it from {@link ModifierStackWalk#timeline}, which counts the stacks above it.
+     */
     public static ModifierTimeline of(ModifierStack form, ModifierStack host, ModifierKeyframeContext context, ModifierKeyframeMaps maps)
     {
         return has(form.getList()) || host != null && has(host.getList())
-            ? new ModifierTimeline(ModifierEvaluationOrder.merge(form, host), context, maps)
+            ? new ModifierTimeline(ModifierEvaluationOrder.merge(form, host), null, context, maps)
             : NONE;
     }
 
-    private ModifierTimeline(List<Modifier> order, ModifierKeyframeContext context, ModifierKeyframeMaps maps)
+    ModifierTimeline(List<Modifier> order, List<String> prefixes, ModifierKeyframeContext context, ModifierKeyframeMaps maps)
     {
         this.order = order;
+        this.prefixes = prefixes;
         this.context = context;
         this.maps = maps;
     }
@@ -128,7 +134,7 @@ public final class ModifierTimeline
         return false;
     }
 
-    /** The place of the next modifier that changes the time of a target, from {@code from} on and before {@code until}; -1 for none. */
+    /** The place of the next modifier that is on and changes the time of a target, from {@code from} on and before {@code until}; -1 for none. */
     private int next(TimeTarget target, float time, int from, Modifier until)
     {
         for (int i = from; i < this.order.size(); i++)
@@ -140,9 +146,14 @@ public final class ModifierTimeline
                 return -1;
             }
 
-            if (modifier instanceof ITimeModifier changer && changer.coversTime(target, this.envOf(i, time)))
+            if (modifier instanceof ITimeModifier changer)
             {
-                return i;
+                ModifierEnv env = this.envOf(i, time);
+
+                if (ModifierGate.open(modifier, env) && changer.coversTime(this.prefixes == null ? target : target.from(this.prefixes.get(i)), env))
+                {
+                    return i;
+                }
             }
         }
 

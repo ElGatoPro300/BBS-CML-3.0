@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.List;
@@ -380,12 +381,7 @@ public class OutlineGeometryCheck
         check(armLayers.size() == 2 && near(armLayers.get(0).inflate(), 1F) && near(armLayers.get(1).inflate(), 3F) && stacked.layersOf(LimbTarget.boneId("leg")).size() == 1, "the layers of a limb nest in the order of the stack, and the other limbs only have the one of the form");
 
         byForm.muted.set(true);
-
-        OutlineGeometryTable muted = new OutlineGeometryTable();
-
-        byForm.contributeOutlineGeometry(new OutlineGeometryTarget(null, muted, ""), env);
-
-        check(muted.isEmpty(), "a muted modifier contributes nothing");
+        check(!ModifierGate.open(byForm, env), "a muted modifier is not called");
 
         /* The clock of the rainbow is the one of the modifier, in ticks, and only the Rainbow mode carries it */
         OutlineGeometryStyle moving = OutlineGeometryStyle.of(0xFFFFFFFF, 1F, OutlineGeometryColorMode.RAINBOW, null, 1F, 1F, false, 0F, 0F, true, true, 40F);

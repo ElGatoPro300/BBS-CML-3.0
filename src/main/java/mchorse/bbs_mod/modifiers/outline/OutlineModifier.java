@@ -140,13 +140,6 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     @Override
     public void contributeOutline(OutlineTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
-
-        if (!enabled)
-        {
-            return;
-        }
-
         LimbReach reach = LimbReach.of(this, env, target.prefix());
 
         if (reach.isNone())

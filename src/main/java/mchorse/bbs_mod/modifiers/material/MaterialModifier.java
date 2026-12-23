@@ -89,13 +89,6 @@ public class MaterialModifier extends Modifier implements IMaterialModifier
     @Override
     public void contributeMaterial(MaterialTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
-
-        if (!enabled)
-        {
-            return;
-        }
-
         PbrValues resolved = this.values(env.keyContext(), env.maps(), env.tick());
         MaterialCulling culling = this.culling(env.keyContext(), env.maps(), env.tick());
 

@@ -5,7 +5,6 @@ import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,17 +25,17 @@ public final class ModifierClock
     private final TimeTarget target;
 
     /**
-     * @param base   the evaluation of the walk, at its own tick
-     * @param ticks  the ticks a generator gave to some modifiers for the copy being drawn, or {@code null}
-     * @param order  the modifiers in the order they run, or {@code null} when it is known that none changes the time
-     * @param target what the walk reads: {@link TimeTarget#MODIFIER} for the pose, the properties and the tables of a form, a channel or a
-     *               clip track for the walks on those
+     * @param base     the evaluation of the walk, at its own tick
+     * @param ticks    the ticks a generator gave to some modifiers for the copy being drawn, or {@code null}
+     * @param timeline what changes the time of the walk, in the order the modifiers run
+     * @param target   what the walk reads: {@link TimeTarget#MODIFIER} for the pose, the properties and the tables of a form, a channel or a
+     *                 clip track for the walks on those
      */
-    public ModifierClock(ModifierEnv base, Map<Modifier, Float> ticks, List<Modifier> order, TimeTarget target)
+    public ModifierClock(ModifierEnv base, Map<Modifier, Float> ticks, ModifierTimeline timeline, TimeTarget target)
     {
         this.base = base;
         this.ticks = ticks;
-        this.timeline = ModifierTimeline.of(order, base.keyContext(), base.maps());
+        this.timeline = timeline;
         this.target = target;
     }
 

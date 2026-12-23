@@ -13,6 +13,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClock;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -103,12 +105,17 @@ public final class CopyRenderer
                 clock = new ModifierClock(
                     new ModifierEnv((float) instance.time(), context, maps, instance.context()),
                     CopyTiming.modifierTicks(ordered, trails, instance, now, context, maps),
-                    ordered,
+                    ModifierTimeline.of(ordered, context, maps),
                     TimeTarget.MODIFIER
                 );
             }
 
-            effect.applyToCopy(state, clock.envOf(ordered.get(i)));
+            ModifierEnv env = clock.envOf(ordered.get(i));
+
+            if (ModifierGate.open(ordered.get(i), env))
+            {
+                effect.applyToCopy(state, env);
+            }
         }
 
         return state;

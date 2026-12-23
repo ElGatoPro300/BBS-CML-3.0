@@ -15,9 +15,9 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClock;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -123,7 +123,7 @@ public final class OverlayActionsApplier
         /* The switch and the values of an overlay can be driven by a rule: the rules of this tick are prepared as the pose walk does */
         ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, env.instance());
 
-        ModifierClock clock = new ModifierClock(env, null, ModifierStackWalk.timeOrder(form, contextStack), TimeTarget.MODIFIER);
+        ModifierClock clock = new ModifierClock(env, null, ModifierStackWalk.timeline(form, contextStack, context, maps), TimeTarget.MODIFIER);
         ActionsConfig result = null;
 
         for (Modifier modifier : ordered)
@@ -135,7 +135,7 @@ public final class OverlayActionsApplier
 
             float own = clock.tickOf(overlay);
 
-            if (!isActive(overlay, context, maps, own))
+            if (!ModifierGate.open(overlay, context, maps, own))
             {
                 continue;
             }
@@ -163,11 +163,6 @@ public final class OverlayActionsApplier
         }
 
         return result == null ? base : result;
-    }
-
-    private static boolean isActive(OverlayActionsModifier overlay, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
-    {
-        return !overlay.isMuted() && ModifierParamResolver.resolveBooleanHost(context, maps, overlay.instanceId.get(), "enabled", tick, overlay.enabled.get());
     }
 
     /** What the key of the track says at the tick, or {@code null} when there is none or it marks nothing. */
