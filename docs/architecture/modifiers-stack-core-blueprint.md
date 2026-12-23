@@ -1,7 +1,7 @@
 # Modifiers: one core for the stack (SC0)
 
 > **Status:** SC0 written (2026-12-23), no code yet. For **3.0.1**, on the branch `master-for-smart`, before the
-> [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). Two decisions are open (section 8).
+> [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). The decisions are closed (section 8).
 > Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
 > [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
 
@@ -53,7 +53,7 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 - Behaviour stays **identical**, apart from K1, K2 and K6, which are faults and are named in the notes of the version.
 - **The renderers are touched as little as possible.** The 3.0 lives in eight more branches, one per game version. In all of them the domain of the modifiers differs from `master` in **one** file. Of the nine client files this series touches, up to five differ.
 - **Java 17.** The branches 1.20.1 and 1.20.4 compile with it, so no `switch` over patterns nor record patterns.
-- No change of saved data, except the mark of K1 if it is needed (section 8).
+- No change of saved data (section 8 says when the colours would need a mark).
 
 **Not done, and why:**
 
@@ -180,12 +180,12 @@ Each phase compiles, is one commit or more, and keeps the behaviour except where
 | **SC2** | `ITimeModifier`, `TimeTarget`, `ModifierTimeline`. The Step implements it and `StepTimeline` goes away | K4 | **High** · reasoning high. 56 calls in film, live, physics, particles and the walks |
 | **SC3** | One walk, and the gate in the core | K5, K8 | **High** · reasoning high. Every modifier goes through it |
 | **SC4** | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
-| **SC5** | Colours in the order of the stack | K1 | **Medium** · reasoning medium. Little code; the care is in the saved films |
-| **SC6** | `strengthAt` and `PoseReach`, with the fade of the states if it is decided | K6, K7 | **Medium** · reasoning medium |
+| **SC5** | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
+| **SC6** | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
 | **SC7** | *Optional:* the general form of the Trail that follows an Array | K10 | **Medium** · reasoning high |
 | **SC8** | The tip of the list in the 22 languages, the design document, `how-to-modifier.md` (time, gate, strength, a new table), review of the limits, in-game checklist | K11 | **Low** · reasoning low |
 
-**Order against the Smear Frames.** SC1 to SC4 go **before** SF1a: SF1a registers its table with SC4, `SmearModifier` leaves the gate to the core and SF2 asks the timeline. SC5 to SC8 do not depend on Smear and can go before, between or after its phases.
+**Order against the Smear Frames.** SC1 to SC4 go **before** SF1a: SF1a registers its table with SC4, `SmearModifier` leaves the gate to the core and SF2 asks the timeline. SC5 to SC8 do not depend on Smear and can go before, between or after its phases. SC5 does not depend on SC1 to SC4 either.
 
 **Cut line.** After any phase the code is complete. If time runs short, SC1 is worth having by itself, as it fixes a fault.
 
@@ -213,24 +213,23 @@ They run on the code **before** the change first, so a failure that was already 
 - [ ] A Trail of 10 copies and an Array, with the Step above and below.
 - [ ] A Trail switched off with its fade out.
 - [ ] A Grade above and below a Tint, on a model, a mob, a block, a label and a particle, with a shader pack and without.
-- [ ] A film of 3.0 with a Grade above a Tint: it looks the same as in 3.0.
+- [ ] A film with a Grade above a Tint, made before the change: it now follows the stack, and moving the Grade below the Tint gives the old look.
 - [ ] A state with a Shake that fades in and out.
 - [ ] A film with several kinds of modifiers looks the same before and after SC1 to SC4.
 
-## 8. Open decisions
+## 8. Decisions (closed by the author, 2026-12-23)
 
-**Q1. The colours and the films already saved (SC5).** With the new order, a film with a Grade above a Tint would change its look. A stack is saved as a plain list, with no version to tell the old ones apart.
-
-| Option | What it means |
+| Id | Decision |
 |---|---|
-| **A. In 3.0, before it is published** *(recommended if there is still time)* | This phase alone goes to `master`. Nobody has a film made with a published 3.0, so there is nothing to keep |
-| **B. In 3.0.1, with a mark** | Each colour modifier saved from 3.0.1 on carries a mark. Without it, the effects that meet on a form run in the old order. When the two orders would differ, the panel says it and offers to change to the new one, as one step of undo. Old films look the same, at the price of an old path to keep |
-| **C. In 3.0.1, without a mark** | The simplest. Some films change their look |
+| **D-SC1** | **The colours are fixed on this branch (SC5) and only that is brought to `master` with a cherry-pick**, for a second release candidate of 3.0 |
+| **D-SC2** | **Every modifier with an envelope follows the fade of the animation state** (SC6): Shake, Math, Replace, Material, ropes, Trail and Array, as the overlays do. A state with a Shake comes in little by little and not at once. The ones with no envelope (colours, glint, outlines, particles) stay as they are |
 
-Without an answer, the plan is **B**.
+**What D-SC1 asks of SC5:**
 
-**Q2. The fade of the animation states (SC6).** Should every modifier with an envelope follow the fade of the state it is in, as the overlays do? Proposal: **yes** (Shake, Math, Replace, Material, ropes, Trail and Array). It changes how a state with a Shake looks today: it would come in little by little. The ones with no
-envelope (colours, glint, outlines, particles) would stay as they are.
+- **It has to apply on `master` by itself.** It is one commit, or a few in a row, with nothing of SC1 to SC4 in it. If those are done by then, SC5 leaves out what depends on them. It is tried on `master` in a separate worktree, where it has to compile and pass `check_color_modifiers.py`, before it is given as finished.
+- **The author is told when SC5 is reached**, to choose between bringing it to `master` as soon as it ends or with all the phases. The cherry-pick itself is done only when the author says so.
+- **No mark in the saved data.** The change arrives before 3.0 is published. A film made with a beta or with the first candidate that has a Grade or a Paint above a Tint, or a Grade above a Paint, changes its look: it goes in the notes of the candidate, with the way back (put them in the order Tint, Paint, Grade).
+- **If 3.0 is published without it**, this has to be decided again: there would be films made with a published version. The way out is a mark on each colour modifier saved from then on. Without it, the effects that meet on a form run in the old order, and the panel offers to change to the new one.
 
 ## 9. Risks
 
