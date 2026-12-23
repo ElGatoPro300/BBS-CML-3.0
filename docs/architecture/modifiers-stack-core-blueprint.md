@@ -1,6 +1,6 @@
 # Modifiers: one core for the stack (SC0)
 
-> **Status:** SC0 written (2026-12-23), no code yet. For **3.0.1**, on the branch `master-for-smart`, before the
+> **Status:** SC0 and SC5 done (2026-12-23), SC5 not seen in the game yet. Next: SC1. For **3.0.1**, on the branch `master-for-smart`, before the
 > [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). The decisions are closed (section 8).
 > Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
 > [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
@@ -32,7 +32,7 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 
 | Id | Finding | How it was confirmed |
 |---|---|---|
-| **K1** | **The order of the colours is ignored.** The plan always runs every Tint, then every Paint, then every Grade. A Grade above a Tint gives the same as below. It is decision D-C12 of the colour series, taken from 2.2, and nothing in the editor says it | Test: both orders give `TINT GRADE` and the same colour |
+| **K1** ✅ SC5 | **The order of the colours is ignored.** The plan always runs every Tint, then every Paint, then every Grade. A Grade above a Tint gives the same as below. It is decision D-C12 of the colour series, taken from 2.2, and nothing in the editor says it | Test: both orders give `TINT GRADE` and the same colour |
 | **K2** | **The Action Overlay ignores the time.** A Step above it does not hold it and a rule on `time` does nothing, though the catalog offers that rule | Test at tick 40: with a rule of 10 a Transform Overlay reads 10 and the Action Overlay 40; with a Step of 16 they read 32 and 40 |
 | **K3** | **The time of a modifier is worked out in six places**, with the same recipe written again: the tick of the generator, then the rule on `time`, then the Step. K2 is a seventh walk that never got it, and the one of the copies (`CopyRenderer`) lacks the Step | Reading |
 | **K4** | **The Step is a special case.** `StepTimeline` looks for `StepModifier` in 16 loops, most of them the same but for one condition. Another modifier that changes the time would need the same places again | Reading |
@@ -154,13 +154,13 @@ public final class ModifierCapability<T>
 
 ### 5.6 Colours in the order of the stack (K1)
 
-`ColorTable#plan` writes the effects of the shader (Tint, Paint, Grade) in the order they were contributed. The shader already runs them in the order it is given, on models and on particles, so it does not change.
+`ColorTable#plan` writes the effects of the shader (Tint, Paint, Grade) in the order they were contributed. The shader already runs them in the order it is given, on models and on particles. What was found while writing it is in section 10.
 
 | Stays as it is | Why |
 |---|---|
 | Glows and luminous paints after the effects of the shader | They are draws of their own, over the form |
 | The alphas | They only multiply or set the opacity |
-| The pass over the whole texture, used where the shader cannot run | It takes one grade and one paint, in a fixed order. To look at in SC5; if it cannot follow the order it is a row of the table of limits |
+| The pass over the whole texture, used where the shader cannot run | It takes one grade and one paint, and nothing else. **Those two do follow the order since SC5** |
 
 What goes past the limit of effects of the shader is now the **last ones of the stack**, and `ColorLimitOverflow` says the same. Saved films are section 8.
 
@@ -180,7 +180,7 @@ Each phase compiles, is one commit or more, and keeps the behaviour except where
 | **SC2** | `ITimeModifier`, `TimeTarget`, `ModifierTimeline`. The Step implements it and `StepTimeline` goes away | K4 | **High** · reasoning high. 56 calls in film, live, physics, particles and the walks |
 | **SC3** | One walk, and the gate in the core | K5, K8 | **High** · reasoning high. Every modifier goes through it |
 | **SC4** | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
-| **SC5** | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
+| **SC5** ✅ | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
 | **SC6** | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
 | **SC7** | *Optional:* the general form of the Trail that follows an Array | K10 | **Medium** · reasoning high |
 | **SC8** | The tip of the list in the 22 languages, the design document, `how-to-modifier.md` (time, gate, strength, a new table), review of the limits, in-game checklist | K11 | **Low** · reasoning low |
@@ -237,3 +237,24 @@ They run on the code **before** the change first, so a failure that was already 
 - **Two Steps with keys.** Today "is it covered" reads the settings at the real tick and "what time is it" at the time the Step before left. The fold reads both at the second one. They only differ with two Steps whose groups are keyed. The comparison of SC2 has to count that case apart.
 - **Rules left on the maps.** What the Variables rules give is kept in a place shared by the whole replay, and some code trusts that another walk left it there (section 5.2). SC3 keeps that as it is. Making it travel with the draw would be cleaner, but it is not needed by anything here.
 - **Merges.** While this branch is apart, `master` goes on with fixes for 3.0. `StepTimeline` disappears in SC2: a fix in it has to be moved by hand.
+
+## 10. Implementation notes
+
+### SC5 ✅ Colours in the order of the stack (2026-12-23)
+
+The detail is at the end of [color-modifiers-blueprint.md](color-modifiers-blueprint.md), which is also on `master`. Besides `ColorTable#plan` and `ColorLimitOverflow`, three places relied on the old order:
+
+| Place | What was done |
+|---|---|
+| The migration of the old `color_effects` made the Grade first and the Paint after | The Paint goes above the Grade. **Without this, old films would have changed their look** |
+| The pass over the whole texture painted and then graded | Two passes when the grade is above the paint (`ColorTexturePasses`) |
+| Particles over a shader pack added the light of a grade as if nothing ran after it | The tints and paints below the grade change that light |
+
+- **Tried on `master`** (`af9925d07`, in a separate worktree): it applies with no conflict, compiles and passes `check_color_modifiers.py`, `check_color_migration.py`, `check_modifier_capability.py`, `check_modifier_type_contract.py` and `check_render_layers.py`.
+- **Nothing changes in the old order:** 1092 random draws of the particle shader in the order Tint, Paint, Grade give the same as before (scratch test).
+- **Left as a limit:** particles under a shader pack with a mask read inside each particle (the reason is in the colour document).
+- **Two GPU checks already failed before this**, on `master` without the change: `GlowShaderCheck` ("Halo center") and the negative paint of `ColorLayersShaderCheck`. Not looked into here.
+
+**To see in the game:** a Grade above and below a Tint on a model, with and without a pack; the same on particles; an old 2.2 form with a paint and a grade.
+
+**For the notes of the release candidate:** *The Tint, Paint and Grade modifiers now run in the order of the list. Projects saved with a previous beta or candidate of 3.0 look different where a Grade or a Paint is above a Tint, or a Grade is above a Paint. To get the previous look back, put them in the order Tint, Paint, Grade.*
