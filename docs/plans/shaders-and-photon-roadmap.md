@@ -57,7 +57,7 @@ Three deliveries, each useful by itself, so the work can stop after any of them:
 
 Checks, guides and closures add 3–5 phases spread over the three.
 
-**Spike in game before committing to 2 and 3:** with Complementary and a pack that lights in its final passes. The spike covers the holes and mode G, which share the bridge. Both worked in tests outside the game, but nothing has run with Iris or a real pack yet.
+**Spike in game before committing to 2 and 3:** with Complementary and a pack that lights in its final passes. The spike covers the holes and mode G, which share the bridge, with one combined case: a form that turns to gold and then dissolves, with its shadow (research note, section 14.9). Both worked in tests outside the game, but nothing has run with Iris or a real pack yet.
 
 **In BBS or in an addon:** the runtime, modes F and G, the bridge and a few basic effects stay in BBS, in a package of their own that nothing else depends on. The node editor, the Photon material and large collections of effects go in addons. Reasons in the research note, section 14.6.
 

@@ -413,7 +413,7 @@ Three deliveries, each useful by itself, so the work can stop after any of them:
 2. **Effects on the form:** mode F (hologram, fresnel, scan lines, glow, tints), isolated forms, the migration of `EffectsClip`.
 3. **Exact cut and new colours:** the bridge (dissolve, holes and their shadows) and mode G (materials that replace the base colour, with the Lighting option).
 
-**A short spike in game comes before committing to 2 and 3**, with Complementary and a pack of another kind (one that lights in its final passes): the capture through Iris, `GL_EQUAL` in the main and shadow passes, the redraw before the water, and a form drawn with a screen colour.
+**A short spike in game comes before committing to 2 and 3**, with Complementary and a pack of another kind (one that lights in its final passes): the capture through Iris, `GL_EQUAL` in the main and shadow passes, the redraw before the water, a form drawn with a screen colour, and the combined case of section 14.9.
 
 | In BBS | In addons |
 |---|---|
@@ -481,3 +481,21 @@ The difference is thin lines at the hard edges of the pattern. A shift of half a
 - A form with a part behind the camera has vertices with no position on the screen: it needs a case of its own.
 - The normal and specular maps of the form have to go through the same buffer as extra attachments, since the UV is no longer the one of the form.
 - Where one part of the form covers another, a few pixels can read the wrong part (up to 139 of 497,000 were missing in the test).
+
+### 14.9 Combining modes: a form that turns to gold and dissolves
+
+The user never picks or combines modes. Each effect **declares** what it does (changes the lit form, replaces the base colour, cuts holes) and the engine builds one set of steps for the whole stack of a form. A "Gold" modifier followed by a "Dissolve" one gives:
+
+| Step | Mode | Result |
+|---|---|---|
+| 1. Capture the positions, once per pass and shared by every effect | Bridge | Where the pack puts each vertex |
+| 2. Cut the holes of every effect that has them | Bridge | Open on screen and in the shadow |
+| 3. Paint the new colour, leaving out the same holes | G | Gold, also on the inside seen through the holes |
+| 4. The pack draws the form | — | Gold with the pack's light |
+| 5. Redraw | F | The bright edge of the holes |
+
+- A single custom shader can do the same when its colour and its holes depend on each other: its header declares both. The header of section 13.4 therefore needs a word for "cuts holes".
+- Holes of several effects add up. When several replace the base colour, the last one of the stack wins, and its strength mixes it with what is below.
+- Each modifier keeps its own scope, parameters and keyframes (gold only on an arm, the dissolve on the whole body).
+
+**Test case of the spike:** this one, since it needs the bridge, F, G and the shadow at once. The parts were tested separately outside the game; the combination was not.
