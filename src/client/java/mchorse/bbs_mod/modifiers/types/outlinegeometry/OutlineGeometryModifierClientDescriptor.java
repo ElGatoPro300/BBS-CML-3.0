@@ -80,6 +80,8 @@ public class OutlineGeometryModifierClientDescriptor implements IModifierClientD
                 return channelLabel("a");
             case "width":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH_TRACK;
+            case OutlineGeometryModifier.PER_CUBE:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_TRACK;
             case "rainbow_speed":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED;
             case "rainbow_scale":

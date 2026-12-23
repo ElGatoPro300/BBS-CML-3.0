@@ -229,7 +229,31 @@ final class OutlineGeometryPaint
     /** Tells the own program whether to discard what the mask of the silhouette of the body covers. */
     static void mask(ShaderProgram program, boolean on)
     {
+        mask(program, on, 0F);
+    }
+
+    /** @param opacity how much of what the mask covers is drawn: 0 for none of it (see {@link #overBody}) */
+    static void mask(ShaderProgram program, boolean on, float opacity)
+    {
         setInt(program, "UseMask", on ? 1 : 0);
+        setFloat(program, "MaskedOpacity", opacity);
+    }
+
+    /**
+     * How much of the outline of a layer shows over the body: 0 for one that goes around the form, 1 for one that goes around every cube (it needs no mask at all), and the opacity of the inner
+     * lines in between. The program of a shader pack only knows how to leave out what the mask covers, so there the value goes to the nearest end.
+     */
+    static float overBody(OutlineGeometryStyle style, boolean pack)
+    {
+        return pack ? Math.round(style.perCube()) : style.perCube();
+    }
+
+    /** @return whether the inner lines of a layer are between the two ends, which is the only case that needs the mask and a pass of the depth before the color */
+    static boolean fades(OutlineGeometryStyle style, boolean pack)
+    {
+        float over = overBody(style, pack);
+
+        return over > 0F && over < 1F;
     }
 
     /** The mask of the program of a shader pack that is hiding the shell being drawn (see {@link #groupMask}), or {@code null}. */

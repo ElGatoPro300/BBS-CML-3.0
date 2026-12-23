@@ -380,11 +380,16 @@ public final class OutlineRecordedHulls
 
         /* The color modifiers of the form: the glow that reaches the whole form is added to the glow of every layer (the outline is as bright as the form), and the tint, the paint and the
          * grade with their masks are run by the program of the outline, measured in the box of the form (as the shells of a mob and the sheets of the flat forms take them) */
-        List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(own, formPlan);
+        /* An outline that goes around every cube is hidden by the depth only, so the form has to be opaque and have written its own */
+        boolean solid = writeDepth && !bodyHidden && opacity >= OPAQUE && !handle.hull.isSeeThrough();
+        List<OutlineGeometryLayer> glowing = OutlineFlatPass.withFormGlow(own, formPlan);
+        List<OutlineGeometryLayer> layers = solid ? glowing : glowing.stream().map(OutlineGeometryLayer::aroundForm).toList();
         ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(bounds).shaderSteps();
 
         /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
-        int whole = OutlineGroupShells.premask();
+        boolean packed = OutlineAfterComposite.usesPackProgram();
+        boolean cut = layers.stream().anyMatch((layer) -> OutlineGeometryPaint.overBody(layer.style(), packed) < 1F);
+        int whole = cut ? OutlineGroupShells.premask() : 0;
         int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
@@ -394,7 +399,7 @@ public final class OutlineRecordedHulls
 
         try
         {
-            OutlineImmediateLayers.runPainted(layers, writeDepth, (program, pack, layer) ->
+            OutlineImmediateLayers.Painted shells = (program, pack, layer) ->
             {
                 OutlineLayerPaint paint = new OutlineLayerPaint(program, pack, bounds, true, null, null, mask, light, null, atlas, base, false);
 
@@ -402,7 +407,15 @@ public final class OutlineRecordedHulls
                 {
                     paint.drawLayer(stack, shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
                 }
-            });
+            };
+            List<OutlineGeometryLayer> fading = mask == 0 ? List.of() : layers.stream().filter((layer) -> OutlineGeometryPaint.fades(layer.style(), packed)).toList();
+
+            if (!fading.isEmpty())
+            {
+                OutlineImmediateLayers.depthOnly(() -> OutlineImmediateLayers.runPainted(fading, true, shells));
+            }
+
+            OutlineImmediateLayers.runPainted(layers, writeDepth, shells);
 
             OutlineRecordedHullEffects.glow(handle, layers, bounds, stack, opacity, mask, base, atlas);
             OutlineRecordedHullEffects.restricted(handle, layers, formPlan, bounds, stack, opacity, mask, base, atlas);

@@ -48,6 +48,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     private static final Icon[] MODE_ICONS = {Icons.COLOR, Icons.SHAPES, Icons.SPHERE, Icons.FADING};
 
     public final UIModifierChoiceStrip mode;
+    /** Around the form or around every cube: the two ends of a keyed number, whose values in between are given in its keys. */
+    public final UIModifierChoiceStrip perCube;
 
     /* The sections of the color modes: only the one of the stored mode is mounted */
     private UIElement rainbowSection;
@@ -100,6 +102,10 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         {
             this.mode.option(MODE_ICONS[colorMode.ordinal()], UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(colorMode.id));
         }
+
+        this.perCube = new UIModifierChoiceStrip((b) -> this.writePerCube(b.getValue()));
+        this.perCube.option(Icons.OUTLINE, UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_VALUE.get("form"));
+        this.perCube.option(Icons.LIMB, UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_VALUE.get("cubes"));
 
         this.color = new UIColor((c) -> this.writeMain(c)).withAlpha();
         this.color.picker.gesture(this::beginGesture, this::endGesture);
@@ -239,6 +245,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
         /* A tip on every option; the ones a shader pack changes are marked with a star in their label and say what it changes */
         this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("mode"));
+        this.perCube.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("per_cube"));
         this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("color"));
         this.width.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("width"));
         this.rainbowSpeed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_speed"));
@@ -268,6 +275,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
         /* What the keyed controls that are not trackpads write, for the key markers of the sections */
         this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.perCube, OutlineGeometryModifier.PER_CUBE);
         this.keyedParams(this.rainbowGradient, "rainbow_gradient");
         this.keyedParams(this.deterministic, "deterministic");
         this.keyedParams(this.pickTexture, OutlineGeometryModifier.TEXTURE);
@@ -364,6 +372,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.addTypeControl(UIModifierSections.section(
             "outline_geometry.style", UIKeys.C_MODIFIER_TYPE.get(OutlineGeometryModifierType.ID), true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE, this.mode),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE, this.perCube),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH, this.width),
             this.luminous
@@ -485,6 +494,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         try
         {
             this.mode.setValue(this.outline.getColorMode().ordinal());
+            this.perCube.setValue(Math.round(this.read(OutlineGeometryModifier.PER_CUBE, this.outline.perCube.get())));
             this.refreshModeSections();
             this.color.setColor(this.readMain());
 
@@ -551,6 +561,23 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     void relayout()
     {
         this.relayoutInspectorKeepingScroll();
+    }
+
+    private void writePerCube(int index)
+    {
+        if (this.suppressSync || this.outline == null)
+        {
+            return;
+        }
+
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat(OutlineGeometryModifier.PER_CUBE, index);
+        }
+        else
+        {
+            this.outline.perCube.set((float) index);
+        }
     }
 
     private void writeMain(int argb)

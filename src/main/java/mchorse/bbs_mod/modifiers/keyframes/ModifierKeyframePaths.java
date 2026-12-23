@@ -110,13 +110,13 @@ public final class ModifierKeyframePaths
 
     /**
      * Whether {@code path} is the track of a choice whose first key holds: the way a Texture Transition goes, the format of its
-     * maps, and the shape of its wave and its depth. Between two of their keys the choices change over, which is only wanted when it is asked for.
+     * maps, the shape of its wave and its depth, and whether an Outline (Geometry) goes around the form or every cube. Between two of their keys the choices change over, which is only wanted when it is asked for.
      */
     public static boolean isHeldChoicePath(String path)
     {
         String param = extractParamId(path);
 
-        return param.equals("mode") || param.equals("pbr_format") || param.equals("wave_shape") || param.equals("wave_depth") || param.equals("particle_state") || param.equals("particle_seed") || param.equals("life_mode");
+        return param.equals("mode") || param.equals("pbr_format") || param.equals("wave_shape") || param.equals("wave_depth") || param.equals("particle_state") || param.equals("particle_seed") || param.equals("life_mode") || param.equals("per_cube");
     }
 
     public static String maskPath(String instanceId, String componentId)

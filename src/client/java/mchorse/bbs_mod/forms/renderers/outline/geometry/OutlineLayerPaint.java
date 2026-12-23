@@ -184,7 +184,7 @@ final class OutlineLayerPaint
     void drawLayer(MatrixStack stack, OutlineLayerPaint.ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
     {
         /* A program of a shader pack that reads the silhouette of the body leaves out the fragments the body covers */
-        try (PackBodyMask body = this.pack && this.mask != 0 && PackBodyMask.supports(this.program) ? new PackBodyMask(this.program, this.mask) : null)
+        try (PackBodyMask body = this.pack && this.mask != 0 && OutlineGeometryPaint.overBody(style, true) < 1F && PackBodyMask.supports(this.program) ? new PackBodyMask(this.program, this.mask) : null)
         {
             if (this.multipliesTexture(style))
             {
@@ -583,9 +583,14 @@ final class OutlineLayerPaint
             OutlineGeometryPaint.texture(this.program, style, image, !this.color);
             /* The depth pass never needs the light */
             OutlineGeometryPaint.lit(this.program, this.color && !style.luminous());
-            OutlineGeometryPaint.mask(this.program, this.mask != 0);
 
-            if (this.mask != 0)
+            /* An outline that goes around every cube is hidden by the depth only */
+            float over = OutlineGeometryPaint.overBody(style, false);
+            boolean masked = this.mask != 0 && over < 1F;
+
+            OutlineGeometryPaint.mask(this.program, masked, over);
+
+            if (masked)
             {
                 RenderSystem.setShaderTexture(3, this.mask);
             }

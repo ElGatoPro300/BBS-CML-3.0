@@ -12,8 +12,11 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+import mchorse.bbs_mod.rendering.soft.SoftClass;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
@@ -293,6 +296,8 @@ public final class OutlineMobShells
         private double queuedDistance;
         /** The texture of the silhouette of the body while the shells are drawn, or 0 (a mob that is not opaque). */
         int bodyMask;
+        /** Whether the body is opaque and in the depth buffer while the shells are drawn: only then an outline can go around every cube (see {@link #overBody}). */
+        private boolean solid;
         /** The glint of the modifiers of the form, or {@code null}: it is drawn over the outline too. */
         GlintTable glint;
         /** The light the mob is drawn with. */
@@ -596,14 +601,27 @@ public final class OutlineMobShells
 
             /* The shells are discarded where the silhouette of the body is: only the silhouette of the whole mob is outlined (what the model form gets by drawing its body
              * over the color of the outline), and a body that is not opaque does not hide the faces behind it */
-            /* A mob of a group is hidden by the silhouette of the whole, a mob alone by its own */
-            int whole = OutlineGroupShells.premask();
+            /* A mob of a group is hidden by the silhouette of the whole, a mob alone by its own; the outlines that go around every cube are hidden by the depth only, and no mask is made for them */
+            this.solid = !replay && this.bodyOpaque && SoftOpacityPolicy.classify(this.leastOpacity()) == SoftClass.OPAQUE;
 
-            this.bodyMask = whole != 0 ? whole : this.renderMask();
+            if (this.layers.stream().anyMatch((layer) -> this.overBody(layer.style()) < 1F))
+            {
+                int whole = OutlineGroupShells.premask();
+
+                this.bodyMask = whole != 0 ? whole : this.renderMask();
+            }
+
             this.findFieldCuboids();
 
             try
             {
+                List<OutlineGeometryLayer> fading = this.layers.stream().filter((layer) -> this.overBody(layer.style()) > 0F && this.overBody(layer.style()) < 1F).toList();
+
+                if (!fading.isEmpty())
+                {
+                    OutlineImmediateLayers.depthOnly(() -> OutlineImmediateLayers.run(fading, this.opacity, true, space, (program, grow, color, layer) -> OutlineMobLayersDraw.drawLayer(this, program, grow, color, layer)));
+                }
+
                 OutlineImmediateLayers.run(this.layers, this.opacity, !replay, space, (program, grow, color, layer) -> OutlineMobLayersDraw.drawLayer(this, program, grow, color, layer));
 
                 OutlineMobLayersDraw.drawFlat(this);
@@ -618,7 +636,21 @@ public final class OutlineMobShells
                     RenderSystem.setShaderTexture(3, 0);
                     this.bodyMask = 0;
                 }
+
+                this.solid = false;
             }
+        }
+
+        /** How much of the outline of a layer shows over the body (see {@link OutlineGeometryPaint#overBody}): none when the body leaves no depth to hide what is behind it. */
+        float overBody(OutlineGeometryStyle style)
+        {
+            return this.solid ? OutlineGeometryPaint.overBody(style, OutlineAfterComposite.usesPackProgram()) : 0F;
+        }
+
+        /** @return the texture of the silhouette of the body that cuts a layer, or 0 for one that goes around every cube */
+        int maskOf(OutlineGeometryStyle style)
+        {
+            return this.overBody(style) < 1F ? this.bodyMask : 0;
         }
 
         int renderMask()

@@ -25,6 +25,7 @@ public final class OutlineGeometryVariables
     public static final ExposedVariable COLOR_B = ExposedVariable.prefixed(PREFIX, "color_b", ValueType.FLOAT, 1D);
     public static final ExposedVariable COLOR_A = ExposedVariable.prefixed(PREFIX, "color_a", ValueType.FLOAT, 1D);
     public static final ExposedVariable WIDTH = ExposedVariable.prefixed(PREFIX, "width", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_WIDTH);
+    public static final ExposedVariable PER_CUBE = ExposedVariable.prefixed(PREFIX, OutlineGeometryModifier.PER_CUBE, ValueType.FLOAT, OutlineGeometryStyle.AROUND_FORM);
     public static final ExposedVariable RAINBOW_SPEED = ExposedVariable.prefixed(PREFIX, "rainbow_speed", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_SPEED);
     public static final ExposedVariable RAINBOW_SCALE = ExposedVariable.prefixed(PREFIX, "rainbow_scale", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_SCALE);
     public static final ExposedVariable RAINBOW_GRADIENT = ExposedVariable.prefixed(PREFIX, "rainbow_gradient", ValueType.BOOL, 0D);
@@ -99,7 +100,7 @@ public final class OutlineGeometryVariables
     private static List<ExposedVariable> all()
     {
         List<ExposedVariable> variables = new ArrayList<>(List.of(
-            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, WIDTH, RAINBOW_SPEED, RAINBOW_SCALE, RAINBOW_GRADIENT, RAINBOW_PHASE, DETERMINISTIC, TEXTURE_MIX, GLOW, GLOW_RADIUS, ENABLED
+            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, WIDTH, PER_CUBE, RAINBOW_SPEED, RAINBOW_SCALE, RAINBOW_GRADIENT, RAINBOW_PHASE, DETERMINISTIC, TEXTURE_MIX, GLOW, GLOW_RADIUS, ENABLED
         ));
 
         variables.addAll(FACES);

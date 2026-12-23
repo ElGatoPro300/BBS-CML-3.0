@@ -1494,6 +1494,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.mode");
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.mode.^");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.width");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.per_cube");
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_VALUE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.per_cube.^");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_TRACK = L10n.lang("bbs.ui.forms.editors.modifiers.var.outline_geometry.per_cube");
     /** The label of the width track: the name of the variable, which every language already has. */
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH_TRACK = L10n.lang("bbs.ui.forms.editors.modifiers.var.outline_geometry.width");
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.face.^");

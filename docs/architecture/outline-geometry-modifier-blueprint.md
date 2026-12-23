@@ -678,3 +678,15 @@ Read-only, from the code; nothing was run or prototyped in game, so the risks be
 
 **What is left as it is.** The route after the pack for a form with opacity below 1, with its lack of bloom, documented here. The opacity of the outline follows the one of the form (a setting to ignore it was discussed and not made).
 
+## 53. Outline around the form or around every cube (December 2026)
+
+**What.** The parameter `per_cube` (float, keyed, 0 by default) says how much of the outline shows over the form itself: 0 only the outer edge (what it always was), 1 the outline of every cube, in between the inner lines with that opacity. The panel only writes 0 or 1. The track holds between keys (`ModifierKeyframePaths#isHeldChoicePath`), so the change is sudden unless a key is told to interpolate. Two cubes whose faces are level show no line between them (the inside of the shell is behind both): decided, the mode only takes the cut away.
+
+**PC1 ✅ opaque forms.** Not verified in game.
+- *Model forms.* The layers that show over the body leave the pass before the body and are drawn after it (`ModelFormCubeShells`, `OutlineGeometryRenderer#drawOverBody`): depth, then color, then their glow and glint.
+- *Mobs and hulls.* They were drawn after the body already: the silhouette stops cutting them (`Scope#maskOf`, `OutlineLayerPaint`).
+- *Cost.* At 0 and at 1 only the draw of that mode runs, and at 1 no silhouette is made. Only a value in between needs the silhouette (`MaskedOpacity` in the program of the outline).
+
+**PC2 (pending).** What still goes around the form whatever the value: a translucent body, a model form with a tint, a paint or a grade, flat forms inside a group of forms. The fade under a shader pack (it goes to the nearest end), and the glow and the glint of the inner lines while they fade (they come at 1). A luminous layer over the body under a pack with no emission patch is drawn in the pass of the pack and not after the frame.
+
+**Found, not changed.** A block, an item or a structure that is opaque and alone was never cut by its silhouette, so both ends look the same on it.

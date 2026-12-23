@@ -37,7 +37,7 @@ public class OutlineGeometryModifierType implements IModifierType
 
     private static List<String> dopeParams()
     {
-        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", "rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic", "texture_mix", OutlineGeometryModifier.TEXTURE, "glow", "glow_radius"));
+        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", OutlineGeometryModifier.PER_CUBE, "rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic", "texture_mix", OutlineGeometryModifier.TEXTURE, "glow", "glow_radius"));
 
         for (OutlineFace face : OutlineFace.values())
         {

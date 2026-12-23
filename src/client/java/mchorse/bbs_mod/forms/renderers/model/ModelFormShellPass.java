@@ -375,8 +375,10 @@ final class ModelFormShellPass
      * The outline of a form drawn in pieces: its color, and its glow. When the render layers give the groups of shells other effects or
      * opacities than the body's, each group is drawn with its own.
      */
-    Runnable shellPieces(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<ShaderProgram> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
+    Runnable shellPieces(ModelInstance model, MatrixStack stack, OutlineGeometryTable outlines, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<ShaderProgram> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
     {
+        /* The body leaves no depth to tell what of the outline of a cube is in front of it: it goes around the form */
+        OutlineGeometryTable shells = outlines.aroundForm();
         Runnable draw = () ->
         {
             if (elements.isWhole())

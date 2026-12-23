@@ -46,6 +46,8 @@ uniform sampler2D Sampler0;
    shader pack: the body is not drawn over it then, so the fragments it would cover are discarded */
 uniform sampler2D Sampler3;
 uniform int UseMask;
+/* How much of what the silhouette covers is drawn: 0 discards it, in between it has that opacity (the outline of the cubes that fades in over the body) */
+uniform float MaskedOpacity;
 /* How the texture and the color combine: 0 the color only, 1 multiply, 2 the texture only, 3 add, 4 screen, 5 mix */
 uniform int TextureMode;
 /* The share of the texture in the mix */
@@ -143,9 +145,16 @@ void main()
 {
     emissionColor = vec4(0.0);
 
+    float shown = 1.0;
+
     if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
     {
-        discard;
+        if (MaskedOpacity <= 0.0)
+        {
+            discard;
+        }
+
+        shown = MaskedOpacity;
     }
 
     vec4 base = vec4(1.0);
@@ -210,6 +219,7 @@ void main()
     /* The effects of the color modifiers (tint, paint, grade, with their masks) run before the lighting, as in the program of the model; none unless a draw sets them */
     color = bbsApplyColorMask(color);
     color.rgb *= lightColor;
+    color.a *= shown;
 
     if (color.a <= 0.0)
     {

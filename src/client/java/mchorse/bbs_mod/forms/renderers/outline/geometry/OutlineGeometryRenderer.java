@@ -52,6 +52,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -60,7 +61,8 @@ import java.util.function.Supplier;
  * table gives that group (the ones of the Form scope and the ones that name its limb), nested from the outermost to the
  * innermost. It takes two passes around the draw of the body: the color of the shells before it, without writing depth, so the
  * body covers what is not the rim; and the depth of every layer of each group after it (the nearest wins), so a shader pack that reads the
- * depth buffer does not take the rim for the sky. Both are skipped while the shadow map of a shader pack is drawn.
+ * depth buffer does not take the rim for the sky. The layers that go around every cube instead of the form are drawn after the
+ * body (see {@link #drawOverBody}). All of it is skipped while the shadow map of a shader pack is drawn.
  */
 public final class OutlineGeometryRenderer
 {
@@ -156,6 +158,36 @@ public final class OutlineGeometryRenderer
             OutlineGeometryPaint.emissionOff(BBSShaders.getOutlineGeometry());
             saved.restore();
         }
+    }
+
+    /** @return whether the shells are drawn with the program of the shader pack in use: only a vanilla program goes through its pipeline */
+    private static boolean usesPackProgram()
+    {
+        return VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
+    }
+
+    /** @return whether the outline of a layer shows over the body too, so {@link #drawOverBody} draws it and not the pass before the body */
+    public static boolean showsOverBody(OutlineGeometryStyle style)
+    {
+        return OutlineGeometryPaint.overBody(style, usesPackProgram()) > 0F;
+    }
+
+    /**
+     * Draws the shells that show over the body (the outline around every cube) once an opaque body is drawn: their depth and then their color, so the nearest shell of a pixel is the one that is
+     * seen and only what is in front of it hides it.
+     *
+     * @param silhouette makes the silhouette of the body; asked only while the inner lines of some layer fade, since no other case needs it
+     * @return the silhouette, or 0 when it was not needed
+     */
+    public static int drawOverBody(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture, IntSupplier silhouette)
+    {
+        boolean pack = usesPackProgram();
+        int mask = table.hasStyle((style) -> OutlineGeometryPaint.fades(style, pack)) ? silhouette.getAsInt() : 0;
+
+        drawDepth(instance, stack, table, texture);
+        drawColor(instance, stack, table, opacity, light, texture, null, mask);
+
+        return mask;
     }
 
     /** Writes the depth of every layer of each group where the body is not in front of it, and no color. */
@@ -499,7 +531,7 @@ public final class OutlineGeometryRenderer
 
         /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
-        boolean pack = VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
+        boolean pack = usesPackProgram();
         ShaderProgram program = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
 
         if (program == null)
