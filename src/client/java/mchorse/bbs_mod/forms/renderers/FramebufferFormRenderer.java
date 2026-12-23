@@ -269,18 +269,19 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         Framebuffer framebuffer = pool.get(
             FramebufferView.edge(this.form.width.get(), this.form.viewExtentX.get()),
             FramebufferView.edge(this.form.height.get(), this.form.viewExtentY.get()));
+        FramebufferLease lease = new FramebufferLease(pool, framebuffer);
 
         try
         {
-            this.renderFramebuffer(context, framebuffer);
+            this.renderFramebuffer(context, framebuffer, lease);
         }
         finally
         {
-            pool.release(framebuffer);
+            lease.release();
         }
     }
 
-    private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
+    private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer, FramebufferLease lease)
     {
         boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
@@ -334,7 +335,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 }
             }
 
-            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission);
+            /* Keep this pooled framebuffer active until every deferred draw that samples it finishes. */
+            try (SoftTransparency.RetainScope retain = BBSModClient.getSoftTransparency().retainSubmissions(lease::retain))
+            {
+                this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission);
+            }
         }
         finally
         {
@@ -505,13 +510,55 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
             this.form, format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light,
             ui, picking, false, true, false, false,
-            lighting.frontNz(), lighting.cullFaces(), space
+            lighting.frontNz(), lighting.cullFaces(), space, null, emission
         ));
+    }
 
-        /* What the model forms inside wrote in the second attachment is added over the quad with the emission boost of the pack, so only that blooms */
-        if (emission != null)
+    /**
+     * Reference-counted hold on a pooled framebuffer so deferred soft or post-composite
+     * draws can sample its textures without another framebuffer form overwriting them first.
+     */
+    private static final class FramebufferLease
+    {
+        private final FramebufferPool pool;
+        private final Framebuffer framebuffer;
+        private int refs = 1;
+
+        private FramebufferLease(FramebufferPool pool, Framebuffer framebuffer)
         {
-            TexturedQuadPass.drawEmission(emission, drawStack, quadXY, uvXY, lighting.frontNz(), color.a);
+            this.pool = pool;
+            this.framebuffer = framebuffer;
+        }
+
+        private Runnable retain()
+        {
+            this.refs += 1;
+
+            boolean[] released = {false};
+
+            return () ->
+            {
+                if (!released[0])
+                {
+                    released[0] = true;
+                    this.release();
+                }
+            };
+        }
+
+        private void release()
+        {
+            if (this.refs <= 0)
+            {
+                return;
+            }
+
+            this.refs -= 1;
+
+            if (this.refs == 0)
+            {
+                this.pool.release(this.framebuffer);
+            }
         }
     }
 

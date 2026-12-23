@@ -88,6 +88,11 @@ final class TrackpadSliderRenderer
         {
             newValue = (int) newValue;
         }
+        else if (this.trackpad.sliderStep > 0D)
+        {
+            newValue = this.trackpad.min + Math.round((newValue - this.trackpad.min) / this.trackpad.sliderStep) * this.trackpad.sliderStep;
+            newValue = MathUtils.clamp(newValue, this.trackpad.min, this.trackpad.max);
+        }
 
         if (this.trackpad.getValue() != newValue)
         {

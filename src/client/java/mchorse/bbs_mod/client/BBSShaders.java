@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -92,6 +93,8 @@ public class BBSShaders
     public static RenderPipeline outlineCompositePipeline;
     public static RenderPipeline particleMaskPipeline;
     public static RenderPipeline povHandDepthPipeline;
+    public static RenderPipeline uiSharpBilinearPipeline;
+    public static RenderPipeline uiTextSharpPipeline;
 
     public static RenderPipeline pickerPreviewPipeline;
     public static RenderPipeline pickerBillboardPipeline;
@@ -125,6 +128,28 @@ public class BBSShaders
         colorEffectsLayer = null;
         outlineHorizontalLayer = null;
         outlineCompositeLayer = null;
+
+        uiSharpBilinearPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_sharp_bilinear"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_sharp_bilinear"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_sharp_bilinear"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
+            .withCull(false)
+            .build());
+
+        uiTextSharpPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_text_sharp"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_text_sharp"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/ui_text_sharp"))
+            .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER2)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
+            .withCull(false)
+            .build());
 
         modelPipeline = registerColorPipeline(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG_LIGHT_DIR)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/model"))
@@ -776,6 +801,18 @@ public class BBSShaders
     public static GlProgram getPickerModelsProgram()
     {
         return getProgram(pickerModelsPipeline);
+    }
+
+    /** Sharp-bilinear UI shader for icons/textures at fractional GUI scales. */
+    public static GlProgram getUiSharpBilinear()
+    {
+        return getProgram(uiSharpBilinearPipeline);
+    }
+
+    /** Sharp-bilinear text shader for vanilla bitmap glyphs at fractional GUI scales. */
+    public static GlProgram getUiTextSharp()
+    {
+        return getProgram(uiTextSharpPipeline);
     }
 
     public static RenderType getColorEffectsLayer()

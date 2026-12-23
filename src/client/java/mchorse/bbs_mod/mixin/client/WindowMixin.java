@@ -2,6 +2,8 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.framework.WindowCloseGuard;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
@@ -11,6 +13,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.mojang.blaze3d.platform.Window;
@@ -144,6 +148,41 @@ public class WindowMixin
         if (BBSRendering.canReplaceFramebuffer())
         {
             info.setReturnValue((int) (BBSRendering.getVideoHeight() / this.guiScale * BBSModClient.getOriginalFramebufferScale()));
+        }
+    }
+
+    @ModifyVariable(method = "setGuiScale", at = @At("HEAD"), argsOnly = true)
+    private int bbs$applyUIScreenScale(int scaleFactor)
+    {
+        Minecraft client = Minecraft.getInstance();
+
+        if (client != null && client.getWindow() == (Object) this && client.gui != null && client.gui.screen() instanceof UIScreen uiScreen)
+        {
+            double override = uiScreen.getScaleOverride();
+
+            if (override > 0D)
+            {
+                return Math.max(1, (int) Math.ceil(override));
+            }
+        }
+
+        return scaleFactor;
+    }
+
+    @Inject(method = "setGuiScale", at = @At("TAIL"))
+    private void bbs$applyFractionalScaledDimensions(int scaleFactor, CallbackInfo ci)
+    {
+        Minecraft client = Minecraft.getInstance();
+
+        if (client != null && client.getWindow() == (Object) this && client.gui != null && client.gui.screen() instanceof UIScreen uiScreen)
+        {
+            double override = uiScreen.getScaleOverride();
+
+            if (override > 0D)
+            {
+                this.guiScaledWidth = UIScreenScale.scaledDimension(this.framebufferWidth, override);
+                this.guiScaledHeight = UIScreenScale.scaledDimension(this.framebufferHeight, override);
+            }
         }
     }
 

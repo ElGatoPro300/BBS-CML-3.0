@@ -118,7 +118,7 @@ public class UIUtils
     public static int[] viewportArea(Area area)
     {
         Minecraft mc = Minecraft.getInstance();
-        float scale = (float) mc.getWindow().getGuiScale();
+        float scale = BBSModClient.getGUIScale();
 
         int vx = Math.round(area.x * scale);
         int vy = Math.round(mc.getWindow().getHeight() - (area.y + area.h) * scale);
@@ -141,18 +141,14 @@ public class UIUtils
         Minecraft mc = Minecraft.getInstance();
         int menuW = Math.max(1, menuWidth);
         int menuH = Math.max(1, menuHeight);
-        float rx = (float) Math.round(mc.getWindow().getScreenWidth() / (double) menuW);
-        float ry = (float) Math.round(mc.getWindow().getScreenHeight() / (double) menuH);
+        double rx = mc.getWindow().getScreenWidth() / (double) menuW;
+        double ry = mc.getWindow().getScreenHeight() / (double) menuH;
         float size = BBSModClient.getOriginalFramebufferScale();
 
-        int vx = (int) (area.x * rx);
-        int vy = (int) (mc.getWindow().getScreenHeight() - (area.y + area.h) * ry);
-        int vw = (int) (area.w * rx);
-        int vh = (int) (area.h * ry);
-        int fbx = (int) (vx * size);
-        int fby = (int) (vy * size);
-        int fbw = (int) (vw * size);
-        int fbh = (int) (vh * size);
+        int fbx = (int) Math.round(area.x * rx * size);
+        int fby = (int) Math.round((mc.getWindow().getScreenHeight() - (area.y + area.h) * ry) * size);
+        int fbw = Math.max(1, (int) Math.round(area.w * rx * size));
+        int fbh = Math.max(1, (int) Math.round(area.h * ry * size));
 
         GL11.glViewport(fbx, fby, fbw, fbh);
 

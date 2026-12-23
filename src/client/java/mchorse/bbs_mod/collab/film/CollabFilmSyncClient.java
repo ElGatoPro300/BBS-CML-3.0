@@ -505,7 +505,6 @@ public final class CollabFilmSyncClient
 
         int currentIdx = CollabPresenceClient.getCurrentReplayIndex(panel, film);
         Replay previousReplay = panel.replayEditor == null ? null : panel.replayEditor.getReplay();
-        boolean structureSync = FilmSyncPaths.isReplayStructure(relative);
         boolean applied;
 
         try (RemoteSyncGuard.Scope ignored = RemoteSyncGuard.enter())
@@ -520,14 +519,27 @@ public final class CollabFilmSyncClient
 
         CollabEditSyncQueue.markChanged();
 
-        if (structureSync)
+        refreshEditor(panel, List.of(relative), previousReplay, currentIdx);
+    }
+
+    /**
+     * Shows in the open editor values of its film that were changed from outside of it.
+     *
+     * @param changed the paths of the changed values, relative to the film
+     * @param previousReplay the replay that was picked before the change, which can be another object now
+     */
+    public static void refreshEditor(UIFilmPanel panel, List<List<String>> changed, Replay previousReplay, int previousIdx)
+    {
+        Film film = panel.getData();
+
+        if (changed.stream().anyMatch(FilmSyncPaths::isReplayStructure))
         {
-            restoreReplayAfterStructureSync(panel, previousReplay, currentIdx);
+            restoreReplayAfterStructureSync(panel, previousReplay, previousIdx);
 
             return;
         }
 
-        if (FilmSyncPaths.isKeyframeOnly(relative))
+        if (changed.stream().allMatch(FilmSyncPaths::isKeyframeOnly))
         {
             refreshEmbeddedClipKeyframeEditor(panel);
 
@@ -545,7 +557,7 @@ public final class CollabFilmSyncClient
 
         Replay currentReplay = panel.replayEditor == null ? null : panel.replayEditor.getReplay();
 
-        if (isCurrentReplayPath(film, relative, currentReplay) && FilmSyncPaths.changesChannelList(relative) && panel.replayEditor != null)
+        if (panel.replayEditor != null && changed.stream().anyMatch((path) -> isCurrentReplayPath(film, path, currentReplay) && FilmSyncPaths.changesChannelList(path)))
         {
             panel.replayEditor.updateChannelsList();
 
@@ -555,7 +567,7 @@ public final class CollabFilmSyncClient
             }
         }
 
-        if (FilmSyncPaths.isReplayPath(relative) && currentReplay != null && panel.replayEditor != null)
+        if (currentReplay != null && panel.replayEditor != null && changed.stream().anyMatch(FilmSyncPaths::isReplayPath))
         {
             panel.replayEditor.setReplay(currentReplay, false, false);
         }
@@ -682,7 +694,7 @@ public final class CollabFilmSyncClient
         return currentIdx >= 0 && String.valueOf(currentIdx).equals(relative.get(1));
     }
 
-    private static List<Integer> copyClipSelection(UIClipsPanel clipsPanel)
+    public static List<Integer> copyClipSelection(UIClipsPanel clipsPanel)
     {
         if (clipsPanel == null || clipsPanel.clips == null)
         {
@@ -692,7 +704,7 @@ public final class CollabFilmSyncClient
         return new ArrayList<>(clipsPanel.clips.getSelection());
     }
 
-    private static void restoreClipSelection(UIClipsPanel clipsPanel, List<Integer> selection)
+    public static void restoreClipSelection(UIClipsPanel clipsPanel, List<Integer> selection)
     {
         if (clipsPanel == null || clipsPanel.clips == null || selection == null || selection.isEmpty())
         {

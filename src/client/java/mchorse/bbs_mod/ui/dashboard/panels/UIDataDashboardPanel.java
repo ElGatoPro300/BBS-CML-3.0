@@ -49,6 +49,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     private long loadGeneration;
 
     private Timer savingTimer = new Timer(0);
+    private boolean tabsShown = true;
 
     public UIDataDashboardPanel(UIDashboard dashboard)
     {
@@ -157,10 +158,28 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
             return;
         }
 
-        int tabsHeight = UIDataTabs.TABS_HEIGHT_PX;
+        this.iconBar.relative(this).w(20).column(0).stretch();
+        this.editor.relative(this);
+        this.layoutBars(true, this.hasSidebar(), false);
+    }
 
-        this.iconBar.relative(this).x(1F, -20).y(tabsHeight).w(20).h(1F, -tabsHeight).column(0).stretch();
-        this.editor.relative(this).y(tabsHeight).w(1F, this.hasSidebar() ? -20 : 0).h(1F, -tabsHeight);
+    /** Places the editor between the tab strip and the column of icons, either of which can be left out. */
+    protected void layoutBars(boolean tabs, boolean sidebar, boolean left)
+    {
+        int top = tabs ? UIDataTabs.TABS_HEIGHT_PX : 0;
+        int side = sidebar ? 20 : 0;
+
+        this.tabsShown = tabs;
+        this.tabBar.setVisible(tabs);
+        this.iconBar.setVisible(sidebar);
+        this.iconBar.x(left ? 0F : 1F, left ? 0 : -20).y(top).h(1F, -top);
+        this.editor.x(left ? side : 0).y(top).w(1F, -side).h(1F, -top);
+    }
+
+    /** Whether the strip is on screen; an interface without it still has its tabs */
+    public boolean areTabsShown()
+    {
+        return this.tabsShown;
     }
 
     public boolean areTabsEnabled()

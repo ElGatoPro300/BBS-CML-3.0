@@ -3,33 +3,35 @@ package mchorse.bbs_mod.ui.film.replays.capture;
 import mchorse.bbs_mod.film.capture.CaptureConditions;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 
 /**
  * The Conditions tab of the mob capture window: how far the search goes and from where, whether
- * the height counts, and what is done with players and with sounds. A change of the area
- * searches again; the others only change the setup.
+ * the height counts, and what is done with the other players and with sounds. A change of the area
+ * searches again; the others only change the setup. They can be changed with the capture off.
  */
 final class MobCaptureConditionsTab extends UIElement
 {
-    private static final int FIELD_HEIGHT = 20;
+    static final int FIELD_HEIGHT = 20;
+
     private static final int COORD_WIDTH = 70;
 
     private final MobCaptureSetup setup;
     private final Runnable areaChanged;
-    private final Runnable settingChanged;
 
     private final UITrackpad radius;
     private final UIToggle includeHeight;
@@ -38,11 +40,10 @@ final class MobCaptureConditionsTab extends UIElement
     private final UITrackpad originY;
     private final UITrackpad originZ;
 
-    MobCaptureConditionsTab(MobCaptureSetup setup, Runnable areaChanged, Runnable settingChanged)
+    MobCaptureConditionsTab(MobCaptureSetup setup, Runnable areaChanged)
     {
         this.setup = setup;
         this.areaChanged = areaChanged;
-        this.settingChanged = settingChanged;
 
         UILabel title = MobCaptureEntitiesTab.sectionLabel(UIKeys.FILM_MOB_CAPTURE_SECTION_CONDITIONS);
 
@@ -81,66 +82,40 @@ final class MobCaptureConditionsTab extends UIElement
 
         coords.w(1F);
 
-        UITextbox particleTypes = new UITextbox(256, (text) ->
-        {
-            this.setup.worldParticleTypes = text;
-            this.settingChanged.run();
-        });
-
-        particleTypes.setText(setup.worldParticleTypes);
-        particleTypes.tooltip(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES_TOOLTIP);
-        particleTypes.w(1F).h(FIELD_HEIGHT);
-
         UIButton excludedKeys = new UIButton(UIKeys.FILM_MOB_CAPTURE_EXCLUDED_KEYS, (b) -> this.openExcludedKeys());
 
         excludedKeys.tooltip(UIKeys.FILM_MOB_CAPTURE_EXCLUDED_KEYS_TOOLTIP);
         excludedKeys.w(1F).h(FIELD_HEIGHT);
 
+        UIToggle newEntities = toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_NEW_ENTITIES, setup.recordNewEntities, UIKeys.FILM_MOB_CAPTURE_RECORD_NEW_ENTITIES_TOOLTIP, (value) -> this.setup.recordNewEntities = value);
+        UIText noServer = new UIText(UIKeys.FILM_MOB_CAPTURE_NEW_NO_SERVER).color(Colors.ORANGE, true);
+        UIButton newTypes = new UIButton(UIKeys.FILM_MOB_CAPTURE_NEW_TYPES, (b) -> UIOverlay.addOverlay(this.getContext(), new UISpawnTypesOverlayPanel(this.setup), 420, 320));
+        boolean announced = ClientNetwork.isMobCaptureOnServer();
+
+        /* Only the server knows what is born: without the mod there the option does nothing, and keeps its value */
+        newEntities.setEnabled(announced);
+        noServer.setVisible(!announced);
+        noServer.w(1F);
+        newTypes.tooltip(UIKeys.FILM_MOB_CAPTURE_NEW_TYPES_TOOLTIP);
+        newTypes.w(1F).h(FIELD_HEIGHT);
+
         UIScrollView scroll = UI.scrollView(8, 4,
             UI.label(UIKeys.FILM_MOB_CAPTURE_RADIUS).w(1F).h(14), this.radius,
             this.includeHeight,
             UI.label(UIKeys.FILM_MOB_CAPTURE_ORIGIN).w(1F).h(14), this.originMode, coords,
+            newEntities, noServer, newTypes,
             toggle(UIKeys.FILM_MOB_CAPTURE_PLAYERS, setup.capturePlayers, UIKeys.FILM_MOB_CAPTURE_PLAYERS_TOOLTIP, (value) ->
             {
                 this.setup.capturePlayers = value;
                 this.areaChanged.run();
             }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS, setup.playerNametags, UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS_TOOLTIP, (value) ->
-            {
-                this.setup.playerNametags = value;
-                this.settingChanged.run();
-            }),
+            toggle(UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS, setup.playerNametags, UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS_TOOLTIP, (value) -> this.setup.playerNametags = value),
             toggle(UIKeys.FILM_MOB_CAPTURE_PLAYER_MODELS, setup.playerModelForms, UIKeys.FILM_MOB_CAPTURE_PLAYER_MODELS_TOOLTIP, (value) ->
             {
                 this.setup.playerModelForms = value;
                 this.areaChanged.run();
             }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS, setup.recordSounds, UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS_TOOLTIP, (value) ->
-            {
-                this.setup.recordSounds = value;
-                this.settingChanged.run();
-            }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_ROPES, setup.recordRopes, UIKeys.FILM_MOB_CAPTURE_RECORD_ROPES_TOOLTIP, (value) ->
-            {
-                this.setup.recordRopes = value;
-                this.settingChanged.run();
-            }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_ORBS, setup.recordOrbs, UIKeys.FILM_MOB_CAPTURE_RECORD_ORBS_TOOLTIP, (value) ->
-            {
-                this.setup.recordOrbs = value;
-                this.settingChanged.run();
-            }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS, setup.recordParticleEffects, UIKeys.FILM_MOB_CAPTURE_RECORD_PARTICLE_EFFECTS_TOOLTIP, (value) ->
-            {
-                this.setup.recordParticleEffects = value;
-                this.settingChanged.run();
-            }),
-            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES, setup.recordWorldParticles, UIKeys.FILM_MOB_CAPTURE_RECORD_WORLD_PARTICLES_TOOLTIP, (value) ->
-            {
-                this.setup.recordWorldParticles = value;
-                this.settingChanged.run();
-            }),
-            UI.label(UIKeys.FILM_MOB_CAPTURE_WORLD_PARTICLE_TYPES).w(1F).h(14), particleTypes,
+            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS, setup.recordSounds, UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS_TOOLTIP, (value) -> this.setup.recordSounds = value),
             excludedKeys
         );
 
@@ -155,7 +130,6 @@ final class MobCaptureConditionsTab extends UIElement
         {
             this.setup.excludedNbtKeys.clear();
             this.setup.excludedNbtKeys.addAll(keys);
-            this.settingChanged.run();
         });
 
         UIOverlay.addOverlay(this.getContext(), panel, 260, 300);
@@ -200,7 +174,7 @@ final class MobCaptureConditionsTab extends UIElement
         return trackpad;
     }
 
-    private static UIToggle toggle(IKey label, boolean value, IKey tooltip, Consumer<Boolean> set)
+    static UIToggle toggle(IKey label, boolean value, IKey tooltip, Consumer<Boolean> set)
     {
         UIToggle toggle = new UIToggle(label, value, (b) -> set.accept(b.getValue()));
 

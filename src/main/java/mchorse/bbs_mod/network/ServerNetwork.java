@@ -70,6 +70,7 @@ public class ServerNetwork
     public static final Identifier CLIENT_MOB_CONVERSION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c19");
     public static final Identifier CLIENT_ITEM_COLLECTED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c20");
     public static final Identifier CLIENT_SKIN = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c21");
+    public static final Identifier CLIENT_ENTITY_SPAWNED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c22");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
@@ -91,6 +92,7 @@ public class ServerNetwork
     public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s14");
     public static final Identifier SERVER_SET_GAME_MODE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s15");
     public static final Identifier SERVER_BLOCK_PICKER_MODE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s16");
+    public static final Identifier SERVER_MOB_CAPTURE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s17");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
@@ -167,6 +169,7 @@ public class ServerNetwork
         registerC2S(SERVER_APPLY_FILM_PLAYER_SETTINGS);
         registerC2S(SERVER_SET_GAME_MODE);
         registerC2S(SERVER_BLOCK_PICKER_MODE);
+        registerC2S(SERVER_MOB_CAPTURE);
 
         registerS2C(CLIENT_CLICKED_MODEL_BLOCK_PACKET);
         registerS2C(CLIENT_PLAYER_FORM_PACKET);
@@ -189,6 +192,7 @@ public class ServerNetwork
         registerS2C(CLIENT_MOB_CONVERSION);
         registerS2C(CLIENT_ITEM_COLLECTED);
         registerS2C(CLIENT_SKIN);
+        registerS2C(CLIENT_ENTITY_SPAWNED);
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -213,6 +217,7 @@ public class ServerNetwork
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PAUSE_FILM), (payload, context) -> ServerFilmActionHandlers.handlePauseFilmPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_APPLY_FILM_PLAYER_SETTINGS), (payload, context) -> ServerPlayerPacketHandlers.handleApplyFilmPlayerSettings(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_BLOCK_PICKER_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleBlockPickerModePacket(context.player(), payload.asPacketByteBuf()));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MOB_CAPTURE), (payload, context) -> ServerFilmActionHandlers.handleMobCapture(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SET_GAME_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleSetGameModePacket(context.server(), context.player(), payload.asPacketByteBuf()));
     }
 
@@ -512,6 +517,16 @@ public class ServerNetwork
         buf.writeInt(newEntityId);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_MOB_CONVERSION)));
+    }
+
+    /** An entity was born near a player that captures the ones that appear. */
+    public static void sendEntitySpawned(ServerPlayer player, int entityId)
+    {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+
+        buf.writeInt(entityId);
+
+        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ENTITY_SPAWNED)));
     }
 
     public static void sendModelBlockState(ServerPlayer player, BlockPos pos, String trigger)
