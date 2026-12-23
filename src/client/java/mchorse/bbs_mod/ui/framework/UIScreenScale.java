@@ -28,6 +28,21 @@ public final class UIScreenScale
         return MathUtils.clamp(configured, MIN_SCALE, MAX_SCALE);
     }
 
+    /** Returns {@code true} when the active window GUI scale is non-integer (e.g. 1.25, 1.5, 1.75). */
+    public static boolean isFractional()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client == null || client.getWindow() == null)
+        {
+            return false;
+        }
+
+        double scale = client.getWindow().getScaleFactor();
+
+        return Math.abs(scale - Math.rint(scale)) >= EPSILON;
+    }
+
     /** Returns the active fractional override for {@code Window.setScaleFactor}, or {@code 0} when inactive/Auto. */
     public double getOverride()
     {
