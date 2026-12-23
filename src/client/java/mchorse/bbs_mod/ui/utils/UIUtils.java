@@ -118,7 +118,7 @@ public class UIUtils
     public static int[] viewportArea(Area area)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
-        float scale = (float) mc.getWindow().getScaleFactor();
+        float scale = BBSModClient.getGUIScale();
 
         int vx = Math.round(area.x * scale);
         int vy = Math.round(mc.getWindow().getFramebufferHeight() - (area.y + area.h) * scale);

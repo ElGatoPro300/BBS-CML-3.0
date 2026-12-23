@@ -393,7 +393,7 @@ public class BBSModClient implements ClientModInitializer
 
         if (client.currentScreen instanceof UIScreen)
         {
-            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getScaleFactor());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, UIScreenScale.activeScale());
         }
 
         double scale = UIScreenScale.resolve(BBSSettings.userIntefaceScale.get());

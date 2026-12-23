@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.framework.WindowCloseGuard;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
@@ -14,6 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Window.class)
@@ -159,11 +161,28 @@ public class WindowMixin
 
             if (override > 0D)
             {
-                return Math.max(1, (int) Math.round(override));
+                return Math.max(1, (int) Math.ceil(override));
             }
         }
 
         return scaleFactor;
+    }
+
+    @Inject(method = "setScaleFactor", at = @At("TAIL"))
+    private void bbs$applyFractionalScaledDimensions(int scaleFactor, CallbackInfo ci)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client != null && client.getWindow() == (Object) this && client.currentScreen instanceof UIScreen uiScreen)
+        {
+            double override = uiScreen.getScaleOverride();
+
+            if (override > 0D)
+            {
+                this.scaledWidth = UIScreenScale.scaledDimension(this.framebufferWidth, override);
+                this.scaledHeight = UIScreenScale.scaledDimension(this.framebufferHeight, override);
+            }
+        }
     }
 
     @Inject(method = "getScaleFactor", at = @At("HEAD"), cancellable = true)
