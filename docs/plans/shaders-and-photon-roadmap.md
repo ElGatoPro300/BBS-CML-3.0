@@ -53,17 +53,19 @@ Three deliveries, each useful by itself, so the work can stop after any of them:
 
 1. **Base** (about 16–26 phases): domain contracts, starting with the per-instance **parameter schema**; runtime of passes, mask service by scope, the **Pixelate** modifier, the **Custom shader** modifier (full-screen and masked), global full-screen effects, and the **minimal node seam** (`IShaderSource`, a registration event, an "Edit..." hook, the versioned include as a public contract).
 2. **Effects on the form** (about 11–18 phases): **mode F**, which redraws the form with the effect over what the pack or BBS already lit (hologram, fresnel, scan lines, glow, tints); isolated forms (mode B); the migration of `EffectsClip` and the seven fixed post shaders.
-3. **Exact cut and new colours** (about 7–11 phases): the **clip-position bridge**, which asks the pack's program where it puts each vertex and cuts the holes there (dissolve and holes, with their shadows); and **mode G**, which gives the pack the new base colour of the form in a screen-size buffer so that the pack lights it. Effects that replace the colour get a **Lighting** option: default (BBS or the pack lights the new colour), own light, unlit, or divide (approximate); render into the texture may come later.
+3. **Exact cut and new colours** (about 7–11 phases): the **clip-position bridge**, which asks the pack's program where it puts each vertex and cuts the holes there (dissolve and holes, with their shadows); and **mode G**, which gives the pack the new base colour of the form in a screen-size buffer so that the pack lights it. Effects that replace the colour get a **Lighting mode** selector: default (BBS or the pack lights the new colour), own light, unlit, or divide (approximate); render into the texture may come later.
 
 Checks, guides and closures add 3–5 phases spread over the three.
 
-**Spike in game before committing to 2 and 3:** with Complementary and a pack that lights in its final passes. The spike covers the holes and mode G, which share the bridge, with one combined case: a form that turns to gold and then dissolves, with its shadow (research note, section 14.9). Both worked in tests outside the game, but nothing has run with Iris or a real pack yet.
+**Spike in game before the first delivery** (decided 2026-12-23): with Complementary and a pack that lights in its final passes. The spike covers the holes and mode G, which share the bridge, with one combined case: a form that turns to gold and then dissolves, with its shadow (research note, section 14.9). Both worked in tests outside the game, but nothing has run with Iris or a real pack yet. It also has to tell whether the order of the stack can be respected with the colour modifiers.
+
+**Decisions closed by the author** (menu, order of the forms, copies, files, stack, lighting mode): research note, section 14.10. The base for geometry modifiers of Smear Frames comes before the second delivery.
 
 **In BBS or in an addon:** the runtime, modes F and G, the bridge and a few basic effects stay in BBS, in a package of their own that nothing else depends on. The node editor, the Photon material and large collections of effects go in addons. Reasons in the research note, section 14.6.
 
 **Decided:** the format of a user shader and the versioned include (research note, section 13.4). They are the only choices that are hard to change later, because user files will depend on them: the blueprint validates them with three sample shaders before any code.
 
-**Kept for the future:** "Render shader into the texture", as one more value of the Lighting option (research note, section 14.7). Mode G makes it less needed.
+**Kept for the future:** "Render shader into the texture", as one more lighting mode (research note, section 14.7). Mode G makes it less needed.
 
 **To investigate when L3 reaches it:** whether the "silhouette only" mask mode of Pixelate is needed at all, and whether it is viable; the blocky silhouette may be enough.
 

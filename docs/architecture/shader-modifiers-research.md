@@ -247,7 +247,7 @@ A node addon then only compiles its graph to GLSL that meets that contract and b
 
 - **First** (blocks 1–6 and 12): about 16–26 phases. Pixelate, custom full-screen and masked shaders, global effects and the node seam. Moderate risk.
 - **Second** (blocks 7, 8 and 11): about 11–18 phases. Effects on the surface of a form, isolated forms, and the migration.
-- **Third** (block 9): about 7–11 phases. Exact holes and their shadows, and new base colours lit by the pack. Its spike runs before the second delivery is committed to.
+- **Third** (block 9): about 7–11 phases. Exact holes and their shadows, and new base colours lit by the pack. Its spike runs before the first delivery.
 - Block 13 is spread over the three.
 
 A read-only spike of what the masks and the current post shaders let the runtime reuse would narrow the figures of the first delivery.
@@ -413,7 +413,7 @@ Three deliveries, each useful by itself, so the work can stop after any of them:
 2. **Effects on the form:** mode F (hologram, fresnel, scan lines, glow, tints), isolated forms, the migration of `EffectsClip`.
 3. **Exact cut and new colours:** the bridge (dissolve, holes and their shadows) and mode G (materials that replace the base colour, with the Lighting option).
 
-**A short spike in game comes before committing to 2 and 3**, with Complementary and a pack of another kind (one that lights in its final passes): the capture through Iris, `GL_EQUAL` in the main and shadow passes, the redraw before the water, a form drawn with a screen colour, and the combined case of section 14.9.
+**A short spike in game comes before the first delivery**, with Complementary and a pack of another kind (one that lights in its final passes): the capture through Iris, `GL_EQUAL` in the main and shadow passes, the redraw before the water, a form drawn with a screen colour, and the combined case of section 14.9.
 
 | In BBS | In addons |
 |---|---|
@@ -460,7 +460,7 @@ The difference is thin lines at the hard edges of the pattern. A shift of half a
 | Divide the lit colour by the colour of the texture | 0.2 (mid tones, plain light) | 33–79 (near-black originals) |
 | Let the pack draw the form in white and multiply | 0.2 (plain light, read before the tonemap) | 24–45 (fog, reflections, or read after the pack) |
 
-**The Lighting option.** Every modifier whose effect replaces the base colour has it; the names say what is seen and not how it is done:
+**The lighting mode.** Every modifier whose effect replaces the base colour has a **Lighting mode** selector in its panel (called the Lighting option in other sections); the names say what is seen and not how it is done:
 
 | Value | Result |
 |---|---|
@@ -470,7 +470,10 @@ The difference is thin lines at the hard edges of the pattern. A shift of half a
 | **Divide (approximate)** | The light is worked out by dividing the lit form by the colour of its texture, and the new colour is multiplied by it |
 | **Render into the texture** (later) | The effect goes into the texture of the form, which is then lit as always (section 14.7) |
 
-- It is hidden for effects that only modify the lit form, where it changes nothing.
+- It is a **stored** setting, not a track, like the `color_mode` of the outline: there is nothing between two modes, so a key would only make a jump. What each mode has of its own (the intensity of Own light, for example) can be keyed.
+- The panel shows only the rows of the chosen mode, with `ModifierModeRows` ([how-to-modifier.md](how-to-modifier.md)).
+- To change the light halfway through a scene: two modifiers with different modes and their strength keyed. How two lightings mix is for the blueprint.
+- It is hidden for effects that only modify the lit form, where it changes nothing. A custom shader shows it only when its header says that it replaces the colour.
 - When several effects on the same form ask for different lighting, the last one of the stack wins.
 - **Divide** is offered because the author wants the choice to be the user's. Its label says it is approximate and its tooltip warns that dark or strong colours look wrong. It is also the automatic fallback for when mode G cannot run.
 - **Render into the texture** is not in the menu until it exists.
@@ -499,3 +502,21 @@ The user never picks or combines modes. Each effect **declares** what it does (c
 - Each modifier keeps its own scope, parameters and keyframes (gold only on an arm, the dissolve on the whole body).
 
 **Test case of the spike:** this one, since it needs the bridge, F, G and the shadow at once. The parts were tested separately outside the game; the combination was not.
+
+### 14.10 Decisions closed by the author (2026-12-23)
+
+| Topic | Decision |
+|---|---|
+| Spike in game | Before the **first** delivery, since it can change the base |
+| Smear Frames | Its base for geometry modifiers comes before the second delivery, so both share the access to the geometry. The spike does not wait for it |
+| Add menu | One modifier per effect, with the same code underneath, and "Custom shader" as one more |
+| Order of the forms | Models first; then mobs, blocks, items and flat forms. Particles and trails stay out at the beginning |
+| Copies of Trail and Array | They carry the effect, with a configurable limit for performance |
+| Files of the user | Shared like the other BBS assets; check whether the asset sync that exists can carry them. A missing file draws the form without the effect and shows a notice |
+| Colour modifiers together with a new base colour | The **stack** is respected: the ones above the effect colour it, the ones below are covered |
+| Lighting | A mode selector in each modifier (section 14.8) |
+
+**Technical questions left for the spike:**
+
+1. Whether the bridge and mode G work with Iris and real packs.
+2. Whether the order of the stack can be respected with the colour modifiers, which today act inside the draw of the pack.
