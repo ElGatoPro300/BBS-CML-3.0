@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** SF0 written; SF0b (how each form is drawn, section 16) and SF0c (the bevel and the welds of BBS FS, section 17)
-> done; no code yet. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
+> (the references read again, section 19) done; no code yet. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`.
 
 ## 1. What is built
@@ -23,7 +23,7 @@ Smear Frames has two modes with the same parameters:
 
 Both can **dissolve** the trailing side into pixels, by limb and by themselves, with no other modifier (section 6.4).
 
-The *multiples* of traditional smear frames (repeated copies) are not built: the Trail already draws them.
+The *multiples* of traditional smear frames (repeated copies) are not built: the Trail already draws them (section 2.1 has the whole list).
 
 It also leaves the **base for geometry modifiers** (section 7): one place where a modifier changes the shape of a limb, read by
 every pass that draws it.
@@ -35,6 +35,7 @@ every pass that draws it.
 | [BBSVFX](https://github.com/xavineditor/BBSVFX) (Xavin) | MIT | Smear and motion lines per bone |
 | [BBSVFX-CML-port](https://github.com/CameleonGamer/BBSVFX-CML-port) | MIT | The same logic adapted to CML 2.0 and 2.1 |
 | [SMEAR](https://hal.science/hal-04576817v1) (Basset, Bénard, Barla, SIGGRAPH 2024) | Paper; its [Blender add-on](https://extensions.blender.org/add-ons/smear/) is GPL-3 | Elongated in-betweens by motion offsets |
+| [Trajectory-aware Smears](https://mostyle.github.io/blog/mig2025) (Tremolieres, Basset, Bénard, Barla, MIG 2025) | Paper | The follow-up of SMEAR. Only its summary could be read (section 19.3) |
 | [BBS FS](https://github.com/Wemppy4/bbs-fs) (Wemppy) | MIT | The bevel it had and removed, and its welds (section 17) |
 
 **No code is copied from any of them.** The code of the GPL add-on was not read and must not be. What is taken is ideas:
@@ -47,6 +48,19 @@ What BBSVFX does that is **not** followed:
 - It draws the model about 20 more times per frame (16 faint copies and 4 solid ones by default) and lets them overlap.
 - Its stretch in the automatic mode is on the local Y axis of the bone, not along the motion.
 - It rewinds keyframes and x, y, z only: the walk cycle, the physics and the turn of the body leave no smear.
+
+### 2.1 What BBSVFX has that 3.0 already covers
+
+| BBSVFX | In 3.0 |
+|---|---|
+| Copies of earlier moments, by bone | **Trail** with the Limb scope, with the IK and the physics in them |
+| Copies in a fixed direction | **Array** |
+| A scale for each copy | Rules of a **Variables** modifier over the Trail |
+| Dissolve | The one of the Smear (section 6.4), or a **Texture Transition** |
+| Stretch along the motion | Smear Frames |
+| Motion lines | Motion Lines |
+
+**Idea, not decided:** a Trail preset ready to use that looks like the multiples of a smear frame. It needs no code of this series, only a preset.
 
 ## 3. What exists today
 
@@ -117,6 +131,9 @@ In this order, as `TrailSampler` does:
    the film draws the copies today, never inside `render3D`. It is kept while the film stays on the same tick.
 3. Otherwise nothing: no smear.
 
+**Found in the code (for SF2):** the history is emptied in each draw of a form with no Trail nor Array, so a Smear alone would never have a past to read. Three places do it: `CopyFilmRenderer`,
+`CopyLiveRenderer` and `CopyPreviewRenderer` (`CopyAdapters.clearBake`). They have to ask whether **anybody** needs the history, not only a generator. The same three disarm it before they draw the copies.
+
 Physics cannot be evaluated again, so a jump may show a slightly different smear from the same frame reached by playing. The Trail has the same limit.
 
 The film draws the original one tick behind the film time (the note in `CopyFilmRenderer#drawCopy`). The present of the path is the moment **as drawn**, or a still form would smear by one tick.
@@ -163,6 +180,10 @@ the form and multiplied **in front of** the matrix of each bone when it is drawn
 stretched twice, and an item or an armor takes the same matrix. Normals use the inverse transpose.
 
 `squash` thins the other two axes to keep the volume. `w` has a minimum of 1/16 of a block.
+
+**To settle in SF1: a piece that spins in place.** The speed is the one of a corner and the direction the one of the centre. A head that turns has fast corners and a centre that hardly moves, so its direction would be
+noise and the smear would flicker. Proposal: in Simple the length also comes from the path of the **centre**, so a pure spin has no smear there and Curved is the mode that shows it.
+BBSVFX met the same case: its stretch turned a head into a pyramid, and it is off by default for that reason.
 
 ### 6.3 Curved
 
@@ -381,6 +402,10 @@ instance variables, as it is not a generator.
 - Under a Step the lines hold with the form, for the whole hold.
 - A copy of a Trail or an Array draws its own.
 
+**To look at in ML1, from the lines of BBSVFX:** all its lines take the arc of the **tip** of the limb, moved to where each one starts, so the ones near the shoulder are as long as the ones of the hand. Ours follow their own
+point and get shorter towards the pivot. Ours is truer to the motion; if it looks poor, sharing the arc of the tip is the alternative. Its length follows the **latest** part of the motion and not the whole window, so a line grows and
+shrinks along a swing.
+
 **Shared code.** The parameters both modifiers have (speed, motion, cut, direction, pieces) live in one group (`MotionSettings`) with one block of the panel, one set of
 variables and one set of texts.
 
@@ -414,6 +439,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | Phase | Content | Difficulty and reasoning |
 |---|---|---|
 | **SF0** ✅ | This blueprint | |
+| **SF0d** ✅ | The references read again (section 19) | |
 | **SF1** | Domain: `motion/`, the maths of Simple, `SmearModifier`. Not registered yet | **Medium** · reasoning medium |
 | **SF2** | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, Step, cuts | **High** · reasoning high. The riskiest phase |
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
@@ -469,12 +495,16 @@ In the game (the author, or on request):
 - **The past in a film.** `FilmAnchorSampler` plays the animator of an animated model from tick 0 for **each** tick it is asked for, so one call per sample would
   repeat the whole film up to eight times. SF2 needs a variant that keeps every sample of the window in **one** pass, and measures it in a long film. If it
   is still too much, the evaluation is the one of a Trail copy without history, which is cheaper and less exact in the walk cycle.
+- **The evaluation ignores the Step and the groups.** `FilmAnchorSampler.create` reads the properties and the movement of the replay straight from their keys, and not through
+  `FilmModifierPlayback.applyProperties` and `movementTime`, which hold them on the Step and apply the groups of replays. Used as it is, a jump of the playhead would show a smear different from the one of playing. The variant of SF2 has to go through them.
 - **Memory of the bake.** It is recorded for the forms with an active Smear or Lines only, and dropped when they end.
 - **Cost of Curved.** Measured in section 16.4: 0.05 to 0.2 ms per player on the CPU. It is only paid while something moves over the minimum speed.
 - **Structures.** By the same figures 100,000 vertices are about 2 ms per frame. Hence the limit.
 - **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer does not take part in it, so the slow path is used while it smears, as with the recorder of `MobQuadSorter`.
 - **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
+- **A sharp change of direction.** A ball that bounces or an arm that comes back inside the window folds the mesh over itself with no turn at all. It is a known fault of the method of SMEAR (section 19.3). Proposal for SF7: the
+  path also ends where the direction turns back, as it does at a cut. The window is short (2 ticks by default), so it is only seen with a long one.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.
 
 ## 15. What is closed and what is taken for granted
@@ -636,3 +666,34 @@ nothing to sort.
 - A tick per limb. Today a modifier is evaluated with **one tick for all its limbs** (`ModifierEnv`). The stack would run once per group of limbs that share their time, as `StepTimeline.proceduralSplit` groups the bones of a mob.
 - The index and the life of each limb as context variables, so the rules of a Variables modifier reach them.
 - `BakedStructure.groupByBlock` already knows which faces belong to each block.
+
+## 19. SF0d: the references read again ✅ (read-only, December 2026)
+
+Read before SF1. Nothing was run and no code was copied. It confirms sections 2 and 17; this is only what they did not say.
+
+### 19.1 BBSVFX and its port
+
+The port draws the same smear and the same lines. It changes how it hooks into 2.x and leaves out the IK when it goes back in time.
+
+| What it shows | For us |
+|---|---|
+| It checks first whether anything moves in the window and draws no copy if not. Without it, the smear slowed down every actor | The minimum speed has to be checked **before** any mesh is made |
+| A Trail **form** used as a body part keeps the places where it was drawn. Drawn again at past moments, its ribbon broke | The evaluation of the past (section 5.3) works on private copies and draws nothing. It has to stay so |
+| Body parts on other bones were repeated with each copy | A piece carries only the body parts of its own bones |
+| Its state is static, and an exception in the middle of a copy left limbs hidden | Ours travels with the draw (no mutable global state) |
+
+### 19.2 BBS FS since section 17
+
+The branch `dev` went on after `afe46188a`: a weld can bend along a curve (`e76f70787`) and other bones can sit on the bent surface (`84bf40220`), both of 2026-11-10.
+
+| What it shows | For us |
+|---|---|
+| Between two poses it splits each matrix into **rotation and stretch** and blends them apart | `MotionPath` has to do the same between samples. Blending the matrices as they are makes a limb thinner in the middle of a turn |
+| A pose that **mirrors** the limb has no rotation to take out, so it uses the simple bend | The same limit: a mirrored limb needs its sign kept apart, or to fall back to Simple |
+| What hangs from a bent bone was left floating, so it had to be placed on the bent surface | In Curved, a body part or an item takes the path of its **own** points and not the matrix of the limb, or it comes off the hand |
+| The tangents for the shader packs only turn with the cube; just the normals are made again | A cheaper first version than the one of section 6.3. SF7 compares both with a pack that uses normal maps |
+
+### 19.3 The papers
+
+HAL does not serve the papers to an automated reader, so only their summaries were read this time, and never the code of the add-on. The follow-up of 2025 is about smears that cross **themselves**, by a local turn or by a sharp
+change of direction such as a bounce. How it solves it was **not** read. The two cases are in section 14 with an answer of our own.
