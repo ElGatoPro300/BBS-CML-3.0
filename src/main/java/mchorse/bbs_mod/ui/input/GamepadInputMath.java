@@ -20,6 +20,17 @@ public final class GamepadInputMath
      */
     public static void shapeStick(float rawX, float rawY, float deadzone, float[] out)
     {
+        applyDeadzone(rawX, rawY, deadzone, out);
+
+        float magnitude = (float) Math.sqrt(out[0] * out[0] + out[1] * out[1]);
+
+        out[0] *= magnitude;
+        out[1] *= magnitude;
+    }
+
+    /** Same as {@link #shapeStick} with no curve, for when the position of the stick itself matters. */
+    public static void applyDeadzone(float rawX, float rawY, float deadzone, float[] out)
+    {
         float mag = (float) Math.sqrt(rawX * rawX + rawY * rawY);
 
         if (mag <= deadzone || mag <= 1e-6F)
@@ -32,11 +43,10 @@ public final class GamepadInputMath
 
         float clamped = Math.min(1F, mag);
         float scaled = (clamped - deadzone) / (1F - deadzone);
-        float curved = scaled * scaled;
         float invMag = 1F / mag;
 
-        out[0] = rawX * invMag * curved;
-        out[1] = rawY * invMag * curved;
+        out[0] = rawX * invMag * scaled;
+        out[1] = rawY * invMag * scaled;
     }
 
     public static float clampCoord(float value, int maxExclusive)

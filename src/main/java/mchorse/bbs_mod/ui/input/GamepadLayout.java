@@ -65,7 +65,7 @@ public final class GamepadLayout
         DEFAULTS.put(GamepadContext.ACTOR, new GamepadLayout()
             .plain(GamepadButton.A, GamepadAction.SPACE)
             .plain(GamepadButton.B, GamepadAction.HOLD_SHIFT)
-            .plain(GamepadButton.X, GamepadAction.NONE)
+            .plain(GamepadButton.X, GamepadAction.STICK_MODE)
             .plain(GamepadButton.Y, GamepadAction.NONE)
             .plain(GamepadButton.LB, GamepadAction.SLOT_PREVIOUS)
             .plain(GamepadButton.RB, GamepadAction.SLOT_NEXT)

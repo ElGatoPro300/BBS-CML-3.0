@@ -35,7 +35,9 @@ public enum GamepadAction
     FLY_DOWN("fly_down"),
     SPRINT("sprint"),
     SLOT_PREVIOUS("slot_previous"),
-    SLOT_NEXT("slot_next");
+    SLOT_NEXT("slot_next"),
+    /** Goes through what the sticks fill in the controlled actor: its look, the sticks, the triggers or the extras. */
+    STICK_MODE("stick_mode");
 
     public final String id;
 

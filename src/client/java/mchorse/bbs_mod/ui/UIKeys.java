@@ -873,6 +873,7 @@ public class UIKeys
     public static final IKey FILM_GROUPS_ALL = L10n.lang("bbs.ui.film.groups.all");
     public static final IKey FILM_GROUPS_EXTRA_1 = L10n.lang("bbs.ui.film.groups.extra_1");
     public static final IKey FILM_GROUPS_EXTRA_2 = L10n.lang("bbs.ui.film.groups.extra_2");
+    public static final IKey FILM_GROUPS_GAMEPAD = L10n.lang("bbs.ui.film.groups.gamepad");
     public static final IKey FILM_GROUPS_LEFT_STICK = L10n.lang("bbs.ui.film.groups.left_stick");
     public static final IKey FILM_GROUPS_ONLY_POSITION = L10n.lang("bbs.ui.film.groups.only_position");
     public static final IKey FILM_GROUPS_ONLY_POS_ROT = L10n.lang("bbs.ui.film.groups.pos_rot");

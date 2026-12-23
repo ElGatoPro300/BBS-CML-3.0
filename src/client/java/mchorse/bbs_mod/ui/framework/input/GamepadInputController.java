@@ -134,7 +134,7 @@ public final class GamepadInputController
         }
 
         BBSModClient.getGamepad().getPointer().clear(menu);
-        BBSModClient.getGamepad().getMotion().clear();
+        BBSModClient.getGamepad().getDriver().rest(menu);
     }
 
     /** @return whether the event being delivered to the menu comes from the gamepad */
@@ -278,6 +278,11 @@ public final class GamepadInputController
                 pointer.activate(menu, window, mouseX, mouseY);
             }
 
+            if (context == GamepadContext.ACTOR && BBSModClient.getGamepad().getDriver().isRecorded(menu, this.all[index]))
+            {
+                return;
+            }
+
             int x = this.getX(menu, mouseX);
             int y = this.getY(menu, mouseY);
             GamepadBinding binding = GamepadSettings.getBinding(context, this.all[index], this.isHeld(GamepadAction.MODIFIER));
@@ -285,10 +290,7 @@ public final class GamepadInputController
             this.repeats[index].start(now);
             this.dispatch(() -> this.press(menu, index, binding, x, y));
 
-            if (binding.is(GamepadAction.SLOT_PREVIOUS) || binding.is(GamepadAction.SLOT_NEXT))
-            {
-                BBSModClient.getGamepad().getDriver().changeSlot(binding.is(GamepadAction.SLOT_NEXT) ? 1 : -1);
-            }
+            BBSModClient.getGamepad().getDriver().act(menu, binding);
         }
         else if (isDown && this.pressed[index] != null && this.repeats[index].poll(now))
         {

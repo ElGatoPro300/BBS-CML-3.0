@@ -28,6 +28,7 @@ public final class GamepadSettings
     public static ValueFloat triggerThreshold;
     public static ValueFloat lookSpeed;
     public static ValueBoolean invertLook;
+    public static ValueBoolean recordSticks;
 
     private GamepadSettings()
     {}
@@ -41,6 +42,10 @@ public final class GamepadSettings
             if (context == GamepadContext.INTERFACE)
             {
                 registerSensitivity(builder);
+            }
+            else if (context == GamepadContext.ACTOR)
+            {
+                recordSticks = builder.getBoolean("record_sticks", false);
             }
 
             registerBindings(builder, context);
@@ -140,5 +145,11 @@ public final class GamepadSettings
     public static boolean isLookInverted()
     {
         return invertLook.get();
+    }
+
+    /** Whether the sticks and triggers fill their channels while they also walk and turn the actor. */
+    public static boolean isRecordingSticks()
+    {
+        return recordSticks.get();
     }
 }
