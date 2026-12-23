@@ -40,6 +40,7 @@ import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
+import mchorse.bbs_mod.spike.ShaderSpike;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -456,7 +457,16 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     @Override
     public void render3D(FormRenderingContext context)
     {
-        this.worldDraw.render3D(context);
+        String spike = ShaderSpike.begin(this.form, context.isPicking());
+
+        try
+        {
+            this.worldDraw.render3D(context);
+        }
+        finally
+        {
+            ShaderSpike.end(spike);
+        }
     }
 
     @Override

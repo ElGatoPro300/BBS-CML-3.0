@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
+import mchorse.bbs_mod.spike.ShaderSpike;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -125,6 +126,11 @@ public class WorldRendererMixin
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
     public void onRenderLayer(RenderLayer renderLayer, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
     {
+        if (ShaderSpike.ON && renderLayer == RenderLayer.getTranslucent())
+        {
+            ShaderSpike.beforeTranslucents();
+        }
+
         if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
         {
             if (renderLayer == RenderLayer.getSolid())

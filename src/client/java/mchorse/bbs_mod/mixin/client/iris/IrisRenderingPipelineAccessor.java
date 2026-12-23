@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
+import net.irisshaders.iris.gl.framebuffer.GlFramebuffer;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.targets.RenderTargets;
 
@@ -16,4 +17,10 @@ public interface IrisRenderingPipelineAccessor
 
     @Accessor(value = "renderTargets", remap = false)
     public RenderTargets bbs$renderTargets();
+
+    @Accessor(value = "defaultFB", remap = false)
+    public GlFramebuffer bbs$defaultFB();
+
+    @Accessor(value = "defaultFBAlt", remap = false)
+    public GlFramebuffer bbs$defaultFBAlt();
 }

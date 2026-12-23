@@ -54,6 +54,7 @@
         "IntegratedServerMixin",
         "WindowMixin",
         "WorldRendererMixin",
+        "GlProgramManagerSpikeMixin",
         "LanguageManagerMixin",
         "TranslationStorageAccessor",
         "TranslationStorageMixin",

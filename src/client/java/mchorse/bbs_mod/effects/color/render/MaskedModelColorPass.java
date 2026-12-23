@@ -7,6 +7,7 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTexturePasses;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.spike.ShaderSpike;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -33,6 +34,13 @@ public final class MaskedModelColorPass
     public static void render(ColorPassPlan plan, ColorBounds bounds, MatrixStack root,
         Supplier<ShaderProgram> program, Consumer<Supplier<ShaderProgram>> geometry)
     {
+        if (ShaderSpike.ON && ShaderSpike.splits(plan))
+        {
+            ShaderSpike.split(plan, bounds, root, (above) -> render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, above, bounds, root, program, ColorShaders.ENTITY, geometry));
+
+            return;
+        }
+
         render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, program, ColorShaders.ENTITY, geometry);
     }
 

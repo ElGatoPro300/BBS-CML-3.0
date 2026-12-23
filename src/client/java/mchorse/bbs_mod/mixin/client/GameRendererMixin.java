@@ -17,6 +17,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.spike.ShaderSpike;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.minecraft.client.MinecraftClient;
@@ -319,6 +320,11 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     private void bbs$flushPostCompositeBeforeHand(CallbackInfo callbackInfo)
     {
         BBSModClient.getSoftTransparency().getScheduler().onBeforeHand();
+
+        if (ShaderSpike.ON)
+        {
+            ShaderSpike.afterPack();
+        }
     }
 
     @Inject(at = @At("HEAD"), method = "renderWorld")

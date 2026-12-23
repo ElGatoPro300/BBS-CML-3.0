@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.spike.ShaderSpike;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
@@ -81,6 +82,11 @@ public class ModelVAORenderer
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
     {
         FramebufferEmission.onProgram(shader);
+
+        if (ShaderSpike.ON)
+        {
+            ShaderSpike.setModelView(stack);
+        }
 
         for (int i = 0; i < 12; i++)
         {
