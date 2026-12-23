@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
@@ -20,9 +21,10 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
-import java.util.function.DoubleFunction;
+import java.util.function.DoublePredicate;
 
 /**
  * Generator that draws the form again as delayed, fading copies (or, in freeze
@@ -33,6 +35,9 @@ import java.util.function.DoubleFunction;
  */
 public class TrailModifier extends GeneratorModifier
 {
+    /** The shortest stretch, in ticks, the path of a copy is kept for. */
+    private static final double MIN_STRETCH = 20D;
+
     /** Copies besides the original. Not keyed (an integer channel). */
     public final ValueInt copies = new ValueInt("copies", 4, 0, 1000);
     /** Ticks each copy lags behind the previous one. */
@@ -334,17 +339,15 @@ public class TrailModifier extends GeneratorModifier
         TrailSettings used = settings;
         CopyNesting.Retarget retarget = null;
 
-        /* Spaced by distance, the Trail can follow each copy of an Array after it along the path of the copy (the form and its place around it),
-         * not only the path of the form: a copy that turns around an object goes on moving when the form stands still */
-        if (used.distanceSpacing() && environment != null && environment.formPosition() != null)
+        /* Spaced by distance, the Trail can follow each copy the generators after it move along the path of that copy (the form and its places
+         * around it), not only the path of the form: a copy that turns around an object goes on moving when the form stands still */
+        if (used.distanceSpacing() && environment != null && environment.path() != null)
         {
-            DoubleFunction<double[]> position = environment.formPosition();
-            double breakDistance = this.breakDistance.get();
-            double start = Math.max(firstTick, tick - Math.max(1D, used.lookback()));
+            CopyEnvironment.FormPath form = environment.path();
 
-            retarget = (offset, local) ->
+            retarget = (places, earliest) ->
             {
-                TrailAxis following = TrailCopyPath.axis(position, offset, local, start, breakDistance);
+                TrailAxis following = this.pathOf(form, places, firstTick, earliest, used.lookback(), maps);
 
                 return TrailPlanner.of(used, this.host(firstTick, context, maps, rules, following, following, hasRules));
             };
@@ -355,6 +358,42 @@ public class TrailModifier extends GeneratorModifier
             this.host(firstTick, context, maps, rules, axis == null ? TrailAxis.IDENTITY : axis, path, hasRules),
             retarget
         );
+    }
+
+    /**
+     * The path of a copy this Trail follows, kept by the host between frames when it can be. The copies that follow the form need it as far back as
+     * the Trail looks: it starts at the last whole stretch before that, so it is made again only once in a while. The stamps of the freeze mode are
+     * left at every so many blocks of the <b>whole</b> path: from a start that moves on with the film they would move with it, so for them it goes
+     * from the first tick. When the past of the copy changes with the present (keys on what places the copies) nothing can be kept, and the path is
+     * made for the window of the Trail in every frame.
+     */
+    private TrailAxis pathOf(CopyEnvironment.FormPath form, List<CopyNesting.Place> places, double firstTick, double earliest, double lookback, ModifierKeyframeMaps maps)
+    {
+        String id = this.instanceId.get();
+        double breakDistance = this.breakDistance.get();
+        double window = Math.max(firstTick, earliest - Math.max(1D, lookback));
+        boolean stamps = this.freeze.get() || maps != null && maps.decides(ModifierKeyframePaths.path(id, "freeze"));
+        double stretch = Math.max(MIN_STRETCH, Math.ceil(lookback));
+        long index = stamps ? 0L : (long) Math.floor((window - firstTick) / stretch);
+        double start = firstTick + index * stretch;
+        DoublePredicate active = (time) -> form.active(this, time);
+        /* Two stretches can be asked for in one frame (a Trail after another one), so each has its slot */
+        StringBuilder slot = new StringBuilder(id).append('/').append(index % 2L);
+        List<Object> key = new ArrayList<>();
+
+        key.add(start);
+        key.add(breakDistance);
+        key.add(this.enabled.get());
+
+        for (CopyNesting.Place place : places)
+        {
+            slot.append('#').append(place.level()).append(':').append(place.copy());
+            key.add(place.key());
+        }
+
+        TrailAxis kept = key.contains(null) ? null : form.kept(slot.toString(), key, () -> TrailCopyPath.axis(form::position, places, active, start, breakDistance));
+
+        return kept == null ? TrailCopyPath.axis(form::position, places, active, window, breakDistance) : kept;
     }
 
     @Override

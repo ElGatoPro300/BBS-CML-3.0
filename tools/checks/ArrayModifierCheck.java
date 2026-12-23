@@ -24,6 +24,7 @@ import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
+import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.CopyTiming;
@@ -31,7 +32,9 @@ import mchorse.bbs_mod.modifiers.trail.CopyVariables;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailCopyPath;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
+import mchorse.bbs_mod.modifiers.trail.TrailLazyAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
+import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
 import mchorse.bbs_mod.modifiers.trail.TrailThreshold;
@@ -42,11 +45,15 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import org.joml.Matrix4d;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.DoubleFunction;
+import java.util.function.Supplier;
 
 /**
  * Checks (AR2) the Array in the domain: the step and the place of each copy, the count of both fit types and its
@@ -156,6 +163,127 @@ public class ArrayModifierCheck
     private static ArraySettings fixed(int count, double relativeX, double constantX, ArraySpace space)
     {
         return settings(ArrayFitType.FIXED_COUNT, count, 0D, relativeX, constantX, space, 0D, false);
+    }
+
+    /** The form goes along X and an object turns around it; the paths are kept as a film does. */
+    private static final class Walk implements CopyEnvironment.FormPath
+    {
+        private final double speed;
+        private final double from;
+        private final Map<String, Object> keys = new HashMap<>();
+        private final Map<String, TrailAxis> paths = new HashMap<>();
+
+        private Walk(double speed, double from)
+        {
+            this.speed = speed;
+            this.from = from;
+        }
+
+        @Override
+        public double[] position(double time)
+        {
+            return new double[] {time * this.speed, 0D, 0D, 0D};
+        }
+
+        @Override
+        public boolean active(TrailModifier trail, double time)
+        {
+            return time >= this.from;
+        }
+
+        @Override
+        public TrailAxis kept(String slot, Object key, Supplier<TrailAxis> path)
+        {
+            if (!key.equals(this.keys.put(slot, key)))
+            {
+                this.paths.put(slot, path.get());
+            }
+
+            return this.paths.get(slot);
+        }
+    }
+
+    /** The times of the copies whose indices after the first Trail are the given ones, oldest first. */
+    private static List<Double> times(Walk walk, List<Modifier> stack, Set<Modifier> turning, float tick, Integer... after)
+    {
+        TrailAxis form = new TrailLazyAxis(0D, 0.25D, (t) -> walk.active(null, t), (t, step) -> walk.speed * step, 0D);
+        CopyEnvironment environment = new CopyEnvironment(
+            (trail, distance) -> distance ? form : null, null,
+            (generator, context, maps, at) -> !turning.contains(generator) ? null : (time) ->
+                new ArrayTransform(2D * Math.cos(time * 0.1D), 0D, 2D * Math.sin(time * 0.1D), 0D, 0D, 0D, 1D, 1D, 1D),
+            walk
+        );
+        List<CopyNesting.Level> levels = new ArrayList<>();
+
+        for (Modifier modifier : stack)
+        {
+            levels.add(((CopyGenerator) modifier).level(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, tick, true, environment));
+        }
+
+        return CopyNesting.plan(levels, tick).stream()
+            .filter((copy) -> copy.visible() && copy.context().getPath().subList(1, stack.size()).equals(List.of(after)))
+            .map((copy) -> Math.round(copy.time() * 1000D) / 1000D).sorted().toList();
+    }
+
+    private static TrailModifier byDistance(float distance)
+    {
+        TrailModifier trail = new TrailModifier();
+
+        trail.copies.set(3);
+        trail.spacing.set(1);
+        trail.distance.set(distance);
+
+        return trail;
+    }
+
+    private static ArrayModifier pair()
+    {
+        ArrayModifier array = new ArrayModifier();
+
+        array.count.set(2F);
+
+        return array;
+    }
+
+    /** A Trail spaced by distance follows what the generators after it move, wherever they are in the nesting. */
+    private static void checkFollowing()
+    {
+        TrailModifier trail = byDistance(1F);
+        TrailModifier second = byDistance(0.5F);
+        ArrayModifier around = pair();
+        ArrayModifier still = pair();
+        ArrayModifier other = pair();
+        Set<Modifier> turning = Set.of(around, other);
+        List<Double> two = times(new Walk(0D, 0D), List.of(trail, around), turning, 60F, 1);
+
+        check(two.size() == 4, "the copies trail the copy that turns while the form stands still: " + two);
+        check(times(new Walk(0D, 0D), List.of(trail, around), turning, 60F, 0).size() == 1, "and none is left behind the form");
+        check(times(new Walk(0D, 0D), List.of(trail, still, around), turning, 60F, 0, 1).equals(two), "an Array in between that does not move its copies changes nothing");
+        check(times(new Walk(0D, 0D), List.of(trail, still, around), turning, 60F, 1, 1).equals(two), "for any of its copies");
+        check(times(new Walk(0D, 0D), List.of(trail, around, still), turning, 60F, 1, 1).equals(two), "nor does one after it");
+        check(times(new Walk(0D, 0D), List.of(trail, around, other), turning, 60F, 1, 0).equals(two), "with two that turn, the copy only one of them moves has the path of that one");
+
+        List<Double> both = times(new Walk(0D, 0D), List.of(trail, around, other), turning, 60F, 1, 1);
+
+        check(both.size() == 4 && both.get(2) > two.get(2), "and the copy both move travels more, so its copies are closer in time: " + both);
+        check(times(new Walk(0D, 0D), List.of(trail, second, around), turning, 60F, 0, 1).equals(two), "a Trail before another one follows the copy too");
+        check(times(new Walk(0D, 0D), List.of(trail, second, around), turning, 60F, 1, 1).size() == 4, "and the Trail in between leaves its own copies on each of them");
+
+        /* The stamps of the freeze mode stay where they were left, however long the film is */
+        Walk walk = new Walk(0.2D, 0D);
+
+        trail.freeze.set(true);
+        trail.freezeInterval.set(2F);
+        trail.lookback.set(60F);
+
+        List<Double> before = times(walk, List.of(trail, around), turning, 301F, 1);
+        List<Double> after = times(walk, List.of(trail, around), turning, 302F, 1);
+
+        check(before.size() == 4 && before.subList(0, 3).equals(after.subList(0, 3)), "a stamp left behind a copy that turns stays where it was left: " + before + " " + after);
+
+        /* A Trail that was off left nothing behind */
+        trail.freeze.set(false);
+        check(times(new Walk(0.2D, 100D), List.of(trail, around), turning, 104F, 1).get(0) >= 100D, "no copy is from before the Trail was on");
     }
 
     public static void main(String[] args)
@@ -387,8 +515,8 @@ public class ArrayModifierCheck
             }
         };
         TrailSettings byDistance = new TrailSettings(2, 0D, 0.1D, "linear", false, 0D, 0, false, 0D, true, 1D, 100D);
-        CopyNesting.Retarget following = (offset, inFrame) -> TrailPlanner.of(byDistance, trailHost(
-            TrailCopyPath.axis((t) -> new double[3], offset, false, 0D, 0D)
+        CopyNesting.Retarget following = (places, earliest) -> TrailPlanner.of(byDistance, trailHost(
+            TrailCopyPath.axis((t) -> new double[3], places, (t) -> true, 0D, 0D)
         ));
         CopyNesting.Level distanceTrail = new CopyNesting.Level(byDistance, trailHost(standing), following);
         CopyNesting.Level turning = new CopyNesting.Level(
@@ -678,6 +806,8 @@ public class ArrayModifierCheck
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
 
         check(ModifierRegistry.INSTANCE.get(ArrayModifierType.ID) instanceof ArrayModifierType, "the Array is a built-in type");
+
+        checkFollowing();
 
         System.out.println(failures == 0 ? "ArrayModifierCheck ok" : "ArrayModifierCheck FAILED (" + failures + ")");
 

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -37,6 +38,11 @@ import java.util.function.DoubleFunction;
  */
 public class ArrayModifier extends GeneratorModifier
 {
+    /** The parameters that place the copies: with keys on them the past of a copy changes with the present. */
+    private static final List<String> PLACE_PARAMS = List.of(
+        "relative_x", "relative_y", "relative_z", "constant_x", "constant_y", "constant_z", "offset_space", "object_replay", "object_mode", "object_member"
+    );
+
     private static final float LIMIT = 1000000F;
 
     /** {@link ArrayFitType} index. A float so a key can hold it (the keyed values are read as floats). */
@@ -277,6 +283,7 @@ public class ArrayModifier extends GeneratorModifier
         double[] size = host.formSize();
         int count = ArrayPlanner.count(settings, host, own);
         boolean world = settings.space() != ArraySpace.LOCAL;
+        Object steady = this.placeKey(ordered, maps, settings, size);
         CopyNesting.Motion motion = new CopyNesting.Motion()
         {
             @Override
@@ -297,9 +304,45 @@ public class ArrayModifier extends GeneratorModifier
             {
                 return !world;
             }
+
+            @Override
+            public Object key(int copy)
+            {
+                return steady == null || copy >= count ? null : List.of(steady, copy);
+            }
         };
 
         return new CopyNesting.Level(ArrayPlanner.of(settings, host), window, host.objectOffset(own) == null ? null : motion, null);
+    }
+
+    /**
+     * What the places of the copies depend on besides the time, or {@code null} when they are not the same function of it from one frame to the next:
+     * something that places them has keys or a rule, or the object is a limb, which is read as it is drawn now.
+     */
+    private Object placeKey(List<Modifier> ordered, ModifierKeyframeMaps maps, ArraySettings settings, double[] size)
+    {
+        String id = this.instanceId.get();
+
+        for (String param : PLACE_PARAMS)
+        {
+            if (maps != null && maps.varies(ModifierKeyframePaths.path(id, param)))
+            {
+                return null;
+            }
+        }
+
+        boolean members = ArrayObjectMode.fromIndex(Math.round(this.objectMode.get())) == ArrayObjectMode.MEMBERS || maps != null && maps.decides(ModifierKeyframePaths.path(id, "object_mode"));
+        boolean limb = members && (!this.objectMember.get().isEmpty() || maps != null && maps.decides(ModifierKeyframePaths.path(id, "object_member")));
+
+        if (limb || ModifierRuleEvaluator.targets(ordered, id))
+        {
+            return null;
+        }
+
+        return List.of(
+            id, this.objectReplay.get(), settings.space(), size[0], size[1], size[2], settings.relativeX(), settings.relativeY(), settings.relativeZ(),
+            settings.constantX(), settings.constantY(), settings.constantZ()
+        );
     }
 
     @Override

@@ -12,6 +12,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 /**
  * Axes of a Trail in a film, built from the replay's keys: the length of the
@@ -36,9 +37,15 @@ public final class TrailFilmAxes
     {
         int revision;
         final Map<String, Cached> axes = new HashMap<>();
+        /** The paths of the copies a Trail follows; they also depend on the other replays, which the copies turn around. */
+        final Map<String, Kept> copies = new HashMap<>();
     }
 
     private record Cached(int revision, boolean enabled, double breakDistance, float density, TrailLazyAxis axis)
+    {
+    }
+
+    private record Kept(Object key, TrailAxis axis)
     {
     }
 
@@ -56,13 +63,7 @@ public final class TrailFilmAxes
             return null;
         }
 
-        Entry entry = CACHE.get(replay);
-
-        if (entry == null)
-        {
-            entry = watch(replay);
-        }
-
+        Entry entry = entry(replay);
         String key = id + (distance ? "#path" : "#time");
         boolean enabled = trail.enabled.get();
         Cached cached = entry.axes.get(key);
@@ -94,6 +95,50 @@ public final class TrailFilmAxes
         return channel != null && !channel.isEmpty();
     }
 
+    /** What the Trails of a replay need to follow the copies of the generators after them. */
+    public static CopyEnvironment.FormPath path(Replay replay, ModifierKeyframeContext context)
+    {
+        return new CopyEnvironment.FormPath()
+        {
+            @Override
+            public double[] position(double time)
+            {
+                double[] at = TrailFilmAxes.position(replay, time);
+
+                /* The body yaw turns the offsets that are in the frame of the form */
+                return new double[] {at[0], at[1], at[2], replay.keyframes.bodyYaw.interpolate((float) time, 0D)};
+            }
+
+            @Override
+            public boolean active(TrailModifier trail, double time)
+            {
+                return isEnabled(replay.modifierKeyframes, context, trail, time);
+            }
+
+            @Override
+            public TrailAxis kept(String slot, Object key, Supplier<TrailAxis> path)
+            {
+                Map<String, Kept> copies = entry(replay).copies;
+                Kept kept = copies.get(slot);
+
+                if (kept == null || !kept.key().equals(key))
+                {
+                    kept = new Kept(key, path.get());
+                    copies.put(slot, kept);
+                }
+
+                return kept.axis();
+            }
+        };
+    }
+
+    private static Entry entry(Replay replay)
+    {
+        Entry entry = CACHE.get(replay);
+
+        return entry == null ? watch(replay) : entry;
+    }
+
     private static Entry watch(Replay replay)
     {
         Entry entry = new Entry();
@@ -101,12 +146,19 @@ public final class TrailFilmAxes
         {
             entry.revision += 1;
             entry.axes.clear();
+            entry.copies.clear();
         };
 
         replay.keyframes.postCallback(changed);
         replay.properties.postCallback(changed);
         replay.modifierKeyframes.postCallback(changed);
         replay.contextModifiers.postCallback(changed);
+
+        if (replay.getParent() != null)
+        {
+            replay.getParent().postCallback((value, flag) -> entry.copies.clear());
+        }
+
         CACHE.put(replay, entry);
 
         return entry;

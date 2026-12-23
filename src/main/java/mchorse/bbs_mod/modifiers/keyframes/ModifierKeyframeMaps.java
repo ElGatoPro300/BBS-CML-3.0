@@ -223,6 +223,22 @@ public class ModifierKeyframeMaps extends ValueGroup
         return this.channels.get(path);
     }
 
+    /** Whether a parameter can have another value at another tick: it follows an expression, or it has more than one key. */
+    public boolean varies(String path)
+    {
+        KeyframeChannel<?> channel = this.get(path);
+
+        return this.hasExpression(path) || channel != null && channel.getKeyframes().size() > 1;
+    }
+
+    /** Whether something other than the stored value decides a parameter. */
+    public boolean decides(String path)
+    {
+        KeyframeChannel<?> channel = this.get(path);
+
+        return this.hasExpression(path) || channel != null && !channel.isEmpty();
+    }
+
     /**
      * Overrides of the evaluation in progress on this host (rules of the
      * Variables modifiers), or {@code null}. Per-host scratch set by the

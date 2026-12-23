@@ -1,6 +1,6 @@
 # Modifiers: one core for the stack (SC0)
 
-> **Status:** SC0 to SC6 done (2026-12-23), none seen in the game yet. What the Smear Frames need is ready. Left: SC7 (optional) and SC8. For **3.0.1**, on the branch `master-for-smart`, before the
+> **Status:** SC0 to SC7 done (2026-12-23), none seen in the game yet. What the Smear Frames need is ready. Left: SC8. For **3.0.1**, on the branch `master-for-smart`, before the
 > [Smear Frames series](smear-frames-and-motion-lines-blueprint.md). The decisions are closed (section 8).
 > Follows [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (X0 to X4, the capabilities) and
 > [modifiers-audit.md](modifiers-audit.md) (R0 to R7). Those two stay as they are: this finishes what they left.
@@ -41,13 +41,15 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 | **K7** ✅ SC6 | **The scope of a pose modifier is read by hand in four appliers** (Shake, Formula, Transform Overlay, Pose Overlay), three of them with a copy of the same private method | Reading |
 | **K8** ✅ SC3 | **There are two walks over the same tree of stacks**, `ModifierPosePlayback` and `ModifierStackWalk`. The first one does not fill `framebufferBoundary`. Nothing reads it there today | Reading |
 | **K9** ✅ SC4 | **A new table is three edits in the core** (a bit, a branch, a field of a record with seven), and an addon cannot add one | Reading |
-| **K10** | **A Trail and an Array are joined by a special case**, only when there are exactly those two (`CopyNesting#planFollowing`) | Reading |
+| **K10** ✅ SC7 | **A Trail and an Array are joined by a special case**, only when there are exactly those two (`CopyNesting#planFollowing`) | Reading |
 | **K11** | **Texts that are out of date.** The tip of the list says that dragging a track changes its owner (it has not since O3), and two sections of the design document say that the lowest track runs first | Reading |
 | **K12** ✅ SC3 | **A Step does not hold everything in a nested form** (found in SC1). The walk on the properties only looks at the stack of each form. A modifier of a body part, below a Step of the parent form or of the replay, has its pose held and its property bindings not. The particles of a body part are not held either by a Step of the parent form (reading, SC2) | Test at tick 40 with a Step of 16: the pose walk gives 32 and the property walk 40 |
 | **K13** ✅ SC2 | **A rule on the `time` of a Step does nothing** (found in SC1), though the catalog offers it. The Step reads its keys at the time it is asked for | Test: a keyed step read with a rule of 0 gives the same as without the rule |
 | **K14** ✅ SC2 | **A Step in a replay or in a state does not hold a particle form** (found in SC2). `ParticleStepClock` gave up when the form itself had no Step, though it then reads the stack of the host too | Test: the Step in the form gives 32 at tick 40, in the replay nothing |
 | **K15** ✅ SC2 | **An Array does not follow the Step above it** (found in SC2). Its keyed parameters read the real time, and the ones of a Trail the stepped one | Test: with a Step of 16 at tick 40, a keyed delay is read at 40 by the Array and at 32 by the Trail |
 | **K16** ✅ SC3 | **"Include body parts" does nothing in a Step** (found in SC3), though its panel shows the option | Test: with the option off, a Step of 16 on the parent form holds a modifier of the body part all the same (32 at tick 40) |
+| **K17** ✅ SC7 | **Frozen copies slide** when their Trail (Distance, Freeze) follows the copies of an Array, once the film is longer than its look-back (200 ticks) | Test: the same copy is at 288.5, 289.5 and 290.5 in three ticks in a row; the ones behind the form stay at 280 |
+| **K18** ✅ SC7 | **A Trail that comes on in the middle of a film shows copies from before**, behind the copies of an Array | Test: on at 100, at 101 it has copies of 66, 86 and 95; behind the form it has none |
 
 ## 4. Goal and limits
 
@@ -55,7 +57,7 @@ The order holds inside each table, and against a Trail, an Array and a Step. Mod
 
 **Rules of the series:**
 
-- Behaviour stays **identical**, apart from K1, K2, K6 and K12 to K16, which are faults and are named in the notes of the version.
+- Behaviour stays **identical**, apart from K1, K2, K6, K10 and K12 to K18, which are faults and are named in the notes of the version.
 - **The renderers are touched as little as possible.** The 3.0 lives in eight more branches, one per game version. In all of them the domain of the modifiers differs from `master` in **one** file. Of the nine client files this series touches, up to five differ.
 - **Java 17.** The branches 1.20.1 and 1.20.4 compile with it, so no `switch` over patterns nor record patterns.
 - No change of saved data (section 8 says when the colours would need a mark).
@@ -176,7 +178,7 @@ What goes past the limit of effects of the shader is now the **last ones of the 
 ### 5.7 Trail and Array (K10)
 
 The case that exists: a Trail spaced by distance follows the path of **each copy** of the Array after it, instead of the path of the form. With one more generator it stops doing it. The general form is that any generator spaced by distance follows the copies of the one after it, at any place of the
-nesting. It is written only if a film shows that it is missed (section 6, SC7).
+nesting. Written in SC7 (section 10).
 
 ## 6. Phases
 
@@ -191,7 +193,7 @@ Each phase compiles, is one commit or more, and keeps the behaviour except where
 | **SC4** ✅ | Tables that can grow. The seven that exist move to it | K9 | **Medium** · reasoning medium |
 | **SC5** ✅ | Colours in the order of the stack. **Tell the author before it starts** and when it ends, to decide when it goes to `master` (section 8) | K1 | **Medium** · reasoning medium. Little code |
 | **SC6** ✅ | `strengthAt` and `PoseReach`, with the fade of the states in every modifier with an envelope | K6, K7 | **Medium** · reasoning medium |
-| **SC7** | *Optional:* the general form of the Trail that follows an Array | K10 | **Medium** · reasoning high |
+| **SC7** ✅ | *Optional:* the general form of the Trail that follows an Array | K10, K17, K18 | **Medium** · reasoning high |
 | **SC8** | The tip of the list in the 22 languages, the design document, `how-to-modifier.md` (time, gate, strength, a new table), review of the limits, in-game checklist | K11 | **Low** · reasoning low |
 
 **Order against the Smear Frames.** SC1 to SC4 go **before** SF1a: SF1a registers its table with SC4, `SmearModifier` leaves the gate to the core and SF2 asks the timeline. SC5 to SC8 do not depend on Smear and can go before, between or after its phases. SC5 does not depend on SC1 to SC4 either.
@@ -377,3 +379,20 @@ Nothing outside the `step` package and its panel asks for a `StepModifier` now. 
 **To see in the game** (not in the state editor, whose preview draws a state with no fade): a state with fade in and fade out and a Shake, a Math, a Material and a Leash in it; the same Shake in the form, which must not change when the state starts or ends.
 
 **For the notes of 3.0.1:** *The modifiers of an animation state now come in and go out with its fade: Shake, Math, Replace, Material, Leash and Fishing line, as the Overlays did.*
+
+### SC7 ✅ A Trail follows what comes after it (2026-12-23)
+
+- **The rule.** A Trail spaced by distance follows each copy the generators **after** it move around the form: the form plus the places of that copy. It holds for any number of generators and at any place of the nesting (`CopyNesting#plan`), and the special case for two is gone.
+- **How.** The plan is made once for each combination of copies of the generators that move (a *branch*). What comes before the first Trail that follows is shared. With nothing to follow there is one branch, which is the plain plan.
+- **What counts as moving:** an Array with an offset object. An Array with a fixed step moves nothing, so it adds no branch. What comes **before** the Trail does not count either: the Trail copies that copy as it is now.
+- **The path** (`TrailCopyPath`) takes several places, and it does not grow while the Trail is off (K18).
+- **Kept paths** (`CopyEnvironment.FormPath#kept`, `TrailFilmAxes`). A film keeps the path of each copy until something of its replays is edited. Copies that follow the form use stretches as long as the look-back; frozen ones need the path from the first tick, or they move with its start (K17).
+- **When a path cannot be kept:** the Array has keys, an expression or a rule on what places its copies, or its object is a limb. Then the path is made in every frame, as before, and frozen copies still slide: the past of the copy does change from one frame to the next.
+- **As before:** only in films, and the delay of an Array or of a Trail in between does not shift the path.
+- **Compared with the code before:** 4000 random nestings of one to four generators. With nothing to follow, or with the pair that already worked, all are the same; only the general case changes (318). In a film of 390 ticks the kept paths give the same copies as the ones made in each frame.
+- **Checks:** `check_array_modifier.py` covers the general form, K17 and K18. The seven checks of the Trail brought back from the history pass before and after, and so does the random comparison of SC3 (100 010 results).
+- **Cost** outside the game, for one plan: a Trail and an Array of two, 0.70 to 0.03 ms; a Trail and two Arrays of five that turn, 26 to 0.8 ms (kept against made in each frame). After an edit the frozen ones are measured again from the first tick, once.
+
+**To see in the game:** a Trail (Distance) and two Arrays, one with an offset object that turns around the form and one with a fixed step, in both orders; the same with Freeze on, after tick 200; a Trail that comes on in the middle of the film; moving the keys of the object while the film is paused.
+
+**For the notes of 3.0.1:** *A Trail spaced by distance follows the copies of the Arrays after it with any number of them. Its frozen copies no longer slide after 200 ticks, and a Trail that comes on in the middle of a film no longer shows copies from before.*
