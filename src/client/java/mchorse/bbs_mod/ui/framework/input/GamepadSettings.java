@@ -1,10 +1,8 @@
 package mchorse.bbs_mod.ui.framework.input;
 
-import mchorse.bbs_mod.l10n.L10n;
-import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.SettingsBuilder;
+import mchorse.bbs_mod.settings.value.ValueGamepadBinding;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
-import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.input.GamepadAction;
 import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
@@ -20,7 +18,7 @@ public final class GamepadSettings
 {
     public static final String CATEGORY = "gamepad";
 
-    private static final Map<GamepadButton, ValueInt> BUTTONS = new EnumMap<>(GamepadButton.class);
+    private static final Map<GamepadButton, ValueGamepadBinding> BUTTONS = new EnumMap<>(GamepadButton.class);
 
     public static ValueFloat cursorSpeed;
     public static ValueFloat scrollSpeed;
@@ -39,24 +37,22 @@ public final class GamepadSettings
         deadzone = builder.getFloat("deadzone", GamepadInputMath.STICK_DEADZONE, 0.02F, 0.5F);
         triggerThreshold = builder.getFloat("trigger_threshold", 0.35F, 0.1F, 0.95F);
 
-        IKey[] labels = buildActionLabels();
-
         BUTTONS.clear();
 
         for (GamepadButton button : GamepadButton.values())
         {
-            ValueInt binding = builder.getInt(button.id, button.defaultAction.ordinal(), 0, labels.length - 1);
+            ValueGamepadBinding binding = new ValueGamepadBinding(button.id, button.defaultAction);
 
-            binding.modes(labels);
+            builder.register(binding);
             BUTTONS.put(button, binding);
         }
     }
 
     public static GamepadAction getAction(GamepadButton button)
     {
-        ValueInt value = BUTTONS.get(button);
+        ValueGamepadBinding value = BUTTONS.get(button);
 
-        return value != null ? GamepadAction.byOrdinal(value.get()) : button.defaultAction;
+        return value != null ? value.get() : button.defaultAction;
     }
 
     public static float getCursorSpeed()
@@ -77,18 +73,5 @@ public final class GamepadSettings
     public static float getTriggerThreshold()
     {
         return triggerThreshold != null ? triggerThreshold.get() : 0.35F;
-    }
-
-    private static IKey[] buildActionLabels()
-    {
-        GamepadAction[] actions = GamepadAction.values();
-        IKey[] labels = new IKey[actions.length];
-
-        for (int i = 0; i < actions.length; i++)
-        {
-            labels[i] = L10n.lang("bbs.ui.gamepad.action." + actions[i].id);
-        }
-
-        return labels;
     }
 }

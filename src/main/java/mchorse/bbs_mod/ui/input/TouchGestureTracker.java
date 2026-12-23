@@ -3,7 +3,8 @@ package mchorse.bbs_mod.ui.input;
 /**
  * Pure domain state machine for single-finger touch ergonomics:
  * - Long-press (within a small deadzone) converts into a right-click gesture.
- * - Dragging beyond the deadzone on a scrollable surface produces scroll deltas.
+ * - Dragging beyond the deadzone on a scrollable surface scrolls it by as many pixels.
+ * - Dragging after a short hold is left to the surface, which may reorder its elements.
  * Zero Minecraft or GLFW dependencies.
  */
 public final class TouchGestureTracker
@@ -11,7 +12,8 @@ public final class TouchGestureTracker
     public static final long LONG_PRESS_MS = 450L;
     public static final long INDICATOR_DELAY_MS = 120L;
     public static final int DEADZONE_PX = 6;
-    public static final float SCROLL_DIVISOR = 14F;
+    /** A drag that starts later than this is a hold and drag, not a scroll. */
+    public static final long SCROLL_WINDOW_MS = 250L;
 
     public enum State
     {
@@ -29,15 +31,15 @@ public final class TouchGestureTracker
     private int lastY;
     private long pressTimeMs;
     private boolean canScrollDrag;
-    private double scrollAccumX;
-    private double scrollAccumY;
+    private int scrollX;
+    private int scrollY;
 
     public void reset()
     {
         this.state = State.IDLE;
         this.canScrollDrag = false;
-        this.scrollAccumX = 0D;
-        this.scrollAccumY = 0D;
+        this.scrollX = 0;
+        this.scrollY = 0;
     }
 
     public void press(int x, int y, long nowMs, boolean canScrollDrag)
@@ -49,8 +51,8 @@ public final class TouchGestureTracker
         this.lastY = y;
         this.pressTimeMs = nowMs;
         this.canScrollDrag = canScrollDrag;
-        this.scrollAccumX = 0D;
-        this.scrollAccumY = 0D;
+        this.scrollX = 0;
+        this.scrollY = 0;
     }
 
     public boolean release()
@@ -82,7 +84,7 @@ public final class TouchGestureTracker
         {
             if (movedPastDeadzone)
             {
-                this.state = this.canScrollDrag ? State.SCROLLING : State.DRAGGING_CONTROL;
+                this.state = this.canScrollDrag && nowMs - this.pressTimeMs < SCROLL_WINDOW_MS ? State.SCROLLING : State.DRAGGING_CONTROL;
                 this.lastX = x;
                 this.lastY = y;
 
@@ -106,27 +108,27 @@ public final class TouchGestureTracker
 
             this.lastX = x;
             this.lastY = y;
-            this.scrollAccumX += stepX / (double) SCROLL_DIVISOR;
-            this.scrollAccumY += stepY / (double) SCROLL_DIVISOR;
+            this.scrollX += stepX;
+            this.scrollY += stepY;
         }
 
         return false;
     }
 
-    public double consumeScrollX()
+    public int consumeScrollX()
     {
-        double value = this.scrollAccumX;
+        int value = this.scrollX;
 
-        this.scrollAccumX = 0D;
+        this.scrollX = 0;
 
         return value;
     }
 
-    public double consumeScrollY()
+    public int consumeScrollY()
     {
-        double value = this.scrollAccumY;
+        int value = this.scrollY;
 
-        this.scrollAccumY = 0D;
+        this.scrollY = 0;
 
         return value;
     }

@@ -18,6 +18,8 @@ public final class TouchInputController
 {
     private final TouchGestureTracker tracker = new TouchGestureTracker();
     private boolean syntheticEvent;
+    private IUIElement pressed;
+    private boolean scrolling;
 
     public void onMouseClicked(int x, int y, int button, IUIElement hit)
     {
@@ -33,6 +35,8 @@ public final class TouchInputController
                 || hit instanceof UIList<?>
                 || hit instanceof UITextureGrid;
 
+            this.pressed = hit;
+            this.scrolling = false;
             this.tracker.press(x, y, System.currentTimeMillis(), canScrollDrag);
         }
         else
@@ -90,12 +94,19 @@ public final class TouchInputController
         }
         else if (this.tracker.getState() == TouchGestureTracker.State.SCROLLING)
         {
-            double sx = this.tracker.consumeScrollX();
-            double sy = this.tracker.consumeScrollY();
-
-            if (Math.abs(sx) > 1e-4D || Math.abs(sy) > 1e-4D)
+            if (!this.scrolling)
             {
-                menu.mouseScrolled(mouseX, mouseY, sx, sy);
+                this.scrolling = true;
+                this.cancelDrag();
+            }
+
+            int dx = this.tracker.consumeScrollX();
+            int dy = this.tracker.consumeScrollY();
+
+            if (dx != 0 || dy != 0)
+            {
+                /* Where the finger started, so the surface keeps following it out of its bounds */
+                menu.mouseDragScrolled(this.tracker.getStartX(), this.tracker.getStartY(), dx, dy);
             }
         }
 
@@ -104,6 +115,19 @@ public final class TouchInputController
         if (progress > 0F)
         {
             this.renderIndicator(menu, this.tracker.getStartX(), this.tracker.getStartY(), progress);
+        }
+    }
+
+    /** The press already reached the surface, which may have picked up an element or started a marquee. */
+    private void cancelDrag()
+    {
+        if (this.pressed instanceof UIList<?> list)
+        {
+            list.cancelDrag();
+        }
+        else if (this.pressed instanceof UITextureGrid grid)
+        {
+            grid.cancelDrag();
         }
     }
 

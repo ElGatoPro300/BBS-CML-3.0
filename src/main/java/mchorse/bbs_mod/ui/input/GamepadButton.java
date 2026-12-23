@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.ui.input;
 
 /**
- * Pure domain list of all 16 standard Xbox / GLFW gamepad digital & trigger inputs
+ * Pure domain list of all 16 standard Xbox / GLFW gamepad digital and trigger inputs
  * with their persisted setting ids and default UI actions.
  */
 public enum GamepadButton
@@ -13,7 +13,7 @@ public enum GamepadButton
     LB("lb", GamepadAction.BACK),
     RB("rb", GamepadAction.FORWARD),
     LT("lt", GamepadAction.PRECISION),
-    RT("rt", GamepadAction.LEFT_CLICK),
+    RT("rt", GamepadAction.NONE),
     L3("l3", GamepadAction.MIDDLE_CLICK),
     R3("r3", GamepadAction.ENTER),
     DPAD_UP("dpad_up", GamepadAction.ARROW_UP),

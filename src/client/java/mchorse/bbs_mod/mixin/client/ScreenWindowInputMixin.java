@@ -22,6 +22,13 @@ public abstract class ScreenWindowInputMixin
     @Inject(method = "hasControlDown", at = @At("HEAD"), cancellable = true)
     private static void bbs$windowControl(CallbackInfoReturnable<Boolean> cir)
     {
+        if (bbs$isHeldByGamepad(GLFW.GLFW_KEY_LEFT_CONTROL))
+        {
+            cir.setReturnValue(true);
+
+            return;
+        }
+
         /* The Control that AltGr leaves behind is not one: only the right one counts then */
         if (AltGrControl.isFake() && BBSModClient.getWindows().getInputWindow() == null)
         {
@@ -46,8 +53,20 @@ public abstract class ScreenWindowInputMixin
         bbs$modifier(cir, GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT);
     }
 
+    private static boolean bbs$isHeldByGamepad(int key)
+    {
+        return BBSModClient.getGamepad().getState().isKeyHeld(key);
+    }
+
     private static void bbs$modifier(CallbackInfoReturnable<Boolean> cir, int left, int right)
     {
+        if (bbs$isHeldByGamepad(left))
+        {
+            cir.setReturnValue(true);
+
+            return;
+        }
+
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
         if (window != null)
         {

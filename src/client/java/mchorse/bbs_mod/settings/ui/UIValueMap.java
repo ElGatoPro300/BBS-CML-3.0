@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.value.ValueGamepadBinding;
 import mchorse.bbs_mod.settings.value.ValueKeyCombo;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -47,6 +48,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
+import mchorse.bbs_mod.ui.input.GamepadAction;
 import mchorse.bbs_mod.ui.utils.ClientFFmpegDownloader;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -242,6 +244,22 @@ public class UIValueMap
             trackpad.w(trackpad.isSlider() ? SLIDER_WIDTH : CONTROL_WIDTH);
 
             return Arrays.asList(UIValueFactory.column(trackpad, value));
+        });
+
+        register(ValueGamepadBinding.class, (value, ui) ->
+        {
+            UICirculate button = new UIDropdown(null);
+
+            for (GamepadAction action : GamepadAction.values())
+            {
+                button.addLabel(L10n.lang("bbs.ui.gamepad.action." + action.id));
+            }
+
+            button.callback = (b) -> value.set(GamepadAction.values()[button.getValue()]);
+            button.setValue(value.get().ordinal());
+            button.w(CONTROL_WIDTH);
+
+            return Arrays.asList(UIValueFactory.column(button, value));
         });
 
         register(ValueLanguage.class, (value, ui) ->

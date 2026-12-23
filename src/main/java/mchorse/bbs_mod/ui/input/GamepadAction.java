@@ -2,7 +2,8 @@ package mchorse.bbs_mod.ui.input;
 
 /**
  * Pure domain catalog of UI actions assignable to any gamepad button or trigger.
- * Ordinal order is persisted in {@code keybinds.json}; append new entries at the end only.
+ * The id is what gets saved. The first saved files had the ordinal instead, so the order of the
+ * entries stays as it is and new ones go at the end.
  */
 public enum GamepadAction
 {
@@ -25,6 +26,20 @@ public enum GamepadAction
     GamepadAction(String id)
     {
         this.id = id;
+    }
+
+    /** @return the action with that id, or {@code null} if there is none */
+    public static GamepadAction byId(String id)
+    {
+        for (GamepadAction action : values())
+        {
+            if (action.id.equals(id))
+            {
+                return action;
+            }
+        }
+
+        return null;
     }
 
     public static GamepadAction byOrdinal(int index)

@@ -139,6 +139,8 @@ final class DetachedWindowInput implements NativeWindowSurface.Listener
 
     void release()
     {
+        this.window.getMenu().releaseGamepad();
+
         for (int button : Set.copyOf(this.buttons))
         {
             this.mouse(this.window.getMenu().context.mouseX, this.window.getMenu().context.mouseY,

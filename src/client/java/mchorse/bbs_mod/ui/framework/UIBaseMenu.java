@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.ui.Keys;
@@ -8,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.IViewport;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.IViewportStack;
 import mchorse.bbs_mod.ui.framework.input.GamepadInputController;
+import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
 import mchorse.bbs_mod.ui.framework.input.TouchInputController;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
@@ -106,11 +108,19 @@ public abstract class UIBaseMenu
 
     public void onClose(UIBaseMenu nextMenu)
     {
+        this.releaseGamepad();
+
         /* Finish any window close that was still animating, so its callback still runs */
         this.context.runDeferred();
 
         /* Otherwise the last cursor a BBS element asked for follows you into the game */
         this.appliedCursor = Cursors.apply(Cursors.Cursor.ARROW, this.appliedCursor);
+    }
+
+    /** Lets go of what the gamepad holds here, for when the menu stops receiving input. */
+    public void releaseGamepad()
+    {
+        this.gamepadInput.detach(this);
     }
 
     public void update()
@@ -143,6 +153,7 @@ public abstract class UIBaseMenu
     {
         boolean result = false;
 
+        this.gamepadInput.onMouseClicked(this);
         this.context.setMouse(mouseX, mouseY, mouseButton);
 
         if (this.handleControlCaptureMouse(mouseButton, true))
@@ -158,7 +169,11 @@ public abstract class UIBaseMenu
 
             this.context.popViewport();
 
-            this.touchInput.onMouseClicked(mouseX, mouseY, mouseButton, element);
+            if (!this.gamepadInput.isDispatching())
+            {
+                this.touchInput.onMouseClicked(mouseX, mouseY, mouseButton, element);
+            }
+
             result = element != null;
         }
 
@@ -183,6 +198,21 @@ public abstract class UIBaseMenu
         }
 
         return result;
+    }
+
+    /** Drags the surface under the cursor by an amount of pixels, instead of by notches of a wheel. */
+    public boolean mouseDragScrolled(int x, int y, int dx, int dy)
+    {
+        this.context.setDragScroll(dx, dy);
+
+        try
+        {
+            return this.mouseScrolled(x, y, 0D, 0D);
+        }
+        finally
+        {
+            this.context.clearDragScroll();
+        }
     }
 
     /**
@@ -210,7 +240,7 @@ public abstract class UIBaseMenu
             return true;
         }
 
-        if (this.touchInput.onMouseReleased(mouseButton))
+        if (!this.gamepadInput.isDispatching() && this.touchInput.onMouseReleased(mouseButton))
         {
             return true;
         }
@@ -291,19 +321,19 @@ public abstract class UIBaseMenu
 
     public void renderMenu(UIRenderingContext context, int mouseX, int mouseY)
     {
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+
+        this.gamepadInput.poll(this, mouseX, mouseY, this.shouldParkMouseWhileControlling());
+
+        /* Asked again, as a button of the gamepad may have just started or ended the control */
         if (this.shouldParkMouseWhileControlling())
         {
             mouseX = mouseY = -1;
         }
-        else
+        else if (pointer.isActive(this))
         {
-            this.gamepadInput.poll(this, mouseX, mouseY);
-
-            if (this.gamepadInput.isActive())
-            {
-                mouseX = this.gamepadInput.getCursorX();
-                mouseY = this.gamepadInput.getCursorY();
-            }
+            mouseX = pointer.getX();
+            mouseY = pointer.getY();
         }
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);

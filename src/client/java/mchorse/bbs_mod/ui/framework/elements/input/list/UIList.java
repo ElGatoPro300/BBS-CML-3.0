@@ -671,6 +671,12 @@ public abstract class UIList <T> extends UIElement
         }
     }
 
+    /** Drops the element that a press picked up, for when the press turns out to be a scroll. */
+    public void cancelDrag()
+    {
+        this.dragging = -1;
+    }
+
     protected void handleSwap(int from, int to)
     {
         T value = this.list.remove(this.dragging);

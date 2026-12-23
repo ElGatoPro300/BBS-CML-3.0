@@ -2,150 +2,151 @@ package mchorse.bbs_mod.ui.framework.input;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.input.GamepadAction;
 import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
+import mchorse.bbs_mod.ui.input.GamepadSnapshot;
+import mchorse.bbs_mod.ui.input.KeyRepeat;
+import mchorse.bbs_mod.ui.input.WheelAccumulator;
+import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import net.minecraft.client.MinecraftClient;
+
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWGamepadState;
-import org.lwjgl.system.MemoryStack;
 
 /**
- * Client adapter that polls the first connected GLFW gamepad for the currently focused
- * BBS window (main or detached), reading all 16 Xbox buttons/triggers and both sticks
- * using the customizable bindings in {@link GamepadSettings}.
+ * Drives one menu with the gamepad while the window of the menu has the focus.
+ *
+ * <p>The controller attaches when the menu gets the gamepad and detaches when it loses it (another
+ * window, another menu, the gamepad unplugged). What is held at the moment of attaching is ignored
+ * until it is let go, and what it holds at the moment of detaching is released.</p>
  */
 public final class GamepadInputController
 {
     private static final float PRECISION_MULTIPLIER = 0.35F;
+    /** Movement of the system cursor, in window pixels, that gives the cursor back to the mouse. */
+    private static final double MOUSE_THRESHOLD = 2D;
 
-    private final boolean[] prevButtons = new boolean[GamepadButton.values().length];
-    private final float[] stickBuf = new float[2];
+    private final GamepadButton[] all = GamepadButton.values();
+    private final boolean[] down = new boolean[this.all.length];
+    /** The action each button pressed, kept so its release matches even if the binding changes meanwhile. */
+    private final GamepadAction[] pressed = new GamepadAction[this.all.length];
+    private final KeyRepeat[] repeats = new KeyRepeat[this.all.length];
+    private final WheelAccumulator wheel = new WheelAccumulator();
+    private final float[] stick = new float[2];
+    private final double[] rawX = new double[1];
+    private final double[] rawY = new double[1];
 
-    private boolean active;
-    private float cursorX;
-    private float cursorY;
-    private int lastOsMouseX = Integer.MIN_VALUE;
-    private int lastOsMouseY = Integer.MIN_VALUE;
-    private long lastFrameMs;
+    private boolean attached;
+    private boolean dispatching;
+    private double mouseX;
+    private double mouseY;
+    private long lastFrame;
 
-    public boolean isActive()
+    public GamepadInputController()
     {
-        return this.active && BBSSettings.gamepadMode.get();
-    }
-
-    public int getCursorX()
-    {
-        return Math.round(this.cursorX);
-    }
-
-    public int getCursorY()
-    {
-        return Math.round(this.cursorY);
-    }
-
-    public void poll(UIBaseMenu menu, int osMouseX, int osMouseY)
-    {
-        if (!BBSSettings.gamepadMode.get())
+        for (int i = 0; i < this.repeats.length; i++)
         {
-            this.reset(menu);
+            this.repeats[i] = new KeyRepeat();
+        }
+    }
+
+    /**
+     * @param parked whether the menu has given the mouse to the actor or the camera: there is no
+     * cursor then, but the buttons keep working
+     */
+    public void poll(UIBaseMenu menu, int mouseX, int mouseY, boolean parked)
+    {
+        GamepadInput input = BBSModClient.getGamepad();
+        DetachedWindow window = BBSModClient.getWindows().getActive();
+        long handle = BBSSettings.gamepadMode.get() ? this.getFocusedHandle(window) : 0L;
+
+        if (handle == 0L || !input.getDevice().refresh())
+        {
+            this.detach(menu);
 
             return;
         }
 
-        if (this.lastOsMouseX != Integer.MIN_VALUE && (osMouseX != this.lastOsMouseX || osMouseY != this.lastOsMouseY))
+        GamepadSnapshot snapshot = input.getDevice().getSnapshot();
+
+        if (!this.attached)
         {
-            this.active = false;
-        }
-
-        this.lastOsMouseX = osMouseX;
-        this.lastOsMouseY = osMouseY;
-
-        if (!this.isCurrentWindowFocused())
-        {
-            return;
-        }
-
-        int jid = findFirstGamepad();
-
-        if (jid < 0)
-        {
-            this.active = false;
+            this.attach(snapshot, handle);
 
             return;
         }
 
         long now = System.currentTimeMillis();
-        float dt = this.lastFrameMs == 0L ? 0.016F : Math.min(0.05F, Math.max(0.001F, (now - this.lastFrameMs) / 1000F));
-        this.lastFrameMs = now;
+        float delta = Math.min(0.05F, (now - this.lastFrame) / 1000F);
 
-        try (MemoryStack stack = MemoryStack.stackPush())
+        this.lastFrame = now;
+
+        if (parked || this.wasMouseMoved(handle))
         {
-            GLFWGamepadState state = GLFWGamepadState.malloc(stack);
+            input.getPointer().clear(menu);
+        }
 
-            if (!GLFW.glfwGetGamepadState(jid, state))
-            {
-                return;
-            }
+        if (!parked)
+        {
+            boolean precision = this.isHeld(snapshot, GamepadAction.PRECISION);
 
-            float deadzone = GamepadSettings.getDeadzone();
-            float threshold = GamepadSettings.getTriggerThreshold();
-            boolean precision = this.isPrecisionHeld(state, threshold);
+            this.movePointer(menu, window, snapshot, mouseX, mouseY, delta * (precision ? PRECISION_MULTIPLIER : 1F));
+            this.scroll(menu, snapshot, mouseX, mouseY, delta * (precision ? PRECISION_MULTIPLIER : 1F));
+        }
 
-            GamepadInputMath.shapeStick(
-                state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X),
-                state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y),
-                deadzone,
-                this.stickBuf
-            );
+        for (int i = 0; i < this.all.length && this.attached; i++)
+        {
+            this.handleButton(menu, window, snapshot, i, now, mouseX, mouseY, parked);
+        }
+    }
 
-            if (this.stickBuf[0] != 0F || this.stickBuf[1] != 0F)
-            {
-                float speed = GamepadSettings.getCursorSpeed() * (precision ? PRECISION_MULTIPLIER : 1F);
+    /** Lets go of everything the gamepad holds in this menu and hides its cursor. */
+    public void detach(UIBaseMenu menu)
+    {
+        if (!this.attached)
+        {
+            return;
+        }
 
-                this.ensureActive(menu, osMouseX, osMouseY);
-                this.cursorX = GamepadInputMath.clampCoord(this.cursorX + this.stickBuf[0] * speed * dt, menu.width);
-                this.cursorY = GamepadInputMath.clampCoord(this.cursorY + this.stickBuf[1] * speed * dt, menu.height);
-            }
+        this.attached = false;
 
-            int cx = this.active ? this.getCursorX() : osMouseX;
-            int cy = this.active ? this.getCursorY() : osMouseY;
+        for (int i = 0; i < this.all.length; i++)
+        {
+            this.release(menu, i, menu.context.mouseX, menu.context.mouseY);
+        }
 
-            GamepadInputMath.shapeStick(
-                state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X),
-                state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y),
-                deadzone,
-                this.stickBuf
-            );
+        BBSModClient.getGamepad().getPointer().clear(menu);
+    }
 
-            if (this.stickBuf[0] != 0F || this.stickBuf[1] != 0F)
-            {
-                float scrollSpeed = GamepadSettings.getScrollSpeed() * (precision ? PRECISION_MULTIPLIER : 1F);
-                double h = -this.stickBuf[0] * scrollSpeed * dt;
-                double v = -this.stickBuf[1] * scrollSpeed * dt;
+    /** @return whether the event being delivered to the menu comes from the gamepad */
+    public boolean isDispatching()
+    {
+        return this.dispatching;
+    }
 
-                menu.mouseScrolled(cx, cy, h, v);
-            }
-
-            for (GamepadButton button : GamepadButton.values())
-            {
-                this.handleButton(menu, state, button, threshold, cx, cy, osMouseX, osMouseY);
-            }
+    /** A click of the real mouse happens where the real mouse is, so the cursor goes back to it. */
+    public void onMouseClicked(UIBaseMenu menu)
+    {
+        if (!this.dispatching)
+        {
+            BBSModClient.getGamepad().getPointer().clear(menu);
         }
     }
 
     public void renderCursor(UIBaseMenu menu)
     {
-        if (!this.isActive())
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+
+        if (!pointer.isActive(menu))
         {
             return;
         }
 
-        int x = this.getCursorX();
-        int y = this.getCursorY();
+        int x = pointer.getX();
+        int y = pointer.getY();
         int accent = BBSSettings.primaryColor(Colors.A100);
 
         menu.context.batcher.box(x - 5, y - 1, x + 6, y + 2, accent);
@@ -154,195 +155,192 @@ public final class GamepadInputController
         menu.context.batcher.box(x, y - 4, x + 1, y + 5, Colors.WHITE);
     }
 
-    private void handleButton(UIBaseMenu menu, GLFWGamepadState state, GamepadButton button, float threshold, int cx, int cy, int osMouseX, int osMouseY)
+    private void attach(GamepadSnapshot snapshot, long handle)
     {
-        boolean down = readButton(state, button, threshold);
-        int ordinal = button.ordinal();
-        boolean wasDown = this.prevButtons[ordinal];
+        this.attached = true;
+        this.lastFrame = System.currentTimeMillis();
+        this.wheel.reset();
 
-        this.prevButtons[ordinal] = down;
+        for (int i = 0; i < this.all.length; i++)
+        {
+            this.down[i] = snapshot.isDown(this.all[i]);
+        }
 
-        if (down == wasDown)
+        GLFW.glfwGetCursorPos(handle, this.rawX, this.rawY);
+
+        this.mouseX = this.rawX[0];
+        this.mouseY = this.rawY[0];
+    }
+
+    /**
+     * The main menu is rendered with no active window even while a detached one has the focus, so it
+     * has to check that none has it.
+     */
+    private long getFocusedHandle(DetachedWindow window)
+    {
+        if (window != null)
+        {
+            return window.isFocused() ? window.getHandle() : 0L;
+        }
+
+        long main = MinecraftClient.getInstance().getWindow().getHandle();
+
+        return BBSModClient.getWindows().inputHandle() == 0L && GLFW.glfwGetWindowAttrib(main, GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE ? main : 0L;
+    }
+
+    private boolean wasMouseMoved(long handle)
+    {
+        GLFW.glfwGetCursorPos(handle, this.rawX, this.rawY);
+
+        if (Math.abs(this.rawX[0] - this.mouseX) <= MOUSE_THRESHOLD && Math.abs(this.rawY[0] - this.mouseY) <= MOUSE_THRESHOLD)
+        {
+            return false;
+        }
+
+        this.mouseX = this.rawX[0];
+        this.mouseY = this.rawY[0];
+
+        return true;
+    }
+
+    private void movePointer(UIBaseMenu menu, DetachedWindow window, GamepadSnapshot snapshot, int mouseX, int mouseY, float delta)
+    {
+        GamepadInputMath.shapeStick(snapshot.leftX, snapshot.leftY, GamepadSettings.getDeadzone(), this.stick);
+
+        if (this.stick[0] == 0F && this.stick[1] == 0F)
         {
             return;
         }
 
-        GamepadAction action = GamepadSettings.getAction(button);
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+        float speed = GamepadSettings.getCursorSpeed() * delta;
 
-        if (action == GamepadAction.NONE || action == GamepadAction.PRECISION)
+        pointer.activate(menu, window, mouseX, mouseY);
+        pointer.move(this.stick[0] * speed, this.stick[1] * speed);
+    }
+
+    private void scroll(UIBaseMenu menu, GamepadSnapshot snapshot, int mouseX, int mouseY, float delta)
+    {
+        GamepadInputMath.shapeStick(snapshot.rightX, snapshot.rightY, GamepadSettings.getDeadzone(), this.stick);
+
+        if (this.stick[0] == 0F && this.stick[1] == 0F)
+        {
+            this.wheel.reset();
+
+            return;
+        }
+
+        float speed = GamepadSettings.getScrollSpeed() * delta;
+
+        this.wheel.add(-this.stick[0] * speed, -this.stick[1] * speed);
+
+        int x = this.wheel.consumeX();
+        int y = this.wheel.consumeY();
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+        boolean active = pointer.isActive(menu);
+
+        for (int i = 0, c = Math.max(Math.abs(x), Math.abs(y)); i < c; i++)
+        {
+            menu.mouseScrolled(active ? pointer.getX() : mouseX, active ? pointer.getY() : mouseY, Integer.signum(x), Integer.signum(y));
+        }
+    }
+
+    private void handleButton(UIBaseMenu menu, DetachedWindow window, GamepadSnapshot snapshot, int index, long now, int mouseX, int mouseY, boolean parked)
+    {
+        boolean isDown = snapshot.isDown(this.all[index]);
+        boolean wasDown = this.down[index];
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+
+        this.down[index] = isDown;
+
+        if (isDown && !wasDown)
+        {
+            GamepadAction action = GamepadSettings.getAction(this.all[index]);
+
+            if (action == GamepadAction.NONE || action == GamepadAction.PRECISION)
+            {
+                return;
+            }
+
+            if (!parked)
+            {
+                pointer.activate(menu, window, mouseX, mouseY);
+            }
+
+            this.pressed[index] = action;
+            this.repeats[index].start(now);
+            this.dispatch(() -> this.getDispatcher().press(menu, action, this.getX(menu, mouseX), this.getY(menu, mouseY)));
+        }
+        else if (isDown && this.pressed[index] != null && this.repeats[index].poll(now))
+        {
+            this.dispatch(() -> this.getDispatcher().repeat(menu, this.pressed[index]));
+        }
+        else if (!isDown)
+        {
+            this.release(menu, index, this.getX(menu, mouseX), this.getY(menu, mouseY));
+        }
+    }
+
+    private void release(UIBaseMenu menu, int index, int x, int y)
+    {
+        GamepadAction action = this.pressed[index];
+
+        if (action == null)
         {
             return;
         }
 
-        if (down)
-        {
-            this.ensureActive(menu, osMouseX, osMouseY);
-            cx = this.getCursorX();
-            cy = this.getCursorY();
-        }
-
-        this.dispatchAction(menu, action, down, cx, cy);
+        this.pressed[index] = null;
+        this.repeats[index].stop();
+        this.dispatch(() -> this.getDispatcher().release(menu, action, x, y));
     }
 
-    private void dispatchAction(UIBaseMenu menu, GamepadAction action, boolean down, int cx, int cy)
+    /** Marks the events as the gamepad's own, so they aren't taken for clicks of the real mouse. */
+    private void dispatch(Runnable events)
     {
-        switch (action)
+        boolean previous = this.dispatching;
+
+        this.dispatching = true;
+
+        try
         {
-            case LEFT_CLICK ->
-            {
-                if (down) menu.mouseClicked(cx, cy, 0);
-                else menu.mouseReleased(cx, cy, 0);
-            }
-            case RIGHT_CLICK ->
-            {
-                if (down) menu.mouseClicked(cx, cy, 1);
-                else menu.mouseReleased(cx, cy, 1);
-            }
-            case MIDDLE_CLICK ->
-            {
-                if (down) menu.mouseClicked(cx, cy, 2);
-                else menu.mouseReleased(cx, cy, 2);
-            }
-            case ESCAPE ->
-            {
-                if (down) menu.handleKey(GLFW.GLFW_KEY_ESCAPE, 0, GLFW.GLFW_PRESS, 0);
-            }
-            case SPACE ->
-            {
-                if (down) menu.handleKey(GLFW.GLFW_KEY_SPACE, 0, GLFW.GLFW_PRESS, 0);
-            }
-            case ENTER ->
-            {
-                if (down) menu.handleKey(GLFW.GLFW_KEY_ENTER, 0, GLFW.GLFW_PRESS, 0);
-            }
-            case BACK ->
-            {
-                if (down && !menu.mouseClicked(cx, cy, 3))
-                {
-                    menu.handleKey(GLFW.GLFW_KEY_LEFT, 0, GLFW.GLFW_PRESS, 0);
-                }
-            }
-            case FORWARD ->
-            {
-                if (down && !menu.mouseClicked(cx, cy, 4))
-                {
-                    menu.handleKey(GLFW.GLFW_KEY_RIGHT, 0, GLFW.GLFW_PRESS, 0);
-                }
-            }
-            case ARROW_UP ->
-            {
-                if (down) menu.handleKey(GLFW.GLFW_KEY_UP, 0, GLFW.GLFW_PRESS, 0);
-            }
-            case ARROW_DOWN ->
-            {
-                if (down) menu.handleKey(GLFW.GLFW_KEY_DOWN, 0, GLFW.GLFW_PRESS, 0);
-            }
-            case DELETE ->
-            {
-                if (down) menu.handleKey(GLFW.GLFW_KEY_DELETE, 0, GLFW.GLFW_PRESS, 0);
-            }
-            default -> {}
+            events.run();
+        }
+        finally
+        {
+            this.dispatching = previous;
         }
     }
 
-    private boolean isPrecisionHeld(GLFWGamepadState state, float threshold)
+    private GamepadActionDispatcher getDispatcher()
     {
-        for (GamepadButton button : GamepadButton.values())
+        return BBSModClient.getGamepad().getDispatcher();
+    }
+
+    private int getX(UIBaseMenu menu, int mouseX)
+    {
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+
+        return pointer.isActive(menu) ? pointer.getX() : mouseX;
+    }
+
+    private int getY(UIBaseMenu menu, int mouseY)
+    {
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+
+        return pointer.isActive(menu) ? pointer.getY() : mouseY;
+    }
+
+    private boolean isHeld(GamepadSnapshot snapshot, GamepadAction action)
+    {
+        for (GamepadButton button : this.all)
         {
-            if (GamepadSettings.getAction(button) == GamepadAction.PRECISION && readButton(state, button, threshold))
+            if (snapshot.isDown(button) && GamepadSettings.getAction(button) == action)
             {
                 return true;
             }
         }
 
         return false;
-    }
-
-    private static boolean readButton(GLFWGamepadState state, GamepadButton button, float threshold)
-    {
-        return switch (button)
-        {
-            case A -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_A) == GLFW.GLFW_PRESS;
-            case B -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_B) == GLFW.GLFW_PRESS;
-            case X -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_X) == GLFW.GLFW_PRESS;
-            case Y -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_Y) == GLFW.GLFW_PRESS;
-            case LB -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER) == GLFW.GLFW_PRESS;
-            case RB -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER) == GLFW.GLFW_PRESS;
-            case LT -> (state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER) + 1F) * 0.5F >= threshold;
-            case RT -> (state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) + 1F) * 0.5F >= threshold;
-            case L3 -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_THUMB) == GLFW.GLFW_PRESS;
-            case R3 -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_THUMB) == GLFW.GLFW_PRESS;
-            case DPAD_UP -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP) == GLFW.GLFW_PRESS;
-            case DPAD_DOWN -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN) == GLFW.GLFW_PRESS;
-            case DPAD_LEFT -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT) == GLFW.GLFW_PRESS;
-            case DPAD_RIGHT -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT) == GLFW.GLFW_PRESS;
-            case VIEW -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_BACK) == GLFW.GLFW_PRESS;
-            case MENU -> state.buttons(GLFW.GLFW_GAMEPAD_BUTTON_START) == GLFW.GLFW_PRESS;
-        };
-    }
-
-    private void ensureActive(UIBaseMenu menu, int osMouseX, int osMouseY)
-    {
-        if (!this.active)
-        {
-            this.cursorX = osMouseX >= 0 && osMouseX < menu.width ? osMouseX : menu.width / 2F;
-            this.cursorY = osMouseY >= 0 && osMouseY < menu.height ? osMouseY : menu.height / 2F;
-            this.active = true;
-        }
-    }
-
-    private void reset(UIBaseMenu menu)
-    {
-        if (this.active)
-        {
-            int cx = this.getCursorX();
-            int cy = this.getCursorY();
-
-            for (GamepadButton button : GamepadButton.values())
-            {
-                if (this.prevButtons[button.ordinal()])
-                {
-                    GamepadAction action = GamepadSettings.getAction(button);
-
-                    if (action == GamepadAction.LEFT_CLICK || action == GamepadAction.RIGHT_CLICK || action == GamepadAction.MIDDLE_CLICK)
-                    {
-                        this.dispatchAction(menu, action, false, cx, cy);
-                    }
-                }
-            }
-        }
-
-        this.active = false;
-        this.lastFrameMs = 0L;
-
-        for (int i = 0; i < this.prevButtons.length; i++)
-        {
-            this.prevButtons[i] = false;
-        }
-    }
-
-    private boolean isCurrentWindowFocused()
-    {
-        long handle = BBSModClient.getWindows().inputHandle();
-
-        if (handle == 0L)
-        {
-            handle = Window.getWindow();
-        }
-
-        return handle != 0L && GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE;
-    }
-
-    private static int findFirstGamepad()
-    {
-        for (int jid = GLFW.GLFW_JOYSTICK_1; jid <= GLFW.GLFW_JOYSTICK_LAST; jid++)
-        {
-            if (GLFW.glfwJoystickPresent(jid) && GLFW.glfwJoystickIsGamepad(jid))
-            {
-                return jid;
-            }
-        }
-
-        return -1;
     }
 }
