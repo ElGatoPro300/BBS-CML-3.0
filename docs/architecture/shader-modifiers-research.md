@@ -1,6 +1,6 @@
 # Shader modifiers — research note
 
-> **Status:** research only (2026-12-03). No blueprint, no phases, no code. It gathers what other Minecraft rendering projects do with custom and prefabricated shaders, so the design of the **Shaders** category of modifiers (`ModifierUiCategory.SHADERS`, empty today) starts from proven ideas instead of guesses.
+> **Status:** research only (2026-12-03, last updated 2026-12-23). No blueprint, no phases, no code. **Section 14 is the current design for effects on forms** (redraw over the lit form, plus the clip-position bridge for holes and their shadows); mode D is rejected. Where an earlier section disagrees with section 14, section 14 wins. It gathers what other Minecraft rendering projects do with custom and prefabricated shaders, so the design of the **Shaders** category of modifiers (`ModifierUiCategory.SHADERS`, empty today) starts from proven ideas instead of guesses.
 > **Purpose and rule:** the projects listed in section 2 were studied to learn their **architecture and ideas**, not to take their code. **No code is copied from them**: the 3.0 system is written from scratch on its own contracts (Domain / Adapter split, capabilities, zero-UI domain). Studying how others already solved the same problems cuts the design work and, above all, the research, the spikes and the in-game testing: it avoids inventing from zero what has already been proven to work (or proven not to). Some of the studied projects carry non-commercial licenses, which is one more reason to take concepts only. Credit for each idea goes to its project.
 > Related: [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities, `ICopyDrawEffect`), [shader-pack-patches.md](shader-pack-patches.md) (what already depends on pack patches), [framebuffer-pbr-blueprint.md](framebuffer-pbr-blueprint.md), [how-to-modifier.md](how-to-modifier.md).
 
@@ -89,13 +89,15 @@ Its own notes list the costs:
 
 | Mode | How | Under a shader pack | Reference |
 |---|---|---|---|
-| **A. In-pipeline** | A hook function in the mod's model program (`model.fsh`), one compiled variant per shader | Only without a pack, and in the post-composite (No shading) queue, which already draws with the BBS model program | Photon's modular particle material (Kila); the current colour / PBR path of 3.0 |
+| **A. In-pipeline** (replaced by F) | A hook function in the mod's model program (`model.fsh`), one compiled variant per shader | Only without a pack, and in the post-composite (No shading) queue, which already draws with the BBS model program | Photon's modular particle material (Kila); the current colour / PBR path of 3.0 |
 | **B. Deferred replacement** | Cancel the form, re-render it alone after the pack, composite with the shader | Always works; **loses the pack's lighting** | BBS VFX (section 4) |
 | **C. Filter over the form's coverage** | The pack draws the form normally; its coverage mask is captured; a full-screen pass applies the shader to the scene colour inside the mask | Works and **keeps the pack's lighting**; cannot show what is behind the form (dissolve, see-through) | Photon's mask groups; the glow and outline masks of 3.0 |
-| **D. Injected surface** | The material's surface function is injected into the pack's own entity gbuffers programs, gated by a per-draw id; the pack lights it | Works with any pack that uses the standard sampler names; **keeps the pack's lighting, shadows and PBR**; costs a pack recompile when a new shader appears | KilaGraph (section 9.2) |
+| **D. Injected surface** (**rejected**, 2026-12-23) | The material's surface function is injected into the pack's own entity gbuffers programs, gated by a per-draw id; the pack lights it | Depends on the source of each pack; costs a pack recompile when a new shader appears | KilaGraph (section 9.2) |
 | **E. Own programs, handed back to the pack** | The form is drawn with the mod's programs into a premultiplied layer that is composited into the pack's translucent layer (or after the pack's final pass) | Works with any pack; **the pack's bloom, fog and tonemap apply**, its lighting and shadows do not | Photon particles and models (section 9.1) |
+| **F. Redraw over the lit form** (**main route**) | The form is drawn as always; then a program of the mod redraws the same geometry over it, **reading the colour that was already lit** | Works without touching the pack; **keeps the pack's lighting and received shadows**, and its bloom, fog and tonemap where the pack lights before its translucents (section 14.2) | Photon's materials that read the scene colour (section 14.1) |
+| **Clip-position bridge** (companion of F) | The clip positions the pack's own program computes are captured, and holes are cut in the depth with them (section 14.3) | Exact holes, on screen and in the pack's shadow | Own idea, tested outside the game |
 
-Proposal: the mode is a **property of each effect**. A prefabricated or custom shader declares which modes it supports, and the modifier picks the right one depending on whether a pack is active. With a pack, D is the first choice for surface shaders (the form still looks lit by the pack), E for emissive or effect-like materials that the pack would light wrongly, and B / C as fallbacks. Global full-screen effects (camera clips) use the request stack of 3.5 directly.
+Proposal: the mode is a **property of each effect**, and the user does not pick it. Effects on the surface of a form use F, with the bridge when they cut holes; effects that move pixels inside the form use C; effects that leave the silhouette use B. Global full-screen effects (camera clips) use the request stack of 3.5 directly.
 
 ## 6. What 3.0 already has
 
@@ -108,16 +110,16 @@ Proposal: the mode is a **property of each effect**. A prefabricated or custom s
 | Piece | Feasibility | Note |
 |---|---|---|
 | Custom + prefabricated full-screen effects (global or masked) | High | Most infrastructure exists; the risk is the contract of the include and the reserved names. |
-| Surface shaders on forms | Medium-high | Mode A without a pack; under a pack mode D (generic injection, no per-pack patch) or E, with B and C as fallbacks. 3.0 already rewrites the pack's entity programs (section 9.4), so D builds on existing infrastructure. |
+| Effects on the surface of forms | Medium-high | Mode F, one route with and without a pack (section 14), with B and C for what it cannot do. No pack source is touched. To confirm in game with a spike first. |
 | Node editor | Later, large | The compiler is the smaller part; the **node canvas UI** is the large one. Doing 3.1 and 3.2 right now keeps it additive. |
 
 ## 8. Open decisions (before a blueprint)
 
-1. Scope of version 1: full-screen only (global and masked), or surface shaders too?
-2. Format of a user shader: Minecraft's core-shader trio (json + vsh + fsh) or one `.fsh` with a parameter header (type, range, colour, label)? User labels are data, not localized strings.
-3. Default behaviour under a pack for surface shaders: D (injection) with E, B or C as fallbacks, or a smaller set?
-4. Migrate `EffectsClip` and the seven fixed shader classes inside this series or in a separate one?
-5. Is a pack recompile (a few seconds) acceptable the first time a new surface shader is used under a pack (mode D), or should D only offer shaders known at load time?
+1. ~~Scope of version 1.~~ **Closed:** three deliveries, each useful by itself (section 14.6).
+2. ~~Format of a user shader.~~ **Closed:** one file with a header of directives, where the user writes a function (section 13.4).
+3. ~~Default behaviour under a pack for surface shaders.~~ **Closed:** mode F with the clip-position bridge; D is rejected (section 14).
+4. ~~Migrate `EffectsClip` and the seven fixed shader classes inside this series or in a separate one?~~ **Closed:** inside it, in the second delivery.
+5. ~~Is a pack recompile acceptable for a new surface shader?~~ **No longer applies:** it only concerned mode D. An effect never recompiles the pack.
 
 ## 9. Deeper study: with and without shader packs, and transparency
 
@@ -134,6 +136,8 @@ Photon's custom materials look right with and without a shader pack, on particle
 - Capabilities a pack prevents are **reported once per pack** (a "degradation" list shown in a command and in the editor), so a limit never looks like a bug.
 
 ### 9.2 KilaGraph: the surface injected into the pack's programs (mode D)
+
+> **Rejected for 3.0** (author's decision, 2026-12-23): effects must not depend on the source of the shader packs. Kept as a record of what was studied.
 
 KilaGraph's shader graphs for blocks and entities keep their custom shading **inside the shader pack's own gbuffers programs**, so the pack lights, shadows and post-processes them like any entity:
 
@@ -159,11 +163,10 @@ KilaGraph targets Minecraft 26.1 and its new render pipeline API, so its Java ro
 
 ### 9.4 How this maps onto 3.0
 
-- **Opaque forms with a pack:** mode D. 3.0 already rewrites the pack's entity programs with an AST transformer, gated by uniforms (`ColorMaskShaderTransformer` for albedo, `MaterialShaderTransformer` for the normal and specular reads, see `shader-pack-patches.md`). A surface hook is the general form of those two patches; its sampler-by-name approach would also lower the dependency on recognizing a pack's structure.
-- **Soft (translucent) forms with a pack:** they are replayed back to front after translucent terrain, still through the pack's entity programs, so mode D should reach them too (to be verified in a spike). Materials that read the destination colour fall back to E or B.
-- **No shading forms:** the post-composite queue already draws them with the BBS model program after the pack, which is mode A.
-- **Without a pack:** mode A everywhere.
-- **Emissive or effect-like materials** (holograms, energy, glows) that a pack would light wrongly: mode E, with the pack's bloom and tonemap still applied.
+- **Every form, with and without a pack:** mode F (section 14). It takes from Photon the materials that read the scene colour, and the way it finds where a pack can take colour.
+- **No shading forms:** the post-composite queue already draws them with the BBS model program after the pack, so an effect on them goes in that same draw.
+- **Translucent forms:** the soft queue already replays them after translucent terrain; the redraw goes right after each one, in the same order.
+- **What 3.0 already patches in the packs** (`ColorMaskShaderTransformer`, `MaterialShaderTransformer`, `PackEmissionAdapter`, see `shader-pack-patches.md`) stays as it is. The shader API adds nothing to it.
 - **Traps worth knowing beforehand** (from both libraries): never write into a multi-attachment pack framebuffer with a single-output shader (use a private single-attachment framebuffer); do not bind Minecraft's main target while compositing under Iris (it re-arms Iris' colour and depth lock); after a pack reload GL reuses program ids, so every cache keyed by program id must be dropped; keep the mod's samplers and uniform blocks on high units and binding points so they do not collide with the pack's; Iris matches vertex formats by identity, so a structurally equal but different format silently misses its attribute layout.
 
 ## 10. First prefabricated effect: Pixelate
@@ -187,7 +190,7 @@ What the Pixelate modifier should do:
 
 ## 11. Rough estimate
 
-Everything discussed except the node editor, with a minimal seam for it. Wide margins: section 9 and the mode D work carry most of the uncertainty. Measured against the repository at beta-11: about 490,000 lines of Java, 9.5 MB of compressed classes (about 19 bytes per line), a 15.3 MB jar; the modifiers code is about 73,000 lines, the outline family about 24,000, the Glint series (G0–G12) about 4,700.
+Everything discussed except the node editor, with a minimal seam for it. **Updated 2026-12-23** for section 14: mode D is gone. Wide margins: blocks 8 and 9 carry most of the uncertainty until the in-game spike. Measured against the repository at beta-11: about 490,000 lines of Java, 9.5 MB of compressed classes (about 19 bytes per line), a 15.3 MB jar; the modifiers code is about 73,000 lines, the outline family about 24,000, the Glint series (G0–G12) about 4,700.
 
 | # | Block | Phases | Difficulty | Java lines | Other |
 |---|---|---|---|---|---|
@@ -198,18 +201,18 @@ Everything discussed except the node editor, with a minimal seam for it. Wide ma
 | 5 | **Custom shader** modifier: keyed file, versioned include, picker, errors in the inspector | 3–5 | Medium-high | 1,200–2,000 | 200–400 GLSL |
 | 6 | Global full-screen effects on the same request stack (camera or film clip) | 1–2 | Medium | 500–900 | — |
 | 7 | Migration of `EffectsClip` and the seven fixed shader classes | 3–5 | Medium | +1,500 new, about −2,500 removed | **net negative** |
-| 8 | Surface, mode A (hook in `model.fsh`, variants) across every form family | 4–7 | High | 1,500–3,000 | 200–400 GLSL |
-| 9 | Surface, mode D (injection into the pack programs), with a spike first | 6–9 | **Very high** | 2,500–4,000 | 300–600 GLSL |
-| 10 | Mode E (premultiplied layer, pack target probing, three hand-back paths) | 5–7 | Very high | 2,000–3,500 | 200–400 GLSL |
-| 11 | Mode B as a fallback (can be dropped if C, D and E are enough) | 2–3 | High | 1,000–1,800 | 100–200 GLSL |
+| 8 | **Mode F**: the redraw across the four ways forms are drawn, the moment before translucents, the detection of where the pack takes colour | 6–10 | High | 2,000–3,500 | 200–400 GLSL |
+| 9 | **Clip-position bridge**: a spike in game first (1), then capture, depth cut, shadow pass, fallbacks | 5–8 | High | 1,500–2,500 | 50–100 GLSL |
+| 10 | ~~Mode E~~ out of the core (section 13.1); its target detection moves to block 8 | — | — | — | — |
+| 11 | Mode B (an isolated form), for effects beyond the silhouette | 2–3 | High | 1,000–1,800 | 100–200 GLSL |
 | 12 | **Minimal node seam** (below) | 1–2 | Low-medium | 400–800 | — |
 | 13 | Pure-Java checks, guides, series closures | 3–5 | Low | 800–1,500 | — |
 
 Plus about 150–250 new string keys in the 22 languages (about 3,500–5,500 lines of JSON).
 
-**Totals:** about **45–65 phases** and **18,000–32,000 lines** of new code, closer in size to the outline family than to a single series.
+**Totals:** about **40–55 phases** (the blocks add up to 35–57) and roughly **15,000–26,000 lines** of new code, closer in size to the outline family than to a single series.
 
-**Weight in the jar:** classes +0.35–0.6 MB compressed; strings about 0.35–0.55 MB uncompressed, 0.08–0.12 MB in the jar; GLSL 80–150 KB uncompressed, 25–45 KB in the jar. In all about **+0.4–0.8 MB** on 15.3 MB (3–5 %); about 4–6 % more source code.
+**Weight in the jar** (calculated for the first version of this table, so an upper bound): classes +0.35–0.6 MB compressed; strings about 0.35–0.55 MB uncompressed, 0.08–0.12 MB in the jar; GLSL 80–150 KB uncompressed, 25–45 KB in the jar. In all about **+0.4–0.8 MB** on 15.3 MB (3–5 %); about 4–6 % more source code.
 
 **Minimal node seam (block 12),** so that a future addon can add a node editor without touching the core:
 
@@ -220,13 +223,14 @@ Plus about 150–250 new string keys in the 22 languages (about 3,500–5,500 li
 
 A node addon then only compiles its graph to GLSL that meets that contract and brings its own canvas.
 
-**Tiers:**
+**Deliveries** (they replace the former tiers; section 14.6):
 
-- **Tier 1** (blocks 1–6 and 12): about 16–26 phases and 7,000–12,000 lines. Pixelate, custom full-screen and masked shaders, global effects and the node seam: about 35–40 % of the effort for most of the visible value, moderate risk.
-- **Tier 2** (blocks 7 and 8): the migration and surface shaders without a pack. Medium risk.
-- **Tier 3** (blocks 9–11): surface shaders and materials under shader packs. The most expensive and uncertain part (about 13–19 phases); best as a series of its own that starts with a spike.
+- **First** (blocks 1–6 and 12): about 16–26 phases. Pixelate, custom full-screen and masked shaders, global effects and the node seam. Moderate risk.
+- **Second** (blocks 7, 8 and 11): about 11–18 phases. Effects on the surface of a form, isolated forms, and the migration.
+- **Third** (block 9): about 5–8 phases. Exact holes and their shadows. Its spike runs before the second delivery is committed to.
+- Block 13 is spread over the three.
 
-A read-only spike of what the masks and the current post shaders let the runtime reuse would narrow the Tier 1 figures.
+A read-only spike of what the masks and the current post shaders let the runtime reuse would narrow the figures of the first delivery.
 
 ## 12. Photon materials as surfaces, and transparency by zones
 
@@ -238,34 +242,38 @@ Goal: a "Photon material" modifier (roadmap line L4) that keeps the form's light
 |---|---|---|---|---|
 | **(a)** Feed the form's geometry to Photon's CPU path | Lightmap and Photon's dynamic lights, not BBS lighting | The pack's bloom and tonemap, **not its lighting** (mode E) | **All** (graph, hand-written custom shader, Kila, sprite) | Poor: geometry capture per form family; loses the soft queue, the BBS effects and picking |
 | **(b)** A full program compiled for BBS forms | Whatever lighting the graph does, without the BBS effects | Not lit by the pack; Iris can mask the writes of a program it does not manage | Graphs only | Medium |
-| **(c)** **The material as a surface** | **BBS lighting and every BBS effect** (mode A) | **The pack's lighting, shadows and post-processing** (mode D) | Graphs, and Kila through Photon's Kila-to-graph exporter | **Best**: BBS draws its own geometry |
+| **(c)** **The material as a surface** | **BBS lighting and every BBS effect** | **Open again:** it relied on mode D, now rejected (see below) | Graphs, and Kila through Photon's Kila-to-graph exporter | **Best**: BBS draws its own geometry |
 
-Route (c) is the chosen one. The graph is compiled into a function that returns albedo, alpha and emission (normal and PBR where available) instead of a full program; the lighting built into the graph is removed through the compiler's seams (`litVertexColor()`, `blockVertexColor()`); per draw only the material's uniform block, samplers and the film time are bound. Photon-only nodes (particle data, custom data, dynamic lights) degrade to defaults on a form. Route (a) stays as a fallback for materials that are not graphs and for emissive effects.
+**Under a pack, route (c) has to be studied again** (2026-12-23). A material that only adds to the lit form (scan lines, emission, fresnel) fits mode F as it is. One that **replaces the base colour** does not get the pack's lighting from it, because the redraw reads a colour that is already lit (section 14.5). Its options are its own lighting, as Photon does everywhere, or the texture option of section 14.7. To close before the L4 blueprint. Without a pack the route needs a surface hook in `model.fsh`, which mode F does not build, so that hook becomes part of L4.
+
+Route (c) is still the preferred one. The graph is compiled into a function that returns albedo, alpha and emission (normal and PBR where available) instead of a full program; the lighting built into the graph is removed through the compiler's seams (`litVertexColor()`, `blockVertexColor()`); per draw only the material's uniform block, samplers and the film time are bound. Photon-only nodes (particle data, custom data, dynamic lights) degrade to defaults on a form. Route (a) stays as a fallback for materials that are not graphs and for emissive effects.
 
 **KilaGraph versions:** the 26.x branches already produce the surface as a function (`buildInjectionSnippet()`, with the full PBR struct). The 1.21 branch (Photon 1.21.1, BBS 3.0) does not: its fragment output is only base colour, alpha, emission and a cutoff (`FragmentOutputs`), and the final assembly (`assembleFragment`) is private, while the input seams (attributes, spaces, scene samplers, vertex inputs and prologue) are protected. On 1.21.1 the options are an upstream seam or backport, assembling the function from the generated fragment source, or a later port to 26.x.
 
 ### 12.2 Transparency or invisibility by zones
 
-A surface returns **alpha**, so a shader can hide or fade parts of a form by any rule the shader computes: a noise dissolve, a plane or sphere cut, a gradient along the object, a texture mask, a mask driven by keyed parameters. The same applies to user custom shaders on the surface hook, not only to Photon materials. Whole limbs do not need a shader: the Limb scope already reaches them; the shader is for zones **inside** a limb or across limbs.
+A surface returns **alpha**, so a shader can hide or fade parts of a form by any rule the shader computes: a noise dissolve, a plane or sphere cut, a gradient along the object, a texture mask, a mask driven by keyed parameters. The same applies to user custom shaders on a form, not only to Photon materials. Whole limbs do not need a shader: the Limb scope already reaches them; the shader is for zones **inside** a limb or across limbs.
 
-| Case | Without a pack (mode A) | With a pack (mode D) | What it needs |
+| Case | Without a pack | With a pack | What it needs |
 |---|---|---|---|
-| **Invisible zones** (alpha 0, cutout) | Discard in `model.fsh`: works, exact cutoff | Through the pack's cutout entity program: works, but the pack applies **its own** alpha test (about 0.1), not the material's cutoff | Nothing special; the shadow program is injected too, so hidden zones also leave the shadow |
-| **Partly transparent zones** (0 < alpha < 1) | Must go through the **soft queue** (sorted, after translucent terrain) | Must go to the pack's **translucent** entity program | The material must **declare** that it may be translucent: today the soft queue decides from the form's opacity known on the CPU (`SoftOpacityPolicy`), and a per-pixel alpha computed in the shader is invisible to that decision. Drawn in the opaque path it would write depth and show the wrong things behind it |
+| **Invisible zones** (alpha 0, cutout) | Exact: the depth is cut first and the form is drawn where it matches | Exact, on screen and in the pack's shadow, through the clip-position bridge (section 14.3) | The effect declares that it cuts holes |
+| **Partly transparent zones** (0 < alpha < 1) | Must go through the **soft queue** (sorted, after translucent terrain) | The same queue: the redraw mixes the lit form with a copy of what was behind it | The effect must **declare** that it may be translucent: today the soft queue decides from the form's opacity known on the CPU (`SoftOpacityPolicy`), and a per-pixel alpha computed in the shader is invisible to that decision. Drawn in the opaque path it would write depth and show the wrong things behind it |
 
 Notes:
 
 - The material's alpha multiplies with the form's own opacity (Color Alpha, soft transparency) instead of replacing it.
-- Partial transparency in shadows keeps using the existing shadow dither of translucent forms.
+- In a shadow a zone is a hole or it is solid. Partial transparency keeps using the existing shadow dither of translucent forms.
 - Mode C (a filter over the form's coverage) cannot do this, since it cannot show what is behind the form; mode B can, but without the pack's lighting.
 - Zones defined in object space need the object-space position as an input of the surface; the BBS compile target provides it.
 
 ## 13. Later decisions and clarifications (2026-12-04)
 
+> Updated 2026-12-23 where mode D was mentioned. The current route for effects on forms is section 14.
+
 ### 13.1 Scope changes
 
-- **Mode E leaves the core.** The premultiplied layer handed back to the pack (section 9.1) is very heavy (about 5–7 very hard phases, 2,000–3,500 lines) and is mainly the fallback of the "Photon material" modifier for materials that are not graphs. Photon already has that pipeline, so it stays in the Photon addon. The core estimate drops to about **40–55 phases**.
-- **Mode B (an isolated form)** moves to Tier 2: several effects need it (turbulence, effects beyond the silhouette, break-apart dissolves) and it is moderate. The closed-source addon BBS Aura confirms the approach on 1.20 / 1.21 under Iris (a local study note keeps the details).
+- **Mode E leaves the core.** The premultiplied layer handed back to the pack (section 9.1) is very heavy (about 5–7 very hard phases, 2,000–3,500 lines) and is mainly the fallback of the "Photon material" modifier for materials that are not graphs. Photon already has that pipeline, so it stays in the Photon addon. **One part comes back** (2026-12-23): detecting where a pack can take colour, which mode F needs.
+- **Mode B (an isolated form)** goes in the second delivery: several effects need it (turbulence, effects beyond the silhouette, break-apart dissolves) and it is moderate. The closed-source addon BBS Aura confirms the approach on 1.20 / 1.21 under Iris (a local study note keeps the details).
 - **Out of the core:** the node editor (future addon), the "Photon material" modifier and mode E (Photon addon), a procedural effect form (separate idea, below). Large effect libraries are **data, not code**: once the user shader format exists, a prefabricated effect is a shader file with its header, shared like any asset.
 - **First phase of L3:** the per-instance parameter schema (finding F3 of [modifiers-audit.md](modifiers-audit.md)), so that tracks and panel rows are generated from a schema instead of per-type string lists and hand-built panels.
 
@@ -273,8 +281,8 @@ Notes:
 
 | Wanted | Shader API alone? | Route |
 |---|---|---|
-| Procedural look on the form (noise, scan lines, hologram, dissolve, fresnel) | Yes | Surface (modes A, D) |
-| Procedural deformation (wobble, inflate, shake) | Yes | Vertex displacement of the surface |
+| Procedural look on the form (noise, scan lines, hologram, dissolve, fresnel) | Yes | Mode F, with the clip-position bridge when it cuts holes |
+| Procedural deformation (wobble, inflate, shake) | Yes, to confirm | The geometry is moved **before** the pack draws it, so body and shadow agree (section 14.5) |
 | Effects beyond the silhouette (flames, halo, tentacles, rising blocks) | Yes | Mode B with a coverage disc |
 | Volumes without geometry anchored to a point or a form (dome, beam, smoke, shield) | Yes | Full-screen pass with depth, raymarching analytic shapes |
 | **New geometry** (expanding rings, sparks, ribbons, bolts, grids) | **No**: a shader does not create triangles | A **procedural effect form** (like the closed-source BBS FX Toolkit), particles or Photon; it can then carry a material from the API |
@@ -283,19 +291,19 @@ The procedural form is a separate idea (its own form or an addon), not part of t
 
 ### 13.3 Several effects at once
 
-Not limited to one effect per form, provided composition is designed in from Tier 1:
+Not limited to one effect per form, provided composition is designed in from the first delivery:
 
 - **Screen and mask effects** chain as passes in stack order (each reads the previous result).
 - **Surface effects** compose inside the shader: each effect is a function that takes a surface and returns a surface, chained in stack order; each active combination compiles once as a cached variant (like Photon's Kila modules).
 - **Isolated-form effects** share **one buffer per form** and run as passes on it (cost per form, not per effect).
-- **Across families** the pipeline order is fixed: surface (while drawing), isolation, mask and screen, then global; inside a family the stack order rules. Each modifier keeps its own scope.
+- **Across families** the pipeline order is fixed: surface (right after the form is lit), isolation, mask and screen, then global; inside a family the stack order rules. Each modifier keeps its own scope.
 - **Requests to the same global effect** blend by weight through the per-frame request stack.
 - **Limits:** cost per pass and per isolated buffer (a warning or a configurable cap, like BBS Aura's); first-use compile of a new surface combination; two effects that both **replace** the same thing do not mix (the last one wins). Each effect therefore declares its family and whether it **modifies** or **replaces**.
-- **Under a pack (mode D)** a recompile per new combination would be too costly: inject a **generic chain of a few slots** (for example up to four surface ids per draw) instead of one function per combination. To decide in the Tier 3 blueprint.
+- **Under a pack** nothing changes: the combination is a variant of the mod's own program, so the pack is never recompiled and there is no limit of slots.
 
 ### 13.4 Proposed base contract (step 0, to sign off before the L3 blueprint)
 
-1. **The user writes a function, not a program.** The engine generates `main()`, the inputs and the outputs. Per family: `vec4 bbs_effect(BbsInput i)` for screen, mask and isolated effects; `void bbs_surface(inout BbsSurface s, BbsInput i)` (and an optional vertex counterpart) for surface effects. This one choice makes chaining (13.3), pack injection (mode D), node-addon output and Photon materials (L4) fit the same contract.
+1. **The user writes a function, not a program.** The engine generates `main()`, the inputs and the outputs. Per family: `vec4 bbs_effect(BbsInput i)` for screen, mask and isolated effects; `void bbs_surface(inout BbsSurface s, BbsInput i)` (and an optional vertex counterpart) for surface effects. This one choice makes chaining (13.3), node-addon output and Photon materials (L4) fit the same contract. A surface effect also receives **the lit colour of the form** and says whether it cuts holes (section 14).
 2. **One file with a header of directives**, parsed line by line and invisible to GLSL, for example:
    ```glsl
    #pragma bbs version 1
@@ -310,3 +318,95 @@ Not limited to one effect per form, provided composition is designed in from Tie
 4. **Reserved names:** the `bbs_` and `Bbs` prefixes belong to the engine. User parameters are renamed per slot by the engine (for example `s0_strength`), so chained effects never collide.
 5. **Files** live in the BBS assets folder and are referenced by `Link`, with hot reload; a compile error shows in the inspector and the effect falls back to a pass-through.
 6. **How to validate the contract before coding:** write three sample shaders against it (Pixelate as a mask effect, Hologram as a surface effect, a custom glitch as a screen effect) and check that a node graph and a Photon surface could compile to the same function signatures.
+
+## 14. Effects on forms without touching the packs (2026-12-23)
+
+Decided with the author: an effect must work on any form, with and without a shader pack, **without patches per pack and without depending on the source of any pack**. That rejects mode D. The effect is also not drawn into the form's texture as the normal route (section 14.7).
+
+### 14.1 What Photon added on a second reading
+
+Photon was read again (branch `1.21`, v2.2.14; ideas only, as section 2 says). Three things matter here:
+
+- Its materials can **read the scene colour**, and under a pack that is the pack's own texture: already lit, before the tonemap. A material drawn on the geometry of a form can therefore change the lit form instead of replacing it.
+- It hands its image back **before** the pack's final passes when the pack allows it, so bloom, fog and tonemap apply to it. When it cannot, it draws after them (section 9.1).
+- The decision comes from asking OpenGL what the pack's target is, never from a list of packs.
+
+### 14.2 Mode F: redraw over the lit form
+
+1. The form is drawn as today, by BBS or by the pack.
+2. Once the light is computed, the same geometry is drawn again with the effect's program, which receives the lit colour, the object position and normal, the UV, the depth and the film time.
+3. The pack goes on with its own passes.
+
+**When.** Iris runs the pack's deferred passes as translucents begin (`beginTranslucents`: it copies the depth without translucents, then runs them). The redraw of an opaque form goes **right after that and before the water**. BBS has no hook at that point yet: `SoftFlushScheduler` uses `AFTER_TRANSLUCENT` and `LAST`. For packs that light in their last passes, the existing post-composite queue is the place: the pack's lighting is kept and only its bloom and fog are missed.
+
+**The installed packs** (one per family, 21 of 52 zips; found by where the source reads the shadow map, so it is an approximation):
+
+| Where the light is computed | Packs | Effect drawn |
+|---|---|---|
+| Entity program or deferred passes | 9: BSL 8, Complementary Reimagined and Unbound, Bliss, Chocapic13 V7, SEUS PTGI E7 and E9, Shrimple, Rethinking Voxels | Before the pack's final passes |
+| Final passes only | 10: BSL Standard, KUDA, Lagless, SEUS Renewed and v10.1, four Sildur's, Super Shaders | After the pack |
+| No shadows read | 2: the DOF packs | Before |
+
+### 14.3 The clip-position bridge: exact holes and exact shadows
+
+A redraw alone cannot open a hole: the pack already drew the whole form, and it draws the shadow in a pass of its own, with its own distortion of space. The bridge asks the pack's program where it puts each vertex, **without changing its source**:
+
+1. **Capture.** The pack's program runs over the vertices of the form with the rasterizer off, and transform feedback returns its `gl_Position`. This needs one declaration (`glTransformFeedbackVaryings`) **before the program is linked**, a standard OpenGL feature, the same for every pack.
+2. **Cut.** A program of the mod draws only depth at those positions and discards the holes.
+3. **Draw.** The pack draws the form as always, with the depth test at `GL_EQUAL` and no depth writes: only the surviving surface passes.
+
+It works the same in the shadow pass and in the main pass. The holes show what is really behind them (the inside of the form, another limb, the world), light goes in through them, and the pack keeps lighting an opaque form. The same positions serve the redraw of mode F, which then matches the pack's picture even when the pack shifts it for temporal antialiasing.
+
+`BOBJGpuSkinning` already uses transform feedback, so its state handling is a reference.
+
+### 14.4 Tests outside the game
+
+A hidden OpenGL window with a made-up pack program and a player of six boxes, compared with the same effect written inside the pack program. RTX 3060, 1920×1080, shadow map of 2048. The scripts were throwaway.
+
+| Test | Difference with the ideal result |
+|---|---|
+| Mode F, no holes | 0.05 / 255 on average |
+| Mode F, no holes, picture shifted half a pixel | 16.7 / 255; **2.0** with a polygon offset of (-1, -1) |
+| Mode F, holes in two passes (back faces, then front faces) | 1.6 / 255, and 6.4 when shifted: superseded by the bridge |
+| **Bridge, shadow map with bent space** | **0 pixels** of 2.15 million |
+| **Bridge, main view shifted half a pixel** | **0 pixels** of 305,000 |
+| Control: the cut drawn at positions of our own | Almost every pixel is wrong, so the capture is what makes it work |
+
+**Cost on the GPU:** mode F about 0.05–0.1 ms per form without holes. The bridge about 0.05 ms per form in the main view, and 0.37 ms in the shadow map with the form over half of it, far more than usual.
+
+**Not tested:** the game, Iris, a real pack, mode F with the captured positions, and any form other than boxes.
+
+### 14.5 Limits
+
+- **Packs with extra steps.** The capture is direct when the program has no geometry stage and does not write its own depth. Of the 19 packs with a shadow program, 16 are like that; SEUS PTGI E7, Shrimple and Rethinking Voxels have a geometry shader in the shadow (and E7 mentions `gl_FragDepth` there). In the entity program only Bliss mentions `gl_FragDepth`. Fallback: a whole shadow, or the two passes of section 14.4 on screen.
+- **Replacing the base colour and keeping the pack's lighting** is not possible in mode F, since it reads a colour that is already lit. Dividing it by the colour of the texture to get the light back is an idea to test, not a promise.
+- **Deformation.** The pack draws the form undeformed, so a deformed redraw would leave the original visible. The geometry has to be moved before the pack draws it. The base for geometry modifiers of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md) (section 7) is the natural place.
+- **Colour.** Each pack keeps its image in its own range and colour space, so the same effect can vary a little between packs.
+- **Resolution.** Some packs draw the world at a fraction of the screen; Photon reads that scale and mode F has to as well.
+- **One dependency on Iris:** the point where it links the pack's programs, plus the hook of section 14.2. Both are the same for every pack, but an Iris update can move them.
+
+### 14.6 Deliveries, and what goes in an addon
+
+Three deliveries, each useful by itself, so the work can stop after any of them:
+
+1. **Base:** Pixelate, the custom shader (masked and full-screen), global effects, the node seam.
+2. **Effects on the form:** mode F (hologram, fresnel, scan lines, glow, tints), isolated forms, the migration of `EffectsClip`.
+3. **Exact cut:** the bridge (dissolve, holes and their shadows).
+
+**A short spike in game comes before committing to 2 and 3**, with Complementary and a pack of another kind (one that lights in its final passes): the capture through Iris, `GL_EQUAL` in the main and shadow passes, and the redraw before the water.
+
+| In BBS | In addons |
+|---|---|
+| The runtime, mode F, the bridge, masks and scopes | The node editor |
+| The Custom shader modifier | The Photon material modifier (L4) |
+| Pixelate and a few basic effects | Large collections of effects (data files) |
+
+**Why the base is not an addon:** the API lets one register modifiers (`RegisterModifierTypesEvent`, `ModifierCapabilities.register`) and run code around each form (`FormRenderEvents`), but not reach the geometry or change how it is drawn. An addon would need mixins into the inside of BBS and could break with any change there. Separating it later stays possible: the feature lives in a package of its own and **nothing else in the mod depends on it**.
+
+**With the modifiers core:** `IShaderModifier` registers its own table as a `ModifierCapability` (SC4 of [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md)). The four ways a form is drawn are the ones Smear Frames found (its section 16), so the access to the geometry should be shared and not written twice.
+
+### 14.7 Kept for the future: "Render shader into the texture"
+
+An option of an effect, not a route of the system. The effect is evaluated into a texture of the form (each face in its own area), and the form is drawn as always with it, so BBS or the pack lights the result. In the same test it came within 3.4 / 255 at 16 pixels per texel, for about 0.03 ms.
+
+What it could give that mode F does not is a **replaced base colour lit by the pack**. Its costs are a resolution tied to the texture and heavy textures on models with many faces (the 3D skins, with about 9,000, need 2048 to 4096 at that quality).

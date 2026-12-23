@@ -1,18 +1,18 @@
 # Shaders and Photon — roadmap
 
-> **Status:** roadmap only (2026-12-03). No phase is started. Each line below gets its own blueprint (with phases, difficulty and checks) when its work begins; this file only fixes the **order**, the **dependencies** and the rough **size** of each line.
-> **Research behind it:** [shader-modifiers-research.md](../architecture/shader-modifiers-research.md) (studied projects, execution modes, the Pixelate effect, the estimate by blocks and tiers). As there, the other projects are studied for their architecture and ideas only; no code is copied.
+> **Status:** roadmap (2026-12-03, last updated 2026-12-23). **L1 and L2 are done; L3 is next**, starting with its blueprint; L4 goes last. Each line gets its own blueprint (with phases, difficulty and checks) when its work begins; this file only fixes the **order**, the **dependencies** and the rough **size** of each line.
+> **Research behind it:** [shader-modifiers-research.md](../architecture/shader-modifiers-research.md) (studied projects, execution modes, the Pixelate effect, the design for effects on forms, the estimate by blocks). As there, the other projects are studied for their architecture and ideas only; no code is copied.
 
 ## 1. The four lines
 
 | # | Line | Repository | Size (rough) | Depends on |
 |---|---|---|---|---|
-| L1 | Audit and refactor of the modifiers code | BBS CML 3.0 | Audit: 1–3 read-only phases; refactor: decided after the audit | Ideally after the pending in-game checklists of the recent series |
+| L1 | Audit and refactor of the modifiers code | BBS CML 3.0 | **Done: R0–R7 ✅** ([modifiers-audit.md](../architecture/modifiers-audit.md)) | — |
 | L2 | Material tracks in the Photon addon | [BBS Photon Addon](https://github.com/ElGatoPro300/BBS-Photon-Addon) | **Done: P0–P9 ✅** (10 phases), in-game verification pending; blueprint in the addon: `docs/architecture/photon-material-tracks-blueprint.md` | Nothing (independent) |
-| L3 | Shader modifiers API (Tiers 1, 2, 3) | BBS CML 3.0 | About 40–55 phases without mode E (research note, sections 11 and 13) | L1 (cleaner seams); L2 is a useful UX prototype but not required |
-| L4 | "Photon material" modifier | BBS Photon Addon | About 6–10 phases (surface route), +5–8 with the CPU fallback | L3 Tier 2 (surface hook) and Tier 3 (pack injection), the shader source seam, and L2 (tracks of material uniforms) |
+| L3 | Shader modifiers API (three deliveries) | BBS CML 3.0 | About 40–55 phases (research note, sections 11 and 14) | L1 (cleaner seams); L2 is a useful UX prototype but not required |
+| L4 | "Photon material" modifier | BBS Photon Addon | Open: about 6–10 phases was the figure of the surface route, whose half under a pack has to be studied again (section 5) | L3 second delivery (effects on the form), the shader source seam, and L2 (tracks of material uniforms) |
 
-**Order:** L1 (audit, then a bounded refactor) → L3. L2 can run in parallel at any time. L4 goes last.
+**Order:** L1 ✅ → L2 ✅ → L3 → L4.
 
 ## 2. L1 — Audit and refactor of the modifiers code
 
@@ -47,14 +47,23 @@ The addon already has, per its runtime features document: animated per-object pa
 
 ## 4. L3 — Shader modifiers API
 
-As described in the research note:
+The design is in the [research note, section 14](../architecture/shader-modifiers-research.md#14-effects-on-forms-without-touching-the-packs-2026-12-23). Its rule: an effect works on any form, with and without a shader pack, **without patches per pack**. Mode D (injecting code into the packs) is rejected.
 
-- **Tier 1:** domain contracts, runtime of passes, mask service by scope, the **Pixelate** modifier (first prefabricated effect, mode C), the **Custom shader** modifier (full-screen and masked), global full-screen effects, and the **minimal node seam** (`IShaderSource`, a registration event, an "Edit..." hook, the versioned include as a public contract) so a future addon can bring a node editor.
-- **Tier 2:** migration of `EffectsClip` and the seven fixed post shaders; surface shaders without a pack (mode A).
-- **Tier 3:** surface shaders under shader packs (mode D); a series of its own that starts with a spike. Mode B (an isolated form) moves to Tier 2.
-- **Mode E is not part of the core** (decided 2026-12-04): the premultiplied layer handed back to the pack lives in the Photon addon (L4 fallback), which already has that pipeline. See research note, section 13.
+Three deliveries, each useful by itself, so the work can stop after any of them:
 
-**Decide before the L3 blueprint:** the format of a user shader and the versioned include (research note, section 8, decisions 2 and 5). They are the only choices that are hard to change later, because user files will depend on them.
+1. **Base** (about 16–26 phases): domain contracts, starting with the per-instance **parameter schema**; runtime of passes, mask service by scope, the **Pixelate** modifier, the **Custom shader** modifier (full-screen and masked), global full-screen effects, and the **minimal node seam** (`IShaderSource`, a registration event, an "Edit..." hook, the versioned include as a public contract).
+2. **Effects on the form** (about 11–18 phases): **mode F**, which redraws the form with the effect over what the pack or BBS already lit (hologram, fresnel, scan lines, glow, tints); isolated forms (mode B); the migration of `EffectsClip` and the seven fixed post shaders.
+3. **Exact cut** (about 5–8 phases): the **clip-position bridge**, which asks the pack's program where it puts each vertex and cuts the holes there (dissolve and holes, with their shadows).
+
+Checks, guides and closures add 3–5 phases spread over the three.
+
+**Spike in game before committing to 2 and 3:** with Complementary and a pack that lights in its final passes. The technique gave exact holes in a test outside the game, but nothing has run with Iris or a real pack yet.
+
+**In BBS or in an addon:** the runtime, mode F, the bridge and a few basic effects stay in BBS, in a package of their own that nothing else depends on. The node editor, the Photon material and large collections of effects go in addons. Reasons in the research note, section 14.6.
+
+**Decided:** the format of a user shader and the versioned include (research note, section 13.4). They are the only choices that are hard to change later, because user files will depend on them: the blueprint validates them with three sample shaders before any code.
+
+**Kept for the future:** "Render shader into the texture", as an option of an effect (research note, section 14.7).
 
 **To investigate when L3 reaches it:** whether the "silhouette only" mask mode of Pixelate is needed at all, and whether it is viable; the blocky silhouette may be enough.
 
@@ -66,8 +75,8 @@ Apply a Photon material (picked from Photon's materials folder) to any BBS form,
 
 **Chosen route: the material as a surface.** The Photon material does not draw the form; it only provides its **surface** (albedo, alpha, emission; normal and PBR where available). BBS keeps drawing its own geometry with its own program, so its lighting and every BBS effect (colour modifiers, glint, outline, framebuffer PBR, soft queue, picking) keep working:
 
-- **Without a pack:** the surface enters the surface hook of `model.fsh` (L3 Tier 2, mode A) and is lit by BBS.
-- **With a pack:** the surface enters the injection into the pack's entity programs (L3 Tier 3, mode D) and is lit, shadowed and post-processed by the pack.
+- **Without a pack:** BBS draws the form with that surface and lights it. This needs a surface hook in `model.fsh`, which L3 no longer builds (mode F does not use it), so it becomes part of L4.
+- **With a pack: open** (2026-12-23). It relied on mode D, which is rejected. A material that only adds to the lit form fits mode F of L3. One that replaces the base colour needs its own lighting, as in Photon, or the "Render shader into the texture" option. To close before the L4 blueprint (research note, sections 12.1 and 14.5).
 - The graph is compiled in a **surface mode**: a function that returns the surface instead of a full program. Its built-in lighting is removed through the compiler's seams (`litVertexColor()` / `blockVertexColor()` return the unlit vertex colour), so the material does not light itself twice.
 - Per draw only the material's uniform block, samplers and the film time are bound; no geometry capture is needed.
 - Supported materials: shader graph materials, and Kila materials through Photon's own Kila-to-graph exporter (with the limits it lists). Photon-only nodes (particle data, custom data, dynamic lights) degrade to defaults on a form.
@@ -78,4 +87,4 @@ Apply a Photon material (picked from Photon's materials folder) to any BBS form,
 
 **Discarded: a full program compiled for BBS forms** (the former route (b)): the form would be lit by the graph instead of BBS, lose the BBS effects, and stay unlit (or masked by Iris) under a pack. Its useful part, a compile target of our own, becomes the surface mode above.
 
-**Size (rough), with L3 in place:** about 6–10 phases for the surface route, plus 5–8 if the CPU fallback is added. The margin depends mostly on how the surface mode is solved on 1.21.
+**Size (rough), with L3 in place:** about 6–10 phases for the surface route, plus 5–8 if the CPU fallback is added. To estimate again once the route under a pack is closed; the rest of the margin depends on how the surface mode is solved on 1.21.
