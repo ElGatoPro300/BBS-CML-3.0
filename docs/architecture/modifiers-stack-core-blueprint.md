@@ -395,7 +395,7 @@ Nothing outside the `step` package and its panel asks for a `StepModifier` now. 
 - **The design document** (`bbs-3.0-modifiers-and-variables.md`) said that the bottom track runs first, that each modifier sees the ones below, and that the order between the form and the film is not saved. The three are corrected.
 - **`how-to-modifier.md`** has a table of what the core answers and who does (order, time, switch, strength, reach, tables), and the names of classes that changed.
 - **The guides** of the Trail and of the Step, and the Smear blueprint, say what this series changed for them.
-- **Checks:** 34 of the 35 of the repository pass. `check_shared_library.py` does not compile, and is not of this series: it takes the first Gson of the Gradle cache, which here is 2.8.1. With 2.15.0 it passes.
+- **Checks:** the 35 of the repository pass. `check_shared_library.py` did not compile here, for a reason that is not of this series: it took the first Gson of the Gradle cache, an old one. It now takes the one of the game, as the other checks do.
 
 ## 11. To see in the game
 
