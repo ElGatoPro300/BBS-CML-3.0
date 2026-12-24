@@ -48,10 +48,10 @@ public final class GeometryTable
         return this.entries.isEmpty();
     }
 
-    /** @return how far back the motion of the form has to be known, in ticks: what the effect that looks back the most needs, 0 when none does */
+    /** @return how far back the motion of the form has to be known, in ticks: what the effect that looks back the most needs, under 0 when none looks at it */
     public float motionWindow()
     {
-        float window = 0F;
+        float window = -1F;
 
         for (Entry entry : this.entries)
         {

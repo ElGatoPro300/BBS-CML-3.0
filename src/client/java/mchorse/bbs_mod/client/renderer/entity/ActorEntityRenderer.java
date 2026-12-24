@@ -8,6 +8,8 @@ import mchorse.bbs_mod.film.FilmReplayPlaces;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.Dilation;
@@ -22,6 +24,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -99,12 +103,28 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
         float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.prevBodyYaw, livingEntity.bodyYaw);
         int overlay = LivingEntityRenderer.getOverlay(livingEntity, 0F);
 
+        Matrix4f place = new Matrix4f(matrices.peek().getPositionMatrix());
+
         this.setupTransforms(livingEntity, matrices, bodyYaw, tickDelta);
 
         RenderSystem.enableBlend();
-        FormUtilsClient.render(livingEntity.getForm(), new FormRenderingContext()
-            .set(FormRenderType.ENTITY, livingEntity.getEntity(), matrices, light, overlay, tickDelta)
-            .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+
+        if (livingEntity.getForm() != null)
+        {
+            LiveMotion.begin(livingEntity.getForm(), livingEntity, tickDelta, matrices, place);
+
+            try
+            {
+                FormUtilsClient.render(livingEntity.getForm(), new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, livingEntity.getEntity(), matrices, light, overlay, tickDelta)
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+            }
+            finally
+            {
+                MotionBakes.end(livingEntity.getForm());
+            }
+        }
+
         RenderSystem.disableBlend();
 
         matrices.pop();

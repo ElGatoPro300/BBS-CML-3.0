@@ -132,6 +132,12 @@ public final class TrailFilmAxes
         };
     }
 
+    /** A number that changes with every edit of what moves the replay: its tracks, its properties and its modifiers. */
+    public static int revision(Replay replay)
+    {
+        return entry(replay).revision;
+    }
+
     private static Entry entry(Replay replay)
     {
         Entry entry = CACHE.get(replay);

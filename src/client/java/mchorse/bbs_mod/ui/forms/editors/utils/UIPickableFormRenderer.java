@@ -14,6 +14,8 @@ import mchorse.bbs_mod.forms.renderers.FramebufferLookAtState;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
@@ -328,7 +330,12 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             try (SoftTransparency.PreviewScope scope = BBSModClient.getSoftTransparency().openPreview())
             {
                 CopyPreviewRenderer.renderCopies(this.form, formContext);
+                LiveMotion.beginPreview(this.form);
                 this.drawPreview(formContext);
+            }
+            finally
+            {
+                MotionBakes.end(this.form);
             }
 
             if (this.form.hitbox.get())

@@ -32,6 +32,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
@@ -122,6 +123,29 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             matrix.scale(model.scale.x, model.scale.y, model.scale.z);
         }
+    }
+
+    /** A model is drawn turned around, and what hangs from no bone is turned back. */
+    @Override
+    protected Matrix4f motionRoot(Matrix4f hanging)
+    {
+        Matrix4f root = super.motionRoot(hanging);
+
+        return this.getModel() == null ? root : root.rotateY(MathUtils.PI);
+    }
+
+    @Override
+    protected Matrix4f motionRest()
+    {
+        Matrix4f rest = super.motionRest();
+
+        return this.getModel() == null ? rest : rest.rotateY(MathUtils.PI);
+    }
+
+    @Override
+    protected MatrixCache motionBones(IEntity entity, float transition)
+    {
+        return this.worldDraw.motionBones(entity, transition);
     }
 
     public static Matrix4f getUIMatrix(UIContext context, int x1, int y1, int x2, int y2)
@@ -752,6 +776,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         public TrailPoseBake getPoseBake()
         {
             return ModelFormRenderer.this.poseBake;
+        }
+
+        @Override
+        public MotionBake getMotionBake()
+        {
+            return ModelFormRenderer.this.motion;
         }
 
         @Override

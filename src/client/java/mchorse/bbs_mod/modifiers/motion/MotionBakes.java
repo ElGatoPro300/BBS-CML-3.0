@@ -1,0 +1,306 @@
+package mchorse.bbs_mod.modifiers.motion;
+
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderer;
+import mchorse.bbs_mod.modifiers.ModifierFrameTables;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.function.BiConsumer;
+
+/**
+ * Keeps where the forms of an actor are drawn while some modifier follows their motion, and gives it to them. Whoever draws an actor asks for the
+ * {@link #window}, opens the draw with {@link #begin} and closes it with {@link #end}; the renderers record in between, and only then
+ * {@link #source} has something to say: a draw nobody opened (a thumbnail, the picking, the inventory) sees a form that is still. Render thread only.
+ */
+public final class MotionBakes
+{
+    /** Blocks: how far the present that was worked out may be from the one that is drawn. */
+    private static final double AGREES = 0.5D;
+
+    private MotionBakes()
+    {}
+
+    /**
+     * How far back the motion of an actor is needed, in ticks: the longest window of its tree, as a body part goes along with what it hangs from and its own
+     * table does not say so. 0 when only where it is now matters, under 0 when nothing asks. Its frames have to be armed.
+     */
+    public static float window(Form root)
+    {
+        if (!ModifiersFeatures.isEnabled() || !follows(root) && !follows(root.modifierPlayback.getContextModifiers()))
+        {
+            return -1F;
+        }
+
+        float[] window = {-1F};
+
+        walk(root, (form, bake) ->
+        {
+            GeometryTable table = ModifierFrameTables.of(form).get(GeometryTable.CAPABILITY);
+
+            window[0] = Math.max(window[0], table == null ? -1F : table.motionWindow());
+        });
+
+        return window[0];
+    }
+
+    /** Whether there is a modifier that follows the motion at all, so the tables of the rest of the forms are not made before their time. */
+    private static boolean follows(Form form)
+    {
+        if (follows(form.modifiers))
+        {
+            return true;
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null && follows(part.getForm()))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean follows(ModifierStack stack)
+    {
+        if (stack != null)
+        {
+            for (Modifier modifier : stack.getAllTyped())
+            {
+                if (modifier instanceof MotionModifier)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Forgets the past of a tree nothing asks about any more. */
+    public static void forget(Form root)
+    {
+        walk(root, (form, bake) ->
+        {
+            if (!bake.isEmpty())
+            {
+                bake.clear();
+            }
+        });
+    }
+
+    /** Forgets it too when what moves the actor was changed: what was drawn before would not be where it comes from now. */
+    public static void edited(Form root, Object edition)
+    {
+        MotionBake bake = bake(root);
+
+        if (bake != null && !edition.equals(bake.edition))
+        {
+            forget(root);
+            bake.edition = edition;
+        }
+    }
+
+    /**
+     * The moments that have to be known for a window, from the oldest to the present.
+     *
+     * @param scene with the moment the past can start at
+     */
+    public static Collection<Double> moments(Form root, MotionScene scene, float window)
+    {
+        TreeSet<Double> moments = new TreeSet<>();
+
+        walk(root, (form, bake) -> motion(form, scene).collect(window, scene.holds(form).timeline().isEmpty() ? List.of() : FormUtilsClient.getBones(form), moments));
+
+        return moments;
+    }
+
+    /** Whether what was drawn is enough to go back to a moment. */
+    public static boolean reaches(Form root, double start, double now)
+    {
+        MotionBake bake = bake(root);
+
+        return bake != null && bake.actor.reaches(start, now);
+    }
+
+    /** Takes a moment that was worked out for the actor; its forms give theirs with {@link FormRenderer#evaluateMotion}. */
+    public static void evaluate(Form root, double time, ActorPlace place)
+    {
+        MotionBake bake = bake(root);
+
+        if (bake != null)
+        {
+            bake.actor.evaluate(time, place);
+        }
+    }
+
+    /**
+     * Makes room for a new evaluation.
+     *
+     * @param evaluation what it is of
+     * @return whether it has to be done: not when the one that is there is of the same
+     */
+    public static boolean needsEvaluation(Form root, Object evaluation)
+    {
+        MotionBake root0 = bake(root);
+
+        if (root0 == null || evaluation.equals(root0.evaluation))
+        {
+            return false;
+        }
+
+        walk(root, (form, bake) -> bake.clearEvaluated());
+        root0.evaluation = evaluation;
+
+        return true;
+    }
+
+    /** Whether the present that was worked out is where the actor is drawn: it is not when something else moves it (a player that controls it). */
+    public static boolean agrees(Form root, double now, ActorPlace place)
+    {
+        MotionBake bake = bake(root);
+        ActorPlace worked = bake == null ? null : bake.actor.at(now, true, true);
+
+        return worked != null && worked.position().distance(place.position()) <= AGREES;
+    }
+
+    /**
+     * The next draws of the actor, until {@link #end}, are the ones of the scene.
+     *
+     * @param window the one of {@link #window}
+     */
+    public static void begin(Form root, MotionScene scene, ActorPlace place, float window)
+    {
+        MotionBake bake = bake(root);
+
+        if (bake == null)
+        {
+            return;
+        }
+
+        /* A hold before the window has to be there whole */
+        double keep = window + 2D * scene.lag(root) + 2D;
+
+        walk(root, (form, each) -> each.arm(scene.now(), keep));
+        bake.actor.draw(scene.now(), place, keep);
+        bake.scene = scene.evaluated() ? scene : scene.withPast(Math.max(scene.first(), bake.actor.firstDrawn(scene.now())), false);
+    }
+
+    public static void end(Form root)
+    {
+        walk(root, (form, bake) -> bake.disarm());
+    }
+
+    /** A body part is about to be drawn, or worked out. */
+    public static void hang(Form form, Matrix4f matrix)
+    {
+        MotionBake bake = bake(form);
+
+        if (bake != null && bake.isArmed())
+        {
+            bake.hang(matrix);
+        }
+    }
+
+    /** Where a form comes from, for the draw that is open; {@link MotionSource#STILL} when there is none. */
+    public static MotionSource source(Form form)
+    {
+        MotionBake bake = bake(root(form));
+
+        return bake == null || bake.scene == null ? MotionSource.STILL : motion(form, bake.scene);
+    }
+
+    private static FormMotion motion(Form form, MotionScene scene)
+    {
+        List<FormMotion.Link> links = new ArrayList<>();
+        Form at = form;
+        BodyPart part = partOf(at);
+
+        while (part != null)
+        {
+            links.add(0, link(at, part.bone.get(), scene));
+            at = part.getManager().getOwner();
+
+            /* What moves in the image of a framebuffer is what is in it, and not the image */
+            if (at instanceof FramebufferForm)
+            {
+                links.add(0, new FormMotion.Link("", MotionHolds.NONE, (time, held) -> FormPlace.NEUTRAL));
+
+                return new FormMotion(scene.now(), scene.first(), null, (time, held) -> ActorPlace.REST, links);
+            }
+
+            part = partOf(at);
+        }
+
+        links.add(0, link(at, "", scene));
+
+        MotionBake root = bake(at);
+
+        return new FormMotion(
+            scene.now(), scene.first(), scene.holds(at).actor(scene.film()),
+            (time, held) -> root == null ? null : root.actor.at(time, held, scene.evaluated()), links
+        );
+    }
+
+    private static FormMotion.Link link(Form form, String bone, MotionScene scene)
+    {
+        MotionBake bake = bake(form);
+
+        return new FormMotion.Link(bone, scene.holds(form), (time, held) -> bake == null ? null : bake.places.at(time, held, scene.evaluated()));
+    }
+
+    private static BodyPart partOf(Form form)
+    {
+        return form.getParent() instanceof BodyPart part && part.getManager() != null && part.getManager().getOwner() != null ? part : null;
+    }
+
+    private static Form root(Form form)
+    {
+        Form root = form;
+
+        for (BodyPart part = partOf(root); part != null; part = partOf(root))
+        {
+            root = part.getManager().getOwner();
+        }
+
+        return root;
+    }
+
+    private static MotionBake bake(Form form)
+    {
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        return renderer == null ? null : renderer.motion;
+    }
+
+    private static void walk(Form form, BiConsumer<Form, MotionBake> visitor)
+    {
+        MotionBake bake = bake(form);
+
+        if (bake != null)
+        {
+            visitor.accept(form, bake);
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                walk(part.getForm(), visitor);
+            }
+        }
+    }
+}

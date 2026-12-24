@@ -1,0 +1,135 @@
+package mchorse.bbs_mod.modifiers.motion;
+
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+
+import org.joml.Matrix4f;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Where a form was drawn, for the modifiers that follow its motion ({@link MotionBakes} says when). It lives in the renderer of the form, with the last
+ * few ticks only, and is emptied when nothing asks for it. Render thread only.
+ */
+public final class MotionBake
+{
+    final MotionRecord<FormPlace> places = new MotionRecord<>(FormPlace::blend);
+    /** Only of the form of an actor: where the actor was. */
+    final MotionRecord<ActorPlace> actor = new MotionRecord<>(ActorPlace::blend);
+    /** Only of the form of an actor, while it is drawn. */
+    MotionScene scene;
+    /** Only of the form of an actor in a film: what the past was drawn and worked out from. */
+    Object edition;
+    Object evaluation;
+
+    private double time = Double.NaN;
+    private double window;
+    private Matrix4f hanging = new Matrix4f();
+    private FormPlace last;
+
+    /** What the capture of a model gives, as the places of its bones. */
+    private static FormPlace withBones(Matrix4f own, Matrix4f rest, MatrixCache cache)
+    {
+        if (cache == null)
+        {
+            return new FormPlace(own, rest, Map.of(), Map.of());
+        }
+
+        Map<String, Matrix4f> bones = new HashMap<>();
+        Map<String, Matrix4f> holds = new HashMap<>();
+
+        for (Map.Entry<String, MatrixCacheEntry> entry : cache.entrySet())
+        {
+            bones.put(entry.getKey(), entry.getValue().matrix());
+
+            if (entry.getValue().hasOwnAttachment())
+            {
+                holds.put(entry.getKey(), entry.getValue().attachment());
+            }
+        }
+
+        return new FormPlace(own, rest, bones, holds);
+    }
+
+    /** The draws that come next are the one of a moment, and they are kept for some ticks. */
+    void arm(double time, double window)
+    {
+        this.time = time;
+        this.window = window;
+        this.hanging = new Matrix4f();
+        this.last = null;
+    }
+
+    void disarm()
+    {
+        this.time = Double.NaN;
+        this.scene = null;
+        this.last = null;
+    }
+
+    public boolean isArmed()
+    {
+        return !Double.isNaN(this.time);
+    }
+
+    /** What places the form on what it hangs from, for a body part that is about to be drawn. */
+    void hang(Matrix4f matrix)
+    {
+        this.hanging = matrix;
+    }
+
+    public Matrix4f hanging()
+    {
+        return new Matrix4f(this.hanging);
+    }
+
+    /**
+     * The form is being drawn.
+     *
+     * @param own  from its root to what it hangs from
+     * @param rest from what hangs from no bone to its root
+     */
+    public void draw(Matrix4f own, Matrix4f rest)
+    {
+        this.last = withBones(own, rest, null);
+        this.places.draw(this.time, this.last, this.window);
+    }
+
+    /** Its bones, once they are where they are drawn. */
+    public void drawBones(MatrixCache bones)
+    {
+        if (this.last != null)
+        {
+            this.last = withBones(this.last.own(), this.last.rest(), bones);
+            this.places.draw(this.time, this.last, this.window);
+        }
+    }
+
+    /** Where the form would be at a moment that was not drawn. */
+    public void evaluate(double time, Matrix4f own, Matrix4f rest, MatrixCache bones)
+    {
+        this.places.evaluate(time, withBones(own, rest, bones));
+    }
+
+    void clear()
+    {
+        this.places.clearDrawn();
+        this.actor.clearDrawn();
+        this.clearEvaluated();
+        this.edition = null;
+        this.disarm();
+    }
+
+    void clearEvaluated()
+    {
+        this.places.clearEvaluated();
+        this.actor.clearEvaluated();
+        this.evaluation = null;
+    }
+
+    boolean isEmpty()
+    {
+        return this.places.isEmpty() && this.actor.isEmpty() && !this.isArmed();
+    }
+}

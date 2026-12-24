@@ -21,6 +21,9 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
+import mchorse.bbs_mod.modifiers.LiveModifierClock;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -41,6 +44,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -52,6 +56,21 @@ import java.util.Set;
 public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockEntity>
 {
     private static ActorEntity entity;
+
+    /** Draws the form of a block, which only moves by its transform, its look and what it does by itself. */
+    private static void renderForm(Form form, BlockPos pos, Transform placed, FormRenderingContext context)
+    {
+        LiveMotion.begin(form, LiveModifierClock.now(), new Vector3d(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D), placed.createMatrix());
+
+        try
+        {
+            FormUtilsClient.render(form, context);
+        }
+        finally
+        {
+            MotionBakes.end(form);
+        }
+    }
 
     public static void renderShadow(VertexConsumerProvider provider, MatrixStack matrices, float tickDelta, double x, double y, double z, float tx, float ty, float tz)
     {
@@ -203,7 +222,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
                 .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, overlay, tickDelta)
                 .camera(camera);
             MatrixStackUtils.applyTransform(formContext.world, applied);
-            FormUtilsClient.render(properties.getForm(), formContext);
+            renderForm(properties.getForm(), pos, applied, formContext);
             RenderSystem.disableDepthTest();
 
             if (this.canRenderAxes(entity) && UIBaseMenu.renderAxes && !BBSSettings.gizmos.get())
@@ -291,7 +310,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         try
         {
             RenderSystem.enableDepthTest();
-            FormUtilsClient.render(form, new FormRenderingContext()
+            renderForm(form, pos, applied, new FormRenderingContext()
                 .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), shadowStack, BBSRendering.resolveModelBlockLight(entity), OverlayTexture.DEFAULT_UV, tickDelta)
                 .camera(mc.gameRenderer.getCamera()));
         }

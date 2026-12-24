@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -163,6 +164,8 @@ final class FilmEntityRenderer
             ? new FilmReplayPlaces(replays.getList(), entities, transition)
             : null;
 
+        FilmMotion motion = FilmMotion.prepare(context, form, target, cx, cy, cz, relative, groupTick);
+
         if (!(context.replayGizmo && context.replay != null && context.replay.actor.get()))
         {
             double copyX = cx;
@@ -185,7 +188,22 @@ final class FilmEntityRenderer
 
         if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
         {
-            ColorReplayView.during(places, () -> FormUtilsClient.render(form, formContext));
+            if (motion != null)
+            {
+                motion.begin();
+            }
+
+            try
+            {
+                ColorReplayView.during(places, () -> FormUtilsClient.render(form, formContext));
+            }
+            finally
+            {
+                if (motion != null)
+                {
+                    MotionBakes.end(form);
+                }
+            }
         }
 
         if (UIBaseMenu.renderAxes)

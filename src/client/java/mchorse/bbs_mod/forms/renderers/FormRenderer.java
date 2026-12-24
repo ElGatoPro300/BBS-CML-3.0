@@ -21,6 +21,8 @@ import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.MotionBake;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
@@ -66,6 +68,8 @@ public abstract class FormRenderer <T extends Form>
     public final TrailLiveState trailLive = new TrailLiveState();
     /** What a Step Interpolation holds of a live entity wearing this form (see StepLiveHold). */
     public final StepLiveHold.State stepLive = new StepLiveHold.State();
+    /** Where the form was drawn, for the modifiers that follow its motion (see MotionBakes). */
+    public final MotionBake motion = new MotionBake();
 
     public FormRenderer(T form)
     {
@@ -186,6 +190,11 @@ public abstract class FormRenderer <T extends Form>
         context.world.push();
         this.applyTransforms(context.stack, false, context.getTransition());
         this.applyTransforms(context.world, false, context.getTransition());
+
+        if (this.motion.isArmed())
+        {
+            this.motion.draw(this.motionRoot(this.motion.hanging()), this.motionRest());
+        }
 
         if (!context.ui && !isPicking && !shadowCaster && !context.maskPass && BBSDynamicLights.isCollecting())
         {
@@ -523,6 +532,7 @@ public abstract class FormRenderer <T extends Form>
                 context.world.push();
                 MatrixStackUtils.applyTransform(context.stack, transform);
                 MatrixStackUtils.applyTransform(context.world, transform);
+                MotionBakes.hang(part.getForm(), transform.createMatrix());
 
                 context.bodyPartNesting += 1;
 
@@ -541,6 +551,52 @@ public abstract class FormRenderer <T extends Form>
         finally
         {
             context.entity = oldEntity;
+        }
+    }
+
+    /**
+     * From the root of the form (the space its bones are in) to what the form hangs from.
+     *
+     * @param hanging what places it there; it is changed and returned
+     */
+    protected Matrix4f motionRoot(Matrix4f hanging)
+    {
+        this.applyTransforms(hanging, 0F);
+
+        return hanging;
+    }
+
+    /** From a body part that hangs from no bone to the root of the form. */
+    protected Matrix4f motionRest()
+    {
+        return new Matrix4f();
+    }
+
+    /** The bones of the form as they would be drawn, for a moment that is not; {@code null} for a form without them. */
+    protected MatrixCache motionBones(IEntity entity, float transition)
+    {
+        return null;
+    }
+
+    /**
+     * Works out where the form and its body parts would be drawn, without drawing them. The properties, the modifiers and the entity have to be the
+     * ones of that moment.
+     *
+     * @param time       the moment
+     * @param transition the partial tick for the animations, from the tick they are at now: under 0 for a moment before it
+     */
+    public final void evaluateMotion(IEntity entity, double time, float transition, Matrix4f hanging)
+    {
+        this.motion.evaluate(time, this.motionRoot(hanging), this.motionRest(), this.motionBones(entity, transition));
+
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            FormRenderer<?> renderer = part.getForm() == null ? null : FormUtilsClient.getRenderer(part.getForm());
+
+            if (renderer != null)
+            {
+                renderer.evaluateMotion(part.useTarget.get() ? entity : part.getEntity(), time, transition, this.bodyPartTransform(part).createMatrix());
+            }
         }
     }
 

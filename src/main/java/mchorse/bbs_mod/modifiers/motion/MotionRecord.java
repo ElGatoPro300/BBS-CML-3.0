@@ -1,0 +1,70 @@
+package mchorse.bbs_mod.modifiers.motion;
+
+import mchorse.bbs_mod.modifiers.trail.IStateBlend;
+import mchorse.bbs_mod.modifiers.trail.TimedHistory;
+
+/**
+ * What is known of the past of a form or an actor: what was drawn, and what was worked out for moments that were not. They are kept apart, as they are
+ * not alike (the physics cannot be worked out): from one to the other a form that is still would seem to move. Memory only, one per form. Zero-UI.
+ */
+public final class MotionRecord<S>
+{
+    /** Longest gap between two drawn frames that is still one motion, in ticks. */
+    private static final double MAX_GAP = 4D;
+    private static final int MAX_SAMPLES = 1024;
+
+    private final TimedHistory<S> drawn = new TimedHistory<>(0D, MAX_GAP, MAX_SAMPLES);
+    private final TimedHistory<S> evaluated = new TimedHistory<>(Double.MAX_VALUE, Double.MAX_VALUE, MAX_SAMPLES);
+    private final IStateBlend<S> blend;
+
+    public MotionRecord(IStateBlend<S> blend)
+    {
+        this.blend = blend;
+    }
+
+    /** @param window how far back what was drawn has to be kept, in ticks */
+    public void draw(double time, S state, double window)
+    {
+        this.drawn.ensureWindow(window);
+        this.drawn.record(time, state);
+    }
+
+    /** Adds a moment that was worked out; they come from the oldest to the newest. */
+    public void evaluate(double time, S state)
+    {
+        this.evaluated.record(time, state);
+    }
+
+    /** Whether what was drawn will reach back to a moment once the present is drawn too. */
+    public boolean reaches(double start, double now)
+    {
+        return this.drawn.reaches(start, now);
+    }
+
+    /** The first moment that was drawn without a gap up to now, or {@code now} when there is none. */
+    public double firstDrawn(double now)
+    {
+        return this.drawn.isEmpty() ? now : Math.min(now, this.drawn.firstTime());
+    }
+
+    /** @param held see {@link MotionPast#at} */
+    public S at(double time, boolean held, boolean evaluated)
+    {
+        return (evaluated ? this.evaluated : this.drawn).sample(time, held ? (a, b, t) -> t < 0.5D ? a : b : this.blend);
+    }
+
+    public void clearDrawn()
+    {
+        this.drawn.clear();
+    }
+
+    public void clearEvaluated()
+    {
+        this.evaluated.clear();
+    }
+
+    public boolean isEmpty()
+    {
+        return this.drawn.isEmpty() && this.evaluated.isEmpty();
+    }
+}

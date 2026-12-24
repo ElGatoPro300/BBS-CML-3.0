@@ -307,6 +307,13 @@ public final class FilmModifierPlayback
      */
     public static void applyEntityTransformOverlays(IEntity entity, Replay replay, float tick, Set<String> only)
     {
+        /* A Trail copy reads the keys at the stepped time of each channel (the body is drawn at it), so it is never ahead of the body */
+        applyEntityTransformOverlays(entity, replay, tick, only, ReplayKeyframes.ChannelTime.NONE);
+    }
+
+    /** @param time the time the keys of each channel are read at */
+    public static void applyEntityTransformOverlays(IEntity entity, Replay replay, float tick, Set<String> only, ReplayKeyframes.ChannelTime time)
+    {
         if (entity == null || replay == null)
         {
             return;
@@ -338,8 +345,6 @@ public final class FilmModifierPlayback
             stack != null ? stack : (sourceForm == null ? null : sourceForm.modifiers), replay.contextModifiers, ticks, instance
         );
 
-        /* A Trail copy reads the keys at the stepped time of each channel (the body is drawn at it), so it is never ahead of the body */
-        ReplayKeyframes.ChannelTime time = ReplayKeyframes.ChannelTime.NONE;
         float keyedBodyYaw = replay.keyframes.bodyYaw.interpolate(time.of("bodyYaw", tick)).floatValue();
         float keyedHeadYaw = replay.keyframes.headYaw.interpolate(time.of("headYaw", tick)).floatValue();
         float keyedPitch = replay.keyframes.pitch.interpolate(time.of("pitch", tick)).floatValue();

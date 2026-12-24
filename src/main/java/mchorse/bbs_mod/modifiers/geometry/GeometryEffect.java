@@ -7,12 +7,12 @@ package mchorse.bbs_mod.modifiers.geometry;
 public interface GeometryEffect
 {
     /**
-     * How far back it needs to know the motion of the form, in ticks; 0 when it does not. The body parts that go along need it as well, and their own
+     * How far back it needs to know the motion of the form, in ticks: 0 when it only has to know where it is, under 0 when it does not look at it. The body parts that go along need it as well, and their own
      * tables do not say so: the window of a tree of forms is the longest one in it.
      */
     default float motionWindow()
     {
-        return 0F;
+        return -1F;
     }
 
     /**

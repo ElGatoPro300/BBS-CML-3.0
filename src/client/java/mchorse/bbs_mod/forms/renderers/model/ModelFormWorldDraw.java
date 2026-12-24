@@ -21,7 +21,9 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.resources.Link;
@@ -68,6 +70,12 @@ public final class ModelFormWorldDraw
             return null;
         }
 
+        /** Where the bones that are drawn are kept for the modifiers that follow the motion; {@code null} when the host has none. */
+        default MotionBake getMotionBake()
+        {
+            return null;
+        }
+
         /**
          * Whether the draw in progress is a copy that has an animator of its own (see {@link CopyAnimatorVariants}): {@link #getAnimator}
          * is then that animator, and the copy solves its pose instead of reading the baked one.
@@ -107,6 +115,42 @@ public final class ModelFormWorldDraw
     public static EntityAngleOffsets angleOffsets(FormRenderingContext context)
     {
         return context.entity == null || context.entity.getForm() == null ? EntityAngleOffsets.NONE : context.entity.getForm().modifierPlayback.getReplayAngleOffsets();
+    }
+
+    private static MatrixCache capture(ModelInstance model)
+    {
+        MatrixCache bones = new MatrixCache();
+
+        model.captureMatrices(bones);
+
+        return bones;
+    }
+
+    /**
+     * The bones as {@link #render3D} would leave them at another moment, without the physics, which only go on from what was drawn.
+     *
+     * @param transition the partial tick for the animations, from the tick they are at now
+     * @return {@code null} for a model that was never drawn, as it has no animation to go back in
+     */
+    public MatrixCache motionBones(IEntity entity, float transition)
+    {
+        ModelInstance model = this.host.getModel();
+        IAnimator animator = this.host.getAnimator();
+
+        if (model == null || model.model == null || animator == null)
+        {
+            return null;
+        }
+
+        ModelForm form = this.host.getForm();
+
+        model.model.resetPose();
+        animator.applyActions(entity, model, transition);
+        model.model.applyPose(this.host.getPose());
+        ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+        ModelConstraintsRuntime.apply(model.model, form);
+
+        return capture(model);
     }
 
     public void render3D(FormRenderingContext context)
@@ -183,6 +227,13 @@ public final class ModelFormWorldDraw
 
             result.applyTo(model.model.getAllGroups());
             result.applyToBones(model.model.getAllBOBJBones());
+
+            MotionBake motion = this.host.getMotionBake();
+
+            if (motion != null && motion.isArmed())
+            {
+                motion.drawBones(capture(model));
+            }
 
             /* The Color Alpha modifiers: the opacity of the whole form goes to the draw colour, the one of some limbs to their pose */
             ColorPassPlan colorPlan = ColorModifierPlans.planOf(form);

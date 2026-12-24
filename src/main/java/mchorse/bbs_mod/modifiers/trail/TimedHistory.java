@@ -110,6 +110,19 @@ public final class TimedHistory<S>
         this.entries.clear();
     }
 
+    /** Whether the range would reach back to {@code start} after recording {@code next}: it goes on from the last sample and is long enough. */
+    public boolean reaches(double start, double next)
+    {
+        if (this.entries.isEmpty())
+        {
+            return start >= next - EPSILON;
+        }
+
+        double ahead = next - this.lastTime();
+
+        return ahead >= -SMALL_REWIND && ahead <= this.maxGap && this.firstTime() <= start + EPSILON;
+    }
+
     public boolean covers(double time)
     {
         return !this.entries.isEmpty() && time >= this.firstTime() - EPSILON && time <= this.lastTime() + EPSILON;

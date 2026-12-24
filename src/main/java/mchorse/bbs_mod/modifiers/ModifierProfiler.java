@@ -129,7 +129,8 @@ public final class ModifierProfiler
         RULES("rule preparations", true),
         RULES_REUSED("rule results reused", false),
         KEYED_READ("keyed reads", false),
-        PATH_BUILD("keyframe paths built", false);
+        PATH_BUILD("keyframe paths built", false),
+        MOTION_EVALUATED("motion evaluations", true);
 
         public final String label;
         public final boolean timed;

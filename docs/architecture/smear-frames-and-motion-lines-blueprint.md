@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b and SF1c done** (2026-12-24): the core of the geometry base, the motion and the maths of Simple are in the code and no type is registered yet; next is SF2. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c and SF2 done** (2026-12-24): the core of the geometry base, the motion, where it comes from and the maths of Simple are in the code and no type is registered yet; next is SF3. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -149,24 +149,30 @@ without bones or body parts has no motion: the panel shows a notice.
 
 ### 5.3 Where the past comes from
 
-In this order, as `TrailSampler` does:
+In this order:
 
-1. The recorded history, which has the IK and the physics. The bake is armed by the Smear as it is by a Trail, with the longer of both windows.
-2. In a film, a new evaluation at that tick (a jump of the playhead, the first frames). It is prepared **before the form is drawn**, where
-   the film draws the copies today, never inside `render3D`. It is kept while the film stays on the same tick.
+1. **What was drawn.** While something asks for it, each frame keeps where the actor, each form and each bone were, as they were drawn: with the IK, the physics, the Step and the anchors. It costs a copy of some matrices.
+2. **In a film, what would have been drawn** (a jump of the playhead, the first frames, an edit). The film is evaluated at the few moments that are needed, on the form that is about to be drawn, and put back. It is kept while the film stays on the same tick.
 3. Otherwise nothing: no smear.
 
-**Found in the code (for SF2):** the history is emptied in each draw of a form with no Trail nor Array, so a Smear alone would never have a past to read. Three places do it: `CopyFilmRenderer`,
-`CopyLiveRenderer` and `CopyPreviewRenderer` (`CopyAdapters.clearBake`). They have to ask whether **anybody** needs the history, not only a generator: the longest window that the copies and the effects of the form ask for (`GeometryEffect#motionWindow`, section 7). The same three disarm it before they draw the copies.
+**In the code (SF2).** Whoever draws an actor asks `MotionBakes.window`, opens the draw with `begin` and closes it with `end`. In between the renderers record (`FormRenderer.motion`) and `MotionBakes.source(form)` answers. A draw that nobody opened (the picking, a thumbnail, the
+inventory) sees a form that is still, which is what D-SF10 asks for. `FilmMotion` opens the ones of a film and `LiveMotion` the rest.
 
-Physics cannot be evaluated again, so a jump may show a slightly different smear from the same frame reached by playing. The Trail has the same limit.
+- **The two pasts are never mixed.** The physics cannot be evaluated, so from one to the other a ponytail would seem to jump. After a jump the present is evaluated as well, until what was drawn reaches back far enough.
+- **The film is not played from tick 0**, which was the main risk of this phase. The animators read their time as their tick plus a fraction, and a fraction under 0 is a moment before. The only thing lost is a change of action inside the window.
+- **The evaluation goes through the Step and the groups** (`applyProperties`, `movementTime`), so a jump gives what playing does.
+- **It is not used when something else moves the actor** (a player that controls it): the present it gives has to be where the actor is drawn.
+- **A Step** is looked at in the middle of each hold, in the nearest frame, so a low frame rate does not blend two holds. Each group, and each limb a Step of the Limb scope reaches, goes back by its own holds.
+- **An edit** of the tracks, the properties or the modifiers of the replay forgets what was drawn, as it does not come from there any more.
+- **What is inside a framebuffer** moves in its image: the motion of the image does not count for it.
+- The profiler has a line for it, *motion evaluations*.
 
-The film draws the original one tick behind the film time (the note in `CopyFilmRenderer#drawCopy`). The present of the path is the moment **as drawn**, or a still form would smear by one tick.
+**What it does not know:** the physics after a jump, and the past of another actor this one is anchored to (its own motion counts). Playing, both are there.
 
 | Context | Past |
 |---|---|
 | Film, video export | History, then a new evaluation |
-| Live form (morph, entity) | History |
+| Live form (morph, entity, actor with no film, projectile of a gun) | History |
 | Form editor, model block | History on the preview clock; Manual always works |
 | First person arm | None in this series |
 
@@ -521,7 +527,8 @@ variables and one set of texts.
 | `modifiers/smear/`: `SmearModifier`, `SmearEffect`, `SmearDeform` (SF1b), `SmearModifierType`, `SmearVariables` (SF4), `SmearMode` (SF7) | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
 | `ModifierCapability` | Domain, used | Registers the two tables; the collector does not change (SC4) |
-| `modifiers/motion/` (client): `MotionSampler`, `FilmMotionSource`, `LiveMotionSource` | Adapter, new | History or evaluation of the past |
+| `modifiers/motion/`: `FormMotion`, `MotionTrack`, `MotionHolds`, `MotionRecord`, `MotionPast`, `ActorPlace`, `FormPlace` | Domain, new (SF2) | The motion of a form out of what is known of everything it hangs from, and how a Step reaches back |
+| `modifiers/motion/` (client): `MotionBakes`, `MotionBake`, `MotionScene`, `LiveMotion`; `film/FilmMotion` | Adapter, new (SF2) | Record what is drawn, evaluate the past of a film |
 | `CopyAdapters` | Adapter, changed | The bake is armed by whoever needs it, with the longest window |
 | `cubic/render/DeformedLimbCache` | Adapter, new | The mesh of a limb deformed for one draw, over `BentLimbCache` |
 | `ModelInstance`, `CubicVAORenderer`, `CubicCubeRenderer`, `ModelFormSoftDraw`, `BentVaos`, `ArmorBends`, `ModelFormEquipmentPass` | Adapter, changed | Ask the seam |
@@ -548,7 +555,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF1a** ✅ | Core of the geometry sub-API: capability, table registered in the walk that exists, effect, deform as a matrix, pieces, chain per bone. No type uses it yet: nothing changes on screen | **Medium** · reasoning high. Little code, but all that comes later stands on it |
 | **SF1b** ✅ | Domain on that core: `motion/`, the maths of Simple, `SmearModifier` with its parameters. Not registered yet | **Medium** · reasoning medium |
 | **SF1c** ✅ | What the scene of section 23 asks for: a piece for each body part in the Form scope (`PieceReach`), *Own motion* (`MotionFrame`, with the carrier of a sample split in two) and the tolerance by rotation. Domain only | **Low** · reasoning medium |
-| **SF2** | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, the time of each group from `ModifierTimeline` (SC2), cuts | **High** · reasoning high. The riskiest phase |
+| **SF2** ✅ | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, the time of each group from `ModifierTimeline` (SC2), cuts | **High** · reasoning high. The riskiest phase |
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
@@ -588,8 +595,18 @@ checked with throwaway fixtures, kept out of the commit:
 - A bounce smears only from the turn on, and all the points of a piece are cut at the same moment.
 - A window shorter than a step reaches the previous hold, and nothing changes during the hold.
 
+**For SF3 and SF5:**
+
+- The root of a form is the space its bones are captured in. A model is drawn turned around, so for it that is **after** the half turn (`motionRoot`).
+- `source(form)` has its bones only once they are posed. The chains are made after that, in `ModelFormWorldDraw`, where they are recorded.
+- The outline around every cube (`ModelFormCubeShells`, from `master`) draws the cubes by itself, so it is one more reader of section 7.
+- The bones of a mob are not recorded yet: they come with its Simple in SF5 (`motionBones` and a call to `drawBones`), as the copies of a Trail and an Array do.
+
 In the game (the author, or on request):
 
+- [ ] A jump of the playhead in a long film: the same smear as playing (but for the physics), and no stutter while dragging it.
+- [ ] Pause, edit a key and move it: the smear follows. Step Interpolation of 2 and 5 ticks: the smear stays for the whole hold.
+- [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
 - [ ] An arm swing with an item and armor, alone and while running, with the three options of motion.
 - [ ] The same frame reached by playing, by scrubbing and in an exported video.
 - [ ] Under a Step of 4 ticks, and above and below a Trail and an Array.
@@ -606,11 +623,7 @@ In the game (the author, or on request):
 
 ## 14. Risks and limits
 
-- **The past in a film.** `FilmAnchorSampler` plays the animator of an animated model from tick 0 for **each** tick it is asked for, so one call per sample would
-  repeat the whole film up to eight times. SF2 needs a variant that keeps every sample of the window in **one** pass, and measures it in a long film. If it
-  is still too much, the evaluation is the one of a Trail copy without history, which is cheaper and less exact in the walk cycle.
-- **The evaluation ignores the Step and the groups.** `FilmAnchorSampler.create` reads the properties and the movement of the replay straight from their keys, and not through
-  `FilmModifierPlayback.applyProperties` and `movementTime`, which hold them on the Step and apply the groups of replays. Used as it is, a jump of the playhead would show a smear different from the one of playing. The variant of SF2 has to go through them.
+- **The past in a film.** Solved in SF2 without playing it from tick 0 (section 5.3). Its cost after a jump is still to be measured in the game, with the profiler: one evaluation for each tick of the window, only while what was drawn does not reach.
 - **Memory of the bake.** It is recorded for the forms with an active Smear or Lines only, and dropped when they end.
 - **Cost of Curved.** Measured in section 16.4: 0.05 to 0.2 ms per player on the CPU. It is only paid while something moves over the minimum speed.
 - **Structures.** By the same figures 100,000 vertices are about 2 ms per frame. Hence the limit.

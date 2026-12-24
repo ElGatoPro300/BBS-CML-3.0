@@ -36,7 +36,6 @@ import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -135,7 +134,7 @@ public final class CopyFilmRenderer
         float poseShift = FilmModifierPlayback.poseTime(replay, form, now) - lead;
         float propertiesShift = FilmModifierPlayback.propertiesTime(replay, form, now) - lead;
         float transformShift = FilmModifierPlayback.transformTime(replay, form, now) - lead;
-        EntityState saved = EntityState.capture(entity);
+        FilmEntityState saved = FilmEntityState.capture(entity);
         HeldState items = HeldState.capture(entity);
         Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
@@ -200,7 +199,7 @@ public final class CopyFilmRenderer
         Form form,
         Replay replay,
         IEntity entity,
-        EntityState present,
+        FilmEntityState present,
         CopyGenerator generator,
         CopyInstance instance,
         Map<String, Float> weights,
@@ -381,74 +380,6 @@ public final class CopyFilmRenderer
             {
                 stub.setAnimationClock(this.animationShift, this.animationSpeed);
             }
-        }
-    }
-
-    /** Entity pose to put back after the copies have moved it through the past. */
-    private record EntityState(
-        double x, double y, double z, double prevX, double prevY, double prevZ,
-        float yaw, float pitch, float headYaw, float bodyYaw,
-        float prevYaw, float prevPitch, float prevHeadYaw, float prevBodyYaw
-    )
-    {
-        static EntityState capture(IEntity entity)
-        {
-            return new EntityState(
-                entity.getX(), entity.getY(), entity.getZ(), entity.getPrevX(), entity.getPrevY(), entity.getPrevZ(),
-                entity.getYaw(), entity.getPitch(), entity.getHeadYaw(), entity.getBodyYaw(),
-                entity.getPrevYaw(), entity.getPrevPitch(), entity.getPrevHeadYaw(), entity.getPrevBodyYaw()
-            );
-        }
-
-        /**
-         * Puts the entity where the form is drawn: the interpolation between the previous tick and the current one, like the original
-         * (the current tick alone would put a copy that follows the form up to one tick ahead of it).
-         *
-         * @param transition the partial tick the original is drawn at
-         */
-        void follow(IEntity entity, boolean rotation, float transition)
-        {
-            double x = Lerps.lerp(this.prevX, this.x, transition);
-            double y = Lerps.lerp(this.prevY, this.y, transition);
-            double z = Lerps.lerp(this.prevZ, this.z, transition);
-
-            entity.setPosition(x, y, z);
-            entity.setPrevX(x);
-            entity.setPrevY(y);
-            entity.setPrevZ(z);
-
-            if (rotation)
-            {
-                float yaw = Lerps.lerp(this.prevYaw, this.yaw, transition);
-                float pitch = Lerps.lerp(this.prevPitch, this.pitch, transition);
-                float headYaw = Lerps.lerp(this.prevHeadYaw, this.headYaw, transition);
-                float bodyYaw = Lerps.lerp(this.prevBodyYaw, this.bodyYaw, transition);
-
-                entity.setYaw(yaw);
-                entity.setPitch(pitch);
-                entity.setHeadYaw(headYaw);
-                entity.setBodyYaw(bodyYaw);
-                entity.setPrevYaw(yaw);
-                entity.setPrevPitch(pitch);
-                entity.setPrevHeadYaw(headYaw);
-                entity.setPrevBodyYaw(bodyYaw);
-            }
-        }
-
-        void restore(IEntity entity)
-        {
-            entity.setPosition(this.x, this.y, this.z);
-            entity.setPrevX(this.prevX);
-            entity.setPrevY(this.prevY);
-            entity.setPrevZ(this.prevZ);
-            entity.setYaw(this.yaw);
-            entity.setPitch(this.pitch);
-            entity.setHeadYaw(this.headYaw);
-            entity.setBodyYaw(this.bodyYaw);
-            entity.setPrevYaw(this.prevYaw);
-            entity.setPrevPitch(this.prevPitch);
-            entity.setPrevHeadYaw(this.prevHeadYaw);
-            entity.setPrevBodyYaw(this.prevBodyYaw);
         }
     }
 }
