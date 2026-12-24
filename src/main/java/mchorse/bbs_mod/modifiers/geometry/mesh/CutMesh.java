@@ -53,7 +53,7 @@ final class CutMesh
         }
     }
 
-    /** Where a point of an edge is, whatever face looks at it: {@code step} counts in {@link GeometryMesh#MAX_PARTS} from its lower place. */
+    /** Where a point of an edge is, whatever face looks at it: {@code step} counts the parts of the edge from its lower place. */
     private record OnEdge(int edge, int step)
     {}
 
@@ -177,7 +177,7 @@ final class CutMesh
             int next = (side + 1) % mix.corners().length;
             int edge = this.topology.faceEdges.get(face)[side];
             boolean forward = this.topology.edgePlaces.get(edge)[0] == this.topology.places[mix.corners()[side]];
-            int step = Math.round(mix.weights()[forward ? next : side] * GeometryMesh.MAX_PARTS);
+            int step = Math.round(mix.weights()[forward ? next : side] * this.parts[edge]);
             int low = this.topology.normals[mix.corners()[forward ? side : next]];
             int high = this.topology.normals[mix.corners()[forward ? next : side]];
 

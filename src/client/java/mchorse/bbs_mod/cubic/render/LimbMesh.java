@@ -77,11 +77,6 @@ public abstract class LimbMesh
         {
             float[] tangents = BBSRendering.calculateTangents(this.positions, this.normals, this.uvs);
 
-            if (this.vao != null && this.vao.getVertexCount() != this.getVertexCount())
-            {
-                this.deleteVao();
-            }
-
             if (this.vao == null)
             {
                 this.vao = new ModelVAO(new ModelVAOData(this.positions, this.normals, tangents, this.uvs));

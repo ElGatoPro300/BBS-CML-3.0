@@ -5,7 +5,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 import org.joml.Matrix4f;
 
 /**
- * A deform that needs the points of the faces, or to leave some of them out. With a {@link #matrix} it only chooses cells, and {@link #move} is not called.
+ * A deform that needs the points of the faces, or to leave parts of them out. With a {@link #matrix} it only chooses blocks, and {@link #move} is not called.
  * It belongs to one piece and one draw, and it is asked about every bone of the piece. Zero-UI.
  */
 public interface MeshDeform extends GeometryDeform
@@ -43,14 +43,24 @@ public interface MeshDeform extends GeometryDeform
     default void move(GeometryPoints points)
     {}
 
-    /** Whether it leaves some cells out, so {@link #keeps} has to be asked. */
-    default boolean choosesCells()
+    /** Whether it leaves some blocks out, so {@link #blocks} and {@link #keeps} have to be asked. */
+    default boolean choosesBlocks()
     {
         return false;
     }
 
-    /** Whether a cell is drawn. */
-    default boolean keeps(GeometryCell cell)
+    /**
+     * How many blocks there are along an edge. The edge is cut in as many parts, or in a multiple of them. As in {@link #cuts}, it may only look at the edge.
+     *
+     * @return from 1 to {@link GeometryMesh#MAX_PARTS}, or 0 to have one for each part it is cut into by the rest
+     */
+    default int blocks(GeometryEdge edge)
+    {
+        return 0;
+    }
+
+    /** Whether a block is drawn. */
+    default boolean keeps(GeometryBlock block, BoneDeform bone)
     {
         return true;
     }

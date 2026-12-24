@@ -21,6 +21,11 @@ final class SmearLabels
         return L10n.lang("bbs.ui.camera.panels.effects.seed");
     }
 
+    static IKey blockSize()
+    {
+        return L10n.lang("bbs.ui.forms.editors.modifiers.transition_texture.block_size");
+    }
+
     static IKey tip(String id)
     {
         return L10n.lang(PREFIX + "tip." + id);

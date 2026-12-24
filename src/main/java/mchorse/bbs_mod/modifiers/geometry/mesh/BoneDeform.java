@@ -47,7 +47,9 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toFaces,
             {
                 mesh.key(key);
             }
-            else if (chain.matrix() == null)
+
+            /* What comes after one that moves the points is written on them too, and so is its matrix */
+            if (chain.matrix() == null && deform.matrix() != null)
             {
                 key.add(deform.matrix());
             }

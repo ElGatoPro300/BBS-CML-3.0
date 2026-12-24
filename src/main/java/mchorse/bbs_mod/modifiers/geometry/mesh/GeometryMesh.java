@@ -35,17 +35,28 @@ public final class GeometryMesh
      */
     public static GeometryMesh ofTriangles(String bone, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest)
     {
+        return ofTriangles(bone, positions, normals, uvs, pieces, rest, 0, 0);
+    }
+
+    /** @param textureWidth the texels of the whole texture as the model counts them, and how many it has from top to bottom; 0 when they are not known */
+    public static GeometryMesh ofTriangles(String bone, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int textureWidth, int textureHeight)
+    {
         String[] bones = new String[positions.length / 3];
 
         Arrays.fill(bones, bone);
 
-        return ofTriangles(bones, positions, normals, uvs, pieces, rest);
+        return ofTriangles(bones, positions, normals, uvs, pieces, rest, textureWidth, textureHeight);
     }
 
     /** @param bones the bone of each corner; a point between two of them goes with both */
     public static GeometryMesh ofTriangles(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest)
     {
-        return new GeometryMesh(new MeshTopology(bones, positions, normals, uvs, pieces, rest), positions, normals, uvs);
+        return ofTriangles(bones, positions, normals, uvs, pieces, rest, 0, 0);
+    }
+
+    private static GeometryMesh ofTriangles(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int textureWidth, int textureHeight)
+    {
+        return new GeometryMesh(new MeshTopology(bones, positions, normals, uvs, pieces, rest, textureWidth, textureHeight), positions, normals, uvs);
     }
 
     private GeometryMesh(MeshTopology topology, float[] positions, float[] normals, float[] uvs)
@@ -92,6 +103,12 @@ public final class GeometryMesh
         return this.topology.names;
     }
 
+    /** The edge that leaves each corner of a face, in {@link #edges}. */
+    int[] edgesOf(int face)
+    {
+        return this.topology.faceEdges.get(face);
+    }
+
     /** Every edge, once. */
     public List<GeometryEdge> edges()
     {
@@ -107,7 +124,9 @@ public final class GeometryMesh
                 Vector3f from = this.position(a);
                 Vector3f to = this.position(b);
 
-                this.edges.add(new GeometryEdge(this.bone(a), this.bone(b), from, to, this.measured ? from.distance(to) : this.topology.edgeLengths.get(i)));
+                float length = this.measured ? from.distance(to) : this.topology.edgeLengths.get(i);
+
+                this.edges.add(new GeometryEdge(this.bone(a), this.bone(b), from, to, length, GeometryEdge.texelsOf(length, this.measured ? 0F : this.topology.edgeTexels.get(i))));
             }
         }
 
@@ -142,7 +161,7 @@ public final class GeometryMesh
     }
 
     /**
-     * @param parts how many parts each edge is cut into, powers of 2
+     * @param parts how many parts each edge is cut into, {@link #MAX_PARTS} at most
      * @param split whether each cell has points of its own
      */
     CutRest cut(int[] parts, boolean split)

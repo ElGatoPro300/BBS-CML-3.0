@@ -53,6 +53,8 @@ final class MeshTopology
     /** The two places of each edge, the lower one first: an edge is walked from there by every face. */
     final List<int[]> edgePlaces = new ArrayList<>();
     final List<Float> edgeLengths = new ArrayList<>();
+    /** The texels each edge has on the texture, the most of its faces; 0 when that is not known. */
+    final List<Float> edgeTexels = new ArrayList<>();
 
     /** From the one used last to the one used longest ago. */
     private final List<CutMesh> cuts = new ArrayList<>();
@@ -102,13 +104,16 @@ final class MeshTopology
     }
 
     /** @param rest the positions without joints nor shape keys, which the edges are measured with */
-    MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest)
+    MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int textureWidth, int textureHeight)
     {
-        this(bones, positions, normals, uvs, pieces, rest, MAX_CUTS);
+        this(bones, positions, normals, uvs, pieces, rest, textureWidth, textureHeight, MAX_CUTS);
     }
 
-    /** @param maxCuts how many of its last cuts are kept */
-    MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int maxCuts)
+    /**
+     * @param textureWidth the texels of the whole texture, and how many it has from top to bottom; 0 when they are not known
+     * @param maxCuts      how many of its last cuts are kept
+     */
+    MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int textureWidth, int textureHeight, int maxCuts)
     {
         this.maxCuts = maxCuts;
         this.pieces = pieces.size();
@@ -139,7 +144,7 @@ final class MeshTopology
         }
 
         this.weld(positions, normals, rest);
-        this.join(rest);
+        this.join(rest, uvs, textureWidth, textureHeight);
     }
 
     private void weld(float[] positions, float[] normals, float[] rest)
@@ -176,7 +181,7 @@ final class MeshTopology
         }
     }
 
-    private void join(float[] rest)
+    private void join(float[] rest, float[] uvs, int textureWidth, int textureHeight)
     {
         Map<Long, Integer> known = new HashMap<>();
 
@@ -196,9 +201,15 @@ final class MeshTopology
                 {
                     this.edgePlaces.add(new int[] {low, high});
                     this.edgeLengths.add(vector(rest, from).distance(vector(rest, to)));
+                    this.edgeTexels.add(0F);
 
                     return this.edgePlaces.size() - 1;
                 });
+
+                float across = (uvs[to * 2] - uvs[from * 2]) * textureWidth;
+                float down = (uvs[to * 2 + 1] - uvs[from * 2 + 1]) * textureHeight;
+
+                this.edgeTexels.set(edges[i], Math.max(this.edgeTexels.get(edges[i]), (float) Math.sqrt(across * across + down * down)));
             }
 
             this.faceEdges.add(edges);

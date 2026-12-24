@@ -46,7 +46,7 @@ public final class BentLimb extends LimbMesh
      *
      * @param last the one of another angle, which most of the time has the same faces, or {@code null}
      */
-    GeometryMesh getFaces(String bone, GeometryMesh last)
+    GeometryMesh getFaces(String bone, GeometryMesh last, int textureWidth, int textureHeight)
     {
         if (this.faces == null)
         {
@@ -56,7 +56,7 @@ public final class BentLimb extends LimbMesh
 
             if (this.faces == null)
             {
-                this.faces = GeometryMesh.ofTriangles(bone, this.positions, this.normals, this.uvs, this.getPieces(), rest);
+                this.faces = GeometryMesh.ofTriangles(bone, this.positions, this.normals, this.uvs, this.getPieces(), rest, textureWidth, textureHeight);
             }
         }
 

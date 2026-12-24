@@ -15,6 +15,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     public static final Link ID = Link.bbs("smear_frames");
     public static final float DEFAULT_WINDOW = 2F;
     public static final float MIN_NOISE_SCALE = 0.25F;
+    public static final float MAX_BLOCK_SIZE = 64F;
     public static final float MAX_SEED = 1000000F;
 
     /** How it is stretched ({@link SmearMode}). Stored, not keyed. */
@@ -27,9 +28,13 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     public final ValueFloat lead = new ValueFloat("lead", 0F, 0F, 1F);
     /** How much it gets thinner to keep its volume. */
     public final ValueFloat squash = new ValueFloat("squash", 0F, 0F, 1F);
-    /** Curved: how much shorter some parts of its end are, how wide they are in texels, and which pattern it is. */
+    /** Curved: how much shorter some parts of its end are, and how wide they are in texels. */
     public final ValueFloat noise = new ValueFloat("noise", 0F, 0F, 1F);
     public final ValueFloat noiseScale = new ValueFloat("noise_scale", 2F, MIN_NOISE_SCALE, 256F);
+    /** How much is gone at the end of it, how far from the leading side that starts, and the side of the blocks in texels. */
+    public final ValueFloat dissolve = new ValueFloat("dissolve", 0F, 0F, 1F);
+    public final ValueFloat dissolveStart = new ValueFloat("dissolve_start", 0F, 0F, 1F);
+    public final ValueFloat blockSize = new ValueFloat("block_size", 1F, 1F, MAX_BLOCK_SIZE);
     public final ValueFloat seed = new ValueFloat("seed", 0F, 0F, MAX_SEED);
 
     public SmearModifier()
@@ -43,6 +48,9 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         this.add(this.squash);
         this.add(this.noise);
         this.add(this.noiseScale);
+        this.add(this.dissolve);
+        this.add(this.dissolveStart);
+        this.add(this.blockSize);
         this.add(this.seed);
     }
 
@@ -71,6 +79,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
             this.keyedFloat(env, "lead", this.lead.get()),
             this.keyedFloat(env, "squash", this.squash.get()),
             this.noise(env),
+            this.dissolve(env),
             strength
         ), reach);
     }
@@ -82,7 +91,25 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         return !(noise > 0F) ? SmearNoise.NONE : new SmearNoise(
             Math.min(1F, noise),
             Math.max(MIN_NOISE_SCALE, this.keyedFloat(env, "noise_scale", this.noiseScale.get())) / 16F,
-            Math.round(this.keyedFloat(env, "seed", this.seed.get()))
+            this.pattern(env)
         );
+    }
+
+    private SmearDissolve dissolve(ModifierEnv env)
+    {
+        float dissolve = this.keyedFloat(env, "dissolve", this.dissolve.get());
+
+        return !(dissolve > 0F) ? SmearDissolve.NONE : new SmearDissolve(
+            Math.min(1F, dissolve),
+            Math.max(0F, Math.min(1F, this.keyedFloat(env, "dissolve_start", this.dissolveStart.get()))),
+            Math.max(1F, Math.min(MAX_BLOCK_SIZE, this.keyedFloat(env, "block_size", this.blockSize.get()))),
+            this.pattern(env)
+        );
+    }
+
+    /** Which pattern the noise and the dissolve have. */
+    private int pattern(ModifierEnv env)
+    {
+        return Math.round(this.keyedFloat(env, "seed", this.seed.get()));
     }
 }

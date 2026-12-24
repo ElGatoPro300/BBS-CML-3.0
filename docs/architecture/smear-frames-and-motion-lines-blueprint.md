@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7 and SF7b done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b and SF8 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -280,13 +280,21 @@ parts = share of the way between its ends · sqrt(turn · length of the way / (8
 
 ### 6.4 Dissolve
 
-The faces are cut in cells and a cell is **left out** when its noise is under `dissolve × t`: nothing at the leading side, the most at the tip of the smear.
+The faces are cut in blocks and a block is **left out** when its noise is under `dissolve × t`: nothing at the leading side, the most at the tip of the smear.
 
-- The noise is `TextureTweenMask.blockNoise` with the block and the seed, the one of the Pixel Dissolve of the Texture Transition, so both look alike.
-- Where the texture of a face is known, a cell is a block of its texels. A block grows until a face has no more than 16 cells per side, so a skin of 128
-  pixels costs the same as one of 64. An item, a block or a structure cuts its face in parts instead, as its texture is in an atlas.
-- A face that is already smaller than the block is one cell and is not cut (D-SF19).
-- It works in Simple too: the cut mesh is drawn with the matrix of Simple in front. It costs as Curved then, and only while `dissolve` is over 0.
+```text
+t = how far behind the middle of the block is left (`SmearSpan`, section 6.3) · min(1, length of the smear / what the limb measures along it)
+t = (t - dissolve_start) / (1 - dissolve_start)
+```
+
+- **In a turn** the shoulder is whole and the hand goes. In Curved its last rings go whole, as they are the end; in Simple it is the trailing side of the hand, which is where that limb is stretched to.
+- **With a short smear there is almost no dissolve**, so a limb that starts is whole and one that stops comes together again. With several motions, the one that leaves a block the furthest behind counts.
+- The noise is `TextureTweenMask.blockNoise`, the one of the Pixel Dissolve of the Texture Transition. It goes by **the place of the block on its side of the limb**, and not by its texture: the skin and the sleeve over it lose the same blocks (99 % of them), or the holes of one would be covered by the other.
+- **A block is made of whole texels**, and so are the cuts: 12 parts on a side of 12, and not 16. In a cubic model the texels of an edge come from its texture, as a layer of clothes is bigger than what it has painted (a hat measures 9 and has 8). When that is not known, or is too far from 1/16 of a block (an HD texture, an OBJ), they are 1/16 of a block.
+- A block grows until a side has no more than 16. A face that is already smaller than a block is one block and is not cut (D-SF19).
+- **Simple keeps its matrix** (`SmearCells`): the mesh is only cut, and the matrix does the rest. It costs that only while `dissolve` is over 0.
+- **The held items and the armor** lose the same as the limb would there, and so do the shells of the outline, but for 0.1 % of their area.
+- **Measured outside the game:** the end loses 97 % and the leading side 5 %, in a straight line between them; a limb takes 33 µs in Simple and 54 in Curved.
 
 **Why the geometry and not the texture.** The Texture Transition makes a new texture for each step, and here the direction changes in each frame, so it
 could reuse none of them. A texture is also shared: two arms that use the same part of a skin would dissolve together. And an item, a block, a mob layer or a
@@ -384,9 +392,10 @@ public interface MeshDeform extends GeometryDeform
     /** Moves all the points of a bone at once, in the space of the root of the form. */
     void move(GeometryPoints points);
 
-    /** Whether it leaves cells out, and whether one of them is drawn. */
-    boolean choosesCells();
-    boolean keeps(GeometryCell cell);
+    /** Whether it leaves blocks out, how many there are along an edge, and whether one of them is drawn (SF8). */
+    boolean choosesBlocks();
+    int blocks(GeometryEdge edge);
+    boolean keeps(GeometryBlock block, BoneDeform bone);
 
     /** Writes everything its result depends on, so a mesh is only used again when it is the same. */
     void key(GeometryKey key);
@@ -411,7 +420,7 @@ order → the pass draws the bone. The two steps are apart because the walk is p
   (D-SF1), also over the size limit of a structure (D-SF11), with no question about the type of form anywhere.
 - **A deform only depends on** the piece, the context and its parameters. It never reads what another one wrote: the box of a piece is the one of the pose, before any deform. So the order adds up as in the rest of the stack
   and the key of the cache is complete.
-- **For SF8:** a deform can have a matrix and also leave cells out (the dissolve in Simple). Then the matrix of the chain is not enough, so SF6 has to make `GeometryChain` say that it needs the cells too.
+- **A deform can have a matrix and also leave blocks out** (the dissolve in Simple, SF8). `GeometryDeform#needsMesh` says so, and `BoneDeform#moves` that the matrix does the rest.
 - **Neutral means nothing.** An effect with no strength is not put in the table and an empty table is `null`, so a form without geometry modifiers pays one comparison.
 
 **How a cubic model takes the matrices (SF3):**
@@ -457,13 +466,13 @@ order → the pass draws the bone. The two steps are apart because the walk is p
   makes the buffers of the limbs: an edit (section 22) goes there.
 - **Its structure is apart from where its corners are** (`MeshTopology`): the faces, which corners stand at one place, the edges and the last cuts. A joint that moves or a shape key only gives other positions (`GeometryMesh#reshape`), which halves the time of a limb that bends. It is made again when it would not be the same one: two corners that were one part, a face is twisted by the joint or stops being so, or the cut of the joint is at another place. So **the cells of a pose never depend on what was drawn before it**, and a render is what was seen.
 - **No triangle is left out**, not even one with no area: a shape key can open it (eyelids), and the count of the cells, which Build goes by, would change with the pose.
-- **What decides a cut is the edge at rest**, with no joint and no shape key. The parts go up to a power of 2, 16 at most, so the points of a coarse cut are among the ones of a fine one.
+- **What decides a cut is the edge at rest**, with no joint and no shape key. The parts go up to a power of 2, 16 at most, so the points of a coarse cut are among the ones of a fine one. With a dissolve they are a multiple of the blocks instead (SF8): any number of parts leaves both sides of an edge with the very same points, as each one is a division of its own part (4,203,510 triangles cut at random, 0 open edges).
 - **`FaceGrid`**: every face is a grid with the larger of two opposite edges on each side. A triangle is one too, with a corner as its first row: the one in front of the edge that needs the fewest parts, so a long and thin one is cut across.
 - **The same points on both sides of an edge** (`FaceGrid#pointAt`). That larger side would leave a face with points on an edge that its neighbour does not have. They are joined to the one before them, so some cells next to the edge have three points and a few have nothing left. They were loose at first, on the straight line between the shared ones: closed on paper, but a point that lies on the edge of another face can let single pixels through. Checked with 429,264 triangles whose edges were cut at random: every edge has its other side, to the last bit.
 - **`CutMesh`** keeps each point as a mix of the corners of its face, so a cut serves any pose. A **place** is what is moved, once for all the faces around it; a **point** is a place with a light and a spot on the texture. A place between two bones goes with both.
 - **The normals lean on the surface as they did at rest** (`SurfaceStand`), instead of being the ones of the cells. So a face that is lit as round goes on being so, what is not moved keeps its own to the last bit, and one that is stretched leans the other way. Each one is measured with one cell, chosen at rest, so a cell that is flattened later does not change who measures.
 - **Two layouts, shared and split** (section 18). In the split one each cell has its points and `GeometryPoints#cell` says which one it is.
-- **`GeometryCell`**: its bone, piece, face, place in the grid, and its middle at rest and on the texture. A cell that is left out is only missing from the triangles that are written.
+- **`GeometryCell`**: its bone, piece, face, place in the grid, and its middle at rest and on the texture. **`GeometryBlock`** (SF8) is what is drawn or left out as one: one cell, or several when a curve needs finer cuts, so a pixel is never cut in half. What is left out is only missing from the triangles that are written, and the buffers take a new size without being made again.
 - **`GeometryDriver`** cuts, moves in the order of the stack (a matrix among the deforms too), turns the normals once at the end and writes the triangles. It is the only one that does. A point that a deform sends nowhere (not a number) stays where it was, and any number of parts is taken to 1 to 16.
 - **The shared points are written out per corner** (`DeformedMesh`), so the soft queue and the sides of the shells go on with their ranges. The gain is kept on the CPU and given up in the data that is sent.
 - **`BoneDeform`** is what a limb takes to its draw: the chain, where the bone is and the key. It is in `GroupShape`, next to the matrix of Simple, so the poses that wait in a queue have it. When the chain has a matrix and also chooses cells, the mesh is only cut and the matrix does the rest (SF8).
@@ -554,7 +563,7 @@ billboard that faces the camera takes only the travel of its centre as motion, o
 | `block_size` | float, keyed | 1 | Texels, as in the Texture Transition |
 | `seed` | float, keyed | 0 | Pattern of the noise and the dissolve; keying it makes it flicker |
 
-**In the code after SF7:** all but the ones of the dissolve (SF8), which come with what they do. `seed` came with the noise.
+**In the code after SF8:** all of them. `block_size` goes from 1 to 64, and the noise and the dissolve share the `seed`.
 
 The numbers of the speed are a first guess and are set in the game in SF4. Every keyed parameter is an exposed variable with the same id; there are no
 instance variables, as it is not a generator.
@@ -570,7 +579,7 @@ instance variables, as it is not a generator.
 - The scope has keyed weights, so it can go from the form to a limb during the film.
 - **The notice of the forms** (`evaluateFormSupport`) is for the ones with no body (`FormCapabilities#hasBody`): particles, light, anchor and trail. With body parts there is none, as those do smear (SF5).
 - The numbers of the speed (0.3 and 0.2) and of the rotation (10 and 10) wait for the author to try them.
-- **After SF7:** *Shape* starts with the mode, and says so when the faces of the form cannot be curved. *Ragged ends* is only there in Curved, in the panel and in the timeline.
+- **After SF7:** *Shape* starts with the mode, and says so when the faces of the form cannot be curved. *Ragged ends* had only the noise, so it was only there in Curved. **After SF8** it is in both modes, with the noise only in Curved, and says so when the form cannot dissolve yet.
 
 **Order in the stack**
 
@@ -641,6 +650,7 @@ variables and one set of texts.
 | `cubic/render/`: `LimbTriangles`, `LimbMesh`, `DeformedLimb`, `LimbMeshes` | Adapter, new (SF6) | The faces of a limb at rest, and its shapes: bent, deformed, or both |
 | `modifiers/motion/`: `MotionCurve`, `MotionPace`, `MotionTurn` | Domain, new (SF7) | The way of a bone as a line that can be asked at any place, around its pivot; how fast something goes, and how it moves now |
 | `modifiers/smear/`: `SmearMode`, `SmearCurve`, `SmearRings`, `SmearNoise`, `SmearLimbs`, `SmearPull` | Domain, new (SF7) | Curved, the thickness of its rings and its ragged ends; the smear of each limb by itself, and what one motion does |
+| `modifiers/smear/`: `SmearSpan`, `SmearDissolve`, `SmearTip`, `SmearCells`; `geometry/mesh/`: `GeometryBlock`, `BlockGrid` | Domain, new (SF8) | How far behind each point is left, which blocks of the end are gone, and Simple with a dissolve; the blocks of a face |
 | `modifiers/geometry/mesh/ShellSpace` | Domain, new (SF7) | Which point of a limb a point of its shell is in front of |
 | `cubic/render/vao/DeformedVaos` | Adapter, new (SF7) | The shells of a limb whose points are moved |
 | `modifiers/geometry/ShapedStack` | Adapter, new (SF6) | A stack that knows what a geometry modifier did to it, for the shells around a form |
@@ -676,7 +686,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF6** ✅ | Mesh engine of section 7: `MeshDeform`, driver, cuts by edge for quads and triangles, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
 | **SF7** ✅ | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** ✅ | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
-| **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
+| **SF8** ✅ | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
 | **SF8b** | Values by limb: the variable family of the Smear, read by each piece, in the catalog and the rules, the 22 languages (section 25.1) | **Medium** · reasoning medium |
 | **SF8c** | The guided menu *Smear by limb*: create, change, one undo step, the 22 languages (section 25.2) | **Medium** · reasoning medium |
 | **SF9** | Curved on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
@@ -748,6 +758,7 @@ In the game (the author, or on request):
 - [ ] The same frame reached by playing, by scrubbing and in an exported video.
 - [ ] **After the third test:** drag the paused film over the swing, forwards and backwards, slowly and fast, with an amount of 1 and of 5.1. The limb keeps its size in both modes, and each tick looks as it does when the film plays.
 - [ ] **SF8b:** two arms in one Smear with a different amount each, by rules; a limb no rule names keeps the value of the modifier; the bone of a body part; a copy of a Trail.
+- [ ] **SF8:** the swing with *Dissolve* at 1 and at 0.5, in Simple and in Curved: the shoulder is whole, the hand goes in pixels as big as the ones of the skin, and it comes together when it stops. With *Dissolve start* and *Pixel block*; with a sword, with armor, with an Outline (Geometry), with a glint, with a half transparent form and with a shader pack; dragging the paused film.
 - [ ] **SF8c:** make a Smear for two arms with the menu, key both variables and play it. Open it again, take one bone out and add another: the keys of the one that stays are there. Undo and redo in one step. The same in the form editor, in a film and in an animation state.
 - [ ] Under a Step of 4 ticks, and above and below a Trail and an Array.
 - [ ] A teleport and the first tick of a film.
@@ -778,6 +789,7 @@ In the game (the author, or on request):
 - **What a mob draws without cubes on one bone** (the block of an enderman, the mushrooms of a mooshroom) goes with the whole form but not with a chosen limb.
 - **The copies after a jump.** Until what was drawn reaches back to them, their past is worked out in each frame: some evaluations more for each copy. To be measured in the game with a long Trail.
 - **A film that plays under 20 frames in a second** has its past worked out in each frame, as when it is dragged. The physics cannot be worked out, so there they do not count in the smear.
+- **A dissolve needs faces that can be cut**, so for now only the cubic models have it, with what they wear and hold. The mobs, items, blocks, structures and labels get it in SF9, the flat forms in SF10 and the skinned ones in SF11. Until then they are stretched whole, also when they hang from a limb that dissolves.
 - **A limb scaled to exactly 0 along one side** has no way back to its own space, so it is drawn with no smear.
 - **A body part is measured at rest.** One that is animated a lot, along with a chosen limb, can leave its leading side a little off. Its own smear, in the Form scope, is measured as it is posed.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.

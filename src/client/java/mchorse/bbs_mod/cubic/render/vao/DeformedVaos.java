@@ -45,11 +45,11 @@ public final class DeformedVaos
     /**
      * @param deform what is done to the limb, or {@code null}
      * @param shell  where the VAO is, around the limb as it is posed
-     * @return the VAO as it goes around the limb now: itself when the points of the limb are not moved, or when it does not keep its data
+     * @return the VAO as it goes around the limb now: itself when nothing is asked of the faces of the limb, or when it does not keep its data
      */
     public static ModelVAO of(ModelVAO vao, String bone, BoneDeform deform, ShellSpace shell)
     {
-        return vao == null || vao.getData() == null || deform == null || !deform.moves() ? vao : vao.getDeformed().get(bone, deform, shell);
+        return vao == null || vao.getData() == null || deform == null ? vao : vao.getDeformed().get(bone, deform, shell);
     }
 
     private static float[] reorder(float[] values, int[] order, int perTriangle)
@@ -183,19 +183,13 @@ public final class DeformedVaos
     {
         DeformedMesh mesh = GeometryDriver.runShell(this.faces, deform, shell);
 
-        if (shape.vao != null && shape.vao.getVertexCount() != mesh.corners())
-        {
-            shape.vao.delete();
-            shape.vao = null;
-        }
-
         if (shape.vao == null)
         {
             shape.vao = new ModelVAO(new ModelVAOData(mesh.positions(), mesh.normals(), new float[mesh.corners() * 4], mesh.uvs()));
         }
         else
         {
-            shape.vao.updateGeometry(mesh.positions(), mesh.normals());
+            shape.vao.updateGeometry(mesh.positions(), mesh.normals(), new float[mesh.corners() * 4]);
             shape.vao.setTexCoords(mesh.uvs());
         }
 

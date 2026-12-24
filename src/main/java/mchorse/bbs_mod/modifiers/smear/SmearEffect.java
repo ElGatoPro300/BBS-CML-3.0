@@ -25,7 +25,7 @@ import java.util.List;
  * @param noise     how ragged its end is; only of the Curved mode
  * @param strength  how strong the modifier is, 0 to 1
  */
-public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, float maxLength, float lead, float squash, SmearNoise noise, float strength) implements GeometryEffect
+public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, float maxLength, float lead, float squash, SmearNoise noise, SmearDissolve dissolve, float strength) implements GeometryEffect
 {
     /** A shorter smear (blocks) cannot be seen. */
     private static final float NOTHING = 1.0E-4F;
@@ -55,13 +55,12 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
     public GeometryDeform prepare(GeometryPiece piece, GeometryContext context)
     {
         MotionPath path = context.motion().get(this.motion);
-        boolean curved = this.mode == SmearMode.CURVED && context.mesh();
 
-        return this.motion.manual() == null ? SmearLimbs.of(this, piece, path, curved) : this.byHand(piece, path, curved);
+        return this.motion.manual() == null ? SmearLimbs.of(this, piece, path, context.mesh()) : this.byHand(piece, path, context.mesh());
     }
 
     /** The vector is what is left behind. */
-    private GeometryDeform byHand(GeometryPiece piece, MotionPath path, boolean curved)
+    private GeometryDeform byHand(GeometryPiece piece, MotionPath path, boolean mesh)
     {
         Vector3f behind = this.motion.manualWorld() ? path.fromWorld(this.motion.manual()) : new Vector3f(this.motion.manual());
         float size = behind == null ? 0F : behind.length();
@@ -77,15 +76,29 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
         MotionCurve curve = new MotionCurve(behind.mul(length / unit / size));
         SmearPull pull = this.pull(piece, new PieceMotion(piece.centre(new Vector3f()), length, new float[] {0F, 1F}, 0F, 1F), curve, path, 1F, 0F);
 
-        return pull == null ? null : this.join(List.of(pull), curved);
+        return pull == null ? null : this.join(List.of(pull), mesh);
     }
 
-    /** @param pulls from the one of the limb itself to the one of what everything hangs from */
-    GeometryDeform join(List<SmearPull> pulls, boolean curved)
+    /**
+     * @param pulls from the one of the limb itself to the one of what everything hangs from
+     * @param mesh  whether it is drawn as faces that can be cut and moved
+     */
+    GeometryDeform join(List<SmearPull> pulls, boolean mesh)
     {
         SmearDeform simple = SmearDeform.join(pulls);
 
-        return curved ? new SmearCurve(pulls, this.lead, this.squash, this.noise, simple.matrix()) : simple;
+        if (mesh && this.mode == SmearMode.CURVED)
+        {
+            return new SmearCurve(pulls, this.lead, this.squash, this.noise, this.dissolve, simple.matrix());
+        }
+
+        if (!mesh || this.dissolve.isNone())
+        {
+            return simple;
+        }
+
+        /* Simple stretches a limb from its leading side to the trailing one also in a turn */
+        return new SmearCells(simple.matrix(), new SmearTip(this.dissolve, pulls, pulls.stream().map((pull) -> new SmearSpan(pull, 0F)).toList()));
     }
 
     /**

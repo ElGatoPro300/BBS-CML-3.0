@@ -29,6 +29,9 @@ public final class SmearVariables
         variables.add(variable("squash", ValueType.FLOAT, defaults.squash.get(), PREFIX + "squash"));
         variables.add(variable("noise", ValueType.FLOAT, defaults.noise.get(), PREFIX + "noise"));
         variables.add(variable("noise_scale", ValueType.FLOAT, defaults.noiseScale.get(), PREFIX + "noise_scale"));
+        variables.add(variable("dissolve", ValueType.FLOAT, defaults.dissolve.get(), PREFIX + "dissolve"));
+        variables.add(variable("dissolve_start", ValueType.FLOAT, defaults.dissolveStart.get(), PREFIX + "dissolve_start"));
+        variables.add(variable("block_size", ValueType.FLOAT, defaults.blockSize.get(), MODIFIERS + "transition_texture.block_size"));
         variables.add(variable("seed", ValueType.FLOAT, defaults.seed.get(), "bbs.ui.camera.panels.effects.seed"));
         variables.addAll(MotionVariables.of(defaults));
         variables.add(variable("enabled", ValueType.BOOL, 1D, MODIFIERS + "var.outline.enabled"));

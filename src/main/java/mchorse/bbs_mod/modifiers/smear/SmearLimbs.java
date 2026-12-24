@@ -24,28 +24,31 @@ final class SmearLimbs implements GeometryDeform
     private final GeometryPiece piece;
     private final String top;
     private final SmearEffect effect;
-    private final boolean curved;
+    private final boolean mesh;
     /** By the limb whose own motion it is. */
     private final Map<String, List<SmearPull>> pulls = new HashMap<>();
     /** By the nearest limb with a motion of its own, so the ones that only go along with it share its deform. */
     private final Map<String, GeometryDeform> made = new HashMap<>();
 
-    /** @return the deform, or {@code null} when nothing of the piece moves enough */
-    static GeometryDeform of(SmearEffect effect, GeometryPiece piece, MotionPath path, boolean curved)
+    /**
+     * @param mesh whether it is drawn as faces that can be cut and moved
+     * @return the deform, or {@code null} when nothing of the piece moves enough
+     */
+    static GeometryDeform of(SmearEffect effect, GeometryPiece piece, MotionPath path, boolean mesh)
     {
-        SmearLimbs limbs = new SmearLimbs(effect, piece, curved);
+        SmearLimbs limbs = new SmearLimbs(effect, piece, mesh);
 
         limbs.prepare(path);
 
         return limbs.pulls.isEmpty() ? null : limbs;
     }
 
-    private SmearLimbs(SmearEffect effect, GeometryPiece piece, boolean curved)
+    private SmearLimbs(SmearEffect effect, GeometryPiece piece, boolean mesh)
     {
         this.piece = piece;
         this.top = piece.top();
         this.effect = effect;
-        this.curved = curved;
+        this.mesh = mesh;
     }
 
     private void prepare(MotionPath path)
@@ -135,7 +138,7 @@ final class SmearLimbs implements GeometryDeform
             }
         }
 
-        return nearest == null ? null : this.made.computeIfAbsent(nearest, (key) -> this.effect.join(all, this.curved));
+        return nearest == null ? null : this.made.computeIfAbsent(nearest, (key) -> this.effect.join(all, this.mesh));
     }
 
     /** It is asked for by bone. */

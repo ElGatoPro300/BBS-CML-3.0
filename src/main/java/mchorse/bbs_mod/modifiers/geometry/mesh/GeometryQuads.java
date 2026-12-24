@@ -96,7 +96,7 @@ public final class GeometryQuads
         float[] positions = {0F, 0F, 0F, 1F, 0F, 0F, 1F, 1F, 0F, 0F, 0F, 0F, 1F, 1F, 0F, 0F, 1F, 0F};
         String[] bones = {bone, bone, bone, bone, bone, bone};
 
-        this.topology = new MeshTopology(bones, positions, new float[18], new float[12], List.of(new int[] {0, 6}), positions, MAX_CUTS);
+        this.topology = new MeshTopology(bones, positions, new float[18], new float[12], List.of(new int[] {0, 6}), positions, 0, 0, MAX_CUTS);
     }
 
     public Run run(BoneDeform deform)

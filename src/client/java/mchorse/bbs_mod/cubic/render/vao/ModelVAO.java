@@ -97,6 +97,7 @@ public class ModelVAO implements IModelVAO
         {
             GL30.glDeleteBuffers(this.colorBuffer);
             this.colorBuffer = 0;
+            this.colorBytes = null;
             this.colorFaces = null;
         }
 
@@ -287,10 +288,11 @@ public class ModelVAO implements IModelVAO
         if (this.colorBuffer == 0)
         {
             this.colorBuffer = GL30.glGenBuffers();
-            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
             this.colorFaces = null;
             this.vertexColorKey = null;
         }
+
+        this.prepareColors();
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
 
@@ -309,6 +311,15 @@ public class ModelVAO implements IModelVAO
         GL30.glEnableVertexAttribArray(Attributes.COLOR);
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
         GL30.glBindVertexArray(previousVao);
+    }
+
+    /** Makes room for a color for each vertex. */
+    private void prepareColors()
+    {
+        if (this.colorBytes == null)
+        {
+            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
+        }
     }
 
     /** @return the side of every vertex, or {@code null} */
@@ -347,9 +358,10 @@ public class ModelVAO implements IModelVAO
         if (this.colorBuffer == 0)
         {
             this.colorBuffer = GL30.glGenBuffers();
-            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
             this.colorFaces = null;
         }
+
+        this.prepareColors();
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
 
@@ -442,7 +454,10 @@ public class ModelVAO implements IModelVAO
         GL30.glBindVertexArray(previousVao);
     }
 
-    /** Replaces the positions and the normals of the VAO (the same number of vertices), for a mesh that changes every frame. */
+    /**
+     * Replaces the positions and the normals of the VAO, for a mesh that changes every frame. When there are more or fewer vertices, the rest of what it has of
+     * each vertex has to be replaced too.
+     */
     public void updateGeometry(float[] vertices, float[] normals)
     {
         int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
@@ -452,6 +467,14 @@ public class ModelVAO implements IModelVAO
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[1]);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, normals, GL30.GL_DYNAMIC_DRAW);
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
+
+        if (vertices.length / 3 != this.count)
+        {
+            this.count = vertices.length / 3;
+            this.colorBytes = null;
+            this.colorFaces = null;
+            this.vertexColorKey = null;
+        }
     }
 
     /** Same, with the tangents of the new shape. */

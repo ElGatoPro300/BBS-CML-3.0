@@ -15,7 +15,7 @@ import java.util.function.Function;
 
 /**
  * Runs the deforms of a chain over the faces of a mesh: cuts them, moves their points in the order of the stack, turns the normals once at the end, and
- * leaves out the cells nobody keeps. It is the only one that does any of it, whatever the faces are of. Zero-UI.
+ * leaves out the blocks somebody does not keep. It is the only one that does any of it, whatever the faces are of. Zero-UI.
  */
 public final class GeometryDriver
 {
@@ -130,8 +130,9 @@ public final class GeometryDriver
     /** @param shell where the mesh is around its bones, or {@code null} when it is theirs */
     static Moved run(GeometryMesh mesh, Chains chains, ShellSpace shell)
     {
-        CutRest rest = mesh.cut(parts(mesh, chains), chains.splits());
-        boolean[] kept = kept(rest, chains.asked());
+        int[] blocks = blocks(mesh, chains, shell);
+        CutRest rest = mesh.cut(parts(mesh, chains, blocks), chains.splits());
+        boolean[] kept = blocks == null ? null : kept(mesh, rest, chains, blocks, shell);
 
         if (!chains.moves())
         {
@@ -143,8 +144,34 @@ public final class GeometryDriver
         return new Moved(rest, positions, rest.normals(positions), kept);
     }
 
+    /** @return the blocks along each edge, 0 where nobody says, or {@code null} when no block is left out */
+    private static int[] blocks(GeometryMesh mesh, Chains chains, ShellSpace shell)
+    {
+        if (chains.asked().values().stream().noneMatch((each) -> each.stream().anyMatch(MeshDeform::choosesBlocks)))
+        {
+            return null;
+        }
+
+        int[] blocks = new int[mesh.edges().size()];
+
+        for (int i = 0; i < blocks.length; i++)
+        {
+            GeometryEdge edge = shell == null ? mesh.edges().get(i) : shell.inside(mesh.edges().get(i));
+
+            for (String bone : List.of(edge.boneA(), edge.boneB()))
+            {
+                for (MeshDeform each : chains.asked().get(bone))
+                {
+                    blocks[i] = Math.max(blocks[i], each.choosesBlocks() ? Math.min(each.blocks(edge), GeometryMesh.MAX_PARTS) : 0);
+                }
+            }
+        }
+
+        return blocks;
+    }
+
     /** The parts each edge is cut into: the most that anything that reaches one of its ends asks for. */
-    private static int[] parts(GeometryMesh mesh, Chains chains)
+    private static int[] parts(GeometryMesh mesh, Chains chains, int[] blocks)
     {
         int[] parts = new int[mesh.edges().size()];
 
@@ -160,6 +187,12 @@ public final class GeometryDriver
 
             /* Powers of 2, so the points of a coarse cut are among the ones of a fine one */
             parts[i] = most <= 1 ? 1 : Integer.highestOneBit(Math.min(most, GeometryMesh.MAX_PARTS) - 1) * 2;
+
+            if (blocks != null && blocks[i] > 0)
+            {
+                /* Whole parts in each block, and never too many */
+                parts[i] = blocks[i] * Math.min((parts[i] + blocks[i] - 1) / blocks[i], GeometryMesh.MAX_PARTS / blocks[i]);
+            }
         }
 
         return parts;
@@ -371,23 +404,41 @@ public final class GeometryDriver
         }
     }
 
-    /** @return whether each cell is drawn, or {@code null} for all of them */
-    private static boolean[] kept(CutRest rest, Map<String, List<MeshDeform>> deforms)
+    /** @return whether each cell is drawn: the ones of a block are, or are not, together */
+    private static boolean[] kept(GeometryMesh mesh, CutRest rest, Chains chains, int[] blocks, ShellSpace shell)
     {
-        if (deforms.values().stream().noneMatch((each) -> each.stream().anyMatch(MeshDeform::choosesCells)))
+        CutMesh cut = rest.cut();
+        boolean[] kept = new boolean[cut.cellCount()];
+        BlockGrid grid = null;
+        boolean[] chosen = null;
+
+        for (int cell = 0, last = -1; cell < kept.length; cell++)
         {
-            return null;
-        }
+            int face = cut.faceOf(cell);
 
-        boolean[] kept = new boolean[rest.cells().size()];
+            if (face != last)
+            {
+                grid = new BlockGrid(mesh, face, cut.gridOf(face), Arrays.stream(mesh.edgesOf(face)).map((edge) -> blocks[edge]).toArray());
+                chosen = grid.choose(shell, (block) -> keeps(chains, block));
+                last = face;
+            }
 
-        for (int i = 0; i < kept.length; i++)
-        {
-            GeometryCell cell = rest.cells().get(i);
-
-            kept[i] = deforms.get(cell.bone()).stream().allMatch((deform) -> deform.keeps(cell));
+            kept[cell] = chosen[grid.of(cut.rowOf(cell), cut.columnOf(cell))];
         }
 
         return kept;
+    }
+
+    private static boolean keeps(Chains chains, GeometryBlock block)
+    {
+        for (MeshDeform deform : chains.asked().get(block.bone()))
+        {
+            if (deform.choosesBlocks() && !deform.keeps(block, chains.deforms().apply(block.bone())))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

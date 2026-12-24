@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.smear;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.motion.MotionCurve;
 import mchorse.bbs_mod.modifiers.motion.MotionTurn;
 
@@ -17,4 +18,11 @@ import mchorse.bbs_mod.modifiers.motion.MotionTurn;
  * @param minWidth the least it counts as measuring along the way, in those units
  */
 public record SmearPull(GeometryPiece piece, MotionCurve curve, MotionTurn turn, SmearDeform simple, float part, float length, float unit, float minWidth)
-{}
+{
+    /** Everything the way of a point depends on, besides what {@link SmearSpan} says. */
+    void key(GeometryKey key)
+    {
+        key.add(this.part).add(this.length);
+        this.curve.key(key);
+    }
+}

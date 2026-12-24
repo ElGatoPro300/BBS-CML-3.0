@@ -24,6 +24,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.List;
 import java.util.function.Function;
 
 /** The inspector of {@link SmearModifier}: how it is stretched, and then the motion it follows. */
@@ -37,16 +38,23 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private final UITrackpad squash;
     private final UITrackpad noise;
     private final UITrackpad noiseScale;
+    private final UITrackpad dissolve;
+    private final UITrackpad dissolveStart;
+    private final UITrackpad blockSize;
+    private final UIText noDissolve = new UIText().text(SmearLabels.own("no_dissolve")).color(Colors.ORANGE, true);
     private final UITrackpad seed;
 
     private final ModifierModeRows modeRows = new ModifierModeRows();
     private UISection shapeSection;
     private UISection raggedSection;
     private UIElement[] shapeRows;
+    private UIElement[] raggedRows;
+    /** The ones that only do something in the Curved mode. */
+    private List<UIElement> curvedRows;
     private SmearModifier smear;
 
-    /** Whether it is known that the faces of a form cannot be moved point by point: for now, only the ones of a model made of limbs can. */
-    private static boolean cannotCurve(Form form)
+    /** Whether it is known that the faces of a form cannot be cut nor moved point by point: for now, only the ones of a model made of limbs can. */
+    private static boolean hasNoMesh(Form form)
     {
         if (form instanceof ModelForm modelForm)
         {
@@ -66,8 +74,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             if (this.smear != null)
             {
                 this.smear.mode.set(SmearMode.values()[b.getValue()].id);
-                this.syncShape();
-                this.remountTypeControls();
+                this.syncRows();
             }
         });
         this.mode.option(Icons.LINE, SmearLabels.own("mode_simple"));
@@ -79,6 +86,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.squash = this.number("squash", (smear) -> smear.squash).limit(0D, 1D);
         this.noise = this.number("noise", (smear) -> smear.noise).limit(0D, 1D);
         this.noiseScale = this.number("noise_scale", (smear) -> smear.noiseScale).limit(SmearModifier.MIN_NOISE_SCALE);
+        this.dissolve = this.number("dissolve", (smear) -> smear.dissolve).limit(0D, 1D);
+        this.dissolveStart = this.number("dissolve_start", (smear) -> smear.dissolveStart).limit(0D, 1D);
+        this.blockSize = this.number("block_size", (smear) -> smear.blockSize).limit(1D, SmearModifier.MAX_BLOCK_SIZE);
         this.seed = this.number("seed", (smear) -> smear.seed).limit(0D, SmearModifier.MAX_SEED).integer();
 
         this.mountLayout();
@@ -111,12 +121,17 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             UI.labelRow(SmearLabels.own("squash"), this.squash)
         };
         this.shapeSection = UIModifierSections.section("smear.shape", L10n.lang("bbs.ui.camera.panels.effects.subgroup.shape"), true, this.shapeRows);
-        this.raggedSection = UIModifierSections.section(
-            "smear.ragged", SmearLabels.own("ragged"), false,
-            UI.labelRow(SmearLabels.own("noise"), this.noise),
-            UI.labelRow(SmearLabels.own("noise_scale"), this.noiseScale),
+        this.curvedRows = List.of(UI.labelRow(SmearLabels.own("noise"), this.noise), UI.labelRow(SmearLabels.own("noise_scale"), this.noiseScale));
+        this.raggedRows = new UIElement[] {
+            this.curvedRows.get(0),
+            this.curvedRows.get(1),
+            this.noDissolve,
+            UI.labelRow(SmearLabels.own("dissolve"), this.dissolve),
+            UI.labelRow(SmearLabels.own("dissolve_start"), this.dissolveStart),
+            UI.labelRow(SmearLabels.blockSize(), this.blockSize),
             UI.labelRow(SmearLabels.seed(), this.seed)
-        );
+        };
+        this.raggedSection = UIModifierSections.section("smear.ragged", SmearLabels.own("ragged"), false, this.raggedRows);
 
         this.addTypeControl(this.shapeSection);
         super.addTypeControls();
@@ -128,17 +143,15 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         return this.smear != null && SmearMode.fromId(this.smear.mode.get()) == SmearMode.CURVED;
     }
 
-    @Override
-    protected boolean showsTypeControl(UIElement element)
+    private void syncRows()
     {
-        return element == this.raggedSection ? this.isCurved() : super.showsTypeControl(element);
-    }
+        boolean curved = this.isCurved();
+        boolean noMesh = hasNoMesh(this.form);
+        boolean changed = this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> curved && noMesh || row != this.onlySimple);
 
-    private void syncShape()
-    {
-        boolean notice = this.isCurved() && cannotCurve(this.form);
+        changed |= this.modeRows.layout(this.raggedSection, this.raggedRows, (row) -> (curved || !this.curvedRows.contains(row)) && (noMesh || row != this.noDissolve));
 
-        if (this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> notice || row != this.onlySimple))
+        if (changed)
         {
             this.relayoutInspectorKeepingScroll();
         }
@@ -166,8 +179,11 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.squash.setValue(this.read("squash", this.smear.squash));
         this.noise.setValue(this.read("noise", this.smear.noise));
         this.noiseScale.setValue(this.read("noise_scale", this.smear.noiseScale));
+        this.dissolve.setValue(this.read("dissolve", this.smear.dissolve));
+        this.dissolveStart.setValue(this.read("dissolve_start", this.smear.dissolveStart));
+        this.blockSize.setValue(this.read("block_size", this.smear.blockSize));
         this.seed.setValue(this.read("seed", this.smear.seed));
-        this.syncShape();
+        this.syncRows();
 
         super.fillTypeFields();
     }

@@ -20,6 +20,16 @@ public record ShellSpace(AABB box, float distance)
         return half + distance > 0F ? middle + (value - middle) * half / (half + distance) : value;
     }
 
+    /** @return an edge of the shell as the one of the box it is in front of */
+    GeometryEdge inside(GeometryEdge edge)
+    {
+        Vector3f a = this.inside(new Vector3f(edge.a()));
+        Vector3f b = this.inside(new Vector3f(edge.b()));
+        float length = a.distance(b);
+
+        return new GeometryEdge(edge.boneA(), edge.boneB(), a, b, length, GeometryEdge.texelsOf(length, 0F));
+    }
+
     /** Takes a point of the shell to the one of the box, in place. */
     Vector3f inside(Vector3f point)
     {

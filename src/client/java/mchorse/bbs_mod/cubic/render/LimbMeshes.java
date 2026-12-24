@@ -58,7 +58,7 @@ public final class LimbMeshes
 
             if (faces == null)
             {
-                faces = GeometryMesh.ofTriangles(name, keyed.positions(), keyed.normals(), keyed.uvs(), keyed.pieces(), this.own.positions());
+                faces = GeometryMesh.ofTriangles(name, keyed.positions(), keyed.normals(), keyed.uvs(), keyed.pieces(), this.own.positions(), group.owner.textureWidth, group.owner.textureHeight);
             }
 
             this.rests.add(0, new Rest(keys == null ? null : keys.copy(), faces));
@@ -127,7 +127,7 @@ public final class LimbMeshes
             return limb.shape(limb.rest(group, name, keyed ? keys : null), deform);
         }
 
-        limb.bent = bent.getFaces(name, limb.bent);
+        limb.bent = bent.getFaces(name, limb.bent, group.owner.textureWidth, group.owner.textureHeight);
 
         return limb.shape(limb.bent, deform);
     }

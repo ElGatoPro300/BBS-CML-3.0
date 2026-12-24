@@ -59,7 +59,8 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
 
         return switch (paramId)
         {
-            case "max_length", "lead", "squash", "noise", "noise_scale" -> SmearLabels.own(paramId);
+            case "max_length", "lead", "squash", "noise", "noise_scale", "dissolve", "dissolve_start" -> SmearLabels.own(paramId);
+            case "block_size" -> SmearLabels.blockSize();
             case "seed" -> SmearLabels.seed();
             default -> IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
         };

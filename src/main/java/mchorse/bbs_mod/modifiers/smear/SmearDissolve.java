@@ -1,0 +1,81 @@
+package mchorse.bbs_mod.modifiers.smear;
+
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMask;
+
+import org.joml.Vector3f;
+
+/**
+ * Leaves out blocks of the end of a smear, more of them the nearer they are to it. The pattern is stuck to the limb, as the one of {@link SmearNoise}. Zero-UI.
+ *
+ * @param amount how many are gone at the very end, 0 to 1
+ * @param start  how far from the leading side it starts, 0 to 1
+ * @param size   the side of a block, in texels
+ */
+public record SmearDissolve(float amount, float start, float size, int seed)
+{
+    public static final SmearDissolve NONE = new SmearDissolve(0F, 0F, 1F, 0);
+
+    /** A size smaller than this is this one. */
+    private static final float MIN_SIZE = 0.25F;
+    /** Between the patterns of the six ways a face can look at. */
+    private static final int APART = 4096;
+
+    public SmearDissolve
+    {
+        size = Math.max(size, MIN_SIZE);
+    }
+
+    public boolean isNone()
+    {
+        return !(this.amount > 0F && this.start < 1F);
+    }
+
+    /** How many blocks there are along an edge. They grow until there are not too many. */
+    int blocks(GeometryEdge edge)
+    {
+        float blocks = edge.texels() / this.size;
+
+        while (blocks > GeometryMesh.MAX_PARTS + 0.5F)
+        {
+            blocks *= 0.5F;
+        }
+
+        /* A half goes down: a layer of clothes is half a texel longer than its texels when they are not known */
+        return Math.max(1, (int) Math.ceil(blocks - 0.501F));
+    }
+
+    /** @param behind how far to the end of the smear the block is, 0 to 1 */
+    boolean keeps(GeometryBlock block, float behind)
+    {
+        float part = Math.min(1F, (behind - this.start) / (1F - this.start)) * this.amount;
+
+        return !(part > 0F) || this.noise(block) >= part;
+    }
+
+    /**
+     * It goes by the place of the block on the side of the limb it is on, and not by its face: a skin and the clothes over it lose the same blocks, or the holes
+     * of one would be covered by the other.
+     */
+    private float noise(GeometryBlock block)
+    {
+        Vector3f normal = block.normal();
+        int across = new Vector3f(normal).absolute().maxComponent();
+        int side = across * 2 + (normal.get(across) < 0F ? 1 : 0);
+
+        return TextureTweenMask.blockNoise(this.place(block, (across + 1) % 3) + side * APART, this.place(block, (across + 2) % 3), this.seed);
+    }
+
+    private int place(GeometryBlock block, int axis)
+    {
+        return (int) Math.floor(block.centre().get(axis) * GeometryEdge.TEXELS / this.size);
+    }
+
+    void key(GeometryKey key)
+    {
+        key.add(this.amount).add(this.start).add(this.size).add(this.seed);
+    }
+}
