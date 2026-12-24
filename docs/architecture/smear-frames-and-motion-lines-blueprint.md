@@ -132,6 +132,7 @@ start of the window).
 - The Step is all of the source: it is asked for a window and gives back the hold before, with the real ticks as its age. Nothing after it knows about Steps.
 - The cut looks at the travel of the actor also when that motion does not count.
 - The path also ends after more than half a turn in all, or the direction of a fast spin would be the one of a circle that closes.
+- **A step that hardly moves does not say where the piece goes** (under a quarter of the one after it). When a sample falls right on a bounce, the step around it is tiny and looks anywhere, and it hid the bounce: found in the review of SF7, and it was so in Simple too.
 - `MotionPaths` keeps the paths of a draw, so the pieces of a modifier and several modifiers share theirs.
 - **Blocks are of the world**: speeds and lengths are the same on a form drawn bigger or smaller.
 
@@ -235,8 +236,8 @@ p' = path(p, t · part)           part: how much of the way is gone back along
 - **A piece that spins in place** has two halves that go to opposite sides. There, by how much it spins (section 6.2), `t` turns around for the half that goes against `u`. In a limb it does not, or the mesh would be twisted at the pivot.
 - What goes against the piece gets shorter instead of longer. It closes to a fifth at most, or it would turn inside out.
 - **Between two samples each bone turns around the point it turned around** (`MotionCurve`): a hand follows an arc and not its chord, also under a Step. All the points are asked for the same moment.
-- **`max_length` is the one of the corner that goes the furthest**, and the turn is never more than 180 degrees, whatever `amount` is. Past the start of the window it goes on as in its second half.
-- `lead` pushes the leading side forward along the present direction. It does not read the future, which a live form does not have.
+- **`max_length` is the one of the corner that goes the furthest**, and the turn is never more than 180 degrees, whatever `amount` is. Past the start of the window it goes on as in its second half, and something that was growing stops there when there is nothing left of it.
+- `lead` pushes the leading side forward along the present direction, by as much as its own way is long. It does not read the future, which a live form does not have.
 - `noise` makes some parts shorter, for ragged ends. The pattern is stuck to the limb at rest (`SmearNoise`), and the edges are cut by the width of its parts.
 - The normal of a point comes from its **neighbours in the grid** after they moved, not from the face at rest nor from each cell: the first looks like a flat
   sticker over a bend and the second shows facets. The tangents for the shader packs are made with them.
@@ -469,7 +470,7 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - **`CustomVertexConsumerProvider#deforming`** opens it for a draw, in a slot of its own and outside of the tint. `ModelFormGeometry#shape` gives the stream, and puts a matrix on the stack only when no point has to move.
 - **The held items, the armor, the head slot and the elytra** need nothing else, nor their glint: they all write there. A skull, a shield or a trident are drawn by the game in its own way and get it too.
 - **What waits in a queue** (an item or an armor that is half transparent) keeps the stream it was made with, and is ordered by where it is seen once it is curved (`GeometryStream#follow`).
-- **A quad with no normal** does not say when it ends, so the last one is written before another layer is asked for or drawn.
+- **A quad with no normal** does not say when it ends, so the last one is written before another layer is asked for or drawn. A layer that is not made of quads (lines) goes as it is.
 - **The same quads in one draw are worked out once.** An enchanted armor writes them again for its glint.
 - **Measured outside the game:** a sleeve in a wide swing 65 µs, and 150 µs for five passes of it; a sword of 100 quads, 120 µs.
 

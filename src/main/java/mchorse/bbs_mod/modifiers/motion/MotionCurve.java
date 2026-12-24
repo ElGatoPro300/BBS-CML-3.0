@@ -35,6 +35,14 @@ public final class MotionCurve
     private final float spin;
     private float bend = -1F;
 
+    /** How far a motion can go on: one that shrinks what it moves has to stop when there is nothing left, or it would come out on the other side. */
+    private static float within(Matrix3f size, float part)
+    {
+        float least = Math.min(size.m00, Math.min(size.m11, size.m22));
+
+        return part > 1F && least < 1F ? Math.min(part, Math.max(1F, 1F / (1F - least))) : part;
+    }
+
     /** The part of a motion: it turns around the same axis, and goes along it, by that much of both. */
     private static Matrix4f fraction(Matrix4f motion, float part)
     {
@@ -50,7 +58,7 @@ public final class MotionCurve
 
         if (!(angle > LINE))
         {
-            return new Matrix4f().lerp(motion, part);
+            return new Matrix4f().lerp(motion, within(motion.get3x3(new Matrix3f()), part));
         }
 
         Vector3f axis = new Vector3f(turn.x, turn.y, turn.z).div(sin);
@@ -61,6 +69,7 @@ public final class MotionCurve
         /* What is not a turn: a bone that changes its size */
         Matrix3f size = turn.conjugate(new Quaternionf()).get(new Matrix3f()).mul(motion.get3x3(new Matrix3f()));
 
+        part = within(size, part);
         size = new Matrix3f().lerp(size, part);
 
         return new Matrix4f().translation(pivot).translate(along.mul(part)).rotate(angle * part, axis).translate(pivot.negate()).mul(new Matrix4f().set(size));

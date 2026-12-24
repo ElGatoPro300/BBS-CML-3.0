@@ -45,12 +45,18 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private UIElement[] shapeRows;
     private SmearModifier smear;
 
-    /** Whether the faces of a form can be moved point by point: for now, the ones of a model made of limbs. */
-    private static boolean canCurve(Form form)
+    /** Whether it is known that the faces of a form cannot be moved point by point: for now, only the ones of a model made of limbs can. */
+    private static boolean cannotCurve(Form form)
     {
-        ModelInstance model = form instanceof ModelForm modelForm ? ModelFormRenderer.getModel(modelForm) : null;
+        if (form instanceof ModelForm modelForm)
+        {
+            ModelInstance model = ModelFormRenderer.getModel(modelForm);
 
-        return model != null && model.model instanceof Model;
+            /* One that is still loading says nothing */
+            return model != null && !(model.model instanceof Model);
+        }
+
+        return form != null;
     }
 
     public UISmearModifierPanel()
@@ -130,7 +136,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 
     private void syncShape()
     {
-        boolean notice = this.isCurved() && !canCurve(this.form);
+        boolean notice = this.isCurved() && cannotCurve(this.form);
 
         if (this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> notice || row != this.onlySimple))
         {

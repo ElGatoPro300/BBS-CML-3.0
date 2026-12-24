@@ -26,6 +26,8 @@ public record PieceMotion(Vector3f direction, float unit, float length, float lo
     /** How much the centre moves next to the corner that moves the most: at the first it spins in place, from the second on it is only the centre. */
     private static final float SPIN = 0.1F;
     private static final float TRAVEL = 0.3F;
+    /** How long a step has to be next to the one after it to say where the piece goes: the one with a bounce in the middle hardly moves, and looks anywhere. */
+    private static final float TELLS = 0.25F;
     /** How much longer the way of a corner may be (blocks) when all of the piece goes the same way. */
     private static final float EVEN = 0.005F;
 
@@ -260,7 +262,7 @@ public record PieceMotion(Vector3f direction, float unit, float length, float lo
         {
             before.set(way[step - 1]).sub(way[step]);
 
-            if (!(before.length() > STILL))
+            if (!(before.length() > Math.max(STILL, after.length() * TELLS)))
             {
                 continue;
             }

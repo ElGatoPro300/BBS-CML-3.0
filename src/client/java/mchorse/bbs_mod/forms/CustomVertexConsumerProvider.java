@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.util.BufferAllocator;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -173,7 +174,8 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
             }
         }
 
-        return this.stream == null ? buffer : this.stream.wrap(buffer);
+        /* Only faces can be cut: a layer of lines goes as it is */
+        return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? buffer : this.stream.wrap(buffer);
     }
 
     public void draw()

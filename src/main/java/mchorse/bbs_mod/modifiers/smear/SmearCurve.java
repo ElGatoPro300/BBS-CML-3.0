@@ -192,6 +192,24 @@ public final class SmearCurve implements MeshDeform
         return this.shape.noise().keep(rest.x, rest.y, rest.z);
     }
 
+    /** How long all the way of a point is: straight to its middle, and from there to its end. */
+    private float lengthOf(float[] way, float x, float y, float z, float away)
+    {
+        if (this.steps == 1)
+        {
+            return away;
+        }
+
+        int middle = this.steps / 2 * SIZE;
+        int end = this.steps * SIZE;
+        float middleX = along(way, middle, 0, x, y, z);
+        float middleY = along(way, middle, 1, x, y, z);
+        float middleZ = along(way, middle, 2, x, y, z);
+
+        return Vector3f.distance(x, y, z, middleX, middleY, middleZ)
+            + Vector3f.distance(middleX, middleY, middleZ, along(way, end, 0, x, y, z), along(way, end, 1, x, y, z), along(way, end, 2, x, y, z));
+    }
+
     /** @param keep how much of its way the point goes back, 0 to 1 */
     private void move(float[] positions, int at, float[] way, float keep)
     {
@@ -213,7 +231,8 @@ public final class SmearCurve implements MeshDeform
         float same = (awayX * this.goes.x + awayY * this.goes.y + awayZ * this.goes.z) / away;
         float side = 1F + (Math.max(-1F, Math.min(1F, same * SAME_WAY)) - 1F) * this.spin;
         float back = 0.5F + ((this.front - place) / this.width - 0.5F) * side - this.shape.lead();
-        float closes = -same * side * away * this.steps / this.width;
+        float length = this.lengthOf(way, x, y, z, away);
+        float closes = -same * side * length / this.width;
 
         if (closes > CLOSED)
         {
@@ -223,7 +242,7 @@ public final class SmearCurve implements MeshDeform
         if (this.shape.squash() > 0F)
         {
             /* It gets as thin as its own way is long, so nothing changes near the pivot */
-            float close = (1F - (float) (1D / Math.sqrt(1F + away * this.steps / this.width))) * this.shape.squash();
+            float close = (1F - (float) (1D / Math.sqrt(1F + length / this.width))) * this.shape.squash();
             float middle = this.centre.dot(this.goes) - place;
 
             /* Across the direction, to the middle of the piece */
@@ -233,8 +252,19 @@ public final class SmearCurve implements MeshDeform
         }
 
         /* In front it goes on straight: what comes next is not known */
-        float step = back * this.steps * (back > 0F ? keep : 1F);
-        int from = Math.max(0, Math.min(this.steps - 1, (int) Math.floor(step))) * SIZE;
+        if (back < 0F)
+        {
+            float ahead = -back * length / away;
+
+            positions[at] = x + awayX * ahead;
+            positions[at + 1] = y + awayY * ahead;
+            positions[at + 2] = z + awayZ * ahead;
+
+            return;
+        }
+
+        float step = back * this.steps * keep;
+        int from = Math.min(this.steps - 1, (int) step) * SIZE;
         float part = step - from / SIZE;
 
         for (int axis = 0; axis < 3; axis++)
