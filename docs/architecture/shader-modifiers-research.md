@@ -334,7 +334,7 @@ Not limited to one effect per form, provided composition is designed in from the
    #pragma bbs param texture mask none
    ```
    Parameter types: float, vec2–vec4, colour, bool and enum (as integers), texture (a `Link`, like texture modifiers). Every parameter is a uniform, so everything is keyable; no user `#define`s.
-3. **A versioned include** (`bbs:shader_v1`): scene colour, scene depth, the scope mask, screen UV and pixel coordinates, resolution, **film time** (seconds and tick), a per-instance seed, object-space position and normal, view direction, plus helpers (noise, hue). A new version is added beside the old one; old files keep working.
+3. **A versioned include** (`bbs:shader_v1`): scene colour, scene depth, the scope mask, screen UV and pixel coordinates, resolution, **film time** (seconds and tick), a per-instance seed, object-space position and normal, the position and normal in the **reference pose** (section 14.12), view direction, plus helpers (noise, hue). A new version is added beside the old one; old files keep working.
 4. **Reserved names:** the `bbs_` and `Bbs` prefixes belong to the engine. User parameters are renamed per slot by the engine (for example `s0_strength`), so chained effects never collide.
 5. **Files** live in the BBS assets folder and are referenced by `Link`, with hot reload; a compile error shows in the inspector and the effect falls back to a pass-through.
 6. **How to validate the contract before coding:** write three sample shaders against it (Pixelate as a mask effect, Hologram as a surface effect, a custom glitch as a screen effect) and check that a node graph and a Photon surface could compile to the same function signatures.
@@ -564,3 +564,34 @@ Holes cost about 0.14 more in the shadow pass. The new colour is **too dear as t
 **Rule for the blueprint:** capture every limb of a form first, paint them all in one go with a place of its own for each, and only then let the pack draw. To be confirmed in game.
 
 **Not covered:** mobs, blocks, items, flat forms, BOBJ, transparency, colours by limb, glows and luminous paints together with a new colour, and packs with a geometry shader in the shadow.
+
+### 14.12 Reference pose: the "Pose snapshot" of the Texture Transition (asked by the author, 2026-12-24)
+
+An effect that starts at a place and spreads over the form (a wave, a dissolve from the hand, a cut by a plane) needs a position that is continuous over the whole form and does **not** move with the animation, or the pattern would slide while the character walks. The Texture Transition already solved it, and the shader modifiers take the same thing.
+
+**What exists.** The keyed `pose_snapshot` track of the Texture Transition ([how-to-modifier-texture.md](how-to-modifier-texture.md)). A key made with **Capture pose here** takes the pose of the film at its tick and holds it until the next key; **Back to rest pose** keys the return; without keys it is the rest pose. `TexturePoseSnapshots` evaluates the film once per key on private copies, keeps the result until the film is edited, and gives, in the space of the owner form, where each body part stands and what takes each bone from its rest to that pose (`Pose(spaces, bones)`). The modifier can also take its origin from a replay (`origin_source`, `origin_replay`).
+
+**What a shader gets.** Every surface effect can read the position in one of these, all in the space of the owner form:
+
+| Position | What it is | For |
+|---|---|---|
+| Reference pose | The rest pose, or the one of the last capture | Patterns and waves that stay on the form while it moves |
+| Live | Where the vertex is in this frame | Effects of the place (a plane that crosses the scene, a height) |
+
+- The reference pose is one matrix per limb in a cubic model, set as a uniform when the limb is painted, so it costs almost nothing. A skinned mesh (BOBJ, FBX, glTF) needs a second set of positions, skinned with the bones of the capture and made once per key. Mobs go by the part that draws each face.
+- It is needed in **every step that evaluates the effect** (the cut, the new colour, the redraw and the shadow pass), or the holes and their edge would part.
+- Two arms and a body part share one pattern with no jump between them, which the position inside each limb cannot give.
+
+**In the modifier**
+
+- The same track, the same two buttons and the same names, in every shader modifier whose effect uses the reference pose. A custom shader says so in its header, and only then the track and the rows are shown.
+- The origin of the effect works as in the Texture Transition too: numbers, or the position of a replay.
+- A capture belongs to its modifier, so two effects can start from different poses.
+
+**In the code:** `TexturePoseSnapshots` lives in the package of the texture tweens. It has to move to a place both can use, with the Texture Transition unchanged, instead of being written twice.
+
+**Limits it brings:** captures work in films only (animation states use the rest pose); morph targets are not counted; a new capture in the middle of an effect moves the pattern at once, so it goes where the effect is not seen.
+
+**When:** the reference pose is part of the versioned include, so the contract has it **from the first delivery**, with the rest pose. The capture arrives in the second, with the first effects on the form. It adds about 2 phases that the table of section 11 does not count.
+
+**To decide in the blueprint:** whether an effect may blend from one capture to the next instead of jumping.
