@@ -75,6 +75,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
         return entry.output.equals(RenderLayerSet.BASE) ? own : group.elements.of(entry.output);
     }
 
+    /** @return the draw of a model, with its cubes marked when the outline goes around them */
+    private static Runnable marked(OutlineCaptureGroup.Entry entry, Runnable draw)
+    {
+        return entry.perCube <= 0F ? draw : () -> OutlineCubeMarking.during(BBSShaders.getOutlineMask(), entry.view::reserveCubes, entry.perCube, draw);
+    }
+
     public void beginWorld()
     {
         for (OutlineView view : this.worldViews)
@@ -246,12 +252,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             if (owner)
             {
-                this.capture(group, entry, () -> OutlineCaptureGroup.restricted(model, entry, full));
+                this.capture(group, entry, marked(entry, () -> OutlineCaptureGroup.restricted(model, entry, full)));
             }
             else if (entry.layers)
             {
                 /* The model of a form attached to the owner: outlined with the style that covers the form, not by limb */
-                this.capture(group, entry, full);
+                this.capture(group, entry, marked(entry, full));
             }
         }
     }

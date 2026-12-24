@@ -9,12 +9,18 @@ uniform float SolidAlpha;
 uniform vec4 OutlineColor;
 uniform vec4 OutlineStyle;
 uniform float DepthSampleRadius;
+/* The mark of the cube that is drawn, from 1 (0: it has none), and the opacity of the lines between the cubes */
+uniform vec2 OutlineCube;
 
 in vec2 uv;
 in float alpha;
 in float viewZ;
 
-out vec4 fragColor[2];
+/* The third one is only drawn into when an outline of the view goes around the cubes */
+out vec4 fragColor[3];
+
+/* Three steps of the depth buffer: two layers of a skin on the same plane (a sleeve and a jacket) would mix their marks */
+const float CUBE_DEPTH = 3.0 / 16777215.0;
 
 void main()
 {
@@ -42,5 +48,6 @@ void main()
 
     fragColor[0] = OutlineColor;
     fragColor[1] = style;
-    gl_FragDepth = max(0.0, gl_FragCoord.z - depthAllowance);
+    fragColor[2] = OutlineCube.x > 0.5 ? vec4(mod(OutlineCube.x, 256.0) / 255.0, floor(OutlineCube.x / 256.0) / 255.0, OutlineCube.y, 1.0) : vec4(0.0);
+    gl_FragDepth = max(0.0, gl_FragCoord.z - depthAllowance - mod(OutlineCube.x, 4.0) * CUBE_DEPTH);
 }

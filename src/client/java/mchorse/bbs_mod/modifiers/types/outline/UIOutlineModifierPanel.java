@@ -5,7 +5,9 @@ import mchorse.bbs_mod.modifiers.outline.OutlineColorMode;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.modifiers.types.outlinegradient.UIOutlineGradientColors;
+import mchorse.bbs_mod.modifiers.types.outlinepercube.UIOutlinePerCube;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
@@ -39,6 +41,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     public final UIColor color;
     public final UITrackpad thickness;
     public final UIModifierChoiceStrip mode;
+    public final UIOutlinePerCube perCube;
     public final UITrackpad gradientScale;
     public final UITrackpad gradientAngle;
     public final UITrackpad gradientOffset;
@@ -68,6 +71,13 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
         this.thickness = this.keyedFloat(OutlineModifier.class, "thickness", (m, v) -> m.thickness.set(v));
         this.thickness.limit(0D, OutlineStyle.MAX_THICKNESS);
+
+        this.perCube = new UIOutlinePerCube(
+            (stored) -> this.keyedFloat(OutlineModifier.class, OutlinePerCube.PARAM, (m, v) -> stored.accept(v)),
+            (stored) -> this.read(OutlinePerCube.PARAM, stored),
+            () -> this.animatableSink,
+            this::refreshModeRows
+        );
 
         /* Three ways to color the outline as one choice, like the Geometry outline: the gradient is the stored mode, the rainbow stays the keyed switch */
         this.mode = new UIModifierChoiceStrip((b) -> this.writeMode(b.getValue()));
@@ -153,6 +163,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
         /* What the keyed controls that are not trackpads write, for the key markers of the sections */
         this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.perCube.strip, OutlinePerCube.PARAM);
         this.keyedParams(this.mode, "rainbow");
         this.keyedParams(this.deterministic, "deterministic");
 
@@ -170,6 +181,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         };
         this.styleRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_MODE, this.mode),
+            this.perCube.stripRow,
+            this.perCube.opacityRow,
             this.colorRow,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS, this.thickness),
             this.rainbowRows[0],
@@ -196,7 +209,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
     /**
      * Leaves out what the mode does not use: the gradient (stored) takes the place of the color and of the rainbow; the
-     * rainbow rows are dimmed where the keyed rainbow switch is off in a film, and left out in the form editor.
+     * rainbow rows are dimmed where the keyed rainbow switch is off in a film, and left out in the form editor, as the opacity
+     * of the inner lines is where the outline goes only around the form or around every cube.
      */
     private void refreshModeRows()
     {
@@ -212,6 +226,11 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
         boolean changed = this.modeRows.layout(this.styleSection, this.styleRows, (row) ->
         {
+            if (!this.perCube.shows(row))
+            {
+                return false;
+            }
+
             if (gradient)
             {
                 return row != this.colorRow && !rainbow.contains(row);
@@ -220,6 +239,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             return index == 1 || keyed || !rainbow.contains(row);
         });
         this.modeRows.dim(!gradient && index != 1, this.rainbowRows);
+        this.perCube.dim(this.modeRows);
 
         if (gradient != this.gradientShown)
         {
@@ -236,6 +256,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     public void fill(Modifier modifier)
     {
         this.outline = modifier instanceof OutlineModifier ? (OutlineModifier) modifier : null;
+
+        this.perCube.bind(this.outline == null ? null : this.outline.perCube);
 
         if (this.outline != null)
         {
@@ -276,6 +298,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             this.suppressModeSync = false;
         }
 
+        this.perCube.fill();
         this.refreshModeRows();
 
         this.gradientScale.setValue(this.read(OutlineModifier.GRADIENT_SCALE, this.outline.gradientScale.get()));

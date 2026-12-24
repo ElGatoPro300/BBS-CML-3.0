@@ -41,6 +41,15 @@ bool outlineHaloVisible(float modelDepth, float sceneDepthAtPixel)
     return modelDepth <= sceneDepthAtPixel + OUTLINE_DEPTH_EPSILON;
 }
 
+/* Whether two pixels of the marks (see outline_mask) are of the same cube; the third channel is the opacity of the lines, the fourth whether there is a mark. */
+bool outlineSameCube(vec4 a, vec4 b)
+{
+    return all(lessThan(abs(a.xy - b.xy), vec2(0.5 / 255.0)));
+}
+
+/* The support of a pixel (the third channel of the horizontal pass): this when its style has another pixel beside it but its cube has none, 1 when both do. */
+const float OUTLINE_LONE_CUBE = 0.6;
+
 /* The tile of the dilated map under a pixel: 0 when no outline can touch it, else 1 plus the largest thickness in reach. */
 float outlineTile(sampler2D tiles, ivec2 pixel)
 {

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,8 @@ public final class OutlineVariables
     public static final ExposedVariable COLOR_B = ExposedVariable.prefixed(PREFIX, "color_b", ValueType.FLOAT, 1D);
     public static final ExposedVariable COLOR_A = ExposedVariable.prefixed(PREFIX, "color_a", ValueType.FLOAT, 1D);
     public static final ExposedVariable THICKNESS = ExposedVariable.prefixed(PREFIX, "thickness", ValueType.FLOAT, OutlineStyle.DEFAULT_THICKNESS);
+    /** The same parameter as the one of the Geometry outline, so it has its name and description. */
+    public static final ExposedVariable PER_CUBE = ExposedVariable.instance(OutlinePerCube.PARAM, ValueType.FLOAT, OutlinePerCube.AROUND_FORM, "bbs.ui.forms.editors.modifiers.var.outline_geometry.per_cube", "bbs.ui.forms.editors.modifiers.var.outline_geometry.per_cube.description");
     public static final ExposedVariable RAINBOW = ExposedVariable.prefixed(PREFIX, "rainbow", ValueType.BOOL, 0D);
     public static final ExposedVariable RAINBOW_SPEED = ExposedVariable.prefixed(PREFIX, "rainbow_speed", ValueType.FLOAT, OutlineStyle.DEFAULT_SPEED);
     public static final ExposedVariable RAINBOW_SCALE = ExposedVariable.prefixed(PREFIX, "rainbow_scale", ValueType.FLOAT, OutlineStyle.DEFAULT_SCALE);
@@ -69,7 +72,7 @@ public final class OutlineVariables
     private static List<ExposedVariable> all()
     {
         List<ExposedVariable> variables = new ArrayList<>(List.of(
-            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, THICKNESS, RAINBOW, RAINBOW_SPEED, RAINBOW_SCALE, DETERMINISTIC, ENABLED
+            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, THICKNESS, PER_CUBE, RAINBOW, RAINBOW_SPEED, RAINBOW_SCALE, DETERMINISTIC, ENABLED
         ));
 
         variables.addAll(GRADIENT);

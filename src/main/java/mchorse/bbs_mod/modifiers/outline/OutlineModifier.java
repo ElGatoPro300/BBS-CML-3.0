@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
@@ -40,6 +41,8 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     public final ValueFloat colorA = new ValueFloat("color_a", 1F, 0F, 1F);
     /** Thickness in pixels. Animatable. */
     public final ValueFloat thickness = new ValueFloat("thickness", OutlineStyle.DEFAULT_THICKNESS, 0F, OutlineStyle.MAX_THICKNESS);
+    /** Whether the outline goes around the form (0) or around every cube (1). Animatable: its keys hold, and one that is told to interpolate fades the inner lines. */
+    public final ValueFloat perCube = new ValueFloat(OutlinePerCube.PARAM, OutlinePerCube.AROUND_FORM, OutlinePerCube.AROUND_FORM, OutlinePerCube.AROUND_CUBES);
     /** Animated rainbow instead of the plain color. Animatable (held between keys). */
     public final ValueBoolean rainbow = new ValueBoolean("rainbow", false);
     public final ValueFloat rainbowSpeed = new ValueFloat("rainbow_speed", OutlineStyle.DEFAULT_SPEED, 0F, OutlineStyle.MAX_SPEED);
@@ -64,6 +67,7 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
         this.add(this.colorB);
         this.add(this.colorA);
         this.add(this.thickness);
+        this.add(this.perCube);
         this.add(this.rainbow);
         this.add(this.rainbowSpeed);
         this.add(this.rainbowScale);
@@ -134,7 +138,7 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
             tick,
             this.keyedFlag(keyContext, maps, "deterministic", tick, this.deterministic.get()),
             this.resolveGradient(keyContext, maps, tick)
-        );
+        ).withPerCube(this.keyedFloat(keyContext, maps, OutlinePerCube.PARAM, tick, this.perCube.get()));
     }
 
     @Override

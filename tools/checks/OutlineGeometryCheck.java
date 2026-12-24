@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
@@ -181,7 +182,7 @@ public class OutlineGeometryCheck
 
         check(near(style.width(), 3F) && style.mode() == OutlineGeometryColorMode.FACES && style.rainbowSpeed() == 3F && style.rainbowScale() == 2F && near(style.minBlock(), 4F) && !style.omitInner() && !style.alphaMask(), "the numbers, the mode and the filters survive saving and loading");
         check(style.textureMode() == OutlineTextureMode.MIX && near(style.textureMix(), 0.75F) && Link.assets("textures/outline.png").equals(style.texture()), "the texture mode, the mix amount and the image survive saving and loading");
-        check(style.perCube() == OutlineGeometryStyle.AROUND_CUBES && OutlineGeometryStyle.DEFAULT.perCube() == OutlineGeometryStyle.AROUND_FORM, "the outline around every cube survives saving and loading, and a new outline goes around the form");
+        check(style.perCube() == OutlinePerCube.AROUND_CUBES && OutlineGeometryStyle.DEFAULT.perCube() == OutlinePerCube.AROUND_FORM, "the outline around every cube survives saving and loading, and a new outline goes around the form");
         check(near(style.glow(), 2.5F) && near(style.glowRadius(), 12F) && OutlineGeometryStyle.DEFAULT.glow() == 0F, "the glow and its radius survive saving and loading, and a new outline has no halo");
         check(near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, 1.0E9F, 999F).glow(), OutlineGeometryStyle.MAX_GLOW) && near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, -1F, Float.NaN).glowRadius(), OutlineGeometryStyle.DEFAULT_GLOW_RADIUS), "the glow is clamped to its range and a non-finite radius falls back to its default");
         check(!style.luminous() && OutlineGeometryStyle.DEFAULT.luminous() && new OutlineGeometryModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).luminous() && !type.getAnimatableParams().contains("luminous"), "luminous is stored and survives saving and loading; a new outline is luminous and the option is not keyed");
@@ -338,7 +339,7 @@ public class OutlineGeometryCheck
         /* The outline goes from the form to every cube at once between two keys, and fades only when the first one is told to interpolate */
         OutlineGeometryModifier cubes = new OutlineGeometryModifier();
         ModifierKeyframeMaps cubeMaps = new ModifierKeyframeMaps("modifier_keyframes");
-        KeyframeChannel<Float> cubeKeys = (KeyframeChannel<Float>) cubeMaps.getOrCreate(ModifierKeyframePaths.path(cubes.instanceId.get(), OutlineGeometryModifier.PER_CUBE), KeyframeFactories.FLOAT);
+        KeyframeChannel<Float> cubeKeys = (KeyframeChannel<Float>) cubeMaps.getOrCreate(ModifierKeyframePaths.path(cubes.instanceId.get(), OutlinePerCube.PARAM), KeyframeFactories.FLOAT);
 
         cubeKeys.insert(0F, 0F);
         cubeKeys.insert(10F, 1F);

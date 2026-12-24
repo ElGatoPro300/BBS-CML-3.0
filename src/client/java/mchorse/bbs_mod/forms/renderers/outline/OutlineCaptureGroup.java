@@ -153,6 +153,11 @@ final class OutlineCaptureGroup
                 entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F, entry.gradient);
             }
 
+            if (entry.perCube > 0F)
+            {
+                entry.view.useCubes();
+            }
+
             if (!Float.isNaN(entry.seconds))
             {
                 entry.view.useRainbowTime(entry.seconds, entry.deterministic);
@@ -197,6 +202,8 @@ final class OutlineCaptureGroup
         final float thickness;
         final float speed;
         final float scale;
+        /** The opacity of the lines between the cubes of the form: 0 when the outline goes only around the form. */
+        final float perCube;
         /** The custom gradient of the style ({@link OutlineScreenGradient#NONE} when it has none). */
         final OutlineScreenGradient gradient;
         /** The clock of the rainbow in seconds (the tick of the modifier over 20), or NaN without a rainbow. */
@@ -232,6 +239,7 @@ final class OutlineCaptureGroup
             /* The speed says what colors the outline: a rainbow, a gradient (-2) or the color (-1) */
             this.speed = style.gradient().active() ? GRADIENT_SPEED : style.rainbow() ? style.rainbowSpeed() : -1F;
             this.scale = style.rainbowScale();
+            this.perCube = style.perCube();
             this.deterministic = style.deterministic();
             /* The clock of the frame, or the wall clock the way the glint reads it */
             this.seconds = !style.rainbow() ? Float.NaN : style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F;
@@ -276,6 +284,7 @@ final class OutlineCaptureGroup
         {
             shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
             shader.getUniform("OutlineStyle").set((float) id, this.thickness, this.speed, this.scale);
+            shader.getUniform("OutlineCube").set(0F, 0F);
             shader.getUniform("DepthSampleRadius").set(depthSampleRadius);
 
             /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */

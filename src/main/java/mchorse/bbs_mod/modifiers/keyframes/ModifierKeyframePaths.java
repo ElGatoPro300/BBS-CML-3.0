@@ -110,7 +110,7 @@ public final class ModifierKeyframePaths
 
     /**
      * Whether {@code path} is the track of a choice whose first key holds: the way a Texture Transition goes, the format of its
-     * maps, the shape of its wave and its depth, and whether an Outline (Geometry) goes around the form or every cube. Between two of their keys the choices change over, which is only wanted when it is asked for.
+     * maps, the shape of its wave and its depth, and whether an outline (Geometry or Visual) goes around the form or every cube. Between two of their keys the choices change over, which is only wanted when it is asked for.
      */
     public static boolean isHeldChoicePath(String path)
     {

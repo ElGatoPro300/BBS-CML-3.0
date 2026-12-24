@@ -1,10 +1,6 @@
-import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
-import mchorse.bbs_mod.modifiers.outline.OutlineTable;
-import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
-import mchorse.bbs_mod.modifiers.outline.OutlinePart;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
-import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -18,15 +14,20 @@ import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.outline.OutlinePart;
+import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
+import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
+import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -305,7 +306,7 @@ public class RenderLayersCheck
 
         /* RL7: the parts of the Visual outline carry the render layers of their modifier; equal styles with other reach are not merged */
         OutlineTable halo = new OutlineTable();
-        OutlineStyle haloStyle = new OutlineStyle(0xFFFFFFFF, 2F, false, 1F, 1F, 0F, true, mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient.NONE);
+        OutlineStyle haloStyle = new OutlineStyle(0xFFFFFFFF, 2F, false, 1F, 1F, 0F, true, OutlineScreenGradient.NONE, 0F);
 
         halo.contribute(haloStyle, List.of("limb/arm"), false);
         halo.contribute(haloStyle, List.of("limb/leg"), false, new RenderLayerReach(RenderLayerSet.of(0, 1)), shell);

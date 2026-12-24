@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
@@ -244,7 +245,7 @@ final class OutlineGeometryPaint
     {
         float over = style.perCube();
 
-        if (over <= OutlineGeometryStyle.AROUND_FORM || over >= OutlineGeometryStyle.AROUND_CUBES || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()))
+        if (over <= OutlinePerCube.AROUND_FORM || over >= OutlinePerCube.AROUND_CUBES || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()))
         {
             return over;
         }

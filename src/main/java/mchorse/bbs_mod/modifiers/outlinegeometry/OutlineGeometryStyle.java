@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.outlinegeometry;
 
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.ArrayList;
@@ -85,18 +86,11 @@ public record OutlineGeometryStyle(
     public static final float MAX_GLOW = 65504F;
     public static final float DEFAULT_GLOW_RADIUS = 8F;
     public static final float MAX_GLOW_RADIUS = 128F;
-    /** The two ends of {@link #perCube}: only around the form, and around every cube. */
-    public static final float AROUND_FORM = 0F;
-    public static final float AROUND_CUBES = 1F;
-    /** What a new value between the two ends starts at. */
-    public static final float DEFAULT_PER_CUBE_MIX = 0.5F;
-    /** Closer than this to an end, the value is that end: a fade that ends costs what its mode alone does. */
-    private static final float PER_CUBE_SNAP = 0.002F;
 
     /** The style of a new modifier. */
     public static final OutlineGeometryStyle DEFAULT = new OutlineGeometryStyle(
         DEFAULT_COLOR, DEFAULT_WIDTH, OutlineGeometryColorMode.SOLID, OutlineFaceColors.DEFAULT,
-        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS, 0xFFFFFF, OutlineGradient.DEFAULT, true, AROUND_FORM
+        DEFAULT_SPEED, DEFAULT_SCALE, false, 0F, DEFAULT_MIN_BLOCK, false, true, 0F, true, OutlineTextureMode.REPLACE, DEFAULT_MIX, null, true, DEFAULT_GLOW, DEFAULT_GLOW_RADIUS, 0xFFFFFF, OutlineGradient.DEFAULT, true, OutlinePerCube.AROUND_FORM
         );
 
     /** The same with the rainbow in its default form: one color for the whole outline that changes with the time, no phase. */
@@ -319,7 +313,7 @@ public record OutlineGeometryStyle(
             0xFFFFFF,
             (mode == OutlineGeometryColorMode.GRADIENT || mode == OutlineGeometryColorMode.RAINBOW && rainbowGradient) && gradient != null ? gradient : OutlineGradient.DEFAULT,
             walls,
-            AROUND_FORM
+            OutlinePerCube.AROUND_FORM
         );
     }
 
@@ -347,18 +341,10 @@ public record OutlineGeometryStyle(
         );
     }
 
-    /** @return the value of {@link #perCube} in its range, as one of the two ends when it is almost that */
-    public static float snapPerCube(float perCube)
-    {
-        float value = finite(perCube, AROUND_FORM, AROUND_FORM, AROUND_CUBES);
-
-        return value < PER_CUBE_SNAP ? AROUND_FORM : value > AROUND_CUBES - PER_CUBE_SNAP ? AROUND_CUBES : value;
-    }
-
     /** The same style with the outline over the form itself shown this much (see {@link #perCube}); a value that is almost one of the two ends is that end. */
     public OutlineGeometryStyle withPerCube(float perCube)
     {
-        float value = snapPerCube(perCube);
+        float value = OutlinePerCube.snap(perCube);
 
         if (value == this.perCube)
         {

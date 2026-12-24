@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.outlinegeometry;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,7 @@ public final class OutlineGeometryVariables
     public static final ExposedVariable COLOR_B = ExposedVariable.prefixed(PREFIX, "color_b", ValueType.FLOAT, 1D);
     public static final ExposedVariable COLOR_A = ExposedVariable.prefixed(PREFIX, "color_a", ValueType.FLOAT, 1D);
     public static final ExposedVariable WIDTH = ExposedVariable.prefixed(PREFIX, "width", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_WIDTH);
-    public static final ExposedVariable PER_CUBE = ExposedVariable.prefixed(PREFIX, OutlineGeometryModifier.PER_CUBE, ValueType.FLOAT, OutlineGeometryStyle.AROUND_FORM);
+    public static final ExposedVariable PER_CUBE = ExposedVariable.prefixed(PREFIX, OutlinePerCube.PARAM, ValueType.FLOAT, OutlinePerCube.AROUND_FORM);
     public static final ExposedVariable RAINBOW_SPEED = ExposedVariable.prefixed(PREFIX, "rainbow_speed", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_SPEED);
     public static final ExposedVariable RAINBOW_SCALE = ExposedVariable.prefixed(PREFIX, "rainbow_scale", ValueType.FLOAT, OutlineGeometryStyle.DEFAULT_SCALE);
     public static final ExposedVariable RAINBOW_GRADIENT = ExposedVariable.prefixed(PREFIX, "rainbow_gradient", ValueType.BOOL, 0D);

@@ -206,3 +206,17 @@ Read-only; no code changed.
 - `tools/checks/OutlineCheck.java` has an overrides fixture: a rule drives `thickness` and `color_r`, does not touch another modifier, brings a limb in and takes it out, and `enabled` set to 0 switches the modifier off.
 - Composition stays D-V2: the last modifier that touches a limb wins as a whole style, so the one a rule drives goes after the other.
 - Pending in game: the verification paragraph of section 15.
+
+## 16. Around the form or around every cube (December 2026)
+
+**What.** The same parameter as the Outline (Geometry) has (`per_cube`, section 53 of [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md)): 0 only around the form (the default, what it always was), 1 around every cube, and in between the lines between the cubes have that opacity. The value (`OutlinePerCube`) and the control (`UIOutlinePerCube`) are shared; the drawing cannot be, since the Geometry outline only stops cutting the shells it already has, and this one is made on the image, where a form is one id with nothing inside.
+
+**VC1 ✅ models.** Not verified in game. The programs were run in an off-screen OpenGL context: around the form they give the same image as before on random masks.
+- *Marks.* The mask has a third target with the mark of the cube of every pixel and the opacity of the lines. It is made the first time an outline goes around the cubes, and is not drawn into in a view where none does. `OutlineCubeMarking` says the mark while a model is drawn into the mask: a limb goes in one draw per mark.
+- *What is one cube* (`ModelCubeMarks`). The layers of a skin have the mark of the cube they cover, in relief too (many equal small cubes), and so do the fillers of the joints of a model that bends. A line would otherwise go around every pixel of a skin in relief.
+- *Meshes.* A model with weights (BOBJ) is marked by bone, the meshes of a limb are one cube, and a model built on the CPU is marked by limb.
+- *The line* (`cubeLine` in `outline_composite`) lies half on each cube and does not compare their depths, so two cubes on one plane (an arm and the torso from the front) have a steady line too. **The Geometry outline has none there**: signed off by the user.
+- *Same plane.* The marks move the depth of the mask by up to nine steps of the buffer, so two layers on one plane do not mix their marks.
+- *Body parts* that are models are marked apart from their owner, so the joint has a line. What has no mark (a billboard, a shell of the Geometry outline) has no line around it inside the silhouette.
+
+**VC2 mobs, blocks, items and structures.** Pending: they come to the mask as whole layers of the game, with no mark, so there `per_cube` changes nothing yet.
