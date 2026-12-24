@@ -117,6 +117,8 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF28 | **The speed is the one of the fastest moment of the window**, and not the mean of it, so a smear starts in the first frame and does not leave in one go. |
 | D-SF29 | **What came before a sharp change of direction goes away as what comes after it grows**, in a tick at an even speed, instead of vanishing in one frame. Something that only stops goes on catching up with where it came from. It completes D-SF17. |
 | D-SF30 | **The pivot of a limb that turns does not move**, in Simple nor in Curved: a smear never takes a limb off its joint. |
+| D-SF31 | **Each limb can have its own values**, as variables by limb (`limb.<bone>.amount`), as the Shake and the Array have. Until then only its weight is its own (section 25). |
+| D-SF32 | **A guided menu makes a Smear by limb**: the author marks bones, and it creates or changes the Smear, the Variables modifier and its rules. What it makes are ordinary modifiers, so it also shows how Variables works. It starts in Simple (section 25). |
 
 ## 5. The source of motion
 
@@ -675,6 +677,8 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF7** ✅ | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** ✅ | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
+| **SF8b** | Values by limb: the variable family of the Smear, read by each piece, in the catalog and the rules, the 22 languages (section 25.1) | **Medium** · reasoning medium |
+| **SF8c** | The guided menu *Smear by limb*: create, change, one undo step, the 22 languages (section 25.2) | **Medium** · reasoning medium |
 | **SF9** | Curved on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
 | **SF10** | Curved on flat forms (`FlatMesh`), extruded and fluid; the curve of the billboard reaches its outline and glint | **High** · reasoning medium. Many passes take the four corners |
 | **SF11** | Curved on BOBJ, emoticons and scene models, with no cuts: the hook after the skinning, shared points, the hull of the outline, the armor. Enough for a dense mesh | **Medium** · reasoning medium |
@@ -743,6 +747,8 @@ In the game (the author, or on request):
 - [ ] An arm swing with an item and armor, alone and while running, with the three options of motion.
 - [ ] The same frame reached by playing, by scrubbing and in an exported video.
 - [ ] **After the third test:** drag the paused film over the swing, forwards and backwards, slowly and fast, with an amount of 1 and of 5.1. The limb keeps its size in both modes, and each tick looks as it does when the film plays.
+- [ ] **SF8b:** two arms in one Smear with a different amount each, by rules; a limb no rule names keeps the value of the modifier; the bone of a body part; a copy of a Trail.
+- [ ] **SF8c:** make a Smear for two arms with the menu, key both variables and play it. Open it again, take one bone out and add another: the keys of the one that stays are there. Undo and redo in one step. The same in the form editor, in a film and in an animation state.
 - [ ] Under a Step of 4 ticks, and above and below a Trail and an Array.
 - [ ] A teleport and the first tick of a film.
 - [ ] Manual on a still pose, in the form editor and in a model block.
@@ -1124,3 +1130,48 @@ An idea of the author for later, as the remesh in blocks of Blender. It is **not
 - **A joint** would cut the voxels in the middle. They should bend as the rigid cubes do.
 - **A voxel is not a piece.** The pieces of a limb are what the soft queue sorts and what the outline around every cube goes by, and there would be thousands. Build asks for a group of faces that moves as one, and this is one more reason for it.
 - **What reads the cubes of the model by itself** (section 22) comes first.
+
+## 25. Smear by limb: own values and a guided menu
+
+Asked for by the author on 2026-12-24, before SF8. It makes it easy to smear some limbs, each with its own animated values, and introduces new users to the **Variables** modifier.
+
+**What there is today.** A Smear in the Limb scope takes any bones, and each one has a keyed **weight** (0 to 1) that scales its length. The rest (`amount`, `max_length`...) is the same for all of them, and a rule can only write it for the whole modifier. An arm at 2 and another at 0.5 need two Smears.
+
+### 25.1 Values by limb (SF8b)
+
+- `SmearModifierType#getVariableFamilies` gives one family with a member for each bone. The ids are the ones that exist (`LimbVariableId`): `limb.<bone>.<param>`, with the chain of the body part in front.
+- **Parameters:** `amount`, `max_length`, `lead`, `squash`, and `dissolve` and `dissolve_start` from SF8. The window, the tolerance and the noise stay common.
+- **With no rule it is the value of the modifier**, keyed or not, so nothing that is saved changes. A rule starts from that value, so *Multiply* also works.
+- `GeometryChains` asks for the values by the bone each piece was chosen by. What hangs from it goes with it (D-SF22). In the Form scope there is no chosen bone, and they do not count.
+- Two pieces that share a motion still share the way that was worked out; only what is done with it is their own.
+
+### 25.2 The menu *Smear by limb* (SF8c)
+
+**Where.** Next to *Add* in the menu of the timeline and in the stack of the form editor, and a button in the panel of the Smear to change one that is there.
+
+**What it asks for:**
+
+1. **The bones**, in the tree of the Limb scope, with the ones of the body parts.
+2. **What to animate:** *Amount* is marked; the other parameters of 25.1 are there to add.
+3. **Together or one by one:** one variable for all the bones, or one for each (default).
+
+**What it makes,** in one undo step:
+
+| Piece | Content |
+|---|---|
+| A **Smear Frames** | Simple, Limb scope, the marked bones |
+| A **Variables** | One declared variable for each bone and value, with a name that can be read (`right_arm_amount`) and the value the Smear has, so nothing changes on screen until it is keyed |
+| Its **rules** | One for each: `limb.right_arm.amount` *Set* to `var.right_arm_amount` |
+
+- The tracks of the variables are the ones the timeline already draws. In the form editor there are no keys, and the values are the defaults.
+- **To change one that is there** it reads the pair back: the bones from the Smear, and the variables from the rules that write to it. It only touches the rules with the shape it makes. One the author wrote or changed by hand is left alone, and the menu says so.
+- **Taking a bone out** removes its rule and its variable. If the variable has keys, or another rule or formula reads it, it asks first.
+- **It teaches:** the menu says in one line what it is going to make, and when it ends the Variables modifier is left selected.
+- A marked bone under another marked one goes with it, unless *Separate bones* is on. The menu says so and offers that option.
+- **There is no hidden state.** The two modifiers do not know they came from a menu, so they can be edited, copied and saved as a preset like any others.
+
+What makes the pair is Zero-UI and does not name the Smear more than it has to, so another modifier with values by limb (Motion Lines in ML2) can have the same menu.
+
+**To look at when it starts:** whether two modifiers can be added in one undo step in the three hosts (form, film, state), and names of bones that are not valid in a formula.
+
+**Why there.** After SF8, so the dissolve is among the values from the start; before SF9, because it helps what can be used today and does not depend on the other forms. SF8b goes first: without it the menu would have to make one Smear for each bone.
