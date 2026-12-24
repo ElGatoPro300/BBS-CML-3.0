@@ -14,13 +14,13 @@ import org.lwjgl.opengl.GL11;
  * the winding is flipped for mirrored transforms so GL's "back" stays the face
  * that points away from the camera.
  */
-final class SoftFaceReplay
+public final class SoftFaceReplay
 {
     private SoftFaceReplay()
     {}
 
     /** Whether the transform mirrors the model, which inverts the winding. */
-    static boolean flipsWinding(Matrix4f modelView, Matrix4f position)
+    public static boolean flipsWinding(Matrix4f modelView, Matrix4f position)
     {
         return new Matrix4f(modelView).mul(position).determinant() < 0F;
     }
@@ -62,7 +62,7 @@ final class SoftFaceReplay
     }
 
     /** One pass of the faces: the ones that point away from the camera, or the ones that point toward it. */
-    static void single(boolean back, boolean flipWinding, Runnable draw)
+    public static void single(boolean back, boolean flipWinding, Runnable draw)
     {
         cull(back, !back, flipWinding, draw);
     }

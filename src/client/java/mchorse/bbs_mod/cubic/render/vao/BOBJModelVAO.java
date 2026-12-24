@@ -278,7 +278,7 @@ public class BOBJModelVAO
      */
     public float updateVertexAlpha()
     {
-        this.boneAlphas = BOBJVertexAlpha.boneAlphas(this.armature, this.boneAlphas);
+        this.boneAlphas = this.readBoneAlphas(this.boneAlphas);
 
         if (BOBJVertexAlpha.isNeutral(this.boneAlphas))
         {
@@ -305,6 +305,12 @@ public class BOBJModelVAO
         this.vertexAlphaActive = true;
 
         return BOBJVertexAlpha.gateAlpha(this.lowestAlpha, this.lowestVisibleAlpha);
+    }
+
+    /** @return the alpha of every bone for this mesh, by bone index; {@code into} is an array to reuse, or {@code null} */
+    protected float[] readBoneAlphas(float[] into)
+    {
+        return BOBJVertexAlpha.boneAlphas(this.armature, into);
     }
 
     /** @return whether every vertex of the mesh has no opacity by the alphas of the bones, as of the last {@link #updateVertexAlpha} */

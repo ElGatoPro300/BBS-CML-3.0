@@ -88,7 +88,7 @@ final class ModelFormEquipmentPass
         {
             if (model.model instanceof BOBJModel bobj && bobj.getArmor() != null)
             {
-                bobj.getArmor().render(target, stack, program, color, this.form.armorOpacity.get() ? color.a : 1F, light, OverlayTexture.DEFAULT_UV);
+                bobj.getArmor().render(target, stack, program, color, this.form.armorOpacity.get(), ui, light, OverlayTexture.DEFAULT_UV);
             }
             else
             {

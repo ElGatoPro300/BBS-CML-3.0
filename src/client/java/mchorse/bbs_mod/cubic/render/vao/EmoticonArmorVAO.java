@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.bobj.ArmorHinge;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.texture.Sprite;
@@ -17,6 +19,9 @@ import java.util.function.Supplier;
 public final class EmoticonArmorVAO extends BOBJModelVAO
 {
     private final List<ArmorHinge> hinges;
+    /** The opacity of the form for a bone that asks for it on its own; see {@link #setOpacity}. */
+    private float formOpacity = 1F;
+    private boolean formApplies;
 
     public EmoticonArmorVAO(BOBJLoader.CompiledData data, boolean bend)
     {
@@ -26,6 +31,36 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
             new ArmorHinge(data, "left_leg", "low_left_leg", 0.375F),
             new ArmorHinge(data, "right_leg", "low_leg_right", 0.375F),
             new ArmorHinge(data, "body", "low_body", 1.125F)) : List.of();
+    }
+
+    /**
+     * The armor follows the opacity of what it dresses only where the form or the bone asks for it.
+     *
+     * @param formApplies whether the form asks for it; the draw then has the opacity of the form already
+     * @return the opacity to draw the armor with, before the one of the bones
+     */
+    public float setOpacity(boolean formApplies, float formOpacity)
+    {
+        this.formApplies = formApplies;
+        this.formOpacity = formOpacity;
+
+        return formApplies ? formOpacity : 1F;
+    }
+
+    @Override
+    protected float[] readBoneAlphas(float[] into)
+    {
+        float[] alphas = super.readBoneAlphas(into);
+
+        for (BOBJBone bone : this.armature.orderedBones)
+        {
+            if (!this.formApplies && bone.index >= 0 && bone.index < alphas.length)
+            {
+                alphas[bone.index] = SoftArmorPolicy.armorAlpha(false, bone.armorOpacity, this.formOpacity, bone.alpha);
+            }
+        }
+
+        return alphas;
     }
 
     /** Renders the armor template over the sidecar with the exact trim-atlas UV transform. */
