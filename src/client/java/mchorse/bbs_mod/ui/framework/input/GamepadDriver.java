@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
 import mchorse.bbs_mod.ui.input.GamepadMotion;
 import mchorse.bbs_mod.ui.input.GamepadSnapshot;
+import mchorse.bbs_mod.ui.input.GyroAim;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.Minecraft;
@@ -34,10 +35,34 @@ final class GamepadDriver
     private final GamepadMotion motion;
     private final float[] move = new float[2];
     private final float[] look = new float[2];
+    private final float[] gyro = new float[GamepadDevice.GYRO_AXES];
+    private final GyroAim aim = new GyroAim();
+    /** Whether the gyroscope looks in this frame. */
+    private boolean aiming;
 
     GamepadDriver(GamepadMotion motion)
     {
         this.motion = motion;
+    }
+
+    /**
+     * Follows the gyroscope every frame, also while nothing is driven: that is when the gamepad rests
+     * and it can find its zero.
+     */
+    void sense(GamepadDevice device, boolean stopped, float delta)
+    {
+        boolean read = device.readGyro(this.gyro);
+
+        if (read)
+        {
+            this.aim.update(this.gyro[0], this.gyro[1], delta);
+        }
+        else
+        {
+            this.aim.reset();
+        }
+
+        this.aiming = read && !stopped;
     }
 
     /** @param lift from -1 (down) to 1 (up) */
@@ -178,12 +203,18 @@ final class GamepadDriver
         GamepadInputMath.shapeStick(snapshot.rightX, snapshot.rightY, deadzone, this.look);
     }
 
-    /** Turns the right stick into the degrees of this frame. */
+    /** Turns the right stick into the degrees of this frame, and adds the ones of the gyroscope. */
     private void scaleLook(float delta)
     {
         float speed = GamepadSettings.getLookSpeed() * delta;
 
         this.look[0] *= speed;
         this.look[1] *= GamepadSettings.isLookInverted() ? -speed : speed;
+
+        if (this.aiming)
+        {
+            this.look[0] += this.aim.getYaw() * GamepadSettings.getGyroSensitivity();
+            this.look[1] += this.aim.getPitch() * GamepadSettings.getGyroSensitivity();
+        }
     }
 }

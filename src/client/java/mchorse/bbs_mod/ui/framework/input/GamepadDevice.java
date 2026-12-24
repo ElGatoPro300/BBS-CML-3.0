@@ -11,6 +11,7 @@ import org.lwjgl.sdl.SDLGUID;
 import org.lwjgl.sdl.SDLGamepad;
 import org.lwjgl.sdl.SDLInit;
 import org.lwjgl.sdl.SDLPower;
+import org.lwjgl.sdl.SDLSensor;
 import org.lwjgl.sdl.SDLStdinc;
 import org.lwjgl.sdl.SDL_GUID;
 import org.lwjgl.system.MemoryStack;
@@ -19,6 +20,7 @@ import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 
 import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 import java.util.Collections;
@@ -38,6 +40,7 @@ public final class GamepadDevice
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final float AXIS_MAX = 32767F;
     private static final int GUID_SIZE = 33;
+    static final int GYRO_AXES = 3;
     private static final String PORT_SEPARATOR = "@";
 
     private final GamepadSnapshot snapshot = new GamepadSnapshot();
@@ -53,6 +56,8 @@ public final class GamepadDevice
     private long handle;
     /** Color the light was set to, or -1 when it has its own. */
     private int light = -1;
+    /** Whether the gyroscope was asked for in the gamepad in use. */
+    private boolean gyro;
     private boolean started;
     private boolean available;
 
@@ -143,6 +148,46 @@ public final class GamepadDevice
         short speed = (short) getSpeed(strength);
 
         SDLGamepad.SDL_RumbleGamepadTriggers(this.handle, trigger == GamepadButton.LT ? speed : 0, trigger == GamepadButton.RT ? speed : 0, (int) durationMs);
+    }
+
+    /**
+     * Reads the gyroscope, which is on only while the setting is: a wireless gamepad spends battery on it.
+     *
+     * @param out radians per second around the axes to the right, up and towards the hands
+     * @return whether there is something read
+     */
+    boolean readGyro(float[] out)
+    {
+        boolean use = this.handle != 0L && GamepadSettings.isUsingGyro();
+
+        if (use != this.gyro)
+        {
+            this.gyro = use;
+
+            if (this.handle != 0L && SDLGamepad.SDL_GamepadHasSensor(this.handle, SDLSensor.SDL_SENSOR_GYRO))
+            {
+                SDLGamepad.SDL_SetGamepadSensorEnabled(this.handle, SDLSensor.SDL_SENSOR_GYRO, use);
+            }
+        }
+
+        if (!use || !SDLGamepad.SDL_GamepadSensorEnabled(this.handle, SDLSensor.SDL_SENSOR_GYRO))
+        {
+            return false;
+        }
+
+        try (MemoryStack stack = MemoryStack.stackPush())
+        {
+            FloatBuffer data = stack.mallocFloat(GYRO_AXES);
+
+            if (!SDLGamepad.SDL_GetGamepadSensorData(this.handle, SDLSensor.SDL_SENSOR_GYRO, data))
+            {
+                return false;
+            }
+
+            data.get(0, out, 0, GYRO_AXES);
+
+            return true;
+        }
     }
 
     /** @param color with or without alpha, which is ignored */
@@ -314,6 +359,7 @@ public final class GamepadDevice
 
         this.id = id;
         this.light = -1;
+        this.gyro = false;
         this.handle = id == 0 ? 0L : SDLGamepad.SDL_OpenGamepad(id);
         this.detectedStyle = GamepadStyle.XBOX;
         this.buttons.clear();

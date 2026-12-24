@@ -36,6 +36,8 @@ public final class GamepadSettings
     public static ValueFloat triggerThreshold;
     public static ValueFloat lookSpeed;
     public static ValueBoolean invertLook;
+    public static ValueBoolean gyro;
+    public static ValueFloat gyroSensitivity;
     public static ValueBoolean recordSticks;
     /** Which gamepad to use, see {@link GamepadDevice#getConnected}, empty for the first one there is. */
     public static ValueGamepadDevice device;
@@ -93,6 +95,8 @@ public final class GamepadSettings
         triggerThreshold = builder.getFloat("trigger_threshold", 0.35F, 0.1F, 0.95F);
         lookSpeed = builder.getFloat("look_speed", GamepadInputMath.LOOK_DEGREES_PER_SEC, 20F, 500F);
         invertLook = builder.getBoolean("invert_look", false);
+        gyro = builder.getBoolean("gyro", false);
+        gyroSensitivity = builder.getFloat("gyro_sensitivity", 1F, 0.1F, 5F);
     }
 
     private static void registerBindings(SettingsBuilder builder, GamepadContext context)
@@ -217,6 +221,18 @@ public final class GamepadSettings
     public static boolean isLookInverted()
     {
         return invertLook.get();
+    }
+
+    /** Whether moving the gamepad itself looks around. */
+    public static boolean isUsingGyro()
+    {
+        return gyro.get();
+    }
+
+    /** How much it looks around for what the gamepad turns, 1 is the same. */
+    public static float getGyroSensitivity()
+    {
+        return gyroSensitivity.get();
     }
 
     /** Whether the sticks and triggers fill their channels while they also walk and turn the actor. */

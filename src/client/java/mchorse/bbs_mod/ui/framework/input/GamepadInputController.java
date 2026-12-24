@@ -93,6 +93,7 @@ public final class GamepadInputController
         float delta = Math.min(0.05F, (now - this.lastFrame) / 1000F);
 
         this.lastFrame = now;
+        input.getDriver().sense(input.getDevice(), this.isHeld(GamepadAction.STOP_GYRO), delta);
 
         if (this.keyboard.isOpen())
         {

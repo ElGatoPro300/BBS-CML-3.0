@@ -83,7 +83,8 @@ public final class GamepadLayout
             .plain(GamepadButton.DPAD_UP, GamepadAction.SCROLL_UP)
             .plain(GamepadButton.DPAD_DOWN, GamepadAction.SCROLL_DOWN)
             .plain(GamepadButton.VIEW, GamepadAction.NONE)
-            .plain(GamepadButton.MENU, "camera/flight"));
+            .plain(GamepadButton.MENU, "camera/flight")
+            .plain(GamepadButton.TOUCHPAD, GamepadAction.STOP_GYRO));
 
         DEFAULTS.put(GamepadContext.ACTOR, new GamepadLayout()
             .plain(GamepadButton.A, GamepadAction.SPACE)
@@ -101,7 +102,8 @@ public final class GamepadLayout
             .plain(GamepadButton.DPAD_LEFT, GamepadAction.NONE)
             .plain(GamepadButton.DPAD_RIGHT, GamepadAction.NONE)
             .plain(GamepadButton.VIEW, "film_controller/start_recording")
-            .plain(GamepadButton.MENU, "film_controller/toggle_control"));
+            .plain(GamepadButton.MENU, "film_controller/toggle_control")
+            .plain(GamepadButton.TOUCHPAD, GamepadAction.STOP_GYRO));
     }
 
     public static GamepadLayout getDefault(GamepadContext context)
