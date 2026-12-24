@@ -58,8 +58,6 @@ import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -604,16 +602,7 @@ public class UIFilmController extends UIElement
         }
         else
         {
-            List<String> chosenGroups = Arrays.asList(ReplayKeyframes.GROUP_POSITION, ReplayKeyframes.GROUP_ROTATION);
-            int mouseMode = this.actorControl.getMouseMode();
-
-            if (mouseMode == 1) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_LEFT_STICK);
-            else if (mouseMode == 2) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_RIGHT_STICK);
-            else if (mouseMode == 3) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_TRIGGERS);
-            else if (mouseMode == 4) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_EXTRA1);
-            else if (mouseMode == 5) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_EXTRA2);
-
-            final List<String> groups = chosenGroups;
+            List<String> groups = this.actorControl.getInputGroups();
 
             BaseValue.edit(replay.keyframes, (keyframes) ->
             {

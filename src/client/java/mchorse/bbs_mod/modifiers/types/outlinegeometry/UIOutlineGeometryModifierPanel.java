@@ -11,6 +11,9 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
+import mchorse.bbs_mod.modifiers.types.outlinepercube.UIOutlinePerCube;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
@@ -19,6 +22,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -48,6 +52,10 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     private static final Icon[] MODE_ICONS = {Icons.COLOR, Icons.SHAPES, Icons.SPHERE, Icons.FADING};
 
     public final UIModifierChoiceStrip mode;
+    public final UIOutlinePerCube perCube;
+    private final ModifierModeRows modeRows = new ModifierModeRows();
+    private UISection styleSection;
+    private UIElement[] styleRows;
 
     /* The sections of the color modes: only the one of the stored mode is mounted */
     private UIElement rainbowSection;
@@ -100,6 +108,13 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         {
             this.mode.option(MODE_ICONS[colorMode.ordinal()], UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(colorMode.id));
         }
+
+        this.perCube = new UIOutlinePerCube(
+            (stored) -> this.keyedFloat(OutlineGeometryModifier.class, OutlinePerCube.PARAM, (m, v) -> stored.accept(v)),
+            (stored) -> this.read(OutlinePerCube.PARAM, stored),
+            () -> this.animatableSink,
+            this::refreshStyleRows
+        );
 
         this.color = new UIColor((c) -> this.writeMain(c)).withAlpha();
         this.color.picker.gesture(this::beginGesture, this::endGesture);
@@ -268,6 +283,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
         /* What the keyed controls that are not trackpads write, for the key markers of the sections */
         this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.perCube.strip, OutlinePerCube.PARAM);
         this.keyedParams(this.rainbowGradient, "rainbow_gradient");
         this.keyedParams(this.deterministic, "deterministic");
         this.keyedParams(this.pickTexture, OutlineGeometryModifier.TEXTURE);
@@ -361,13 +377,16 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UIModifierSections.section(
-            "outline_geometry.style", UIKeys.C_MODIFIER_TYPE.get(OutlineGeometryModifierType.ID), true,
+        this.styleRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE, this.mode),
+            this.perCube.stripRow,
+            this.perCube.opacityRow,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH, this.width),
             this.luminous
-        ));
+        };
+        this.styleSection = UIModifierSections.section("outline_geometry.style", UIKeys.C_MODIFIER_TYPE.get(OutlineGeometryModifierType.ID), true, this.styleRows);
+        this.addTypeControl(this.styleSection);
 
         /* The rainbow and the transform that lays it over the model, apart: the grid alone is as tall as the five rows */
         this.rainbowSection = UIModifierSections.section(
@@ -467,6 +486,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public void fill(Modifier modifier)
     {
         this.outline = modifier instanceof OutlineGeometryModifier ? (OutlineGeometryModifier) modifier : null;
+        this.perCube.bind(this.outline == null ? null : this.outline.perCube);
         this.gradient.bind(this.outline);
         this.rainbowGrid.bind(this.outline);
         super.fill(modifier);
@@ -485,6 +505,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         try
         {
             this.mode.setValue(this.outline.getColorMode().ordinal());
+            this.perCube.fill();
+            this.refreshStyleRows();
             this.refreshModeSections();
             this.color.setColor(this.readMain());
 
@@ -551,6 +573,24 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     void relayout()
     {
         this.relayoutInspectorKeepingScroll();
+    }
+
+    /** Lays the rows of the style out: the opacity of the inner lines only matters between the two ends. */
+    private void refreshStyleRows()
+    {
+        if (this.styleSection == null)
+        {
+            return;
+        }
+
+        boolean changed = this.modeRows.layout(this.styleSection, this.styleRows, this.perCube::shows);
+
+        this.perCube.dim(this.modeRows);
+
+        if (changed)
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
     }
 
     private void writeMain(int argb)

@@ -9,6 +9,8 @@ layout(std140) uniform BBSScreenPass {
     float Seconds;
     float Fade;
     vec2 Stretch;
+    /* 1 when an outline of the view goes around the cubes, and their marks were drawn */
+    int Cubes;
 };
 
 #endif

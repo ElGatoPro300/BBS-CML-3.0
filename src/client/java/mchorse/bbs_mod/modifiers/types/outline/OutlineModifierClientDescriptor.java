@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.resources.Link;
@@ -64,6 +65,8 @@ public class OutlineModifierClientDescriptor implements IModifierClientDescripto
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_A;
             case "thickness":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS;
+            case OutlinePerCube.PARAM:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_TRACK;
             case "rainbow":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW;
             case "rainbow_speed":

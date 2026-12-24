@@ -186,6 +186,14 @@ public final class TextureBrowserNavigation
         {
             this.browser.closeTab(this.browser.getCurrentTabIndex());
         }
+        else if ((!context.isFocused() || this.browser.grid.isFocused()) && Window.isCtrlPressed() && context.isPressed(InputCodes.KEY_A))
+        {
+            this.browser.grid.selectAll();
+        }
+        else if ((!context.isFocused() || this.browser.grid.isFocused()) && context.isPressed(InputCodes.KEY_BACKSPACE))
+        {
+            this.browser.goUp();
+        }
         else
         {
             return false;

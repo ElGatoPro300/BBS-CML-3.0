@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
@@ -17,8 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
-
-import org.lwjgl.opengl.GL11;
 
 /** Unbound root accessories use camera space independently of visible arms or held items. */
 public final class PovBodyPartPlayback
@@ -47,7 +46,7 @@ public final class PovBodyPartPlayback
 
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             for (BodyPart part : form.parts.getAllTyped())
             {
                 if (!part.bone.get().isBlank() || part.getForm() == null)

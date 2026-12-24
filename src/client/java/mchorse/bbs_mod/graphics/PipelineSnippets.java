@@ -65,7 +65,7 @@ public final class PipelineSnippets
         .withUniform("Sampler4", UniformType.COMBINED_IMAGE_SAMPLER)
         .build();
 
-    public static final BindGroupLayout SAMPLER0_TO_SAMPLER6 = BindGroupLayout.builder()
+    public static final BindGroupLayout SAMPLER0_TO_SAMPLER7 = BindGroupLayout.builder()
         .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
         .withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER)
         .withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
@@ -73,6 +73,7 @@ public final class PipelineSnippets
         .withUniform("Sampler4", UniformType.COMBINED_IMAGE_SAMPLER)
         .withUniform("Sampler5", UniformType.COMBINED_IMAGE_SAMPLER)
         .withUniform("Sampler6", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler7", UniformType.COMBINED_IMAGE_SAMPLER)
         .build();
 
     public static final BindGroupLayout BBS_MASK_TEXTURE = BindGroupLayout.builder()

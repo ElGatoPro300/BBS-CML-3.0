@@ -30,6 +30,7 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlRenderPipeline;
@@ -383,7 +384,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_horizontal"))
             .withBindGroupLayout(BBSUniforms.SCREEN_PASS.getLayout())
-            .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)
+            .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER4)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
@@ -392,7 +393,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_composite"))
             .withBindGroupLayout(BBSUniforms.SCREEN_PASS.getLayout())
-            .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER6)
+            .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER7)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .build());
@@ -584,6 +585,30 @@ public class BBSShaders
     {
         return BBSUniforms.hasField(shader, name)
             || (shader != null && shader.getProgramId() > 0 && GL20.glGetUniformLocation(shader.getProgramId(), name) >= 0);
+    }
+
+    /**
+     * The field a program of the mod reads the cut of an outline by the body from (see {@code bbs_body_mask.glsl}), or {@code null} when it reads none. The programs with the colour effects share
+     * one block with both fields, so having the field does not say that the program reads it.
+     */
+    public static String bodyMaskUniform(GlProgram shader)
+    {
+        RenderPipeline pipeline = shader == null ? null : PIPELINES.get(shader);
+
+        if (pipeline == null)
+        {
+            return null;
+        }
+
+        String name = switch (pipeline.getShaders().get(ShaderType.FRAGMENT).getPath())
+        {
+            case "core/model", "core/enchant_glint" -> "UseBodyMask";
+            case "core/glow_capture", "core/surface_emission", "core/outline_geometry", "core/outline_mask" -> "UseMask";
+            default -> null;
+        };
+
+        /* A shader pack may have put its own program in the place of the one of the pipeline */
+        return name != null && hasUniform(shader, name) ? name : null;
     }
 
     public static void uniform(GlProgram shader, String name, float... values)

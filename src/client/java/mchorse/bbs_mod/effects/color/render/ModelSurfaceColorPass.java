@@ -178,7 +178,7 @@ public final class ModelSurfaceColorPass
         {
             GlStateManager._enableBlend(0);
             GlStateManager._depthMask(false);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             /* The program writes the flat color with the opacity of the intensity as its alpha (it does not premultiply it): blended as ONE it added the whole color whatever the intensity, and a
              * paint of 0.01 turned the form white */
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);

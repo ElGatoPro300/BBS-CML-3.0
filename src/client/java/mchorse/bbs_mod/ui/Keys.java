@@ -162,6 +162,7 @@ public class Keys
     public static final KeyCombo RECORDING_GROUP_ONLY_POSITION = new KeyCombo("only_position", UIKeys.FILM_GROUPS_ONLY_POSITION, InputCodes.KEY_7).categoryKey("recording_groups");
     public static final KeyCombo RECORDING_GROUP_ONLY_ROTATION = new KeyCombo("only_rotation", UIKeys.FILM_GROUPS_ONLY_ROTATION, InputCodes.KEY_8).categoryKey("recording_groups");
     public static final KeyCombo RECORDING_GROUP_POS_ROT = new KeyCombo("pos_rot", UIKeys.FILM_GROUPS_ONLY_POS_ROT, InputCodes.KEY_9).categoryKey("recording_groups");
+    public static final KeyCombo RECORDING_GROUP_GAMEPAD = new KeyCombo("gamepad", UIKeys.FILM_GROUPS_GAMEPAD, InputCodes.KEY_G).categoryKey("recording_groups");
     public static final KeyCombo RECORDING_GROUP_OUTSIDE = new KeyCombo("outside", UIKeys.FILM_GROUPS_OUTSIDE, InputCodes.KEY_R).categoryKey("recording_groups");
 
     /* Model block editor */

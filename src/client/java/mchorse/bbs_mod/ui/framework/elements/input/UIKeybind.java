@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.input.IGamepadTargets;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
@@ -14,7 +15,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
-public class UIKeybind extends UIElement
+public class UIKeybind extends UIElement implements IGamepadTargets
 {
     public KeyCombo combo;
     public boolean reading;
@@ -209,5 +210,11 @@ public class UIKeybind extends UIElement
         context.batcher.textShadow(label, this.area.mx(w), this.area.my() - font.getHeight() / 2);
 
         super.render(context);
+    }
+
+    @Override
+    public void collectGamepadTargets(Sink sink)
+    {
+        sink.accept(0, this.area.x, this.area.y, this.area.w, this.area.h, null);
     }
 }

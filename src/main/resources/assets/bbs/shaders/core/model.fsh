@@ -7,11 +7,9 @@
 #include <bbs:bbs_color_adjustments.glsl>
 #include <bbs:bbs_surface_color.glsl>
 #include <bbs:bbs_color_mask.glsl>
+#include <bbs:bbs_body_mask.glsl>
 
 uniform sampler2D Sampler0;
-/* The silhouette of the body (the alpha is set where it covers the pixel), by the screen coordinate, when the outline of a translucent form is drawn through the color effects: the
-   fragments it covers are discarded, as the own program of the outline does */
-uniform sampler2D Sampler3;
 
 layout(location = 1) in float sphericalVertexDistance;
 layout(location = 2) in float cylindricalVertexDistance;
@@ -41,7 +39,9 @@ uniform sampler2D Sampler4;
 
 void main()
 {
-    if (UseBodyMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
+    float shown = bbsBodyMaskShown(UseBodyMask, MaskedOpacity);
+
+    if (shown <= 0.0)
     {
         discard;
     }
@@ -99,6 +99,7 @@ void main()
     emissionColor = vec4(0.0);
 
     color *= vertexColor * ColorModulator;
+    color.a *= shown;
 
     if (OutlineEmission > 0.0)
     {

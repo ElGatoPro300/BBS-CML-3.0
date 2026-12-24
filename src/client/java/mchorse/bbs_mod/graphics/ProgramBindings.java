@@ -33,6 +33,9 @@ import java.util.regex.Pattern;
  */
 public final class ProgramBindings
 {
+    /** Units of the {@code SamplerN} textures a program of the mod reads. */
+    public static final int SAMPLERS = 8;
+
     private static final String BBS_BLOCK_PREFIX = "BBS";
     private static final String IRIS_BLOCK_PREFIX = "iris_";
     private static final String DECOMPILED_PREFIX = "_";

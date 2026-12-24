@@ -146,6 +146,17 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         return this.selection.contains(entry.link());
     }
 
+    public void selectAll()
+    {
+        List<Link> all = this.links();
+
+        if (!all.isEmpty())
+        {
+            this.selection.replace(all);
+            this.selectionChanged();
+        }
+    }
+
     public void select(TextureEntry entry, boolean multi)
     {
         if (entry == null)
@@ -562,11 +573,11 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
             menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, () -> this.browser.renameSelected());
             menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, () -> this.browser.deleteSelected());
 
-            File file = TextureFiles.file(entry.link());
+            File file = TextureFiles.existingFolder(entry.link());
 
-            if (file != null && file.exists())
+            if (file != null)
             {
-                menu.action(Icons.FOLDER, UIKeys.TEXTURE_OPEN_FOLDER, () -> UIUtils.openFolder(file.isDirectory() ? file : file.getParentFile()));
+                menu.action(Icons.FOLDER, UIKeys.TEXTURE_OPEN_FOLDER, () -> UIUtils.openFolder(file));
             }
         }
         else
@@ -612,9 +623,9 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         }
 
         context.batcher.box(this.area.x + Math.min(this.startX, x), this.area.y + Math.min(this.startY, y) - (int) this.scroll.getScroll(),
-            this.area.x + Math.max(this.startX, x), this.area.y + Math.max(this.startY, y) - (int) this.scroll.getScroll(), 0x334488ff);
+            this.area.x + Math.max(this.startX, x), this.area.y + Math.max(this.startY, y) - (int) this.scroll.getScroll(), TextureEditorStyle.hover());
         context.batcher.outline(this.area.x + Math.min(this.startX, x), this.area.y + Math.min(this.startY, y) - (int) this.scroll.getScroll(),
-            this.area.x + Math.max(this.startX, x), this.area.y + Math.max(this.startY, y) - (int) this.scroll.getScroll(), 0xcc88bbff);
+            this.area.x + Math.max(this.startX, x), this.area.y + Math.max(this.startY, y) - (int) this.scroll.getScroll(), TextureEditorStyle.accentSoft());
     }
 
     @Override

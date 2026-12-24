@@ -1,28 +1,26 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
+#include <bbs:bbs_body_mask.glsl>
+#include <bbs:bbs_outline_mask.glsl>
 #include <bbs:depth_convention.glsl>
 
 uniform sampler2D Sampler0;
-/* The silhouette of the body, where the shell of an outline (Geometry) is left out, as the color of that outline is (UseMask in outline_geometry.fsh) */
-uniform sampler2D Sampler3;
-layout(std140) uniform BBSOutlineMask {
-    vec4 OutlineColor;
-    vec4 OutlineStyle;
-    float DepthSampleRadius;
-    float SolidAlpha;
-    int UseMask;
-};
 
 layout(location = 0) in vec2 uv;
 layout(location = 1) in float alpha;
 layout(location = 2) in float viewZ;
+layout(location = 3) flat in float cube;
 
-layout(location = 0) out vec4 fragColor[2];
+/* The third one is only drawn into when an outline of the view goes around the cubes */
+layout(location = 0) out vec4 fragColor[3];
+
+/* Three steps of the depth buffer: two layers of a skin on the same plane (a sleeve and a jacket) would mix their marks */
+const float CUBE_DEPTH = 3.0 / 16777215.0;
 
 void main()
 {
-    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
+    if (bbsBodyMaskShown(UseMask, MaskedOpacity) <= 0.0)
     {
         discard;
     }
@@ -46,5 +44,18 @@ void main()
 
     fragColor[0] = OutlineColor;
     fragColor[1] = style;
-    gl_FragDepth = depthTowardCamera(gl_FragCoord.z, depthAllowance);
+    fragColor[2] = vec4(0.0);
+
+    float cubeDepth = 0.0;
+
+    if (cube > 0.5)
+    {
+        /* The target holds two bytes of the mark; what has one goes over what has none on the same surface */
+        float mark = mod(cube - 1.0, 65535.0) + 1.0;
+
+        fragColor[2] = vec4(mod(mark, 256.0) / 255.0, floor(mark / 256.0) / 255.0, OutlineCube.y, 1.0);
+        cubeDepth = (1.0 + mod(mark, 7.0)) * CUBE_DEPTH;
+    }
+
+    gl_FragDepth = depthTowardCamera(gl_FragCoord.z, depthAllowance + cubeDepth);
 }

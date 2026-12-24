@@ -22,6 +22,9 @@ final class OutlineView implements AutoCloseable
     private int groups;
     private float radius;
     private int sceneSampleRadius;
+    /** Whether an outline of this frame goes around the cubes, and how many marks its models have taken. */
+    private boolean cubes;
+    private int cubeMarks;
     /** The clock of the rainbow of the styles of this frame, in seconds, or NaN when no style has one. */
     private float rainbowSeconds = Float.NaN;
     private boolean rainbowDeterministic;
@@ -42,6 +45,22 @@ final class OutlineView implements AutoCloseable
         this.gradients.set(this.groups, gradient);
 
         return this.groups;
+    }
+
+    /** An outline of this frame goes around the cubes: what is captured from now on has the marks of its cubes. */
+    void useCubes()
+    {
+        this.cubes = true;
+    }
+
+    /** @return the number the marks of a model that has {@code count} of them begin after */
+    int reserveCubes(int count)
+    {
+        int base = this.cubeMarks;
+
+        this.cubeMarks += count;
+
+        return base;
     }
 
     /** Gives the gradient of a style id the frame of its form (see {@link OutlineGradientRows}); a style with no gradient ignores it. */
@@ -78,6 +97,8 @@ final class OutlineView implements AutoCloseable
         this.groups = 0;
         this.radius = 0F;
         this.sceneSampleRadius = 0;
+        this.cubes = false;
+        this.cubeMarks = 0;
     }
 
     void capture(Runnable geometry)
@@ -107,6 +128,7 @@ final class OutlineView implements AutoCloseable
                     this.populated = true;
                 }
 
+                this.targets.useCubes(this.cubes);
                 this.targets.mask.bind();
                 state.prepareMask(this.targets.width, this.targets.height);
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
@@ -140,6 +162,8 @@ final class OutlineView implements AutoCloseable
     {
         try (RenderPassState state = new RenderPassState())
         {
+            /* An outline around the cubes that captured nothing asked for them after the last capture */
+            this.targets.useCubes(this.cubes);
             this.targets.copySceneDepth(state.draw, state.viewport[0], state.viewport[1]);
             GlStateManager._disableScissorTest();
             GlStateManager._disableDepthTest();
@@ -156,10 +180,15 @@ final class OutlineView implements AutoCloseable
             this.targets.horizontal.apply();
 
             GlProgram horizontal = BBSShaders.getOutlineHorizontal();
+            /* Without marks nothing reads them: any texture fills the slot */
+            int cubes = this.cubes ? this.targets.cubes.id : this.targets.mask.textures.get(0).id;
+
             ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(1).id);
             ShaderDrawScope.setShaderTexture(1, this.targets.mask.textures.get(2).id);
             ShaderDrawScope.setShaderTexture(2, this.targets.sceneDepth.id);
             ShaderDrawScope.setShaderTexture(3, this.targets.tilesNear.getMainTexture().id);
+            ShaderDrawScope.setShaderTexture(4, cubes);
+            BBSShaders.uniformInt(horizontal, "Cubes", this.cubes ? 1 : 0);
             BBSShaders.uniformInt(horizontal, "Radius", (int) Math.ceil(this.radius));
             BBSShaders.uniformInt(horizontal, "SceneSampleRadius", this.sceneSampleRadius);
             BBSShaders.uniform(horizontal, "Stretch", stretch[0], stretch[1]);
@@ -179,6 +208,8 @@ final class OutlineView implements AutoCloseable
             ShaderDrawScope.setShaderTexture(5, this.targets.tilesNear.getMainTexture().id);
             /* Without a gradient nothing reads the table: any texture fills the slot */
             ShaderDrawScope.setShaderTexture(6, this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
+            ShaderDrawScope.setShaderTexture(7, cubes);
+            BBSShaders.uniformInt(composite, "Cubes", this.cubes ? 1 : 0);
             BBSShaders.uniformInt(composite, "Radius", (int) Math.ceil(this.radius));
             BBSShaders.uniform(composite, "Stretch", stretch[0], stretch[1]);
             BBSShaders.uniform(composite, "Seconds", Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);

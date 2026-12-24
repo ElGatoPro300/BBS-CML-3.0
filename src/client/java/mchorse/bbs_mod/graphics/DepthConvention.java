@@ -25,6 +25,9 @@ public final class DepthConvention
     /** Depth func that passes fragments strictly closer than the stored depth. */
     public static final int CLOSER = GL11.GL_GREATER;
 
+    /** Depth func that passes fragments strictly farther than the stored depth. */
+    public static final int FARTHER = GL11.GL_LESS;
+
     public static final CompareOp CLOSER_OR_EQUAL_OP = CompareOp.GREATER_THAN_OR_EQUAL;
 
     /** Depth value of an empty depth buffer, which is also the farthest depth. */

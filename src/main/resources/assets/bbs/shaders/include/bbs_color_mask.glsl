@@ -24,6 +24,7 @@ layout(std140) uniform BBSColorMask {
     float bbsSurfaceFlat;
     int UseMask;
     int UseBodyMask;
+    float MaskedOpacity;
 };
 
 layout(std140) uniform BBSPaint {

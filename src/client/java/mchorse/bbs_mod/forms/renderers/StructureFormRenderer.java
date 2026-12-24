@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
@@ -265,7 +266,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             && !BakedStructure.usesEntityLayers()
             && !FramebufferEmission.filling();
 
-        if (canUseGpu && this.gpuBuffer.draw(this.baked, stack, illumination, shade))
+        /* An outline (Visual) is made from the layers the game draws, and the buffer is not one: with it the same layers are drawn from the CPU */
+        ModelOutlineRenderer outline = ModelOutlineRenderer.get();
+        boolean outlined = canUseGpu && outline.isActive();
+
+        if (canUseGpu && !outlined && this.gpuBuffer.draw(this.baked, stack, illumination, shade))
         {
             return;
         }
@@ -301,8 +306,14 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             ? consumers.withLayerState(BBSShaders.pickerModelsPipeline, null, null, false)
             : effect == null ? null : consumers.withLayerState(BBSShaders.pipelineOf(effect), null, null, true))
         {
-            this.baked.render(stack.last(), consumers, illumination, (effectGain == 1F ? shade : MobPackColorPass.unitOf(shade, effectGain)).getARGBColor(), picking, active, filter);
-            consumers.endBatch();
+            int color = (effectGain == 1F ? shade : MobPackColorPass.unitOf(shade, effectGain)).getARGBColor();
+            boolean filtered = filter != null && filter.isActive();
+
+            outline.withMesh(filtered ? null : this.baked, stack.last().pose().determinant() < 0F, () ->
+            {
+                this.baked.render(stack.last(), consumers, illumination, color, picking, active || outlined, filter);
+                consumers.endBatch();
+            });
         }
         finally
         {

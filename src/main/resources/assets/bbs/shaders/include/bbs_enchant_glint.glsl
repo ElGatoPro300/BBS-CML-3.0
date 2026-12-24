@@ -11,6 +11,7 @@ layout(std140) uniform BBSEnchantGlint {
     int ExplicitUv;
     int DerivedNormal;
     int VertexAlpha;
+    float MaskedOpacity;
 };
 
 #endif

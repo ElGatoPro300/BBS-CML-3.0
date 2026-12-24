@@ -8,6 +8,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.mixin.client.MouseAccessor;
+import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
+import mchorse.bbs_mod.ui.input.VirtualInputState;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
@@ -19,6 +21,9 @@ import net.minecraft.util.Util;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.system.MemoryStack;
+
+import java.nio.FloatBuffer;
 
 public class Window
 {
@@ -58,6 +63,11 @@ public class Window
 
     public static boolean isMouseButtonPressed(int mouse)
     {
+        if (BBSModClient.getGamepad().getState().isButtonHeld(mouse))
+        {
+            return true;
+        }
+
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
 
         if (window != null)
@@ -78,6 +88,11 @@ public class Window
 
     public static boolean isCtrlPressed()
     {
+        if (isHeldByGamepad(InputCodes.KEY_LEFT_CONTROL, InputCodes.KEY_RIGHT_CONTROL))
+        {
+            return true;
+        }
+
         /* The Control that AltGr leaves behind is not one: only the right one counts then */
         if (AltGrControl.isFake() && BBSModClient.getWindows().getInputWindow() == null)
         {
@@ -100,9 +115,21 @@ public class Window
         return isKeyPressed(InputCodes.KEY_LEFT_ALT) || isKeyPressed(InputCodes.KEY_RIGHT_ALT);
     }
 
+    private static boolean isHeldByGamepad(int left, int right)
+    {
+        VirtualInputState state = BBSModClient.getGamepad().getState();
+
+        return state.isKeyHeld(left) || state.isKeyHeld(right);
+    }
+
     /** @param key a BBS key code, see InputCodes */
     public static boolean isKeyPressed(int key)
     {
+        if (BBSModClient.getGamepad().getState().isKeyHeld(key))
+        {
+            return true;
+        }
+
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
 
         if (window != null)
@@ -205,13 +232,58 @@ public class Window
         }
     }
 
+    /** Horizontal position of the cursor in window coordinates, be it the one of the system or of the gamepad. */
+    public static double getCursorX()
+    {
+        GamepadPointer pointer = getPointer();
+
+        if (pointer != null)
+        {
+            return pointer.getWindowX();
+        }
+
+        return Minecraft.getInstance().mouseHandler.xpos();
+    }
+
     public static void moveCursor(int x, int y)
     {
+        GamepadPointer pointer = getPointer();
+
+        if (pointer != null)
+        {
+            pointer.setWindowPosition(x, y);
+
+            return;
+        }
+
         SDLMouse.SDL_WarpMouseInWindow(getWindow(), x, y);
     }
 
+    /** Reads the cursor of the system, in the coordinates of the window it is over, whatever the gamepad and the fingers point at. */
+    public static void readSystemCursor(float[] x, float[] y)
+    {
+        try (MemoryStack stack = MemoryStack.stackPush())
+        {
+            FloatBuffer bufferX = stack.mallocFloat(1);
+            FloatBuffer bufferY = stack.mallocFloat(1);
+
+            SDLMouse.SDL_GetMouseState(bufferX, bufferY);
+
+            x[0] = bufferX.get(0);
+            y[0] = bufferY.get(0);
+        }
+    }
+
+    /** The cursor of the gamepad if it is in the window that receives input, {@code null} otherwise. */
+    private static GamepadPointer getPointer()
+    {
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+
+        return pointer.isInWindow(BBSModClient.getWindows().getInputWindow()) ? pointer : null;
+    }
+
     /**
-     * Center the GLFW cursor and force-sync Minecraft's {@link MouseHandler} to the same
+     * Center the system cursor and force-sync Minecraft's {@link MouseHandler} to the same
      * point, clearing accumulated cursor deltas. Actor control reads
      * {@code Mouse.getX/Y()} for look deltas; without this sync those values can
      * still sit on a UI click for a frame after the warp, which makes the first
@@ -237,6 +309,8 @@ public class Window
     {
         if (captured)
         {
+            /* The capture takes the real mouse: with the cursor of the gamepad around, its position would be read instead */
+            BBSModClient.getGamepad().getPointer().clear();
             centerCursor();
         }
 

@@ -215,9 +215,10 @@ public final class TextureBrowserTransfers
                 Path target = TextureFiles.file(request.target).toPath();
                 Path root = BBSMod.getAssetsFolder().toPath();
 
-                if (source == null && !request.move && TextureFiles.isTexture(request.source))
+                if ((source == null || !source.exists()) && !request.move && TextureFiles.isTexture(request.source))
                 {
                     BrowserFileOperations.validate(root, target);
+                    Files.createDirectories(target.getParent());
                     Path stage = Files.createTempFile(target.getParent(), ".bbs-write-import-", ".tmp");
 
                     try

@@ -9,7 +9,6 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
-import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -384,8 +383,12 @@ public final class OutlineRecordedHulls
         ColorPassPlan steps = formPlan.isEmpty() ? ColorPassPlan.EMPTY : formPlan.forLimb(null).visibleIn(bounds).shaderSteps();
 
         /* A form that is not opaque does not hide the far faces of its own hull: the silhouette of the form is a mask that does */
-        int whole = OutlineGroupShells.premask();
-        int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack) : 0;
+        boolean solid = writeDepth && !bodyHidden && opacity >= OPAQUE && !handle.hull.isSeeThrough();
+        /* An outline around every cube needs the depth of the form, which the mask brings when the form left none in the frame, and nothing else */
+        boolean depth = !solid && layers.stream().anyMatch((layer) -> OutlineGeometryPaint.overBody(layer.style()) > 0F);
+        boolean cut = !solid || layers.stream().anyMatch((layer) -> OutlineGeometryPaint.overBody(layer.style()) < 1F);
+        int whole = cut ? OutlineGroupShells.premask(depth) : 0;
+        int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack, depth) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         Matrix4f base = new Matrix4f(stack.last().pose());
         int atlas = atlas();
@@ -394,7 +397,7 @@ public final class OutlineRecordedHulls
 
         try
         {
-            OutlineImmediateLayers.runPainted(layers, writeDepth, (program, pack, layer) ->
+            OutlineImmediateLayers.Painted shells = (program, pack, layer) ->
             {
                 OutlineLayerPaint paint = new OutlineLayerPaint(program, pack, bounds, true, null, null, mask, light, null, atlas, base, false);
 
@@ -402,7 +405,15 @@ public final class OutlineRecordedHulls
                 {
                     paint.drawLayer(stack, shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
                 }
-            });
+            };
+            List<OutlineGeometryLayer> sorted = mask == 0 ? List.of() : layers.stream().filter((layer) -> OutlineGeometryPaint.fades(layer.style()) || !solid && OutlineGeometryPaint.overBody(layer.style()) > 0F).toList();
+
+            if (!sorted.isEmpty())
+            {
+                OutlineImmediateLayers.depthOnly(() -> OutlineImmediateLayers.runPainted(sorted, true, shells));
+            }
+
+            OutlineImmediateLayers.runPainted(layers, writeDepth, shells);
 
             OutlineRecordedHullEffects.glow(handle, layers, bounds, stack, opacity, mask, base, atlas);
             OutlineRecordedHullEffects.restricted(handle, layers, formPlan, bounds, stack, opacity, mask, base, atlas);
@@ -519,8 +530,11 @@ public final class OutlineRecordedHulls
         };
     }
 
-    /** @return the texture of the silhouette of the form, which hides the faces of the outline that are behind it, or 0 when it could not be made */
-    static int maskOf(Handle handle, PoseStack stack)
+    /**
+     * @param depth whether the mask keeps the depth of the form too (see {@link OutlineBodyMask#depthOf})
+     * @return the texture of the silhouette of the form, which hides the faces of the outline that are behind it, or 0 when it could not be made
+     */
+    static int maskOf(Handle handle, PoseStack stack, boolean depth)
     {
         OutlineMobMask.Mesh mesh = maskMeshOf(handle);
 
@@ -530,7 +544,7 @@ public final class OutlineRecordedHulls
         }
 
         /* A form that is see-through (leaves, glass) has the silhouette of its boxes: the texels that let the background be seen are not holes in it, or the far faces of the hull would show there */
-        return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : atlas(), stack.last().pose());
+        return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : atlas(), stack.last().pose(), depth);
     }
 
     /** @return the faces of the form kept on the GPU, in the space of the mesh, or {@code null} when it has none */
@@ -597,7 +611,7 @@ public final class OutlineRecordedHulls
             if (glint != null && !glint.isEmpty() && !FlatShellRoutes.dropsFaint(opacity))
             {
                 /* The glint is hidden where the outline is: by the silhouette of the group of forms the sprite belongs to (0 for a form alone) */
-                GlintModelPass.withBodyMask(OutlineGroupShells.premask(), () -> OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light, null));
+                OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light, null);
             }
         });
     }

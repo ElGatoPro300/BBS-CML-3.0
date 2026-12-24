@@ -58,7 +58,7 @@ public final class ShaderDrawScope implements AutoCloseable
     private final RenderPassState state = new RenderPassState();
     private final List<Binding> savedBindings = new ArrayList<>();
     private final int uniformBuffer = GL11.glGetInteger(GL31.GL_UNIFORM_BUFFER_BINDING);
-    private final int[] samplers = new int[7];
+    private final int[] samplers = new int[ProgramBindings.SAMPLERS];
 
     private record Binding(int slot, int buffer, long offset, long length)
     {}
