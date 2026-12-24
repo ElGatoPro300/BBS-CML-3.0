@@ -17,28 +17,37 @@ import java.util.function.UnaryOperator;
  * What of the form being drawn is reached by a modifier that takes several bones as one thing, and how much: the form, or a chosen limb with
  * everything that hangs from it, so a chosen arm takes its forearm along. Next to {@link LimbReach} (which bones) and {@link PoseReach} (transforms).
  *
- * <p>The Form scope acts on the form that owns the modifier. A body part has nothing of it here, as it goes along with that form and is not a piece of
- * its own (see {@link Piece#bodyParts}). One that was chosen by itself, or a limb of it, is.</p>
+ * <p>In the Form scope the form that owns the modifier and each of its body parts are a piece each: one that is much bigger than the form (a tree in the
+ * hands of a player) would drag it along. What hangs from a chosen limb goes with it.</p>
  *
- * @param form      the weight of the Form scope
- * @param self      the weight of the base transform of the form, chosen as a limb
- * @param limbs     the weight of each chosen bone, by its name
- * @param separate  whether each bone that is reached is a piece of its own. The whole form is always one
- * @param bodyParts whether the Form scope takes the body parts of the form along
+ * @param form     the weight of the Form scope
+ * @param self     the weight of the base transform of the form, chosen as a limb
+ * @param limbs    the weight of each chosen bone, by its name
+ * @param separate whether each bone that is reached is a piece of its own, and what hangs from it too. The whole form is always one
  */
-public record PieceReach(float form, float self, Map<String, Float> limbs, boolean separate, boolean bodyParts)
+public record PieceReach(float form, float self, Map<String, Float> limbs, boolean separate)
 {
     /** The name, among the bones, of what the form has outside of them: all of a form without bones, and the body parts that hang from none. */
     public static final String FORM = "";
 
     private static final String BONE = LimbTarget.LIMB_SEGMENT + "/";
 
+    /** What a piece does with the body parts that hang from its bones. */
+    public enum BodyParts
+    {
+        /** They are part of it. */
+        ALONG,
+        /** The modifier acts on them too, each one as a piece of its own. */
+        APART,
+        /** Nothing: whether the modifier reaches them is asked for each one of them. */
+        OUT
+    }
+
     /**
-     * @param bones     the bones of the piece ({@link #FORM} among them when it is the whole form)
-     * @param weight    how much the modifier acts on it, above 0 and up to 1
-     * @param bodyParts whether the body parts that hang from those bones go along
+     * @param bones  the bones of the piece ({@link #FORM} among them when it is the whole form)
+     * @param weight how much the modifier acts on it, above 0 and up to 1
      */
-    public record Piece(List<String> bones, float weight, boolean bodyParts)
+    public record Piece(List<String> bones, float weight, BodyParts bodyParts)
     {}
 
     /**
@@ -46,7 +55,9 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
      */
     public static PieceReach of(Modifier modifier, ModifierEnv env, String prefix, boolean separate)
     {
-        float form = prefix.isEmpty() ? acting(PoseReach.SCOPES.form(modifier, env)) : 0F;
+        /* The body parts of a framebuffer are drawn in its image, and that is what moves */
+        boolean reached = prefix.isEmpty() || modifier.targetFilter.includeBodyParts.get() && !env.framebufferBoundary();
+        float form = reached ? acting(PoseReach.SCOPES.form(modifier, env)) : 0F;
         float limb = acting(PoseReach.SCOPES.limb(modifier, env));
         float self = 0F;
         Map<String, Float> limbs = new HashMap<>();
@@ -68,7 +79,13 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
             }
         }
 
-        return new PieceReach(form, self, limbs, separate, modifier.targetFilter.includeBodyParts.get());
+        return new PieceReach(form, self, limbs, separate);
+    }
+
+    /** The reach over the whole of a form, as a limb: what hangs from it goes along. */
+    public static PieceReach whole(float weight)
+    {
+        return new PieceReach(0F, weight, Map.of(), false);
     }
 
     private static float acting(float weight)
@@ -76,7 +93,7 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
         return weight > ModifierScopeWeights.applyEpsilon() ? weight : 0F;
     }
 
-    private static List<String> whole(Collection<String> bones)
+    private static List<String> all(Collection<String> bones)
     {
         List<String> whole = new ArrayList<>(bones.size() + 1);
 
@@ -96,6 +113,12 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
         return this.form <= 0F && this.self <= 0F && this.limbs.isEmpty();
     }
 
+    /** The same without what was chosen in the Limb scope. */
+    public PieceReach formOnly()
+    {
+        return new PieceReach(this.form, 0F, Map.of(), this.separate);
+    }
+
     /**
      * @param bones  the bones of the form; empty for a form without them
      * @param parent the bone a bone hangs from; an empty text or {@code null} for none
@@ -108,13 +131,13 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
 
         if (this.form > 0F)
         {
-            pieces.add(new Piece(whole(bones), this.form, this.bodyParts));
+            pieces.add(new Piece(all(bones), this.form, BodyParts.OUT));
         }
 
         /* Every bone hangs from the base transform, so the ones that are chosen too join it, as a limb chosen inside another does */
         if (this.self > 0F)
         {
-            pieces.add(new Piece(whole(bones), this.self, true));
+            pieces.add(new Piece(all(bones), this.self, BodyParts.ALONG));
         }
         else if (!this.limbs.isEmpty())
         {
@@ -139,7 +162,7 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
 
             if (this.separate)
             {
-                pieces.add(new Piece(List.of(bone), this.limbs.get(chosen), true));
+                pieces.add(new Piece(List.of(bone), this.limbs.get(chosen), BodyParts.APART));
             }
             else
             {
@@ -147,7 +170,7 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
             }
         }
 
-        byRoot.forEach((root, list) -> pieces.add(new Piece(List.copyOf(list), this.limbs.get(root), true)));
+        byRoot.forEach((root, list) -> pieces.add(new Piece(List.copyOf(list), this.limbs.get(root), BodyParts.ALONG)));
     }
 
     /**

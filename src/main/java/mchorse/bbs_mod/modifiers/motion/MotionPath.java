@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.motion;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
@@ -33,7 +34,7 @@ public final class MotionPath
         Matrix4f place = frame.place(now, now);
 
         this.samples = samples;
-        this.world = new Matrix4f(now.actor()).mul(now.carrier());
+        this.world = new Matrix4f(now.actor()).mul(now.carrier()).mul(now.own());
         this.end = isFlat(place) ? 0 : beforeCut(samples, cutDistance);
         this.form = new Matrix4f[this.end + 1];
 
@@ -88,6 +89,25 @@ public final class MotionPath
     public Vector3f at(String bone, Vector3f point, int step, Vector3f dest)
     {
         return step == 0 ? dest.set(point) : this.bone(bone)[step].transformPosition(point, dest);
+    }
+
+    /** How much a bone turned from a step to the present, in degrees, adding up every step. */
+    float turn(String bone, int end)
+    {
+        Matrix4f[] steps = this.bone(bone);
+        Quaternionf after = new Quaternionf();
+        Quaternionf before = new Quaternionf();
+        double turned = 0D;
+
+        for (int step = 1; step <= end; step++)
+        {
+            steps[step].getNormalizedRotation(before);
+            after.conjugate().mul(before);
+            turned += 2D * Math.atan2(Math.sqrt(after.x * after.x + after.y * after.y + after.z * after.z), Math.abs(after.w));
+            after.set(before);
+        }
+
+        return (float) Math.toDegrees(turned);
     }
 
     /** The length in blocks of a vector of the space of the root: a form may be drawn bigger or smaller than it is. */

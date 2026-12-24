@@ -15,7 +15,7 @@ import java.util.List;
  * @param direction where it goes, in the space of the root of the form, of length 1
  * @param unit      how many blocks a unit of that space is along the direction
  * @param length    how long the way was, in blocks
- * @param factor    how much its speed counts, 0 to 1
+ * @param factor    how much it counts, by the tolerance, 0 to 1
  */
 public record PieceMotion(Vector3f direction, float unit, float length, float factor)
 {
@@ -66,7 +66,7 @@ public record PieceMotion(Vector3f direction, float unit, float length, float fa
         }
 
         Vector3f[] way = centre(piece, path);
-        float spin = 1F - MotionSettings.smooth((length(way, path, path.end()) / corner - SPIN) / (TRAVEL - SPIN));
+        float spin = 1F - MotionTolerance.smooth((length(way, path, path.end()) / corner - SPIN) / (TRAVEL - SPIN));
 
         if (spin > 0F)
         {
@@ -89,9 +89,24 @@ public record PieceMotion(Vector3f direction, float unit, float length, float fa
             return null;
         }
 
-        float speed = (end == path.end() ? corner : fastest(piece, path, end)) / Math.max(path.age(end), STILL);
+        float time = Math.max(path.age(end), STILL);
+        float speed = (end == path.end() ? corner : fastest(piece, path, end)) / time;
+        float turn = settings.tolerance().looksAtTurn() ? turn(piece, path, end) / time : 0F;
 
-        return new PieceMotion(direction, unit, length(way, path, end), settings.factor(speed));
+        return new PieceMotion(direction, unit, length(way, path, end), settings.tolerance().factor(speed, turn));
+    }
+
+    /** How much the bone of the piece that turned the most did, in degrees. */
+    private static float turn(GeometryPiece piece, MotionPath path, int end)
+    {
+        float most = 0F;
+
+        for (GeometryPiece.Part part : piece.parts())
+        {
+            most = Math.max(most, path.turn(part.bone(), end));
+        }
+
+        return most;
     }
 
     /** The longest way of the corners of the piece, in blocks. */

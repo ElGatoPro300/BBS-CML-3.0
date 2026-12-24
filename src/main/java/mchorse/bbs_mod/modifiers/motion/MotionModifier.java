@@ -15,9 +15,14 @@ public abstract class MotionModifier extends Modifier
 
     /** How far back it looks, in ticks. */
     public final ValueFloat window;
-    /** The speed it starts at, and how much more it needs to be complete; blocks per tick. */
-    public final ValueFloat minSpeed = new ValueFloat("min_speed", 0.15F, 0F, 100F);
+    /** What the tolerance looks at ({@link MotionTolerance.By}). Stored, not keyed. */
+    public final ValueString toleranceBy = new ValueString("tolerance_by", MotionTolerance.By.SPEED.id);
+    /** The speed it starts at, a little over a sprint, and how much more it needs to be complete; blocks per tick. */
+    public final ValueFloat minSpeed = new ValueFloat("min_speed", 0.3F, 0F, 100F);
     public final ValueFloat speedFade = new ValueFloat("speed_fade", 0.2F, 0F, 100F);
+    /** The rotation it starts at, and how much more it needs to be complete; degrees per tick. */
+    public final ValueFloat minTurn = new ValueFloat("min_turn", 10F, 0F, 360F);
+    public final ValueFloat turnFade = new ValueFloat("turn_fade", 10F, 0F, 360F);
     /** Which motion counts ({@link MotionFrame}). Stored, not keyed. */
     public final ValueString motion = new ValueString("motion", MotionFrame.WORLD.id);
     /** A step longer than this (blocks in a tick) is a teleport or a cut; 0 is off. Stored, not keyed. */
@@ -38,8 +43,11 @@ public abstract class MotionModifier extends Modifier
         this.window = new ValueFloat("window", defaultWindow, 0F, MAX_WINDOW);
 
         this.add(this.window);
+        this.add(this.toleranceBy);
         this.add(this.minSpeed);
         this.add(this.speedFade);
+        this.add(this.minTurn);
+        this.add(this.turnFade);
         this.add(this.motion);
         this.add(this.cutDistance);
         this.add(this.manual);
@@ -62,11 +70,21 @@ public abstract class MotionModifier extends Modifier
         return new MotionSettings(
             Math.min(MAX_WINDOW, this.keyedFloat(env, "window", this.window.get())),
             MotionFrame.fromId(this.motion.get()),
-            this.keyedFloat(env, "min_speed", this.minSpeed.get()),
-            this.keyedFloat(env, "speed_fade", this.speedFade.get()),
             this.cutDistance.get(),
+            this.tolerance(env),
             manual,
             this.manualWorld.get()
+        );
+    }
+
+    private MotionTolerance tolerance(ModifierEnv env)
+    {
+        return new MotionTolerance(
+            MotionTolerance.By.fromId(this.toleranceBy.get()),
+            this.keyedFloat(env, "min_speed", this.minSpeed.get()),
+            this.keyedFloat(env, "speed_fade", this.speedFade.get()),
+            this.keyedFloat(env, "min_turn", this.minTurn.get()),
+            this.keyedFloat(env, "turn_fade", this.turnFade.get())
         );
     }
 }

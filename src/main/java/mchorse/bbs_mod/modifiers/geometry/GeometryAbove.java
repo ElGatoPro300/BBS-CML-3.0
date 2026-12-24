@@ -1,0 +1,23 @@
+package mchorse.bbs_mod.modifiers.geometry;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * What the modifiers of the form a body part hangs from do about it ({@link GeometryChains#above}). Zero-UI.
+ *
+ * @param handled the modifiers, by instance id, that already count on it through the limb it hangs from. The body part does not do them again when it, or
+ *                a limb of it, was chosen too: a limb chosen inside another joins it
+ * @param apart   the effects it takes from that limb as a piece of its own
+ */
+public record GeometryAbove(Set<String> handled, List<GeometryTable.Entry> apart)
+{
+    /** For a form that hangs from none, or from one that draws it in an image of its own. */
+    public static final GeometryAbove NONE = new GeometryAbove(Set.of(), List.of());
+
+    public GeometryAbove
+    {
+        handled = Set.copyOf(handled);
+        apart = List.copyOf(apart);
+    }
+}

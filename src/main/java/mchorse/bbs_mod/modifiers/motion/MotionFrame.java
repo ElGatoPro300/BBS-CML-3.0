@@ -3,22 +3,25 @@ package mchorse.bbs_mod.modifiers.motion;
 import org.joml.Matrix4f;
 
 /**
- * Which motion of a form counts, in the words of the anchor of a Trail. What carries a body part (the bone it hangs from) counts in all of them, as it
- * moves inside the actor. Zero-UI.
+ * Which motion of a form counts, in the words of the anchor of a Trail. What carries a body part (the bone it hangs from) counts in
+ * all of them but the last, as it moves inside the actor. Zero-UI.
  */
 public enum MotionFrame
 {
     /** Everything (default). */
-    WORLD("world", true, true),
+    WORLD("world", true, true, true),
     /** Everything but the travel of the actor. */
-    FOLLOW_POSITION("follow_position", false, true),
+    FOLLOW_POSITION("follow_position", false, true, true),
     /** Only what moves inside the actor: limbs, animation, body parts. */
-    FOLLOW_ROTATION("follow_rotation", false, false);
+    FOLLOW_ROTATION("follow_rotation", false, false, true),
+    /** Only what the form does from the place it hangs from. The same as the one before for the form of the actor. */
+    OWN("own", false, false, false);
 
     public final String id;
 
     private final boolean travel;
     private final boolean turn;
+    private final boolean carried;
 
     /** @return the option with that id, or {@link #WORLD} when it is unknown */
     public static MotionFrame fromId(String id)
@@ -34,11 +37,12 @@ public enum MotionFrame
         return WORLD;
     }
 
-    MotionFrame(String id, boolean travel, boolean turn)
+    MotionFrame(String id, boolean travel, boolean turn, boolean carried)
     {
         this.id = id;
         this.travel = travel;
         this.turn = turn;
+        this.carried = carried;
     }
 
     /** @return where the form was in a sample, as seen from where the actor is in {@code now}, with only the motion that counts */
@@ -62,6 +66,11 @@ public enum MotionFrame
             }
         }
 
-        return place.mul(sample.carrier());
+        if (this.carried)
+        {
+            place.mul(sample.carrier());
+        }
+
+        return place.mul(sample.own());
     }
 }

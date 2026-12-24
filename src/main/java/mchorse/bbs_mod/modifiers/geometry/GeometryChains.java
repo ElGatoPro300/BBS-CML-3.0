@@ -19,30 +19,27 @@ public final class GeometryChains
 {
     private final Map<String, GeometryChain> bones = new HashMap<>();
     private final Map<String, GeometryChain> bodyParts = new HashMap<>();
-    /** The modifiers that take along the body parts of each bone. */
-    private final Map<String, Set<String>> takers = new HashMap<>();
-    private final Set<String> above;
+    /** The modifiers that count on the body parts of each bone, along with it or apart. */
+    private final Map<String, Set<String>> handled = new HashMap<>();
+    private final Map<String, List<GeometryTable.Entry>> apart = new HashMap<>();
+    private final GeometryAbove above;
 
     /**
      * @param table  the table of the form, or {@code null} when it has none
      * @param source the bones of the form as they are posed
-     * @param above  the modifiers that already take this form along, as a body part ({@link #takers} of the form it hangs from); empty for one that hangs
-     *               from none. They do nothing else to it, also when it was chosen by itself: a limb chosen inside another joins it
+     * @param above  what the form it hangs from does about it ({@link #above(String)}), for a body part
      * @return the chains, or {@code null} when no modifier has to do with the shape of the form
      */
-    public static GeometryChains of(GeometryTable table, GeometrySource source, GeometryContext context, Set<String> above)
+    public static GeometryChains of(GeometryTable table, GeometrySource source, GeometryContext context, GeometryAbove above)
     {
-        if (table == null && above.isEmpty())
+        if (table == null && above.handled().isEmpty())
         {
             return null;
         }
 
         GeometryChains chains = new GeometryChains(above);
 
-        if (table != null)
-        {
-            chains.prepare(table, source, context);
-        }
+        chains.prepare(table == null ? List.of() : table.entries(), source, context);
 
         return chains;
     }
@@ -69,33 +66,35 @@ public final class GeometryChains
         }
     }
 
-    private GeometryChains(Set<String> above)
+    private GeometryChains(GeometryAbove above)
     {
         this.above = above;
     }
 
-    private void prepare(GeometryTable table, GeometrySource source, GeometryContext context)
+    private void prepare(List<GeometryTable.Entry> own, GeometrySource source, GeometryContext context)
     {
         Map<String, List<GeometryPiece.Part>> parts = new HashMap<>();
         Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
+        List<GeometryTable.Entry> entries = new ArrayList<>(this.above.apart());
 
-        for (GeometryTable.Entry entry : table.entries())
+        for (GeometryTable.Entry entry : own)
         {
-            if (this.above.contains(entry.modifier()))
-            {
-                continue;
-            }
+            entries.add(this.above.handled().contains(entry.modifier()) ? new GeometryTable.Entry(entry.modifier(), entry.effect(), entry.reach().formOnly()) : entry);
+        }
 
+        for (GeometryTable.Entry entry : entries)
+        {
             for (PieceReach.Piece reached : entry.reach().pieces(source.bones(), source::parent))
             {
                 List<GeometryPiece.Part> drawn = new ArrayList<>();
 
                 gather(reached.bones(), source::parts, parts, drawn);
 
-                if (reached.bodyParts())
+                this.handle(reached, entry);
+
+                if (reached.bodyParts() == PieceReach.BodyParts.ALONG)
                 {
                     gather(reached.bones(), source::bodyParts, hanging, drawn);
-                    this.take(reached.bones(), entry.modifier());
                 }
 
                 /* Nothing to measure nor to draw */
@@ -114,11 +113,23 @@ public final class GeometryChains
         }
     }
 
-    private void take(List<String> bones, String modifier)
+    /** Keeps what a piece does about the body parts that hang from it, for when they are drawn. */
+    private void handle(PieceReach.Piece piece, GeometryTable.Entry entry)
     {
-        for (String bone : bones)
+        if (piece.bodyParts() == PieceReach.BodyParts.OUT)
         {
-            this.takers.computeIfAbsent(bone, (key) -> new HashSet<>(this.above)).add(modifier);
+            return;
+        }
+
+        for (String bone : piece.bones())
+        {
+            this.handled.computeIfAbsent(bone, (key) -> new HashSet<>(this.above.handled())).add(entry.modifier());
+
+            if (piece.bodyParts() == PieceReach.BodyParts.APART)
+            {
+                this.apart.computeIfAbsent(bone, (key) -> new ArrayList<>())
+                    .add(new GeometryTable.Entry(entry.modifier(), entry.effect(), PieceReach.whole(piece.weight())));
+            }
         }
     }
 
@@ -126,7 +137,7 @@ public final class GeometryChains
     {
         append(this.bones, piece.bones(), deform);
 
-        if (piece.bodyParts())
+        if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
         {
             append(this.bodyParts, piece.bones(), deform);
         }
@@ -142,8 +153,8 @@ public final class GeometryChains
     }
 
     /**
-     * What a body part is drawn with besides its own modifiers, which act before: it goes in front of the matrix that places it. A modifier that leaves
-     * the body parts out is not in it.
+     * What a body part is drawn with besides its own modifiers, which act before: it goes in front of the matrix that places it. A modifier they
+     * do not go along with is not in it.
      *
      * @param bone the bone it hangs from, or {@link PieceReach#FORM} for none
      */
@@ -152,9 +163,9 @@ public final class GeometryChains
         return this.bodyParts.get(bone);
     }
 
-    /** @return the modifiers that take along the body parts that hang from a bone, by instance id: what they are asked not to do again by themselves */
-    public Set<String> takers(String bone)
+    /** @return what a body part that hangs from a bone has to know when its own chains are made */
+    public GeometryAbove above(String bone)
     {
-        return this.takers.getOrDefault(bone, this.above);
+        return new GeometryAbove(this.handled.getOrDefault(bone, this.above.handled()), this.apart.getOrDefault(bone, List.of()));
     }
 }
