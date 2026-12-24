@@ -82,7 +82,10 @@ final class MineimatorGeometry
             Vector3f a = quad.vertices.get(0).vertex;
             Vector3f b = quad.vertices.get(1).vertex;
             Vector3f c = quad.vertices.get(2).vertex;
-            quad.normal.set(b).sub(a).cross(new Vector3f(c).sub(a));
+            Vector3f d = quad.vertices.get(3).vertex;
+
+            /* The cross of the diagonals adds up both triangles, which a sculpted face has in different planes */
+            quad.normal.set(c).sub(a).cross(new Vector3f(d).sub(b));
             if (quad.normal.lengthSquared() > 0F) quad.normal.normalize();
         }
 
