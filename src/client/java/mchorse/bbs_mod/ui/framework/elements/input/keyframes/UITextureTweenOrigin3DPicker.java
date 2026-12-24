@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -395,13 +396,13 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         try (RenderPassState.Depth depth = new RenderPassState.Depth())
         {
             depth.prepare();
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            DepthConvention.clearDepth();
             this.applyViewport(context);
 
             MatrixStackUtils.cacheMatrices();
             try
             {
-                BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
+                BBSRendering.setProjectionMatrix(DepthConvention.fromClassic(projection), ProjectionType.PERSPECTIVE);
                 GlStateManager._disableCull();
                 GlStateManager._enableBlend(0);
                 GlStateManager._blendFuncSeparate(770, 771, 1, 0);
@@ -550,12 +551,12 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
 
         /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
         GL11.glDepthMask(false);
-        GL11.glDepthFunc(GL11.GL_GREATER);
+        GL11.glDepthFunc(DepthConvention.FARTHER);
         drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.32F);
         drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.24F);
 
         /* Pass 2: crisp visible marker in front of model geometry. */
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
         drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.95F);
         drawDiamond(view, wx, wy, wz, coreRadius * 0.55F, 1F, 1F, 1F, 0.95F);
         drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.85F);
@@ -569,7 +570,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
 
         
         GL11.glDepthMask(false);
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
         drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);
         GL11.glDepthMask(true);
     }
