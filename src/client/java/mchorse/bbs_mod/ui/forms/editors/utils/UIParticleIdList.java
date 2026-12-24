@@ -52,10 +52,21 @@ public abstract class UIParticleIdList extends UIStringList
     /** Draws the icon at the end of a row, 16 pixels wide. */
     protected abstract void renderAction(UIContext context, String id, int x, int y, boolean hover);
 
+    /** Where the icons at the end of the rows start and end: the scroll bar, when there is one, is after them and keeps its own clicks. */
+    private int actionLeft()
+    {
+        return this.actionRight() - ACTION_WIDTH;
+    }
+
+    private int actionRight()
+    {
+        return this.area.ex() - (this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0);
+    }
+
     @Override
     public boolean subMouseClicked(UIContext context)
     {
-        if (this.area.isInside(context) && context.mouseButton == 0 && context.mouseX >= this.area.ex() - ACTION_WIDTH)
+        if (this.area.isInside(context) && context.mouseButton == 0 && context.mouseX >= this.actionLeft() && context.mouseX < this.actionRight())
         {
             String clicked = this.getElementAt(this.scroll.getIndex(context.mouseX, context.mouseY));
 
@@ -77,12 +88,12 @@ public abstract class UIParticleIdList extends UIStringList
         int iconX = x + 4;
         int iconY = y + (ROW_HEIGHT - PICTURE_SIZE) / 2;
         int textX = iconX + PICTURE_SIZE + 4;
-        int width = Math.max(20, this.area.ex() - textX - ACTION_WIDTH - 4);
+        int width = Math.max(20, this.actionLeft() - textX - 4);
 
         context.batcher.box(iconX, iconY, iconX + PICTURE_SIZE, iconY + PICTURE_SIZE, Colors.A25);
         this.icons.computeIfAbsent(id, UIParticleIdList::plainIcon).draw(context, iconX + 1, iconY + 1, PICTURE_SIZE - 2, PICTURE_SIZE - 2, Colors.WHITE);
         context.batcher.textShadow(font.limitToWidth(id.substring(id.indexOf(':') + 1), width), textX, y + 4, hover || selected ? Colors.HIGHLIGHT : Colors.WHITE);
         context.batcher.textShadow(font.limitToWidth(RegistryNamespaceCatalog.extractNamespace(id), width), textX, y + 16, Colors.LIGHTEST_GRAY);
-        this.renderAction(context, id, this.area.ex() - ACTION_WIDTH + 3, y + (ROW_HEIGHT - 16) / 2, hover);
+        this.renderAction(context, id, this.actionLeft() + 3, y + (ROW_HEIGHT - 16) / 2, hover);
     }
 }

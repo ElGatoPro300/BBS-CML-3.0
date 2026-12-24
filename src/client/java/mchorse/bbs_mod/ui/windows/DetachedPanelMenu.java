@@ -126,9 +126,9 @@ public final class DetachedPanelMenu extends UIBaseMenu
     }
 
     @Override
-    public boolean mouseScrolled(int x, int y, double scroll)
+    public boolean mouseScrolled(int x, int y, double horizontal, double vertical)
     {
-        boolean consumed = super.mouseScrolled(x, y, scroll);
+        boolean consumed = super.mouseScrolled(x, y, horizontal, vertical);
 
         if (!consumed && this.isPreview() && this.film.isFlying() && this.film.preview.getViewport().isInside(x, y))
         {

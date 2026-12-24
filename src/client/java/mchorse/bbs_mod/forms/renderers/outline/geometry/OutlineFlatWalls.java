@@ -228,6 +228,8 @@ final class OutlineFlatWalls
         Runnable draw = () -> GlintModelPass.withDerivedNormals(() -> GlintModelPass.supportingFormUv(() -> GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, drawStack, 0, light, (selected, tint, illumination) ->
             glintLayers(selected.get(), layers, matrix, toForm, toStack, quadXY, uvXY, image, still, tint.r, tint.g, tint.b, illumination, opacity)))));
 
+        OutlineGeometryPaint.prepareGroup(layers);
+
         if (space == null)
         {
             draw.run();
@@ -311,48 +313,52 @@ final class OutlineFlatWalls
                     continue;
                 }
 
-                if (eligible(layer.style(), image, still))
+                /* The glint is hidden where the outline is: by the silhouette of the group of forms the form belongs to */
+                try (OutlineCut.Scope cut = OutlineGeometryPaint.groupCut(layer.style()).open(program, 1))
                 {
-                    OutlineGeometryStyle style = layer.style();
-                    OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
-                    /* Both layers of the sheet are made, wound as the ones of the color are, and drawn with the culling on: only the one that faces the viewer is seen, which is the one the color shows (the
-                     * other one is not, and the glint over it is what fought). Choosing the layer by where the plane looks left the sheet of an item without glint */
-                    Matrix4f walled = walls(matrix, grow);
-                    float[][] sheet = OutlineMobWalls.sheetMesh(behind(matrix), shape.rects(), SHEET, 1F);
-
-                    toStack(sheet[1], toStack);
-                    RenderSystem.setShaderTexture(1, white);
-                    RenderSystem.enableCull();
-                    mesh(program, sheet, r, g, b, flat[3], light);
-                    RenderSystem.disableCull();
-
-                    /* The walls are the ones of the option "Walls in flat parts": with it off the exact shape is made for the sheet alone (the sprites of the items) and there is no glint over them */
-                    if (style.walls())
+                    if (eligible(layer.style(), image, still))
                     {
-                        float[][] walls = OutlineMobWalls.wallMesh(walled, shape.segments(), grow / 2F, 1F, true);
+                        OutlineGeometryStyle style = layer.style();
+                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
+                        /* Both layers of the sheet are made, wound as the ones of the color are, and drawn with the culling on: only the one that faces the viewer is seen, which is the one the color shows (the
+                         * other one is not, and the glint over it is what fought). Choosing the layer by where the plane looks left the sheet of an item without glint */
+                        Matrix4f walled = walls(matrix, grow);
+                        float[][] sheet = OutlineMobWalls.sheetMesh(behind(matrix), shape.rects(), SHEET, 1F);
 
-                        toStack(walls[1], toStack);
-                        mesh(program, walls, r, g, b, flat[3], light);
+                        toStack(sheet[1], toStack);
+                        RenderSystem.setShaderTexture(1, white);
+                        RenderSystem.enableCull();
+                        mesh(program, sheet, r, g, b, flat[3], light);
+                        RenderSystem.disableCull();
+
+                        /* The walls are the ones of the option "Walls in flat parts": with it off the exact shape is made for the sheet alone (the sprites of the items) and there is no glint over them */
+                        if (style.walls())
+                        {
+                            float[][] walls = OutlineMobWalls.wallMesh(walled, shape.segments(), grow / 2F, 1F, true);
+
+                            toStack(walls[1], toStack);
+                            mesh(program, walls, r, g, b, flat[3], light);
+                        }
                     }
-                }
-                else if (image != null)
-                {
-                    OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(matrix, quadXY, uvXY, image, still, grow, true, false);
-
-                    toStack(sheet.normals(), toStack);
-                    RenderSystem.setShaderTexture(1, sheet.texture());
-
-                    /* The shell is an inverted box: with the culling on, only its far face is drawn (as the color of the layer is), not the near one that would stand in front of the image */
-                    RenderSystem.enableCull();
-
-                    /* Under a shader pack the program of the pack cuts the glint by this silhouette too (the own program reads it from the slot 1): the shell is the whole rectangle where the image has no
-                     * texel, and the glint showed over the transparent ones */
-                    try (GlintAlphaMask mask = new GlintAlphaMask(program, sheet.texture(), GlintModelPass.isFormUv() ? toForm : null))
+                    else if (image != null)
                     {
-                        OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count()), r, g, b, flat[3], light);
-                    }
+                        OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(matrix, quadXY, uvXY, image, still, grow, true, false);
 
-                    RenderSystem.disableCull();
+                        toStack(sheet.normals(), toStack);
+                        RenderSystem.setShaderTexture(1, sheet.texture());
+
+                        /* The shell is an inverted box: with the culling on, only its far face is drawn (as the color of the layer is), not the near one that would stand in front of the image */
+                        RenderSystem.enableCull();
+
+                        /* Under a shader pack the program of the pack cuts the glint by this silhouette too (the own program reads it from the slot 1): the shell is the whole rectangle where the image has no
+                         * texel, and the glint showed over the transparent ones */
+                        try (GlintAlphaMask mask = new GlintAlphaMask(program, sheet.texture(), GlintModelPass.isFormUv() ? toForm : null))
+                        {
+                            OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count()), r, g, b, flat[3], light);
+                        }
+
+                        RenderSystem.disableCull();
+                    }
                 }
             }
         }

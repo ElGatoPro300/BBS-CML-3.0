@@ -374,6 +374,12 @@ public final class ColorLayersShaderCheck
 
         expect("a tint and a grade together", program, both, BLUE, GREEN, BLUE, GREEN);
 
+        ColorPassPlan.Step blue = new ColorPassPlan.Step(ColorPassPlan.Kind.TINT, 0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, List.of());
+        ColorPassPlan.Step turned = new ColorPassPlan.Step(ColorPassPlan.Kind.GRADE, 0F, 1F, 120F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of());
+
+        expect("a tint above a grade: the grade turns the blue of the tint", program, new ColorPassPlan(List.of(blue, turned)), RED, RED, RED, RED);
+        expect("a grade above a tint: the tint replaces what the grade left", program, new ColorPassPlan(List.of(turned, blue)), BLUE, BLUE, BLUE, BLUE);
+
         /* The redraws: the weight of the masks of the effect lands in the alpha */
         SurfaceColor green = new SurfaceColor(0F, 1F, 0F, 1F, SpatialColorMask.DISABLED);
         ColorPassPlan onLeft = ColorPassPlan.of(new ColorPassPlan.Step(ColorPassPlan.Kind.LUMINOUS, 0F, 1F, 0F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(left)));

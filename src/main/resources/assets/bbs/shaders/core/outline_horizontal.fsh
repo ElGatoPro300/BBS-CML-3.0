@@ -6,6 +6,9 @@ uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 uniform sampler2D Sampler3;
+/* The marks of the cubes, only read when Cubes is 1 */
+uniform sampler2D Sampler4;
+uniform int Cubes;
 uniform int Radius;
 uniform int SceneSampleRadius;
 /* The pixels of the target per pixel of the film, on each axis (see outlineReach) */
@@ -17,6 +20,9 @@ float silhouetteSupport(ivec2 pixel, ivec2 size, float id)
 {
     if (id == 0.0) return 0.0;
 
+    float support = 0.0;
+    vec4 mark = Cubes == 1 ? texelFetch(Sampler4, pixel, 0) : vec4(0.0);
+
     /* Do not magnify isolated raster fragments into circles. Keep diagonal thin features. */
     for (int y = -1; y <= 1; y++)
     {
@@ -27,12 +33,18 @@ float silhouetteSupport(ivec2 pixel, ivec2 size, float id)
 
             if (outlineInside(neighbor, size) && texelFetch(Sampler0, neighbor, 0).x == id)
             {
-                return 1.0;
+                /* A cube seen in a lone pixel (two surfaces that meet) has no line around it */
+                if (mark.a < 0.5 || outlineSameCube(texelFetch(Sampler4, neighbor, 0), mark))
+                {
+                    return 1.0;
+                }
+
+                support = OUTLINE_LONE_CUBE;
             }
         }
     }
 
-    return 0.0;
+    return support;
 }
 
 void main()

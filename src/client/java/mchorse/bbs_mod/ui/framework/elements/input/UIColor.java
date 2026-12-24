@@ -4,6 +4,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.color.UIColorPicker;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.input.IGamepadTargets;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -16,7 +17,7 @@ import java.util.function.Consumer;
  * This class is responsible for providing a way to edit colors, this element
  * itself is not editing the color, the picker element is the one that does color editing
  */
-public class UIColor extends UIElement
+public class UIColor extends UIElement implements IGamepadTargets
 {
     public UIColorPicker picker;
     public boolean label = true;
@@ -124,5 +125,11 @@ public class UIColor extends UIElement
         this.renderLockedArea(context);
 
         super.render(context);
+    }
+
+    @Override
+    public void collectGamepadTargets(Sink sink)
+    {
+        sink.accept(0, this.area.x, this.area.y, this.area.w, this.area.h, null);
     }
 }

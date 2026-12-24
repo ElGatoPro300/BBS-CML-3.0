@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
@@ -15,16 +16,16 @@ import net.minecraft.client.util.math.MatrixStack;
 import java.util.function.Supplier;
 
 /**
- * Draws the glint of a model built on the CPU one group at a time, each with the strength faded by the alpha of the group. The program of the glint has no color slot, so the alpha of a limb
- * cannot travel in the vertices, and the one buffer of a whole model cannot carry a strength per group.
+ * Draws a model built on the CPU one group at a time, for what a program takes per group from a uniform and the one buffer of a whole model cannot carry: the strength of the glint, faded by the
+ * alpha of the group (its program has no color slot), and the mark of the group in the mask of an outline around every cube.
  */
-public final class CubicGlintFadeRenderer extends CubicCubeRenderer
+public final class CubicGroupDrawRenderer extends CubicCubeRenderer
 {
     private final CubicCubeRenderer renderer;
     private final Supplier<ShaderProgram> shader;
     private final VertexFormat format;
 
-    public CubicGlintFadeRenderer(CubicCubeRenderer renderer, Supplier<ShaderProgram> shader, VertexFormat format)
+    public CubicGroupDrawRenderer(CubicCubeRenderer renderer, Supplier<ShaderProgram> shader, VertexFormat format)
     {
         super(0, 0, null, null);
 
@@ -44,6 +45,7 @@ public final class CubicGlintFadeRenderer extends CubicCubeRenderer
 
         if (built != null)
         {
+            OutlineCubeMarking.limb(group);
             GlintModelPass.fadedByLimb(group.color.a, () -> FramebufferEmission.drawCpuMesh(built));
         }
 

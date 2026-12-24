@@ -50,7 +50,7 @@ final class DetachedWindowInput implements NativeWindowSurface.Listener
     {
         int[] point = this.cursor();
 
-        this.events.add(() -> this.window.getMenu().mouseScrolled(point[0], point[1], vertical));
+        this.events.add(() -> this.window.getMenu().mouseScrolled(point[0], point[1], horizontal, vertical));
     }
 
     @Override
@@ -139,6 +139,8 @@ final class DetachedWindowInput implements NativeWindowSurface.Listener
 
     void release()
     {
+        this.window.getMenu().releaseVirtualInput();
+
         for (int button : Set.copyOf(this.buttons))
         {
             this.mouse(this.window.getMenu().context.mouseX, this.window.getMenu().context.mouseY,

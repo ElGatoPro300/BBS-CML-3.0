@@ -61,49 +61,63 @@ vec3 particleEffects(vec3 rgb, float lift)
     return rgb;
 }
 
-/* The light that the positive brightness of the grades puts on a fragment, by the weight of their masks. It does not depend on the colour
- * of the particle: a pack draws a white sprite darker than it is, and a brightness measured against the white of the sprite would add nothing */
-vec3 particleLift()
+/* The light that the contrast of a grade puts above white: a contrast over 1 pushes a light colour past 1 and the clamp of the effect
+ * cuts it, so a white sprite (which a pack draws darker than it is) would not stay white. What was cut is added as light; the multiplication
+ * has already done the rest. It is worked out on the colour of the particle, before the other effects. */
+vec3 particleOverflow(vec3 rgb, vec4 grade)
 {
-    vec3 lift = vec3(0.0);
+    if (grade.y <= 1.0)
+    {
+        return vec3(0.0);
+    }
+
+    vec3 shifted = bbsShiftHue(rgb, grade.z);
+    float gray = dot(shifted, vec3(0.2126, 0.7152, 0.0722));
+    vec3 base = mix(vec3(gray), shifted, grade.w);
+    vec3 pushed = (base - 0.5) * grade.y + 0.5;
+
+    return max(pushed - 1.0, vec3(0.0));
+}
+
+/* The light that the grades add to a fragment, by the weight of their masks: their positive brightness and what their contrast puts above
+ * white. The brightness does not depend on the colour of the particle: a pack draws a white sprite darker than it is, and a brightness
+ * measured against the white of the sprite would add nothing. The effects run in the order of the stack, so a tint or a paint after a grade
+ * changes the light of that grade too: it is what is left of it after them */
+vec3 particleLight(vec3 rgb)
+{
+    vec3 light = vec3(0.0);
 
     for (int i = 0; i < BBS_FX; i++)
     {
         if (i >= bbsFxCount) break;
+
+        vec4 value = bbsFxValue[i];
+        vec3 kept = vec3(1.0);
 
         if (bbsFxKind[i] == 1)
         {
-            lift += vec3(max(bbsFxValue[i].x, 0.0) * bbsFxWeight(i));
+            light += (vec3(max(value.x, 0.0)) + particleOverflow(rgb, value)) * bbsFxWeight(i);
+
+            continue;
         }
-    }
 
-    return lift;
-}
-
-/* The light that the contrast of the grades puts above white: a contrast over 1 pushes a light colour past 1 and the clamp of the effect
- * cuts it, so a white sprite (which a pack draws darker than it is) would not stay white. What was cut is added here, by the weight of the
- * masks; the multiplication has already done the rest. It is worked out on the colour of the particle, before the other effects. */
-vec3 particleOverflow(vec3 rgb)
-{
-    vec3 overflow = vec3(0.0);
-
-    for (int i = 0; i < BBS_FX; i++)
-    {
-        if (i >= bbsFxCount) break;
-
-        if (bbsFxKind[i] == 1 && bbsFxValue[i].y > 1.0)
+        if (bbsFxKind[i] == 0)
         {
-            vec4 grade = bbsFxValue[i];
-            vec3 shifted = bbsShiftHue(rgb, grade.z);
-            float gray = dot(shifted, vec3(0.2126, 0.7152, 0.0722));
-            vec3 base = mix(vec3(gray), shifted, grade.w);
-            vec3 pushed = (base - 0.5) * grade.y + 0.5;
-
-            overflow += max(pushed - 1.0, vec3(0.0)) * bbsFxWeight(i);
+            kept = bbsFxMode[i] == 1 ? vec3(1.0)
+                : bbsFxMode[i] == 2 ? vec3(1.0 - value.a)
+                : mix(vec3(1.0), value.rgb, value.a);
         }
+        else
+        {
+            float strength = clamp(value.a, -1.0, 1.0);
+
+            kept = strength >= 0.0 ? vec3(1.0 - strength) : (1.0 + strength) * mix(vec3(1.0), value.rgb, -strength);
+        }
+
+        light *= mix(vec3(1.0), kept, bbsFxWeight(i));
     }
 
-    return overflow;
+    return light;
 }
 
 void main()
@@ -132,7 +146,7 @@ void main()
 
         if (bbsParticlePost == 2)
         {
-            fragColor = vec4((max(effect - color.rgb * factor, vec3(0.0)) + particleLift() + particleOverflow(color.rgb)) * color.a, 1.0);
+            fragColor = vec4((max(effect - color.rgb * factor, vec3(0.0)) + particleLight(color.rgb)) * color.a, 1.0);
 
             return;
         }

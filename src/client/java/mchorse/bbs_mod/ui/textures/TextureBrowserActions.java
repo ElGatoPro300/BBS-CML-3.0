@@ -35,11 +35,11 @@ public final class TextureBrowserActions
         menu.action(Icons.FOLDER, UIKeys.TEXTURES_BROWSER_NEW_FOLDER, this::createFolder);
         menu.action(Icons.IMAGE, UIKeys.TEXTURES_BROWSER_NEW_TEXTURE, this::createTexture);
 
-        File file = TextureFiles.file(this.browser.getPath());
+        File file = TextureFiles.existingFolder(this.browser.getPath());
 
-        if (file != null && file.exists())
+        if (file != null)
         {
-            menu.action(Icons.FOLDER, UIKeys.TEXTURE_OPEN_FOLDER, () -> UIUtils.openFolder(file.isDirectory() ? file : file.getParentFile()));
+            menu.action(Icons.FOLDER, UIKeys.TEXTURE_OPEN_FOLDER, () -> UIUtils.openFolder(file));
         }
 
         UIContext context = this.browser.getContext();
@@ -151,23 +151,36 @@ public final class TextureBrowserActions
     public void copySelected()
     {
         this.cut = List.of();
-        this.copyLinks();
+
+        if (this.copyLinks() && this.browser.getContext() != null)
+        {
+            this.browser.getContext().notifySuccess(UIKeys.GENERAL_COPY);
+        }
     }
 
     public void cutSelected()
     {
         this.cut = this.browser.grid.getSelected().stream().map(TextureEntry::link).filter(TextureFiles::canModify).toList();
-        this.copyLinks();
+
+        if (this.copyLinks() && this.browser.getContext() != null)
+        {
+            this.browser.getContext().notifyInfo(UIKeys.GENERAL_CUT);
+        }
     }
 
-    private void copyLinks()
+    private boolean copyLinks()
     {
         String links = this.browser.grid.getSelected().stream()
             .map((entry) -> entry.link().toString()).collect(Collectors.joining("\n"));
+
         if (!links.isEmpty())
         {
             Window.setClipboard(links);
+
+            return true;
         }
+
+        return false;
     }
 
     private List<Link> clipboardLinks()

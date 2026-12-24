@@ -488,7 +488,7 @@ public class UIDashboard extends UIBaseMenu
     }
 
     @Override
-    public boolean mouseScrolled(int x, int y, double vertical)
+    public boolean mouseScrolled(int x, int y, double horizontal, double vertical)
     {
         if (this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.getFlightLook().isCapturing())
         {
@@ -496,7 +496,7 @@ public class UIDashboard extends UIBaseMenu
             return true;
         }
 
-        return super.mouseScrolled(x, y, vertical);
+        return super.mouseScrolled(x, y, horizontal, vertical);
     }
 
     @Override

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.mixin.client.MouseAccessor;
+import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
 import net.minecraft.client.MinecraftClient;
@@ -60,6 +61,11 @@ public class Window
 
     public static boolean isMouseButtonPressed(int mouse)
     {
+        if (BBSModClient.getGamepad().getState().isButtonHeld(mouse))
+        {
+            return true;
+        }
+
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
 
         if (window != null)
@@ -87,6 +93,11 @@ public class Window
 
     public static boolean isKeyPressed(int key)
     {
+        if (BBSModClient.getGamepad().getState().isKeyHeld(key))
+        {
+            return true;
+        }
+
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
 
         if (window != null)
@@ -210,9 +221,43 @@ public class Window
         }
     }
 
+    /** Horizontal position of the cursor in window coordinates, be it the one of the system or of the gamepad. */
+    public static double getCursorX()
+    {
+        GamepadPointer pointer = getPointer();
+
+        if (pointer != null)
+        {
+            return pointer.getWindowX();
+        }
+
+        double[] x = new double[1];
+
+        GLFW.glfwGetCursorPos(getWindow(), x, null);
+
+        return x[0];
+    }
+
     public static void moveCursor(int x, int y)
     {
+        GamepadPointer pointer = getPointer();
+
+        if (pointer != null)
+        {
+            pointer.setWindowPosition(x, y);
+
+            return;
+        }
+
         GLFW.glfwSetCursorPos(getWindow(), x, y);
+    }
+
+    /** The cursor of the gamepad if it is in the window that receives input, {@code null} otherwise. */
+    private static GamepadPointer getPointer()
+    {
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+
+        return pointer.isInWindow(BBSModClient.getWindows().getInputWindow()) ? pointer : null;
     }
 
     /**
@@ -242,6 +287,8 @@ public class Window
     {
         if (captured)
         {
+            /* The capture takes the real mouse: with the cursor of the gamepad around, its position would be read instead */
+            BBSModClient.getGamepad().getPointer().clear();
             centerCursor();
         }
 

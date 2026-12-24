@@ -1,0 +1,23 @@
+/* The cut of an outline by the silhouette of the body of the form, by the screen coordinate, for the draws that the body does not paint over (see OutlineCut). */
+uniform sampler2D Sampler3;
+/* How much of what is over the body is drawn: 0 for an outline around the form, 1 for one around every cube, in between the opacity of its inner lines */
+uniform float MaskedOpacity;
+
+/* mode: 0 no cut; 1 the silhouette, whose alpha is set where the body is; 2 the depth of the body, which also leaves out what is behind it.
+   Returns the opacity the fragment is drawn with, 0 to discard it */
+float bbsBodyMaskShown(int mode)
+{
+    if (mode == 0)
+    {
+        return 1.0;
+    }
+
+    vec4 body = texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0);
+
+    if (mode == 2 ? body.r >= 1.0 : body.a <= 0.01)
+    {
+        return 1.0;
+    }
+
+    return mode == 2 && gl_FragCoord.z > body.r ? 0.0 : MaskedOpacity;
+}

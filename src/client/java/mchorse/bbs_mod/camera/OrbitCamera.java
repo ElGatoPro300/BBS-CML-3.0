@@ -26,6 +26,9 @@ import org.joml.Vector4i;
  */
 public class OrbitCamera
 {
+    /** The flight keys move 5 steps per tick, so a gamepad with the stick all the way does too. */
+    private static final float FLIGHT_STEPS_PER_SECOND = 100F;
+
     public Vector3d position = new Vector3d();
     public Vector3f rotation = new Vector3f();
     public final Factor speed = new Factor(20, 1, 40, (x) ->
@@ -323,6 +326,19 @@ public class OrbitCamera
         }
 
         return x;
+    }
+
+    /**
+     * Moves and turns the camera by a gamepad, in the same directions as the flight keys.
+     *
+     * @param yaw radians to turn, same for {@code pitch}
+     * @param delta seconds since the last frame
+     */
+    public void fly(float left, float up, float forward, float yaw, float pitch, float delta)
+    {
+        this.position.add(this.rotateVector(left, 0F, forward).add(0F, up, 0F).mul(this.getSpeed() * delta * FLIGHT_STEPS_PER_SECOND));
+        this.rotation.x += pitch;
+        this.rotation.y += yaw;
     }
 
     public boolean update(UIContext context)
