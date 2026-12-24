@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Eszköztipp stílus",
     "bbs.config.appearance.tooltip_style-comment": "Eszköztippek stílusának módosítása.",
     "bbs.config.appearance.touch_mode": "Érintés mód",
-    "bbs.config.appearance.touch_mode-comment": "Lehetővé teszi az ujjak használatát a fő- és a leválasztott ablakokban: hosszú nyomás a jobb kattintáshoz, húzás a listák görgetéséhez. Windowson két ujjal nagyítani és mozgatni is lehet",
+    "bbs.config.appearance.touch_mode-comment": "Lehetővé teszi az ujjak használatát a fő- és a leválasztott ablakokban: hosszú nyomás a jobb kattintáshoz, húzás a listák görgetéséhez. Érintőképernyőn két ujjal nagyítani és mozgatni is lehet",
     "bbs.config.appearance.track_lines": "Sávvonalak",
     "bbs.config.appearance.track_lines-comment": "Színes vízszintes középvonalakat jelenít meg minden kulcsképkocka-sávon a dope sheeten.",
     "bbs.config.appearance.track_opacity": "Sávvonalak átlátszatlansága",

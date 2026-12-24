@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Quick-Info Stil",
     "bbs.config.appearance.tooltip_style-comment": "Diese Option erlaubt es den Stil der Benutzeroberflächen Quick-Info zu ändern",
     "bbs.config.appearance.touch_mode": "Touch-Modus",
-    "bbs.config.appearance.touch_mode-comment": "Ermöglicht die Bedienung mit den Fingern im Hauptfenster und in abgelösten Fenstern: langes Drücken für Rechtsklick und Ziehen zum Scrollen von Listen. Unter Windows lässt sich außerdem mit zwei Fingern zoomen und verschieben",
+    "bbs.config.appearance.touch_mode-comment": "Ermöglicht die Bedienung mit den Fingern im Hauptfenster und in abgelösten Fenstern: langes Drücken für Rechtsklick und Ziehen zum Scrollen von Listen. Auf einem Touchscreen lässt sich außerdem mit zwei Fingern zoomen und verschieben",
     "bbs.config.appearance.track_lines": "Spurlinien",
     "bbs.config.appearance.track_lines-comment": "Zeigt farbige horizontale Mittellinien auf jeder Keyframe-Spur im Dope Sheet an.",
     "bbs.config.appearance.track_opacity": "Deckkraft der Spurlinien",

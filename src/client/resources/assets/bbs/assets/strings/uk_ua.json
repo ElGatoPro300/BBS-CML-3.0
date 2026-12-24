@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Стиль підказок",
     "bbs.config.appearance.tooltip_style-comment": "Ця опція дозволяє змінити стиль підказок",
     "bbs.config.appearance.touch_mode": "Сенсорний режим",
-    "bbs.config.appearance.touch_mode-comment": "Дозволяє працювати пальцями в головному та окремих вікнах: довге натискання — правий клік, перетягування прокручує списки. У Windows двома пальцями також можна масштабувати й переміщувати",
+    "bbs.config.appearance.touch_mode-comment": "Дозволяє працювати пальцями в головному та окремих вікнах: довге натискання — правий клік, перетягування прокручує списки. На сенсорному екрані двома пальцями також можна масштабувати й переміщувати",
     "bbs.config.appearance.track_lines": "Лінії доріжок",
     "bbs.config.appearance.track_lines-comment": "Відображає кольорові горизонтальні лінії на кожній доріжці ключових кадрів у dope sheet.",
     "bbs.config.appearance.track_opacity": "Непрозорість ліній доріжок",

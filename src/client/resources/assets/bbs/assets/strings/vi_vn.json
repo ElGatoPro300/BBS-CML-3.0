@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "Màu tooltip",
     "bbs.config.appearance.tooltip_style-comment": "Chọn màu sáng hoặc tối cho tooltip",
     "bbs.config.appearance.touch_mode": "Chế độ cảm ứng",
-    "bbs.config.appearance.touch_mode-comment": "Cho phép dùng ngón tay trong cửa sổ chính và cửa sổ tách rời: nhấn giữ để nhấp chuột phải, kéo để cuộn danh sách. Trên Windows, dùng hai ngón tay còn có thể thu phóng và di chuyển",
+    "bbs.config.appearance.touch_mode-comment": "Cho phép dùng ngón tay trong cửa sổ chính và cửa sổ tách rời: nhấn giữ để nhấp chuột phải, kéo để cuộn danh sách. Trên màn hình cảm ứng, dùng hai ngón tay còn có thể thu phóng và di chuyển",
     "bbs.config.appearance.track_lines": "Đường rãnh track",
     "bbs.config.appearance.track_lines-comment": "Hiển thị các đường ngang màu trên mỗi rãnh keyframe trong dope sheet.",
     "bbs.config.appearance.track_opacity": "Độ đục của đường rãnh",

@@ -306,7 +306,7 @@
     "bbs.config.appearance.tooltip_style": "รูปแบบการแสดงคำอธิบาย",
     "bbs.config.appearance.tooltip_style-comment": "ตัวเลือกนี้อนุญาตให้เปลี่ยนรูปแบบการแสดงคำอธิบายป๊อปอัพใน GUI",
     "bbs.config.appearance.touch_mode": "โหมดสัมผัส",
-    "bbs.config.appearance.touch_mode-comment": "ใช้นิ้วในหน้าต่างหลักและหน้าต่างที่แยกออกได้: กดค้างเพื่อคลิกขวา และลากเพื่อเลื่อนรายการ บน Windows ใช้สองนิ้วซูมและเลื่อนได้ด้วย",
+    "bbs.config.appearance.touch_mode-comment": "ใช้นิ้วในหน้าต่างหลักและหน้าต่างที่แยกออกได้: กดค้างเพื่อคลิกขวา และลากเพื่อเลื่อนรายการ บนหน้าจอสัมผัส ใช้สองนิ้วซูมและเลื่อนได้ด้วย",
     "bbs.config.appearance.track_lines": "เส้นแทร็ก",
     "bbs.config.appearance.track_lines-comment": "แสดงเส้นกึ่งกลางแนวนอนที่มีสีบนแต่ละแทร็กคีย์เฟรมใน dope sheet",
     "bbs.config.appearance.track_opacity": "ความทึบของเส้นแทร็ก",
