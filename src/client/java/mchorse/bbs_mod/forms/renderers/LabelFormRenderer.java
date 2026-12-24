@@ -104,6 +104,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     public void render3D(FormRenderingContext context)
     {
         int color = context.color;
+        Matrix4f undeformed = context.getUndeformed();
 
         context.stack.push();
 
@@ -122,6 +123,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             if (this.form.billboard.get())
             {
+                context.pose();
                 MatrixStackUtils.billboard(context.stack);
             }
 
@@ -137,6 +139,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         finally
         {
             context.color = color;
+            context.undeform(undeformed);
             context.stack.pop();
         }
     }

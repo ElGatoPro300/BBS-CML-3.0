@@ -30,6 +30,18 @@ public class MatrixCache
         return this.framebufferContentRaw;
     }
 
+    /** @return what puts back the matrices there are now */
+    public Runnable keep()
+    {
+        Map<String, MatrixCacheEntry> kept = new HashMap<>(this.entries);
+
+        return () ->
+        {
+            this.entries.clear();
+            this.entries.putAll(kept);
+        };
+    }
+
     public void clear()
     {
         this.entries.clear();

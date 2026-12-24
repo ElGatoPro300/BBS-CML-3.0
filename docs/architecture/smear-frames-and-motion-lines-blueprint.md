@@ -392,6 +392,9 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - **The outline (Geometry) stays as thick as it was.** Its shell is stretched a little less than the limb (`GroupShape#around`); with the same matrix a smear of three times the width made an outline three times as thick. It is exact for a limb of one cube and never thinner for the rest.
 - **The normals** are turned by the inverse of the stretch. `MatrixStackUtils#deform` does it, and `multiply` does not.
 - **What follows a place and not a face** reads `FormRenderingContext#posedMatrix`, without the smear of the forms above: the physics, the ropes, the particles and the trail of a body part.
+- **The silhouette of a group** draws the whole tree again in the middle of the draw of any of its forms, or later, from a queue. What it changes is kept for the whole tree (`FormRenderer#keepTreeState`: poses, bones, chains), and it takes the motion with it (`MotionBakes#carry`). Found in the
+  review of the phase, with an older bug: when only a body part had an outline, the ones after it lost the bone they hang from.
+- **A form that always faces the camera** follows the pose too (`FormRenderingContext#pose`), or it would only get bigger. **The content of a framebuffer** starts with nothing done to it.
 - **Any form can be measured** as something that hangs from a limb (`FormRenderer#measure`): a model at rest, the flat ones as they were drawn last. Its own Simple asks for the same box in SF5.
 
 **Mesh engine (names to confirm in SF6):**
@@ -628,6 +631,8 @@ In the game (the author, or on request):
 - [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
 - [ ] An outline (Geometry) around the form and around every cube, with a long smear: as thick as without it.
 - [ ] A body part with physics, a particle emitter and a rope on a limb that smears: they do not jump.
+- [ ] Two body parts on different bones, with an outline (Geometry) only on the first one: the second one stays on its bone, and the items keep their smear. The same with a translucent form.
+- [ ] A label that faces the camera, and a framebuffer with particles inside, on a limb that smears.
 - [ ] A model with several materials, with *Separate bones*. Elytra, a skull and a spyglass in use.
 - [ ] An arm swing with an item and armor, alone and while running, with the three options of motion.
 - [ ] The same frame reached by playing, by scrubbing and in an exported video.

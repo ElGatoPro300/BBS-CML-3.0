@@ -223,6 +223,29 @@ public final class MotionBakes
         walk(root, (form, bake) -> bake.disarm());
     }
 
+    /** @return a draw of the form that sees the motion there is now, even if it runs once the one of its actor is over */
+    public static Runnable carry(Form form, Runnable draw)
+    {
+        MotionBake bake = bake(root(form));
+        MotionScene scene = bake == null ? null : bake.scene;
+
+        return scene == null ? draw : () ->
+        {
+            MotionScene before = bake.scene;
+
+            bake.scene = scene;
+
+            try
+            {
+                draw.run();
+            }
+            finally
+            {
+                bake.scene = before;
+            }
+        };
+    }
+
     /** A body part is about to be drawn, or worked out. */
     public static void hang(Form form, Transform transform)
     {

@@ -55,6 +55,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -168,10 +169,12 @@ public abstract class FormRenderer <T extends Form>
             StencilMap map = new StencilMap();
 
             mask.stencilMap = map;
-            preBody = () ->
+            /* A queue can ask for it once the draw of the actor is over: it has the same smear anyway */
+            preBody = MotionBakes.carry(this.form, () ->
             {
-                /* The silhouette is made in the middle of the draw of this form, and it draws the form and its parts again: what those draws leave in the state they share (the pose of a model that a part uses too) is put back */
-                Runnable keep = this.keepDrawState();
+                /* The silhouette is made in the middle of the draw of this form or of one of its parts, and it draws all of them again: what those draws leave in the state they share (the pose of a
+                 * model that a part uses too, the bones the parts that are still to be drawn hang from) is put back */
+                Runnable keep = this.keepTreeState();
 
                 try
                 {
@@ -182,7 +185,7 @@ public abstract class FormRenderer <T extends Form>
                 {
                     keep.run();
                 }
-            };
+            });
         }
 
         ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
@@ -299,6 +302,26 @@ public abstract class FormRenderer <T extends Form>
     protected Runnable keepDrawState()
     {
         return () -> {};
+    }
+
+    /** The same for the form and everything that hangs from it. */
+    private Runnable keepTreeState()
+    {
+        List<Runnable> kept = new ArrayList<>();
+
+        kept.add(this.keepDrawState());
+
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            FormRenderer<?> renderer = part.getForm() == null ? null : FormUtilsClient.getRenderer(part.getForm());
+
+            if (renderer != null)
+            {
+                kept.add(renderer.keepTreeState());
+            }
+        }
+
+        return () -> kept.forEach(Runnable::run);
     }
 
     protected void applyTransforms(MatrixStack stack, boolean origin, float transition)
@@ -522,6 +545,7 @@ public abstract class FormRenderer <T extends Form>
     {
         IEntity oldEntity = context.entity;
         GeometryAbove above = context.geometryAbove;
+        Matrix4f undeformed = context.getUndeformed();
 
         try
         {
@@ -556,6 +580,7 @@ public abstract class FormRenderer <T extends Form>
         {
             context.entity = oldEntity;
             context.geometryAbove = above;
+            context.undeform(undeformed);
         }
     }
 

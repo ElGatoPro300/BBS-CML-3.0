@@ -598,12 +598,14 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         BakedPose pose = BakedPose.capture(List.of(), model.model.getAllBOBJBones());
         ModelPoseSnapshot groups = ModelPoseSnapshot.capture(model.model.getAllGroups());
+        Runnable bones = this.bones.keep();
         Runnable geometry = this.drawPipeline.getGeometry().keep();
 
         return () ->
         {
             pose.apply(List.of(), model.model.getAllBOBJBones());
             groups.restore();
+            bones.run();
             geometry.run();
         };
     }

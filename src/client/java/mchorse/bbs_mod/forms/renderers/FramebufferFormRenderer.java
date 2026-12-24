@@ -235,6 +235,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
+        if (this.form.billboard.get())
+        {
+            context.pose();
+        }
+
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */
         this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.peek().getPositionMatrix()));
 
@@ -508,6 +513,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     {
         private final FormRenderingContext context;
         private final int prevLight;
+        private final Matrix4f prevUndeformed;
         private final int viewportX;
         private final int viewportY;
         private final int viewportW;
@@ -527,6 +533,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             this.context = context;
             this.prevLight = context.light;
+            this.prevUndeformed = context.getUndeformed();
 
             try (MemoryStack stack = MemoryStack.stackPush())
             {
@@ -577,6 +584,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             context.stack.push();
             context.stack.peek().getPositionMatrix().identity();
             context.stack.peek().getNormalMatrix().identity();
+            /* The image has a space of its own, where nothing was done to what is in it */
+            context.undeform(null);
 
             if (lookAt.content())
             {
@@ -607,6 +616,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             BBSRendering.prepareVanillaEntityLighting();
 
             this.context.stack.pop();
+            this.context.undeform(this.prevUndeformed);
 
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.prevDraw);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.prevRead);

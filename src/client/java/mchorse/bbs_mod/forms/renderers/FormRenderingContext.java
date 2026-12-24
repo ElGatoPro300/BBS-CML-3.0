@@ -204,6 +204,21 @@ public class FormRenderingContext
         return before;
     }
 
+    /**
+     * Takes out of the stack what the geometry modifiers of the forms above do, for a form that always faces the camera: it has no side to be stretched along, and it would only change its
+     * size. {@link #undeform} has to be given what there was ({@link #getUndeformed}) when the stack is popped.
+     */
+    public void pose()
+    {
+        this.stack.peek().getPositionMatrix().set(this.posedMatrix());
+        this.undeformed = null;
+    }
+
+    public Matrix4f getUndeformed()
+    {
+        return this.undeformed;
+    }
+
     public void undeform(Matrix4f before)
     {
         this.undeformed = before;

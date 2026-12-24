@@ -100,6 +100,11 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             shader = BBSShaders::getModel;
         }
 
+        if (this.form.billboard.get())
+        {
+            context.pose();
+        }
+
         this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
     }
 

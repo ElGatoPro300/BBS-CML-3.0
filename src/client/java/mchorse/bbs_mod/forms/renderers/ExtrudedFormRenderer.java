@@ -117,6 +117,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             shader = BBSShaders::getModel;
         }
 
+        if (this.form.billboard.get())
+        {
+            context.pose();
+        }
+
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
     }
 
