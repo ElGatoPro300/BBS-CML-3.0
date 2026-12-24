@@ -175,6 +175,17 @@ on early return. It is used only by cubic geometry drawing, leaving VAO building
 bone matrices, picking indices and other model formats on their existing paths.
 The mask alpha is retained, rather than dropping low-alpha geometry at import.
 
+#### Keys read since 2026-12-24
+
+- `floor_box_uvs` (root): the UV of blocks and flat planes is measured in whole pixels. Extruded planes keep theirs.
+- `texture_mirror_y` (blocks), `direction` of old bends, `invert` written as numbers, and lists shorter than the axes.
+- `backfaces` (part, not inherited): `ModelGroup.doubleSided`. `CubicTextureRenderer` turns the culling off for that group unless
+  the Material modifier says otherwise; `ModelInstance` draws group by group when a model that culls has one.
+- Translucent limbs of an opaque model go to the soft queue in one entry, in layer order, when they come after its last depth mask
+  (`ModelRenderOrder.getGroupsAfterMasks`). Drawn at once, their depth hid what is drawn after the model. The ones before a mask stay live.
+- The normal of a sculpted face adds up its two triangles.
+- Not read: `color_brightness`, `color_mix`, `wind`, `face_camera` and `item_bounce`.
+
 The `--mineimator` checker also exercises the actual client traversal, parent
 animation and stack restoration. A separate software rasterization of EvilNeuro's
 compiled triangles with culling, texture alpha and depth writes shows red irises,
