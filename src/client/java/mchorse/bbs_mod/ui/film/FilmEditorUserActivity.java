@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.input.GamepadSettings;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 
 import net.minecraft.client.MinecraftClient;
@@ -163,6 +165,11 @@ public final class FilmEditorUserActivity
         }
 
         if (context.mouseWheel != 0D || context.mouseWheelHorizontal != 0D)
+        {
+            return true;
+        }
+
+        if (BBSModClient.getGamepad().getDevice().getSnapshot().isUsed(GamepadSettings.getDeadzone()))
         {
             return true;
         }

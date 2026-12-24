@@ -13,8 +13,11 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+import mchorse.bbs_mod.rendering.soft.SoftClass;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
@@ -595,14 +598,29 @@ public final class OutlineMobShells
 
             /* The shells are discarded where the silhouette of the body is: only the silhouette of the whole mob is outlined (what the model form gets by drawing its body
              * over the color of the outline), and a body that is not opaque does not hide the faces behind it */
-            /* A mob of a group is hidden by the silhouette of the whole, a mob alone by its own */
-            int whole = OutlineGroupShells.premask();
+            /* A mob of a group is hidden by the silhouette of the whole, a mob alone by its own; the outlines that go around every cube are hidden by the depth only, and no mask is made for them */
+            boolean solid = !replay && this.bodyOpaque && SoftOpacityPolicy.classify(this.leastOpacity()) == SoftClass.OPAQUE;
 
-            this.bodyMask = whole != 0 ? whole : this.renderMask();
+            /* A body that is not opaque left no depth in the frame for them: the mask brings it */
+            if (!solid || this.layers.stream().anyMatch((layer) -> OutlineGeometryPaint.overBody(layer.style()) < 1F))
+            {
+                boolean depth = !solid && this.showsOverBody();
+                int whole = OutlineGroupShells.premask(depth);
+
+                this.bodyMask = whole != 0 ? whole : this.renderMask(depth);
+            }
+
             this.findFieldCuboids();
 
             try
             {
+                List<OutlineGeometryLayer> sorted = this.layers.stream().filter((layer) -> OutlineGeometryPaint.fades(layer.style()) || !solid && OutlineGeometryPaint.overBody(layer.style()) > 0F).toList();
+
+                if (!sorted.isEmpty())
+                {
+                    OutlineImmediateLayers.depthOnly(() -> OutlineImmediateLayers.run(sorted, this.opacity, true, space, (program, grow, color, layer) -> OutlineMobLayersDraw.drawLayer(this, program, grow, color, layer)));
+                }
+
                 OutlineImmediateLayers.run(this.layers, this.opacity, !replay, space, (program, grow, color, layer) -> OutlineMobLayersDraw.drawLayer(this, program, grow, color, layer));
 
                 OutlineMobLayersDraw.drawFlat(this);
@@ -620,9 +638,22 @@ public final class OutlineMobShells
             }
         }
 
-        int renderMask()
+        /** @return whether some layer goes around every cube, or its inner lines are fading */
+        boolean showsOverBody()
         {
-            return OutlineMobMask.render(this.maskParts());
+            return this.layers.stream().anyMatch((layer) -> OutlineGeometryPaint.overBody(layer.style()) > 0F);
+        }
+
+        /** @return how the body cuts a layer */
+        OutlineCut cutOf(OutlineGeometryStyle style)
+        {
+            return OutlineCut.of(this.bodyMask, OutlineGeometryPaint.overBody(style));
+        }
+
+        /** @param depth whether the depth of the body is needed too (see {@link OutlineBodyMask#depthOf}) */
+        int renderMask(boolean depth)
+        {
+            return OutlineMobMask.render(this.maskParts(), depth);
         }
 
         private List<OutlineMobMask.Part> maskParts()

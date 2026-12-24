@@ -84,7 +84,7 @@ public final class RenderPassState implements AutoCloseable
     /** @param shaderPack whether to preserve the pack's texture units and per-buffer color state */
     public RenderPassState(boolean shaderPack)
     {
-        int units = shaderPack ? GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS) : 7;
+        int units = shaderPack ? GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS) : UniformLocations.SAMPLERS;
         this.textures = new int[units];
         this.samplers = new int[units];
         this.colorBuffers = shaderPack ? new ColorBuffers() : null;

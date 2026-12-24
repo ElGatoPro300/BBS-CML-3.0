@@ -120,7 +120,7 @@ final class OutlineMobGlint
          * walls of the shells with them */
         Runnable planes = BBSRendering.isRenderingOffscreen() ? () -> GlintModelPass.withDerivedNormals(mirrored) : mirrored;
 
-        GlintModelPass.withBodyMask(scope.bodyMask, planes);
+        planes.run();
     }
 
     private static void shells(OutlineMobShells.Scope scope, ShaderProgram program, float r, float g, float b, int light, String bone, boolean restricted)
@@ -164,21 +164,25 @@ final class OutlineMobGlint
                     }
                 }
 
-                flatSheets(scope, program, layer, r, g, b, light, bone, restricted);
-
-                for (Map.Entry<OutlineMobShells.Scope.Batch, List<OutlineMobCuboid>> group : groups.entrySet())
+                /* The body cuts the glint as it cuts the color of the layer */
+                try (OutlineCut.Scope cut = scope.cutOf(style).open(program, 1))
                 {
-                    float[] flat = OutlineGeometryPaint.flat(style, group.getKey().alpha());
+                    flatSheets(scope, program, layer, r, g, b, light, bone, restricted);
 
-                    if (flat == null)
+                    for (Map.Entry<OutlineMobShells.Scope.Batch, List<OutlineMobCuboid>> group : groups.entrySet())
                     {
-                        continue;
+                        float[] flat = OutlineGeometryPaint.flat(style, group.getKey().alpha());
+
+                        if (flat == null)
+                        {
+                            continue;
+                        }
+
+                        /* The glint limits itself to the opaque texels of the texture the shells of this group were drawn with */
+                        ShaderDrawScope.setShaderTexture(1, group.getKey().texture());
+
+                        draw(program, scope.build(group.getValue(), grow, keep, false, true), r, g, b, flat[3], light);
                     }
-
-                    /* The glint limits itself to the opaque texels of the texture the shells of this group were drawn with */
-                    ShaderDrawScope.setShaderTexture(1, group.getKey().texture());
-
-                    draw(program, scope.build(group.getValue(), grow, keep, false, true), r, g, b, flat[3], light);
                 }
             }
         }

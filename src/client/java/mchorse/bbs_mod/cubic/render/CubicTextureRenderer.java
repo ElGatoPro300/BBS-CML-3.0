@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
@@ -90,11 +91,12 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             boolean result = this.renderer.renderGroup(builder, stack, group, model);
             BuiltBuffer buffer = builder.endNullable();
+            OutlineCubeMarking.limb(group);
             if (buffer != null)
             {
                 GlintModelPass.fadedByLimb(group.color.a, () ->
                 {
-                    if (GlintModelPass.isDrawingLayer())
+                    if (GlintModelPass.isDrawingLayer() || OutlineCubeMarking.active())
                     {
                         ImmediateDraw.draw(buffer, BBSShaders.pipelineOf(this.program), this.program, true);
                     }

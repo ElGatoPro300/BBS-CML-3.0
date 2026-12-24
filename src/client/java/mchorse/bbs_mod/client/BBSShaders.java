@@ -387,6 +387,7 @@ public class BBSShaders
             .withSampler("Sampler1")
             .withSampler("Sampler2")
             .withSampler("Sampler3")
+            .withSampler("Sampler4")
             .withVertexFormat(VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS)
             .build());
 
@@ -401,6 +402,7 @@ public class BBSShaders
             .withSampler("Sampler4")
             .withSampler("Sampler5")
             .withSampler("Sampler6")
+            .withSampler("Sampler7")
             .withVertexFormat(VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS)
             .withBlend(BlendFunction.TRANSLUCENT)
             .build());

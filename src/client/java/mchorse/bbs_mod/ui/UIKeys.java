@@ -873,6 +873,7 @@ public class UIKeys
     public static final IKey FILM_GROUPS_ALL = L10n.lang("bbs.ui.film.groups.all");
     public static final IKey FILM_GROUPS_EXTRA_1 = L10n.lang("bbs.ui.film.groups.extra_1");
     public static final IKey FILM_GROUPS_EXTRA_2 = L10n.lang("bbs.ui.film.groups.extra_2");
+    public static final IKey FILM_GROUPS_GAMEPAD = L10n.lang("bbs.ui.film.groups.gamepad");
     public static final IKey FILM_GROUPS_LEFT_STICK = L10n.lang("bbs.ui.film.groups.left_stick");
     public static final IKey FILM_GROUPS_ONLY_POSITION = L10n.lang("bbs.ui.film.groups.only_position");
     public static final IKey FILM_GROUPS_ONLY_POS_ROT = L10n.lang("bbs.ui.film.groups.pos_rot");
@@ -1487,6 +1488,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_G = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_g");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_B = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_b");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_A = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_a");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_CUBE_LAYERS = L10n.lang("bbs.ui.forms.editors.modifiers.outline.cube_layers");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_CUBE_FILLERS = L10n.lang("bbs.ui.forms.editors.modifiers.outline.cube_fillers");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS = L10n.lang("bbs.ui.forms.editors.modifiers.outline.thickness");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow_speed");
@@ -1494,6 +1497,11 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.mode");
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.mode.^");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.width");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.per_cube");
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_VALUE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.per_cube.^");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_TRACK = L10n.lang("bbs.ui.forms.editors.modifiers.var.outline_geometry.per_cube");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_DESCRIPTION = L10n.lang("bbs.ui.forms.editors.modifiers.var.outline_geometry.per_cube.description");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_INNER_OPACITY = L10n.lang("bbs.ui.forms.editors.modifiers.outline_geometry.inner_opacity");
     /** The label of the width track: the name of the variable, which every language already has. */
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH_TRACK = L10n.lang("bbs.ui.forms.editors.modifiers.var.outline_geometry.width");
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE = new KeyCollection("bbs.ui.forms.editors.modifiers.outline_geometry.face.^");
@@ -3824,4 +3832,10 @@ public class UIKeys
     public static final IKey COLLAB_HUB_OFFLINE_LOCKS = L10n.lang("bbs.collab.hub.offline.locks");
     public static final IKey COLLAB_HUB_OFFLINE_COMMITS = L10n.lang("bbs.collab.hub.offline.commits");
     public static final IKey COLLAB_HUB_OFFLINE_BEHAVIORS = L10n.lang("bbs.collab.hub.offline.behaviors");
+
+    /* Gamepad */
+    public static final IKey GAMEPAD_AUTO = L10n.lang("bbs.ui.gamepad.auto");
+    public static final IKey GAMEPAD_DISCONNECTED = L10n.lang("bbs.ui.gamepad.disconnected");
+    public static final IKey GAMEPAD_PICK = L10n.lang("bbs.ui.gamepad.pick");
+    public static final IKey GAMEPAD_COMBINED = L10n.lang("bbs.ui.gamepad.combined");
 }

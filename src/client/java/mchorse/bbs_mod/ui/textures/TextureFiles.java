@@ -33,6 +33,34 @@ public class TextureFiles
         return link == null ? null : BBSMod.getProvider().getFile(link);
     }
 
+    /**
+     * Nearest existing directory on disk for {@code link}, walking up parent folders
+     * so built-in JAR assets under {@code assets:} still open their assets folder.
+     */
+    public static File existingFolder(Link link)
+    {
+        if (link == null)
+        {
+            return null;
+        }
+
+        File file = file(link);
+
+        if (file == null)
+        {
+            return Link.isAssets(link) ? BBSMod.getAssetsFolder() : null;
+        }
+
+        File dir = file.isDirectory() ? file : file.getParentFile();
+
+        while (dir != null && !dir.exists())
+        {
+            dir = dir.getParentFile();
+        }
+
+        return dir != null && dir.isDirectory() ? dir : null;
+    }
+
     public static boolean canModify(Link link)
     {
         File file = file(link);
@@ -48,7 +76,19 @@ public class TextureFiles
 
     public static boolean isReadOnly(Link folder)
     {
-        return folder == null || !canModify(folder) || !isFolder(folder);
+        if (folder == null || !Link.isAssets(folder))
+        {
+            return true;
+        }
+
+        File file = file(folder);
+
+        if (file == null || !isInsideAssets(file))
+        {
+            return true;
+        }
+
+        return file.exists() && !file.isDirectory();
     }
 
     public static boolean isFolder(Link link)

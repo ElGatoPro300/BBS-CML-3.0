@@ -54,6 +54,10 @@ public class UIContext implements IViewportStack
     public int mouseButton;
     public double mouseWheel;
     public double mouseWheelHorizontal;
+    /** Drag of a finger, in pixels, while it is being delivered; see {@link UIBaseMenu#mouseDragScrolled}. */
+    private boolean dragScroll;
+    private int dragScrollX;
+    private int dragScrollY;
     public long lastScroll;
     private boolean lastScrollUpdate;
 
@@ -141,6 +145,28 @@ public class UIContext implements IViewportStack
         this.setMouse(mouseX, mouseY);
         this.mouseWheel = mouseWheel;
         this.mouseWheelHorizontal = mouseWheelHorizontal;
+    }
+
+    void setDragScroll(int x, int y)
+    {
+        this.dragScroll = true;
+        this.dragScrollX = x;
+        this.dragScrollY = y;
+    }
+
+    void clearDragScroll()
+    {
+        this.dragScroll = false;
+    }
+
+    public boolean isDragScroll()
+    {
+        return this.dragScroll;
+    }
+
+    public int getDragScroll(ScrollDirection direction)
+    {
+        return direction == ScrollDirection.HORIZONTAL ? this.dragScrollX : this.dragScrollY;
     }
 
     public void setKeyEvent(int keyCode, int scanCode, int action)
@@ -350,7 +376,7 @@ public class UIContext implements IViewportStack
         if (this.activeElement != null)
         {
             this.activeElement.focus(this);
-            this.adjustScroll((UIElement) element);
+            this.scrollTo((UIElement) element);
 
             if (select)
             {
@@ -359,7 +385,8 @@ public class UIContext implements IViewportStack
         }
     }
 
-    private void adjustScroll(UIElement element)
+    /** Scrolls the closest scroll view so the element can be seen. */
+    public void scrollTo(UIElement element)
     {
         UIScrollView scroll = null;
         UIElement original = element;

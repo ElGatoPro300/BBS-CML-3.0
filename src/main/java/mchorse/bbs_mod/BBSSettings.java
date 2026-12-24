@@ -95,6 +95,8 @@ public class BBSSettings {
 	public static ValueFloat fov;
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
+	public static ValueBoolean touchMode;
+	public static ValueBoolean gamepadMode;
 	public static ValueInt modelPreviewMode;
 	public static ValueBoolean worldGammaOverride;
 	public static ValueDouble worldGammaPercent;
@@ -799,6 +801,8 @@ public class BBSSettings {
 		fov = builder.getFloat("fov", 40, 0, 180);
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
+		touchMode = builder.getBoolean("touch_mode", false);
+		gamepadMode = builder.getBoolean("gamepad_mode", false);
 		previewEquipment = builder.getBoolean("preview_equipment", true);
 		uiFont = builder.getString("ui_font", "");
 		uiFontSize = builder.getFloat("ui_font_size", 1F, 0.25F, 4F);

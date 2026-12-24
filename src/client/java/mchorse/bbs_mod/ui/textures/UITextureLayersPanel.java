@@ -23,6 +23,7 @@ import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import java.io.InputStream;
@@ -177,8 +178,10 @@ public final class UITextureLayersPanel extends UIElement
                 protected void renderSkin(UIContext context)
                 {
                     String text = context.batcher.getFont().limitToWidth(this.label.get(), Math.max(1, this.area.w - 4));
+                    boolean activeLayer = project.active.get() == index;
+
                     context.batcher.text(text, this.area.x + 2, this.area.my() - context.batcher.getFont().getHeight() / 2,
-                        TextureEditorStyle.TEXT);
+                        activeLayer || this.hover ? Colors.WHITE : TextureEditorStyle.TEXT);
                 }
             };
             name.background(false);
@@ -205,7 +208,19 @@ public final class UITextureLayersPanel extends UIElement
                 @Override
                 public void render(UIContext context)
                 {
-                    this.area.render(context.batcher, project.active.get() == index ? TextureEditorStyle.hover() : TextureEditorStyle.panel());
+                    boolean activeLayer = project.active.get() == index;
+
+                    this.area.render(context.batcher, TextureEditorStyle.panel());
+
+                    if (activeLayer)
+                    {
+                        TextureEditorStyle.selectionGradient(context.batcher, this.area.x, this.area.y, this.area.ex(), this.area.ey());
+                    }
+                    else if (this.area.isInside(context))
+                    {
+                        this.area.render(context.batcher, TextureEditorStyle.hover());
+                    }
+
                     UITextureLayersPanel.this.thumbnails.render(context, index, this.area.x + 3, this.area.y + 3);
                     super.render(context);
                 }

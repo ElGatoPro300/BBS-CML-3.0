@@ -247,60 +247,138 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void acceptFilePaths(String[] paths)
     {
-        if (this.menu != null)
+        if (this.menu == null)
         {
-            File directory = null;
-            boolean open = true;
+            return;
+        }
 
-            for (IImportPathProvider provider : this.menu.getRoot().getChildren(IImportPathProvider.class))
+        IImportPathProvider activeProvider = null;
+        File directory = null;
+        boolean open = true;
+
+        for (IImportPathProvider provider : this.menu.getRoot().getChildren(IImportPathProvider.class))
+        {
+            directory = provider.getImporterPath();
+
+            if (directory != null)
             {
-                directory = provider.getImporterPath();
+                activeProvider = provider;
+                open = false;
 
-                if (directory != null)
-                {
-                    open = false;
-
-                    break;
-                }
+                break;
             }
+        }
 
-            List<File> files = new ArrayList<>();
+        List<File> files = new ArrayList<>();
 
-            for (String path : paths)
+        for (String path : paths)
+        {
+            File file = new File(path);
+
+            if (file.exists())
             {
-                File file = new File(path);
-
-                if (file.exists())
-                {
-                    files.add(file);
-                }
+                files.add(file);
             }
+        }
 
-            ImporterContext context = new ImporterContext(files, directory);
+        if (files.isEmpty())
+        {
+            return;
+        }
 
-            for (IImporter importer : Importers.getImporters())
+        ImporterContext context = new ImporterContext(files, directory);
+
+        if (this.tryImportBatch(context, activeProvider, open))
+        {
+            return;
+        }
+
+        /* Mixed-format drop: fall back to importing each file individually. */
+        if (files.size() > 1)
+        {
+            IImporter lastMatched = null;
+            boolean anyImported = false;
+
+            for (File file : files)
             {
-                if (importer.canImport(context))
+                ImporterContext single = new ImporterContext(List.of(file), directory);
+
+                for (IImporter importer : Importers.getImporters())
                 {
-                    if (importer.requiresFFmpeg() && !FFMpegUtils.checkFFMPEG())
+                    if (importer.canImport(single))
                     {
-                        this.menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
-                        return;
+                        if (importer.requiresFFmpeg() && !FFMpegUtils.checkFFMPEG())
+                        {
+                            this.menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
+
+                            continue;
+                        }
+
+                        importer.importFiles(single);
+                        lastMatched = importer;
+                        anyImported = true;
+
+                        break;
                     }
-                    importer.importFiles(context);
+                }
+            }
 
-                    if (importer.reportsCompletion()) return;
+            if (anyImported)
+            {
+                if (activeProvider != null)
+                {
+                    activeProvider.onFilesImported();
+                }
 
+                if (lastMatched != null && !lastMatched.reportsCompletion())
+                {
                     if (open)
                     {
-                        UIUtils.openFolder(context.getDestination(importer));
+                        UIUtils.openFolder(context.getDestination(lastMatched));
                     }
 
-                    this.menu.context.notifySuccess(UIKeys.IMPORTER_SUCCESS_NOTIFICATION.format(importer.getName()));
-
-                    return;
+                    this.menu.context.notifySuccess(UIKeys.IMPORTER_SUCCESS_NOTIFICATION.format(lastMatched.getName()));
                 }
             }
         }
+    }
+
+    private boolean tryImportBatch(ImporterContext context, IImportPathProvider activeProvider, boolean open)
+    {
+        for (IImporter importer : Importers.getImporters())
+        {
+            if (importer.canImport(context))
+            {
+                if (importer.requiresFFmpeg() && !FFMpegUtils.checkFFMPEG())
+                {
+                    this.menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
+
+                    return true;
+                }
+
+                importer.importFiles(context);
+
+                if (activeProvider != null)
+                {
+                    activeProvider.onFilesImported();
+                }
+
+                if (importer.reportsCompletion())
+                {
+                    return true;
+                }
+
+                if (open)
+                {
+                    UIUtils.openFolder(context.getDestination(importer));
+                }
+
+                this.menu.context.notifySuccess(UIKeys.IMPORTER_SUCCESS_NOTIFICATION.format(importer.getName()));
+
+                return true;
+            }
+        }
+
+        return false;
     }
 }

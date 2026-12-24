@@ -7,7 +7,6 @@ import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
-import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
@@ -279,10 +278,7 @@ public final class OutlineFlatPass
 
         /* The silhouette of the group is made now, before the program of the shells is set up: making it draws other forms with the same program, which leave it with no texture and no cut by the alpha of
          * the image (the shell would then be the whole rectangle) */
-        if (OutlineGroupShells.usesPremask())
-        {
-            OutlineGroupShells.premask();
-        }
+        OutlineGeometryPaint.prepareGroup(layers);
 
         /* The outline is in the plane of the image: the depth test pushes it behind the image (it is not moved), so it starts where the image does */
         GlStateManager._enablePolygonOffset();
@@ -671,8 +667,7 @@ public final class OutlineFlatPass
             return;
         }
 
-        /* A form of a group is hidden by the silhouette of the whole (0 for a form alone) */
-        GlintModelPass.withBodyMask(OutlineGroupShells.premask(), () -> OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light, space));
+        OutlineFlatWalls.glint(table, OutlineImmediateLayers.layersOf(form, false), drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still, opacity, light, space);
     }
 
     /**
@@ -717,7 +712,7 @@ public final class OutlineFlatPass
                 {
                     if (layer.inflate() > 0F)
                     {
-                        glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, layer.style(), opacity, layer.inflate() / 16F, shade, false, 0xFFFFFF);
+                        OutlineGeometryPaint.layer(layer.style(), () -> glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, layer.style(), opacity, layer.inflate() / 16F, shade, false, 0xFFFFFF));
                     }
                 }
             });
@@ -776,7 +771,7 @@ public final class OutlineFlatPass
 
                         if (base ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
                         {
-                            glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade, rimAllowed, style.glowTint());
+                            OutlineGeometryPaint.layer(style, () -> glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade, rimAllowed, style.glowTint()));
                         }
                     }
                 });
