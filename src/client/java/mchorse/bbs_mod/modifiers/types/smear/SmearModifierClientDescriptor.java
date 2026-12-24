@@ -59,7 +59,8 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
 
         return switch (paramId)
         {
-            case "max_length", "lead", "squash" -> SmearLabels.own(paramId);
+            case "max_length", "lead", "squash", "noise", "noise_scale" -> SmearLabels.own(paramId);
+            case "seed" -> SmearLabels.seed();
             default -> IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
         };
     }
@@ -67,7 +68,7 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
     @Override
     public IKey getDopeParamGroupLabel(String groupId)
     {
-        IKey shared = MotionLabels.group(groupId);
+        IKey shared = groupId.equals("ragged") ? SmearLabels.own(groupId) : MotionLabels.group(groupId);
 
         return shared == null ? IModifierClientDescriptor.super.getDopeParamGroupLabel(groupId) : shared;
     }

@@ -11,6 +11,16 @@ public interface GeometryDeform
      */
     Matrix4f matrix();
 
+    /**
+     * The matrix that is the most alike, for what goes with the piece and cannot move its points: an item, an armor, a body part.
+     *
+     * @return {@code null} when there is none, and then it does nothing to them
+     */
+    default Matrix4f nearest()
+    {
+        return this.matrix();
+    }
+
     /** Whether it has something to ask of the faces, with a matrix or without it: see {@link mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform}. */
     default boolean needsMesh()
     {

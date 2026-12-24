@@ -77,7 +77,7 @@ public class FormGeometry
         return PieceReach.FORM;
     }
 
-    /** @return the matrix that goes before the one of a bone of the source, or {@code null} */
+    /** @return the matrix that goes before the one of a bone of the source for what cannot move its points, or {@code null} */
     public final Matrix4f bone(String bone)
     {
         return matrixOf(this.chain(bone));
@@ -122,6 +122,6 @@ public class FormGeometry
 
     private static Matrix4f matrixOf(GeometryChain chain)
     {
-        return chain == null ? null : chain.matrix();
+        return chain == null ? null : chain.nearest();
     }
 }

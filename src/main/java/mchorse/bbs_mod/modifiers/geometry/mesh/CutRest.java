@@ -145,7 +145,7 @@ final class CutRest
                 {
                     int point = corners[i == 0 ? 0 : second + i - 1];
 
-                    writer.corner(positions, this.cut.placeOf(point) * 3, normals, this.cut.normalOf(point) * 3, this.uvs, point * 2, middle);
+                    writer.corner(positions, this.positions, this.cut.placeOf(point) * 3, normals, this.cut.normalOf(point) * 3, this.uvs, point * 2, middle);
                 }
             }
         }

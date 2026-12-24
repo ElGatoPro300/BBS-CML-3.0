@@ -48,6 +48,16 @@ public final class GeometryKey
         return this.add(value.hashCode());
     }
 
+    public GeometryKey add(GeometryKey other)
+    {
+        for (int i = 0; i < other.size; i++)
+        {
+            this.add(other.values[i]);
+        }
+
+        return this;
+    }
+
     public GeometryKey add(Vector3f value)
     {
         return this.add(value.x).add(value.y).add(value.z);

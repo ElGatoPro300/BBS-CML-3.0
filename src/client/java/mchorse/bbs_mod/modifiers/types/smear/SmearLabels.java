@@ -16,6 +16,11 @@ final class SmearLabels
         return L10n.lang(PREFIX + id);
     }
 
+    static IKey seed()
+    {
+        return L10n.lang("bbs.ui.camera.panels.effects.seed");
+    }
+
     static IKey tip(String id)
     {
         return L10n.lang(PREFIX + "tip." + id);

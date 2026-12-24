@@ -13,6 +13,7 @@ public final class GeometryChain
 {
     private final List<GeometryDeform> deforms;
     private final Matrix4f matrix;
+    private final Matrix4f nearest;
 
     /** @param before what was done to the bone until now, or {@code null} for the first deform */
     GeometryChain(GeometryChain before, GeometryDeform deform)
@@ -23,6 +24,19 @@ public final class GeometryChain
 
         this.deforms = List.copyOf(deforms);
         this.matrix = join(before, deform.matrix());
+        this.nearest = nearest(before, deform);
+    }
+
+    private static Matrix4f nearest(GeometryChain before, GeometryDeform deform)
+    {
+        Matrix4f nearest = deform.nearest();
+
+        if (before == null || before.nearest == null)
+        {
+            return nearest;
+        }
+
+        return nearest == null ? before.nearest : new Matrix4f(nearest).mul(before.nearest);
     }
 
     /** A deform acts on what the ones before it left, so its matrix goes in front of theirs. */
@@ -63,5 +77,14 @@ public final class GeometryChain
     public Matrix4f matrix()
     {
         return this.matrix;
+    }
+
+    /**
+     * @return the matrix that is the most alike, which is {@link #matrix} when there is one: for what is drawn with the bone and cannot move its points.
+     *         {@code null} when nothing is done to it
+     */
+    public Matrix4f nearest()
+    {
+        return this.nearest;
     }
 }

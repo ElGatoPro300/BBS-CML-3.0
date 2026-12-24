@@ -16,6 +16,7 @@ public final class MotionPath
 {
     /** A matrix that squeezes space more than this cannot be undone (a form or a bone with no size). */
     private static final float FLAT = 1.0E-12F;
+    private static final Matrix4f HERE = new Matrix4f();
 
     private final List<MotionSample> samples;
     /** From where the form is now to where it was, for each step. */
@@ -97,6 +98,12 @@ public final class MotionPath
     public Vector3f at(String bone, Vector3f point, int step, Vector3f dest)
     {
         return step == 0 ? dest.set(point) : this.bone(bone)[step].transformPosition(point, dest);
+    }
+
+    /** @return from where a bone is now to where it was, in the space of the root. It is read and never changed */
+    Matrix4f step(String bone, int step)
+    {
+        return step == 0 ? HERE : this.bone(bone)[step];
     }
 
     /** How much a bone turned from a step to the present, in degrees, adding up every step. */

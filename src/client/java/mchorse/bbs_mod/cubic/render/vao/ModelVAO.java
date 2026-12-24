@@ -44,6 +44,7 @@ public class ModelVAO implements IModelVAO
     /* The data of a VAO made from a limb, and its versions bent with it */
     private ModelVAOData data;
     private BentVaos bent;
+    private DeformedVaos deformed;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -103,6 +104,12 @@ public class ModelVAO implements IModelVAO
         {
             this.bent.delete();
             this.bent = null;
+        }
+
+        if (this.deformed != null)
+        {
+            this.deformed.delete();
+            this.deformed = null;
         }
 
         if (this.formUv != null)
@@ -173,12 +180,17 @@ public class ModelVAO implements IModelVAO
         this.count = data.vertices().length / 3;
     }
 
-    /** Keeps the data the VAO has now, so it can bend with the limb it was made from (see {@link BentVaos}). */
+    /** Keeps the data the VAO has now, so it can follow the limb it was made from (see {@link BentVaos} and {@link DeformedVaos}). */
     public ModelVAO setData(ModelVAOData data)
     {
         if (this.bent != null)
         {
             this.bent.delete();
+        }
+
+        if (this.deformed != null)
+        {
+            this.deformed.delete();
         }
 
         this.data = data;
@@ -199,6 +211,16 @@ public class ModelVAO implements IModelVAO
         }
 
         return this.bent;
+    }
+
+    DeformedVaos getDeformed()
+    {
+        if (this.deformed == null)
+        {
+            this.deformed = new DeformedVaos(this);
+        }
+
+        return this.deformed;
     }
 
     /** Keeps the positions of the vertices (three floats each), so a color can be given to a vertex by where it is. */
@@ -299,6 +321,8 @@ public class ModelVAO implements IModelVAO
     public ModelVAO setSides(byte[] sides)
     {
         this.sides = sides;
+        /* The colors that were sent are of other sides */
+        this.colorFaces = null;
 
         return this;
     }
@@ -492,6 +516,12 @@ public class ModelVAO implements IModelVAO
     public int getVertexCount()
     {
         return this.count;
+    }
+
+    /** @return the first vertex of a piece, or 0 when there is no such piece */
+    int getPieceFirst(int piece)
+    {
+        return piece < this.pieceFirst.length ? this.pieceFirst[piece] : 0;
     }
 
     /** @return the vertices up to the end of a piece, or 0 when there is no such piece */

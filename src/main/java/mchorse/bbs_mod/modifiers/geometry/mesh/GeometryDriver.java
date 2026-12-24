@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -18,17 +19,78 @@ import java.util.function.Function;
  */
 public final class GeometryDriver
 {
+    /** How far from a point the space around it is looked at, in blocks. */
+    private static final float NEAR = 0.01F;
+    /** How many times further a corner of a shell may be from the bone than it was: on a very sharp edge it would be a spike. */
+    private static final float SPIKE = 4F;
+
     private GeometryDriver()
     {}
 
     /** A mesh of only one bone. */
     public static DeformedMesh run(GeometryMesh mesh, BoneDeform deform)
     {
-        return run(mesh, (bone) -> deform);
+        return run(mesh, (bone) -> deform, null);
     }
 
     /** @param deforms what is done to each bone, {@code null} for nothing */
     public static DeformedMesh run(GeometryMesh mesh, Function<String, BoneDeform> deforms)
+    {
+        return run(mesh, deforms, null);
+    }
+
+    /** The mesh of a shell that goes around a bone, which is as far from the bone as it was before both were deformed. */
+    public static DeformedMesh runShell(GeometryMesh mesh, BoneDeform deform, ShellSpace shell)
+    {
+        return run(mesh, (bone) -> deform, shell);
+    }
+
+    /**
+     * @return the matrix that does the most alike to what is around a point, in the space of the faces: for something that is one thing and has to follow
+     *         them there
+     */
+    public static Matrix4f near(String bone, BoneDeform deform, Vector3f point)
+    {
+        if (!deform.moves())
+        {
+            return new Matrix4f();
+        }
+
+        float[] around = new float[12];
+
+        writeNear(around, 0, 4, 1, point.x, point.y, point.z);
+        moveAll(new GeometryPoints(bone, around, null), deform);
+
+        Matrix4f near = new Matrix4f();
+        Vector3f moved = new Vector3f(around[0], around[1], around[2]);
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                near.setRowColumn(i, axis, (around[axis * 3 + 3 + i] - around[i]) / NEAR);
+            }
+        }
+
+        near.setTranslation(moved.sub(near.transformDirection(point, new Vector3f())));
+
+        return near.isFinite() ? near : new Matrix4f();
+    }
+
+    /** Writes a point and three more a little away along each axis: the point itself at {@code at}, and each group {@code stride} points after the last one. */
+    private static void writeNear(float[] out, int at, int groups, int stride, float x, float y, float z)
+    {
+        for (int group = 0; group < groups; group++)
+        {
+            int i = (at + group * stride) * 3;
+
+            out[i] = x + (group == 1 ? NEAR : 0F);
+            out[i + 1] = y + (group == 2 ? NEAR : 0F);
+            out[i + 2] = z + (group == 3 ? NEAR : 0F);
+        }
+    }
+
+    private static DeformedMesh run(GeometryMesh mesh, Function<String, BoneDeform> deforms, ShellSpace shell)
     {
         List<String> bones = mesh.bones();
         Map<String, List<MeshDeform>> asked = new HashMap<>();
@@ -46,7 +108,7 @@ public final class GeometryDriver
             return rest.write(rest.positions(), rest.normals(), kept);
         }
 
-        float[] positions = move(rest, bones, deforms);
+        float[] positions = move(rest, bones, deforms, shell);
 
         return rest.write(positions, rest.normals(positions), kept);
     }
@@ -104,7 +166,7 @@ public final class GeometryDriver
     }
 
     /** A place between two bones goes with each one and stays between them, as the skin of a model does. */
-    private static float[] move(CutRest rest, List<String> bones, Function<String, BoneDeform> deforms)
+    private static float[] move(CutRest rest, List<String> bones, Function<String, BoneDeform> deforms, ShellSpace shell)
     {
         CutMesh cut = rest.cut();
         float[] moved = new float[rest.positions().length];
@@ -112,7 +174,7 @@ public final class GeometryDriver
         for (String bone : bones)
         {
             int[] places = placesOf(cut, bone);
-            float[] positions = move(rest, places, bone, deforms.apply(bone));
+            float[] positions = move(rest, places, bone, deforms.apply(bone), shell);
 
             for (int i = 0; i < places.length; i++)
             {
@@ -145,8 +207,8 @@ public final class GeometryDriver
         return Arrays.copyOf(places, count);
     }
 
-    /** The places of a bone as its chain leaves them: they go to the root of the form, where the deforms work, and back. */
-    private static float[] move(CutRest rest, int[] places, String bone, BoneDeform deform)
+    /** The places of a bone as its chain leaves them. */
+    private static float[] move(CutRest rest, int[] places, String bone, BoneDeform deform, ShellSpace shell)
     {
         float[] positions = new float[places.length * 3];
 
@@ -160,11 +222,93 @@ public final class GeometryDriver
             return positions;
         }
 
-        GeometryPoints points = new GeometryPoints(
-            bone, positions, rest.cut().isSplit() ? Arrays.stream(places).mapToObj((place) -> rest.cells().get(rest.cut().cellOfPlace(place))).toList() : null
-        );
+        List<GeometryCell> cells = rest.cut().isSplit() ? Arrays.stream(places).mapToObj((place) -> rest.cells().get(rest.cut().cellOfPlace(place))).toList() : null;
+        float[] moved = shell == null ? positions.clone() : around(bone, positions, cells, deform, shell);
 
-        transform(positions, deform.toRoot());
+        if (shell == null)
+        {
+            moveAll(new GeometryPoints(bone, moved, cells), deform);
+        }
+
+        for (int i = 0; i < moved.length; i++)
+        {
+            /* A point that is not anywhere would take its faces and the box of the limb with it */
+            if (!Float.isFinite(moved[i]))
+            {
+                System.arraycopy(positions, i / 3 * 3, moved, i / 3 * 3, 3);
+            }
+        }
+
+        return moved;
+    }
+
+    /** Each point follows the one of the bone it is in front of, and stays as far from the faces there as it was. */
+    private static float[] around(String bone, float[] positions, List<GeometryCell> cells, BoneDeform deform, ShellSpace shell)
+    {
+        int count = positions.length / 3;
+        float[] points = new float[count * 12];
+        Vector3f inside = new Vector3f();
+
+        for (int i = 0; i < count; i++)
+        {
+            shell.inside(inside.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]));
+            writeNear(points, i, 4, count, inside.x, inside.y, inside.z);
+        }
+
+        List<GeometryCell> all = null;
+
+        if (cells != null)
+        {
+            all = new ArrayList<>(count * 4);
+
+            for (int group = 0; group < 4; group++)
+            {
+                all.addAll(cells);
+            }
+        }
+
+        moveAll(new GeometryPoints(bone, points, all), deform);
+
+        float[] moved = new float[positions.length];
+        Matrix3f near = new Matrix3f();
+        Matrix3f planes = new Matrix3f();
+        Vector3f away = new Vector3f();
+
+        for (int i = 0; i < count; i++)
+        {
+            for (int axis = 0; axis < 3; axis++)
+            {
+                int side = (i + (axis + 1) * count) * 3;
+
+                near.setColumn(axis, (points[side] - points[i * 3]) / NEAR, (points[side + 1] - points[i * 3 + 1]) / NEAR, (points[side + 2] - points[i * 3 + 2]) / NEAR);
+            }
+
+            shell.inside(inside.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]));
+            away.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]).sub(inside);
+            near.invert(planes);
+
+            /* What a block across a plane measures now is one between the length of the row of that plane */
+            if (planes.isFinite())
+            {
+                float most = away.length() * SPIKE;
+
+                away.mul(planes.getRow(0, inside).length(), planes.getRow(1, inside).length(), planes.getRow(2, inside).length());
+                near.transform(away);
+                away.mul(Math.min(1F, most / Math.max(away.length(), Float.MIN_NORMAL)));
+            }
+
+            moved[i * 3] = points[i * 3] + away.x;
+            moved[i * 3 + 1] = points[i * 3 + 1] + away.y;
+            moved[i * 3 + 2] = points[i * 3 + 2] + away.z;
+        }
+
+        return moved;
+    }
+
+    /** Runs the chain over some points of a bone: they go to the root of the form, where the deforms work, and back. */
+    private static void moveAll(GeometryPoints points, BoneDeform deform)
+    {
+        transform(points.positions(), deform.toRoot());
 
         for (GeometryDeform each : deform.chain().deforms())
         {
@@ -172,7 +316,7 @@ public final class GeometryDriver
 
             if (matrix != null)
             {
-                transform(positions, matrix);
+                transform(points.positions(), matrix);
             }
             else if (each instanceof MeshDeform mesh)
             {
@@ -180,18 +324,7 @@ public final class GeometryDriver
             }
         }
 
-        transform(positions, new Matrix4f(deform.toRoot()).invert());
-
-        for (int i = 0; i < positions.length; i++)
-        {
-            /* A point that is not anywhere would take its faces and the box of the limb with it */
-            if (!Float.isFinite(positions[i]))
-            {
-                System.arraycopy(rest.positions(), places[i / 3] * 3, positions, i / 3 * 3, 3);
-            }
-        }
-
-        return positions;
+        transform(points.positions(), new Matrix4f(deform.toRoot()).invert());
     }
 
     private static void transform(float[] positions, Matrix4f matrix)

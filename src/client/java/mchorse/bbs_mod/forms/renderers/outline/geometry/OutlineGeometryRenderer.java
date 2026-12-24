@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.ICubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.BentVaos;
+import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
@@ -21,6 +22,8 @@ import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -664,6 +667,16 @@ public final class OutlineGeometryRenderer
             return biggest;
         }
 
+        /** @return a shell as it goes around its limb now, bent by its joint and with the points the geometry modifiers move */
+        private ModelVAO follow(ModelVAO shell, ModelGroup group, float inflate)
+        {
+            BoneDeform deform = group.shape == null ? null : group.shape.faces();
+            AABB box = deform == null ? null : this.instance.getLimbBox(group);
+            ModelVAO bent = BentVaos.of(shell, group);
+
+            return box == null ? bent : DeformedVaos.of(bent, this.instance.limbOf(group.id), deform, new ShellSpace(box, inflate / 16F));
+        }
+
         private void drawGroup(MatrixStack stack, PendingGroup pending)
         {
             ModelGroup group = pending.group();
@@ -698,8 +711,8 @@ public final class OutlineGeometryRenderer
 
                 Map<ModelGroup, ModelVAO> shells = this.instance.getOutlineShells().get(this.model, layer.inflate(), this.filtersOf(layer.style()));
                 ModelVAO straight = shells.get(group);
-                ModelVAO shell = BentVaos.of(straight, group);
-                ModelVAO shellWalls = straight == null ? null : BentVaos.of(straight.getWalls(), group);
+                ModelVAO shell = this.follow(straight, group, layer.inflate());
+                ModelVAO shellWalls = straight == null ? null : this.follow(straight.getWalls(), group, layer.inflate());
 
                 if (shell != null)
                 {
@@ -752,7 +765,7 @@ public final class OutlineGeometryRenderer
                     Link image = this.redraw == Redraw.PLAIN ? OutlineMeshShellDraw.imageOf(this.instance, group, this.texture) : null;
 
                     paint.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
-                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, group, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
+                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, (vao) -> this.follow(vao, group, layer.inflate()), layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
                 }
             }
         }

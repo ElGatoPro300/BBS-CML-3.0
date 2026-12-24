@@ -132,6 +132,12 @@ public final class LimbMeshes
         return limb.shape(limb.bent, deform);
     }
 
+    /** @return the limb as its joint bends it, or {@code null} when it is straight */
+    public LimbMesh getBent(ModelGroup group)
+    {
+        return this.bends.get(group, null);
+    }
+
     public void delete()
     {
         this.bends.delete();

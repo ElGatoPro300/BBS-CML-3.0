@@ -258,10 +258,10 @@ public class ModelInstance implements IModelInstance
         return this.limbMeshes.get(group, null);
     }
 
-    /** The box around the faces of a limb as it is now, in the space they are drawn in; {@code null} for one without faces. */
+    /** The box around the faces of a limb as its joint leaves it, whatever the geometry modifiers do, in the space they are drawn in; {@code null} for one without faces. */
     public AABB getLimbBox(ModelGroup group)
     {
-        LimbMesh limb = this.getLimbMesh(group);
+        LimbMesh limb = this.limbMeshes.getBent(group);
 
         if (limb == null)
         {

@@ -1,34 +1,79 @@
 package mchorse.bbs_mod.modifiers.types.smear;
 
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.smear.SmearMode;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.types.motion.UIMotionModifierPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Function;
 
 /** The inspector of {@link SmearModifier}: how it is stretched, and then the motion it follows. */
 public class UISmearModifierPanel extends UIMotionModifierPanel
 {
+    private final UIModifierChoiceStrip mode;
+    private final UIText onlySimple = new UIText().text(SmearLabels.own("only_simple")).color(Colors.ORANGE, true);
     private final UITrackpad amount;
     private final UITrackpad maxLength;
     private final UITrackpad lead;
     private final UITrackpad squash;
+    private final UITrackpad noise;
+    private final UITrackpad noiseScale;
+    private final UITrackpad seed;
 
+    private final ModifierModeRows modeRows = new ModifierModeRows();
+    private UISection shapeSection;
+    private UISection raggedSection;
+    private UIElement[] shapeRows;
     private SmearModifier smear;
+
+    /** Whether the faces of a form can be moved point by point: for now, the ones of a model made of limbs. */
+    private static boolean canCurve(Form form)
+    {
+        ModelInstance model = form instanceof ModelForm modelForm ? ModelFormRenderer.getModel(modelForm) : null;
+
+        return model != null && model.model instanceof Model;
+    }
 
     public UISmearModifierPanel()
     {
+        this.mode = new UIModifierChoiceStrip((b) ->
+        {
+            if (this.smear != null)
+            {
+                this.smear.mode.set(SmearMode.values()[b.getValue()].id);
+                this.syncShape();
+                this.remountTypeControls();
+            }
+        });
+        this.mode.option(Icons.LINE, SmearLabels.own("mode_simple"));
+        this.mode.option(Icons.ARC, SmearLabels.own("mode_curved"));
+        this.mode.tooltip(SmearLabels.tip("mode"));
         this.amount = this.number("amount", (smear) -> smear.amount).limit(0D);
         this.maxLength = this.number("max_length", (smear) -> smear.maxLength).limit(0D);
         this.lead = this.number("lead", (smear) -> smear.lead).limit(0D, 1D);
         this.squash = this.number("squash", (smear) -> smear.squash).limit(0D, 1D);
+        this.noise = this.number("noise", (smear) -> smear.noise).limit(0D, 1D);
+        this.noiseScale = this.number("noise_scale", (smear) -> smear.noiseScale).limit(SmearModifier.MIN_NOISE_SCALE);
+        this.seed = this.number("seed", (smear) -> smear.seed).limit(0D, SmearModifier.MAX_SEED).integer();
 
         this.mountLayout();
     }
@@ -51,15 +96,46 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UIModifierSections.section(
-            "smear.shape", L10n.lang("bbs.ui.camera.panels.effects.subgroup.shape"), true,
+        this.shapeRows = new UIElement[] {
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE, this.mode),
+            this.onlySimple,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_AMOUNT, this.amount),
             UI.labelRow(SmearLabels.own("max_length"), this.maxLength),
             UI.labelRow(SmearLabels.own("lead"), this.lead),
             UI.labelRow(SmearLabels.own("squash"), this.squash)
-        ));
+        };
+        this.shapeSection = UIModifierSections.section("smear.shape", L10n.lang("bbs.ui.camera.panels.effects.subgroup.shape"), true, this.shapeRows);
+        this.raggedSection = UIModifierSections.section(
+            "smear.ragged", SmearLabels.own("ragged"), false,
+            UI.labelRow(SmearLabels.own("noise"), this.noise),
+            UI.labelRow(SmearLabels.own("noise_scale"), this.noiseScale),
+            UI.labelRow(SmearLabels.seed(), this.seed)
+        );
 
+        this.addTypeControl(this.shapeSection);
         super.addTypeControls();
+        this.addTypeControl(this.raggedSection);
+    }
+
+    private boolean isCurved()
+    {
+        return this.smear != null && SmearMode.fromId(this.smear.mode.get()) == SmearMode.CURVED;
+    }
+
+    @Override
+    protected boolean showsTypeControl(UIElement element)
+    {
+        return element == this.raggedSection ? this.isCurved() : super.showsTypeControl(element);
+    }
+
+    private void syncShape()
+    {
+        boolean notice = this.isCurved() && !canCurve(this.form);
+
+        if (this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> notice || row != this.onlySimple))
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
     }
 
     @Override
@@ -77,10 +153,15 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             return;
         }
 
+        this.mode.setValue(SmearMode.fromId(this.smear.mode.get()).ordinal());
         this.amount.setValue(this.read("amount", this.smear.amount));
         this.maxLength.setValue(this.read("max_length", this.smear.maxLength));
         this.lead.setValue(this.read("lead", this.smear.lead));
         this.squash.setValue(this.read("squash", this.smear.squash));
+        this.noise.setValue(this.read("noise", this.smear.noise));
+        this.noiseScale.setValue(this.read("noise_scale", this.smear.noiseScale));
+        this.seed.setValue(this.read("seed", this.smear.seed));
+        this.syncShape();
 
         super.fillTypeFields();
     }

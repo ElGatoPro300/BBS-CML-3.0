@@ -22,9 +22,28 @@ public class SmearModifierType implements IModifierType
 {
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
-        "amount", "max_length", "lead", "squash", MotionTracks.WINDOW,
+        "amount", "max_length", "lead", "squash", "noise", "noise_scale", "seed", MotionTracks.WINDOW,
         "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
+
+    /** What only does something in the Curved mode. */
+    private static final List<String> RAGGED = List.of("noise", "noise_scale", "seed");
+    private static final List<DopeParamGroup> GROUPS = groups();
+
+    private static List<DopeParamGroup> groups()
+    {
+        List<DopeParamGroup> groups = new ArrayList<>();
+
+        groups.add(new DopeParamGroup("ragged", RAGGED));
+        groups.addAll(MotionTracks.GROUPS);
+
+        return List.copyOf(groups);
+    }
+
+    private static boolean isCurved(Modifier modifier)
+    {
+        return modifier instanceof SmearModifier smear && SmearMode.fromId(smear.mode.get()) == SmearMode.CURVED;
+    }
 
     public SmearModifierType()
     {
@@ -69,19 +88,19 @@ public class SmearModifierType implements IModifierType
     @Override
     public List<DopeParamGroup> getDopeParamGroups()
     {
-        return MotionTracks.GROUPS;
+        return GROUPS;
     }
 
     @Override
     public boolean showsDopeParam(Modifier modifier, String paramId)
     {
-        return MotionTracks.isUsed(modifier, paramId);
+        return RAGGED.contains(paramId) ? isCurved(modifier) : MotionTracks.isUsed(modifier, paramId);
     }
 
     @Override
     public String dopeLayoutKey(Modifier modifier)
     {
-        return MotionTracks.layoutKey(modifier);
+        return isCurved(modifier) + "/" + MotionTracks.layoutKey(modifier);
     }
 
     @Override

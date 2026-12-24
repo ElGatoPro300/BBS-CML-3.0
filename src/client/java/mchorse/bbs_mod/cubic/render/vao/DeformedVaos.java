@@ -1,0 +1,267 @@
+package mchorse.bbs_mod.cubic.render.vao;
+
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
+
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.IntStream;
+
+/**
+ * The versions of a VAO made around a limb (the shells of its outline) that follow the points of the limb when a geometry modifier moves them. The VAO owns
+ * them and deletes them with itself, and it can be one that {@link BentVaos} made. The last shapes are kept, as for the limb. Render thread only.
+ */
+public final class DeformedVaos
+{
+    private static final int MAX_SHAPES = 8;
+    /** Parts of each side of a flat bone that say by themselves which side of it is seen. */
+    private static final int REGIONS = 4;
+
+    private final ModelVAO source;
+    private final List<Shape> shapes = new ArrayList<>();
+    private GeometryMesh faces;
+    /** The triangles of the source in the order they are given to the engine, so each piece is together. */
+    private int[] order;
+    /** The first corner and the number of corners of each piece, the piece of the source it is a part of, and its middle at rest. */
+    private List<int[]> pieces;
+    private int[] pieceSource;
+    private Vector3f[] middles;
+
+    private static final class Shape
+    {
+        private GeometryKey key;
+        private ModelVAO vao;
+    }
+
+    /**
+     * @param deform what is done to the limb, or {@code null}
+     * @param shell  where the VAO is, around the limb as it is posed
+     * @return the VAO as it goes around the limb now: itself when the points of the limb are not moved, or when it does not keep its data
+     */
+    public static ModelVAO of(ModelVAO vao, String bone, BoneDeform deform, ShellSpace shell)
+    {
+        return vao == null || vao.getData() == null || deform == null || !deform.moves() ? vao : vao.getDeformed().get(bone, deform, shell);
+    }
+
+    private static float[] reorder(float[] values, int[] order, int perTriangle)
+    {
+        float[] ordered = new float[values.length];
+
+        for (int i = 0; i < order.length; i++)
+        {
+            System.arraycopy(values, order[i] * perTriangle, ordered, i * perTriangle, perTriangle);
+        }
+
+        return ordered;
+    }
+
+    DeformedVaos(ModelVAO source)
+    {
+        this.source = source;
+    }
+
+    private ModelVAO get(String bone, BoneDeform deform, ShellSpace shell)
+    {
+        if (this.faces == null)
+        {
+            this.gather(bone);
+        }
+
+        for (int i = 0; i < this.shapes.size(); i++)
+        {
+            Shape shape = this.shapes.get(i);
+
+            if (shape.key.equals(deform.key()))
+            {
+                this.shapes.add(0, this.shapes.remove(i));
+
+                return shape.vao;
+            }
+        }
+
+        Shape shape = this.shapes.size() < MAX_SHAPES ? new Shape() : this.shapes.remove(this.shapes.size() - 1);
+
+        shape.key = deform.key();
+        this.deform(shape, bone, deform, shell);
+        this.shapes.add(0, shape);
+
+        return shape.vao;
+    }
+
+    private void gather(String bone)
+    {
+        ModelVAOData data = this.source.getData();
+        int triangles = data.vertices().length / 9;
+        int[] groups = new int[triangles];
+
+        for (int i = 0; i < triangles; i++)
+        {
+            groups[i] = this.source.getPieceOf(i * 3) * REGIONS * REGIONS + (this.source.getPlanes() == null ? 0 : this.region(data.vertices(), i));
+        }
+
+        /* The order inside of a piece is kept: the last one drawn is on top */
+        this.order = IntStream.range(0, triangles).boxed().sorted(Comparator.comparingInt((i) -> groups[i])).mapToInt(Integer::intValue).toArray();
+        this.pieces = new ArrayList<>();
+
+        List<Integer> sources = new ArrayList<>();
+        float[] positions = reorder(data.vertices(), this.order, 9);
+
+        for (int i = 0; i < triangles; i++)
+        {
+            int group = groups[this.order[i]];
+
+            if (i == 0 || group != groups[this.order[i - 1]])
+            {
+                this.pieces.add(new int[] {i * 3, 0});
+                sources.add(group / REGIONS / REGIONS);
+            }
+
+            this.pieces.get(this.pieces.size() - 1)[1] += 3;
+        }
+
+        this.pieceSource = sources.stream().mapToInt(Integer::intValue).toArray();
+        this.middles = this.pieces.stream().map((piece) -> middleOf(positions, piece[0], piece[1])).toArray(Vector3f[]::new);
+        this.faces = GeometryMesh.ofTriangles(bone, positions, reorder(data.normals(), this.order, 9), reorder(data.texCoords(), this.order, 6), this.pieces, positions);
+    }
+
+    /** The part of its flat bone a triangle is in: once the bone is not flat, each part is seen from a side of its own. */
+    private int region(float[] positions, int triangle)
+    {
+        int piece = this.source.getPieceOf(triangle * 3);
+        int first = this.source.getPieceFirst(piece) * 3;
+        int end = this.source.getPieceEnd(piece) * 3;
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+        Vector3f corner = new Vector3f();
+
+        for (int i = first; i < end; i += 3)
+        {
+            corner.set(positions[i], positions[i + 1], positions[i + 2]);
+            min.min(corner);
+            max.max(corner);
+        }
+
+        Vector3f size = max.sub(min);
+        Vector3f at = middleOf(positions, triangle * 3, 3).sub(min);
+        float[] planes = this.source.getPlanes();
+        int across = new Vector3f(planes[piece * 4], planes[piece * 4 + 1], planes[piece * 4 + 2]).maxComponent();
+        int region = 0;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (axis != across && size.get(axis) > 0F)
+            {
+                region = region * REGIONS + Math.max(0, Math.min(REGIONS - 1, (int) (at.get(axis) / size.get(axis) * REGIONS)));
+            }
+        }
+
+        return region;
+    }
+
+    private static Vector3f middleOf(float[] positions, int first, int count)
+    {
+        Vector3f middle = new Vector3f();
+
+        for (int i = first; i < first + count; i++)
+        {
+            middle.add(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+        }
+
+        return middle.div(count);
+    }
+
+    private void deform(Shape shape, String bone, BoneDeform deform, ShellSpace shell)
+    {
+        DeformedMesh mesh = GeometryDriver.runShell(this.faces, deform, shell);
+
+        if (shape.vao != null && shape.vao.getVertexCount() != mesh.corners())
+        {
+            shape.vao.delete();
+            shape.vao = null;
+        }
+
+        if (shape.vao == null)
+        {
+            shape.vao = new ModelVAO(new ModelVAOData(mesh.positions(), mesh.normals(), new float[mesh.corners() * 4], mesh.uvs()));
+        }
+        else
+        {
+            shape.vao.updateGeometry(mesh.positions(), mesh.normals());
+            shape.vao.setTexCoords(mesh.uvs());
+        }
+
+        shape.vao.setMidTexCoords(mesh.middles());
+        shape.vao.setSides(this.sidesOf(mesh));
+        shape.vao.setPieces(mesh.first(), mesh.count(), new float[mesh.first().length * 3]);
+        /* The colors of a gradient are measured at rest, or it would slide over the limb */
+        shape.vao.setPositions(mesh.rest());
+
+        if (this.source.getPlanes() != null)
+        {
+            shape.vao.setPlanes(this.planesOf(bone, deform));
+        }
+    }
+
+    private byte[] sidesOf(DeformedMesh mesh)
+    {
+        byte[] sides = this.source.getSides();
+
+        if (sides == null)
+        {
+            return null;
+        }
+
+        byte[] deformed = new byte[mesh.corners()];
+
+        for (int i = 0; i < deformed.length; i++)
+        {
+            deformed[i] = sides[this.order[mesh.sources()[i / 3]] * 3];
+        }
+
+        return deformed;
+    }
+
+    private float[] planesOf(String bone, BoneDeform deform)
+    {
+        float[] rest = this.source.getPlanes();
+        float[] planes = new float[this.pieces.size() * 4];
+
+        for (int i = 0; i < this.pieceSource.length; i++)
+        {
+            int from = this.pieceSource[i] * 4;
+            Vector3f normal = new Vector3f(rest[from], rest[from + 1], rest[from + 2]);
+            Vector3f point = new Vector3f(this.middles[i]);
+
+            /* The middle of the walls, on the face they stand on */
+            point.sub(new Vector3f(normal).mul(normal.dot(point) - rest[from + 3]));
+
+            Matrix4f near = GeometryDriver.near(bone, deform, point);
+
+            near.transformPosition(point);
+            near.normal(new Matrix3f()).transform(normal).normalize();
+
+            planes[i * 4] = normal.x;
+            planes[i * 4 + 1] = normal.y;
+            planes[i * 4 + 2] = normal.z;
+            planes[i * 4 + 3] = normal.dot(point);
+        }
+
+        return planes;
+    }
+
+    void delete()
+    {
+        this.shapes.forEach((shape) -> shape.vao.delete());
+        this.shapes.clear();
+        this.faces = null;
+    }
+}

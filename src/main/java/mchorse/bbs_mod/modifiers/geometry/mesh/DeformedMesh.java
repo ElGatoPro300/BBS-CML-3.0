@@ -6,18 +6,20 @@ import java.util.Arrays;
  * What is left of a mesh to draw: triangles with nothing shared, as the buffers take them. It is read and never changed. Zero-UI.
  *
  * @param positions three for each corner, in the space the faces were given in
+ * @param rest      the same before they were moved, for what is measured there (a gradient, that would slide)
  * @param uvs       two for each corner
  * @param middles   two for each corner: the middle on the texture of the whole face it was cut from
  * @param sources   for each triangle, the one it was cut from
  * @param first     the first corner of each piece
  * @param count     the corners of each piece; 0 for one that is all left out
  */
-public record DeformedMesh(float[] positions, float[] normals, float[] uvs, float[] middles, int[] sources, int[] first, int[] count)
+public record DeformedMesh(float[] positions, float[] rest, float[] normals, float[] uvs, float[] middles, int[] sources, int[] first, int[] count)
 {
     /** Takes the triangles in the order of their pieces. */
     static final class Writer
     {
         private final float[] positions;
+        private final float[] rest;
         private final float[] normals;
         private final float[] uvs;
         private final float[] middles;
@@ -30,6 +32,7 @@ public record DeformedMesh(float[] positions, float[] normals, float[] uvs, floa
         Writer(int pieces, int triangles)
         {
             this.positions = new float[triangles * 9];
+            this.rest = new float[triangles * 9];
             this.normals = new float[triangles * 9];
             this.uvs = new float[triangles * 6];
             this.middles = new float[triangles * 6];
@@ -49,7 +52,7 @@ public record DeformedMesh(float[] positions, float[] normals, float[] uvs, floa
             this.sources[this.corners / 3] = source;
         }
 
-        void corner(float[] positions, int position, float[] normals, int normal, float[] uvs, int uv, float[] middle)
+        void corner(float[] positions, float[] rest, int position, float[] normals, int normal, float[] uvs, int uv, float[] middle)
         {
             int three = this.corners * 3;
             int two = this.corners * 2;
@@ -57,6 +60,7 @@ public record DeformedMesh(float[] positions, float[] normals, float[] uvs, floa
             for (int axis = 0; axis < 3; axis++)
             {
                 this.positions[three + axis] = positions[position + axis];
+                this.rest[three + axis] = rest[position + axis];
                 this.normals[three + axis] = normals[normal + axis];
             }
 
@@ -72,8 +76,8 @@ public record DeformedMesh(float[] positions, float[] normals, float[] uvs, floa
         DeformedMesh finish()
         {
             return new DeformedMesh(
-                Arrays.copyOf(this.positions, this.corners * 3), Arrays.copyOf(this.normals, this.corners * 3), Arrays.copyOf(this.uvs, this.corners * 2),
-                Arrays.copyOf(this.middles, this.corners * 2), Arrays.copyOf(this.sources, this.corners / 3), this.first, this.count
+                Arrays.copyOf(this.positions, this.corners * 3), Arrays.copyOf(this.rest, this.corners * 3), Arrays.copyOf(this.normals, this.corners * 3),
+                Arrays.copyOf(this.uvs, this.corners * 2), Arrays.copyOf(this.middles, this.corners * 2), Arrays.copyOf(this.sources, this.corners / 3), this.first, this.count
             );
         }
     }

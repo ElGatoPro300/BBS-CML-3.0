@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5 and SF6 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine, which nothing uses yet; next is SF7. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6 and SF7 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**; next is SF7b. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -220,18 +220,24 @@ moves next to the corners: only that point under a tenth, only the centre over t
 
 ### 6.3 Curved
 
-The same `t` for each vertex, but with the direction of **its own** path, and the vertex slides along that path:
+The same `t` as in Simple, and the vertex slides along **its own** path:
 
 ```text
-t  = position of p in the box of the piece along its own direction
-p' = path(p, t · L / length of the path)
+u  = where the piece goes now (in a turn, not where it came from)
+t  = (max(u) - p·u) / w          0 at the leading side, 1 at the trailing one
+p' = path(p, t · part)           part: how much of the way is gone back along
 ```
 
-- In a straight movement it gives the same as Simple. This is the first check of the domain.
+- In a straight movement it gives the same as Simple. This is the first check of the domain, and there the effect gives the matrix of Simple and cuts nothing.
 - In a turn, what is far from the pivot moves more: the shoulder stays and the hand opens.
 - Each vertex follows its own bone, so an elbow that bends counts. The box and the strength belong to the piece.
+- **The plan measured `t` along the direction of each vertex, and it was wrong** (found in SF7). In a turn `p·u` is the same for every point, so nothing is in front of anything: an arm went back whole, 19 degrees its leading side and 34 the other, instead of 0 and 57.
+- **A piece that spins in place** has two halves that go to opposite sides. There, by how much it spins (section 6.2), `t` turns around for the half that goes against `u`. In a limb it does not, or the mesh would be twisted at the pivot.
+- What goes against the piece gets shorter instead of longer. It closes to a fifth at most, or it would turn inside out.
+- **Between two samples each bone turns around the point it turned around** (`MotionCurve`): a hand follows an arc and not its chord, also under a Step. All the points are asked for the same moment.
+- **`max_length` is the one of the corner that goes the furthest**, and the turn is never more than 180 degrees, whatever `amount` is. Past the start of the window it goes on as in its second half.
 - `lead` pushes the leading side forward along the present direction. It does not read the future, which a live form does not have.
-- `noise` changes the length by strips of the texture, for ragged ends.
+- `noise` makes some parts shorter, for ragged ends. The pattern is stuck to the limb at rest (`SmearNoise`), and the edges are cut by the width of its parts.
 - The normal of a point comes from its **neighbours in the grid** after they moved, not from the face at rest nor from each cell: the first looks like a flat
   sticker over a bend and the second shows facets. The tangents for the shader packs are made with them.
 
@@ -241,15 +247,18 @@ A cube has 8 corners, so a face is cut before it is deformed. A face that turns 
 
 ```text
 a = turn of the path · length of the edge / width of the piece along the motion
-parts = the smallest of 1, 2, 4, 8 with  a² · r / (8 · parts²) <= tolerance        r: how far the piece reaches from its pivot
+parts = the smallest of 1, 2, 4, 8 with  a · (a · r / 8 + length of the edge / 4) / parts² <= tolerance        r: how far the piece reaches from its pivot
 ```
+
+The second term was missing in the plan: an edge turns while it goes back, so it bends by itself. The diagonal of the end of an arm was off by half of the smear.
 
 - A path that does not turn needs no cut, and neither does an edge that is short enough. So a dense mesh is not touched, and a big flat face in the middle of a dense mesh is.
 - **The answer depends only on the edge**: its two ends at rest, their bones and the turn. The two faces that share it get the same points, whatever their order, their material or their limb, so the mesh does not open. An edge between two pieces takes the larger turn of the two.
 - **It is measured in blocks as it is drawn at rest**, not in the units of the file: an FBX may keep its vertices a hundred times bigger and shrink them in a bone.
 - The turn is taken in steps, so a mesh is cut once per step and kept. Only the positions change per frame.
 - Where an edge meets the inside of another face (the rim of an extruded plane of Mineimator) both follow the same curve, so they part by no more than the tolerance.
-- The tolerance starts at 0.02 blocks, a third of a texel, and is set in the game in SF7.
+- The tolerance is 0.02 blocks, a third of a texel. It is met up to about 90 degrees; from there on the limit of 8 parts leaves up to 0.09.
+- A spin counts as if it strayed twice as much, as each half of it has its own leading side.
 
 ### 6.4 Dissolve
 
@@ -441,7 +450,16 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - A bevel does not fit here and should not: it is of the **Edit** family. What it asks of these phases is in section 22.
 - **Measured outside the game:** a limb of 12 faces cut into 432 triangles, 35 µs; one that bends and is deformed but not cut, 80 µs; the same with 3,104 triangles, 420 µs; 2,048 triangles with no cuts, 280 µs; a face of 1,800 triangles whose shape key moves, 620 µs. The tangents and the sending are not in it.
 
-**For SF7:** the shells of the outline (`BentVaos`) still take only the joint, and the sides and planes of their walls have to follow the cut (`DeformedMesh#sources` says which triangle each one comes from). A stretched limb whose points are moved has no matrix, so what is worn and held on it needs SF7b.
+**Curved on cubic models (as it is in the code, SF7):**
+
+- **`GeometryDeform#nearest`** is the matrix that is the most alike, and `GeometryChain#nearest` joins them. What is worn, held or hung from a curved limb, and any form that cannot move its points, takes it: the one of Simple. So nothing comes off its limb until SF7b, and a form that never gets a mesh is right as it is.
+- **The shells of the outline follow the points** (`DeformedVaos`, over what `BentVaos` gives). Each point of a shell goes with the one of the limb it is in front of (`ShellSpace`), and stays as far from the faces there as it was (`GeometryDriver#runShell`): it is `GroupShape#around` for a deform that is not a matrix, and gives the same for one that is.
+- **The walls of a flat bone** are split in 4 by 4 parts, each with a plane of its own (`GeometryDriver#near`), as once it is curved each part is seen from another side.
+- **The colours of a gradient are measured at rest** (`DeformedMesh#rest`), so they do not slide.
+- `ModelInstance#getLimbBox` is the box of the pose, whatever the modifiers do: it is what a piece is measured with.
+- The body, the glint, the colours, the soft queue and the shadow needed nothing: they already asked `getDrawVao` for the limb.
+- **Do not make small arrays inside of the loop of the points.** Java 25 crashed the whole game while it optimized `SmearCurve#move`, every time, because of a `float[2]` of the noise. Java 21 did not. The probe of the curve was run on both.
+- **Measured outside the game:** a whole player of 12 limbs that turns as it runs, 30 to 75 µs to prepare and 90 to 150 µs to move.
 
 **Openness.** The contract is internal until a second geometry modifier has used it. Then it is documented for addons, which already register modifier types.
 
@@ -495,13 +513,13 @@ billboard that faces the camera takes only the travel of its centre as motion, o
 | `manual_x`, `manual_y`, `manual_z` | float, keyed | 0 | Blocks, the way the smear is left behind |
 | `manual_world` | bool, stored | off | Off: it turns with the form |
 | `separate_bones` | bool, stored | off | Limb scope |
-| `noise`, `noise_scale` | float, keyed | 0, 8 | Curved only |
+| `noise`, `noise_scale` | float, keyed | 0, 2 | Curved only. The second one is the width of each part, in texels |
 | `dissolve` | float, keyed | 0 | 0 to 1: how much is gone at the tip |
 | `dissolve_start` | float, keyed | 0 | 0 to 1: how far from the leading side it starts |
 | `block_size` | float, keyed | 1 | Texels, as in the Texture Transition |
 | `seed` | float, keyed | 0 | Pattern of the noise and the dissolve; keying it makes it flicker |
 
-**In the code after SF1b:** all but `mode` (SF7), `noise` (SF7) and the ones of the dissolve (SF8), which come with what they do.
+**In the code after SF7:** all but the ones of the dissolve (SF8), which come with what they do. `seed` came with the noise.
 
 The numbers of the speed are a first guess and are set in the game in SF4. Every keyed parameter is an exposed variable with the same id; there are no
 instance variables, as it is not a generator.
@@ -517,6 +535,7 @@ instance variables, as it is not a generator.
 - The scope has keyed weights, so it can go from the form to a limb during the film.
 - **The notice of the forms** (`evaluateFormSupport`) is for the ones with no body (`FormCapabilities#hasBody`): particles, light, anchor and trail. With body parts there is none, as those do smear (SF5).
 - The numbers of the speed (0.3 and 0.2) and of the rotation (10 and 10) wait for the author to try them.
+- **After SF7:** *Shape* starts with the mode, and says so when the faces of the form cannot be curved. *Ragged ends* is only there in Curved, in the panel and in the timeline.
 
 **Order in the stack**
 
@@ -585,6 +604,10 @@ variables and one set of texts.
 | `modifiers/motion/` (client): `MotionBakes`, `MotionBake`, `MotionScene`, `LiveMotion`; `film/FilmMotion` | Adapter, new (SF2) | Record what is drawn, evaluate the past of a film |
 | `CopyAdapters` | Adapter, changed | The bake is armed by whoever needs it, with the longest window |
 | `cubic/render/`: `LimbTriangles`, `LimbMesh`, `DeformedLimb`, `LimbMeshes` | Adapter, new (SF6) | The faces of a limb at rest, and its shapes: bent, deformed, or both |
+| `modifiers/motion/MotionCurve` | Domain, new (SF7) | The way of a piece as a line that can be asked at any place, each bone around its pivot |
+| `modifiers/smear/`: `SmearMode`, `SmearCurve`, `SmearNoise` | Domain, new (SF7) | Curved and its ragged ends |
+| `modifiers/geometry/mesh/ShellSpace` | Domain, new (SF7) | Which point of a limb a point of its shell is in front of |
+| `cubic/render/vao/DeformedVaos` | Adapter, new (SF7) | The shells of a limb whose points are moved |
 | `modifiers/geometry/ShapedStack` | Adapter, new (SF6) | A stack that knows what a geometry modifier did to it, for the shells around a form |
 | `ModelInstance`, `CubicVAORenderer`, `CubicCubeRenderer`, `ModelFormSoftDraw`, `BentVaos`, `ArmorBends`, `ModelFormEquipmentPass` | Adapter, changed | Ask the seam |
 | `forms/renderers/utils/DeformingVertexConsumer` | Adapter, new | The vertex stream |
@@ -615,7 +638,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF4** ✅ | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** ✅ | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
 | **SF6** ✅ | Mesh engine of section 7: `MeshDeform`, driver, cuts by edge for quads and triangles, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
-| **SF7** | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
+| **SF7** ✅ | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
 | **SF9** | Curved on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
@@ -670,6 +693,10 @@ In the game (the author, or on request):
 - [ ] Pause, edit a key and move it: the smear follows. Step Interpolation of 2 and 5 ticks: the smear stays for the whole hold.
 - [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
 - [ ] An outline (Geometry) around the form and around every cube, with a long smear: as thick as without it.
+- [ ] **Curved** on a model with cubes, an OBJ and one whose limbs bend: a sword swing, a spin of the whole body, a head that turns. The leading side stays and the other one leaves an arc.
+- [ ] Curved with an outline (Geometry) around the form and around every cube, a gradient, glint, a colour mask, half transparent, and with a shader pack: nothing comes off the limb nor opens.
+- [ ] Curved with an item and armor: they stay with the limb, stretched as in Simple until SF7b.
+- [ ] From Simple to Curved and back in the panel, the ragged ends, the notice on a mob, `Ctrl+Z`, and the tracks that come and go.
 - [ ] After SF6, with no smear: a model with cubes, an OBJ, one with shape keys and one whose limbs bend look as before, with and without a shader pack. The outline (Geometry) of a block, an item with volume (a block item) and a structure with a long smear is as thick as without it; a flat item waits for SF10.
 - [ ] A body part with physics, a particle emitter and a rope on a limb that smears: they do not jump.
 - [ ] Two body parts on different bones, with an outline (Geometry) only on the first one: the second one stays on its bone, and the items keep their smear. The same with a translucent form.
@@ -698,6 +725,8 @@ In the game (the author, or on request):
 - **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer does not take part in it, so the slow path is used while it smears, as with the recorder of `MobQuadSorter`.
 - **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
+- **A limb that turns more than about 100 degrees inside of the window** folds a little next to its pivot (less than 3% of its surface, outside the game). With 2 ticks that is a turn in 7 ticks.
+- **Curved in the Form scope** measures the leading side with the box of all the form. A limb that moves by itself on a still body is more left behind than stretched: the Limb scope is the one for it.
 - **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, is hardly
   seen with the short window by default.
 - **The outline (Geometry) of a flat form** (billboard, image, video, framebuffer, label, extruded) gets thicker the way the form is stretched. Its shell is made from the image, and SF10 replaces it with `FlatMesh`. **An item that is a flat sprite** (a sword, an apple) is outlined from its image too, so it is one of these. The one of a block, an item with volume or a structure stays as thick as it was since SF6: the stack of the form knows what part of it is the smear (`ShapedStack`).
@@ -987,12 +1016,15 @@ that no file contains.
 | Rule | Phase that keeps it |
 |---|---|
 | A piece is measured from the faces that are going to be drawn. `GeometrySource` is given by who draws, so a bevel changes the box with no change in any effect | SF1a ✅ |
-| The mesh engine takes its faces **at rest from one place**, and not from `ModelCube` or `CompiledData` in each adapter. An edit goes in that place | SF6 |
+| The mesh engine takes its faces **at rest from one place**, and not from `ModelCube` or `CompiledData` in each adapter. An edit goes in that place | SF6, **only for a straight limb** (see below) |
 | Nothing is found by the index of a vertex or a face in the file. A cell is known by its place in the mesh it was given, and the key of a kept mesh has the **version of the faces** in it, so changing the bevel does not show an old one | SF6 |
 | Faces of 3 or 4 corners, with a normal for each corner: a rounded edge is lit by them | SF6 |
 | Every value of a vertex can be **mixed from others**: place, normal, texture, colour, opacity, weights, shape keys, the bone it is picked by. The cuts already need it, and a new vertex of a bevel is a mix of the corners around it | SF6, SF11b |
 | The number of vertices of a skinned mesh may differ from the one of the file, so its buffers and its ranges by bone are made for the mesh it has now | SF11b |
 | The cuts are chosen on the edited mesh. The thin faces of a bevel have short edges, so the rule by edge (D-SF19) leaves them alone on that side with nothing added | SF6 |
+
+**What is still missing for any edit** (seen while talking about section 24): `LimbTriangles` is the one place for a straight limb, but `BendMesh` reads the cubes of the model by itself, so an edited limb would be the one of the file again as soon as it bends. The shells of the outline (`OutlineShellBuilder`,
+`OutlineMeshHull`), the glint, `ModelColorBounds`, `LimbBoxes` and `LimbMeshes`, which keeps the limb at rest for every form that shares the model, read them too. Nothing is wrong today, as nothing edits. It belongs to the first series that does, and no phase of this one adds another place that reads the cubes.
 
 What stays for the series of the bevel: its maths, the faces a joint cuts, the outline (section 17.1) and how long an edited mesh is kept.
 
@@ -1029,3 +1061,26 @@ A modifier on the player and another on the tree add up on the tree, as two on t
 - **Rotation** is the one of the bone of the piece that turns the most, in degrees per tick, with the motion that counts. **Either** takes the larger of the two results.
 - **The default speed is too low to leave it on:** 0.15 blocks per tick is less than walking (0.22) and sprinting (0.28), so a normal run would smear. It starts at 0.3 since SF1c, and SF4 sets it in the game.
 - It changes the reading of D-SF2 and D-SF3 and not what they do: `enabled` and `envelope` are still there for the moments, but they are not the only way.
+
+## 24. A future Voxelize modifier: how it would fit
+
+An idea of the author for later, as the remesh in blocks of Blender. It is **not part of this series**: no phase, no code and no closed parameters.
+
+**The idea.** The form is sampled into cubes of a chosen size. It is of the **Edit** family (section 7), next to the bevel: it gives other faces **before** the joint and the deforms, so a Smear works on the voxels with nothing added, and Build (section 18) can show them one by one.
+
+**Two grids**, which are two different things:
+
+| Grid | What is seen | Cost | Where it goes |
+|---|---|---|---|
+| **Of the limb** (the first one to do) | The voxels turn with the arm, as a model built with cubes | Once, then kept | An edit, where section 22 says |
+| **Of the space** | They are always straight, and come and go as the form moves | Again for every pose | A step of its own **after** the deforms, which mixes all the limbs and forgets which bone a face is of |
+
+**What to look at when it is time:**
+
+- **The colour.** Each voxel takes one point of the texture that was there, so its faces have the UV of that point. No texture is made, and the texture tracks and the transitions go on working. `VoxModelLoader` does the same with its palette.
+- **Open surfaces.** A layer of clothes, hair or a plane has no inside, so it is the **surface** that is sampled, and filling it is an option. The transparent texels leave no voxel.
+- **How many.** With voxels of one texel a player has about 3,000 triangles, and half the size is four times as many. It needs a least size or a notice, never a change made alone (D-SF20).
+- **Where it shows.** On smooth models. A model that is made of boxes already looks the same with small voxels.
+- **A joint** would cut the voxels in the middle. They should bend as the rigid cubes do.
+- **A voxel is not a piece.** The pieces of a limb are what the soft queue sorts and what the outline around every cube goes by, and there would be thousands. Build asks for a group of faces that moves as one, and this is one more reason for it.
+- **What reads the cubes of the model by itself** (section 22) comes first.
