@@ -1,9 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.fluid;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -11,6 +15,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -25,8 +30,53 @@ import java.util.function.Supplier;
 /** A complete material/geometry draw independent of the form's temporary animation Values. */
 public final class FluidMeshRenderer
 {
+    /** The corners of a quad in the order of its triangles: the surface looks up from its plane, and a sphere out of it. */
+    private static final int[] PLANE = {0, 1, 3, 3, 1, 2};
+    private static final int[] SPHERE = {1, 0, 3, 1, 3, 2};
+    private static final float[] WHOLE = {0F, 0F, 0F, 0F, 1F, 0F, 1F, 1F, 0F, 1F, 0F, 0F};
+
+    /** What the vertices have besides their place. */
+    private record Paint(MatrixStack.Entry entry, float red, float green, float blue, float alpha, boolean plain, int overlay, int light)
+    {
+        /** @param rest where the surface looked before anything was done to it: its relief is not the one of what moves it */
+        private void write(BufferBuilder builder, Vector3f point, Vector3f normal, Vector3f rest, float u, float v)
+        {
+            /* Preserve readable surface relief even when the native pass has no directional lights. */
+            float shade = this.plain ? 1F : Math.max(0.3F, Math.min(1.5F, 0.82F + 0.18F * Math.abs(rest.y) + 1.1F * rest.x + 0.7F * rest.z));
+
+            normal.mul(this.entry.getNormalMatrix()).normalize();
+            builder.vertex(this.entry.getPositionMatrix(), point.x, point.y, point.z)
+                .color(Math.min(1F, this.red * shade), Math.min(1F, this.green * shade), Math.min(1F, this.blue * shade), this.alpha)
+                .texture(u, v)
+                .overlay(this.overlay)
+                .light(this.light)
+                .normal(normal.x, normal.y, normal.z);
+        }
+    }
+
     private FluidMeshRenderer()
     {}
+
+    /** The surface as the geometry modifiers leave its points. */
+    private static void deformed(BufferBuilder builder, Paint paint, GeometrySheet rest, BoneDeform deform, boolean sphere)
+    {
+        Vector3f point = new Vector3f();
+        Vector3f normal = new Vector3f();
+        Vector3f before = new Vector3f();
+
+        rest.moved(deform, false).write(WHOLE, 0F, 0F, 1F, (quad) ->
+        {
+            for (int corner : sphere ? SPHERE : PLANE)
+            {
+                int at = corner * GeometrySheet.CORNER;
+
+                rest.at(quad[at + 6], quad[at + 7], point, before);
+                point.set(quad[at], quad[at + 1], quad[at + 2]);
+                normal.set(quad[at + 3], quad[at + 4], quad[at + 5]);
+                paint.write(builder, point, normal, before, quad[at + 6], quad[at + 7]);
+            }
+        });
+    }
 
     public static void draw(
         FluidSurface surface,
@@ -95,26 +145,35 @@ public final class FluidMeshRenderer
                 VertexFormat.DrawMode.TRIANGLES,
                 VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL
             );
-            Vector3f normal = new Vector3f();
+            Paint paint = new Paint(stack.peek(), red, green, blue, alpha, sphere || picking, overlay, light);
+            GeometryStream stream = FormUtilsClient.getProvider().getStream();
+            BoneDeform deform = stream == null ? null : stream.within(stack.peek().getPositionMatrix());
 
-            for (int vertex : surface.indices())
+            if (deform == null)
             {
-                int i = vertex * 3;
-                normal.set(surface.normals()[i], surface.normals()[i + 1], surface.normals()[i + 2]);
-                /* Preserve readable surface relief even when the native pass has no directional lights. */
-                float shade = sphere || picking ? 1F : Math.max(0.3F,
-                    Math.min(1.5F, 0.82F + 0.18F * Math.abs(normal.y) + 1.1F * normal.x + 0.7F * normal.z));
-                normal.mul(stack.peek().getNormalMatrix()).normalize();
+                Vector3f point = new Vector3f();
+                Vector3f normal = new Vector3f();
 
-                builder.vertex(stack.peek().getPositionMatrix(), surface.positions()[i], surface.positions()[i + 1], surface.positions()[i + 2])
-                    .color(Math.min(1F, red * shade), Math.min(1F, green * shade), Math.min(1F, blue * shade), alpha)
-                    .texture(surface.uv()[vertex * 2], surface.uv()[vertex * 2 + 1])
-                    .overlay(overlay)
-                    .light(light)
-                    .normal(normal.x, normal.y, normal.z);
+                for (int vertex : surface.indices())
+                {
+                    int i = vertex * 3;
+
+                    point.set(surface.positions()[i], surface.positions()[i + 1], surface.positions()[i + 2]);
+                    normal.set(surface.normals()[i], surface.normals()[i + 1], surface.normals()[i + 2]);
+                    paint.write(builder, point, normal, normal, surface.uv()[vertex * 2], surface.uv()[vertex * 2 + 1]);
+                }
+            }
+            else
+            {
+                deformed(builder, paint, surface.sheet(), deform, sphere);
             }
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            BuiltBuffer built = builder.endNullable();
+
+            if (built != null)
+            {
+                BufferRenderer.drawWithGlobalProgram(built);
+            }
         }
     }
 }

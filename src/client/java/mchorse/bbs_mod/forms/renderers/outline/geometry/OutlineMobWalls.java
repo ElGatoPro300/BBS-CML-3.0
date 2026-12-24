@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -23,6 +25,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,25 +55,127 @@ final class OutlineMobWalls
         static final Shape EMPTY = new Shape(new float[0], new float[0]);
     }
 
+    /** The corner of a quad each vertex of its two triangles is, and the same seen from the other side. */
+    private static final int[] ORDER = {0, 1, 2, 0, 2, 3};
+    private static final int[] REVERSED = {3, 2, 0, 2, 1, 0};
+    private static final int[] REVERSED_WALL = {0, 2, 1, 0, 3, 2};
+
+    /**
+     * What the vertices of a layer have besides their place.
+     *
+     * @param sideColors four numbers for each side of the Faces mode, or {@code null}
+     */
+    private record Paint(Matrix4f matrix, Matrix4f normals, float[] color, float[] sideColors, boolean faces, int light, boolean upNormals, Uv uv)
+    {
+        private void write(BufferBuilder builder, float[] quad, int[] order, int side)
+        {
+            float[] from = this.sideColors == null ? this.color : this.sideColors;
+            int first = this.sideColors == null ? 0 : side * 4;
+            Vector3f position = new Vector3f();
+            Vector3f normal = new Vector3f();
+
+            for (int corner : order)
+            {
+                int at = corner * GeometrySheet.CORNER;
+                float x = quad[at + 6];
+                float y = quad[at + 7];
+
+                this.matrix.transformPosition(position.set(quad[at], quad[at + 1], quad[at + 2]));
+                this.normals.transformDirection(normal.set(quad[at + 3], quad[at + 4], quad[at + 5])).normalize();
+
+                builder.vertex(position.x, position.y, position.z)
+                    .color(channel(from[first]), channel(from[first + 1]), channel(from[first + 2]), channel(from[first + 3]))
+                    .texture((this.uv == null ? 0F : this.uv.u(x, y)) + (this.faces && this.sideColors == null ? 2F * side : 0F), this.uv == null ? 0F : this.uv.v(x, y))
+                    .overlay(OverlayTexture.DEFAULT_UV)
+                    .light(this.light)
+                    .normal(this.upNormals ? 0F : normal.x, this.upNormals ? 1F : normal.y, this.upNormals ? 0F : normal.z);
+            }
+        }
+    }
+
+    /** The vertices of a mesh for the glint, where a matrix draws them. */
+    private static final class Vertices
+    {
+        private final Matrix4f matrix;
+        private float[] positions = new float[3 * 96];
+        private float[] normals = new float[3 * 96];
+        private float[] uvs = new float[2 * 96];
+        private int count;
+
+        private Vertices(Matrix4f matrix)
+        {
+            this.matrix = matrix;
+        }
+
+        private void add(float[] quad, int at, float u, float v)
+        {
+            if (this.count * 2 == this.uvs.length)
+            {
+                this.positions = Arrays.copyOf(this.positions, this.positions.length * 2);
+                this.normals = Arrays.copyOf(this.normals, this.normals.length * 2);
+                this.uvs = Arrays.copyOf(this.uvs, this.uvs.length * 2);
+            }
+
+            Vector3f position = this.matrix.transformPosition(new Vector3f(quad[at], quad[at + 1], quad[at + 2]));
+            Vector3f normal = this.matrix.transformDirection(new Vector3f(quad[at + 3], quad[at + 4], quad[at + 5])).normalize();
+
+            for (int axis = 0; axis < 3; axis++)
+            {
+                this.positions[this.count * 3 + axis] = position.get(axis);
+                this.normals[this.count * 3 + axis] = normal.get(axis);
+            }
+
+            this.uvs[this.count * 2] = u;
+            this.uvs[this.count * 2 + 1] = v;
+            this.count += 1;
+        }
+
+        private float[][] finish()
+        {
+            return new float[][] {Arrays.copyOf(this.positions, this.count * 3), Arrays.copyOf(this.normals, this.count * 3), Arrays.copyOf(this.uvs, this.count * 2)};
+        }
+    }
+
     private OutlineMobWalls()
     {}
 
-    /**
-     * The segments of the boundary of the outline of a rectangle, in the coordinates of the rectangle.
-     *
-     * @param quadXY the corners of the rectangle: top left, top right, bottom left, bottom right (the first edge is the one the u runs along)
-     * @param uvXY   the UV of the same corners
-     * @param grow   the width, in the units of the rectangle
-     * @return four floats a segment, or an empty array when the shape cannot be found (the texture cannot be read, or its v does not run along the second edge)
-     */
-    static float[] contour(OutlineFlatImage image, float[] quadXY, float[] uvXY, float grow)
+    /** @return the corners of the wall of a segment, across the plane of the part, and where it looks in {@code normal}: across the segment */
+    private static float[] wall(float[] segments, int at, float depth, Vector3f normal)
     {
-        return shape(image, quadXY, uvXY, grow, false).segments();
+        float x0 = segments[at];
+        float y0 = segments[at + 1];
+        float x1 = segments[at + 2];
+        float y1 = segments[at + 3];
+
+        normal.set(y1 - y0, -(x1 - x0), 0F);
+
+        if (normal.lengthSquared() > 0F)
+        {
+            normal.normalize();
+        }
+
+        return new float[] {x0, y0, -depth, x1, y1, -depth, x1, y1, depth, x0, y0, depth};
     }
 
-    /** @param hollow whether the sheet leaves out the texels of the part themselves (a form that is translucent) */
-    static Shape shape(OutlineFlatImage image, float[] quadXY, float[] uvXY, float grow, boolean hollow)
+    /** @return the corners of a rectangle of a sheet */
+    private static float[] rect(float[] rects, int at, float z)
     {
+        return new float[] {rects[at], rects[at + 1], z, rects[at + 2], rects[at + 1], z, rects[at + 2], rects[at + 3], z, rects[at], rects[at + 3], z};
+    }
+
+    /**
+     * The outline of a rectangle, in the coordinates of the rectangle.
+     *
+     * @param grow   the width where it is drawn, in the units of the rectangle
+     * @param hollow whether the sheet leaves out the texels of the part themselves (a form that is translucent)
+     * @return an empty one when the shape cannot be found (the texture cannot be read, or its v does not run along the second edge)
+     */
+    static Shape shape(OutlineFlatImage image, FlatMesh surface, float grow, boolean hollow)
+    {
+        float[] quadXY = surface.quadXY();
+        float[] uvXY = surface.uvXY();
+        float growX = surface.growX(grow);
+        float growY = surface.growY(grow);
         float du = uvXY[2] - uvXY[0];
         float dv = uvXY[5] - uvXY[1];
         float dx = quadXY[2] - quadXY[0];
@@ -82,7 +187,7 @@ final class OutlineMobWalls
             return Shape.EMPTY;
         }
 
-        List<Object> key = List.of(image.id, image.width, image.height, uvXY[0], uvXY[1], uvXY[2], uvXY[5], quadXY[0], quadXY[1], quadXY[2], quadXY[5], grow, hollow);
+        List<Object> key = List.of(image.id, image.width, image.height, uvXY[0], uvXY[1], uvXY[2], uvXY[5], quadXY[0], quadXY[1], quadXY[2], quadXY[5], growX, growY, hollow);
         Shape kept = CONTOURS.get(key);
 
         if (kept != null)
@@ -122,8 +227,8 @@ final class OutlineMobWalls
         /* A texel in the units of the rectangle, with the sign of the way the texture runs along each edge */
         float texelX = dx / (du * alpha.width());
         float texelY = dy / (dv * alpha.height());
-        float[] segments = OutlineMobContour.boundary(opaque, width, height, grow / Math.abs(texelX), grow / Math.abs(texelY));
-        float[] rects = OutlineMobContour.rects(opaque, width, height, grow / Math.abs(texelX), grow / Math.abs(texelY), hollow);
+        float[] segments = OutlineMobContour.boundary(opaque, width, height, growX / Math.abs(texelX), growY / Math.abs(texelY));
+        float[] rects = OutlineMobContour.rects(opaque, width, height, growX / Math.abs(texelX), growY / Math.abs(texelY), hollow);
 
         /* Texels of the region to the coordinates of the rectangle: the texel at u = x / W is at the first corner plus the way from its u */
         for (float[] points : new float[][] {segments, rects})
@@ -219,15 +324,16 @@ final class OutlineMobWalls
      * Draws the walls of a layer: one quad for each segment, from {@code -depth} to {@code +depth} across the plane of the part, in the color of the layer.
      *
      * @param matrix   the one that takes the rectangle to the space of the draw
+     * @param sheet    where each place of the rectangle is
      * @param segments the boundary, in the coordinates of the rectangle
      * @param color    the color the vertices carry (the own program takes the rest from its uniforms)
      * @param light    the light of the layer, or the maximum when it is luminous
      * @param toForm   from the space of the draw to the one of the form, which the side of a wall (the Faces mode) is found in
      * @param faces    whether the Faces mode is on: the own program reads the side from the u, a shader pack from the color of the vertices ({@code sideColors}, four floats a side)
      */
-    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
+    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
     {
-        draw(program, matrix, toForm, segments, depth, color, light, luminous, faces, sideColors, null);
+        draw(program, matrix, toForm, sheet, segments, depth, color, light, luminous, faces, sideColors, null);
     }
 
     /**
@@ -255,13 +361,13 @@ final class OutlineMobWalls
     }
 
     /** @param uv the coordinates of the texture of each corner, or {@code null} for walls that read none */
-    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
+    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
     {
-        draw(program, matrix, toForm, segments, depth, color, light, luminous, faces, sideColors, uv, null);
+        draw(program, matrix, toForm, sheet, segments, depth, color, light, luminous, faces, sideColors, uv, null);
     }
 
     /** @param normals the matrix the normals are taken to the space of the draw with (the normal matrix of the stack, which is what lights the form), or {@code null} for {@code matrix} */
-    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
+    static void draw(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
     {
         if (segments.length == 0)
         {
@@ -269,48 +375,17 @@ final class OutlineMobWalls
         }
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-        Vector3f position = new Vector3f();
         Vector3f normal = new Vector3f();
-        boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
+        Paint paint = new Paint(matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, OutlineGeometryPaint.upNormals(luminous), uv);
         boolean mirrored = matrix.determinant() < 0F;
-        int r = channel(color[0]);
-        int g = channel(color[1]);
-        int b = channel(color[2]);
-        int a = channel(color[3]);
-        float[] corners = new float[12];
 
         for (int i = 0; i < segments.length; i += 4)
         {
-            float x0 = segments[i];
-            float y0 = segments[i + 1];
-            float x1 = segments[i + 2];
-            float y1 = segments[i + 3];
-
-            /* The wall faces across its segment: its normal is in the plane of the part, perpendicular to the segment */
-            normal.set(y1 - y0, -(x1 - x0), 0F);
-
-            if (normal.lengthSquared() > 0F)
-            {
-                normal.normalize();
-            }
+            float[] corners = wall(segments, i, depth, normal);
 
             /* The side of the wall in the space of the form: top is up, the horizontal ones by where the normal points (as the shells of the cuboids). It is taken with the same matrix as the
              * way back to the form (a normal matrix that lacks part of the matrix, as the one of a billboard does, would give the sides of another orientation) */
             int side = faces ? sideOf(toForm, matrix.transformDirection(new Vector3f(normal)).normalize()) : 0;
-
-            (normals == null ? matrix : normals).transformDirection(normal).normalize();
-            corners[0] = x0;
-            corners[1] = y0;
-            corners[2] = -depth;
-            corners[3] = x1;
-            corners[4] = y1;
-            corners[5] = -depth;
-            corners[6] = x1;
-            corners[7] = y1;
-            corners[8] = depth;
-            corners[9] = x0;
-            corners[10] = y0;
-            corners[11] = depth;
 
             /* Two triangles for each side of the wall. In the Faces mode the culling is on and each side is its own surface: the inner one (seen from the other side of the part, as the faces of the
              * box of a shell are) has the color of the side the wall is on, and the outer one (seen from outside, where a shell would show nothing) the color of the opposite side, which is what
@@ -318,35 +393,10 @@ final class OutlineMobWalls
             for (int pass = 0; pass < (faces ? 2 : 1); pass++)
             {
                 int shown = pass == 0 ? side : opposite(side);
-                boolean inner = faces && pass == 0;
-                int wr = r;
-                int wg = g;
-                int wb = b;
-                int wa = a;
-
-                if (faces && sideColors != null)
-                {
-                    wr = channel(sideColors[shown * 4]);
-                    wg = channel(sideColors[shown * 4 + 1]);
-                    wb = channel(sideColors[shown * 4 + 2]);
-                    wa = channel(sideColors[shown * 4 + 3]);
-                }
-
                 /* The front of a triangle is its outer side with the order 0, 1, 2 (when the matrix does not mirror), and its inner side with the other */
-                boolean reversed = faces && inner != mirrored;
+                boolean reversed = faces && (pass == 0) != mirrored;
 
-                for (int corner : reversed ? new int[] {0, 2, 1, 0, 3, 2} : new int[] {0, 1, 2, 0, 2, 3})
-                {
-                    position.set(corners[corner * 3], corners[corner * 3 + 1], corners[corner * 3 + 2]);
-                    matrix.transformPosition(position);
-
-                    builder.vertex(position.x, position.y, position.z)
-                        .color(wr, wg, wb, wa)
-                        .texture((uv == null ? 0F : uv.u(corners[corner * 3], corners[corner * 3 + 1])) + (faces && sideColors == null ? 2F * shown : 0F), uv == null ? 0F : uv.v(corners[corner * 3], corners[corner * 3 + 1]))
-                        .overlay(OverlayTexture.DEFAULT_UV)
-                        .light(luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light)
-                        .normal(upNormals ? 0F : normal.x, upNormals ? 1F : normal.y, upNormals ? 0F : normal.z);
-                }
+                sheet.write(corners, normal.x, normal.y, 0F, (quad) -> paint.write(builder, quad, reversed ? REVERSED_WALL : ORDER, shown));
             }
         }
 
@@ -409,24 +459,19 @@ final class OutlineMobWalls
      * @param uvPerBlock the UV of the glint that a block of the part covers (the program of a shader pack reads the UV only: the sheet gives it its place on the part, as the UV of a skin does)
      * @return {@code positions} and {@code normals} (three floats a vertex) and {@code uvs} (two)
      */
-    static float[][] sheetMesh(Matrix4f matrix, float[] rects, float depth, float uvPerBlock)
+    static float[][] sheetMesh(Matrix4f matrix, GeometrySheet sheet, float[] rects, float depth, float uvPerBlock)
     {
-        return sheetMesh(matrix, rects, depth, uvPerBlock, -1);
+        return sheetMesh(matrix, sheet, rects, depth, uvPerBlock, -1);
     }
 
     /**
      * @param only the one layer of the two to make (0 the one at {@code -depth}, 1 the one at {@code +depth}), or -1 for both: a glint over the far layer alone cannot show the one that is
      *             not seen, whatever the culling does
      */
-    static float[][] sheetMesh(Matrix4f matrix, float[] rects, float depth, float uvPerBlock, int only)
+    static float[][] sheetMesh(Matrix4f matrix, GeometrySheet sheet, float[] rects, float depth, float uvPerBlock, int only)
     {
-        int[] order = {0, 1, 2, 0, 2, 3};
-        float[] positions = new float[rects.length / 4 * order.length * 3 * (only < 0 ? 2 : 1)];
-        float[] normals = new float[positions.length];
-        float[] uvs = new float[positions.length / 3 * 2];
-        Vector3f position = new Vector3f();
+        Vertices vertices = new Vertices(matrix);
         boolean mirrored = matrix.determinant() < 0F;
-        int at = 0;
 
         for (int layer = 0; layer < 2; layer++)
         {
@@ -436,32 +481,23 @@ final class OutlineMobWalls
             }
 
             float z = layer == 0 ? -depth : depth;
-            Vector3f normal = matrix.transformDirection(new Vector3f(0F, 0F, layer == 0 ? 1F : -1F)).normalize();
-            boolean reverse = (layer == 1) != mirrored;
+            int[] order = (layer == 1) != mirrored ? REVERSED : ORDER;
 
             for (int i = 0; i < rects.length; i += 4)
             {
-                float[] corners = {rects[i], rects[i + 1], rects[i + 2], rects[i + 1], rects[i + 2], rects[i + 3], rects[i], rects[i + 3]};
-
-                for (int k = 0; k < order.length; k++)
+                sheet.write(rect(rects, i, z), 0F, 0F, layer == 0 ? 1F : -1F, (quad) ->
                 {
-                    int corner = order[reverse ? order.length - 1 - k : k];
+                    for (int corner : order)
+                    {
+                        int at = corner * GeometrySheet.CORNER;
 
-                    matrix.transformPosition(position.set(corners[corner * 2], corners[corner * 2 + 1], z));
-                    positions[at * 3] = position.x;
-                    positions[at * 3 + 1] = position.y;
-                    positions[at * 3 + 2] = position.z;
-                    normals[at * 3] = normal.x;
-                    normals[at * 3 + 1] = normal.y;
-                    normals[at * 3 + 2] = normal.z;
-                    uvs[at * 2] = corners[corner * 2] * uvPerBlock;
-                    uvs[at * 2 + 1] = corners[corner * 2 + 1] * uvPerBlock;
-                    at += 1;
-                }
+                        vertices.add(quad, at, quad[at + 6] * uvPerBlock, quad[at + 7] * uvPerBlock);
+                    }
+                });
             }
         }
 
-        return new float[][] {positions, normals, uvs};
+        return vertices.finish();
     }
 
     /**
@@ -470,74 +506,43 @@ final class OutlineMobWalls
      * @param uvPerBlock the UV of the glint that a block of the part covers (see {@link #sheetMesh}): along the wall and across it
      * @return {@code positions} and {@code normals} (three floats a vertex) and {@code uvs} (two)
      */
-    static float[][] wallMesh(Matrix4f matrix, float[] segments, float depth, float uvPerBlock)
+    static float[][] wallMesh(Matrix4f matrix, GeometrySheet sheet, float[] segments, float depth, float uvPerBlock)
     {
-        return wallMesh(matrix, segments, depth, uvPerBlock, false);
+        return wallMesh(matrix, sheet, segments, depth, uvPerBlock, false);
     }
 
     /**
      * @param planar whether the UV are the position in the plane of the part (as the UV of its sheet), so a pattern that runs over the sheet goes on over the wall without a jump at
      *               the edge; false: along the wall and across it (the depth)
      */
-    static float[][] wallMesh(Matrix4f matrix, float[] segments, float depth, float uvPerBlock, boolean planar)
+    static float[][] wallMesh(Matrix4f matrix, GeometrySheet sheet, float[] segments, float depth, float uvPerBlock, boolean planar)
     {
-        int[] order = {0, 1, 2, 0, 2, 3};
-        float[] positions = new float[segments.length / 4 * order.length * 3];
-        float[] normals = new float[positions.length];
-        float[] uvs = new float[positions.length / 3 * 2];
-        Vector3f position = new Vector3f();
+        Vertices vertices = new Vertices(matrix);
         Vector3f normal = new Vector3f();
-        int at = 0;
 
         for (int i = 0; i < segments.length; i += 4)
         {
-            float x0 = segments[i];
-            float y0 = segments[i + 1];
-            float x1 = segments[i + 2];
-            float y1 = segments[i + 3];
-            float[] corners = {x0, y0, -depth, x1, y1, -depth, x1, y1, depth, x0, y0, depth};
-
-            normal.set(y1 - y0, -(x1 - x0), 0F);
-
-            if (normal.lengthSquared() > 0F)
-            {
-                normal.normalize();
-            }
-
+            float[] corners = wall(segments, i, depth, normal);
             float planarX = normal.x;
             float planarY = normal.y;
 
-            matrix.transformDirection(normal).normalize();
-
-            for (int corner : order)
+            sheet.write(corners, planarX, planarY, 0F, (quad) ->
             {
-                matrix.transformPosition(position.set(corners[corner * 3], corners[corner * 3 + 1], corners[corner * 3 + 2]));
-                positions[at * 3] = position.x;
-                positions[at * 3 + 1] = position.y;
-                positions[at * 3 + 2] = position.z;
-                normals[at * 3] = normal.x;
-                normals[at * 3 + 1] = normal.y;
-                normals[at * 3 + 2] = normal.z;
-
-                /* Along the wall (its x or its y, whichever it runs along) and across it (the depth) */
-                if (planar)
+                for (int corner : ORDER)
                 {
-                    /* The wall unfolded into the plane of the part: its edge is where the sheet is, and across its thickness it goes on over the edge (the normal of the segment times
-                     * the depth), so a pattern that runs over the sheet runs over the wall too */
-                    uvs[at * 2] = (corners[corner * 3] + planarX * corners[corner * 3 + 2]) * uvPerBlock;
-                    uvs[at * 2 + 1] = (corners[corner * 3 + 1] + planarY * corners[corner * 3 + 2]) * uvPerBlock;
-                }
-                else
-                {
-                    uvs[at * 2] = (corners[corner * 3] + corners[corner * 3 + 1]) * uvPerBlock;
-                    uvs[at * 2 + 1] = corners[corner * 3 + 2] * uvPerBlock;
-                }
+                    int at = corner * GeometrySheet.CORNER;
+                    float x = quad[at + 6];
+                    float y = quad[at + 7];
+                    float z = corner < 2 ? -depth : depth;
 
-                at += 1;
-            }
+                    /* Planar: the wall unfolded into the plane of the part: its edge is where the sheet is, and across its thickness it goes on over the edge (the normal of the segment times
+                     * the depth), so a pattern that runs over the sheet runs over the wall too. If not, along the wall (its x or its y, whichever it runs along) and across it (the depth) */
+                    vertices.add(quad, at, (planar ? x + planarX * z : x + y) * uvPerBlock, (planar ? y + planarY * z : z) * uvPerBlock);
+                }
+            });
         }
 
-        return new float[][] {positions, normals, uvs};
+        return vertices.finish();
     }
 
     /**
@@ -546,9 +551,9 @@ final class OutlineMobWalls
      *
      * @param depth how far each layer stands from the plane of the part
      */
-    static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
+    static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
     {
-        drawSheet(program, matrix, toForm, rects, depth, color, light, luminous, faces, sideColors, null);
+        drawSheet(program, matrix, toForm, sheet, rects, depth, color, light, luminous, faces, sideColors, null);
     }
 
     /** Where a point of the rectangle is in the texture a sheet is drawn with: the grown image of the part (see {@link OutlineFlatField}). */
@@ -594,13 +599,13 @@ final class OutlineMobWalls
     }
 
     /** @param uv the coordinates of the texture of each corner, or {@code null} for a sheet that reads none */
-    static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
+    static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
     {
-        drawSheet(program, matrix, toForm, rects, depth, color, light, luminous, faces, sideColors, uv, null);
+        drawSheet(program, matrix, toForm, sheet, rects, depth, color, light, luminous, faces, sideColors, uv, null);
     }
 
     /** @param normals as in {@link #draw} */
-    static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
+    static void drawSheet(ShaderProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
     {
         if (rects.length == 0)
         {
@@ -608,54 +613,21 @@ final class OutlineMobWalls
         }
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-        Vector3f position = new Vector3f();
-        Vector3f normal = new Vector3f();
-        boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
+        Paint paint = new Paint(matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light, OutlineGeometryPaint.upNormals(luminous), uv);
         boolean mirrored = matrix.determinant() < 0F;
-        int[] order = {0, 1, 2, 0, 2, 3};
 
         for (int layer = 0; layer < 2; layer++)
         {
             /* The layer at -depth is the front face of the box (seen from the +Z side), the one at +depth the back */
             float z = layer == 0 ? -depth : depth;
-            Vector3f outward = (normals == null ? matrix : normals).transformDirection(new Vector3f(0F, 0F, layer == 0 ? -1F : 1F)).normalize();
             /* The side with the same matrix as the way back to the form (see draw) */
             int side = faces ? sideOf(toForm, matrix.transformDirection(new Vector3f(0F, 0F, layer == 0 ? -1F : 1F)).normalize()) : 0;
-            int r = channel(color[0]);
-            int g = channel(color[1]);
-            int b = channel(color[2]);
-            int a = channel(color[3]);
-
-            if (faces && sideColors != null)
-            {
-                r = channel(sideColors[side * 4]);
-                g = channel(sideColors[side * 4 + 1]);
-                b = channel(sideColors[side * 4 + 2]);
-                a = channel(sideColors[side * 4 + 3]);
-            }
-
             /* The shell is wound inward: the layer at -depth is front facing from the +Z side, the other from the -Z side */
-            boolean reverse = (layer == 1) != mirrored;
-
-            normal.set(outward).negate();
+            int[] order = (layer == 1) != mirrored ? REVERSED : ORDER;
 
             for (int i = 0; i < rects.length; i += 4)
             {
-                float[] corners = {rects[i], rects[i + 1], rects[i + 2], rects[i + 1], rects[i + 2], rects[i + 3], rects[i], rects[i + 3]};
-
-                for (int k = 0; k < order.length; k++)
-                {
-                    int corner = order[reverse ? order.length - 1 - k : k];
-
-                    matrix.transformPosition(position.set(corners[corner * 2], corners[corner * 2 + 1], z));
-
-                    builder.vertex(position.x, position.y, position.z)
-                        .color(r, g, b, a)
-                        .texture((uv == null ? 0F : uv.u(corners[corner * 2], corners[corner * 2 + 1])) + (faces && sideColors == null ? 2F * side : 0F), uv == null ? 0F : uv.v(corners[corner * 2], corners[corner * 2 + 1]))
-                        .overlay(OverlayTexture.DEFAULT_UV)
-                        .light(luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light)
-                        .normal(upNormals ? 0F : normal.x, upNormals ? 1F : normal.y, upNormals ? 0F : normal.z);
-                }
+                sheet.write(rect(rects, i, z), 0F, 0F, layer == 0 ? 1F : -1F, (quad) -> paint.write(builder, quad, order, side));
             }
         }
 

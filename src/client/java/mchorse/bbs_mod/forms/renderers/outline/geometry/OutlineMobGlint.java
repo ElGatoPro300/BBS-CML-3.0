@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -237,9 +238,10 @@ final class OutlineMobGlint
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
                         Matrix4f matrix = cuboid.flatMatrix(face);
-                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, alpha < 0.999F);
+                        FlatMesh surface = cuboid.surface(face);
+                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, alpha < 0.999F);
                         float uvPerBlock = 16F / Math.max(1, image.width);
-                        float[][] mesh = OutlineMobWalls.sheetMesh(matrix, shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
+                        float[][] mesh = OutlineMobWalls.sheetMesh(matrix, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
                         int count = mesh[0].length / 3;
 
                         /* Each layer of the sheet is seen from its inside only, as the color is: with culling on, so the glint shows on both sides without the layers
@@ -252,7 +254,7 @@ final class OutlineMobGlint
                         /* The walls along the boundary (the option of the modifier): they are the large faces of the outline, and the glint covers them too */
                         if (style.walls())
                         {
-                            float[][] walls = OutlineMobWalls.wallMesh(matrix, shape.segments(), grow, uvPerBlock);
+                            float[][] walls = OutlineMobWalls.wallMesh(matrix, surface.sheet(), shape.segments(), surface.growZ(grow), uvPerBlock);
                             int vertices = walls[0].length / 3;
 
                             draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);

@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.cubic.data.model.GroupShape;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
 import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.client.model.ModelPart;
@@ -13,7 +13,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A cuboid with the matrix of the part that drew it, its box in the units of the model (sixteenths of a block) and the UV of the four corners of each of the six faces of the
@@ -36,7 +38,7 @@ final class OutlineMobCuboid
     private final Matrix4f stretch;
     /** What a geometry modifier does to the points of the cuboid, in its space (in blocks), or {@code null}. */
     final BoneDeform deform;
-    private Matrix4f seen;
+    private final Map<FlatFace, FlatMesh> surfaces;
 
     private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform)
     {
@@ -49,6 +51,7 @@ final class OutlineMobCuboid
         this.bone = bone;
         this.stretch = stretch;
         this.deform = deform;
+        this.surfaces = flat.isEmpty() ? Map.of() : new IdentityHashMap<>(flat.size());
     }
 
     AABB bounds()
@@ -56,16 +59,21 @@ final class OutlineMobCuboid
         return AABB.fromTwoPoints(this.box[0] / 16F, this.box[1] / 16F, this.box[2] / 16F, this.box[3] / 16F, this.box[4] / 16F, this.box[5] / 16F);
     }
 
-    /** @return the matrix a face of a flat cuboid is drawn with. Its outline is made from its image and is one thing, so it goes with its middle */
+    /** @return the matrix a face of a flat cuboid is drawn with */
     Matrix4f flatMatrix(FlatFace face)
     {
-        if (this.seen == null)
-        {
-            this.seen = this.deform == null ? this.matrix : new Matrix4f(this.matrix)
-                .mul(GeometryDriver.near(this.bone, this.deform, new Vector3f(this.box[0] + this.box[3], this.box[1] + this.box[4], this.box[2] + this.box[5]).div(32F)));
-        }
+        return new Matrix4f(this.matrix).mul(face.plane());
+    }
 
-        return new Matrix4f(this.seen).mul(face.plane());
+    /** @return the face of a flat cuboid as it is drawn, with what a geometry modifier does to its points */
+    FlatMesh surface(FlatFace face)
+    {
+        return this.surfaces.computeIfAbsent(face, (key) ->
+        {
+            BoneDeform own = this.deform == null ? null : BoneDeform.of(this.deform.chain(), new Matrix4f(this.deform.toRoot()).mul(face.plane()), this.deform.body());
+
+            return new FlatMesh(this.flatMatrix(face), this.stretch, own, face.quadXY(), face.uvXY(), null, true);
+        });
     }
 
     /** @return the matrix for a shell at a distance (in blocks) from the cuboid: as thick as if the cuboid had not been stretched */

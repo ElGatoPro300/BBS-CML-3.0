@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
-import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -27,6 +26,8 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -242,6 +243,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
+        Matrix4f undeformed = context.getUndeformed();
+        Matrix4f shape = undeformed == null ? null : new Matrix4f(undeformed).invert();
+        GeometryStream stream = this.geometry.stream(context.stack.peek().getPositionMatrix());
         Matrix4f stretch = this.form.billboard.get() ? context.pose() : null;
 
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */
@@ -348,7 +352,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             /* Keep this pooled framebuffer active until every deferred draw that samples it finishes. */
             try (SoftTransparency.RetainScope retain = BBSModClient.getSoftTransparency().retainSubmissions(lease::retain))
             {
-                this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission, stretch);
+                Texture emitted = emission;
+
+                /* Only the image: nothing is done to what is in it */
+                FormUtilsClient.getProvider().deforming(stream, () -> this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emitted, stretch, shape));
             }
         }
         finally
@@ -414,6 +421,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         return this.form.billboard.get();
     }
 
+    /** Its two sides. */
+    @Override
+    public int faceCount()
+    {
+        return 2;
+    }
+
     @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
@@ -432,8 +446,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         return GeometryAbove.NONE;
     }
 
-    /** @param stretch what the geometry modifiers do to the image once it faces the camera, or {@code null} */
-    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission, Matrix4f stretch)
+    /**
+     * @param stretch what the geometry modifiers do to the image once it faces the camera, or {@code null}
+     * @param shape   what they do to it as one thing, whether it faces the camera or not, or {@code null}
+     */
+    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission, Matrix4f stretch, Matrix4f shape)
     {
         float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
         float sizeY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentY.get());
@@ -446,7 +463,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
 
-        MatrixStack drawStack = SoftFlatDraw.copyOf(matrices);
+        MatrixStack drawStack = ShapedStack.of(matrices, shape);
         Matrix4f beforeFacing = new Matrix4f(drawStack.peek().getPositionMatrix());
 
         if (this.lookAt.billboard())

@@ -3,7 +3,9 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
@@ -36,23 +38,29 @@ public final class OutlineFlatContour
      *
      * @param color the colour of the vertices; its alpha is what the mask cuts by, unless the contour has an opacity of its own
      */
-    public static BuiltBuffer quad(MatrixStack drawStack, float[] quadXY, float[] uvXY, Color color)
+    public static BuiltBuffer quad(MatrixStack drawStack, FlatMesh surface, Color color)
     {
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
         MatrixStack.Entry entry = drawStack.peek();
-        int[][] faces = {{4, 2, 0, 4, 6, 2}, {0, 2, 4, 2, 6, 4}};
 
-        for (int face = 0; face < faces.length; face++)
+        for (int side = 0; side < 2; side++)
         {
-            for (int corner : faces[face])
+            int[] order = side == 0 ? FlatMesh.FRONT : FlatMesh.BACK;
+
+            surface.face(side == 0, side == 0 ? 1F : -1F, (quad) ->
             {
-                builder.vertex(entry.getPositionMatrix(), quadXY[corner], quadXY[corner + 1], 0F)
-                    .color(color.r, color.g, color.b, color.a)
-                    .texture(uvXY[corner], uvXY[corner + 1])
-                    .overlay(OVERLAY)
-                    .light(0)
-                    .normal(entry, 0F, 0F, face == 0 ? 1F : -1F);
-            }
+                for (int corner : order)
+                {
+                    int at = corner * GeometrySheet.CORNER;
+
+                    builder.vertex(entry.getPositionMatrix(), quad[at], quad[at + 1], quad[at + 2])
+                        .color(color.r, color.g, color.b, color.a)
+                        .texture(surface.u(quad[at + 6], quad[at + 7]), surface.v(quad[at + 6], quad[at + 7]))
+                        .overlay(OVERLAY)
+                        .light(0)
+                        .normal(entry, quad[at + 3], quad[at + 4], quad[at + 5]);
+                }
+            });
         }
 
         return builder.endNullable();
@@ -64,16 +72,16 @@ public final class OutlineFlatContour
      *
      * @param still whether the image never changes, so the field of its silhouette is kept
      */
-    public static void captureShells(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, Texture texture, boolean still)
+    public static void captureShells(Form form, MatrixStack drawStack, FlatMesh surface, Texture texture, boolean still)
     {
         if (texture != null)
         {
-            captureShells(form, drawStack, quadXY, uvXY, OutlineFlatImage.of(texture), still);
+            captureShells(form, drawStack, surface, OutlineFlatImage.of(texture), still);
         }
     }
 
     /** The same for an image that is not a {@link Texture} of the mod (the atlas of the game, where the sprite of an item is). */
-    public static void captureShells(Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still)
+    public static void captureShells(Form form, MatrixStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still)
     {
         if (BBSRendering.isIrisShadowPass() || image == null)
         {
@@ -96,7 +104,7 @@ public final class OutlineFlatContour
         {
             float grow = growOf(form, membership);
 
-            return grow <= 0F ? null : () -> ringBuffer(copy, quadXY, uvXY, image, still, grow);
+            return grow <= 0F ? null : () -> ringBuffer(copy, surface, image, still, grow);
         });
     }
 
@@ -128,10 +136,10 @@ public final class OutlineFlatContour
     }
 
     /** The ring of the outermost shell, and the texture the mask reads (the silhouette of the image grown by the width) bound for the draw that follows. */
-    private static BuiltBuffer ringBuffer(MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float grow)
+    private static BuiltBuffer ringBuffer(MatrixStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still, float grow)
     {
         /* The same mesh the shell is drawn with: hollow, with the UV that read the silhouette; the program reads its texture alpha, so no colour is asked of it */
-        OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, quadXY, uvXY, image, still, grow, 1, false, null);
+        OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, surface, image, still, grow, 1, false, null);
 
         return OutlineFlatPass.buffer(drawStack, drawStack.peek().getPositionMatrix(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
     }

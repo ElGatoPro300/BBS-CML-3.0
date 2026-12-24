@@ -216,7 +216,7 @@ public final class GeometryDriver
         return most;
     }
 
-    private static List<MeshDeform> meshDeforms(BoneDeform deform)
+    static List<MeshDeform> meshDeforms(BoneDeform deform)
     {
         List<MeshDeform> deforms = new ArrayList<>();
 
@@ -299,6 +299,21 @@ public final class GeometryDriver
             moveAll(new GeometryPoints(bone, moved, cells, deform), deform);
         }
 
+        return finite(positions, moved);
+    }
+
+    /** @return some points of a bone as its chain leaves them, all of them in the space of its faces */
+    static float[] move(String bone, float[] positions, BoneDeform deform)
+    {
+        float[] moved = positions.clone();
+
+        moveAll(new GeometryPoints(bone, moved, null, deform), deform);
+
+        return finite(positions, moved);
+    }
+
+    private static float[] finite(float[] positions, float[] moved)
+    {
         for (int i = 0; i < moved.length; i++)
         {
             /* A point that is not anywhere would take its faces and the box of the limb with it */

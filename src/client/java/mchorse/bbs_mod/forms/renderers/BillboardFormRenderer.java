@@ -7,6 +7,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -74,6 +75,13 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
     protected boolean facesCamera()
     {
         return this.form.billboard.get();
+    }
+
+    /** Its two sides. */
+    @Override
+    public int faceCount()
+    {
+        return 2;
     }
 
     @Override
@@ -203,8 +211,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         float[] quadXY = {TLx, TLy, BRx, TLy, TLx, BRy, BRx, BRy};
 
-        this.drawn = VanillaFormColorPass.quadBounds(quadXY);
-
         float[] uvXY = {uvQuad.p1.x, uvQuad.p1.y, uvQuad.p2.x, uvQuad.p2.y, uvQuad.p3.x, uvQuad.p3.y, uvQuad.p4.x, uvQuad.p4.y};
 
         if (FramebufferEmission.filling() && this.form.texture.get() != null)
@@ -215,6 +221,8 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         CurvedPlaneGeometry.CurveConfig curve = new CurvedPlaneGeometry.CurveConfig(
             this.form.curve.get(), this.form.curveAxis.get(), this.form.curveSegments.get()
         );
+
+        this.drawn = FlatMesh.bounds(quadXY, uvXY, curve);
 
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
             this.form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,

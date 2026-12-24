@@ -206,7 +206,7 @@ public class TextureExtruder
 
             ModelVAOData data = new ModelVAOData(v, n, t, u);
 
-            return new ModelVAO(data).keepFormUvSource(data);
+            return new ModelVAO(data).keepFormUvSource(data).setData(data);
         }
 
         return null;

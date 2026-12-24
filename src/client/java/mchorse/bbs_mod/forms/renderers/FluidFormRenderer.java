@@ -229,6 +229,14 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
     }
 
     @Override
+    public int faceCount()
+    {
+        int segments = this.form.parameters().segments();
+
+        return segments * segments;
+    }
+
+    @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
         FluidParameters p = this.form.parameters();

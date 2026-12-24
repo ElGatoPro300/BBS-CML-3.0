@@ -82,6 +82,14 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
         }
     }
 
+    /** @return how far apart two points of the space of the faces are, in blocks: a text has its faces in pixels of the font */
+    public float length(Vector3f a, Vector3f b)
+    {
+        Vector3f way = new Vector3f(b).sub(a);
+
+        return this.toBody.transformDirection(this.toRoot.transformDirection(way)).length();
+    }
+
     /** Whether the points are moved. If not, only some cells are left out, and the matrix of the chain does the rest when it is drawn. */
     public boolean moves()
     {

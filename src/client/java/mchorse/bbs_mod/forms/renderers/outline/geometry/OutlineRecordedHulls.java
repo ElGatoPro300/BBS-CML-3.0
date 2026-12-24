@@ -13,6 +13,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
@@ -370,12 +371,16 @@ public final class OutlineRecordedHulls
         }
     }
 
-    /** @return the matrix of a sprite. Its outline is made from its image and is one thing, so it goes with the middle of it */
-    private static Matrix4f seen(OutlineFlatQuad flat, MatrixStack stack)
+    /** @return a stack in the plane of a sprite, which knows what a geometry modifier does to all of it alike */
+    private static MatrixStack planeOf(OutlineFlatQuad flat, MatrixStack stack)
     {
-        float[] quad = flat.quadXY();
+        Matrix4f plane = new Matrix4f().set(flat.plane());
+        MatrixStack placed = ShapedStack.copyOf(stack);
 
-        return SoftFlatDraw.seen(stack, new Matrix4f().set(flat.plane()).transformPosition(new Vector3f((quad[0] + quad[6]) / 2F, (quad[1] + quad[7]) / 2F, 0F)));
+        placed.peek().getPositionMatrix().mul(plane);
+        placed.peek().getNormalMatrix().mul(new Matrix3f(plane));
+
+        return placed;
     }
 
     /** The ring of a sprite in the plane of the sprite, as the flat forms give it to the contour. */
@@ -392,13 +397,9 @@ public final class OutlineRecordedHulls
         OutlineAnimatedSprites.Union union = handle.union;
         OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(atlas());
         float[] uv = union != null ? union.uvXY() : flat.uvXY();
-        Matrix4f plane = new Matrix4f().set(flat.plane());
-        MatrixStack drawStack = new MatrixStack();
+        MatrixStack drawStack = planeOf(flat, stack);
 
-        drawStack.peek().getPositionMatrix().set(seen(flat, stack)).mul(plane);
-        drawStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix()).mul(new Matrix3f(plane));
-
-        OutlineFlatContour.captureShells(form, drawStack, flat.quadXY(), uv, image, true);
+        OutlineFlatContour.captureShells(form, drawStack, FlatMesh.of(drawStack, flat.quadXY(), uv, null), image, true);
     }
 
     /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
@@ -513,10 +514,9 @@ public final class OutlineRecordedHulls
             }
 
             OutlineAnimatedSprites.Union union = handle.unionAny;
-            MatrixStack drawStack = new MatrixStack();
+            MatrixStack drawStack = planeOf(flat, stack);
 
-            drawStack.peek().getPositionMatrix().set(seen(flat, stack)).mul(new Matrix4f().set(flat.plane()));
-            OutlineFlatPass.drawIntoMask(drawStack, flat.quadXY(), union != null ? union.uvXY() : flat.uvXY(), union != null ? union.image().id : atlas());
+            OutlineFlatPass.drawIntoMask(drawStack, FlatMesh.of(drawStack, flat.quadXY(), union != null ? union.uvXY() : flat.uvXY(), null), union != null ? union.image().id : atlas());
 
             return;
         }
@@ -695,11 +695,9 @@ public final class OutlineRecordedHulls
             return;
         }
 
-        Matrix4f plane = new Matrix4f().set(flat.plane());
-        MatrixStack drawStack = new MatrixStack();
+        MatrixStack drawStack = planeOf(flat, stack);
+        FlatMesh surface = FlatMesh.of(drawStack, flat.quadXY(), uv, null);
 
-        drawStack.peek().getPositionMatrix().set(seen(flat, stack)).mul(plane);
-        drawStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix()).mul(new Matrix3f(plane));
         /* The color modifiers of the form, as the flat forms give them to their outline: the glow that reaches the whole form is in the glow of the layers, and the tint, paint and grade with
          * their masks run in the program of the outline, measured in the rectangle of the sprite */
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(own, formPlan);
@@ -714,13 +712,13 @@ public final class OutlineRecordedHulls
          * sprite of a few texels does not give the outline a width it can show */
         OutlineFlatWalls.withSheetsOnly(() ->
         {
-            OutlineGradientAnchor.with(anchor, () -> OutlineFlatPass.drawLayers(layers, drawStack, flat.quadXY(), uv, image, true, light, opacity, false, null, null, steps, true));
+            OutlineGradientAnchor.with(anchor, () -> OutlineFlatPass.drawLayers(layers, drawStack, surface, image, true, light, opacity, false, null, null, steps, true));
 
             /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
             if (glint != null && !glint.isEmpty() && !FlatShellRoutes.dropsFaint(opacity))
             {
                 /* The glint is hidden where the outline is: by the silhouette of the group of forms the sprite belongs to (0 for a form alone) */
-                OutlineFlatWalls.glint(glint, layers, drawStack, flat.quadXY(), uv, image, true, opacity, light, null);
+                OutlineFlatWalls.glint(glint, layers, drawStack, surface, image, true, opacity, light, null);
             }
         });
     }

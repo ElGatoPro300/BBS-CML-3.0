@@ -14,6 +14,7 @@ import org.lwjgl.opengl.GL30;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+import java.util.function.Supplier;
 
 public class ModelVAO implements IModelVAO
 {
@@ -26,7 +27,7 @@ public class ModelVAO implements IModelVAO
     private int[] pieceCount = new int[0];
     private float[] pieceCenters = new float[0];
     /* The geometry with its positions as UV (the Form mapping of the glint under a shader pack), made on first use for the VAOs that keep their data */
-    private ModelVAOData formUvSource;
+    private Supplier<ModelVAOData> formUvSource;
     private ModelVAO formUv;
     /* The side (0 to 5) each vertex belongs to, for the shells that are colored by side; null for any other VAO */
     private byte[] sides;
@@ -197,6 +198,12 @@ public class ModelVAO implements IModelVAO
         this.data = data;
 
         return this;
+    }
+
+    /** Whether it can also be drawn with its positions as UV, see {@link #formUv()}. */
+    boolean hasFormUv()
+    {
+        return this.formUvSource != null;
     }
 
     ModelVAOData getData()
@@ -508,7 +515,19 @@ public class ModelVAO implements IModelVAO
     /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
     public ModelVAO keepFormUvSource(ModelVAOData data)
     {
-        this.formUvSource = data;
+        return this.keepFormUvSource(data::withFormUv);
+    }
+
+    /** @param source gives the variant itself, when somebody asks for it */
+    ModelVAO keepFormUvSource(Supplier<ModelVAOData> source)
+    {
+        this.formUvSource = source;
+
+        if (this.formUv != null)
+        {
+            this.formUv.delete();
+            this.formUv = null;
+        }
 
         return this;
     }
@@ -523,7 +542,7 @@ public class ModelVAO implements IModelVAO
 
         if (this.formUv == null)
         {
-            this.formUv = new ModelVAO(this.formUvSource.withFormUv());
+            this.formUv = new ModelVAO(this.formUvSource.get());
         }
 
         return this.formUv;

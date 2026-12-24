@@ -129,21 +129,24 @@ public final class OutlineFlatField
      * @param uvXY           the UV of the corners of the rectangle of the form (top left, top right, bottom left, bottom right): the part of the image
      *                       that is drawn, so what lies outside it does not grow into the silhouette
      * @param texelsPerBlock how many texels of the image fit in one unit of the rectangle (the width in the units of the rectangle becomes texels by it)
-     * @param grow           the width, in the units of the rectangle
+     * @param growX          the width to the sides, in the units of the rectangle
+     * @param growY          the width up and down: another one when the form is stretched, so the outline is as wide everywhere where it is drawn
      * @param still          whether the image never changes (its field is kept), or it is a video or a framebuffer (made every time)
      * @param colored        whether the result carries the color of the nearest opaque texel (an outline that shows the image), or is white
      * @param hollow         whether the pixels of the image itself have no coverage, so only the ring past its silhouette is left (a translucent form)
      * @return the grown silhouette, or {@code null} when it cannot be made (no programs, an empty image, no width)
      */
-    public static Result grow(OutlineFlatImage source, float[] uvXY, float texelsPerBlock, float grow, boolean still, boolean colored, boolean hollow)
+    public static Result grow(OutlineFlatImage source, float[] uvXY, float texelsPerBlock, float growX, float growY, boolean still, boolean colored, boolean hollow)
     {
-        if (!available() || source == null || source.width <= 0 || source.height <= 0 || grow <= 0F || texelsPerBlock <= 0F)
+        if (!available() || source == null || source.width <= 0 || source.height <= 0 || growX <= 0F || growY <= 0F || texelsPerBlock <= 0F)
         {
             return null;
         }
 
         /* The step puts the image in about TARGET_EDGE pixels, whatever its size; a very wide outline halves it, so the margin holds the width */
-        float reach = grow * texelsPerBlock;
+        float reach = (float) Math.sqrt(growX * growY) * texelsPerBlock;
+        /* The width is one number of pixels of the field: the image is as much wider or narrower in it as the width is not the same both ways */
+        float aspect = growX == growY ? 1F : (float) Math.sqrt(growY / growX);
         float step = TARGET_EDGE / (float) Math.max(source.width, source.height);
 
         /* Only by halves: a step that followed the width would make a field of another size, and so a new one, with every value of it */
@@ -152,8 +155,8 @@ public final class OutlineFlatField
             step *= 0.5F;
         }
 
-        int columns = Math.max(1, Math.round(source.width * step));
-        int rows = Math.max(1, Math.round(source.height * step));
+        int columns = Math.max(1, Math.round(source.width * step * aspect));
+        int rows = Math.max(1, Math.round(source.height * step / aspect));
         float radius = reach * step;
         int margin = Math.min(MAX_MARGIN, Math.max(MARGIN_STEP, ((int) Math.ceil(radius + 1F) + MARGIN_STEP - 1) / MARGIN_STEP * MARGIN_STEP));
         float[] crop = {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
@@ -44,7 +45,7 @@ public final class DeformedVaos
 
     /**
      * @param deform what is done to the limb, or {@code null}
-     * @param shell  where the VAO is, around the limb as it is posed
+     * @param shell  where the VAO is, around the limb as it is posed, or {@code null} when it is the limb itself
      * @return the VAO as it goes around the limb now: itself when nothing is asked of the faces of the limb, or when it does not keep its data
      */
     public static ModelVAO of(ModelVAO vao, String bone, BoneDeform deform, ShellSpace shell)
@@ -62,6 +63,18 @@ public final class DeformedVaos
         }
 
         return ordered;
+    }
+
+    private static float[] restNormals(DeformedMesh mesh, ModelVAOData data, int[] order)
+    {
+        float[] normals = new float[mesh.normals().length];
+
+        for (int i = 0; i < normals.length; i++)
+        {
+            normals[i] = data.normals()[order[mesh.sources()[i / 9]] * 9 + i % 3];
+        }
+
+        return normals;
     }
 
     DeformedVaos(ModelVAO source)
@@ -182,15 +195,25 @@ public final class DeformedVaos
     private void deform(Shape shape, String bone, BoneDeform deform, ShellSpace shell)
     {
         DeformedMesh mesh = GeometryDriver.runShell(this.faces, deform, shell);
+        /* A shell has no relief of a shader pack and no glint of its own; a form that is only a VAO (an extruded image) has both */
+        boolean whole = this.source.hasFormUv();
+        float[] tangents = whole ? BBSRendering.calculateTangents(mesh.positions(), mesh.normals(), mesh.uvs()) : new float[mesh.corners() * 4];
+        ModelVAOData data = new ModelVAOData(mesh.positions(), mesh.normals(), tangents, mesh.uvs());
 
         if (shape.vao == null)
         {
-            shape.vao = new ModelVAO(new ModelVAOData(mesh.positions(), mesh.normals(), new float[mesh.corners() * 4], mesh.uvs()));
+            shape.vao = new ModelVAO(data);
         }
         else
         {
-            shape.vao.updateGeometry(mesh.positions(), mesh.normals(), new float[mesh.corners() * 4]);
+            shape.vao.updateGeometry(mesh.positions(), mesh.normals(), tangents);
             shape.vao.setTexCoords(mesh.uvs());
+        }
+
+        if (whole)
+        {
+            /* The pattern stays on the form while it moves */
+            shape.vao.keepFormUvSource(() -> new ModelVAOData(mesh.positions(), mesh.normals(), tangents, ModelVAOData.formUv(mesh.rest(), restNormals(mesh, this.source.getData(), this.order))));
         }
 
         shape.vao.setMidTexCoords(mesh.middles());

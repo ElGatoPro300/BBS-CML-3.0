@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -21,7 +22,6 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -119,7 +119,7 @@ final class OutlineMobLayersDraw
             {
                 for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                 {
-                    parts.add(flatMask(cuboid, face, texture));
+                    parts.add(OutlineFlatPass.maskPart(cuboid.flatMatrix(face), cuboid.surface(face), texture));
                 }
 
                 continue;
@@ -255,7 +255,7 @@ final class OutlineMobLayersDraw
 
             for (OutlineMobCuboid.FlatFace face : cuboid.flat)
             {
-                OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, face.quadXY(), face.uvXY(), image, true, grow, 1, false, null);
+                OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, cuboid.surface(face), image, true, grow, 1, false, null);
 
                 try (BuiltBuffer buffer = OutlineFlatPass.buffer(scope.root, cuboid.flatMatrix(face), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true))
                 {
@@ -266,28 +266,6 @@ final class OutlineMobLayersDraw
                 }
             }
         }
-    }
-
-    private static OutlineMobMask.Part flatMask(OutlineMobCuboid cuboid, OutlineMobCuboid.FlatFace face, int texture)
-    {
-        Matrix4f matrix = cuboid.flatMatrix(face);
-        float[] quad = face.quadXY();
-        int[] order = {0, 2, 1, 1, 2, 3};
-        float[] drawn = new float[order.length * 3];
-        float[] uvs = new float[order.length * 2];
-        Vector3f position = new Vector3f();
-
-        for (int i = 0; i < order.length; i++)
-        {
-            matrix.transformPosition(position.set(quad[order[i] * 2], quad[order[i] * 2 + 1], 0F));
-            drawn[i * 3] = position.x;
-            drawn[i * 3 + 1] = position.y;
-            drawn[i * 3 + 2] = position.z;
-            uvs[i * 2] = face.uvXY()[order[i] * 2];
-            uvs[i * 2 + 1] = face.uvXY()[order[i] * 2 + 1];
-        }
-
-        return new OutlineMobMask.Part(texture, drawn, uvs, new int[order.length], order.length);
     }
 
     private static void drawGeometry(OutlineMobShells.Scope scope, OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
@@ -338,7 +316,8 @@ final class OutlineMobLayersDraw
                 {
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
-                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, hollow);
+                        FlatMesh surface = cuboid.surface(face);
+                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, hollow);
                         Matrix4f matrix = cuboid.flatMatrix(face);
                         float[] sheetColor = tinted;
                         float[] wallColor = tinted;
@@ -354,7 +333,7 @@ final class OutlineMobLayersDraw
                             RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
                         }
 
-                        OutlineFlatField.Result field = textured ? OutlineFlatPass.silhouetteOf(image, face.quadXY(), face.uvXY(), grow, true, true, hollow) : null;
+                        OutlineFlatField.Result field = textured ? OutlineFlatPass.silhouetteOf(image, surface, grow, true, true, hollow) : null;
                         OutlineMobWalls.Uv uv = field == null ? null : OutlineMobWalls.uvOf(face.quadXY(), face.uvXY(), field);
 
                         if (uv != null)
@@ -379,7 +358,7 @@ final class OutlineMobLayersDraw
                             }
                         }
 
-                        OutlineMobWalls.drawSheet(program, matrix, scope.toForm, shape.rects(), OutlineMobShells.SLAB, sheetColor, scope.light, style.luminous(), faces, sideColors, uv != null ? uv : along);
+                        OutlineMobWalls.drawSheet(program, matrix, scope.toForm, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, sheetColor, scope.light, style.luminous(), faces, sideColors, uv != null ? uv : along);
 
                         if (uv != null)
                         {
@@ -394,7 +373,7 @@ final class OutlineMobLayersDraw
 
                         if (style.walls())
                         {
-                            OutlineMobWalls.draw(program, matrix, scope.toForm, shape.segments(), grow, wallColor, scope.light, style.luminous(), faces, sideColors, along);
+                            OutlineMobWalls.draw(program, matrix, scope.toForm, surface.sheet(), shape.segments(), surface.growZ(grow), wallColor, scope.light, style.luminous(), faces, sideColors, along);
                         }
 
                         if (along != null)

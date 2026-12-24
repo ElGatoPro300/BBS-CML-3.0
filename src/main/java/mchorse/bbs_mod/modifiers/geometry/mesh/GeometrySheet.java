@@ -1,0 +1,640 @@
+package mchorse.bbs_mod.modifiers.geometry.mesh;
+
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Something that is flat, or was once (an image, a text, the surface of a fluid), as a grid of points: it says where each place of its plane is now. Whatever is
+ * drawn on it (the image, its outline, the walls around it) is cut along the same grid, so nothing opens between them. It is read and never changed. Zero-UI.
+ */
+public final class GeometrySheet
+{
+    /** The plane as it is. */
+    public static final GeometrySheet FLAT = new GeometrySheet(new float[0], new float[0], new float[0], new float[0]);
+
+    /** The numbers {@link Sink} gets of each corner: its place, its normal, and where it is on the plane. */
+    public static final int CORNER = 8;
+
+    /** The most cells a side is cut into, unless it came with more. */
+    private static final int MAX_SIDE = 128;
+    /** What is less than this part of a block, or of a side, is nothing. */
+    private static final float TINY = 1.0E-4F;
+
+    /** Where the lines of the grid are on the plane, from the lowest to the highest. */
+    private final float[] xs;
+    private final float[] ys;
+    /** Three for each point, row by row. */
+    private final float[] points;
+    private final float[] normals;
+    /** Where each point would go to get out of the grid through the sides in front of it, a unit long, on the surface. */
+    private final float[] outX;
+    private final float[] outY;
+    /** Whether each cell is drawn, or {@code null} when all of them are. */
+    private final boolean[] kept;
+    private final float stretchX;
+    private final float stretchY;
+
+    /** Takes what a quad of the plane is now, one quad at a time. */
+    @FunctionalInterface
+    public interface Sink
+    {
+        /** @param quad {@link #CORNER} numbers for each of its four corners, in the order they were given. It is used again for the next one */
+        void quad(float[] quad);
+    }
+
+    /**
+     * @param xs      where the columns of points are on the plane, from the lowest to the highest
+     * @param ys      where the rows are
+     * @param points  three for each point, row by row
+     * @param normals the same: where the surface looks there, on the side the plane has its z on
+     */
+    public GeometrySheet(float[] xs, float[] ys, float[] points, float[] normals)
+    {
+        this(xs, ys, points, normals, null, 1F, 1F);
+    }
+
+    private GeometrySheet(float[] xs, float[] ys, float[] points, float[] normals, boolean[] kept, float stretchX, float stretchY)
+    {
+        this.xs = xs;
+        this.ys = ys;
+        this.points = points;
+        this.normals = normals;
+        this.kept = kept;
+        this.stretchX = stretchX;
+        this.stretchY = stretchY;
+        this.outX = new float[points.length];
+        this.outY = new float[points.length];
+
+        Vector3f alongX = new Vector3f();
+        Vector3f alongY = new Vector3f();
+
+        for (int i = 0; i < points.length / 3; i++)
+        {
+            this.along(points, i, true, alongX);
+            this.along(points, i, false, alongY);
+            set(this.outX, i, out(alongX, alongY, new Vector3f(1F, 0F, 0F)));
+            set(this.outY, i, out(alongY, alongX, new Vector3f(0F, 1F, 0F)));
+        }
+    }
+
+    private static Vector3f get(float[] values, int i, Vector3f out)
+    {
+        return out.set(values[i * 3], values[i * 3 + 1], values[i * 3 + 2]);
+    }
+
+    private static void set(float[] values, int i, Vector3f vector)
+    {
+        values[i * 3] = vector.x;
+        values[i * 3 + 1] = vector.y;
+        values[i * 3 + 2] = vector.z;
+    }
+
+    /** @return the part of a direction that is straight across a side, a unit long */
+    private static Vector3f out(Vector3f direction, Vector3f side, Vector3f missing)
+    {
+        float length = side.lengthSquared();
+        Vector3f out = new Vector3f(side).mul(length > 0F ? -direction.dot(side) / length : 0F).add(direction).normalize();
+
+        return out.isFinite() ? out : missing;
+    }
+
+    /** @return the cell a place is in: the first or the last one for what is out of the grid */
+    private static int cell(float[] lines, float at)
+    {
+        int low = 0;
+        int high = lines.length - 2;
+
+        while (low < high)
+        {
+            int middle = (low + high + 1) >>> 1;
+
+            if (lines[middle] <= at)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        return low;
+    }
+
+    private static float[] join(float[] a, float[] b)
+    {
+        if (b == null)
+        {
+            return a;
+        }
+
+        float[] all = Arrays.copyOf(a, a.length + b.length);
+
+        System.arraycopy(b, 0, all, a.length, b.length);
+        Arrays.sort(all);
+
+        float apart = (all[all.length - 1] - all[0]) * TINY;
+        int count = 1;
+
+        for (int i = 1; i < all.length; i++)
+        {
+            if (all[i] - all[count - 1] > apart)
+            {
+                all[count] = all[i];
+                count += 1;
+            }
+        }
+
+        return Arrays.copyOf(all, count);
+    }
+
+    public boolean isFlat()
+    {
+        return this.points.length == 0;
+    }
+
+    /** How many times wider it is than it was, on average, straight across its columns. */
+    public float stretchX()
+    {
+        return this.stretchX;
+    }
+
+    /** The same across its rows. */
+    public float stretchY()
+    {
+        return this.stretchY;
+    }
+
+    /** From the point before one to the point after it. */
+    private void along(float[] points, int i, boolean x, Vector3f out)
+    {
+        int columns = this.xs.length;
+        int at = x ? i % columns : i / columns;
+        int count = x ? columns : this.ys.length;
+        int step = x ? 1 : columns;
+        int from = i - (at > 0 ? step : 0);
+        int to = i + (at < count - 1 ? step : 0);
+
+        out.set(points[to * 3] - points[from * 3], points[to * 3 + 1] - points[from * 3 + 1], points[to * 3 + 2] - points[from * 3 + 2]);
+    }
+
+    /**
+     * @param deform what is done to it, with the points of the sheet as the faces of the bone
+     * @param whole  whether it is one face, whose blocks get bigger with it as the ones of the faces of a limb, and not many small ones (a text)
+     * @return the sheet as the deform leaves it, with as many points more as it needs
+     */
+    public GeometrySheet moved(BoneDeform deform, boolean whole)
+    {
+        List<MeshDeform> asked = GeometryDriver.meshDeforms(deform);
+        boolean chooses = asked.stream().anyMatch(MeshDeform::choosesBlocks);
+        float[] blockXs = chooses ? this.blocks(deform, asked, whole, true) : null;
+        float[] blockYs = chooses ? this.blocks(deform, asked, whole, false) : null;
+        float[] xs = join(this.parts(deform, asked, true), blockXs);
+        float[] ys = join(this.parts(deform, asked, false), blockYs);
+        float[] points = new float[xs.length * ys.length * 3];
+        float[] normals = new float[points.length];
+        Vector3f point = new Vector3f();
+        Vector3f normal = new Vector3f();
+
+        for (int i = 0; i < points.length / 3; i++)
+        {
+            this.at(xs[i % xs.length], ys[i / xs.length], point, normal);
+            set(points, i, point);
+            set(normals, i, normal);
+        }
+
+        GeometrySheet rest = new GeometrySheet(xs, ys, points, normals);
+        boolean[] kept = chooses ? this.kept(deform, asked, xs, ys, blockXs == null ? xs : blockXs, blockYs == null ? ys : blockYs) : null;
+
+        if (!deform.moves())
+        {
+            return new GeometrySheet(xs, ys, points, normals, kept, 1F, 1F);
+        }
+
+        float[] moved = GeometryDriver.move(deform.body().bone(), points, deform);
+
+        return new GeometrySheet(xs, ys, moved, rest.turned(moved), kept, rest.stretched(moved, true), rest.stretched(moved, false));
+    }
+
+    /** @return the normals once the points are somewhere else: each one turns as the surface does around it */
+    private float[] turned(float[] moved)
+    {
+        float[] turned = new float[this.normals.length];
+        Vector3f alongX = new Vector3f();
+        Vector3f alongY = new Vector3f();
+        Vector3f normal = new Vector3f();
+        Quaternionf turn = new Quaternionf();
+
+        for (int i = 0; i < turned.length / 3; i++)
+        {
+            this.along(this.points, i, true, alongX);
+            this.along(this.points, i, false, alongY);
+
+            Vector3f before = alongX.cross(alongY, new Vector3f()).normalize();
+
+            this.along(moved, i, true, alongX);
+            this.along(moved, i, false, alongY);
+
+            Vector3f after = alongX.cross(alongY, new Vector3f()).normalize();
+
+            get(this.normals, i, normal);
+
+            if (before.isFinite() && after.isFinite())
+            {
+                turn.rotationTo(before, after).transform(normal);
+            }
+
+            set(turned, i, normal);
+        }
+
+        return turned;
+    }
+
+    /** How many times further apart the sides of its cells are, on average, once the points are somewhere else. */
+    private float stretched(float[] moved, boolean x)
+    {
+        int columns = this.xs.length;
+        float before = 0F;
+        float after = 0F;
+
+        for (int row = 0; row < this.ys.length - 1; row++)
+        {
+            for (int column = 0; column < columns - 1; column++)
+            {
+                int i = row * columns + column;
+
+                before += apart(this.points, i, x ? 1 : columns, x ? columns : 1);
+                after += apart(moved, i, x ? 1 : columns, x ? columns : 1);
+            }
+        }
+
+        float stretch = after / before;
+
+        return Float.isFinite(stretch) && stretch > 0F ? stretch : 1F;
+    }
+
+    /** From a side of a cell to the one in front of it, straight across. */
+    private static float apart(float[] points, int i, int across, int along)
+    {
+        Vector3f from = get(points, i, new Vector3f());
+        Vector3f side = get(points, i + along, new Vector3f()).sub(from);
+        Vector3f way = get(points, i + across, new Vector3f()).sub(from);
+        float length = side.length();
+
+        return length > 0F ? way.cross(side).length() / length : 0F;
+    }
+
+    /** @return where the lines of the grid have to be along a side for the deforms to bend it well: the ones there are, and more between them */
+    private float[] parts(BoneDeform deform, List<MeshDeform> asked, boolean x)
+    {
+        float[] lines = x ? this.xs : this.ys;
+        int[] pieces = new int[lines.length - 1];
+        int all = 0;
+
+        for (int i = 0; i < pieces.length; i++)
+        {
+            /* An edge is asked about by blocks, as the faces of a limb are not much longer than one */
+            pieces[i] = Math.max(1, Math.min(MAX_SIDE, (int) Math.ceil(this.length(deform, lines[i], lines[i + 1], x) - TINY)));
+            all += pieces[i];
+        }
+
+        int most = Math.min(GeometryMesh.MAX_PARTS, Math.max(1, MAX_SIDE / all));
+        float[] parts = new float[all * most + 1];
+        int count = 0;
+
+        for (int i = 0; i < pieces.length; i++)
+        {
+            for (int piece = 0; piece < pieces[i]; piece++)
+            {
+                float from = mix(lines[i], lines[i + 1], (float) piece / pieces[i]);
+                float to = mix(lines[i], lines[i + 1], (piece + 1F) / pieces[i]);
+                int cuts = this.cuts(deform, asked, from, to, x, most);
+
+                for (int cut = 0; cut < cuts; cut++)
+                {
+                    parts[count] = mix(from, to, (float) cut / cuts);
+                    count += 1;
+                }
+            }
+        }
+
+        parts[count] = lines[lines.length - 1];
+
+        return Arrays.copyOf(parts, count + 1);
+    }
+
+    private static float mix(float a, float b, float part)
+    {
+        return a * (1F - part) + b * part;
+    }
+
+    /** The most parts some of the edges that go from one line to another need. */
+    private int cuts(BoneDeform deform, List<MeshDeform> asked, float from, float to, boolean x, int most)
+    {
+        int cuts = 1;
+
+        for (float line : this.across(x))
+        {
+            GeometryEdge edge = this.edge(deform, from, to, line, x);
+
+            for (MeshDeform each : asked)
+            {
+                cuts = edge.length() > 0F ? Math.max(cuts, each.cuts(edge, deform)) : cuts;
+            }
+        }
+
+        return Math.min(cuts <= 1 ? 1 : Integer.highestOneBit(cuts - 1) * 2, Integer.highestOneBit(most));
+    }
+
+    /** @return where the blocks end along a side, or {@code null} when each cell is one */
+    private float[] blocks(BoneDeform deform, List<MeshDeform> asked, boolean whole, boolean x)
+    {
+        float[] lines = x ? this.xs : this.ys;
+        float length = 0F;
+
+        for (int i = 0; i < lines.length - 1; i++)
+        {
+            length += this.length(deform, lines[i], lines[i + 1], x);
+        }
+
+        float first = lines[0];
+        float last = lines[lines.length - 1];
+        int groups = whole ? 1 : Math.max(1, Math.min(MAX_SIDE, (int) Math.ceil(length - TINY)));
+        GeometryEdge edge = this.edge(deform, first, mix(first, last, 1F / groups), this.across(x)[1], x);
+        GeometryEdge group = new GeometryEdge(edge.boneA(), edge.boneB(), edge.a(), edge.b(), edge.length(), length / groups * GeometryEdge.TEXELS);
+        int blocks = 0;
+
+        for (MeshDeform each : asked)
+        {
+            blocks = Math.max(blocks, each.choosesBlocks() ? Math.min(each.blocks(group), GeometryMesh.MAX_PARTS) : 0);
+        }
+
+        if (blocks == 0)
+        {
+            return null;
+        }
+
+        while (blocks > 1 && blocks * groups > MAX_SIDE)
+        {
+            blocks = (blocks + 1) / 2;
+        }
+
+        float[] ends = new float[blocks * groups + 1];
+
+        for (int i = 0; i < ends.length; i++)
+        {
+            ends[i] = mix(first, last, (float) i / (ends.length - 1));
+        }
+
+        return ends;
+    }
+
+    /** @return whether each cell of the new grid is drawn: the ones of a block are, or are not, together */
+    private boolean[] kept(BoneDeform deform, List<MeshDeform> asked, float[] xs, float[] ys, float[] blockXs, float[] blockYs)
+    {
+        int columns = blockXs.length - 1;
+        boolean[] chosen = new boolean[columns * (blockYs.length - 1)];
+        Vector3f centre = new Vector3f();
+        Vector3f normal = new Vector3f();
+
+        for (int i = 0; i < chosen.length; i++)
+        {
+            int row = i / columns;
+            int column = i % columns;
+
+            this.at(mix(blockXs[column], blockXs[column + 1], 0.5F), mix(blockYs[row], blockYs[row + 1], 0.5F), centre, normal);
+
+            GeometryBlock block = new GeometryBlock(deform.body().bone(), 0, 0, row, column, centre, normal);
+
+            chosen[i] = asked.stream().allMatch((each) -> !each.choosesBlocks() || each.keeps(block, deform));
+        }
+
+        boolean[] kept = new boolean[(xs.length - 1) * (ys.length - 1)];
+
+        for (int i = 0; i < kept.length; i++)
+        {
+            int row = i / (xs.length - 1);
+            int column = i % (xs.length - 1);
+
+            kept[i] = chosen[cell(blockYs, mix(ys[row], ys[row + 1], 0.5F)) * columns + cell(blockXs, mix(xs[column], xs[column + 1], 0.5F))];
+        }
+
+        return kept;
+    }
+
+    /** The lines a side is measured along: both ends of it can be a point, as the poles of a sphere are. */
+    private float[] across(boolean x)
+    {
+        float[] lines = x ? this.ys : this.xs;
+
+        return new float[] {lines[0], lines[lines.length / 2], lines[lines.length - 1]};
+    }
+
+    private GeometryEdge edge(BoneDeform deform, float from, float to, float line, boolean x)
+    {
+        Vector3f a = this.at(x ? from : line, x ? line : from, new Vector3f(), new Vector3f());
+        Vector3f b = this.at(x ? to : line, x ? line : to, new Vector3f(), new Vector3f());
+
+        return new GeometryEdge(deform.body().bone(), deform.body().bone(), a, b, a.distance(b), deform.length(a, b) * GeometryEdge.TEXELS);
+    }
+
+    /** From one line to another in blocks, where they are the furthest apart. */
+    private float length(BoneDeform deform, float from, float to, boolean x)
+    {
+        float length = 0F;
+
+        for (float line : this.across(x))
+        {
+            length = Math.max(length, this.edge(deform, from, to, line, x).texels() / GeometryEdge.TEXELS);
+        }
+
+        return length;
+    }
+
+    /** @return the same sheet further from its plane, everywhere as much, on the side the surface looks to */
+    public GeometrySheet away(float distance)
+    {
+        float[] away = this.points.clone();
+
+        for (int i = 0; i < away.length; i++)
+        {
+            away[i] += this.normals[i] * distance;
+        }
+
+        return new GeometrySheet(this.xs, this.ys, away, this.normals, this.kept, this.stretchX, this.stretchY);
+    }
+
+    /** Where a place of the plane is, and where the surface looks there. */
+    public Vector3f at(float x, float y, Vector3f point, Vector3f normal)
+    {
+        float[] corner = new float[CORNER];
+
+        this.place(cell(this.xs, x), cell(this.ys, y), x, y, 0F, 0F, 0F, 1F, corner, 0);
+        normal.set(corner[3], corner[4], corner[5]);
+
+        return point.set(corner[0], corner[1], corner[2]);
+    }
+
+    /**
+     * Gives what a flat quad is now. It has to go along the plane or stand on it, with its sides along the ones of the plane.
+     *
+     * @param corners three for each of its four corners: the place on the plane and how far from it
+     */
+    public void write(float[] corners, float normalX, float normalY, float normalZ, Sink sink)
+    {
+        float[] quad = new float[CORNER * 4];
+
+        if (this.isFlat())
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                System.arraycopy(corners, i * 3, quad, i * CORNER, 3);
+                quad[i * CORNER + 3] = normalX;
+                quad[i * CORNER + 4] = normalY;
+                quad[i * CORNER + 5] = normalZ;
+                quad[i * CORNER + 6] = corners[i * 3];
+                quad[i * CORNER + 7] = corners[i * 3 + 1];
+            }
+
+            sink.quad(quad);
+
+            return;
+        }
+
+        float[] along = this.stops(corners, 1);
+        float[] down = this.stops(corners, 3);
+        /* One that stands right on a line is of the cell it is the end of */
+        float insideX = normalX * (this.xs[this.xs.length - 1] - this.xs[0]) * TINY;
+        float insideY = normalY * (this.ys[this.ys.length - 1] - this.ys[0]) * TINY;
+
+        for (int i = 0; i < down.length - 1; i++)
+        {
+            for (int j = 0; j < along.length - 1; j++)
+            {
+                float s = (along[j] + along[j + 1]) / 2F;
+                float t = (down[i] + down[i + 1]) / 2F;
+                int column = cell(this.xs, part(corners, 0, s, t) - insideX);
+                int row = cell(this.ys, part(corners, 1, s, t) - insideY);
+
+                if (this.kept != null && !this.kept[row * (this.xs.length - 1) + column])
+                {
+                    continue;
+                }
+
+                for (int k = 0; k < 4; k++)
+                {
+                    s = along[k == 1 || k == 2 ? j + 1 : j];
+                    t = down[k >= 2 ? i + 1 : i];
+
+                    this.place(column, row, part(corners, 0, s, t), part(corners, 1, s, t), part(corners, 2, s, t), normalX, normalY, normalZ, quad, k * CORNER);
+                }
+
+                sink.quad(quad);
+            }
+        }
+    }
+
+    private static float part(float[] corners, int axis, float s, float t)
+    {
+        return mix(mix(corners[axis], corners[3 + axis], s), mix(corners[9 + axis], corners[6 + axis], s), t);
+    }
+
+    /** @return where a side of a quad meets the lines of the grid, from 0 at its start to 1 at its end, both included */
+    private float[] stops(float[] corners, int to)
+    {
+        float alongX = corners[to * 3] - corners[0];
+        float alongY = corners[to * 3 + 1] - corners[1];
+        boolean x = Math.abs(alongX) >= Math.abs(alongY);
+        float way = x ? alongX : alongY;
+        float from = corners[x ? 0 : 1];
+        float[] lines = x ? this.xs : this.ys;
+
+        if (way == 0F)
+        {
+            return new float[] {0F, 1F};
+        }
+
+        float[] stops = new float[lines.length + 2];
+        int count = 1;
+
+        for (int i = 0; i < lines.length; i++)
+        {
+            float stop = (lines[way > 0F ? i : lines.length - 1 - i] - from) / way;
+
+            if (stop > stops[count - 1] + TINY && stop < 1F - TINY)
+            {
+                stops[count] = stop;
+                count += 1;
+            }
+        }
+
+        stops[count] = 1F;
+
+        return Arrays.copyOf(stops, count + 1);
+    }
+
+    /** Writes a corner of a cell, or of what is past the edge of the grid next to it. */
+    private void place(int column, int row, float x, float y, float z, float normalX, float normalY, float normalZ, float[] out, int at)
+    {
+        int columns = this.xs.length;
+        int i = row * columns + column;
+        float onX = Math.max(this.xs[0], Math.min(this.xs[columns - 1], x));
+        float onY = Math.max(this.ys[0], Math.min(this.ys[this.ys.length - 1], y));
+        float right = (onX - this.xs[column]) / (this.xs[column + 1] - this.xs[column]);
+        float down = (onY - this.ys[row]) / (this.ys[row + 1] - this.ys[row]);
+        float overX = (x - onX) * this.stretchX;
+        float overY = (y - onY) * this.stretchY;
+        /* Between two points the mix of their directions is shorter than each of them */
+        float unitX = this.unit(this.outX, i, right, down);
+        float unitY = this.unit(this.outY, i, right, down);
+        float unit = this.unit(this.normals, i, right, down);
+        float length = 0F;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            float away = this.value(this.normals, i, axis, right, down) * unit;
+            float outX = this.value(this.outX, i, axis, right, down) * unitX;
+            float outY = this.value(this.outY, i, axis, right, down) * unitY;
+            float normal = away * normalZ + outX * normalX + outY * normalY;
+
+            out[at + axis] = this.value(this.points, i, axis, right, down) + outX * overX + outY * overY + away * z;
+            out[at + 3 + axis] = normal;
+            length += normal * normal;
+        }
+
+        length = (float) Math.sqrt(length);
+
+        for (int axis = 3; axis < 6 && length > 0F; axis++)
+        {
+            out[at + axis] /= length;
+        }
+
+        out[at + 6] = x;
+        out[at + 7] = y;
+    }
+
+    /** @return what makes a direction at a place of a cell a unit long */
+    private float unit(float[] values, int i, float right, float down)
+    {
+        float length = 0F;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            float value = this.value(values, i, axis, right, down);
+
+            length += value * value;
+        }
+
+        return length > 0F ? 1F / (float) Math.sqrt(length) : 0F;
+    }
+
+    private float value(float[] values, int i, int axis, float right, float down)
+    {
+        int below = i + this.xs.length;
+
+        return mix(mix(values[i * 3 + axis], values[i * 3 + 3 + axis], right), mix(values[below * 3 + axis], values[below * 3 + 3 + axis], right), down);
+    }
+}
