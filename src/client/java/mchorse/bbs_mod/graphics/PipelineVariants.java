@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
@@ -20,6 +21,7 @@ import java.util.Optional;
 /** Cached pipeline policies for scoped form draws; shader contracts and Iris mappings remain intact. */
 public final class PipelineVariants
 {
+    private static final String SCOPED_PATH = "pipeline/scoped_";
     private static final Map<Key, RenderPipeline> CACHE = new HashMap<>();
 
     private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
@@ -46,7 +48,7 @@ public final class PipelineVariants
                     : depthTest ? DepthConvention.CLOSER_OR_EQUAL_OP : CompareOp.ALWAYS_PASS, depthWrite,
                     depth == null ? 0F : depth.depthBiasScaleFactor(), depth == null ? 0F : depth.depthBiasConstant());
             ColorTargetState color = contract.getColorTargetState();
-            RenderPipeline.Builder builder = copy(contract, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/scoped_" + CACHE.size()))
+            RenderPipeline.Builder builder = copy(contract, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, SCOPED_PATH + CACHE.size()))
                 .withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())
                 .withDepthStencilState(Optional.ofNullable(scopedDepth))
                 .withCull(source.isCull())
@@ -63,6 +65,17 @@ public final class PipelineVariants
 
             return pipeline;
         });
+    }
+
+    /**
+     * Whether the pipeline is a scoped variant that kept the program of a vanilla layer (a translucent block): a shader
+     * pack has to draw it like that layer, unless the pack already composed the frame and there is nothing left to follow.
+     */
+    public static boolean followsShaderPack(RenderPipeline pipeline)
+    {
+        return pipeline.getLocation().getPath().startsWith(SCOPED_PATH)
+            && !BBSMod.MOD_ID.equals(pipeline.getFragmentShader().getNamespace())
+            && !BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
     }
 
     public static RenderPipeline.Builder copy(RenderPipeline source, Identifier location)
