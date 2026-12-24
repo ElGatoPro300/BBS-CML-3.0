@@ -1,13 +1,17 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.input.GamepadMotion;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.KeyboardInput;
+import net.minecraft.client.network.ClientPlayerEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,6 +26,24 @@ public class KeyboardInputMixin
     private static float getMovementMultiplier(boolean positive, boolean negative)
     {
         return positive == negative ? 0F : (positive ? 1F : -1F);
+    }
+
+    /** The stick goes as is, so the actor can walk slower than with the keys. */
+    private void applyGamepad(KeyboardInput input, GamepadMotion motion)
+    {
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+
+        input.movementForward = motion.getForward();
+        input.movementSideways = motion.getLeft();
+        input.pressingForward = motion.getForward() > 0F;
+        input.pressingBack = motion.getForward() < 0F;
+        input.pressingLeft = motion.getLeft() > 0F;
+        input.pressingRight = motion.getLeft() < 0F;
+
+        if (player != null && motion.isSprinting() && input.movementForward >= 0.8F && !input.sneaking)
+        {
+            player.setSprinting(true);
+        }
     }
 
     @Inject(method = "tick", at = @At("RETURN"))
@@ -55,6 +77,13 @@ public class KeyboardInputMixin
             input.movementSideways = getMovementMultiplier(input.pressingLeft, input.pressingRight);
             input.jumping = Window.isKeyPressed(GLFW.GLFW_KEY_SPACE);
             input.sneaking = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
+
+            GamepadMotion motion = BBSModClient.getGamepad().getMotion();
+
+            if (motion.isMoving())
+            {
+                this.applyGamepad(input, motion);
+            }
 
             if (slowDown)
             {

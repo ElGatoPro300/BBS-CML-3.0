@@ -4,17 +4,23 @@ import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
-import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
-import mchorse.bbs_mod.modifiers.overrides.SetOp;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
+import mchorse.bbs_mod.modifiers.outline.OutlinePart;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.overrides.SetOp;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Checks the data of the Outline modifier: styles, the table that merges several modifiers, and the modifier itself. */
 public class OutlineCheck
@@ -46,6 +52,12 @@ public class OutlineCheck
 
         check(((OutlineStyle.DEFAULT.withOpacity(0.5F).color() >>> 24) == 128 || (OutlineStyle.DEFAULT.withOpacity(0.5F).color() >>> 24) == 127) && !OutlineStyle.DEFAULT.withOpacity(0F).isVisible() && OutlineStyle.DEFAULT.withOpacity(1F).equals(OutlineStyle.DEFAULT) && (OutlineStyle.DEFAULT.withOpacity(0.5F).color() & 0xFFFFFF) == 0xFFFFFF, "an opacity scales only the alpha of the outline, and a hidden one draws nothing");
 
+        /* Around the form or around every cube: 0 by default, the ends snap, and two styles that differ in it are not merged */
+        OutlineStyle cubes = OutlineStyle.DEFAULT.withCubes(OutlineCubeLines.of(0.9999F, false, false));
+
+        check(!OutlineStyle.DEFAULT.cubes().isVisible() && new OutlineModifier().perCube.get() == 0F && cubes.cubes().opacity() == 1F && OutlineStyle.DEFAULT.withCubes(OutlineCubeLines.of(Float.NaN, true, true)) == OutlineStyle.DEFAULT, "an outline goes around the form by default, and a value that is almost an end is that end");
+        check(cubes.withOpacity(0.5F).cubes().equals(cubes.cubes()) && !cubes.equals(OutlineStyle.DEFAULT) && new OutlineModifierType().getAnimatableParams().contains("per_cube"), "a copy that fades keeps what the outline goes around, two styles that differ in it are two, and it is keyed");
+
         /* Table: every contribution draws; those that reach the same limb go into layers, each over the previous */
         OutlineStyle red = style(0xFFFF0000, 2F);
         OutlineStyle blue = style(0xFF0000FF, 4F);
@@ -57,17 +69,17 @@ public class OutlineCheck
         table.contribute(red, List.of("limb/head", "limb/arm"), false);
         table.contribute(blue, List.of("limb/leg"), false);
 
-        check(table.limbs().equals(java.util.Set.of("limb/head", "limb/arm", "limb/leg")) && !table.coversForm() && table.layerCount() == 1, "modifiers that reach different limbs add and share one layer, one pass");
+        check(table.limbs().equals(Set.of("limb/head", "limb/arm", "limb/leg")) && !table.coversForm() && table.layerCount() == 1, "modifiers that reach different limbs add and share one layer, one pass");
         check(table.styleOf("limb/head") == red && table.styleOf("limb/leg") == blue && table.styleOf("limb/torso") == null, "each limb has its style, the others are not outlined");
 
         table.contribute(green, List.of("limb/arm"), false);
 
         check(table.layerCount() == 2 && table.styleOf("limb/arm") == green && table.styleOf("limb/head") == red, "a modifier that reaches a limb that another one already has goes into a layer over it, and the one lower in the stack is the one on top");
 
-        List<List<mchorse.bbs_mod.modifiers.outline.OutlinePart>> layered = table.layers(1F);
+        List<List<OutlinePart>> layered = table.layers(1F);
 
         check(layered.size() == 2 && layered.get(0).size() == 2 && layered.get(1).size() == 1, "the layers have their parts: the two styles of the first, the one over it");
-        check(layered.get(0).get(0).style().equals(red) && layered.get(0).get(0).only().equals(java.util.Set.of("limb/head", "limb/arm")) && layered.get(0).get(1).only().equals(java.util.Set.of("limb/leg")) && layered.get(1).get(0).style().equals(green) && layered.get(1).get(0).only().equals(java.util.Set.of("limb/arm")) && !layered.get(1).get(0).covers(), "a limb part draws only its limbs, and the old style is still drawn under the new one");
+        check(layered.get(0).get(0).style().equals(red) && layered.get(0).get(0).only().equals(Set.of("limb/head", "limb/arm")) && layered.get(0).get(1).only().equals(Set.of("limb/leg")) && layered.get(1).get(0).style().equals(green) && layered.get(1).get(0).only().equals(Set.of("limb/arm")) && !layered.get(1).get(0).covers(), "a limb part draws only its limbs, and the old style is still drawn under the new one");
 
         table.contribute(blue, List.of(), true);
 
@@ -88,12 +100,12 @@ public class OutlineCheck
         same.contribute(red, List.of("limb/head"), false);
         same.contribute(red, List.of("limb/arm"), false);
 
-        check(same.layerCount() == 1 && same.layers(1F).get(0).size() == 1 && same.layers(1F).get(0).get(0).only().equals(java.util.Set.of("limb/head", "limb/arm")), "the same style on different limbs is one part of one layer");
+        check(same.layerCount() == 1 && same.layers(1F).get(0).size() == 1 && same.layers(1F).get(0).get(0).only().equals(Set.of("limb/head", "limb/arm")), "the same style on different limbs is one part of one layer");
 
         /* A Form-scope part keeps the modifier that made it: the body parts that the same modifier reaches share its contour */
         OutlineTable sourced = new OutlineTable();
 
-        sourced.contribute(red, List.of(), true, mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach.DEFAULT, mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet.BASE, "modifier-1");
+        sourced.contribute(red, List.of(), true, RenderLayerReach.DEFAULT, RenderLayerSet.BASE, "modifier-1");
 
         check("modifier-1".equals(sourced.layers(1F).get(0).get(0).source()) && same.layers(1F).get(0).get(0).source() == null, "a part of the form keeps the id of its modifier and the limb parts have none");
 
@@ -161,14 +173,14 @@ public class OutlineCheck
         OutlineTable inside = new OutlineTable();
 
         byLimb.targetFilter.scope.set(ModifierScope.LIMB.id);
-        byLimb.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/head", "bp/3/limb/arm", "bp/3/bp/5/limb/hand")));
+        byLimb.targetFilter.targets.set(new HashSet<>(List.of("limb/head", "bp/3/limb/arm", "bp/3/bp/5/limb/hand")));
         byLimb.contributeOutline(new OutlineTarget(null, limbs, ""), env);
         byLimb.contributeOutline(new OutlineTarget(null, inside, "bp/3/"), env);
 
-        check(limbs.limbs().equals(java.util.Set.of("limb/head")) && !limbs.coversForm(), "a limb scope modifier reaches the limbs of the form it is asked for");
-        check(inside.limbs().equals(java.util.Set.of("limb/arm")), "in a nested form only its own limbs count, relative to the form, not the ones of the forms below it");
+        check(limbs.limbs().equals(Set.of("limb/head")) && !limbs.coversForm(), "a limb scope modifier reaches the limbs of the form it is asked for");
+        check(inside.limbs().equals(Set.of("limb/arm")), "in a nested form only its own limbs count, relative to the form, not the ones of the forms below it");
 
-        byLimb.targetFilter.targets.set(new java.util.HashSet<>(List.of("self")));
+        byLimb.targetFilter.targets.set(new HashSet<>(List.of("self")));
 
         OutlineTable whole = new OutlineTable();
 
@@ -188,9 +200,9 @@ public class OutlineCheck
 
         maps.setEvaluationOverrides(rules);
         ruled.targetFilter.scope.set(ModifierScope.LIMB.id);
-        ruled.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/head")));
+        ruled.targetFilter.targets.set(new HashSet<>(List.of("limb/head")));
         other.targetFilter.scope.set(ModifierScope.LIMB.id);
-        other.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/head")));
+        other.targetFilter.targets.set(new HashSet<>(List.of("limb/head")));
 
         String ruledId = ruled.instanceId.get();
 
@@ -202,21 +214,21 @@ public class OutlineCheck
         check(driven.thickness() == 9F && ((driven.color() >> 16) & 255) == 0, "a rule drives the thickness and a color channel of the modifier");
         check(other.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F).equals(OutlineStyle.DEFAULT), "a rule on one modifier does not touch another");
 
-        rules.addSet(ruledId, "targets", SetOp.ADD, java.util.Set.of("limb/arm"));
+        rules.addSet(ruledId, "targets", SetOp.ADD, Set.of("limb/arm"));
 
         OutlineTable fromRules = new OutlineTable();
 
         ruled.contributeOutline(new OutlineTarget(null, fromRules, ""), film);
 
-        check(fromRules.limbs().equals(java.util.Set.of("limb/head", "limb/arm")), "a rule brings a limb into the outline");
+        check(fromRules.limbs().equals(Set.of("limb/head", "limb/arm")), "a rule brings a limb into the outline");
 
-        rules.addSet(ruledId, "targets", SetOp.REMOVE, java.util.Set.of("limb/head"));
+        rules.addSet(ruledId, "targets", SetOp.REMOVE, Set.of("limb/head"));
 
         OutlineTable removed = new OutlineTable();
 
         ruled.contributeOutline(new OutlineTarget(null, removed, ""), film);
 
-        check(removed.limbs().equals(java.util.Set.of("limb/arm")), "a rule takes a limb out of the outline");
+        check(removed.limbs().equals(Set.of("limb/arm")), "a rule takes a limb out of the outline");
 
         rules.add(ruledId, "enabled", OverrideOp.SET, 0D);
 
@@ -226,7 +238,7 @@ public class OutlineCheck
 
         other.contributeOutline(new OutlineTarget(null, unruled, ""), film);
 
-        check(unruled.limbs().equals(java.util.Set.of("limb/head")), "the stored limbs are used when no rule touches them");
+        check(unruled.limbs().equals(Set.of("limb/head")), "the stored limbs are used when no rule touches them");
 
         /* The clock of the rainbow is the one of the modifier, in ticks, and only a style with a rainbow carries it */
         OutlineStyle moving = OutlineStyle.of(0xFFFFFFFF, 2F, true, 1F, 1F, 40F);

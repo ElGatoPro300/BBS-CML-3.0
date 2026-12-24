@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.ui.dashboard.EditorSpectatorHelper;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.input.GamepadSettings;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.ui.windows.DetachedWindowManager;
@@ -30,6 +32,9 @@ import net.minecraft.client.util.InputUtil;
 import org.joml.Vector2f;
 
 import io.netty.util.collection.IntObjectMap;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Actor puppeteer control: controlled entity, mouse modes/sticks, and control HUD guides.
@@ -58,12 +63,22 @@ public class FilmActorControl
         boolean isInstantKeyframes();
     }
 
+    /** Groups of the modes in which the mouse fills a pair of variables. */
+    private static final List<String> MOUSE_GROUPS = List.of(
+        ReplayKeyframes.GROUP_LEFT_STICK,
+        ReplayKeyframes.GROUP_RIGHT_STICK,
+        ReplayKeyframes.GROUP_TRIGGERS,
+        ReplayKeyframes.GROUP_EXTRA1,
+        ReplayKeyframes.GROUP_EXTRA2
+    );
+
     private final Host host;
 
     private IEntity controlled;
     private final MouseLookTracker look = new MouseLookTracker();
     private int mouseMode;
     private final Vector2f mouseStick = new Vector2f();
+    private final FilmGamepadSticks gamepadSticks = new FilmGamepadSticks();
 
     private IEntity previousEntity;
     private Form playerForm;
@@ -97,8 +112,52 @@ public class FilmActorControl
         return this.getMouseMode() == 0;
     }
 
+    public FilmGamepadSticks getGamepadSticks()
+    {
+        return this.gamepadSticks;
+    }
+
+    /** Whether the sticks and triggers of a gamepad fill the variables of the actor. */
+    public boolean isRecordingGamepad()
+    {
+        return !this.isMouseLookMode() || GamepadSettings.isRecordingSticks();
+    }
+
+    private boolean isExtraMode()
+    {
+        return this.getMouseMode() >= 4;
+    }
+
+    /** @return the groups of keyframes that the mouse, or the gamepad, fills right now */
+    public List<String> getInputGroups()
+    {
+        List<String> groups = new ArrayList<>();
+        int mode = this.getMouseMode();
+
+        if (mode == 0)
+        {
+            groups.add(ReplayKeyframes.GROUP_POSITION);
+            groups.add(ReplayKeyframes.GROUP_ROTATION);
+        }
+
+        if (this.isRecordingGamepad() && this.gamepadSticks.isUsed())
+        {
+            groups.addAll(FilmGamepadSticks.getGroups(this.isExtraMode()));
+        }
+        else if (mode != 0)
+        {
+            groups.add(MOUSE_GROUPS.get(mode - 1));
+        }
+
+        return groups;
+    }
+
     public void setMouseMode(int mode)
     {
+        mode %= 6;
+
+        this.gamepadSticks.yield();
+
         if (!ClientNetwork.isIsBBSModOnServer() && mode == 0)
         {
             mode = 1;
@@ -310,7 +369,11 @@ public class FilmActorControl
             controller.update();
         }
 
-        if (!this.isMouseLookMode())
+        if (this.isRecordingGamepad() && this.gamepadSticks.isUsed())
+        {
+            this.gamepadSticks.write(controller.getExtraVariables(), this.isExtraMode());
+        }
+        else if (!this.isMouseLookMode())
         {
             int index = this.getMouseMode() - 1;
             float[] extraVariables = controller.getExtraVariables();
@@ -352,6 +415,11 @@ public class FilmActorControl
                 float xx = (float) this.look.getDeltaY() / sensitivity;
                 float yy = (float) this.look.getDeltaX() / sensitivity;
 
+                if (xx != 0F || yy != 0F)
+                {
+                    this.gamepadSticks.yield();
+                }
+
                 this.mouseStick.add(xx, yy);
                 this.mouseStick.x = MathUtils.clamp(this.mouseStick.x, -1F, 1F);
                 this.mouseStick.y = MathUtils.clamp(this.mouseStick.y, -1F, 1F);
@@ -380,9 +448,15 @@ public class FilmActorControl
             return;
         }
 
+        int color = Colors.setA(Colors.WHITE, 0.5F);
+        boolean gamepad = this.gamepadSticks.isUsed();
         String label = UIKeys.FILM_GROUPS_LEFT_STICK.get();
 
-        if (mode == 2)
+        if (gamepad)
+        {
+            label = UIKeys.FILM_GROUPS_GAMEPAD.get();
+        }
+        else if (mode == 2)
         {
             label = UIKeys.FILM_GROUPS_RIGHT_STICK.get();
         }
@@ -401,11 +475,17 @@ public class FilmActorControl
 
         context.batcher.textCard(label, area.x + 5, area.ey() - 5 - context.batcher.getFont().getHeight(), Colors.WHITE, BBSSettings.primaryColor(Colors.A100));
 
+        if (gamepad)
+        {
+            this.gamepadSticks.renderGuides(context, area, this.isExtraMode(), color);
+
+            return;
+        }
+
         int ww = (int) (Math.min(area.w, area.h) * 0.75F);
         int hh = ww;
         int x = area.x + (area.w - ww) / 2;
         int y = area.y + (area.h - hh) / 2;
-        int color = Colors.setA(Colors.WHITE, 0.5F);
 
         context.batcher.outline(x, y, x + ww, y + hh, color);
 

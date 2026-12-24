@@ -22,6 +22,9 @@ final class OutlineView implements AutoCloseable
     private int groups;
     private float radius;
     private int sceneSampleRadius;
+    /** Whether an outline of this frame goes around the cubes, and how many marks its models have taken. */
+    private boolean cubes;
+    private int cubeMarks;
     /** The clock of the rainbow of the styles of this frame, in seconds, or NaN when no style has one. */
     private float rainbowSeconds = Float.NaN;
     private boolean rainbowDeterministic;
@@ -42,6 +45,22 @@ final class OutlineView implements AutoCloseable
         this.gradients.set(this.groups, gradient);
 
         return this.groups;
+    }
+
+    /** An outline of this frame goes around the cubes: what is captured from now on has the marks of its cubes. */
+    void useCubes()
+    {
+        this.cubes = true;
+    }
+
+    /** @return the number the marks of a model that has {@code count} of them begin after */
+    int reserveCubes(int count)
+    {
+        int base = this.cubeMarks;
+
+        this.cubeMarks += count;
+
+        return base;
     }
 
     /** Gives the gradient of a style id the frame of its form (see {@link OutlineGradientRows}); a style with no gradient ignores it. */
@@ -78,6 +97,8 @@ final class OutlineView implements AutoCloseable
         this.groups = 0;
         this.radius = 0F;
         this.sceneSampleRadius = 0;
+        this.cubes = false;
+        this.cubeMarks = 0;
     }
 
     void capture(Runnable geometry)
@@ -104,6 +125,7 @@ final class OutlineView implements AutoCloseable
                     this.populated = true;
                 }
 
+                this.targets.useCubes(this.cubes);
                 this.targets.mask.bind();
                 state.prepareMask(this.targets.width, this.targets.height);
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);
@@ -136,6 +158,8 @@ final class OutlineView implements AutoCloseable
     {
         try (RenderPassState state = new RenderPassState())
         {
+            /* An outline around the cubes that captured nothing asked for them after the last capture */
+            this.targets.useCubes(this.cubes);
             this.targets.copySceneDepth(state.draw, state.viewport[0], state.viewport[1]);
             RenderSystem.disableScissor();
             RenderSystem.disableDepthTest();
@@ -158,6 +182,11 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(3, this.targets.tilesNear.getMainTexture().id);
             horizontal.getUniform("Radius").set((int) Math.ceil(this.radius));
             horizontal.getUniform("SceneSampleRadius").set(this.sceneSampleRadius);
+            /* Without marks nothing reads them: any texture fills the slot */
+            int cubes = this.cubes ? this.targets.cubes.id : this.targets.mask.textures.get(0).id;
+
+            RenderSystem.setShaderTexture(4, cubes);
+            horizontal.getUniform("Cubes").set(this.cubes ? 1 : 0);
             horizontal.getUniform("Stretch").set(stretch[0], stretch[1]);
             FullscreenPass.draw(horizontal);
 
@@ -176,6 +205,8 @@ final class OutlineView implements AutoCloseable
             /* Without a gradient nothing reads the table: any texture fills the slot */
             RenderSystem.setShaderTexture(6, this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
             composite.getUniform("Radius").set((int) Math.ceil(this.radius));
+            RenderSystem.setShaderTexture(7, cubes);
+            composite.getUniform("Cubes").set(this.cubes ? 1 : 0);
             composite.getUniform("Stretch").set(stretch[0], stretch[1]);
             composite.getUniform("Seconds").set(Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
             FullscreenPass.draw(composite);

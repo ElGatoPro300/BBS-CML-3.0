@@ -21,8 +21,11 @@ final class OutlineTargets implements AutoCloseable
     Framebuffer tilesNear;
     Framebuffer horizontal;
     Texture sceneDepth;
+    /** The mark of the cube of every pixel of the mask, made the first time an outline goes around the cubes; {@code null} until then. */
+    Texture cubes;
     int width;
     int height;
+    private boolean cubesOn;
 
     void ensure(int width, int height)
     {
@@ -65,6 +68,43 @@ final class OutlineTargets implements AutoCloseable
         GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
         GL30.glClearBufferfv(GL30.GL_COLOR, 1, new float[] {0F, 0F, 0F, 0F});
         GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
+
+        if (this.cubesOn)
+        {
+            this.clearCubes();
+        }
+    }
+
+    /** Adds the marks of the cubes to what the mask is drawn into, or takes them out: a view with no outline around the cubes does not pay for them. */
+    void useCubes(boolean on)
+    {
+        if (this.cubesOn == on)
+        {
+            return;
+        }
+
+        this.cubesOn = on;
+
+        if (this.cubes == null)
+        {
+            this.cubes = OffscreenTextures.create(this.width, this.height, TextureFormat.RGBA_U8, GL11.GL_NEAREST);
+            this.mask.attach(this.cubes, GL30.GL_COLOR_ATTACHMENT2);
+        }
+
+        this.mask.bind();
+        this.mask.attachments(on ? 3 : 2);
+
+        if (on)
+        {
+            this.clearCubes();
+        }
+    }
+
+    private void clearCubes()
+    {
+        RenderSystem.disableScissor();
+        RenderSystem.colorMask(true, true, true, true);
+        GL30.glClearBufferfv(GL30.GL_COLOR, 2, new float[] {0F, 0F, 0F, 0F});
     }
 
     void copySceneDepth(int framebuffer, int x, int y)
@@ -100,5 +140,8 @@ final class OutlineTargets implements AutoCloseable
         this.tiles = null;
         this.tilesNear = null;
         this.sceneDepth = null;
+        /* Deleted with the mask it is attached to */
+        this.cubes = null;
+        this.cubesOn = false;
     }
 }

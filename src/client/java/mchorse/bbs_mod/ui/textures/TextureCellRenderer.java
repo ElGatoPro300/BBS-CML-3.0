@@ -21,13 +21,21 @@ public class TextureCellRenderer
     public static void render(UIContext context, TextureEntry entry, TextureBrowserImages images, int x, int y, int w, int h, boolean hover, boolean selected)
     {
         Batcher2D batcher = context.batcher;
-        int outline = selected ? BBSSettings.primaryColor(Colors.A100) : (hover ? 0x60ffffff : BBSSettings.outlineFor(BBSSettings.surfaceRecessed()));
-        int bg = selected ? (0x44000000 | (BBSSettings.primaryColor.get() & 0x30ffffff)) : (hover ? 0x2e000000 : (BBSSettings.isSurfaceBlur() ? 0x22000000 : BBSSettings.surfaceRecessed()));
+        int outline = selected ? TextureEditorStyle.accent() : (hover ? TextureEditorStyle.accentSoft() : BBSSettings.outlineFor(BBSSettings.surfaceRecessed()));
+        int bg = hover ? TextureEditorStyle.hover() : TextureEditorStyle.recessed();
 
         batcher.clip(x, y, w, h, context);
 
         /* Card background & outline */
-        batcher.box(x, y, x + w, y + h, bg);
+        if (selected)
+        {
+            batcher.box(x, y, x + w, y + h, TextureEditorStyle.recessed());
+            TextureEditorStyle.selectionGradient(batcher, x, y, x + w, y + h);
+        }
+        else
+        {
+            batcher.box(x, y, x + w, y + h, bg);
+        }
         batcher.outline(x, y, x + w, y + h, outline, selected ? 2 : 1);
 
         if (entry.folder())

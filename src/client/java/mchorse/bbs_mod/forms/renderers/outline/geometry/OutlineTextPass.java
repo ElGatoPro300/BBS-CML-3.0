@@ -109,7 +109,15 @@ public final class OutlineTextPass
                 continue;
             }
 
-            if (geometry != null && geometry.draw(layer, i, layers.size()))
+            boolean[] made = {false};
+            int index = i;
+
+            if (geometry != null)
+            {
+                OutlineGeometryPaint.layer(layer.style(), () -> made[0] = geometry.draw(layer, index, layers.size()));
+            }
+
+            if (made[0])
             {
                 continue;
             }

@@ -2,9 +2,10 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.OutlineGeometryTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFaceColors;
@@ -14,13 +15,20 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
-import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -158,6 +166,7 @@ public class OutlineGeometryCheck
         modifier.minBlock.set(4F);
         modifier.omitInner.set(false);
         modifier.alphaMask.set(false);
+        modifier.perCube.set(1F);
         modifier.textureMode.set(OutlineTextureMode.MIX.id);
         modifier.luminous.set(false);
         modifier.glow.set(2.5F);
@@ -174,6 +183,7 @@ public class OutlineGeometryCheck
 
         check(near(style.width(), 3F) && style.mode() == OutlineGeometryColorMode.FACES && style.rainbowSpeed() == 3F && style.rainbowScale() == 2F && near(style.minBlock(), 4F) && !style.omitInner() && !style.alphaMask(), "the numbers, the mode and the filters survive saving and loading");
         check(style.textureMode() == OutlineTextureMode.MIX && near(style.textureMix(), 0.75F) && Link.assets("textures/outline.png").equals(style.texture()), "the texture mode, the mix amount and the image survive saving and loading");
+        check(style.perCube() == OutlinePerCube.AROUND_CUBES && OutlineGeometryStyle.DEFAULT.perCube() == OutlinePerCube.AROUND_FORM, "the outline around every cube survives saving and loading, and a new outline goes around the form");
         check(near(style.glow(), 2.5F) && near(style.glowRadius(), 12F) && OutlineGeometryStyle.DEFAULT.glow() == 0F, "the glow and its radius survive saving and loading, and a new outline has no halo");
         check(near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, 1.0E9F, 999F).glow(), OutlineGeometryStyle.MAX_GLOW) && near(OutlineGeometryStyle.of(0xFFFFFFFF, 1F, null, null, 1F, 1F, false, 0F, 0F, true, true, 0F, true, null, 0.5F, null, true, -1F, Float.NaN).glowRadius(), OutlineGeometryStyle.DEFAULT_GLOW_RADIUS), "the glow is clamped to its range and a non-finite radius falls back to its default");
         check(!style.luminous() && OutlineGeometryStyle.DEFAULT.luminous() && new OutlineGeometryModifier().style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).luminous() && !type.getAnimatableParams().contains("luminous"), "luminous is stored and survives saving and loading; a new outline is luminous and the option is not keyed");
@@ -199,15 +209,15 @@ public class OutlineGeometryCheck
             }
         }
 
-        check(keyedFaces == 24 && type.getAnimatableParams().size() == 14 + 24 + 89 + 10 + 1 && type.getDopeTrackParams().size() == 14 + 24 + 89 + 10 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 15 + 24 + 89 + 10 + 1 && type.getDopeTrackParams().size() == 15 + 24 + 89 + 10 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
-        check(type.getExposedVariables().size() == 15 + 24 + 89 + 10, "every keyed channel is a declared variable");
+        check(type.getExposedVariables().size() == 16 + 24 + 89 + 10, "every keyed channel is a declared variable");
 
         /* The groups of tracks: one subgroup per color, and the width stays a plain track */
-        List<mchorse.bbs_mod.modifiers.registry.DopeParamGroup> groups = type.getDopeParamGroups();
-        Set<String> grouped = new java.util.HashSet<>();
+        List<DopeParamGroup> groups = type.getDopeParamGroups();
+        Set<String> grouped = new HashSet<>();
 
-        for (mchorse.bbs_mod.modifiers.registry.DopeParamGroup group : groups)
+        for (DopeParamGroup group : groups)
         {
             grouped.addAll(group.params());
         }
@@ -277,7 +287,7 @@ public class OutlineGeometryCheck
         check(odd.stops().size() == 3 && near(odd.stops().get(0).position(), 0F) && odd.stops().get(0).argb() == 0xFFFF0000 && odd.stops().get(1).argb() == 0xFF00FF00 && near(odd.stops().get(1).position(), 0F) && near(odd.stops().get(2).position(), 0.8F) && near(odd.tx(), 0F) && near(odd.pz(), 8F), "the positions wrap around 1 and are sorted, and a non-finite number of the transform is 0");
         check(OutlineGradient.of(null, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).equals(OutlineGradient.DEFAULT) && OutlineGradient.of(List.of(new OutlineGradient.Stop(0xFFFFFFFF, 0F)), 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F).stops().size() == 2, "a gradient with fewer than two colors is the default one");
 
-        List<OutlineGradient.Stop> many = new java.util.ArrayList<>();
+        List<OutlineGradient.Stop> many = new ArrayList<>();
 
         for (int i = 0; i < 20; i++)
         {
@@ -327,6 +337,28 @@ public class OutlineGeometryCheck
         check(near(ruledGradient.stops().get(1).position(), 0.25F) && ((ruledGradient.stops().get(1).argb() >> 16) & 255) == 0 && ((ruledGradient.stops().get(0).argb() >> 16) & 255) == 0 && ((OutlineGradient.DEFAULT_COLORS[1] >> 16) & 255) == 255, "a rule drives one channel and the position of one color of the gradient");
         check(other.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F).equals(OutlineGeometryStyle.DEFAULT), "a rule on one modifier does not touch another");
 
+        /* The outline goes from the form to every cube at once between two keys, and fades only when the first one is told to interpolate */
+        OutlineGeometryModifier cubes = new OutlineGeometryModifier();
+        ModifierKeyframeMaps cubeMaps = new ModifierKeyframeMaps("modifier_keyframes");
+        KeyframeChannel<Float> cubeKeys = (KeyframeChannel<Float>) cubeMaps.getOrCreate(ModifierKeyframePaths.path(cubes.instanceId.get(), OutlinePerCube.PARAM), KeyframeFactories.FLOAT);
+
+        cubeKeys.insert(0F, 0F);
+        cubeKeys.insert(10F, 1F);
+
+        check(cubes.style(ModifierKeyframeContext.FILM_REPLAY, cubeMaps, 5F).perCube() == 0F && cubes.style(ModifierKeyframeContext.FILM_REPLAY, cubeMaps, 10F).perCube() == 1F, "the keys of the outline around every cube hold");
+        cubeKeys.getKeyframes().get(0).getInterpolation().setInterp(Interpolations.LINEAR);
+        check(near(cubes.style(ModifierKeyframeContext.FILM_REPLAY, cubeMaps, 5F).perCube(), 0.5F), "a key that interpolates fades the inner lines");
+        check(OutlineGeometryStyle.DEFAULT.withPerCube(0.999F).perCube() == 1F && OutlineGeometryStyle.DEFAULT.withPerCube(0.001F) == OutlineGeometryStyle.DEFAULT, "a value that is almost one of the two ends is that end");
+
+        OutlineGeometryTable mixed = new OutlineGeometryTable();
+
+        mixed.contribute(OutlineGeometryStyle.DEFAULT, null, true);
+        mixed.contribute(OutlineGeometryStyle.DEFAULT.withPerCube(1F), null, true);
+
+        OutlineGeometryTable onlyCubes = mixed.onlyStyles((shown) -> shown.perCube() > 0F);
+
+        check(onlyCubes.formLayers().size() == 1 && near(onlyCubes.formLayers().get(0).inflate(), 1F) && mixed.onlyStyles((shown) -> shown.width() > 5F) == null, "the shells that are left out still count in the distance of the others");
+
         /* What a modifier contributes by scope, for the form being drawn and for the one it is nested in */
         ModifierEnv env = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
         OutlineGeometryModifier byForm = new OutlineGeometryModifier();
@@ -348,7 +380,7 @@ public class OutlineGeometryCheck
         OutlineGeometryTable inside = new OutlineGeometryTable();
 
         byLimb.targetFilter.scope.set(ModifierScope.LIMB.id);
-        byLimb.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/head", "bp/3/limb/arm", "bp/3/bp/5/limb/hand")));
+        byLimb.targetFilter.targets.set(new HashSet<>(List.of("limb/head", "bp/3/limb/arm", "bp/3/bp/5/limb/hand")));
         byLimb.contributeOutlineGeometry(new OutlineGeometryTarget(null, limbs, ""), env);
         byLimb.contributeOutlineGeometry(new OutlineGeometryTarget(null, inside, "bp/3/"), env);
 
@@ -356,7 +388,7 @@ public class OutlineGeometryCheck
         check(inside.limbs().equals(Set.of("limb/arm")), "in a nested form only its own limbs count, relative to the form, not the ones of the forms below it");
         check(limbs.layersOf(LimbTarget.boneId("head")).size() == 1 && limbs.layersOf(LimbTarget.boneId("torso")).isEmpty(), "the id of a group of the model finds the layers of its limb, and a limb that nothing names has none");
 
-        byLimb.targetFilter.targets.set(new java.util.HashSet<>(List.of("self")));
+        byLimb.targetFilter.targets.set(new HashSet<>(List.of("self")));
 
         OutlineGeometryTable whole = new OutlineGeometryTable();
 
@@ -372,7 +404,7 @@ public class OutlineGeometryCheck
         first.width.set(1F);
         second.width.set(2F);
         second.targetFilter.scope.set(ModifierScope.LIMB.id);
-        second.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/arm")));
+        second.targetFilter.targets.set(new HashSet<>(List.of("limb/arm")));
         first.contributeOutlineGeometry(new OutlineGeometryTarget(null, stacked, ""), env);
         second.contributeOutlineGeometry(new OutlineGeometryTarget(null, stacked, ""), env);
 

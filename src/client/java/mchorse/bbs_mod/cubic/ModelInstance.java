@@ -16,7 +16,7 @@ import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.BentLimb;
 import mchorse.bbs_mod.cubic.render.BentLimbCache;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
-import mchorse.bbs_mod.cubic.render.CubicGlintFadeRenderer;
+import mchorse.bbs_mod.cubic.render.CubicGroupDrawRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.CubicTextureRenderer;
@@ -31,6 +31,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
@@ -639,10 +640,10 @@ public class ModelInstance implements IModelInstance
             {
                 RenderSystem.setShader(program);
 
-                /* The glint takes its strength from one uniform and has no color slot: each group is drawn with the strength faded by its own alpha */
-                if (GlintModelPass.isDrawingLayer())
+                /* The glint takes its strength from one uniform and has no color slot: each group is drawn with the strength faded by its own alpha. An outline around every cube takes the mark of the group from one too */
+                if (GlintModelPass.isDrawingLayer() || OutlineCubeMarking.active())
                 {
-                    CubicRenderer.processRenderModel(new CubicGlintFadeRenderer(renderProcessor, program, formatOf(program)), null, stack, model);
+                    CubicRenderer.processRenderModel(new CubicGroupDrawRenderer(renderProcessor, program, formatOf(program)), null, stack, model);
 
                     return;
                 }

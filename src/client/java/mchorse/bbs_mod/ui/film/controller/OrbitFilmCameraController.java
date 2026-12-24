@@ -38,6 +38,9 @@ import java.util.Map;
 
 public class OrbitFilmCameraController implements ICameraController
 {
+    /** The flight keys move one step per frame here, so this is their speed at 60 FPS. */
+    private static final float FLIGHT_STEPS_PER_SECOND = 60F;
+
     private UIFilmController controller;
 
     public boolean enabled;
@@ -203,6 +206,18 @@ public class OrbitFilmCameraController implements ICameraController
         float speed = this.controller.panel.dashboard.orbit.getAngleSpeed();
 
         this.rotation.add(-deltaY * speed, -deltaX * speed);
+    }
+
+    /** Same as {@link mchorse.bbs_mod.camera.OrbitCamera#fly}, around the actor. */
+    public void fly(float left, float up, float forward, float yaw, float pitch, float delta)
+    {
+        if (!this.enabled || this.center)
+        {
+            return;
+        }
+
+        this.position.add(this.rotateVector(-left, up, -forward, this.rotation.y, this.rotation.x).mul(this.getSpeed() * delta * FLIGHT_STEPS_PER_SECOND));
+        this.rotation.add(-pitch, -yaw);
     }
 
     public void clearMovement()

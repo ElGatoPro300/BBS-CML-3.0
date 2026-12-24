@@ -17,6 +17,9 @@
         },
         {
             "name": "Sampler3"
+        },
+        {
+            "name": "Sampler4"
         }
     ],
     "uniforms": [
@@ -32,6 +35,14 @@
             "count": 1,
             "values": [
                 2
+            ]
+        },
+        {
+            "name": "Cubes",
+            "type": "int",
+            "count": 1,
+            "values": [
+                0
             ]
         },
         {

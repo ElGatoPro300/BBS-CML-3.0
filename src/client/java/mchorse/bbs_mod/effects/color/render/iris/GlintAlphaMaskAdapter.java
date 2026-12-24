@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
+import mchorse.bbs_mod.effects.color.render.PackBodyMask;
+
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
 import org.slf4j.LoggerFactory;
@@ -103,11 +105,11 @@ public final class GlintAlphaMaskAdapter
         /* From the end of the text to its start, so the positions that were found stay right */
         patched.replace(sample.start(), sample.end(), "texture(tex, bbsCoord)");
         patched.insert(main.end(), "\nvec2 bbsCoord = bbsGlintCoord(texCoord);\nif (bbsMaskOn != 0 && texture(bbsMask, bbsTexel).a < 0.1) { discard; }"
-            + "\nif (bbsUseMask != 0 && texelFetch(bbsBodyMask, ivec2(gl_FragCoord.xy), 0).a > 0.01) { discard; }");
+            + "\n" + PackBodyMask.CUT);
 
         /* The silhouette of the body: the fragments it covers are discarded while bbsUseMask is on (the glint over the outline of a translucent form, where the faces of the outline that must stay hidden
          * have no glint either); the same uniforms the entity programs have, so one scope (PackBodyMask) sets them */
-        String declarations = "in vec2 bbsTexel;\nin vec3 bbsFormPos;\nuniform sampler2D bbsMask;\nuniform int bbsMaskOn;\nuniform int bbsFormOn;\nuniform sampler2D bbsBodyMask;\nuniform int bbsUseMask;\n"
+        String declarations = "in vec2 bbsTexel;\nin vec3 bbsFormPos;\nuniform sampler2D bbsMask;\nuniform int bbsMaskOn;\nuniform int bbsFormOn;\n" + PackBodyMask.DECLARATIONS
             + (source.contains("uniform mat4 iris_TextureMat") ? "" : "uniform mat4 iris_TextureMat;\n")
             + "vec2 bbsGlintCoord(vec2 coord)\n{\nif (bbsFormOn == 0) { return coord; }\n"
             + "vec3 n = abs(cross(dFdx(bbsFormPos), dFdy(bbsFormPos)));\n"
