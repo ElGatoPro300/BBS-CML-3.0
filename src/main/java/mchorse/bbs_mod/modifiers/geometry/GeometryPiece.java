@@ -26,9 +26,22 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight, 
      * @param bone   the bone it is drawn with, whose motion it follows
      * @param box    the box around its faces at rest, in a space of its own
      * @param matrix from that space to the one of the root of the form, as it is posed
+     * @param rest   where its points are when its joint does not bend it, or {@code null} for something without one
      */
-    public record Part(String bone, AABB box, Matrix4f matrix)
+    public record Part(String bone, AABB box, Matrix4f matrix, Rest rest)
     {
+        /** Takes a point, and the direction the surface faces there ({@code null} when nobody asks), back to where they are at rest, in place and in the space of the box. */
+        @FunctionalInterface
+        public interface Rest
+        {
+            void apply(Vector3f point, Vector3f normal);
+        }
+
+        public Part(String bone, AABB box, Matrix4f matrix)
+        {
+            this(bone, box, matrix, null);
+        }
+
         /** One of the eight corners, in the space of the root. */
         public Vector3f corner(int index, Vector3f dest)
         {

@@ -2,7 +2,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 
-import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -50,10 +50,12 @@ public final class GeometryPoints
         return this.deform.body();
     }
 
-    /** @return from the space of the root of the form to the one of the faces at rest */
-    public Matrix4f toFaces()
+    /** Takes a point from the space of the root of the form to its place on the body at rest, see {@link BoneDeform#rest}. */
+    public Vector3f rest(Vector3f point)
     {
-        return this.deform.toFaces();
+        this.deform.rest(point, null);
+
+        return point;
     }
 
     /** @return the cell a point is of, or {@code null} when it is shared by several */

@@ -250,7 +250,7 @@ public final class SmearCurve implements MeshDeform
         {
             point.set(positions[i], positions[i + 1], positions[i + 2]);
 
-            float keep = this.noise.isNone() ? 1F : this.keep(points.toFaces().transformPosition(point, missing));
+            float keep = this.noise.isNone() ? 1F : this.keep(points.rest(missing.set(point)));
 
             rings.missing(point, missing).mul(keep);
             mover.move(point, keep, this.squash);

@@ -4,11 +4,13 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.types.variables.LimbRulesEdit;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierStackEditor;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierCompanionFoldPolicy;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -93,8 +95,13 @@ public final class SmearLimbsMenu
             }
 
             /* An undo while the menu was open can have taken the modifier away */
-            if (smear.getParent() instanceof ModifierStack)
+            if (smear.getParent() instanceof ModifierStack parent && parent.findByInstanceId(smear.instanceId.get()) == smear)
             {
+                if (smear.targetFilter.getScope() != ModifierScope.LIMB)
+                {
+                    ModifierCompanionFoldPolicy.applyForScope(smear.instanceId.get(), ModifierScope.LIMB);
+                }
+
                 smear.separateBones.set(choice.separate());
                 variables[0] = edit.apply(choice.limbs(), choice.params(), choice.together());
             }

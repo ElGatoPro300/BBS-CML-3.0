@@ -6,16 +6,17 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * What the geometry modifiers do to the faces of a bone in one draw. It is read and never changed, so it goes with the pose to the draws that wait. Zero-UI.
  *
  * @param toRoot  from the space of the faces to the one of the root of the form, as the bone is posed
- * @param toFaces the way back
+ * @param toBody  from the space of the root to the one of the body
  * @param body    what the faces are of: a point is on one side of it or on the other
  * @param key     everything it depends on
  */
-public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toFaces, GeometryPiece.Part body, GeometryKey key)
+public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, GeometryPiece.Part body, GeometryKey key)
 {
     /**
      * @param body what the faces are of, or {@code null} when it was not measured
@@ -35,6 +36,7 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toFaces,
             return null;
         }
 
+        Matrix4f toBody = new Matrix4f(body.matrix()).invert();
         AABB box = body.box();
         GeometryKey key = new GeometryKey().add(toRoot).add(chain.matrix() == null).add(body.matrix())
             .add((float) box.x).add((float) box.y).add((float) box.z).add((float) box.w).add((float) box.h).add((float) box.d);
@@ -55,7 +57,29 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toFaces,
             }
         }
 
-        return new BoneDeform(chain, new Matrix4f(toRoot), toFaces, body, key);
+        return new BoneDeform(chain, new Matrix4f(toRoot), toBody.isFinite() ? toBody : toFaces, body, key);
+    }
+
+    /**
+     * Takes a point back to where it is on the body with nothing done to it, not even by its joint. It is the same place for the limb, what is worn over it and
+     * its outline, whatever space each of them has its faces in: a pattern that goes by it falls on all of them alike, and does not run over them.
+     *
+     * @param point  in the space of the root of the form; it is changed in place
+     * @param normal where the surface faces there, or {@code null}
+     */
+    public void rest(Vector3f point, Vector3f normal)
+    {
+        this.toBody.transformPosition(point);
+
+        if (normal != null)
+        {
+            this.toBody.transformDirection(normal);
+        }
+
+        if (this.body.rest() != null)
+        {
+            this.body.rest().apply(point, normal);
+        }
     }
 
     /** Whether the points are moved. If not, only some cells are left out, and the matrix of the chain does the rest when it is drawn. */

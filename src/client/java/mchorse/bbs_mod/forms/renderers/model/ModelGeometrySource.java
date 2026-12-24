@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.bend.BendDeformer;
+import mchorse.bbs_mod.cubic.bend.BendRest;
 import mchorse.bbs_mod.cubic.data.model.GroupShape;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -107,6 +109,15 @@ final class ModelGeometrySource extends LimbGeometrySource
         }
     }
 
+    /** @return the way back from the bend of the joint of a limb, or {@code null} for a straight one */
+    private static GeometryPiece.Part.Rest restOf(ModelGroup group)
+    {
+        ModelGroup limb = group.getLimb();
+        BendDeformer deformer = limb.createDeformer();
+
+        return deformer == null ? null : new BendRest(limb.joint, deformer, limb.initial.pivot)::restore;
+    }
+
     /** All the groups of a limb are one thing, in the space of the first of them. */
     @Override
     GeometryPiece.Part faces(String bone)
@@ -118,6 +129,7 @@ final class ModelGeometrySource extends LimbGeometrySource
             Vector3f corner = new Vector3f();
             Matrix4f first = null;
             Matrix4f back = null;
+            GeometryPiece.Part.Rest rest = null;
 
             for (Drawn limb : this.drawn.getOrDefault(name, List.of()))
             {
@@ -134,6 +146,7 @@ final class ModelGeometrySource extends LimbGeometrySource
                 {
                     first = limb.position();
                     back = new Matrix4f(first).invert();
+                    rest = restOf(limb.group());
                 }
 
                 for (int i = 0; i < 8; i++)
@@ -150,7 +163,7 @@ final class ModelGeometrySource extends LimbGeometrySource
                 }
             }
 
-            return first == null ? null : new GeometryPiece.Part(name, AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z), back.isFinite() ? first : new Matrix4f());
+            return first == null ? null : new GeometryPiece.Part(name, AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z), back.isFinite() ? first : new Matrix4f(), back.isFinite() ? rest : null);
         });
     }
 

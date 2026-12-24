@@ -33,6 +33,8 @@ public final class LimbRulesEdit
     private final List<Modifier> host;
     private final ModifierKeyframeMaps maps;
     private final List<LimbRule> rules;
+    /** The modifier the values are in, or {@code null} when there are none yet. */
+    private final VariablesModifier owner;
 
     /**
      * @param target the modifier; it does not have to be in a stack yet
@@ -45,6 +47,7 @@ public final class LimbRulesEdit
         this.host = host;
         this.maps = maps;
         this.rules = LimbRule.of(target, host);
+        this.owner = this.rules.isEmpty() ? null : this.rules.get(0).owner();
     }
 
     /** @return the limbs it acts on: the stored ones and the ones that are keyed */
@@ -113,7 +116,9 @@ public final class LimbRulesEdit
             this.choose(limbs);
             this.remove(limbs, params);
 
-            return this.add(stack, limbs, params, together);
+            VariablesModifier owner = this.add(stack, limbs, params, together);
+
+            return this.clear(owner) ? null : owner;
         }
         finally
         {
@@ -242,7 +247,7 @@ public final class LimbRulesEdit
 
         for (LimbRule rule : this.rules)
         {
-            if (rule.owner() == this.rules.get(0).owner() && rule.param().equals(param) && !seen.add(rule.variable().uid.get()))
+            if (rule.owner() == this.owner && rule.param().equals(param) && !seen.add(rule.variable().uid.get()))
             {
                 return rule.variable();
             }
@@ -253,7 +258,7 @@ public final class LimbRulesEdit
 
     private VariablesModifier add(ModifierStack stack, Collection<String> limbs, Collection<String> params, boolean together)
     {
-        VariablesModifier owner = this.rules.isEmpty() ? null : this.rules.get(0).owner();
+        VariablesModifier owner = this.owner;
         VariablesModifier made = null;
 
         for (String param : params)
@@ -286,6 +291,36 @@ public final class LimbRulesEdit
         }
 
         return owner;
+    }
+
+    /**
+     * Takes the modifier the values were in out of its stack when nothing is left in it.
+     *
+     * @return whether it did
+     */
+    private boolean clear(VariablesModifier owner)
+    {
+        if (owner == null || owner != this.owner || !owner.variables.getAllTyped().isEmpty() || !owner.rules.getAllTyped().isEmpty()
+            || this.isKeyed(owner) || !(owner.getParent() instanceof ModifierStack stack))
+        {
+            return false;
+        }
+
+        stack.removeModifier(owner);
+
+        return true;
+    }
+
+    private boolean isKeyed(Modifier modifier)
+    {
+        boolean[] keyed = {false};
+
+        if (this.maps != null)
+        {
+            this.maps.forEachPath((path) -> keyed[0] |= modifier.instanceId.get().equals(ModifierKeyframePaths.extractInstanceId(path)));
+        }
+
+        return keyed[0];
     }
 
     /** A variable that starts as the modifier is, with its keys too, so nothing changes until it does. */

@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers.smear;
 
-import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
@@ -23,6 +22,8 @@ public record SmearDissolve(float amount, float start, float size, int seed)
     private static final float MIN_SIZE = 0.25F;
     /** Between the patterns of the six ways a face can look at. */
     private static final int APART = 4096;
+    /** The middle of a block of something half a texel bigger than the limb is right between two places, and the rounding would say another one in each frame. */
+    private static final float ASIDE = 1F / 32F;
 
     public SmearDissolve
     {
@@ -48,30 +49,34 @@ public record SmearDissolve(float amount, float start, float size, int seed)
         return Math.max(1, (int) Math.ceil(blocks - 0.501F));
     }
 
-    /** @param behind how far to the end of the smear the block is, 0 to 1 */
-    boolean keeps(GeometryBlock block, float behind)
+    /**
+     * @param behind how far to the end of the smear a block is, 0 to 1
+     * @return how many of the blocks there are gone; none up to 0
+     */
+    float part(float behind)
     {
-        float part = Math.min(1F, (behind - this.start) / (1F - this.start)) * this.amount;
-
-        return !(part > 0F) || this.noise(block) >= part;
+        return Math.min(1F, (behind - this.start) / (1F - this.start)) * this.amount;
     }
 
     /**
      * It goes by the place of the block on the side of the limb it is on, and not by its face: a skin and the clothes over it lose the same blocks, or the holes
      * of one would be covered by the other.
+     *
+     * @param point  the middle of the block on the limb at rest
+     * @param normal where its face looks there
+     * @return the block is gone when more than this are, 0 to 1
      */
-    private float noise(GeometryBlock block)
+    float noise(Vector3f point, Vector3f normal)
     {
-        Vector3f normal = block.normal();
         int across = new Vector3f(normal).absolute().maxComponent();
         int side = across * 2 + (normal.get(across) < 0F ? 1 : 0);
 
-        return TextureTweenMask.blockNoise(this.place(block, (across + 1) % 3) + side * APART, this.place(block, (across + 2) % 3), this.seed);
+        return TextureTweenMask.blockNoise(this.place(point, (across + 1) % 3) + side * APART, this.place(point, (across + 2) % 3), this.seed);
     }
 
-    private int place(GeometryBlock block, int axis)
+    private int place(Vector3f point, int axis)
     {
-        return (int) Math.floor(block.centre().get(axis) * GeometryEdge.TEXELS / this.size);
+        return (int) Math.floor(point.get(axis) * GeometryEdge.TEXELS / this.size + ASIDE);
     }
 
     void key(GeometryKey key)
