@@ -25,8 +25,6 @@ import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.Minecraft;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -41,6 +39,7 @@ public class UIContext implements IViewportStack
     public final UITooltip tooltip;
     public final UIKeybinds keybinds;
     public final UINotifications notifications;
+    public final TextComposition composition = new TextComposition(this);
     public IFocusedUIElement activeElement;
     public UIContextMenu contextMenu;
 
@@ -374,8 +373,7 @@ public class UIContext implements IViewportStack
 
         this.activeElement = element;
 
-        /* Since 26.3 the SDL window only delivers typed text while text input is started. */
-        Minecraft.getInstance().textInputManager().onTextInputFocusChange(this, this.activeElement != null);
+        this.composition.setTyping(this.activeElement != null);
 
         if (this.activeElement != null)
         {

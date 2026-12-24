@@ -132,7 +132,7 @@ public abstract class UIBaseMenu
         this.appliedCursor = Cursors.apply(Cursors.Cursor.ARROW, this.appliedCursor);
 
         /* A focused textbox started SDL text input; don't leave it running in game */
-        Minecraft.getInstance().textInputManager().stopTextInput(this.context);
+        this.context.composition.setTyping(false);
     }
 
     /** Lets go of what the gamepad and the fingers hold here, for when the menu stops receiving input. */
@@ -404,6 +404,7 @@ public abstract class UIBaseMenu
             CoopSessionClient.renderPopup(this.context.batcher, this.width, this.height);
         }
 
+        this.context.composition.render(this.width);
         this.touchInput.render(this);
         this.gamepadInput.render(this);
         this.postRenderMenu(context);

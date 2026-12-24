@@ -11,15 +11,18 @@ import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLMouse;
 import org.lwjgl.sdl.SDLStdinc;
 import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.sdl.SDL_DropEvent;
 import org.lwjgl.sdl.SDL_Event;
 import org.lwjgl.sdl.SDL_KeyboardEvent;
 import org.lwjgl.sdl.SDL_MouseButtonEvent;
 import org.lwjgl.sdl.SDL_MouseWheelEvent;
 import org.lwjgl.sdl.SDL_Rect;
+import org.lwjgl.sdl.SDL_TextEditingEvent;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -44,6 +47,10 @@ public final class NativeWindowFactory
         private double cursorX;
         private double cursorY;
         private boolean closed;
+        private boolean typing;
+        /** Where the text is typed: x, y, width and height. */
+        private int[] textArea = new int[4];
+        private final List<String> dropped = new ArrayList<>();
 
         private Surface(String title)
         {
@@ -378,12 +385,12 @@ public final class NativeWindowFactory
             }
             else if (type == SDLEvents.SDL_EVENT_WINDOW_FOCUS_GAINED)
             {
-                SDLKeyboard.SDL_StartTextInput(this.handle);
+                this.updateTextInput(true);
                 target.focusChanged(true);
             }
             else if (type == SDLEvents.SDL_EVENT_WINDOW_FOCUS_LOST)
             {
-                SDLKeyboard.SDL_StopTextInput(this.handle);
+                this.updateTextInput(false);
                 target.focusChanged(false);
             }
             else if (type == SDLEvents.SDL_EVENT_MOUSE_BUTTON_DOWN || type == SDLEvents.SDL_EVENT_MOUSE_BUTTON_UP)
@@ -414,6 +421,85 @@ public final class NativeWindowFactory
                 {
                     text.codePoints().forEach(target::text);
                 }
+            }
+            else if (type == SDLEvents.SDL_EVENT_TEXT_EDITING)
+            {
+                SDL_TextEditingEvent edit = event.edit();
+                String text = edit.textString();
+
+                target.composing(text == null ? "" : text, edit.start(), edit.length());
+            }
+            else if (type >= SDLEvents.SDL_EVENT_DROP_FILE && type <= SDLEvents.SDL_EVENT_DROP_POSITION)
+            {
+                this.drop(target, type, event.drop());
+            }
+        }
+
+        /** Several files come one by one, between a begin and a complete. */
+        private void drop(Listener target, int type, SDL_DropEvent event)
+        {
+            if (type == SDLEvents.SDL_EVENT_DROP_BEGIN)
+            {
+                this.dropped.clear();
+            }
+            else if (type == SDLEvents.SDL_EVENT_DROP_FILE)
+            {
+                String path = event.dataString();
+
+                if (path != null)
+                {
+                    this.dropped.add(path);
+                }
+            }
+            else if (type == SDLEvents.SDL_EVENT_DROP_COMPLETE && !this.dropped.isEmpty())
+            {
+                target.filesDropped(List.copyOf(this.dropped));
+                this.dropped.clear();
+            }
+        }
+
+        @Override
+        public void setTextInput(boolean typing)
+        {
+            this.typing = typing;
+            this.updateTextInput(this.focused());
+        }
+
+        private void updateTextInput(boolean focused)
+        {
+            if (this.closed)
+            {
+                return;
+            }
+
+            if (this.typing && focused)
+            {
+                SDLKeyboard.SDL_StartTextInput(this.handle);
+            }
+            else
+            {
+                SDLKeyboard.SDL_StopTextInput(this.handle);
+            }
+        }
+
+        @Override
+        public void setTextInputArea(int x, int y, int w, int h)
+        {
+            int[] area = {x, y, w, h};
+
+            if (this.closed || Arrays.equals(area, this.textArea))
+            {
+                return;
+            }
+
+            this.textArea = area;
+
+            try (MemoryStack stack = MemoryStack.stackPush())
+            {
+                SDL_Rect.Buffer rect = SDL_Rect.malloc(1, stack);
+
+                rect.get(0).set(x, y, w, h);
+                SDLKeyboard.SDL_SetTextInputArea(this.handle, rect, 0);
             }
         }
 
