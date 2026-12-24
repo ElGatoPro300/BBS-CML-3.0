@@ -86,6 +86,8 @@ public final class SceneMeshCompiler
                 palette[rig.bone(node).index].set(rig.bone(node).mat).mul(skin.inverseBind()[joint]);
             }
         }
+
+        for (int node = 0; node < scene.nodes().size(); node++) rig.bone(node).shape(palette[rig.bone(node).index]);
     }
 
     public static float[] normals(float[] positions)

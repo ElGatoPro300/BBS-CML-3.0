@@ -116,6 +116,12 @@ public class BOBJModel implements IModel
         return this.meshData;
     }
 
+    /** Leaves in the armature of every mesh the matrices it is drawn with, for the pose the bones have now. */
+    public void poseMeshes()
+    {
+        this.armature.setupMatrices();
+    }
+
     public BOBJModelVAO getVao()
     {
         return this.vao;

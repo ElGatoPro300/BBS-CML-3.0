@@ -1,0 +1,110 @@
+package mchorse.bbs_mod.forms.renderers.mob;
+
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
+
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The bones of a mob and everything drawn with each one, taken from a draw of the mob that shows nothing: only its renderer knows where they are, and the
+ * geometry modifiers have to know before the draw that counts.
+ */
+public final class MobMeasure
+{
+    private static MobMeasure active;
+
+    private final MatrixCache bones = new MatrixCache();
+    private final Map<String, List<GeometryPiece.Part>> parts = new HashMap<>();
+
+    /** @return whether what the mob draws now is only being measured */
+    public static boolean isActive()
+    {
+        return active != null;
+    }
+
+    public static void cuboid(ModelPart part, ModelPart.Cuboid cuboid, MatrixStack.Entry entry)
+    {
+        String bone = MobPoseRenderContext.limbOf(part);
+
+        DrawnParts.cuboid(active.partsOf(bone), bone, cuboid, entry.getPositionMatrix());
+    }
+
+    public static void item(LivingEntity holder, ItemStack item, ModelTransformationMode mode, boolean left, MatrixStack stack)
+    {
+        String bone = MobPoseRenderContext.limbOf(null);
+
+        DrawnParts.item(active.partsOf(bone), bone, item, holder.getWorld(), holder, mode, left, stack);
+    }
+
+    /** Runs a draw of the mob that is only measured. */
+    void during(Runnable draw)
+    {
+        MobMeasure previous = active;
+
+        active = this;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            active = previous;
+        }
+    }
+
+    /** The bones of the mob, by their names. The body parts of a mob hang from the form and from none of them. */
+    public MatrixCache bones()
+    {
+        return this.bones;
+    }
+
+    void bone(String name, Matrix4f matrix, Matrix4f origin)
+    {
+        this.bones.put(name, new MatrixCacheEntry(matrix, origin, null, new Matrix4f()));
+    }
+
+    /** Takes some bones from another measure: the ones a Step shows at another time. */
+    public void take(MobMeasure other, Collection<String> names)
+    {
+        for (String name : names)
+        {
+            if (other.bones.has(name))
+            {
+                this.bones.put(name, other.bones.get(name));
+            }
+
+            this.parts.remove(name);
+
+            if (other.parts.containsKey(name))
+            {
+                this.parts.put(name, other.parts.get(name));
+            }
+        }
+    }
+
+    boolean isEmpty()
+    {
+        return this.parts.values().stream().allMatch(List::isEmpty);
+    }
+
+    /** What is drawn with a bone; it can be added to. */
+    List<GeometryPiece.Part> partsOf(String bone)
+    {
+        return this.parts.computeIfAbsent(bone, (key) -> new ArrayList<>());
+    }
+}

@@ -115,11 +115,11 @@ public class SmearModifierType implements IModifierType
         return true;
     }
 
-    /** Only a model is stretched by itself; the rest of the forms go along with the limb of a model they hang from. */
+    /** A form with no body has nothing to stretch, but in its body parts. */
     @Override
     public ModifierCompatibility evaluateFormSupport(FormCapabilities form)
     {
-        return form == null || form.formTypeId.isEmpty() || form.formTypeId.equals(FormCapabilities.MODEL_FORM_TYPE_ID)
+        return form == null || form.hasBody() || form.hasBodyParts
             ? ModifierCompatibility.OK
             : new ModifierCompatibility(ModifierCompatibilityReason.INCOMPATIBLE_FORM_TYPE, form.formTypeId);
     }

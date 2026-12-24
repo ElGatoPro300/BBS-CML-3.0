@@ -30,6 +30,12 @@ public final class MotionPath
      */
     MotionPath(List<MotionSample> samples, MotionFrame frame, float cutDistance)
     {
+        this(samples, frame, cutDistance, false);
+    }
+
+    /** @param facing whether the form always stands as it does now, whatever it turned */
+    MotionPath(List<MotionSample> samples, MotionFrame frame, float cutDistance, boolean facing)
+    {
         MotionSample now = samples.get(0);
         Matrix4f place = frame.place(now, now);
 
@@ -38,11 +44,13 @@ public final class MotionPath
         this.end = isFlat(place) ? 0 : beforeCut(samples, cutDistance);
         this.form = new Matrix4f[this.end + 1];
 
-        Matrix4f back = this.end == 0 ? null : place.invert();
+        Matrix4f back = this.end == 0 ? null : new Matrix4f(place).invert();
 
         for (int step = 1; step <= this.end; step++)
         {
-            this.form[step] = new Matrix4f(back).mul(frame.place(samples.get(step), now));
+            Matrix4f then = frame.place(samples.get(step), now);
+
+            this.form[step] = new Matrix4f(back).mul(facing ? then.set3x3(place) : then);
         }
     }
 

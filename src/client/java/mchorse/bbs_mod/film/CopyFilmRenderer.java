@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
@@ -75,10 +76,11 @@ public final class CopyFilmRenderer
     }
 
     /**
-     * @param form the entity's form (the one the original is about to draw)
-     * @param cx   camera position the film matrices are relative to (or the relative-mode origin)
+     * @param form   the entity's form (the one the original is about to draw)
+     * @param motion the motion of the original, which its copies have at their own moment; {@code null} when nothing asks for it
+     * @param cx     camera position the film matrices are relative to (or the relative-mode origin)
      */
-    public static void renderCopies(FilmControllerContext context, Form form, double cx, double cy, double cz, boolean relative)
+    static void renderCopies(FilmControllerContext context, Form form, FilmMotion motion, double cx, double cy, double cz, boolean relative)
     {
         Replay replay = context.replay;
         IEntity entity = context.entity;
@@ -138,6 +140,11 @@ public final class CopyFilmRenderer
         HeldState items = HeldState.capture(entity);
         Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
+        if (motion != null)
+        {
+            motion.find(plan.stream().skip(1).filter(CopyFilmRenderer::isDrawn).map((instance) -> instance.poseTime(lead)).toList());
+        }
+
         /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
         EntityAngleOffsets originalOffsets = form.modifierPlayback.getReplayAngleOffsets();
 
@@ -148,9 +155,9 @@ public final class CopyFilmRenderer
             {
                 CopyInstance instance = plan.get(i);
 
-                if (instance.visible() && instance.alpha() > 0.001D)
+                if (isDrawn(instance))
                 {
-                    drawCopy(context, form, replay, entity, saved, generator, instance, weights, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
+                    drawCopy(context, form, motion, replay, entity, saved, generator, instance, weights, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
                 }
             }
         }
@@ -162,9 +169,17 @@ public final class CopyFilmRenderer
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
             /* The copies start from the stepped time, which can be behind now by a step: the bake has to reach back that much more */
-            CopyAdapters.armBake(form, now, CopyNesting.window(levels) + timeline.lagOf(TimeTarget.ANY, now, generator.modifier()));
+            double reach = CopyNesting.window(levels) + timeline.lagOf(TimeTarget.ANY, now, generator.modifier());
+
+            CopyAdapters.armBake(form, now, reach);
+            MotionBakes.reach(form, reach);
             CopyAdapters.armPoseResultSide(form, generator, ordered);
         }
+    }
+
+    private static boolean isDrawn(CopyInstance instance)
+    {
+        return instance.visible() && instance.alpha() > 0.001D;
     }
 
     /**
@@ -197,6 +212,7 @@ public final class CopyFilmRenderer
     private static void drawCopy(
         FilmControllerContext context,
         Form form,
+        FilmMotion motion,
         Replay replay,
         IEntity entity,
         FilmEntityState present,
@@ -302,6 +318,8 @@ public final class CopyFilmRenderer
 
         MatrixStackUtils.multiply(stack, target);
 
+        Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
+
         CopyRenderer.applyGroupPose(stack, form);
         CopyRenderer.applyLocalTransform(stack, state);
 
@@ -319,12 +337,18 @@ public final class CopyFilmRenderer
         float itemShift = ItemTimeShift.begin(now - (poseT + poseShift));
         long itemFreeze = instance.frozen() && !instance.livePose() ? ItemTimeShift.beginFrozen(instance.time()) : ItemTimeShift.frozenKey();
 
+        if (motion != null)
+        {
+            motion.beginCopy(instance.poseTime(lead), CopyRenderer.motionOf(instance, actor, stack));
+        }
+
         try
         {
             FormUtilsClient.render(form, formContext);
         }
         finally
         {
+            MotionBakes.end(form);
             ItemTimeShift.end(itemShift);
             ItemTimeShift.endFrozen(itemFreeze);
             limbs.restore();

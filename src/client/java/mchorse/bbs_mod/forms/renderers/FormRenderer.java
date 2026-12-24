@@ -28,6 +28,7 @@ import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
@@ -73,10 +74,13 @@ public abstract class FormRenderer <T extends Form>
     public final StepLiveHold.State stepLive = new StepLiveHold.State();
     /** Where the form was drawn, for the modifiers that follow its motion (see MotionBakes). */
     public final MotionBake motion = new MotionBake();
+    /** What the geometry modifiers do to the form in its draw; a model has its own (see ModelFormGeometry). */
+    protected final FormGeometry geometry;
 
     public FormRenderer(T form)
     {
         this.form = form;
+        this.geometry = new FormGeometry(form);
     }
 
     public T getForm()
@@ -246,7 +250,12 @@ public abstract class FormRenderer <T extends Form>
                     OutlineGroupShells.note(this.form);
                 }
 
+                this.prepareGeometry(context);
+
+                Matrix4f undeformed = context.deform(this.geometry.whole());
+
                 this.render3D(context);
+                context.straighten(undeformed);
 
                 if (isPicking)
                 {
@@ -266,6 +275,9 @@ public abstract class FormRenderer <T extends Form>
         }
         finally
         {
+            /* The previews draw the body parts by themselves, and there nothing is done to the form */
+            this.geometry.clear();
+
             if (shadowCaster)
             {
                 shadowCasters.exit();
@@ -301,7 +313,7 @@ public abstract class FormRenderer <T extends Form>
      */
     protected Runnable keepDrawState()
     {
-        return () -> {};
+        return this.geometry.keep();
     }
 
     /** The same for the form and everything that hangs from it. */
@@ -477,6 +489,25 @@ public abstract class FormRenderer <T extends Form>
         context.stencilMap.addPicking(this.form);
     }
 
+    /** Works out what the geometry modifiers do in the draw that comes next. A form without bones is one thing. */
+    protected void prepareGeometry(FormRenderingContext context)
+    {
+        this.geometry.clear();
+
+        if (this.geometry.isAsked(context))
+        {
+            Matrix4f drawn = this.facesCamera() ? context.facing() : new Matrix4f();
+
+            this.geometry.prepare(new WholeGeometrySource(this, context, drawn), context, this.facesCamera());
+        }
+    }
+
+    /** Whether the form always faces the camera, whatever it hangs from. */
+    protected boolean facesCamera()
+    {
+        return false;
+    }
+
     protected void render3D(FormRenderingContext context)
     {}
 
@@ -487,9 +518,24 @@ public abstract class FormRenderer <T extends Form>
             return;
         }
 
+        Matrix4f matrix = this.geometry.bodyParts(PieceReach.FORM);
+        Matrix4f undeformed = context.getUndeformed();
+
+        if (matrix != null)
+        {
+            context.stack.push();
+            context.deform(matrix);
+        }
+
         for (BodyPart part : this.form.parts.getAllTyped())
         {
             this.renderBodyPart(part, context);
+        }
+
+        if (matrix != null)
+        {
+            context.undeform(undeformed);
+            context.stack.pop();
         }
     }
 
@@ -591,6 +637,13 @@ public abstract class FormRenderer <T extends Form>
      */
     protected GeometryAbove geometryAbove(BodyPart part, GeometryAbove above)
     {
+        GeometryAbove own = this.geometry.above(part.bone.get());
+
+        if (own != null)
+        {
+            return own;
+        }
+
         return above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of());
     }
 
@@ -618,6 +671,19 @@ public abstract class FormRenderer <T extends Form>
         {
             this.measureBodyPart(part, bone, new Matrix4f(root).mul(MotionBakes.hold(this.form, part.bone.get())), out);
         }
+    }
+
+    /** @return the body parts of a form that has no bones to hang them from, as they are going to be drawn */
+    protected final List<GeometryPiece.Part> measureBodyParts(FormRenderingContext context)
+    {
+        List<GeometryPiece.Part> parts = new ArrayList<>();
+
+        if (!context.skipBodyParts)
+        {
+            this.measureBodyParts(PieceReach.FORM, new Matrix4f(), parts);
+        }
+
+        return parts;
     }
 
     /** @param hold from the bone of this form the body part hangs from to where it is measured; it is changed */

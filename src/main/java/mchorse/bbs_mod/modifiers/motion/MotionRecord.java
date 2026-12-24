@@ -53,6 +53,14 @@ public final class MotionRecord<S>
         return this.drawn.isEmpty() ? now : Math.min(now, this.drawn.firstTime());
     }
 
+    /** @return the last moment that was drawn for one just after it (the present of a frame that is not drawn yet), or the same moment */
+    public double drawnTime(double time)
+    {
+        double last = this.drawn.isEmpty() ? time : this.drawn.lastTime();
+
+        return time > last && time - last <= MAX_GAP ? last : time;
+    }
+
     /** @param held see {@link MotionPast#at} */
     public S at(double time, boolean held, boolean evaluated)
     {

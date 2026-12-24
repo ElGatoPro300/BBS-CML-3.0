@@ -117,7 +117,7 @@ final class ModelFormEquipmentPass
             {
                 Matrix4f matrix = this.bones.get(place.group).attachment();
 
-                if (matrix != null && ModelGeometrySource.limbOf(model, place.group).equals(limb))
+                if (matrix != null && LimbGeometrySource.limbOf(model, place.group).equals(limb))
                 {
                     MatrixStack stack = new MatrixStack();
 
@@ -132,7 +132,7 @@ final class ModelFormEquipmentPass
         {
             MatrixCacheEntry bone = this.bones.get(entry.getValue().group);
 
-            if (bone.matrix() == null || !ModelGeometrySource.limbOf(model, entry.getValue().group).equals(limb))
+            if (bone.matrix() == null || !LimbGeometrySource.limbOf(model, entry.getValue().group).equals(limb))
             {
                 continue;
             }

@@ -71,14 +71,20 @@ public final class LiveMotion
     /** A preview: only what the form does by itself moves, on the clock of the preview. */
     public static void beginPreview(Form form)
     {
+        if (form.modifierPlayback.isExplicit())
+        {
+            begin(form, previewScene(form), ActorPlace.REST);
+        }
+    }
+
+    /** The draw of a preview, for the frame it has now. */
+    public static MotionScene previewScene(Form form)
+    {
         ModifierPlaybackFrame frame = form.modifierPlayback;
 
-        if (frame.isExplicit())
-        {
-            begin(form, new MotionScene(
-                frame.getTick(), Double.NEGATIVE_INFINITY, false, false, frame.getContext(), frame.getMaps(), frame.getContextModifiers()
-            ), ActorPlace.REST);
-        }
+        return new MotionScene(
+            frame.getTick(), Double.NEGATIVE_INFINITY, false, false, frame.getContext(), frame.getMaps(), frame.getContextModifiers()
+        );
     }
 
     private static void begin(Form form, MotionScene scene, ActorPlace place)

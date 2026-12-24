@@ -4,7 +4,9 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -132,7 +134,7 @@ public final class ModelFormDrawPipeline
     {
         this.geometry.clear();
 
-        if (!this.geometry.isAsked(model, context))
+        if (!(model.model instanceof Model || model.model instanceof BOBJModel) || !this.geometry.isAsked(context))
         {
             return;
         }

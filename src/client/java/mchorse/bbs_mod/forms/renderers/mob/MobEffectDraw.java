@@ -140,7 +140,7 @@ public final class MobEffectDraw
         MobDrawSpec silhouette = new MobDrawSpec(
             SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(),
             null, false, draw.ui(), draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(),
-            draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion()
+            draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion(), draw.shape()
         );
 
         try (RenderStateGuard guard = new RenderStateGuard())
@@ -245,6 +245,27 @@ public final class MobEffectDraw
         {
             capture.release();
         }
+    }
+
+    /** The bones of the mob and what is drawn with each one, as a draw would place them; nothing is drawn. */
+    public MobMeasure measure(MobDrawSpec draw)
+    {
+        MobMeasure measure = new MobMeasure();
+        Runnable pass = () -> measure.during(() -> this.withEntityState(draw, measure, () -> MobDispatch.draw(
+            this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
+            (layer) -> DiscardingVertexConsumer.INSTANCE, draw.light()
+        )));
+
+        if (draw.limbs() == null)
+        {
+            pass.run();
+        }
+        else
+        {
+            MobLimbFilter.during(draw.limbs(), pass);
+        }
+
+        return measure;
     }
 
     public void drawMob(MobDrawSpec draw)
@@ -456,6 +477,12 @@ public final class MobEffectDraw
 
     private void withEntityState(MobDrawSpec draw, Runnable body)
     {
+        MobShape.during(draw.shape(), draw.stack().peek().getPositionMatrix(), () -> this.withEntityState(draw, null, body));
+    }
+
+    /** @param measure what takes the bones when the draw is only measured, or {@code null} */
+    private void withEntityState(MobDrawSpec draw, MobMeasure measure, Runnable body)
+    {
         if (draw.capture() != null)
         {
             draw.stack().push();
@@ -529,6 +556,10 @@ public final class MobEffectDraw
             if (picking != null)
             {
                 MobPoseRenderContext.enterPicking(this.host.skeleton(), draw.pose(), draw.poseOverlay(), picking.stencilMap);
+            }
+            else if (measure != null)
+            {
+                MobPoseRenderContext.enterMeasuring(this.host.skeleton(), draw.pose(), draw.poseOverlay(), measure);
             }
             else
             {

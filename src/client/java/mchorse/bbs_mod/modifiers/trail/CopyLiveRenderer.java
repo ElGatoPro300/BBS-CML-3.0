@@ -10,6 +10,8 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.modifiers.motion.MotionScene;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
@@ -19,6 +21,8 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -126,6 +130,9 @@ public final class CopyLiveRenderer
         double heldZ = hold == null ? curZ : hold.z(curZ);
         double heldYaw = hold == null ? curYaw : hold.bodyYaw(curYaw);
 
+        /* The inventory draws the same form in another pose */
+        boolean moves = MotionBakes.window(form) >= 0F && (base.entity == null || !base.entity.isRenderingInUI());
+
         for (int i = plan.size() - 1; i >= 1; i--)
         {
             CopyInstance instance = plan.get(i);
@@ -150,10 +157,11 @@ public final class CopyLiveRenderer
             double z = frozen && anchor.followsPosition() ? heldZ : pose[2];
             double yaw = frozen && anchor.followsRotation() ? heldYaw : pose[3];
 
-            draw(form, base, state.held(), generator, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
+            draw(form, base, state.held(), generator, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
         }
 
         CopyAdapters.armBake(form, clock, window);
+        MotionBakes.reach(form, window);
         CopyAdapters.armPoseResultSide(form, generator, ordered);
     }
 
@@ -184,7 +192,8 @@ public final class CopyLiveRenderer
         double dz,
         double yaw,
         StepLiveHold.Plan hold,
-        float poseShift
+        float poseShift,
+        boolean moves
     )
     {
         Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, clock, ModifierKeyframeContext.FORM_DEFAULTS, null);
@@ -230,6 +239,8 @@ public final class CopyLiveRenderer
         stack.translate(dx + state.translateX(), dy + state.translateY(), dz + state.translateZ());
         stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) -yaw));
 
+        Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
+
         CopyRenderer.applyGroupPose(stack, form);
         CopyRenderer.applyLocalTransform(stack, state);
 
@@ -237,12 +248,18 @@ public final class CopyLiveRenderer
         float itemShift = ItemTimeShift.begin(live ? 0F : (float) (clock - at));
         long itemFreeze = instance.frozen() && !live ? ItemTimeShift.beginFrozen(instance.time()) : ItemTimeShift.frozenKey();
 
+        if (moves)
+        {
+            MotionBakes.beginCopy(form, MotionScene.live(at).of(CopyRenderer.motionOf(instance, actor, stack)));
+        }
+
         try
         {
             FormUtilsClient.render(form, copy);
         }
         finally
         {
+            MotionBakes.end(form);
             ItemTimeShift.end(itemShift);
             ItemTimeShift.endFrozen(itemFreeze);
             stack.pop();

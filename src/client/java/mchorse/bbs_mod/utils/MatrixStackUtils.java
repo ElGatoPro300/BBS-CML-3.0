@@ -102,6 +102,25 @@ public class MatrixStackUtils
         stack.peek().getNormalMatrix().set(normals);
     }
 
+    /**
+     * Changes the shape of what is drawn next, from outside of all that placed it.
+     *
+     * @param matrix in the space the stack started in; {@code null} for nothing
+     */
+    public static void stretch(MatrixStack stack, Matrix4f matrix)
+    {
+        if (matrix != null)
+        {
+            Matrix4f position = new Matrix4f(matrix).mul(stack.peek().getPositionMatrix());
+            Matrix3f normals = matrix.normal(new Matrix3f()).mul(stack.peek().getNormalMatrix());
+
+            /* The stack has to know that its normals do not keep their length any more */
+            stack.multiplyPositionMatrix(matrix);
+            stack.peek().getPositionMatrix().set(position);
+            stack.peek().getNormalMatrix().set(normals);
+        }
+    }
+
     public static void multiply(MatrixStack stack, Matrix4f matrix)
     {
         normal.set(matrix);

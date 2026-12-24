@@ -10,17 +10,25 @@ public final class MotionPaths
     {}
 
     private final MotionSource source;
+    private final boolean facing;
     private final Map<Key, MotionPath> paths = new HashMap<>();
 
     public MotionPaths(MotionSource source)
     {
+        this(source, false);
+    }
+
+    /** @param facing whether the form always faces the camera, so its turns are not seen and only its travel counts */
+    public MotionPaths(MotionSource source, boolean facing)
+    {
         this.source = source;
+        this.facing = facing;
     }
 
     public MotionPath get(MotionSettings settings)
     {
         Key key = new Key(settings.reach(), settings.frame(), settings.cutDistance());
 
-        return this.paths.computeIfAbsent(key, (k) -> new MotionPath(this.source.samples(k.window()), k.frame(), k.cutDistance()));
+        return this.paths.computeIfAbsent(key, (k) -> new MotionPath(this.source.samples(k.window()), k.frame(), k.cutDistance(), this.facing));
     }
 }

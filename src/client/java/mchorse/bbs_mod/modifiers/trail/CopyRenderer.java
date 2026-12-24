@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.MotionScene;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClock;
 import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
@@ -20,6 +21,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import java.util.ArrayList;
@@ -192,6 +194,20 @@ public final class CopyRenderer
 
         stack.scale((float) state.scaleX(), (float) state.scaleY(), (float) state.scaleZ());
         stack.translate(-px, -py, -pz);
+    }
+
+    /**
+     * How a copy goes with the actor it was taken from, for the modifiers that follow the motion.
+     *
+     * @param actor where the stack was for the actor at the moment of the copy
+     * @param stack where it is for the form of the copy
+     */
+    public static MotionScene.Copy motionOf(CopyInstance instance, Matrix4f actor, MatrixStack stack)
+    {
+        return new MotionScene.Copy(
+            new Matrix4f(actor).invert().mul(stack.peek().getPositionMatrix()),
+            instance.frozen() && instance.livePose() && !instance.getAnchor().followsPosition()
+        );
     }
 
     private static Map<Form, CopyLimbDeltas> limbDeltas(Form form, InstanceDrawState state)

@@ -54,7 +54,8 @@ final class OutlineMobMesh
                 {cuboid.box[3] / 16F + gx, cuboid.box[4] / 16F + gy, cuboid.box[5] / 16F + gz}
             };
 
-            boolean mirrored = cuboid.matrix.determinant() < 0F;
+            Matrix4f matrix = cuboid.around(grow);
+            boolean mirrored = matrix.determinant() < 0F;
             boolean[] kept = keep.get(cuboid);
 
             for (int face = 0; face < OutlineShellBuilder.NORMALS.length; face++)
@@ -64,7 +65,7 @@ final class OutlineMobMesh
                     continue;
                 }
 
-                int side = sideOf(toForm, cuboid.matrix, face, normal);
+                int side = sideOf(toForm, matrix, face, normal);
                 float[][] corners = new float[4][5];
                 float nx = 0F;
                 float ny = 1F;
@@ -73,7 +74,7 @@ final class OutlineMobMesh
                 if (!OutlineGeometryPaint.upNormals(luminous))
                 {
                     normal.set(-OutlineShellBuilder.NORMALS[face][0], -OutlineShellBuilder.NORMALS[face][1], -OutlineShellBuilder.NORMALS[face][2]);
-                    cuboid.matrix.transformDirection(normal).normalize();
+                    matrix.transformDirection(normal).normalize();
                     nx = normal.x;
                     ny = normal.y;
                     nz = normal.z;
@@ -108,7 +109,7 @@ final class OutlineMobMesh
                     uvs[at * 2] = bilerp(corners, 3, s, v);
                     uvs[at * 2 + 1] = bilerp(corners, 4, s, v);
 
-                    cuboid.matrix.transformPosition(position);
+                    matrix.transformPosition(position);
                     faceOf[at] = side;
                     drawn[at * 3] = position.x;
                     drawn[at * 3 + 1] = position.y;

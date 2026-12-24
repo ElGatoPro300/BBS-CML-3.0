@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.bobj;
 
 import org.joml.Math;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /** CPU deformation of immutable mesh data, independent of the graphics backend. */
@@ -14,6 +15,8 @@ public final class BOBJSkinning
     private final int[] pickingData;
     private final float[] candidate = new float[16];
     private float[] palette = new float[0];
+    /** The same for the normals: the palette itself, unless something changes the shape of a bone. */
+    private float[] normalPalette = this.palette;
     private boolean initialized;
 
     public BOBJSkinning(float[] positions, float[] normals, int[] bones, float[] weights)
@@ -63,6 +66,12 @@ public final class BOBJSkinning
     /** Tracks the actual resident pose, including changes between actors sharing a mesh. */
     public boolean updatePose(Matrix4f[] matrices)
     {
+        return this.updatePose(matrices, null);
+    }
+
+    /** @param shapes what of each matrix changes the shape of its bone ({@link BOBJArmature#shapes}), as the normals do not follow it like the points do */
+    public boolean updatePose(Matrix4f[] matrices, Matrix4f[] shapes)
+    {
         boolean changed = !this.initialized || this.palette.length != matrices.length * 16;
 
         if (this.palette.length != matrices.length * 16)
@@ -84,8 +93,39 @@ public final class BOBJSkinning
         }
 
         this.initialized = true;
+        this.normalPalette = shapes == null ? this.palette : this.shapedNormals(shapes);
 
         return changed;
+    }
+
+    /** A stretch leans the faces the other way than it does the normals. */
+    private float[] shapedNormals(Matrix4f[] shapes)
+    {
+        float[] normals = this.palette.clone();
+        Matrix3f bone = new Matrix3f();
+
+        for (int index = 0; index < shapes.length; index++)
+        {
+            if (shapes[index] == null)
+            {
+                continue;
+            }
+
+            int m = index * 16;
+
+            bone.set(normals[m], normals[m + 1], normals[m + 2], normals[m + 4], normals[m + 5], normals[m + 6], normals[m + 8], normals[m + 9], normals[m + 10]);
+            bone.mulLocal(new Matrix3f(shapes[index]).invert()).mulLocal(shapes[index].normal(new Matrix3f()));
+
+            for (int column = 0; column < 3; column++)
+            {
+                for (int row = 0; row < 3; row++)
+                {
+                    normals[m + column * 4 + row] = bone.get(column, row);
+                }
+            }
+        }
+
+        return normals;
     }
 
     public int[] createPickingData()
@@ -114,6 +154,7 @@ public final class BOBJSkinning
             float rx = 0F, ry = 0F, rz = 0F, rw = 0F;
             float rnx = 0F, rny = 0F, rnz = 0F;
             float[] m = this.palette;
+            float[] n = this.normalPalette;
 
             for (int influence = start; influence < end; influence++)
             {
@@ -123,9 +164,9 @@ public final class BOBJSkinning
                 ry += Math.fma(m[b + 1], x, Math.fma(m[b + 5], y, Math.fma(m[b + 9], z, m[b + 13]))) * weight;
                 rz += Math.fma(m[b + 2], x, Math.fma(m[b + 6], y, Math.fma(m[b + 10], z, m[b + 14]))) * weight;
                 rw += Math.fma(m[b + 3], x, Math.fma(m[b + 7], y, Math.fma(m[b + 11], z, m[b + 15]))) * weight;
-                rnx += Math.fma(m[b], nx, Math.fma(m[b + 4], ny, m[b + 8] * nz)) * weight;
-                rny += Math.fma(m[b + 1], nx, Math.fma(m[b + 5], ny, m[b + 9] * nz)) * weight;
-                rnz += Math.fma(m[b + 2], nx, Math.fma(m[b + 6], ny, m[b + 10] * nz)) * weight;
+                rnx += Math.fma(n[b], nx, Math.fma(n[b + 4], ny, n[b + 8] * nz)) * weight;
+                rny += Math.fma(n[b + 1], nx, Math.fma(n[b + 5], ny, n[b + 9] * nz)) * weight;
+                rnz += Math.fma(n[b + 2], nx, Math.fma(n[b + 6], ny, n[b + 10] * nz)) * weight;
             }
 
             outputPositions[offset] = rx / rw;

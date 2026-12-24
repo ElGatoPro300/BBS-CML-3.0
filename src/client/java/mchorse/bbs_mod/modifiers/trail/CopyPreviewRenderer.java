@@ -7,10 +7,15 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.modifiers.motion.MotionScene;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 
 import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
 
 import java.util.List;
 import java.util.Map;
@@ -68,17 +73,20 @@ public final class CopyPreviewRenderer
         List<CopyInstance> plan = CopyNesting.plan(levels, now);
         Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
+        MotionScene scene = MotionBakes.window(form) < 0F ? null : LiveMotion.previewScene(form);
+
         for (int i = plan.size() - 1; i >= 1; i--)
         {
             CopyInstance instance = plan.get(i);
 
             if (instance.visible() && instance.alpha() > 0.001D)
             {
-                draw(form, context, generator, instance, weights, ordered, trails, now);
+                draw(form, context, generator, instance, weights, ordered, trails, now, scene);
             }
         }
 
         CopyAdapters.armBake(form, now, CopyNesting.window(levels));
+        MotionBakes.reach(form, CopyNesting.window(levels));
         CopyAdapters.armPoseResultSide(form, generator, ordered);
     }
 
@@ -90,7 +98,8 @@ public final class CopyPreviewRenderer
         Map<String, Float> weights,
         List<Modifier> ordered,
         List<CopyGenerator> trails,
-        float now
+        float now,
+        MotionScene scene
     )
     {
         double offset = now - instance.time();
@@ -120,8 +129,15 @@ public final class CopyPreviewRenderer
         stack.push();
         stack.translate(state.translateX(), state.translateY(), state.translateZ());
 
+        Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
+
         CopyRenderer.applyGroupPose(stack, form);
         CopyRenderer.applyLocalTransform(stack, state);
+
+        if (scene != null)
+        {
+            MotionBakes.beginCopy(form, scene.at(instance.poseTime(now)).of(CopyRenderer.motionOf(instance, actor, stack)));
+        }
 
         try
         {
@@ -129,6 +145,7 @@ public final class CopyPreviewRenderer
         }
         finally
         {
+            MotionBakes.end(form);
             stack.pop();
             limbs.restore();
             frames.restore();

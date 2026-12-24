@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.cubic.data.model.GroupShape;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
+import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
@@ -28,7 +30,10 @@ final class OutlineMobCuboid
     /** The bone of the mob the cuboid belongs to, or {@code null} for a part that is no bone. */
     final String bone;
 
-    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone)
+    /** What a geometry modifier did to the cuboid, which the matrix has too, or {@code null}. */
+    private final Matrix4f stretch;
+
+    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone, Matrix4f stretch)
     {
         this.matrix = matrix;
         this.box = box;
@@ -37,6 +42,23 @@ final class OutlineMobCuboid
         this.flat = flat;
         this.layer = layer;
         this.bone = bone;
+        this.stretch = stretch;
+    }
+
+    /** @return the matrix for a shell at a distance (in blocks) from the cuboid: as thick as if the cuboid had not been stretched */
+    Matrix4f around(float distance)
+    {
+        if (this.stretch == null)
+        {
+            return this.matrix;
+        }
+
+        Matrix4f posed = new Matrix4f(this.stretch).invert().mul(this.matrix);
+        GroupShape shape = new GroupShape(new Matrix4f(posed).invert().mul(this.matrix), null);
+        AABB around = AABB.fromTwoPoints(this.box[0] / 16F, this.box[1] / 16F, this.box[2] / 16F, this.box[3] / 16F, this.box[4] / 16F, this.box[5] / 16F);
+        Matrix4f shell = posed.mul(shape.around(around, distance).position());
+
+        return shell.isFinite() ? shell : this.matrix;
     }
 
 
@@ -44,14 +66,15 @@ final class OutlineMobCuboid
     private static final int[][] FACES = {{2, 0}, {0, 1}, {2, 1}, {0, 0}, {1, 1}, {1, 0}};
     private static final float EPSILON = 1.0E-3F;
 
-    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone)
+    /** @param stretch what a geometry modifier did to it, which the matrix has too, or {@code null} */
+    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch)
     {
         ModelPart.Quad[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
         float[] box = {cuboid.minX, cuboid.minY, cuboid.minZ, cuboid.maxX, cuboid.maxY, cuboid.maxZ};
 
         if (quads == null || quads.length == 0)
         {
-            return new OutlineMobCuboid(matrix, box, null, false, List.of(), layer, bone);
+            return new OutlineMobCuboid(matrix, box, null, false, List.of(), layer, bone, stretch);
         }
 
         /* The vertices include the dilation of the cuboid (armor, outer layers), which the fields of the box do not */
@@ -157,7 +180,7 @@ final class OutlineMobCuboid
             }
         }
 
-        return new OutlineMobCuboid(matrix, box, uv, complete, flatFaces(quads, box), layer, bone);
+        return new OutlineMobCuboid(matrix, box, uv, complete, flatFaces(quads, box), layer, bone, stretch);
     }
 
     /**

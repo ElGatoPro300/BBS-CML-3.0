@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3 and SF4 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on cubic models, and the type with its panel, tracks, variables and texts. **It can be tried in the game**; next is SF5. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4 and SF5 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**; next is SF6. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -395,7 +395,28 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - **The silhouette of a group** draws the whole tree again in the middle of the draw of any of its forms, or later, from a queue. What it changes is kept for the whole tree (`FormRenderer#keepTreeState`: poses, bones, chains), and it takes the motion with it (`MotionBakes#carry`). Found in the
   review of the phase, with an older bug: when only a body part had an outline, the ones after it lost the bone they hang from.
 - **A form that always faces the camera** follows the pose too (`FormRenderingContext#pose`), or it would only get bigger. **The content of a framebuffer** starts with nothing done to it.
-- **Any form can be measured** as something that hangs from a limb (`FormRenderer#measure`): a model at rest, the flat ones as they were drawn last. Its own Simple asks for the same box in SF5.
+- **Any form can be measured** as something that hangs from a limb (`FormRenderer#measure`): a model at rest, the flat ones as they were drawn last. Its own Simple asks for the same box.
+
+**How the rest of the forms take the matrices (SF5):**
+
+- **`FormGeometry`** is the draw in course of any form: it asks the table and what the form above says, and gives the matrix of each bone, the one of the body parts, and the **whole** one when all the bones share it.
+- **A form without bones is one thing** (`WholeGeometrySource`, over `measureShape`). Its matrix goes in the stack around `render3D` and is taken out again (`FormRenderingContext#straighten`), wherever that draw left the stack: a billboard leaves it turned for its body parts. The image of a framebuffer is drawn
+  with its body parts, so it does it there.
+- **A form that always faces the camera** is stretched **as it is seen**, after it is turned (`FormRenderingContext#faceCamera`), also when it goes along with a limb. Only its travel counts (`MotionPaths`, *facing*): the turns are not seen.
+- **A skinned model** (BOBJ, emoticons, FBX, glTF) has the matrix in `BOBJBone.shape`, after the one of the bone, and `BOBJArmature#setupMatrices` puts it on the palette. The joints stay closed, as a vertex mixes the shapes of its bones; the armor of an emoticon and the outline follow. The normals take the inverse
+  (`BOBJSkinning`), which the shader of the skinning does not do, so a mesh is deformed on the CPU **only while it smears**. `BobjPoseSnapshot` takes the shape to the queues.
+- **A mob is measured before it is drawn** (`MobMeasurer`): only its renderer knows where the bones are, so it draws the mob once and shows nothing (`MobMeasure`). That gives the bones for the motion and the cubes, the armor and the held items of each one. It costs a second pass of the animation of the mob, only while something in its
+  tree asks for the motion.
+- **When all of the mob does the same** the matrix is in the stack, so a boat, the block of an enderman or the mushrooms of a mooshroom go with it. If not, each cube takes the one of its bone in `ModelPartMixin`, and each held item in `HeldItemRendererMixin`. `MobShape` goes in the `MobDrawSpec`, so the queues have it.
+- **What the game draws next to a limb goes with it**: the sleeves, the trousers, the jacket, the hat and the cape of a player (`MobSkeleton#getParent`), and the elytra with the body.
+- **The outline (Geometry) of a mob** stays as thick as it was, as the one of a model (`OutlineMobCuboid#around`).
+
+**The copies of a Trail and an Array (SF5):**
+
+- Each one has **the motion the actor had at its moment** (`MotionScene.Copy`, `MotionBakes#beginCopy`), seen from the place the copy has: one that is turned smears the way it moves in the world.
+- The record of the actor reaches as far back as its copies (`MotionBakes#reach`). In a film, what is not known is worked out for the actor and all its copies at once (`FilmMotion#find`), and kept while the film stays where it is.
+- A copy that is left in the world with a live pose (*Position*, *Follow all*) does not travel, so only its limbs smear. A frozen one keeps the smear of the moment it was taken.
+- The copies are drawn before the actor. One that shows the present (an Array with no delay) has the motion of the frame before while things move.
 
 **Mesh engine (names to confirm in SF6):**
 
@@ -491,7 +512,7 @@ instance variables, as it is not a generator.
 - The panel is `UISmearModifierPanel` (*Shape*) over `UIMotionModifierPanel` (*Motion*, *Tolerance*, *Direction* and *Separate bones*), and `MotionVariables`, `MotionTracks` and `MotionLabels` are apart too, with their texts under `modifiers.motion`: Motion Lines uses them in ML2.
 - **What an option leaves without use is left out**, in the panel and in the timeline: the rows of the speed or of the rotation by what the tolerance looks at, and the motion, its window and the tolerance with a direction by hand. A track that is hidden keeps its keys.
 - The scope has keyed weights, so it can go from the form to a limb during the film.
-- **The notice of the forms** (`evaluateFormSupport`) accepts the model form only. SF5 turns it around, into the forms with no body. A model that is a skinned mesh (BOBJ, FBX, glTF) shows no notice and no smear until SF5, as the type of the form does not tell them apart.
+- **The notice of the forms** (`evaluateFormSupport`) is for the ones with no body (`FormCapabilities#hasBody`): particles, light, anchor and trail. With body parts there is none, as those do smear (SF5).
 - The numbers of the speed (0.3 and 0.2) and of the rotation (10 and 10) wait for the author to try them.
 
 **Order in the stack**
@@ -553,6 +574,9 @@ variables and one set of texts.
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
 | `ModifierCapability` | Domain, used | Registers the two tables; the collector does not change (SC4) |
 | `modifiers/motion/`: `FormMotion`, `MotionTrack`, `MotionHolds`, `MotionRecord`, `MotionPast`, `ActorPlace`, `FormPlace` | Domain, new (SF2) | The motion of a form out of what is known of everything it hangs from, and how a Step reaches back |
+| `forms/renderers/`: `FormGeometry`, `WholeGeometrySource` | Adapter, new (SF5) | What is done to any form in a draw, and a form without bones as one thing |
+| `forms/renderers/model/`: `LimbGeometrySource`, `SkinnedGeometrySource`; `BOBJBone.shape` | Adapter and domain, new (SF5) | What the models share, and the bones of a skinned one |
+| `forms/renderers/mob/`: `MobMeasurer`, `MobMeasure`, `MobGeometrySource`, `MobShape` | Adapter, new (SF5) | Where the bones of a mob are before it is drawn, and what is done to each one |
 | `cubic/data/model/GroupShape` | Domain, new (SF3) | What is done to a limb when it is drawn, and the same for a shell around it |
 | `forms/renderers/model/`: `ModelFormGeometry`, `ModelGeometrySource`; `modifiers/geometry/DrawnParts`, `cubic/render/LimbBoxes` (client) | Adapter, new (SF3) | The chains of a draw of a cubic model, its limbs as they are posed, and the boxes of limbs, items, armor and forms |
 | `modifiers/motion/` (client): `MotionBakes`, `MotionBake`, `MotionScene`, `LiveMotion`; `film/FilmMotion` | Adapter, new (SF2) | Record what is drawn, evaluate the past of a film |
@@ -585,7 +609,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF2** ✅ | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, the time of each group from `ModifierTimeline` (SC2), cuts | **High** · reasoning high. The riskiest phase |
 | **SF3** ✅ | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** ✅ | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
-| **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
+| **SF5** ✅ | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
 | **SF6** | Mesh engine of section 7: `MeshDeform`, driver, cuts by edge for quads and triangles, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
 | **SF7** | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
@@ -627,13 +651,15 @@ checked with throwaway fixtures, kept out of the commit:
 - The root of a form is the space its bones are captured in. A model is drawn turned around, so for it that is **after** the half turn (`motionRoot`).
 - `source(form)` has its bones only once they are posed. The chains are made after that, in `ModelFormWorldDraw`, where they are recorded.
 - The outline around every cube (`ModelFormCubeShells`, from `master`) draws the cubes by itself, so it is one more reader of section 7.
-- A form that is not a cubic model does not act on itself yet. SF5 gives it a `GeometrySource` out of `measureShape`, its chains, and what `context.geometryAbove` says: a body part of another kind under *Separate bones* is drawn as it is until then.
-- The bones of a mob are not recorded yet: they come with its Simple in SF5 (`motionBones` and a call to `drawBones`), as the copies of a Trail and an Array do.
 
 In the game (the author, or on request):
 
 - [ ] The panel in the form editor and in a film: each option, its tip, `Ctrl+Z`, the rows that come and go, and the tracks that follow them. Some other languages, one of them from right to left.
 - [ ] The numbers by default: a walk and a sprint without a smear, a punch and a dash with it.
+- [ ] A mob: a walk, a hit with an item in the hand, armor, a chosen arm (with its sleeve, for a player), *Separate bones*, half transparent, with an outline (Geometry). A boat and a minecart.
+- [ ] A BOBJ model, an emoticon with armor and an FBX or glTF one: whole and by limbs, with and without a shader pack; the joints stay closed.
+- [ ] An item, a block, a chest, a structure, an extruded image, a fluid and a label that move fast. A billboard that faces the camera: it stretches the way it moves, and does nothing when only the camera turns.
+- [ ] A Trail and an Array: each copy with its own smear, playing, after a jump and paused; a radial Array; the three kinds of frozen copy; on a form that is worn too.
 - [ ] A jump of the playhead in a long film: the same smear as playing (but for the physics), and no stutter while dragging it.
 - [ ] With the onion skin on, and while recording a replay that has a smear: the same smear as without them.
 - [ ] Open a film that is paused far from its start: the limbs smear from the first frame.
@@ -669,6 +695,9 @@ In the game (the author, or on request):
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
 - **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, is hardly
   seen with the short window by default.
+- **The outline (Geometry) of a form without bones** (item, block, structure, flat forms) gets thicker the way the form is stretched, as it does with a scale that is not the same on every side. Each family makes its shell by itself, in the space of the form. To look at in SF6, which has to touch the shells anyway.
+- **What a mob draws without cubes on one bone** (the block of an enderman, the mushrooms of a mooshroom) goes with the whole form but not with a chosen limb.
+- **The copies after a jump.** Until what was drawn reaches back to them, their past is worked out in each frame: some evaluations more for each copy. To be measured in the game with a long Trail.
 - **A limb scaled to exactly 0 along one side** has no way back to its own space, so it is drawn with no smear.
 - **A body part is measured at rest.** One that is animated a lot, along with a chosen limb, can leave its leading side a little off. Its own smear, in the Form scope, is measured as it is posed.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.

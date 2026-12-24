@@ -83,11 +83,17 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         this.renderModel(BBSShaders::getModel,
             stack,
             OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, Colors.WHITE,
-            context.getTransition(), true, false
+            context.getTransition(), true, false, () -> MatrixStackUtils.billboard(stack)
         );
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
 
         stack.pop();
+    }
+
+    @Override
+    protected boolean facesCamera()
+    {
+        return this.form.billboard.get();
     }
 
     @Override
@@ -117,15 +123,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             shader = BBSShaders::getModel;
         }
 
-        if (this.form.billboard.get())
-        {
-            context.pose();
-        }
-
-        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
+        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null, context::faceCamera);
     }
 
-    private void renderModel(Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
+    /** @param face turns the stack to the camera */
+    private void renderModel(Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
     {
         Link texture = this.form.texture.get();
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(texture);
@@ -134,7 +136,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         {
             if (this.form.billboard.get())
             {
-                MatrixStackUtils.billboard(matrices);
+                face.run();
             }
 
             Color color = Colors.COLOR.set(overlayColor, true);

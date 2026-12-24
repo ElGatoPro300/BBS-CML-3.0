@@ -16,6 +16,12 @@ import java.util.TreeMap;
 /** Discovers each renderer's baked hierarchy without serializing reflected field names. */
 public final class MobSkeleton
 {
+    /** What the game draws next to a bone, and not under it, to go with it. */
+    private static final Map<String, String> CLOTHES = Map.of(
+        "hat", "head", "ear", "head", "jacket", "body", "cloak", "body",
+        "left_sleeve", "left_arm", "right_sleeve", "right_arm", "left_pants", "left_leg", "right_pants", "right_leg"
+    );
+
     private final Map<String, ModelPart> parts = new TreeMap<>();
     private final Map<String, String> drivers = new TreeMap<>();
 
@@ -97,6 +103,21 @@ public final class MobSkeleton
         {
             this.add(child.getValue(), name.equals("root") ? child.getKey() : name + "." + child.getKey());
         }
+    }
+
+    /** @return the bone a bone goes with: the one it hangs from, or the limb it dresses. {@code null} for one that goes with none */
+    public String getParent(String bone)
+    {
+        String dressed = this.drivers.getOrDefault(bone, CLOTHES.get(bone));
+
+        if (dressed != null && this.parts.containsKey(dressed))
+        {
+            return dressed;
+        }
+
+        ModelPart part = this.parts.get(bone);
+
+        return part == null ? null : this.nameOf(((MobModelPart) (Object) part).bbs$getParent());
     }
 
     public Map<String, ModelPart> getParts()

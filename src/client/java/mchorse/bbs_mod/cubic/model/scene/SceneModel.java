@@ -119,6 +119,14 @@ public final class SceneModel extends BOBJModel
     }
 
     @Override
+    public void poseMeshes()
+    {
+        super.poseMeshes();
+
+        for (SceneMeshCompiler.Mesh mesh : this.meshes) SceneMeshCompiler.updatePalette(mesh, this.scene, this.rig);
+    }
+
+    @Override
     public List<BOBJModelVAO> getVaos()
     {
         return new ArrayList<>(this.vaos);

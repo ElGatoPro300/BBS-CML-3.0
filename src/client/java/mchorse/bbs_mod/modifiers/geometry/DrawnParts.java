@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -33,7 +34,10 @@ public final class DrawnParts
     /** An item with no quads of its own (a trident, a shield, a chest) is drawn around there. */
     private static final AABB WHOLE = new AABB(0D, 0D, 0D, 1D, 1D, 1D);
 
+    private static final AABB EMPTY = new AABB(0D, 0D, 0D, 0D, 0D, 0D);
+
     private static final Map<BakedModel, AABB> ITEMS = new WeakHashMap<>();
+    private static final Map<ModelPart.Cuboid, AABB> CUBOIDS = new WeakHashMap<>();
 
     private DrawnParts()
     {}
@@ -55,6 +59,17 @@ public final class DrawnParts
             (cuboid.minX - DILATION) / 16F, (cuboid.minY - DILATION) / 16F, (cuboid.minZ - DILATION) / 16F,
             (cuboid.maxX + DILATION) / 16F, (cuboid.maxY + DILATION) / 16F, (cuboid.maxZ + DILATION) / 16F
         ), entry.getPositionMatrix()));
+    }
+
+    /** A cube of a model of the game with the size it is drawn with, dilation and all. */
+    public static void cuboid(List<GeometryPiece.Part> out, String bone, ModelPart.Cuboid cuboid, Matrix4f matrix)
+    {
+        AABB box = CUBOIDS.computeIfAbsent(cuboid, DrawnParts::boxOf);
+
+        if (box != EMPTY)
+        {
+            add(out, bone, box, matrix);
+        }
     }
 
     /** @param stack placed where the item is given to the game to draw it */
@@ -79,6 +94,23 @@ public final class DrawnParts
         {
             stack.pop();
         }
+    }
+
+    private static AABB boxOf(ModelPart.Cuboid cuboid)
+    {
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+
+        for (ModelPart.Quad quad : ((ModelPartCuboidAccessor) cuboid).bbs$sides())
+        {
+            for (ModelPart.Vertex vertex : quad.vertices)
+            {
+                min.min(vertex.pos);
+                max.max(vertex.pos);
+            }
+        }
+
+        return min.x > max.x ? EMPTY : AABB.fromTwoPoints(min.x / 16F, min.y / 16F, min.z / 16F, max.x / 16F, max.y / 16F, max.z / 16F);
     }
 
     private static AABB boxOf(BakedModel model)

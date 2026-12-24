@@ -3,12 +3,17 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.PovHandPlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
+import mchorse.bbs_mod.forms.renderers.mob.MobMeasure;
+import mchorse.bbs_mod.forms.renderers.mob.MobShape;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -67,6 +72,20 @@ public class HeldItemRendererMixin
         {
             matrices.pop();
         }
+    }
+
+    /** An item held by a mob form goes with the bone that holds it, also when a geometry modifier changes its shape (see MobShape). */
+    @WrapMethod(method = "renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V")
+    private void bbs$renderMobItem(LivingEntity holder, ItemStack item, ModelTransformationMode mode, boolean left, MatrixStack matrices, VertexConsumerProvider consumers, int light, Operation<Void> original)
+    {
+        if (MobMeasure.isActive())
+        {
+            MobMeasure.item(holder, item, mode, left, matrices);
+
+            return;
+        }
+
+        MobShape.item(matrices, () -> original.call(holder, item, mode, left, matrices, consumers, light));
     }
 
     @Inject(method = "renderArmHoldingItem", at = @At("HEAD"), cancellable = true)

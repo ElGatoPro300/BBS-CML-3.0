@@ -95,6 +95,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     }
 
     @Override
+    protected boolean facesCamera()
+    {
+        return this.form.billboard.get();
+    }
+
+    @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
         DrawnParts.add(out, bone, this.drawn, root);
@@ -123,8 +129,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             if (this.form.billboard.get())
             {
-                context.pose();
-                MatrixStackUtils.billboard(context.stack);
+                context.faceCamera();
             }
 
             Set<FlatShellRoutes.Key> routes = this.routeShells(context);

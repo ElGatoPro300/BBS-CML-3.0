@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
-import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.AnimationConfigResolver;
@@ -14,6 +13,7 @@ import mchorse.bbs_mod.cubic.animation.VanillaPlayerAnimator;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
+import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.model.CopyAnimatorVariants;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
@@ -553,6 +554,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return matrix == null ? new Matrix4f().rotateY(MathUtils.PI) : matrix;
     }
 
+    /** A model does it limb by limb once it is posed, in the middle of its draw (see ModelFormDrawPipeline). */
+    @Override
+    protected void prepareGeometry(FormRenderingContext context)
+    {}
+
     @Override
     protected GeometryAbove geometryAbove(BodyPart part, GeometryAbove above)
     {
@@ -596,14 +602,18 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return super.keepDrawState();
         }
 
-        BakedPose pose = BakedPose.capture(List.of(), model.model.getAllBOBJBones());
+        BobjPoseSnapshot skeleton = model.model instanceof BOBJModel skinned ? BobjPoseSnapshot.capture(skinned.getArmature()) : null;
         ModelPoseSnapshot groups = ModelPoseSnapshot.capture(model.model.getAllGroups());
         Runnable bones = this.bones.keep();
         Runnable geometry = this.drawPipeline.getGeometry().keep();
 
         return () ->
         {
-            pose.apply(List.of(), model.model.getAllBOBJBones());
+            if (skeleton != null)
+            {
+                skeleton.apply();
+            }
+
             groups.restore();
             bones.run();
             geometry.run();

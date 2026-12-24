@@ -314,7 +314,7 @@ public final class OutlineBobjHull
     {
         this.model.getArmature().setupMatrices();
 
-        if (this.skinning.updatePose(this.model.getArmature().matrices) || !this.posed)
+        if (this.skinning.updatePose(this.model.getArmature().matrices, this.model.getArmature().shapes()) || !this.posed)
         {
             this.pose++;
             this.posed = true;

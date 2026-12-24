@@ -30,11 +30,15 @@ import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
 import mchorse.bbs_mod.forms.renderers.mob.MobEffectDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobEntityState;
 import mchorse.bbs_mod.forms.renderers.mob.MobExtraNbt;
+import mchorse.bbs_mod.forms.renderers.mob.MobGeometrySource;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
+import mchorse.bbs_mod.forms.renderers.mob.MobMeasure;
+import mchorse.bbs_mod.forms.renderers.mob.MobMeasurer;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
+import mchorse.bbs_mod.forms.renderers.mob.MobShape;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.forms.renderers.mob.MobTextureRefresh;
@@ -128,6 +132,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private final MobMotionSync motionSync = new MobMotionSync();
     private final MobEffectDraw effectDraw;
+    private final MobMeasurer measurer;
+    /** What the geometry modifiers do to the mob in the draw in course, or {@code null}. */
+    private MobShape shape;
+    /** Whether the bones are asked for at another moment: the entity stays as it is then, whatever the tracks say. */
+    private boolean evaluating;
 
     public MobFormRenderer(MobForm form)
     {
@@ -157,6 +166,26 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             public void setupPicker(FormRenderingContext picking)
             {
                 MobFormRenderer.this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
+            }
+        });
+        this.measurer = new MobMeasurer(form, this.effectDraw, new MobMeasurer.Host()
+        {
+            @Override
+            public Pose pose()
+            {
+                return MobFormRenderer.this.posed();
+            }
+
+            @Override
+            public Link laidOver(Link texture)
+            {
+                return MobFormRenderer.this.laidOver(texture);
+            }
+
+            @Override
+            public ColorBounds bounds()
+            {
+                return MobFormRenderer.this.mobBounds();
             }
         });
     }
@@ -285,6 +314,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private void ensureEntity()
     {
+        if (this.evaluating && this.entity != null)
+        {
+            return;
+        }
+
         String id = this.form.mobID.get();
         String nbt = this.form.mobNBT.get();
         boolean slim = this.form.slim.get();
@@ -598,6 +632,71 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     }
 
     @Override
+    protected MatrixCache motionBones(IEntity entity, float transition)
+    {
+        this.evaluating = true;
+
+        try
+        {
+            this.ensureEntity();
+
+            return this.entity == null ? null : this.measurer.measure(entity, transition).bones();
+        }
+        finally
+        {
+            this.evaluating = false;
+        }
+    }
+
+    /** Only the renderer of the mob knows where its bones are, so the mob is measured before it is drawn, when somebody asks for them. */
+    @Override
+    protected void prepareGeometry(FormRenderingContext context)
+    {
+        boolean asked = this.geometry.isAsked(context);
+
+        this.geometry.clear();
+        this.shape = null;
+
+        if (asked || this.motion.isArmed())
+        {
+            this.ensureEntity();
+        }
+
+        if (this.entity == null || !asked && !this.motion.isArmed())
+        {
+            return;
+        }
+
+        MobMeasure measure = this.measurer.measure(context);
+
+        if (this.motion.isArmed())
+        {
+            this.motion.drawBones(measure.bones());
+        }
+
+        if (asked)
+        {
+            MobGeometrySource source = new MobGeometrySource(this.getSkeleton(), measure, this.mobBounds(), () -> this.measureBodyParts(context));
+
+            this.geometry.prepare(source, context, false);
+            this.shape = MobShape.of(this.geometry, source.places());
+        }
+    }
+
+    @Override
+    protected Runnable keepDrawState()
+    {
+        Runnable geometry = super.keepDrawState();
+        MobShape shape = this.shape;
+
+        return () ->
+        {
+            geometry.run();
+            this.shape = shape;
+        };
+    }
+
+    @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
         DrawnParts.add(out, bone, this.mobBounds(), root);
@@ -683,7 +782,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         ColorBounds bounds = this.mobBounds();
         ColorPassPlan colors = VanillaFormColorPass.limbEffectsOf(formPlan);
-        Pose pose = MobMotionSync.posedByModifiers(this.form, this.form.pose.get(), this.getBones(), this.clientTick());
+        Pose pose = this.posed();
         List<MobMotionSync.TintGroup> alphaGroups = picking ? List.of() : MobMotionSync.tintGroups(formPlan, tint, pose, this.form.poseOverlay.get());
 
         if (!picking)
@@ -831,11 +930,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         MobMotion motion = group == null ? null : group.motion();
         MobAnimationState groupBaked = group == null || group.baked() == null ? bakedState : group.baked().withOffsets(offsets);
-        float stepDelta = group != null && group.baked() != null ? groupBaked.delta()
-            : motion == null || Float.isNaN(motion.delta()) ? drawDelta : motion.delta();
+        float stepDelta = MobMeasurer.stepDelta(group, groupBaked, drawDelta);
         float contextOpacity = (context.color >>> 24) / 255F;
         float outlineFactor = contextOpacity <= 0F ? 0F : groupTint.a / contextOpacity;
-        boolean dragon = this.form.mobID.get().equals("minecraft:ender_dragon");
+        boolean dragon = MobMeasurer.isDragon(this.form);
         Link texture = this.form.texture.get();
         Link only = this.laidOver(texture);
 
@@ -844,7 +942,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             this.effectDraw.drawWithoutBody(new MobDrawSpec(
                 context.stack, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, null, false, context.ui,
                 MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), texture, only, dragon,
-                null, ColorPassPlan.EMPTY, bounds, null, -1, limbFilter, motion
+                null, ColorPassPlan.EMPTY, bounds, null, -1, limbFilter, motion, this.shape
             ));
 
             return;
@@ -856,7 +954,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             MobDrawSpec draw = new MobDrawSpec(
                 queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, false, context.ui,
                 MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), texture, only, dragon,
-                GlintModifierPlans.bodyTableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
+                GlintModifierPlans.bodyTableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion, this.shape
             );
 
             this.effectDraw.captureOutline(draw, outlineFactor);
@@ -873,7 +971,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             MobDrawSpec draw = new MobDrawSpec(
                 queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, SoftOpacityPolicy.writesDepth(groupTint.a), context.ui,
                 MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), texture, only, dragon,
-                GlintModifierPlans.bodyTableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
+                GlintModifierPlans.bodyTableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion, this.shape
             );
 
             this.effectDraw.captureOutline(draw, outlineFactor);
@@ -893,7 +991,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta,
             groupTinted ? groupTint : null, false, context.ui, MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(),
             texture, only, dragon, picking ? null : GlintModifierPlans.bodyTableOf(this.form),
-            SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
+            SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion, this.shape
         );
 
         ModelOutlineRenderer.get().opacity(outlineFactor, () -> this.effectDraw.drawMob(live));
@@ -917,6 +1015,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         return false;
+    }
+
+    /** The pose of the form with its modifiers. */
+    private Pose posed()
+    {
+        return MobMotionSync.posedByModifiers(this.form, this.form.pose.get(), this.getBones(), this.clientTick());
     }
 
     private ColorBounds mobBounds()

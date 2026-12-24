@@ -211,7 +211,7 @@ public final class HeadSlotRenderer
     {
         String head = this.headBone(model);
 
-        if (head == null || !ModelGeometrySource.limbOf(model, head).equals(limb))
+        if (head == null || !LimbGeometrySource.limbOf(model, head).equals(limb))
         {
             return;
         }

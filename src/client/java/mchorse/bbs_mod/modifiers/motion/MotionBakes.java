@@ -211,11 +211,40 @@ public final class MotionBakes
 
         walk(root, (form, each) -> lag[0] = Math.max(lag[0], scene.lag(form)));
 
-        double keep = window + 2D * lag[0] + 2D;
+        double keep = window + 2D * lag[0] + 2D + bake.copies;
+
+        bake.copies = 0D;
 
         walk(root, (form, each) -> each.arm(scene.now(), keep));
         bake.actor.draw(scene.now(), place, keep);
         bake.scene = scene.evaluated() ? scene : scene.withPast(Math.max(scene.first(), bake.actor.firstDrawn(scene.now())), false);
+    }
+
+    /**
+     * The next draw of the actor, until {@link #end}, is a copy that shows the moment of the scene. It is not kept: the copies are drawn from what is known of
+     * the actor, which is drawn after them.
+     */
+    public static void beginCopy(Form root, MotionScene scene)
+    {
+        MotionBake bake = bake(root);
+
+        if (bake != null)
+        {
+            MotionScene at = scene.evaluated() ? scene : scene.at(bake.actor.drawnTime(scene.now()));
+
+            bake.scene = at.evaluated() ? at : at.withPast(Math.max(at.first(), bake.actor.firstDrawn(at.now())), false);
+        }
+    }
+
+    /** The copies of the actor look this far back, in ticks, besides their window: its next draw keeps that much. */
+    public static void reach(Form root, double ticks)
+    {
+        MotionBake bake = bake(root);
+
+        if (bake != null)
+        {
+            bake.copies = Math.max(0D, ticks);
+        }
     }
 
     public static void end(Form root)
@@ -300,10 +329,10 @@ public final class MotionBakes
         links.add(0, link(at, "", scene));
 
         MotionBake root = bake(at);
+        MotionPast<ActorPlace> actor = (time, held) -> root == null ? null : root.actor.at(time, held, scene.evaluated());
 
         return new FormMotion(
-            scene.now(), scene.first(), scene.holds(at).actor(scene.film()),
-            (time, held) -> root == null ? null : root.actor.at(time, held, scene.evaluated()), links
+            scene.now(), scene.first(), scene.holds(at).actor(scene.film()), scene.copy() == null ? actor : scene.copy().of(actor, scene.now()), links
         );
     }
 

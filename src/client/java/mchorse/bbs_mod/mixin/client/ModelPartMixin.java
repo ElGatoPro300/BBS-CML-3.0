@@ -3,9 +3,11 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
+import mchorse.bbs_mod.forms.renderers.mob.MobMeasure;
 import mchorse.bbs_mod.forms.renderers.mob.MobModelPart;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
+import mchorse.bbs_mod.forms.renderers.mob.MobShape;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 
 import net.minecraft.client.model.ModelPart;
@@ -100,7 +102,7 @@ public class ModelPartMixin implements MobModelPart
             return;
         }
 
-        original.call(part, entry, MobQuadSorter.intercept(vertices), MobPoseRenderContext.pickingLight((ModelPart) (Object) this, light), overlay, color);
+        original.call(part, MobShape.place(part, entry), MobQuadSorter.intercept(vertices), MobPoseRenderContext.pickingLight((ModelPart) (Object) this, light), overlay, color);
     }
 
     /** Tells a capture where each cuboid of a mob starts and ends (see MobCapture), so a translucent mob can be queued by cuboid. */
@@ -110,8 +112,17 @@ public class ModelPartMixin implements MobModelPart
     )
     private void bbs$renderCuboid(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
+        if (MobMeasure.isActive())
+        {
+            MobMeasure.cuboid((ModelPart) (Object) this, cuboid, entry);
+
+            return;
+        }
+
         /* The Outline (Geometry) of the mob keeps the cuboid, with the matrix it is drawn with, to draw its shell when the mob is done */
-        OutlineMobShells.collect(cuboid, entry, CustomVertexConsumerProvider.lastLayer(), MobPoseRenderContext.boneOf((ModelPart) (Object) this));
+        OutlineMobShells.collect(
+            cuboid, entry, CustomVertexConsumerProvider.lastLayer(), MobPoseRenderContext.boneOf((ModelPart) (Object) this), MobShape.stretch((ModelPart) (Object) this)
+        );
 
         MobCapture.cuboidStart((ModelPart) (Object) this);
 

@@ -178,16 +178,16 @@ public final class OutlineMobShells
      * @param layer the layer the cuboid is drawn into, which tells the texture it is drawn with
      * @param bone  the bone of the mob the cuboid belongs to, which tells the layers of the Limb scope that reach it ({@code null} for a part that is no bone)
      */
-    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, RenderLayer layer, String bone)
+    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, RenderLayer layer, String bone, Matrix4f stretch)
     {
         if (active != null)
         {
-            active.add(cuboid, entry.getPositionMatrix(), layer, bone);
+            active.add(cuboid, entry.getPositionMatrix(), layer, bone, stretch);
         }
 
         if (maskScope != null)
         {
-            maskScope.add(cuboid, entry.getPositionMatrix(), layer, bone);
+            maskScope.add(cuboid, entry.getPositionMatrix(), layer, bone, stretch);
         }
     }
 
@@ -342,11 +342,11 @@ public final class OutlineMobShells
             return !this.cuboids.isEmpty();
         }
 
-        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone)
+        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch)
         {
             if (this.seen.put(cuboid, Boolean.TRUE) == null)
             {
-                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone));
+                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone, stretch));
             }
         }
 

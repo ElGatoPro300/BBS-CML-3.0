@@ -21,8 +21,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * The motion of an actor of a film. While the film goes on, its past is what was drawn. When it is not known (a jump of the playhead, the first frames, an
@@ -42,10 +45,13 @@ final class FilmMotion
     private final float now;
     private final float window;
     private final ActorPlace place;
+    /** The moments of the copies that are drawn, with the past each one has. */
+    private final Map<Double, MotionScene> copies = new HashMap<>();
     private MotionScene scene;
+    private boolean found;
 
     /**
-     * Before anything of the actor is drawn: finds out whether its motion is needed, and works out its past if it is not known.
+     * Before anything of the actor is drawn: finds out whether its motion is needed.
      *
      * @param target    where the actor is drawn, from the camera (or the origin of the relative mode)
      * @param groupTick the time its groups are read at
@@ -69,11 +75,7 @@ final class FilmMotion
             return null;
         }
 
-        FilmMotion motion = new FilmMotion(context, form, target, cx, cy, cz, relative, groupTick, tick + context.transition, window);
-
-        motion.findPast();
-
-        return motion;
+        return new FilmMotion(context, form, target, cx, cy, cz, relative, groupTick, tick + context.transition, window);
     }
 
     private FilmMotion(
@@ -98,7 +100,22 @@ final class FilmMotion
     /** The draw of the actor itself comes next (its copies are drawn before it); it is closed with {@link MotionBakes#end}. */
     void begin()
     {
+        if (!this.found)
+        {
+            this.find(List.of());
+        }
+
         MotionBakes.begin(this.form, this.scene, this.place, this.window);
+    }
+
+    /**
+     * The draw of a copy comes next; it is closed with {@link MotionBakes#end}.
+     *
+     * @param time one of the moments given to {@link #find}
+     */
+    void beginCopy(double time, MotionScene.Copy copy)
+    {
+        MotionBakes.beginCopy(this.form, this.copies.getOrDefault(time, this.scene).of(copy));
     }
 
     private ActorPlace place(Matrix4f target, float groupTick)
@@ -114,32 +131,61 @@ final class FilmMotion
         return new ActorPlace(position, new Matrix4f(matrix).setTranslation(0F, 0F, 0F));
     }
 
-    private void findPast()
+    /**
+     * Works out what is not known of the past of the actor and of its copies, all at once: what was worked out is kept while the film stays where it is.
+     * It evaluates the film on the form, so it goes before any copy is set up.
+     *
+     * @param times the moments the copies show
+     */
+    void find(Collection<Double> times)
     {
-        int revision = TrailFilmAxes.revision(this.context.replay);
+        this.found = true;
 
-        MotionBakes.edited(this.form, revision, this.now);
+        MotionBakes.edited(this.form, TrailFilmAxes.revision(this.context.replay), this.now);
 
-        Collection<Double> moments = MotionBakes.moments(this.form, this.scene, this.window);
-        double start = moments.iterator().next();
+        TreeSet<Double> missing = new TreeSet<>();
+        MotionScene scene = this.scene;
 
-        if (MotionBakes.reaches(this.form, start, this.now))
+        this.scene = this.find(scene, missing);
+
+        for (double time : times)
+        {
+            this.copies.computeIfAbsent(time, (key) -> this.find(scene.at(key), missing));
+        }
+
+        if (missing.isEmpty())
         {
             return;
         }
 
-        this.scene = this.scene.withPast(0D, true);
+        /* The present tells whether they can be trusted */
+        missing.add((double) this.now);
 
-        /* It is kept while the film stays where it is */
-        if (MotionBakes.needsEvaluation(this.form, List.of(this.now, start, moments.size())))
+        if (MotionBakes.needsEvaluation(this.form, List.of(this.now, List.copyOf(missing))))
         {
-            this.evaluate(moments);
+            this.evaluate(missing);
         }
 
         if (!MotionBakes.agrees(this.form, this.now, this.place))
         {
             this.scene = this.scene.withPast(0D, false);
+            this.copies.replaceAll((time, copy) -> copy.withPast(0D, false));
         }
+    }
+
+    /** @return the scene with the past it has; the moments that have to be worked out for it are added to the missing ones */
+    private MotionScene find(MotionScene scene, Collection<Double> missing)
+    {
+        Collection<Double> moments = MotionBakes.moments(this.form, scene, this.window);
+
+        if (MotionBakes.reaches(this.form, moments.iterator().next(), this.now))
+        {
+            return scene;
+        }
+
+        missing.addAll(moments);
+
+        return scene.withPast(0D, true);
     }
 
     private void evaluate(Collection<Double> moments)

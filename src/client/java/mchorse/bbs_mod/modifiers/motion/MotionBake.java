@@ -19,6 +19,8 @@ public final class MotionBake
     final MotionRecord<ActorPlace> actor = new MotionRecord<>(ActorPlace::blend);
     /** Only of the form of an actor, while it is drawn. */
     MotionScene scene;
+    /** Only of the form of an actor: how far back its copies look, until it is drawn. */
+    double copies;
     /** Only of the form of an actor in a film: what the past was drawn and worked out from. */
     Object edition;
     Object evaluation;
@@ -117,6 +119,7 @@ public final class MotionBake
         this.clearDrawn();
         this.clearEvaluated();
         this.edition = null;
+        this.copies = 0D;
         this.disarm();
     }
 

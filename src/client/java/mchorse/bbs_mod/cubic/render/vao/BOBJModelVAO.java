@@ -19,6 +19,7 @@ import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
@@ -205,7 +206,8 @@ public class BOBJModelVAO
      */
     public void updateMesh(StencilMap stencilMap)
     {
-        boolean poseChanged = this.skinning.updatePose(this.armature.matrices);
+        Matrix4f[] shapes = this.armature.shapes();
+        boolean poseChanged = this.skinning.updatePose(this.armature.matrices, shapes);
         boolean needsTangents = BBSRendering.isIrisShadersEnabled();
         boolean updateGeometry = poseChanged || this.geometryDirty || !this.supportsPoseReuse() || (needsTangents && this.geometryOnGPU);
 
@@ -216,7 +218,8 @@ public class BOBJModelVAO
             this.gpuSkinning = BOBJGpuSkinning.create(this.data, this.armature.matrices.length);
         }
 
-        if (updateGeometry && !needsTangents && this.gpuSkinning != null)
+        /* The shader turns the normals with the matrix of the points, which is not enough for a bone that is stretched */
+        if (updateGeometry && !needsTangents && this.gpuSkinning != null && shapes == null)
         {
             this.gpuSkinning.deform(this.armature.matrices, this.vertexBuffer, this.normalBuffer);
             this.geometryOnGPU = true;
@@ -337,10 +340,7 @@ public class BOBJModelVAO
      */
     public boolean[] bonesAround(Vector3f camera)
     {
-        if (this.boneBoxes == null)
-        {
-            this.boneBoxes = this.compileBoneBoxes();
-        }
+        float[] boxes = this.boneBoxes();
 
         this.armature.setupMatrices();
 
@@ -359,7 +359,7 @@ public class BOBJModelVAO
 
             inverse.set(matrix).invert().transformPosition(camera, local);
 
-            if (SoftInside.contains(local.x, local.y, local.z, this.boneBoxes, bone * 6, 0.02F))
+            if (SoftInside.contains(local.x, local.y, local.z, boxes, bone * 6, 0.02F))
             {
                 around = around == null ? new boolean[this.armature.matrices.length] : around;
                 around[bone] = true;
@@ -427,6 +427,26 @@ public class BOBJModelVAO
         }
 
         return bones;
+    }
+
+    /** @return the box around the vertices a bone moves more than any other, at rest, or {@code null} for a bone with none */
+    public AABB boxOf(int bone)
+    {
+        float[] boxes = this.boneBoxes();
+        int box = bone * 6;
+
+        return box + 6 > boxes.length || boxes[box] > boxes[box + 3] ? null
+            : AABB.fromTwoPoints(boxes[box], boxes[box + 1], boxes[box + 2], boxes[box + 3], boxes[box + 4], boxes[box + 5]);
+    }
+
+    private float[] boneBoxes()
+    {
+        if (this.boneBoxes == null)
+        {
+            this.boneBoxes = this.compileBoneBoxes();
+        }
+
+        return this.boneBoxes;
     }
 
     /** The box around the rest-pose vertices of every bone, counting each vertex for the bone with the most weight on it. */

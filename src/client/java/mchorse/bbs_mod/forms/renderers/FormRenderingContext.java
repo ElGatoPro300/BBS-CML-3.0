@@ -18,6 +18,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -179,10 +180,10 @@ public class FormRenderingContext
     }
 
     /**
-     * Shapes what is drawn next with a geometry modifier.
+     * Shapes what is drawn next with a geometry modifier. What has no way back (it is flattened to nothing) stays as it is.
      *
      * @param matrix what it does, in the space the stack is in; {@code null} for nothing
-     * @return what {@link #undeform} has to be given when the stack is popped
+     * @return what {@link #undeform} has to be given when the stack is popped, or {@link #straighten} when it is not
      */
     public Matrix4f deform(Matrix4f matrix)
     {
@@ -196,22 +197,70 @@ public class FormRenderingContext
             if (back.isFinite())
             {
                 this.undeformed = before == null ? back : new Matrix4f(before).mul(back);
+                MatrixStackUtils.deform(this.stack, matrix);
             }
-
-            MatrixStackUtils.deform(this.stack, matrix);
         }
 
         return before;
     }
 
     /**
-     * Takes out of the stack what the geometry modifiers of the forms above do, for a form that always faces the camera: it has no side to be stretched along, and it would only change its
-     * size. {@link #undeform} has to be given what there was ({@link #getUndeformed}) when the stack is popped.
+     * Takes out of the stack what the last {@link #deform} did, wherever the stack is now: some forms leave it turned for their body parts.
+     *
+     * @param before what {@link #deform} gave
      */
-    public void pose()
+    public void straighten(Matrix4f before)
     {
+        MatrixStack.Entry at = this.stack.peek();
+        Matrix4f back = this.undeformed;
+
+        if (back != null && back != before)
+        {
+            back = before == null ? back : new Matrix4f(before).invert().mul(back);
+            at.getPositionMatrix().mulLocal(back);
+            at.getNormalMatrix().mulLocal(back.normal(new Matrix3f()));
+        }
+
+        this.undeformed = before;
+    }
+
+    /**
+     * Takes out of the stack what the geometry modifiers do, for a form that has to be placed without them. {@link #undeform} has to be given what there was ({@link #getUndeformed}) when
+     * the stack is popped.
+     *
+     * @return what they do, for {@link MatrixStackUtils#stretch} once it is placed, or {@code null} for nothing
+     */
+    public Matrix4f pose()
+    {
+        Matrix4f stretch = this.undeformed == null ? null : new Matrix4f(this.undeformed).invert();
+
         this.stack.peek().getPositionMatrix().set(this.posedMatrix());
         this.undeformed = null;
+
+        return stretch;
+    }
+
+    /** Turns the form to the camera. The geometry modifiers act on it as it is seen then: turned after them, it would only get bigger. */
+    public void faceCamera()
+    {
+        Matrix4f undeformed = this.undeformed;
+        Matrix4f stretch = this.pose();
+
+        MatrixStackUtils.billboard(this.stack);
+        MatrixStackUtils.stretch(this.stack, stretch);
+        this.undeformed = undeformed;
+    }
+
+    /** @return from the form turned to the camera to the form as it is placed, for one that is about to be drawn */
+    public Matrix4f facing()
+    {
+        Matrix4f placed = this.posedMatrix();
+        MatrixStack stack = new MatrixStack();
+
+        stack.peek().getPositionMatrix().set(placed);
+        MatrixStackUtils.billboard(stack);
+
+        return placed.invert().mul(stack.peek().getPositionMatrix());
     }
 
     public Matrix4f getUndeformed()

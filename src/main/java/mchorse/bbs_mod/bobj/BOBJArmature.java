@@ -89,8 +89,25 @@ public class BOBJArmature
         for (BOBJBone bone : this.orderedBones)
         {
             Matrix4f destination = this.matrices[bone.index];
-            this.matrices[bone.index] = bone.compute(destination == null ? new Matrix4f() : destination);
+            this.matrices[bone.index] = bone.shape(bone.compute(destination == null ? new Matrix4f() : destination));
         }
+    }
+
+    /** @return the shape of each bone, by its index ({@code null} for one that has none), or {@code null} when none has */
+    public Matrix4f[] shapes()
+    {
+        Matrix4f[] shapes = null;
+
+        for (BOBJBone bone : this.orderedBones)
+        {
+            if (bone.shape != null)
+            {
+                shapes = shapes == null ? new Matrix4f[this.matrices.length] : shapes;
+                shapes[bone.index] = bone.shape;
+            }
+        }
+
+        return shapes;
     }
 
     public void copyOrder(BOBJArmature armature)

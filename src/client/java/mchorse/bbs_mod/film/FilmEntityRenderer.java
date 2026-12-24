@@ -173,7 +173,7 @@ final class FilmEntityRenderer
             double copyY = cy;
             double copyZ = cz;
 
-            ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, copyX, copyY, copyZ, relative));
+            ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, motion, copyX, copyY, copyZ, relative));
         }
 
         stack.push();

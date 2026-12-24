@@ -64,10 +64,16 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         this.renderModel(format, GameRenderer::getRenderTypeEntityTranslucentProgram,
             stack,
             OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, Colors.WHITE,
-            context.getTransition(), true, false
+            context.getTransition(), true, false, () -> MatrixStackUtils.billboard(stack)
         );
 
         stack.pop();
+    }
+
+    @Override
+    protected boolean facesCamera()
+    {
+        return this.form.billboard.get();
     }
 
     @Override
@@ -100,12 +106,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             shader = BBSShaders::getModel;
         }
 
-        if (this.form.billboard.get())
-        {
-            context.pose();
-        }
-
-        this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
+        this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null, context::faceCamera);
     }
 
     /** Whether the image never changes, so the field of its silhouette for the outline is kept (a video overrides it: its frames change). */
@@ -121,7 +122,8 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         return link == null ? null : BBSModClient.getTextures().getTexture(link);
     }
 
-    private void renderModel(VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
+    /** @param face turns the stack to the camera */
+    private void renderModel(VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
     {
         Texture texture = this.getTexture(transition);
 
@@ -196,7 +198,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         if (this.form.billboard.get())
         {
-            MatrixStackUtils.billboard(matrices);
+            face.run();
         }
 
         float[] quadXY = {TLx, TLy, BRx, TLy, TLx, BRy, BRx, BRy};

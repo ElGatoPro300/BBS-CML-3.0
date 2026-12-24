@@ -220,12 +220,19 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             FramebufferView.edge(this.form.height.get(), this.form.viewExtentY.get()));
         FramebufferLease lease = new FramebufferLease(pool, framebuffer);
 
+        /* The form is the image, and it is drawn here */
+        context.stack.push();
+
+        Matrix4f undeformed = context.deform(this.geometry.whole());
+
         try
         {
             this.renderFramebuffer(context, framebuffer, lease);
         }
         finally
         {
+            context.undeform(undeformed);
+            context.stack.pop();
             lease.release();
         }
     }
@@ -235,10 +242,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
-        if (this.form.billboard.get())
-        {
-            context.pose();
-        }
+        Matrix4f stretch = this.form.billboard.get() ? context.pose() : null;
 
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */
         this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.peek().getPositionMatrix()));
@@ -344,7 +348,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             /* Keep this pooled framebuffer active until every deferred draw that samples it finishes. */
             try (SoftTransparency.RetainScope retain = BBSModClient.getSoftTransparency().retainSubmissions(lease::retain))
             {
-                this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission);
+                this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission, stretch);
             }
         }
         finally
@@ -405,6 +409,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     }
 
     @Override
+    protected boolean facesCamera()
+    {
+        return this.form.billboard.get();
+    }
+
+    @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
         DrawnParts.add(out, bone, this.drawn, root);
@@ -422,7 +432,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         return GeometryAbove.NONE;
     }
 
-    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission)
+    /** @param stretch what the geometry modifiers do to the image once it faces the camera, or {@code null} */
+    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission, Matrix4f stretch)
     {
         float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
         float sizeY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentY.get());
@@ -443,6 +454,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.lookAt.capturePre(drawStack.peek().getPositionMatrix());
             this.lookAt.faceCamera(drawStack);
         }
+
+        MatrixStackUtils.stretch(drawStack, stretch);
 
         FlatGlintSpace space = FlatGlintSpace.of(beforeFacing, drawStack.peek().getPositionMatrix());
         Color color = Color.white();
