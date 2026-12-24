@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -48,8 +50,13 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     private static final Icon[] MODE_ICONS = {Icons.COLOR, Icons.SHAPES, Icons.SPHERE, Icons.FADING};
 
     public final UIModifierChoiceStrip mode;
-    /** Around the form or around every cube: the two ends of a keyed number, whose values in between are given in its keys. */
+    /** Around the form, a value in between, or around every cube: one keyed number, whose value in between is given with {@link #innerOpacity}. */
     public final UIModifierChoiceStrip perCube;
+    public final UITrackpad innerOpacity;
+    private final ModifierModeRows modeRows = new ModifierModeRows();
+    private UISection styleSection;
+    private UIElement[] styleRows;
+    private UIElement innerOpacityRow;
 
     /* The sections of the color modes: only the one of the stored mode is mounted */
     private UIElement rainbowSection;
@@ -105,7 +112,15 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
         this.perCube = new UIModifierChoiceStrip((b) -> this.writePerCube(b.getValue()));
         this.perCube.option(Icons.OUTLINE, UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_VALUE.get("form"));
+        this.perCube.option(Icons.FADING, UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_VALUE.get("mix"));
         this.perCube.option(Icons.LIMB, UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_VALUE.get("cubes"));
+
+        /* The row stays while it is dragged to an end: the strip shows the choice it got to */
+        this.innerOpacity = this.keyedFloat(OutlineGeometryModifier.class, OutlineGeometryModifier.PER_CUBE, (m, v) ->
+        {
+            m.perCube.set(v);
+            this.perCube.setValue(perCubeIndex(v));
+        });
 
         this.color = new UIColor((c) -> this.writeMain(c)).withAlpha();
         this.color.picker.gesture(this::beginGesture, this::endGesture);
@@ -246,6 +261,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         /* A tip on every option; the ones a shader pack changes are marked with a star in their label and say what it changes */
         this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("mode"));
         this.perCube.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("per_cube"));
+        this.innerOpacity.limit(OutlineGeometryStyle.AROUND_FORM, OutlineGeometryStyle.AROUND_CUBES);
+        this.innerOpacity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE_DESCRIPTION);
         this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("color"));
         this.width.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("width"));
         this.rainbowSpeed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_speed"));
@@ -369,14 +386,17 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UIModifierSections.section(
-            "outline_geometry.style", UIKeys.C_MODIFIER_TYPE.get(OutlineGeometryModifierType.ID), true,
+        this.innerOpacityRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_INNER_OPACITY, this.innerOpacity);
+        this.styleRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE, this.mode),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_PER_CUBE, this.perCube),
+            this.innerOpacityRow,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_WIDTH, this.width),
             this.luminous
-        ));
+        };
+        this.styleSection = UIModifierSections.section("outline_geometry.style", UIKeys.C_MODIFIER_TYPE.get(OutlineGeometryModifierType.ID), true, this.styleRows);
+        this.addTypeControl(this.styleSection);
 
         /* The rainbow and the transform that lays it over the model, apart: the grid alone is as tall as the five rows */
         this.rainbowSection = UIModifierSections.section(
@@ -494,7 +514,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         try
         {
             this.mode.setValue(this.outline.getColorMode().ordinal());
-            this.perCube.setValue(Math.round(this.read(OutlineGeometryModifier.PER_CUBE, this.outline.perCube.get())));
+            this.fillPerCube();
             this.refreshModeSections();
             this.color.setColor(this.readMain());
 
@@ -563,6 +583,44 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.relayoutInspectorKeepingScroll();
     }
 
+    /** The option of the strip that a value is: one of the two ends, or in between. */
+    private static int perCubeIndex(float value)
+    {
+        float snapped = OutlineGeometryStyle.snapPerCube(value);
+
+        return snapped <= OutlineGeometryStyle.AROUND_FORM ? 0 : snapped >= OutlineGeometryStyle.AROUND_CUBES ? 2 : 1;
+    }
+
+    private float readPerCube()
+    {
+        return this.read(OutlineGeometryModifier.PER_CUBE, this.outline.perCube.get());
+    }
+
+    /** Shows the value, and the control of the opacity of the inner lines: in a film it is dimmed at the two ends, in the form editor it is left out. */
+    private void fillPerCube()
+    {
+        float value = this.readPerCube();
+        int index = perCubeIndex(value);
+        boolean mixed = index == 1;
+
+        this.perCube.setValue(index);
+        this.innerOpacity.setValue(value);
+
+        if (this.styleSection == null)
+        {
+            return;
+        }
+
+        boolean changed = this.modeRows.layout(this.styleSection, this.styleRows, (row) -> mixed || this.animatableSink != null || row != this.innerOpacityRow);
+
+        this.modeRows.dim(!mixed, this.innerOpacityRow);
+
+        if (changed)
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
+    }
+
     private void writePerCube(int index)
     {
         if (this.suppressSync || this.outline == null)
@@ -570,14 +628,20 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             return;
         }
 
+        float current = this.readPerCube();
+        /* A value that is in between already is kept */
+        float value = index == 0 ? OutlineGeometryStyle.AROUND_FORM : index == 2 ? OutlineGeometryStyle.AROUND_CUBES : perCubeIndex(current) == 1 ? current : OutlineGeometryStyle.DEFAULT_PER_CUBE_MIX;
+
         if (this.animatableSink != null)
         {
-            this.animatableSink.writeFloat(OutlineGeometryModifier.PER_CUBE, index);
+            this.animatableSink.writeFloat(OutlineGeometryModifier.PER_CUBE, value);
         }
         else
         {
-            this.outline.perCube.set((float) index);
+            this.outline.perCube.set(value);
         }
+
+        this.fillPerCube();
     }
 
     private void writeMain(int argb)

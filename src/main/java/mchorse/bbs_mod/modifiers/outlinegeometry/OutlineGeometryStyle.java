@@ -88,6 +88,8 @@ public record OutlineGeometryStyle(
     /** The two ends of {@link #perCube}: only around the form, and around every cube. */
     public static final float AROUND_FORM = 0F;
     public static final float AROUND_CUBES = 1F;
+    /** What a new value between the two ends starts at. */
+    public static final float DEFAULT_PER_CUBE_MIX = 0.5F;
     /** Closer than this to an end, the value is that end: a fade that ends costs what its mode alone does. */
     private static final float PER_CUBE_SNAP = 0.002F;
 
@@ -345,12 +347,18 @@ public record OutlineGeometryStyle(
         );
     }
 
-    /** The same style with the outline over the form itself shown this much (see {@link #perCube}); a value that is almost one of the two ends is that end. */
-    public OutlineGeometryStyle withPerCube(float perCube)
+    /** @return the value of {@link #perCube} in its range, as one of the two ends when it is almost that */
+    public static float snapPerCube(float perCube)
     {
         float value = finite(perCube, AROUND_FORM, AROUND_FORM, AROUND_CUBES);
 
-        value = value < PER_CUBE_SNAP ? AROUND_FORM : value > AROUND_CUBES - PER_CUBE_SNAP ? AROUND_CUBES : value;
+        return value < PER_CUBE_SNAP ? AROUND_FORM : value > AROUND_CUBES - PER_CUBE_SNAP ? AROUND_CUBES : value;
+    }
+
+    /** The same style with the outline over the form itself shown this much (see {@link #perCube}); a value that is almost one of the two ends is that end. */
+    public OutlineGeometryStyle withPerCube(float perCube)
+    {
+        float value = snapPerCube(perCube);
 
         if (value == this.perCube)
         {

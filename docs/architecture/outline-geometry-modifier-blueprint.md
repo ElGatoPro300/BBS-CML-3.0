@@ -680,7 +680,7 @@ Read-only, from the code; nothing was run or prototyped in game, so the risks be
 
 ## 53. Outline around the form or around every cube (December 2026)
 
-**What.** The parameter `per_cube` (float, keyed, 0 by default) says how much of the outline shows over the form itself: 0 only the outer edge (what it always was), 1 the outline of every cube, in between the inner lines with that opacity. The panel only writes 0 or 1. The track holds between keys (`ModifierKeyframePaths#isHeldChoicePath`), so the change is sudden unless a key is told to interpolate. Two cubes whose faces are level show no line between them (the inside of the shell is behind both): decided, the mode only takes the cut away.
+**What.** The parameter `per_cube` (float, keyed, 0 by default) says how much of the outline shows over the form itself: 0 only the outer edge (what it always was), 1 the outline of every cube, in between the inner lines with that opacity. The panel has the two ends as choices and a third one in between (0.5 when it is picked), with a control for the opacity of the inner lines, so the value can be set in the form editor too. The track holds between keys (`ModifierKeyframePaths#isHeldChoicePath`), so the change is sudden unless a key is told to interpolate. Two cubes whose faces are level show no line between them (the inside of the shell is behind both): decided, the mode only takes the cut away.
 
 **PC1 ✅ opaque forms.** Not verified in game.
 - *Model forms.* The layers that show over the body leave the pass before the body and are drawn after it (`ModelFormCubeShells`, `OutlineGeometryRenderer#drawOverBody`): depth, then color, then their glow and glint.
