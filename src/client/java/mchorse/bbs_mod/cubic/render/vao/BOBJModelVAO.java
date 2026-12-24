@@ -12,6 +12,9 @@ import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
@@ -65,6 +68,9 @@ public class BOBJModelVAO
     private float[] tmpVertices;
     private float[] tmpNormals;
     private final BOBJSkinning skinning;
+    /** The mesh for the geometry modifiers that move its points, made the first time one does, and what they did to the one that is there now. */
+    private SkinnedMesh skin;
+    private GeometryKey deformKey;
     private boolean tangentsValid;
     private float[] tmpTangents;
     private BOBJGpuSkinning gpuSkinning;
@@ -207,9 +213,14 @@ public class BOBJModelVAO
     public void updateMesh(StencilMap stencilMap)
     {
         Matrix4f[] shapes = this.armature.shapes();
-        boolean poseChanged = this.skinning.updatePose(this.armature.matrices, shapes);
+        BoneDeform[] deforms = this.armature.deforms();
+        GeometryKey deformKey = SkinnedMesh.key(deforms);
+        boolean poseChanged = this.skinning.updatePose(this.armature.matrices, shapes) | !Objects.equals(this.deformKey, deformKey);
         boolean needsTangents = BBSRendering.isIrisShadersEnabled();
-        boolean updateGeometry = poseChanged || this.geometryDirty || !this.supportsPoseReuse() || (needsTangents && this.geometryOnGPU);
+        /* The triangles that are left out have no tangents: they are only worked out while the mesh is whole */
+        boolean updateGeometry = poseChanged || this.geometryDirty || !this.supportsPoseReuse() || needsTangents && (this.geometryOnGPU || deforms != null && !this.tangentsValid);
+
+        this.deformKey = deformKey;
 
         /* Small meshes and custom deformation hooks remain cheaper/safer on the CPU. */
         if (!needsTangents && this.supportsGpuSkinning() && this.count >= 2048 && !this.gpuAttempted)
@@ -219,7 +230,7 @@ public class BOBJModelVAO
         }
 
         /* The shader turns the normals with the matrix of the points, which is not enough for a bone that is stretched */
-        if (updateGeometry && !needsTangents && this.gpuSkinning != null && shapes == null)
+        if (updateGeometry && !needsTangents && this.gpuSkinning != null && shapes == null && deforms == null)
         {
             this.gpuSkinning.deform(this.armature.matrices, this.vertexBuffer, this.normalBuffer);
             this.geometryOnGPU = true;
@@ -236,6 +247,8 @@ public class BOBJModelVAO
 
         int previousBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
 
+        boolean[] kept = null;
+
         try
         {
             if (updateGeometry)
@@ -245,12 +258,10 @@ public class BOBJModelVAO
                 this.geometryOnGPU = false;
                 this.tangentsValid = false;
 
-                /* Orphan storage for new poses to avoid waiting on earlier actors' draws. */
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertexBuffer);
-                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpVertices, GL15.GL_DYNAMIC_DRAW);
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.normalBuffer);
-                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpNormals, GL15.GL_DYNAMIC_DRAW);
-                this.geometryDirty = false;
+                if (deforms != null)
+                {
+                    kept = this.skin().deform(deforms, shapes, this.tmpVertices, this.tmpNormals);
+                }
             }
 
             if (needsTangents && !this.tangentsValid)
@@ -265,11 +276,36 @@ public class BOBJModelVAO
                 GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpTangents, GL15.GL_DYNAMIC_DRAW);
                 this.tangentsValid = true;
             }
+
+            if (updateGeometry)
+            {
+                if (kept != null)
+                {
+                    SkinnedMesh.leaveOut(kept, this.tmpVertices);
+                }
+
+                /* Orphan storage for new poses to avoid waiting on earlier actors' draws. */
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertexBuffer);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpVertices, GL15.GL_DYNAMIC_DRAW);
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.normalBuffer);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpNormals, GL15.GL_DYNAMIC_DRAW);
+                this.geometryDirty = false;
+            }
         }
         finally
         {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
         }
+    }
+
+    private SkinnedMesh skin()
+    {
+        if (this.skin == null)
+        {
+            this.skin = new SkinnedMesh(this.data.posData, this.data.normData, this.data.boneIndexData, this.data.weightData);
+        }
+
+        return this.skin;
     }
 
     /**

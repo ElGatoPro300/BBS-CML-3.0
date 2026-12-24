@@ -15,6 +15,7 @@ public final class GeometryPoints
     private final float[] positions;
     private final List<GeometryCell> cells;
     private final BoneDeform deform;
+    private final float[] rests;
 
     /**
      * @param cells  the cell of each point, or {@code null} when the cells share them
@@ -22,6 +23,13 @@ public final class GeometryPoints
      */
     GeometryPoints(String bone, float[] positions, List<GeometryCell> cells, BoneDeform deform)
     {
+        this(bone, positions, cells, deform, null);
+    }
+
+    /** @param rests where each point is when nothing poses it, in blocks, or {@code null} when {@link BoneDeform#rest} has to find it */
+    GeometryPoints(String bone, float[] positions, List<GeometryCell> cells, BoneDeform deform, float[] rests)
+    {
+        this.rests = rests;
         this.bone = bone;
         this.positions = positions;
         this.cells = cells;
@@ -50,12 +58,19 @@ public final class GeometryPoints
         return this.deform.body();
     }
 
-    /** Takes a point from the space of the root of the form to its place on the body at rest, see {@link BoneDeform#rest}. */
-    public Vector3f rest(Vector3f point)
+    /**
+     * @param at where the point is in the space of the root of the form; it gets its place on the body at rest, see {@link BoneDeform#rest}
+     */
+    public Vector3f rest(int point, Vector3f at)
     {
-        this.deform.rest(point, null);
+        if (this.rests != null)
+        {
+            return at.set(this.rests[point * 3], this.rests[point * 3 + 1], this.rests[point * 3 + 2]);
+        }
 
-        return point;
+        this.deform.rest(at, null);
+
+        return at;
     }
 
     /** @return the cell a point is of, or {@code null} when it is shared by several */

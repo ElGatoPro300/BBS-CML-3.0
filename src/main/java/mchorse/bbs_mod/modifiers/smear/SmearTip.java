@@ -61,7 +61,15 @@ final class SmearTip
             return true;
         }
 
-        bone.rest(point, normal);
+        if (block.rest() == null)
+        {
+            bone.rest(point, normal);
+        }
+        else
+        {
+            point.set(block.rest().point());
+            normal.set(block.rest().normal());
+        }
 
         return this.dissolve.noise(point, normal, bone.body().box()) >= part;
     }

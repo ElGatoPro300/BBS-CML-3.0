@@ -9,11 +9,16 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -56,6 +61,11 @@ public final class OutlineBobjHull
     private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(8, 0.75F, true);
     private int pose;
     private boolean posed;
+    /** The mesh with the normals of the hull, for the geometry modifiers that move its points, and what they did to the pose there is now. */
+    private SkinnedMesh skin;
+    private GeometryKey deformKey;
+    /** The triangles of the mesh that are drawn, or {@code null} when all of them are. */
+    private boolean[] kept;
 
     /** One width of the hull: its VAO, and the pose it was made for. */
     private static final class Shell
@@ -314,11 +324,17 @@ public final class OutlineBobjHull
     {
         this.model.getArmature().setupMatrices();
 
-        if (this.skinning.updatePose(this.model.getArmature().matrices, this.model.getArmature().shapes()) || !this.posed)
+        Matrix4f[] shapes = this.model.getArmature().shapes();
+        BoneDeform[] deforms = this.model.getArmature().deforms();
+        GeometryKey deformKey = SkinnedMesh.key(deforms);
+
+        if (this.skinning.updatePose(this.model.getArmature().matrices, shapes) | !Objects.equals(this.deformKey, deformKey) || !this.posed)
         {
+            this.deformKey = deformKey;
             this.pose++;
             this.posed = true;
             this.skinning.deform(this.positions, this.normals);
+            this.kept = deforms == null ? null : this.skin().deform(deforms, shapes, this.positions, this.normals);
             this.layout.pose(this.positions);
             this.layout.light(this.normals);
         }
@@ -340,6 +356,16 @@ public final class OutlineBobjHull
         }
 
         return shell;
+    }
+
+    private SkinnedMesh skin()
+    {
+        if (this.skin == null)
+        {
+            this.skin = new SkinnedMesh(this.data.posData, OutlineWeld.smooth(this.data.posData, this.data.normData), this.data.boneIndexData, this.data.weightData);
+        }
+
+        return this.skin;
     }
 
     private ModelVAO create()
@@ -364,6 +390,12 @@ public final class OutlineBobjHull
     private void fill(Shell shell, float distance)
     {
         this.layout.extrude(this.positions, distance, this.extruded);
+
+        if (this.kept != null)
+        {
+            this.layout.leaveOut(this.kept, this.extruded);
+        }
+
         System.arraycopy(this.extruded, 0, shell.positions, 0, this.extruded.length);
         shell.vao.updateGeometry(this.extruded, this.layout.inward());
     }

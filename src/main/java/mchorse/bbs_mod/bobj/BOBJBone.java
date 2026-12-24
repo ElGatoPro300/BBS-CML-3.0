@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.bobj;
 
 import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -54,6 +55,9 @@ public class BOBJBone implements RigBone
      * what asks where the bone is see it. {@code null} for nothing; it is read and never changed.
      */
     public Matrix4f shape;
+
+    /** What is done to the points of what the bone deforms once they are posed, or {@code null} for nothing. It is read and never changed, as {@link #shape}. */
+    public BoneDeform deform;
 
     public BOBJBone(int index, String name, String parent, Matrix4f boneMat)
     {
@@ -241,6 +245,7 @@ public class BOBJBone implements RigBone
         this.orient = null;
         this.offset = null;
         this.shape = null;
+        this.deform = null;
     }
 
     /** Puts the shape of the bone on a matrix that takes the mesh to the armature. */

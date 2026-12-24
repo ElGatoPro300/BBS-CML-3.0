@@ -305,9 +305,15 @@ public final class GeometryDriver
     /** @return some points of a bone as its chain leaves them, all of them in the space of its faces */
     static float[] move(String bone, float[] positions, BoneDeform deform)
     {
+        return move(bone, positions, null, deform);
+    }
+
+    /** @param rests as in {@link GeometryPoints} */
+    static float[] move(String bone, float[] positions, float[] rests, BoneDeform deform)
+    {
         float[] moved = positions.clone();
 
-        moveAll(new GeometryPoints(bone, moved, null, deform), deform);
+        moveAll(new GeometryPoints(bone, moved, null, deform, rests), deform);
 
         return finite(positions, moved);
     }

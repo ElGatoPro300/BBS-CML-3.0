@@ -232,6 +232,27 @@ public final class OutlineHullLayout
         }
     }
 
+    /**
+     * Leaves without area what goes around some triangles: they are not drawn, and neither are their copies and their walls.
+     *
+     * @param kept whether each triangle of the mesh is drawn
+     * @param out  the positions {@link #extrude} gave
+     */
+    public void leaveOut(boolean[] kept, float[] out)
+    {
+        for (int i = 0; i < this.total / 3; i++)
+        {
+            int walls = i - this.base / 3;
+            int triangle = i < this.count / 3 ? i : walls < 0 ? this.backs[i - this.count / 3] : this.walls[walls / 2] / 3;
+
+            if (!kept[triangle])
+            {
+                System.arraycopy(out, i * 9, out, i * 9 + 3, 3);
+                System.arraycopy(out, i * 9, out, i * 9 + 6, 3);
+            }
+        }
+    }
+
     /** @return the vertices of the mesh, then the corners of the copies; the first wall vertex is {@link #base()} */
     public int count()
     {

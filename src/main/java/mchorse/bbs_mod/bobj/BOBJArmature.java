@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.bobj;
 
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -108,6 +110,23 @@ public class BOBJArmature
         }
 
         return shapes;
+    }
+
+    /** @return what is done to the points of each bone, by its index ({@code null} for nothing), or {@code null} when nothing is done to any */
+    public BoneDeform[] deforms()
+    {
+        BoneDeform[] deforms = null;
+
+        for (BOBJBone bone : this.orderedBones)
+        {
+            if (bone.deform != null)
+            {
+                deforms = deforms == null ? new BoneDeform[this.matrices.length] : deforms;
+                deforms[bone.index] = bone.deform;
+            }
+        }
+
+        return deforms;
     }
 
     public void copyOrder(BOBJArmature armature)

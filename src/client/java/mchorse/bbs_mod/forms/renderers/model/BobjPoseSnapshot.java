@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -74,6 +75,7 @@ public final class BobjPoseSnapshot
         private final Vector3f offset;
         private final Matrix4f local;
         private final Matrix4f shape;
+        private final BoneDeform deform;
 
         private BoneState(BOBJBone bone)
         {
@@ -87,6 +89,7 @@ public final class BobjPoseSnapshot
             this.offset = bone.offset == null ? null : new Vector3f(bone.offset);
             this.local = new Matrix4f(bone.relBoneMat);
             this.shape = bone.shape;
+            this.deform = bone.deform;
         }
 
         private void apply()
@@ -100,6 +103,7 @@ public final class BobjPoseSnapshot
             this.bone.offset = this.offset == null ? null : new Vector3f(this.offset);
             this.bone.relBoneMat.set(this.local);
             this.bone.shape = this.shape;
+            this.bone.deform = this.deform;
         }
     }
 }

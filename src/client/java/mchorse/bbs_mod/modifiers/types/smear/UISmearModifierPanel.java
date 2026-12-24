@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.modifiers.types.smear;
 
-import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
@@ -9,7 +7,6 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
-import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -74,15 +71,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
      */
     private static Rigid rigidOf(Form form)
     {
-        if (form instanceof ModelForm modelForm)
-        {
-            ModelInstance model = ModelFormRenderer.getModel(modelForm);
-
-            /* One that is still loading says nothing */
-            return model == null || model.model instanceof Model ? null : Rigid.KIND;
-        }
-
-        if (form == null || form instanceof MobForm)
+        if (form == null || form instanceof ModelForm || form instanceof MobForm)
         {
             return null;
         }

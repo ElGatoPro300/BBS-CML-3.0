@@ -6,12 +6,16 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -50,6 +54,16 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     }
 
     @Override
+    public boolean hasMesh()
+    {
+        return true;
+    }
+
+    /**
+     * The faces of a bone in each mesh, at rest and turned as the mesh is drawn: the front of a limb is then on the same side of its box as in a cubic model,
+     * and a limb that spins in place smears the same way.
+     */
+    @Override
     protected void addFaces(String bone, List<GeometryPiece.Part> out)
     {
         int index = this.skinned.getArmature().bones.get(bone).index;
@@ -60,9 +74,42 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
             if (box != null)
             {
-                DrawnParts.add(out, bone, box, new Matrix4f(TURN).mul(mesh.armature.matrices[index]));
+                DrawnParts.add(out, bone, new AABB(-box.x - box.w, box.y, -box.z - box.d, box.w, box.h, box.d), new Matrix4f(TURN).mul(mesh.armature.matrices[index]).mul(TURN));
             }
         }
+    }
+
+    /** All the meshes of a bone are one thing, in the space of the first of them. */
+    @Override
+    GeometryPiece.Part faces(String bone)
+    {
+        List<GeometryPiece.Part> parts = new ArrayList<>();
+
+        this.addFaces(bone, parts);
+
+        return parts.size() < 2 ? parts.isEmpty() ? null : parts.get(0) : together(bone, parts);
+    }
+
+    private static GeometryPiece.Part together(String bone, List<GeometryPiece.Part> parts)
+    {
+        Matrix4f first = parts.get(0).matrix();
+        Matrix4f back = new Matrix4f(first).invert();
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+        Vector3f corner = new Vector3f();
+
+        for (GeometryPiece.Part part : parts)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                back.transformPosition(part.corner(i, corner));
+                min.min(corner);
+                max.max(corner);
+            }
+        }
+
+        /* One that is flattened to nothing has no space of its own */
+        return back.isFinite() ? new GeometryPiece.Part(bone, AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z), first) : parts.get(0);
     }
 
     @Override
@@ -70,10 +117,14 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     {
         for (BOBJBone bone : this.skinned.getArmature().orderedBones)
         {
-            Matrix4f matrix = geometry.bone(bone.name);
+            GeometryChain chain = geometry.chain(bone.name);
+            /* The vertices are in the space of the armature once they are posed */
+            BoneDeform deform = chain == null || !chain.needsMesh() ? null : BoneDeform.of(chain, TURN, this.faces(bone.name));
+            Matrix4f matrix = deform != null && deform.moves() ? null : geometry.bone(bone.name);
 
             /* Half a turn is its own way back */
             bone.shape = matrix == null ? null : new Matrix4f(TURN).mul(matrix).mul(TURN);
+            bone.deform = deform;
         }
     }
 }
