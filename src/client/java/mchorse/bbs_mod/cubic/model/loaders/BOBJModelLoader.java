@@ -6,6 +6,7 @@ import mchorse.bbs_mod.bobj.BOBJChannel;
 import mchorse.bbs_mod.bobj.BOBJGroup;
 import mchorse.bbs_mod.bobj.BOBJKeyframe;
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.bobj.BOBJSkinLayers;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.AnimationPart;
@@ -101,7 +102,7 @@ public class BOBJModelLoader implements IModelLoader
                 }
             }
 
-            BOBJModel bobjModel = new BOBJModel(armature, compiledData, id.startsWith("emoticons") && id.endsWith("_simple"));
+            BOBJModel bobjModel = new BOBJModel(armature, BOBJSkinLayers.baseFirst(compiledData), id.startsWith("emoticons") && id.endsWith("_simple"));
 
             bobjModel.setArmor(EmoticonArmor.load(id, model, models, armature));
 

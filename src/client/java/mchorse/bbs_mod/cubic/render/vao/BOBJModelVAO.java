@@ -10,6 +10,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
@@ -89,6 +90,9 @@ public class BOBJModelVAO
     /* The bones a draw is restricted to (the back faces a camera inside them sees), and the rest-pose box of every bone */
     private boolean[] boneFilter;
     private float[] boneBoxes;
+    /* The vertices the pass that is running draws */
+    private int passFirst;
+    private int passEnd;
 
     public BOBJModelVAO(BOBJLoader.CompiledData data)
     {
@@ -613,7 +617,7 @@ public class BOBJModelVAO
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-        this.drawTextures(shader, stack, textures, materials);
+        this.drawLayers(shader, stack, textures, materials);
 
         GL30.glDisableVertexAttribArray(Attributes.POSITION);
         GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
@@ -640,6 +644,37 @@ public class BOBJModelVAO
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
     }
 
+    /**
+     * The outer layer of a player skin can be translucent and it writes depth: with no face culling its far faces go before its near ones,
+     * or the triangles that happen to come later in the mesh are missing behind the near ones.
+     */
+    private void drawLayers(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials)
+    {
+        int outer = this.data.outerLayer;
+        MaterialTable table = materials == null ? null : materials.table();
+
+        /* A culling chosen per material takes the place of the one of these passes */
+        if (outer < 0 || GL11.glIsEnabled(GL11.GL_CULL_FACE) || table != null && table.hasCulling())
+        {
+            this.drawPass(shader, stack, textures, materials, 0, this.count);
+
+            return;
+        }
+
+        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
+
+        this.drawPass(shader, stack, textures, materials, 0, outer);
+        SoftFaceReplay.single(true, flip, () -> this.drawPass(shader, stack, textures, materials, outer, this.count));
+        SoftFaceReplay.single(false, flip, () -> this.drawPass(shader, stack, textures, materials, outer, this.count));
+    }
+
+    private void drawPass(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials, int first, int end)
+    {
+        this.passFirst = first;
+        this.passEnd = end;
+        this.drawTextures(shader, stack, textures, materials);
+    }
+
     private void drawTextures(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials)
     {
         MaterialTable table = materials == null ? null : materials.table();
@@ -655,7 +690,7 @@ public class BOBJModelVAO
         if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading && !marking)
         {
             int[] glintBlend = GlintModelPass.beforeDraw();
-            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+            GL30.glDrawArrays(GL30.GL_TRIANGLES, this.passFirst, this.passEnd - this.passFirst);
             GlintModelPass.afterDraw(glintBlend);
             return;
         }
@@ -676,6 +711,14 @@ public class BOBJModelVAO
             int count = 0;
             for (BoneTextureRanges.Range range : this.textureRanges)
             {
+                int rangeFirst = Math.max(range.first(), this.passFirst);
+                int rangeCount = Math.min(range.first() + range.count(), this.passEnd) - rangeFirst;
+
+                if (rangeCount <= 0)
+                {
+                    continue;
+                }
+
                 /* A range of a bone the draw is not restricted to ends the run in progress */
                 if (!this.drawsBone(range.bone()))
                 {
@@ -696,13 +739,13 @@ public class BOBJModelVAO
                     this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
                     count = 0;
                 }
-                if (count == 0) first = range.first();
+                if (count == 0) first = rangeFirst;
                 active = texture;
                 activePbr = bonePbr;
                 activeCulling = boneCulling;
                 activeBone = boneName;
                 activeAlpha = boneAlpha;
-                count += range.count();
+                count += rangeCount;
             }
             if (count > 0) this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
         }
