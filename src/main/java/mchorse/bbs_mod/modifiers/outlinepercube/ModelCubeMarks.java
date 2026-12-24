@@ -20,6 +20,7 @@ import java.util.Map;
  * <li>a filler: a box whose surface is hidden at rest in larger ones of its limb and the limbs next to it (what closes the joints of a model that bends);</li>
  * <li>a voxel: one of many equal small cubes of a limb, which are a layer of the box they cover (a skin with its second layer in relief).</li>
  * </ul>
+ * The outline can ask for the layers (each, or all the voxels of a limb, is then one cube of its own) and for the fillers.
  * Zero-UI; it keeps no reference to the model.
  */
 public final class ModelCubeMarks
@@ -51,6 +52,7 @@ public final class ModelCubeMarks
         private final Quaternionf turn = new Quaternionf();
         private final Quaternionf back = new Quaternionf();
         private Piece same;
+        private boolean voxel;
         private int mark;
 
         private Piece(ModelGroup group, ModelCube cube)
@@ -104,7 +106,11 @@ public final class ModelCubeMarks
         }
     }
 
-    public ModelCubeMarks(Model model)
+    /**
+     * @param layers  whether a layer has a mark of its own
+     * @param fillers whether a filler has a mark of its own
+     */
+    public ModelCubeMarks(Model model, boolean layers, boolean fillers)
     {
         Map<ModelGroup, List<Piece>> pieces = new HashMap<>();
 
@@ -136,17 +142,25 @@ public final class ModelCubeMarks
                 }
             }
 
-            joinVoxels(own, parent);
-            joinLayers(own, own);
-            joinLayers(own, parent);
-            joinFillers(own, around);
+            joinVoxels(own, parent, !layers);
+
+            if (!layers)
+            {
+                joinLayers(own, own);
+                joinLayers(own, parent);
+            }
+
+            if (!fillers)
+            {
+                joinFillers(own, around);
+            }
 
             if (group.parent != null)
             {
 
                 for (ModelGroup sibling : group.parent.children)
                 {
-                    if (sibling != group && sameRest(group, sibling))
+                    if (!layers && sibling != group && sameRest(group, sibling))
                     {
                         joinLayers(own, pieces.get(sibling));
                     }
@@ -227,7 +241,8 @@ public final class ModelCubeMarks
         {
             float volume = piece.volume();
 
-            if (volume <= 0F)
+            /* A voxel is of its layer, however hidden it is */
+            if (volume <= 0F || piece.voxel)
             {
                 continue;
             }
@@ -236,7 +251,8 @@ public final class ModelCubeMarks
 
             for (Piece other : around)
             {
-                if (other != piece && other.volume() > volume && piece.center.distance(other.center) < piece.half.length() + other.half.length())
+                /* A cube is hidden in its own layer: that does not make it a filler */
+                if (other != piece && other.volume() > volume && !isLayer(piece, other) && piece.center.distance(other.center) < piece.half.length() + other.half.length())
                 {
                     larger.add(other);
                 }
@@ -266,14 +282,30 @@ public final class ModelCubeMarks
 
                 if (best != null)
                 {
-                    piece.join(best);
+                    piece.join(innermost(best, own));
                 }
             }
         }
     }
 
-    /** Joins the voxels of a limb, and them to the box they cover: the largest of the limb, or of its parent when the limb is only the voxels. */
-    private static void joinVoxels(List<Piece> own, List<Piece> parent)
+    /** @return the cube under the layers of a limb that a box is one of, or the box itself */
+    private static Piece innermost(Piece piece, List<Piece> own)
+    {
+        Piece inner = piece;
+
+        for (Piece other : own)
+        {
+            if (other.volume() < inner.volume() && isLayer(piece, other))
+            {
+                inner = other;
+            }
+        }
+
+        return inner;
+    }
+
+    /** Joins the voxels of a limb, and them to the box they cover ({@code cover}): the largest of the limb, or of its parent when the limb is only the voxels. */
+    private static void joinVoxels(List<Piece> own, List<Piece> parent, boolean cover)
     {
         List<Piece> voxels = new ArrayList<>();
 
@@ -292,7 +324,13 @@ public final class ModelCubeMarks
 
         for (Piece voxel : voxels)
         {
+            voxel.voxel = true;
             voxel.join(voxels.get(0));
+        }
+
+        if (!cover)
+        {
+            return;
         }
 
         Piece box = largest(own);
@@ -381,7 +419,7 @@ public final class ModelCubeMarks
         {
             for (Piece other : others)
             {
-                if (piece != other && piece.cube != null && other.cube != null && isLayer(piece, other))
+                if (piece != other && isLayer(piece, other))
                 {
                     piece.join(other);
                 }
@@ -405,7 +443,7 @@ public final class ModelCubeMarks
 
     private static boolean isLayer(Piece a, Piece b)
     {
-        if (!a.cube.rotate.equals(b.cube.rotate, 0.001F))
+        if (a.cube == null || b.cube == null || !a.cube.rotate.equals(b.cube.rotate, 0.001F))
         {
             return false;
         }

@@ -1488,6 +1488,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_G = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_g");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_B = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_b");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_A = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_a");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_CUBE_LAYERS = L10n.lang("bbs.ui.forms.editors.modifiers.outline.cube_layers");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_CUBE_FILLERS = L10n.lang("bbs.ui.forms.editors.modifiers.outline.cube_fillers");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS = L10n.lang("bbs.ui.forms.editors.modifiers.outline.thickness");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow_speed");

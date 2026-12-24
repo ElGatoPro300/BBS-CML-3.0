@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.modifiers.outlinepercube.ModelCubeMarks;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
@@ -22,12 +23,12 @@ import java.util.function.IntUnaryOperator;
  */
 public final class OutlineCubeMarking
 {
-    /** The marks of each model, made once: the cubes of a loaded model do not change. */
-    private static final Map<Model, ModelCubeMarks> MODELS = new WeakHashMap<>();
+    /** The marks of each model, made once for each of the four ways to tell its cubes apart (see {@link #marksOf}): the cubes of a loaded model do not change. */
+    private static final Map<Model, ModelCubeMarks[]> MODELS = new WeakHashMap<>();
 
     private static GlUniform uniform;
     private static IntUnaryOperator reserve;
-    private static float opacity;
+    private static OutlineCubeLines lines = OutlineCubeLines.NONE;
     /** The number each model (or armature) that is drawn in this capture begins at, so two of them never share a mark. */
     private static final Map<Object, Integer> BASES = new IdentityHashMap<>();
 
@@ -49,14 +50,14 @@ public final class OutlineCubeMarking
     /**
      * Runs the draw of a model into the mask with its cubes marked.
      *
-     * @param marks   reserves as many marks as it is given in the view, and says the number they begin after
-     * @param opacity the opacity of the lines between the cubes
+     * @param marks reserves as many marks as it is given in the view, and says the number they begin after
+     * @param cubes the lines between the cubes
      */
-    static void during(ShaderProgram mask, IntUnaryOperator marks, float opacity, Runnable draw)
+    static void during(ShaderProgram mask, IntUnaryOperator marks, OutlineCubeLines cubes, Runnable draw)
     {
         uniform = mask.getUniform("OutlineCube");
         reserve = marks;
-        OutlineCubeMarking.opacity = opacity;
+        lines = cubes;
 
         try
         {
@@ -137,7 +138,15 @@ public final class OutlineCubeMarking
 
     private static ModelCubeMarks marksOf(Model model)
     {
-        return MODELS.computeIfAbsent(model, ModelCubeMarks::new);
+        ModelCubeMarks[] ways = MODELS.computeIfAbsent(model, (key) -> new ModelCubeMarks[4]);
+        int way = (lines.layers() ? 1 : 0) | (lines.fillers() ? 2 : 0);
+
+        if (ways[way] == null)
+        {
+            ways[way] = new ModelCubeMarks(model, lines.layers(), lines.fillers());
+        }
+
+        return ways[way];
     }
 
     /** @param mark the mark in the model, from 1, or 0 for what has none (no line is drawn around it) */
@@ -153,6 +162,6 @@ public final class OutlineCubeMarking
         int base = BASES.computeIfAbsent(owner, (key) -> reserve.applyAsInt(count));
 
         /* The target holds two bytes of it; 0 is what has no mark */
-        uniform.set((float) ((base + mark - 1) % 0xFFFF + 1), opacity);
+        uniform.set((float) ((base + mark - 1) % 0xFFFF + 1), lines.opacity());
     }
 }

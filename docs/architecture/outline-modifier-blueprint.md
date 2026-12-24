@@ -214,9 +214,10 @@ Read-only; no code changed.
 **VC1 ✅ models.** Not verified in game. The programs were run in an off-screen OpenGL context: around the form they give the same image as before on random masks.
 - *Marks.* The mask has a third target with the mark of the cube of every pixel and the opacity of the lines. It is made the first time an outline goes around the cubes, and is not drawn into in a view where none does. `OutlineCubeMarking` says the mark while a model is drawn into the mask: a limb goes in one draw per mark.
 - *What is one cube* (`ModelCubeMarks`). The layers of a skin have the mark of the cube they cover, in relief too (many equal small cubes), and so do the fillers of the joints of a model that bends. A line would otherwise go around every pixel of a skin in relief.
+- *What the user can ask for* (`OutlineCubeLines`; stored, not keyed, off by default). `cube_layers` gives each outer layer a mark of its own (the voxels of a limb together, not one by one), and `cube_fillers` each filler of a joint. They are two because in the bundled models both are in the bone of the cube they belong to, so choosing the limbs cannot tell them apart. The Geometry outline has no such exceptions and does not need them.
 - *Meshes.* A model with weights (BOBJ) is marked by bone, the meshes of a limb are one cube, and a model built on the CPU is marked by limb.
 - *The line* (`cubeLine` in `outline_composite`) lies half on each cube and does not compare their depths, so two cubes on one plane (an arm and the torso from the front) have a steady line too. **The Geometry outline has none there**: signed off by the user.
-- *Same plane.* The marks move the depth of the mask by up to nine steps of the buffer, so two layers on one plane do not mix their marks.
+- *Same plane.* The marks move the depth of the mask by up to 21 steps of the buffer, so two layers on one plane do not mix their marks.
 - *Body parts* that are models are marked apart from their owner, so the joint has a line. What has no mark (a billboard, a shell of the Geometry outline) has no line around it inside the silhouette.
 
 **VC2 mobs, blocks, items and structures.** Pending: they come to the mask as whole layers of the game, with no mark, so there `per_cube` changes nothing yet.

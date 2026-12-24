@@ -49,5 +49,5 @@ void main()
     fragColor[0] = OutlineColor;
     fragColor[1] = style;
     fragColor[2] = OutlineCube.x > 0.5 ? vec4(mod(OutlineCube.x, 256.0) / 255.0, floor(OutlineCube.x / 256.0) / 255.0, OutlineCube.y, 1.0) : vec4(0.0);
-    gl_FragDepth = max(0.0, gl_FragCoord.z - depthAllowance - mod(OutlineCube.x, 4.0) * CUBE_DEPTH);
+    gl_FragDepth = max(0.0, gl_FragCoord.z - depthAllowance - mod(OutlineCube.x, 8.0) * CUBE_DEPTH);
 }

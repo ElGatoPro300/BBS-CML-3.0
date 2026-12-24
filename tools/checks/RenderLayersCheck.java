@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 
@@ -306,7 +307,7 @@ public class RenderLayersCheck
 
         /* RL7: the parts of the Visual outline carry the render layers of their modifier; equal styles with other reach are not merged */
         OutlineTable halo = new OutlineTable();
-        OutlineStyle haloStyle = new OutlineStyle(0xFFFFFFFF, 2F, false, 1F, 1F, 0F, true, OutlineScreenGradient.NONE, 0F);
+        OutlineStyle haloStyle = new OutlineStyle(0xFFFFFFFF, 2F, false, 1F, 1F, 0F, true, OutlineScreenGradient.NONE, OutlineCubeLines.NONE);
 
         halo.contribute(haloStyle, List.of("limb/arm"), false);
         halo.contribute(haloStyle, List.of("limb/leg"), false, new RenderLayerReach(RenderLayerSet.of(0, 1)), shell);

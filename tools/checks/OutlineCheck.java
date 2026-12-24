@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
 import mchorse.bbs_mod.modifiers.outline.OutlinePart;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.overrides.SetOp;
@@ -51,10 +52,10 @@ public class OutlineCheck
         check(((OutlineStyle.DEFAULT.withOpacity(0.5F).color() >>> 24) == 128 || (OutlineStyle.DEFAULT.withOpacity(0.5F).color() >>> 24) == 127) && !OutlineStyle.DEFAULT.withOpacity(0F).isVisible() && OutlineStyle.DEFAULT.withOpacity(1F).equals(OutlineStyle.DEFAULT) && (OutlineStyle.DEFAULT.withOpacity(0.5F).color() & 0xFFFFFF) == 0xFFFFFF, "an opacity scales only the alpha of the outline, and a hidden one draws nothing");
 
         /* Around the form or around every cube: 0 by default, the ends snap, and two styles that differ in it are not merged */
-        OutlineStyle cubes = OutlineStyle.DEFAULT.withPerCube(0.9999F);
+        OutlineStyle cubes = OutlineStyle.DEFAULT.withCubes(OutlineCubeLines.of(0.9999F, false, false));
 
-        check(OutlineStyle.DEFAULT.perCube() == 0F && new OutlineModifier().perCube.get() == 0F && cubes.perCube() == 1F && OutlineStyle.DEFAULT.withPerCube(Float.NaN) == OutlineStyle.DEFAULT, "an outline goes around the form by default, and a value that is almost an end is that end");
-        check(cubes.withOpacity(0.5F).perCube() == 1F && !cubes.equals(OutlineStyle.DEFAULT) && new OutlineModifierType().getAnimatableParams().contains("per_cube"), "a copy that fades keeps what the outline goes around, two styles that differ in it are two, and it is keyed");
+        check(!OutlineStyle.DEFAULT.cubes().isVisible() && new OutlineModifier().perCube.get() == 0F && cubes.cubes().opacity() == 1F && OutlineStyle.DEFAULT.withCubes(OutlineCubeLines.of(Float.NaN, true, true)) == OutlineStyle.DEFAULT, "an outline goes around the form by default, and a value that is almost an end is that end");
+        check(cubes.withOpacity(0.5F).cubes().equals(cubes.cubes()) && !cubes.equals(OutlineStyle.DEFAULT) && new OutlineModifierType().getAnimatableParams().contains("per_cube"), "a copy that fades keeps what the outline goes around, two styles that differ in it are two, and it is keyed");
 
         /* Table: every contribution draws; those that reach the same limb go into layers, each over the previous */
         OutlineStyle red = style(0xFFFF0000, 2F);

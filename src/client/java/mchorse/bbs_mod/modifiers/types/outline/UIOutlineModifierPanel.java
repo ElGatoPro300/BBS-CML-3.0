@@ -42,6 +42,9 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     public final UITrackpad thickness;
     public final UIModifierChoiceStrip mode;
     public final UIOutlinePerCube perCube;
+    /** What else has a line of its own around the cubes. Stored on the modifier in a film too. */
+    public final UIToggle cubeLayers;
+    public final UIToggle cubeFillers;
     public final UITrackpad gradientScale;
     public final UITrackpad gradientAngle;
     public final UITrackpad gradientOffset;
@@ -78,6 +81,20 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             () -> this.animatableSink,
             this::refreshModeRows
         );
+        this.cubeLayers = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_CUBE_LAYERS, false, (b) ->
+        {
+            if (this.outline != null)
+            {
+                this.outline.cubeLayers.set(b.getValue());
+            }
+        });
+        this.cubeFillers = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_CUBE_FILLERS, false, (b) ->
+        {
+            if (this.outline != null)
+            {
+                this.outline.cubeFillers.set(b.getValue());
+            }
+        });
 
         /* Three ways to color the outline as one choice, like the Geometry outline: the gradient is the stored mode, the rainbow stays the keyed switch */
         this.mode = new UIModifierChoiceStrip((b) -> this.writeMode(b.getValue()));
@@ -154,6 +171,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("color"));
         this.thickness.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("thickness"));
         this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("mode"));
+        this.cubeLayers.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("cube_layers"));
+        this.cubeFillers.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("cube_fillers"));
         this.gradientScale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("gradient_scale"));
         this.gradientAngle.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("gradient_angle"));
         this.gradientOffset.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("gradient_offset"));
@@ -183,6 +202,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_MODE, this.mode),
             this.perCube.stripRow,
             this.perCube.opacityRow,
+            this.cubeLayers,
+            this.cubeFillers,
             this.colorRow,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS, this.thickness),
             this.rainbowRows[0],
@@ -210,7 +231,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     /**
      * Leaves out what the mode does not use: the gradient (stored) takes the place of the color and of the rainbow; the
      * rainbow rows are dimmed where the keyed rainbow switch is off in a film, and left out in the form editor, as the opacity
-     * of the inner lines is where the outline goes only around the form or around every cube.
+     * of the inner lines is where the outline goes only around the form or around every cube, and what has lines of its own
+     * where it goes only around the form.
      */
     private void refreshModeRows()
     {
@@ -226,7 +248,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
         boolean changed = this.modeRows.layout(this.styleSection, this.styleRows, (row) ->
         {
-            if (!this.perCube.shows(row))
+            if (!this.perCube.shows(row) || (row == this.cubeLayers || row == this.cubeFillers) && !keyed && !this.perCube.hasLines())
             {
                 return false;
             }
@@ -240,6 +262,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         });
         this.modeRows.dim(!gradient && index != 1, this.rainbowRows);
         this.perCube.dim(this.modeRows);
+        this.modeRows.dim(!this.perCube.hasLines(), this.cubeLayers, this.cubeFillers);
 
         if (gradient != this.gradientShown)
         {
@@ -299,6 +322,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         }
 
         this.perCube.fill();
+        this.cubeLayers.setValue(this.outline.cubeLayers.get());
+        this.cubeFillers.setValue(this.outline.cubeFillers.get());
         this.refreshModeRows();
 
         this.gradientScale.setValue(this.read(OutlineModifier.GRADIENT_SCALE, this.outline.gradientScale.get()));

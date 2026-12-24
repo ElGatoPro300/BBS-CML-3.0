@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers.outline;
 
-import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
 
 /**
  * How one outline looks: the color (with alpha), the thickness in pixels and the animated rainbow. The values are
@@ -15,9 +15,9 @@ import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
  *                     an export is the same every time) instead of the wall clock; true when there is no rainbow
  * @param gradient     the custom gradient when the outline is in the gradient mode ({@link OutlineScreenGradient#NONE} otherwise, so a plain style
  *                     does not depend on it); it takes the place of the plain color and of the rainbow
- * @param perCube      how much the lines between the cubes of the form are seen: from only around the form to around every cube (see {@link OutlinePerCube})
+ * @param cubes        the lines between the cubes of the form, or {@link OutlineCubeLines#NONE} for an outline that goes only around the form
  */
-public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick, boolean deterministic, OutlineScreenGradient gradient, float perCube)
+public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick, boolean deterministic, OutlineScreenGradient gradient, OutlineCubeLines cubes)
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
     public static final float DEFAULT_THICKNESS = 2F;
@@ -29,7 +29,7 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
     public static final float MAX_SCALE = 10F;
 
     /** The style the old form properties defaulted to. */
-    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE, 0F, true, OutlineScreenGradient.NONE, OutlinePerCube.AROUND_FORM);
+    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE, 0F, true, OutlineScreenGradient.NONE, OutlineCubeLines.NONE);
 
     /** The same at tick 0, for a style without a rainbow. */
     public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale)
@@ -62,7 +62,7 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
 
         if (shown.active())
         {
-            return new OutlineStyle(color, finite(thickness, DEFAULT_THICKNESS, 0F, MAX_THICKNESS), false, DEFAULT_SPEED, DEFAULT_SCALE, 0F, true, shown, OutlinePerCube.AROUND_FORM);
+            return new OutlineStyle(color, finite(thickness, DEFAULT_THICKNESS, 0F, MAX_THICKNESS), false, DEFAULT_SPEED, DEFAULT_SCALE, 0F, true, shown, OutlineCubeLines.NONE);
         }
 
         return new OutlineStyle(
@@ -74,7 +74,7 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
             rainbow && deterministic && Float.isFinite(tick) ? tick : 0F,
             !rainbow || deterministic,
             OutlineScreenGradient.NONE,
-            OutlinePerCube.AROUND_FORM
+            OutlineCubeLines.NONE
         );
     }
 
@@ -89,15 +89,13 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
         float factor = Float.isFinite(opacity) ? Math.max(0F, Math.min(1F, opacity)) : 1F;
         int alpha = Math.round((this.color >>> 24) * factor);
 
-        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick, this.deterministic, this.gradient.withOpacity(opacity), this.perCube);
+        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick, this.deterministic, this.gradient.withOpacity(opacity), this.cubes);
     }
 
-    /** The same style with the lines between the cubes of the form seen this much (see {@link #perCube}). */
-    public OutlineStyle withPerCube(float perCube)
+    /** The same style with other lines between the cubes of the form. */
+    public OutlineStyle withCubes(OutlineCubeLines cubes)
     {
-        float value = OutlinePerCube.snap(perCube);
-
-        return value == this.perCube ? this : new OutlineStyle(this.color, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick, this.deterministic, this.gradient, value);
+        return cubes.equals(this.cubes) ? this : new OutlineStyle(this.color, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick, this.deterministic, this.gradient, cubes);
     }
 
     /** Whether it draws anything: not fully transparent and not zero pixels thick. */

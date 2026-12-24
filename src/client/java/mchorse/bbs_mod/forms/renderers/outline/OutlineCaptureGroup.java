@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
@@ -153,7 +154,7 @@ final class OutlineCaptureGroup
                 entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F, entry.gradient);
             }
 
-            if (entry.perCube > 0F)
+            if (entry.cubes.isVisible())
             {
                 entry.view.useCubes();
             }
@@ -202,8 +203,8 @@ final class OutlineCaptureGroup
         final float thickness;
         final float speed;
         final float scale;
-        /** The opacity of the lines between the cubes of the form: 0 when the outline goes only around the form. */
-        final float perCube;
+        /** The lines between the cubes of the form. */
+        final OutlineCubeLines cubes;
         /** The custom gradient of the style ({@link OutlineScreenGradient#NONE} when it has none). */
         final OutlineScreenGradient gradient;
         /** The clock of the rainbow in seconds (the tick of the modifier over 20), or NaN without a rainbow. */
@@ -239,7 +240,7 @@ final class OutlineCaptureGroup
             /* The speed says what colors the outline: a rainbow, a gradient (-2) or the color (-1) */
             this.speed = style.gradient().active() ? GRADIENT_SPEED : style.rainbow() ? style.rainbowSpeed() : -1F;
             this.scale = style.rainbowScale();
-            this.perCube = style.perCube();
+            this.cubes = style.cubes();
             this.deterministic = style.deterministic();
             /* The clock of the frame, or the wall clock the way the glint reads it */
             this.seconds = !style.rainbow() ? Float.NaN : style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F;

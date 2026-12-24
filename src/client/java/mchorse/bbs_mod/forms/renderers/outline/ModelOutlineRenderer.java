@@ -78,7 +78,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** @return the draw of a model, with its cubes marked when the outline goes around them */
     private static Runnable marked(OutlineCaptureGroup.Entry entry, Runnable draw)
     {
-        return entry.perCube <= 0F ? draw : () -> OutlineCubeMarking.during(BBSShaders.getOutlineMask(), entry.view::reserveCubes, entry.perCube, draw);
+        return !entry.cubes.isVisible() ? draw : () -> OutlineCubeMarking.during(BBSShaders.getOutlineMask(), entry.view::reserveCubes, entry.cubes, draw);
     }
 
     public void beginWorld()

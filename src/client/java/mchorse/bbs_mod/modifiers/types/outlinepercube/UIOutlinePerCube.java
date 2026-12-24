@@ -39,6 +39,7 @@ public final class UIOutlinePerCube
 
     private ValueFloat value;
     private boolean mixed;
+    private boolean lines;
 
     /**
      * @param trackpad a trackpad of the keyed parameter {@link OutlinePerCube#PARAM}: it writes through the sink, or gives the value to the consumer in the form editor
@@ -96,8 +97,15 @@ public final class UIOutlinePerCube
         float current = this.read.apply(this.value.get());
 
         this.mixed = OutlinePerCube.isMixed(current);
+        this.lines = OutlinePerCube.snap(current) > OutlinePerCube.AROUND_FORM;
         this.strip.setValue(choiceOf(current));
         this.opacity.setValue(current);
+    }
+
+    /** @return whether the value that is shown has lines between the cubes: it is not the one that goes only around the form */
+    public boolean hasLines()
+    {
+        return this.lines;
     }
 
     /** @return whether a row of the panel is laid out: all but the opacity, which the form editor leaves out at the two ends */
