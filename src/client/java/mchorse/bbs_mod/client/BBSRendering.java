@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatField;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedHulls;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.ProjectionCache;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -658,7 +659,7 @@ public class BBSRendering
                     return shader;
                 }
             }
-            if (!BBSMod.MOD_ID.equals(pipeline.getLocation().getNamespace()))
+            if (!BBSMod.MOD_ID.equals(pipeline.getLocation().getNamespace()) || PipelineVariants.followsShaderPack(pipeline))
             {
                 /* Vanilla layers (text, blocks, mob features) used to reach Iris through their
                  * own render pass; immediate draws must pick the pack's program explicitly. */
