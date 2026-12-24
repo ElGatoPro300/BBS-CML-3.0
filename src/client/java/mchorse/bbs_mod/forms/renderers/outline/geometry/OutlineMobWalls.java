@@ -45,6 +45,9 @@ final class OutlineMobWalls
     private static final Map<Integer, Alpha> ALPHAS = new LinkedHashMap<>(KEPT_TEXTURES, 0.75F, true);
     private static final Map<List<Object>, Shape> CONTOURS = new LinkedHashMap<>(KEPT_CONTOURS, 0.75F, true);
 
+    /** The parts of the textures the outlines were asked for. */
+    private static final Map<List<Object>, OutlineMobContour.Region> REGIONS = new LinkedHashMap<>(KEPT_TEXTURES, 0.75F, true);
+
     /** The alpha of the texels of a texture, a byte each. */
     private record Alpha(int width, int height, byte[] values)
     {}
@@ -223,21 +226,13 @@ final class OutlineMobWalls
             return Shape.EMPTY;
         }
 
-        boolean[] opaque = new boolean[width * height];
-
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                opaque[y * width + x] = (alpha.values()[(y0 + y) * alpha.width() + x0 + x] & 255) >= ALPHA_THRESHOLD;
-            }
-        }
+        OutlineMobContour.Region region = regionOf(image, alpha, x0, y0, width, height);
 
         /* A texel in the units of the rectangle, with the sign of the way the texture runs along each edge */
         float texelX = dx / (du * alpha.width());
         float texelY = dy / (dv * alpha.height());
-        float[] segments = OutlineMobContour.boundary(opaque, width, height, growX / Math.abs(texelX), growY / Math.abs(texelY));
-        float[] rects = OutlineMobContour.rects(opaque, width, height, growX / Math.abs(texelX), growY / Math.abs(texelY), hollow);
+        float[] segments = OutlineMobContour.boundary(region, growX / Math.abs(texelX), growY / Math.abs(texelY));
+        float[] rects = OutlineMobContour.rects(region, growX / Math.abs(texelX), growY / Math.abs(texelY), hollow);
 
         /* Texels of the region to the coordinates of the rectangle: the texel at u = x / W is at the first corner plus the way from its u */
         for (float[] points : new float[][] {segments, rects})
@@ -277,6 +272,39 @@ final class OutlineMobWalls
         CONTOURS.put(key, shape);
 
         return shape;
+    }
+
+    /** @return the texels of a part of a texture that are drawn, kept as the texture is */
+    private static OutlineMobContour.Region regionOf(OutlineFlatImage image, Alpha alpha, int x0, int y0, int width, int height)
+    {
+        List<Object> key = List.of(image.id, alpha.width(), alpha.height(), x0, y0, width, height);
+        OutlineMobContour.Region kept = REGIONS.get(key);
+
+        if (kept != null)
+        {
+            return kept;
+        }
+
+        boolean[] opaque = new boolean[width * height];
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                opaque[y * width + x] = (alpha.values()[(y0 + y) * alpha.width() + x0 + x] & 255) >= ALPHA_THRESHOLD;
+            }
+        }
+
+        if (REGIONS.size() >= KEPT_TEXTURES)
+        {
+            REGIONS.remove(REGIONS.keySet().iterator().next());
+        }
+
+        OutlineMobContour.Region region = new OutlineMobContour.Region(opaque, width, height);
+
+        REGIONS.put(key, region);
+
+        return region;
     }
 
     /** @return the alpha of the texels of a texture of the game, read once and kept, or {@code null} when it cannot be read */
@@ -326,6 +354,7 @@ final class OutlineMobWalls
     static void clear()
     {
         ALPHAS.clear();
+        REGIONS.clear();
         CONTOURS.clear();
     }
 
