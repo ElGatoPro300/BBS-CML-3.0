@@ -37,7 +37,7 @@ public final class GamepadSettings
     public static ValueFloat lookSpeed;
     public static ValueBoolean invertLook;
     public static ValueBoolean recordSticks;
-    /** GUID of the gamepad to use, empty for the first one there is. */
+    /** Which gamepad to use, see {@link GamepadDevice#getConnected}, empty for the first one there is. */
     public static ValueGamepadDevice device;
     /** Ordinal of a {@link GamepadStyle}. */
     public static ValueInt buttonStyle;
@@ -152,7 +152,7 @@ public final class GamepadSettings
         return RADIAL.get(slot).get();
     }
 
-    /** @return the GUID of the gamepad to use, or an empty string */
+    /** @return which gamepad to use, or an empty string */
     public static String getDevice()
     {
         return device.get();

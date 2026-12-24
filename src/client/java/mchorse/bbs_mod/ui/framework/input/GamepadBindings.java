@@ -117,9 +117,19 @@ public final class GamepadBindings
             return UIKeys.GAMEPAD_AUTO;
         }
 
-        String name = BBSModClient.getGamepad().getDevice().getConnected().get(guid);
+        Map<String, String> connected = BBSModClient.getGamepad().getDevice().getConnected();
+        String name = connected.get(guid);
 
-        return name == null ? UIKeys.GAMEPAD_DISCONNECTED : IKey.constant(name);
+        if (name == null)
+        {
+            return UIKeys.GAMEPAD_DISCONNECTED;
+        }
+
+        List<String> same = new ArrayList<>(connected.keySet());
+
+        same.removeIf((other) -> !connected.get(other).equals(name));
+
+        return IKey.constant(same.size() == 1 ? name : name + " (" + (same.indexOf(guid) + 1) + ")");
     }
 
     /** The buttons are told apart by what is written on them. */

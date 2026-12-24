@@ -18,6 +18,7 @@ import net.minecraft.client.gui.Font;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Mouse renderer
@@ -314,6 +315,7 @@ public class InputRenderer
             case DPAD_RIGHT -> "D-RIGHT";
             case VIEW -> "VIEW";
             case MENU -> "MENU";
+            case P1, P2, P3, P4, MISC, TOUCHPAD -> button.id.toUpperCase(Locale.ROOT);
         };
     }
 
