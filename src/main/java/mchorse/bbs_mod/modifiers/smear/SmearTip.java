@@ -63,7 +63,7 @@ final class SmearTip
 
         bone.rest(point, normal);
 
-        return this.dissolve.noise(point, normal) >= part;
+        return this.dissolve.noise(point, normal, bone.body().box()) >= part;
     }
 
     void key(GeometryKey key)

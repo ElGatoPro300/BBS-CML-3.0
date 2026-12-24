@@ -239,7 +239,7 @@ final class OutlineMobGlint
                     {
                         Matrix4f matrix = cuboid.flatMatrix(face);
                         FlatMesh surface = cuboid.surface(face);
-                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, alpha < 0.999F);
+                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, OutlineMobWalls.isRing(surface, alpha));
                         float uvPerBlock = 16F / Math.max(1, image.width);
                         float[][] mesh = OutlineMobWalls.sheetMesh(matrix, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
                         int count = mesh[0].length / 3;

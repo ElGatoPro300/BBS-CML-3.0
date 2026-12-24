@@ -50,7 +50,7 @@ public final class FlatMesh
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
 
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true);
+        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true, false);
     }
 
     /** The same for what a text is on, in pixels of the font: it is not one image, so its blocks are as small as the ones of each letter. */
@@ -59,7 +59,7 @@ public final class FlatMesh
         Matrix4f matrix = stack.peek().getPositionMatrix();
         float[] quadXY = {x, y, x + width, y, x, y + height, x + width, y + height};
 
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, new float[quadXY.length], null, false);
+        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, new float[quadXY.length], null, false, false);
     }
 
     private static BoneDeform within(Matrix4f matrix)
@@ -73,16 +73,16 @@ public final class FlatMesh
      * @param matrix  the one it is drawn with
      * @param stretch what a geometry modifier did, which the matrix has already, or {@code null}
      * @param deform  what one does to its points besides, or {@code null}
-     * @param whole   as in {@link GeometrySheet#moved}
+     * @param whole   as in {@link GeometrySheet#moved}, and so is {@code behind}
      */
-    public FlatMesh(Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole)
+    public FlatMesh(Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole, boolean behind)
     {
         this.quadXY = quadXY;
         this.uvXY = uvXY;
 
         GeometrySheet rest = curve != null && curve.isCurved() ? curved(quadXY, uvXY, curve) : deform == null ? GeometrySheet.FLAT : straight(quadXY);
 
-        this.sheet = deform == null || rest.isFlat() ? rest : rest.moved(deform, whole);
+        this.sheet = deform == null || rest.isFlat() ? rest : rest.moved(deform, whole, behind);
 
         Vector3f stretched = stretch == null ? new Vector3f(1F) : stretched(new Matrix4f(stretch).invert().mul(matrix), matrix);
 

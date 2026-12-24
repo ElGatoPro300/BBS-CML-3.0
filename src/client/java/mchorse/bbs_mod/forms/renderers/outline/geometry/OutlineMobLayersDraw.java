@@ -271,7 +271,6 @@ final class OutlineMobLayersDraw
     private static void drawGeometry(OutlineMobShells.Scope scope, OutlineMobCuboid cuboid, OutlineFlatImage image, List<OutlineGeometryLayer> mine, float alpha)
     {
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        boolean hollow = alpha < 0.999F;
 
         OutlineImmediateLayers.run(mine, alpha, !scope.replaying, scope.space, (program, grow, color, layer) ->
         {
@@ -317,6 +316,7 @@ final class OutlineMobLayersDraw
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
                         FlatMesh surface = cuboid.surface(face);
+                        boolean hollow = OutlineMobWalls.isRing(surface, alpha);
                         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, hollow);
                         Matrix4f matrix = cuboid.flatMatrix(face);
                         float[] sheetColor = tinted;

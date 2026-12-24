@@ -44,6 +44,8 @@ public final class OutlineFlatField
      * that wide) and move the width in jumps of a texel. The field of an image that does not change is made once, so the finer step costs nothing per frame.
      */
     private static final int TARGET_EDGE = 512;
+    /** The most pixels a side of the image is given, however stretched the form is. */
+    private static final int MAX_EDGE = 4096;
     /** The most pixels of margin the field has around the image, which is the most pixels of width: a wider outline is made on a coarser field. */
     private static final int MAX_MARGIN = 128;
     private static final int MARGIN_STEP = 32;
@@ -151,6 +153,11 @@ public final class OutlineFlatField
 
         /* Only by halves: a step that followed the width would make a field of another size, and so a new one, with every value of it */
         while (step > (MAX_MARGIN - 1F) / reach)
+        {
+            step *= 0.5F;
+        }
+
+        while (step * Math.max(source.width * aspect, source.height / aspect) > MAX_EDGE)
         {
             step *= 0.5F;
         }

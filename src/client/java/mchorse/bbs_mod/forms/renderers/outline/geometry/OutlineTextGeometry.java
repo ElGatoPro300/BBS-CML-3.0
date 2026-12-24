@@ -32,7 +32,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +63,14 @@ public final class OutlineTextGeometry
     private record Shape(float[] rects, float[] segments)
     {}
 
-    private static final Map<OutlineTextGrid, Map<List<Float>, Shape>> SHAPES = new WeakHashMap<>();
+    /** @param ring whether the sheet leaves the letters out */
+    private record ShapeKey(float growX, float growY, boolean ring)
+    {}
+
+    /** The most shapes of a text that are kept: while it is stretched there is one for each step of the way. */
+    private static final int KEPT_SHAPES = 64;
+
+    private static final Map<OutlineTextGrid, Map<ShapeKey, Shape>> SHAPES = new WeakHashMap<>();
 
     private OutlineTextGeometry()
     {}
@@ -530,18 +537,31 @@ public final class OutlineTextGeometry
     /** @return the sheet and the walls of the grid grown by the width, in pixels of the font, kept while the grid lives */
     private static Shape shapeOf(OutlineTextGrid grid, FlatMesh surface, float width)
     {
-        return SHAPES.computeIfAbsent(grid, (key) -> new HashMap<>()).computeIfAbsent(List.of(surface.growX(width), surface.growY(width)), (key) ->
+        Map<ShapeKey, Shape> shapes = SHAPES.computeIfAbsent(grid, (key) -> new LinkedHashMap<>(KEPT_SHAPES, 0.75F, true));
+        ShapeKey key = new ShapeKey(surface.growX(width) / grid.cell, surface.growY(width) / grid.cell, width > 0F && OutlineMobWalls.isRing(surface, 1F));
+        Shape kept = shapes.get(key);
+
+        if (kept != null)
         {
-            float growX = key.get(0) / grid.cell;
-            float growY = key.get(1) / grid.cell;
-            float[] rects = OutlineMobContour.rects(grid.cells(), grid.width, grid.height, growX, growY, false);
-            float[] segments = OutlineMobContour.boundary(grid.cells(), grid.width, grid.height, growX, growY);
+            return kept;
+        }
 
-            toFont(grid, rects);
-            toFont(grid, segments);
+        float[] rects = OutlineMobContour.rects(grid.cells(), grid.width, grid.height, key.growX(), key.growY(), key.ring());
+        float[] segments = OutlineMobContour.boundary(grid.cells(), grid.width, grid.height, key.growX(), key.growY());
 
-            return new Shape(rects, segments);
-        });
+        toFont(grid, rects);
+        toFont(grid, segments);
+
+        if (shapes.size() >= KEPT_SHAPES)
+        {
+            shapes.remove(shapes.keySet().iterator().next());
+        }
+
+        Shape shape = new Shape(rects, segments);
+
+        shapes.put(key, shape);
+
+        return shape;
     }
 
     /** Takes points in cells of the grid (x to the right, y down) to pixels of the font. */

@@ -64,7 +64,7 @@ public final class FluidMeshRenderer
         Vector3f normal = new Vector3f();
         Vector3f before = new Vector3f();
 
-        rest.moved(deform, false).write(WHOLE, 0F, 0F, 1F, (quad) ->
+        rest.moved(deform, false, false).write(WHOLE, 0F, 0F, 1F, (quad) ->
         {
             for (int corner : sphere ? SPHERE : PLANE)
             {

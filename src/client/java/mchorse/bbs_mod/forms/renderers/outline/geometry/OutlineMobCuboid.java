@@ -72,7 +72,7 @@ final class OutlineMobCuboid
         {
             BoneDeform own = this.deform == null ? null : BoneDeform.of(this.deform.chain(), new Matrix4f(this.deform.toRoot()).mul(face.plane()), this.deform.body());
 
-            return new FlatMesh(this.flatMatrix(face), this.stretch, own, face.quadXY(), face.uvXY(), null, true);
+            return new FlatMesh(this.flatMatrix(face), this.stretch, own, face.quadXY(), face.uvXY(), null, true, face.behind());
         });
     }
 
@@ -219,8 +219,10 @@ final class OutlineMobCuboid
     /**
      * A face of a flat cuboid as a rectangle: its corners (top left, top right, bottom left, bottom right) and their UV as the flat forms take them, with the matrix
      * that takes the rectangle (in blocks, on the plane of the cuboid) to the space of the cuboid. The rectangle is laid out so that its first edge is the one the u of the texture runs along.
+     *
+     * @param behind whether it looks to the other side of the plane
      */
-    record FlatFace(float[] quadXY, float[] uvXY, Matrix4f plane)
+    record FlatFace(float[] quadXY, float[] uvXY, Matrix4f plane, boolean behind)
     {}
 
     /** @return the faces of the cuboid as rectangles when it is flat along exactly one axis, or none */
@@ -301,7 +303,7 @@ final class OutlineMobCuboid
             columns[12 + flat] = box[flat] / 16F;
             columns[15] = 1F;
 
-            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns)));
+            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns), component(quad.direction, flat) < 0F));
         }
 
         return faces;

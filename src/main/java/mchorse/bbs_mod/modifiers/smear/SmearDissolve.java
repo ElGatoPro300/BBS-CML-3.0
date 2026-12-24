@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.smear;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMask;
 
 import org.joml.Vector3f;
@@ -20,6 +21,8 @@ public record SmearDissolve(float amount, float start, float size, int seed)
 
     /** A size smaller than this is this one. */
     private static final float MIN_SIZE = 0.25F;
+    /** How thick something thin is at most, in blocks: a sword is a texel, and what is worn over it a little more. */
+    private static final double THIN = 1.5D / GeometryEdge.TEXELS;
     /** Between the patterns of the six ways a face can look at. */
     private static final int APART = 4096;
     /** The middle of a block of something half a texel bigger than the limb is right between two places, and the rounding would say another one in each frame. */
@@ -64,12 +67,14 @@ public record SmearDissolve(float amount, float start, float size, int seed)
      *
      * @param point  the middle of the block on the limb at rest
      * @param normal where its face looks there
+     * @param box    the one of the limb. Both sides of something thin lose the same blocks: with one hole behind another there would be almost none to see through
      * @return the block is gone when more than this are, 0 to 1
      */
-    float noise(Vector3f point, Vector3f normal)
+    float noise(Vector3f point, Vector3f normal, AABB box)
     {
         int across = new Vector3f(normal).absolute().maxComponent();
-        int side = across * 2 + (normal.get(across) < 0F ? 1 : 0);
+        double thickness = across == 0 ? box.w : across == 1 ? box.h : box.d;
+        int side = across * 2 + (normal.get(across) < 0F && thickness > THIN ? 1 : 0);
 
         return TextureTweenMask.blockNoise(this.place(point, (across + 1) % 3) + side * APART, this.place(point, (across + 2) % 3), this.seed);
     }

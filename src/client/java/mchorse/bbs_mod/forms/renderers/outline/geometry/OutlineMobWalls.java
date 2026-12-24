@@ -139,6 +139,15 @@ final class OutlineMobWalls
     private OutlineMobWalls()
     {}
 
+    /**
+     * @return whether the sheet of a part is only the ring around its image. It is under the image too when that hides it, so no line shows between them; but a part that is not flat any more
+     *         is not cut as its sheet is, and the sheet would come out through it
+     */
+    static boolean isRing(FlatMesh surface, float opacity)
+    {
+        return opacity < 0.999F || !surface.sheet().isFlat();
+    }
+
     /** @return the corners of the wall of a segment, across the plane of the part, and where it looks in {@code normal}: across the segment */
     private static float[] wall(float[] segments, int at, float depth, Vector3f normal)
     {

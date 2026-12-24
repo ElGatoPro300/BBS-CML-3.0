@@ -768,6 +768,7 @@ In the game (the author, or on request):
 - [ ] **SF8:** the swing with *Dissolve* at 1 and at 0.5, in Simple and in Curved: the shoulder is whole, the hand goes in pixels as big as the ones of the skin, and it comes together when it stops. With *Dissolve start* and *Pixel block*; with a sword, with armor, with an Outline (Geometry), with a glint, with a half transparent form and with a shader pack; dragging the paused film.
 - [ ] **SF8, after the review:** a dissolve on an arm with armor and with leggings, still and turning the camera: the holes of the armor are over the ones of the skin and nothing flickers. The same while the elbow bends.
 - [ ] **SF10, with no smear:** an image, a video, a framebuffer, an extruded image, a label, a sword in the hand and a fluid look as before, with and without a shader pack, and so do their glint and both outlines. A billboard with a curve now has its glint and its outlines curved too.
+- [ ] **SF10, after the review:** a label with an outline that swings and dissolves: nothing shows in front of the letters, and the holes of both are in the same place. A sword and an extruded image that dissolve can be seen through.
 - [ ] **SF10, with a smear:** the same forms in Curved and with *Dissolve*, with an outline, with *Walls in flat parts* and with a glint. The outline stays as wide and does not come apart from the image. Also with half the opacity.
 - [ ] **SF8c:** make a Smear for two arms with the menu, key both variables and play it. Open it again, take one bone out and add another: the keys of the one that stays are there. Undo and redo in one step. The same in the form editor, in a film and in an animation state.
 - [ ] **SF9, Curved and dissolved:** a zombie that hits with a sword and wears armor; a player skin; a sheep with wool; an enderman with a block; a boat. A sword, a block, a chest and a shield as forms. A structure with stairs, glass, water and a chest. A repeated block. A label with a background, a shadow and an outline, facing the camera too.
@@ -1259,13 +1260,15 @@ All of them are cut along the same lines, so they cannot come apart.
 
 - **Without a curve or a smear nothing is cut**: the vertices are the same ones as before, number by number.
 - **How much it is cut** is what the deforms ask for of each block of length, as in the engine, and at least the segments of the curve.
-- **The blocks of the dissolve** are the ones the engine makes for the same face, so a flat cube and its outline lose the same. Both sides of an image lose the same ones.
+- **The blocks of the dissolve** are the ones the engine makes for the same face, so a flat cube and its outline lose the same. The ones of a text are counted by blocks of length, as each letter has its own.
+- **Something thin** (up to a texel and a half: a flat cube, a sword, an extruded image) **loses the same blocks on both sides**. With a pattern for each side, one hole was over another only by chance, and less than half of them could be seen through.
+- **The sheet of an outline is only the ring around the image** once it is not flat any more. A letter and a flat cube also have it behind them when nothing moves them, and in a swing it came out through them.
 - **A framebuffer form** smears its image; what is in it stays as it is.
 
 ### 27.2 The width of the outline
 
 A stretched image stretches whatever is on it. So the silhouette grows less on the image the more it is stretched, each side by itself, and ends as wide as it was asked for. It goes in steps of an eighth of an octave, as the silhouette is
-found again for each width: 0.4 ms for an image of 64 texels and 10 ms for one of 512, only when the step changes.
+found again for each width: 0.4 ms for an image of 64 texels, 10 ms for one of 512 and 23 ms for one of 1024, only when the step changes and only with *Walls in flat parts* or for an item.
 
 ### 27.3 Measured (outside the game)
 
@@ -1274,5 +1277,9 @@ The grid of an image takes 0.05 ms, and the one of a fluid of 80 by 80 cells up 
 ### 27.4 Limits
 
 - **Where the smear stretches one end much more than the other**, the outline around a hole inside the image is as wide as on average. The one around the edge of the image is always right.
-- **An item loses other pixels in front than behind**, as they are two faces. Its outline goes with the ones in front.
 - **The masks and gradients of the colour effects, and the glint in Form mapping of a flat form**, are measured where a point ends up, as in SF9.
+
+### 27.5 Review of SF10 (2026-12-24)
+
+Found by reading it again and reproduced outside the game: the sheet that came out through the letters and the flat cubes in a swing, a text that did not dissolve as its outline (12 to 23 % of its pixels, now under 1 %), and the
+two patterns of something thin. Two more were bounded: the texture of the silhouette of an image that is stretched dozens of times, which could be too big for the graphics card, and the shapes of a text that were kept without end.
