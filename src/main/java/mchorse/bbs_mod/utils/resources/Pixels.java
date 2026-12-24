@@ -133,6 +133,29 @@ public class Pixels
         return new Pixels(buffer, w, h);
     }
 
+    /** @return whether some pixel is neither opaque nor cut out by the model program (an alpha below 0.1) */
+    public boolean hasTranslucency()
+    {
+        if (this.bits != 4)
+        {
+            return false;
+        }
+
+        int start = this.buffer.position() + 3;
+
+        for (int i = 0, c = this.width * this.height; i < c; i++)
+        {
+            int alpha = this.buffer.get(start + i * 4) & 0xFF;
+
+            if (alpha > 25 && alpha < 255)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public Pixels(ByteBuffer buffer, int w, int h)
     {
         this(buffer, w, h, 4);

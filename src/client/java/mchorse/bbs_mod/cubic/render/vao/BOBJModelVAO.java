@@ -7,10 +7,10 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.cubic.render.OuterLayerPasses;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
-import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
@@ -644,28 +644,19 @@ public class BOBJModelVAO
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
     }
 
-    /**
-     * The outer layer of a player skin can be translucent and it writes depth: with no face culling its far faces go before its near ones,
-     * or the triangles that happen to come later in the mesh are missing behind the near ones.
-     */
+    /** Draws the outer layer of a player skin after the rest when it can be translucent, see {@link OuterLayerPasses}. */
     private void drawLayers(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials)
     {
         int outer = this.data.outerLayer;
-        MaterialTable table = materials == null ? null : materials.table();
 
-        /* A culling chosen per material takes the place of the one of these passes */
-        if (outer < 0 || GL11.glIsEnabled(GL11.GL_CULL_FACE) || table != null && table.hasCulling())
+        if (outer < 0 || !OuterLayerPasses.needed(materials, true))
         {
             this.drawPass(shader, stack, textures, materials, 0, this.count);
 
             return;
         }
 
-        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
-
-        this.drawPass(shader, stack, textures, materials, 0, outer);
-        SoftFaceReplay.single(true, flip, () -> this.drawPass(shader, stack, textures, materials, outer, this.count));
-        SoftFaceReplay.single(false, flip, () -> this.drawPass(shader, stack, textures, materials, outer, this.count));
+        OuterLayerPasses.run(stack, () -> this.drawPass(shader, stack, textures, materials, 0, outer), () -> this.drawPass(shader, stack, textures, materials, outer, this.count));
     }
 
     private void drawPass(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials, int first, int end)
