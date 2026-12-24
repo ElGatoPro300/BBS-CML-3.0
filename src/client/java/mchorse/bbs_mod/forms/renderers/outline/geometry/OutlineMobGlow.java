@@ -101,7 +101,7 @@ final class OutlineMobGlow
 
                             if (base ? style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
                             {
-                                glowLayer(scope, shader, style, layer.inflate() / 16F, shade, scope.cuboidsOf(layer), scope.flatOf(layer), false);
+                                OutlineGeometryPaint.layer(style, () -> glowLayer(scope, shader, style, layer.inflate() / 16F, shade, scope.cuboidsOf(layer), scope.flatOf(layer), false));
                             }
                         }
                     });
@@ -152,7 +152,7 @@ final class OutlineMobGlow
 
                     if (!reached.isEmpty() || !flat.isEmpty())
                     {
-                        glowLayer(scope, shader, layer.style(), layer.inflate() / 16F, shade, reached, flat, true);
+                        OutlineGeometryPaint.layer(layer.style(), () -> glowLayer(scope, shader, layer.style(), layer.inflate() / 16F, shade, reached, flat, true));
                     }
                 }
             });
@@ -211,16 +211,17 @@ final class OutlineMobGlow
             ShaderDrawScope.setColor(modulator, modulator, modulator, 1F);
         }
 
-        if (viaUniform && scope.bodyMask != 0)
+        OutlineCut cut = scope.cutOf(style);
+
+        if (viaUniform)
         {
-            OutlineGeometryPaint.mask(used, true);
-            ShaderDrawScope.setShaderTexture(3, scope.bodyMask);
+            cut.apply(used);
         }
 
         /* A framebuffer form being filled: a darkening must not lower the alpha of the buffer (see FramebufferEmission) */
         FramebufferEmission.onProgram(used);
 
-        try (PackBodyMask hidden = own == null && scope.bodyMask != 0 && PackBodyMask.supports(used) ? new PackBodyMask(used, scope.bodyMask) : null)
+        try (PackBodyMask hidden = own == null ? cut.pack(used, 0) : null)
         {
             for (int pass = 0; pass < passes; pass++)
             {
@@ -247,10 +248,7 @@ final class OutlineMobGlow
                     OutlineGeometryPaint.capture(used, false);
                 }
 
-                if (scope.bodyMask != 0)
-                {
-                    OutlineGeometryPaint.mask(used, false);
-                }
+                OutlineCut.NONE.apply(used);
             }
 
             ShaderDrawScope.setShaderTexture(0, white);
@@ -329,7 +327,7 @@ final class OutlineMobGlow
             scope.glint = keptGlint;
             scope.plan = keptPlan;
             scope.replaying = true;
-            scope.bodyMask = scope.renderMask();
+            scope.bodyMask = scope.renderMask(scope.showsOverBody());
 
             try
             {

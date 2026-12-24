@@ -386,6 +386,7 @@ public class BBSShaders
             .withSampler("Sampler1")
             .withSampler("Sampler2")
             .withSampler("Sampler3")
+            .withSampler("Sampler4")
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
             .build());
 
@@ -400,6 +401,7 @@ public class BBSShaders
             .withSampler("Sampler4")
             .withSampler("Sampler5")
             .withSampler("Sampler6")
+            .withSampler("Sampler7")
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .build());

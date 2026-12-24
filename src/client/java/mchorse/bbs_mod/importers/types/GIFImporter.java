@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.importers.types;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.importers.ImporterContext;
 import mchorse.bbs_mod.importers.ImporterUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -18,6 +19,12 @@ public class GIFImporter implements IImporter
     }
 
     @Override
+    public File getDefaultFolder()
+    {
+        return BBSMod.getAssetsPath("textures");
+    }
+
+    @Override
     public boolean canImport(ImporterContext context)
     {
         return ImporterUtils.checkFileExtension(context.files, ".gif");
@@ -31,6 +38,7 @@ public class GIFImporter implements IImporter
             String name = StringUtils.removeExtension(file.getName()) + "_%d.png";
             File destination = context.getDestination(this);
 
+            destination.mkdirs();
             FFMpegUtils.execute(destination, "-y", "-i", file.getAbsolutePath(), ImporterUtils.getName(destination, name));
         }
     }

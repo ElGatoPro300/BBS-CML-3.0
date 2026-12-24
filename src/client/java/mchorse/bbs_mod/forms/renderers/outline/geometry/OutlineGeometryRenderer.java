@@ -59,7 +59,8 @@ import java.util.function.Supplier;
  * table gives that group (the ones of the Form scope and the ones that name its limb), nested from the outermost to the
  * innermost. It takes two passes around the draw of the body: the color of the shells before it, without writing depth, so the
  * body covers what is not the rim; and the depth of every layer of each group after it (the nearest wins), so a shader pack that reads the
- * depth buffer does not take the rim for the sky. Both are skipped while the shadow map of a shader pack is drawn.
+ * depth buffer does not take the rim for the sky. The layers that go around every cube instead of the form are drawn after the
+ * body (see {@link #showsOverBody}). All of it is skipped while the shadow map of a shader pack is drawn.
  */
 public final class OutlineGeometryRenderer
 {
@@ -155,6 +156,24 @@ public final class OutlineGeometryRenderer
             OutlineGeometryPaint.emissionOff(BBSShaders.getOutlineGeometry());
             saved.restore();
         }
+    }
+
+    /** @return whether the shells are drawn with the program of the shader pack in use: only a vanilla program goes through its pipeline */
+    private static boolean usesPackProgram()
+    {
+        return VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
+    }
+
+    /** @return whether the outline of a layer shows over the body too, so it is drawn after the body and not before it */
+    public static boolean showsOverBody(OutlineGeometryStyle style)
+    {
+        return OutlineGeometryPaint.overBody(style) > 0F;
+    }
+
+    /** @return whether the inner lines of a layer are fading, which needs the silhouette of the body */
+    public static boolean fades(OutlineGeometryStyle style)
+    {
+        return OutlineGeometryPaint.fades(style);
     }
 
     /** Writes the depth of every layer of each group where the body is not in front of it, and no color. */
@@ -383,7 +402,7 @@ public final class OutlineGeometryRenderer
         redraw(instance, stack, table, program, tint, light, texture, redraw, only, 0);
     }
 
-    /** @param mask the texture of the silhouette of the body that hides the faces of the outline where it is set (0 for none); only a program that reads it (one of a pack that was patched) uses it */
+    /** @param mask the texture of the silhouette of the body that hides the faces of the outline where it is set (0 for none); only a program that reads it uses it (see {@link OutlineCut}) */
     public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<GlProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
@@ -419,19 +438,6 @@ public final class OutlineGeometryRenderer
             GlStateManager._enableDepthTest();
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
             GlStateManager._depthMask(false);
-        }
-
-        /* The silhouette of a translucent body, for a program of ours (the model, the capture of the halo, the emission): it discards where the body is, as the body does where it is opaque and is
-         * drawn over the outline. The programs of a pack read it through PackBodyMask (see ShellRenderer) */
-        String hiddenUniform = mask != 0 && !VanillaFormColorPass.usesPack()
-            ? BBSShaders.hasUniform(shader, "UseMask") ? "UseMask" : BBSShaders.hasUniform(shader, "UseBodyMask") ? "UseBodyMask" : null
-            : null;
-        int previousMask = ShaderDrawScope.getShaderTexture(3);
-
-        if (hiddenUniform != null)
-        {
-            ShaderDrawScope.setShaderTexture(3, mask);
-            BBSShaders.uniformInt(shader, hiddenUniform, 1);
         }
 
         /* The shells of the first draw and of a paint are drawn inside the pass of the color effects, whose program (a pack's) runs them on the sample: the outline has a white texture and its color
@@ -477,12 +483,6 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
-            if (hiddenUniform != null)
-            {
-                BBSShaders.uniformInt(shader, hiddenUniform, 0);
-                ShaderDrawScope.setShaderTexture(3, previousMask);
-            }
-
             if (late)
             {
                 OutlineMobEffects.late(shader.getProgramId(), 0);
@@ -500,7 +500,7 @@ public final class OutlineGeometryRenderer
 
         /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
-        boolean pack = VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
+        boolean pack = usesPackProgram();
         GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
         if (program == null)

@@ -8,7 +8,6 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
-import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -73,6 +72,8 @@ final class OutlineLayerPaint
     private boolean effect;
     /** The gradient the VAO of the layer being drawn gives its vertices, or {@code null}; set by {@link #drawLayer} for the length of one draw. */
     private OutlineGradientPaint.Vertices vertices;
+    /** How the body cuts the layer in course (see {@link OutlineCut}). */
+    private OutlineCut cut = OutlineCut.NONE;
     /** Whether the draw in course is the second of a gradient that multiplies a texture (see {@link #drawLayer}): full light, and no boost. */
     private boolean multiplying;
 
@@ -184,8 +185,11 @@ final class OutlineLayerPaint
      */
     void drawLayer(PoseStack stack, OutlineLayerPaint.ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
     {
-        /* A program of a shader pack that reads the silhouette of the body leaves out the fragments the body covers */
-        try (PackBodyMask body = this.pack && this.mask != 0 && PackBodyMask.supports(this.program) ? new PackBodyMask(this.program, this.mask) : null)
+        this.cut = OutlineCut.of(this.mask, OutlineGeometryPaint.overBody(style));
+
+        /* The program of a shader pack or of an effect leaves out the fragments the body cuts; the one of the outline is told with the rest of the layer (see paintLayer). The mask by alpha of the glint
+         * of a pack has the last texture unit, so the body goes in the one before */
+        try (OutlineCut.Scope body = this.pack || this.tint != null ? this.cut.open(this.program, this.redraw == OutlineGeometryRenderer.Redraw.PLAIN ? 1 : 0) : null)
         {
             if (this.multipliesTexture(style))
             {
@@ -204,6 +208,7 @@ final class OutlineLayerPaint
         finally
         {
             this.vertices = null;
+            this.cut = OutlineCut.NONE;
         }
     }
 
@@ -401,6 +406,7 @@ final class OutlineLayerPaint
                         OutlineGeometryPaint.clip(capture);
                     }
 
+                    this.cut.apply(capture);
                     OutlineGeometryPaint.lit(capture, false);
                     OutlineGeometryPaint.capture(capture, true);
 
@@ -420,6 +426,7 @@ final class OutlineLayerPaint
                     finally
                     {
                         OutlineGeometryPaint.capture(capture, false);
+                        OutlineCut.NONE.apply(capture);
                     }
                 }
 
@@ -584,12 +591,7 @@ final class OutlineLayerPaint
             OutlineGeometryPaint.texture(this.program, style, image, !this.color);
             /* The depth pass never needs the light */
             OutlineGeometryPaint.lit(this.program, this.color && !style.luminous());
-            OutlineGeometryPaint.mask(this.program, this.mask != 0);
-
-            if (this.mask != 0)
-            {
-                ShaderDrawScope.setShaderTexture(3, this.mask);
-            }
+            this.cut.apply(this.program);
         }
 
         int light = this.color && !style.luminous() && !this.multiplying ? this.light : LightTexture.FULL_BRIGHT;

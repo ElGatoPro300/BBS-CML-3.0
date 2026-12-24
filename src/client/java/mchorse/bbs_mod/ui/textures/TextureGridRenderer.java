@@ -35,9 +35,13 @@ public final class TextureGridRenderer
     public static void row(UITextureBrowser browser, UIContext context, TextureEntry entry, int x, int y, int width,
         boolean hover, boolean selected, boolean details)
     {
-        if (hover || selected)
+        if (selected)
         {
-            context.batcher.box(x, y, x + width, y + 24, selected ? BBSSettings.primaryColor(0x66000000) : 0x22ffffff);
+            TextureEditorStyle.selectionGradient(context.batcher, x, y, x + width, y + 24);
+        }
+        else if (hover)
+        {
+            context.batcher.box(x, y, x + width, y + 24, TextureEditorStyle.hover());
         }
 
         Texture texture = entry.folder() ? null : browser.images.get(entry.link());
@@ -92,7 +96,7 @@ public final class TextureGridRenderer
             int left = x + (int) (width * COLUMNS[i]);
             int right = x + (int) (width * COLUMNS[i + 1]);
             text(context, captions[i], left + 4, y + 8, Math.max(1, right - left - 8), Colors.LIGHTEST_GRAY);
-            context.batcher.box(right - 1, y + 4, right, y + 20, 0x22ffffff);
+            context.batcher.box(right - 1, y + 4, right, y + 20, TextureEditorStyle.outline());
         }
     }
 

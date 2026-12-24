@@ -31,9 +31,6 @@ import java.util.List;
  */
 public class TransformGesture implements DragContext
 {
-    private static final double[] CURSOR_X = new double[1];
-    private static final double[] CURSOR_Y = new double[1];
-
     private static final Vector3f ZERO_RING_VEC = new Vector3f();
 
     public interface Host
@@ -633,12 +630,10 @@ public class TransformGesture implements DragContext
 
         if (!(context.menu instanceof DetachedPanelMenu))
         {
-            GLFW.glfwGetCursorPos(Window.getWindow(), CURSOR_X, CURSOR_Y);
-
             Minecraft mc = Minecraft.getInstance();
             int w = mc.getWindow().getScreenWidth();
 
-            double rawX = CURSOR_X[0];
+            double rawX = Window.getCursorX();
             double fx = Math.ceil(w / (double) context.menu.width);
             int border = 5;
             int borderPadding = border + 1;

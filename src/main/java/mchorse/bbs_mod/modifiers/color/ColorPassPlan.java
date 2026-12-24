@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What a form draws this frame for its colour modifiers: the effects in the order they run (tint, paint, grade; stack
- * order inside each kind), each with the masks that restrict it, then the glows and the luminous paints, which are
+ * What a form draws this frame for its colour modifiers: the effects in the order they run (the tints, paints and grades
+ * in stack order), each with the masks that restrict it, then the glows and the luminous paints, which are
  * drawn as passes of their own. Immutable: soft and No-shading forms are drawn later, from queues, so the plan is a
  * snapshot taken when the form is submitted. Pure Java.
  */
@@ -25,8 +25,8 @@ public record ColorPassPlan(List<Step> steps)
     public static final int MAX_STEPS = 4;
 
     /**
-     * The order is the one of the master plan. Tint, paint and grade run in the shader before lighting; a glow and a
-     * luminous paint are redraws of the form after it.
+     * Tint, paint and grade run in the shader before lighting, in the order of the stack; a glow and a luminous paint are
+     * redraws of the form after it, the glows first.
      */
     public enum Kind
     {

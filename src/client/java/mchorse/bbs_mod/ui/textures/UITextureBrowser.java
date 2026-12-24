@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.textures;
 import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.importers.IImportPathProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.textures.browser.TextureBrowserState;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +32,7 @@ import java.util.Locale;
 /**
  * Windows Explorer style texture browser orchestrator.
  */
-public class UITextureBrowser extends UIElement implements IFolderTreeHost
+public class UITextureBrowser extends UIElement implements IFolderTreeHost, IImportPathProvider
 {
     public static final int TOP_BAR_H = 48;
     public static final int STATUS_BAR_H = 18;
@@ -106,19 +108,19 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.topBar = new UIElement();
         this.topBar.relative(this).x(0).y(UITextureBrowserTabs.TABS_HEIGHT).w(1F).h(TOP_BAR_H);
 
-        this.back = new UIIcon(Icons.ARROW_LEFT, (b) -> this.goBack());
+        this.back = TextureEditorStyle.icon(Icons.ARROW_LEFT, UIKeys.TEXTURES_BROWSER_BACK, (b) -> this.goBack());
         this.back.tooltip(UIKeys.TEXTURES_BROWSER_BACK, Direction.BOTTOM);
         this.back.wh(TOP_BAR_H, TOP_BAR_H);
 
-        this.forward = new UIIcon(Icons.ARROW_RIGHT, b -> this.navigation.move(1));
+        this.forward = TextureEditorStyle.icon(Icons.ARROW_RIGHT, UIKeys.TEXTURES_BROWSER_FORWARD, b -> this.navigation.move(1));
         this.forward.tooltip(UIKeys.TEXTURES_BROWSER_FORWARD, Direction.BOTTOM);
-        this.history = new UIIcon(Icons.ARROW_DOWN, b -> this.navigation.openHistory());
+        this.history = TextureEditorStyle.icon(Icons.ARROW_DOWN, UIKeys.TEXTURES_BROWSER_HISTORY, b -> this.navigation.openHistory());
         this.history.tooltip(UIKeys.TEXTURES_BROWSER_HISTORY, Direction.BOTTOM);
-        this.refresh = new UIIcon(Icons.REFRESH, b -> this.reload());
+        this.refresh = TextureEditorStyle.icon(Icons.REFRESH, UIKeys.TEXTURES_BROWSER_REFRESH, b -> this.reload());
         this.refresh.tooltip(UIKeys.TEXTURES_BROWSER_REFRESH, Direction.BOTTOM);
-        this.view = new UIIcon(Icons.GALLERY, b -> this.navigation.openViewMenu());
+        this.view = TextureEditorStyle.icon(Icons.GALLERY, UIKeys.TEXTURES_BROWSER_VIEW, b -> this.navigation.openViewMenu());
         this.view.tooltip(UIKeys.TEXTURES_BROWSER_VIEW, Direction.BOTTOM);
-        this.up = new UIIcon(Icons.ARROW_UP, (b) -> this.goUp());
+        this.up = TextureEditorStyle.icon(Icons.ARROW_UP, UIKeys.TEXTURES_BROWSER_UP, (b) -> this.goUp());
         this.up.tooltip(UIKeys.TEXTURES_BROWSER_UP, Direction.BOTTOM);
         this.up.wh(TOP_BAR_H, TOP_BAR_H);
 
@@ -147,11 +149,11 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.search.placeholder(UIKeys.GENERAL_SEARCH);
         this.search.tooltip(UIKeys.TEXTURES_BROWSER_SEARCH_HELP);
 
-        this.sortBtn = new UIIcon(Icons.FILTER, (b) -> this.openSortMenu());
+        this.sortBtn = TextureEditorStyle.icon(Icons.FILTER, UIKeys.TEXTURES_BROWSER_SORT, (b) -> this.openSortMenu());
         this.sortBtn.tooltip(UIKeys.TEXTURES_BROWSER_SORT, Direction.BOTTOM);
         this.sortBtn.wh(TOP_BAR_H, TOP_BAR_H);
 
-        this.newBtn = new UIIcon(Icons.ADD, this::openNewMenu);
+        this.newBtn = TextureEditorStyle.icon(Icons.ADD, UIKeys.SELECTION_NEW, this::openNewMenu);
         this.newBtn.tooltip(UIKeys.SELECTION_NEW, Direction.BOTTOM);
         this.newBtn.wh(TOP_BAR_H, TOP_BAR_H);
 
@@ -771,6 +773,37 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     protected IUIElement childrenKeyPressed(UIContext context)
     {
         return this.navigation.keyPressed(context) ? this : super.childrenKeyPressed(context);
+    }
+
+    @Override
+    public File getImporterPath()
+    {
+        if (!this.canBeSeen() || this.isCurrentTabEditor())
+        {
+            return null;
+        }
+
+        Link current = this.getPath();
+
+        if (TextureFiles.isReadOnly(current))
+        {
+            return null;
+        }
+
+        File folder = TextureFiles.file(current);
+
+        if (folder != null && !folder.exists())
+        {
+            folder.mkdirs();
+        }
+
+        return folder;
+    }
+
+    @Override
+    public void onFilesImported()
+    {
+        this.reload();
     }
 
     @Override

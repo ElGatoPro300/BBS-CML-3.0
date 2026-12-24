@@ -230,6 +230,7 @@ public class FilmRecordingSession
         }
 
         this.recordingTick = this.host.getTick();
+        BBSModClient.getGamepad().getRumble().pulse(1F, 150L);
 
         /* The whole take is one undo step */
         if (this.host.panel().getUndoHandler() != null)
@@ -294,6 +295,8 @@ public class FilmRecordingSession
         {
             return;
         }
+
+        BBSModClient.getGamepad().getRumble().pulse(0.6F, 80L);
 
         try
         {

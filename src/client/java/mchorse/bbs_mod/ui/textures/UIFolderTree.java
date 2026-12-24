@@ -119,6 +119,8 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
     public void rebuild()
     {
+        double savedScroll = this.scroll.getScroll();
+
         this.clear();
 
         /* 1. Quick Access (Pinned folders) */
@@ -175,6 +177,8 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         }
 
         this.update();
+        this.scroll.setScroll(savedScroll);
+        this.scroll.clamp();
     }
 
     private void addBranch(Link folder, int depth, String customTitle)
@@ -305,9 +309,9 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
                     this.rebuild();
                 });
 
-                File file = TextureFiles.file(this.contextNode.link);
+                File file = TextureFiles.existingFolder(this.contextNode.link);
 
-                if (file != null && file.exists())
+                if (file != null)
                 {
                     menu.action(Icons.FOLDER, UIKeys.TEXTURE_OPEN_FOLDER, () -> UIUtils.openFolder(file));
                 }
@@ -324,9 +328,9 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
                     this.rebuild();
                 });
 
-                File file = TextureFiles.file(this.contextNode.link);
+                File file = TextureFiles.existingFolder(this.contextNode.link);
 
-                if (file != null && file.exists())
+                if (file != null)
                 {
                     menu.action(Icons.FOLDER, UIKeys.TEXTURE_OPEN_FOLDER, () -> UIUtils.openFolder(file));
                 }
@@ -420,11 +424,14 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
     {
         FontRenderer font = context.batcher.getFont();
         boolean active = !element.header() && element.link.equals(this.browser.getCurrent());
-        int color = active ? BBSSettings.primaryColor.get() : (hover && !element.header() ? Colors.A50 | Colors.WHITE : 0);
 
-        if (color != 0)
+        if (active)
         {
-            context.batcher.box(x, y, x + this.area.w, y + ROW, color);
+            TextureEditorStyle.selectionGradient(context.batcher, x, y, x + this.area.w, y + ROW);
+        }
+        else if (hover)
+        {
+            context.batcher.box(x, y, x + this.area.w, y + ROW, TextureEditorStyle.hover());
         }
 
         int nx = x + 4 + element.depth * INDENT;
@@ -432,7 +439,9 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
         if (element.branch)
         {
-            context.batcher.icon(element.expanded ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT, hover ? Colors.WHITE : Colors.LIGHTER_GRAY, nx, y + (ROW - 16) / 2);
+            Icon chevron = element.expanded ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW;
+
+            context.batcher.icon(chevron, hover || active ? Colors.WHITE : Colors.LIGHTER_GRAY, nx, y + (ROW - chevron.h) / 2);
         }
 
         nx += 12;
