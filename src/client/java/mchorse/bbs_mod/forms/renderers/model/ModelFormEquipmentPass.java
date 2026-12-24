@@ -120,11 +120,7 @@ final class ModelFormEquipmentPass
 
                 if (matrix != null && LimbGeometrySource.limbOf(model, place.group).equals(limb))
                 {
-                    MatrixStack stack = new MatrixStack();
-
-                    this.prepareItemEntity(target);
-                    this.placeItem(stack, matrix, target, model, place, hold.slot(), item, ui, transition);
-                    DrawnParts.item(out, limb, item, target.getWorld(), this.itemEntity, hold.mode(), hold.mode() == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack);
+                    this.measureItem(target, model, place, hold.slot(), hold.mode(), item, matrix, ui, transition, out);
                 }
             }
         }
@@ -155,6 +151,20 @@ final class ModelFormEquipmentPass
         }
 
         this.headSlot.measure(target, model, limb, out);
+    }
+
+    private void measureItem(
+        IEntity target, ModelInstance model, ArmorSlot place, EquipmentSlot slot, ModelTransformationMode mode, ItemStack item, Matrix4f matrix, boolean ui, float transition,
+        List<GeometryPiece.Part> out
+    )
+    {
+        MatrixStack stack = new MatrixStack();
+
+        this.prepareItemEntity(target);
+        this.placeItem(stack, matrix, target, model, place, slot, item, ui, transition);
+        DrawnParts.item(
+            out, LimbGeometrySource.limbOf(model, place.group), item, target.getWorld(), this.itemEntity, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack
+        );
     }
 
     void render(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable)
@@ -372,7 +382,7 @@ final class ModelFormEquipmentPass
 
             stack.push();
 
-            GeometryStream stream = this.geometry.shape(stack, armorSlot.group, matrix);
+            GeometryStream stream = this.geometry.shape(stack, armorSlot.group, matrix, null);
 
             MatrixStackUtils.multiply(stack, matrix);
             this.applyArmorTransform(stack, armorSlot);
@@ -483,7 +493,9 @@ final class ModelFormEquipmentPass
 
                 stack.push();
 
-                GeometryStream stream = this.geometry.shape(stack, armorSlot.group, matrix);
+                GeometryStream stream = this.geometry.shape(
+                    stack, armorSlot.group, matrix, (out) -> this.measureItem(target, model, armorSlot, slot, mode, itemStack, matrix, ui, partial, out)
+                );
 
                 this.placeItem(stack, matrix, target, model, armorSlot, slot, itemStack, ui, partial);
 

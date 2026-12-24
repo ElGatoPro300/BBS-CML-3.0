@@ -96,7 +96,7 @@ public final class GeometryDriver
         float[] around = new float[12];
 
         writeNear(around, 0, 4, 1, point.x, point.y, point.z);
-        moveAll(new GeometryPoints(bone, around, null), deform);
+        moveAll(new GeometryPoints(bone, around, null, deform), deform);
 
         Matrix4f near = new Matrix4f();
         Vector3f moved = new Vector3f(around[0], around[1], around[2]);
@@ -130,7 +130,7 @@ public final class GeometryDriver
     /** @param shell where the mesh is around its bones, or {@code null} when it is theirs */
     static Moved run(GeometryMesh mesh, Chains chains, ShellSpace shell)
     {
-        CutRest rest = mesh.cut(parts(mesh, chains.asked()), chains.splits());
+        CutRest rest = mesh.cut(parts(mesh, chains), chains.splits());
         boolean[] kept = kept(rest, chains.asked());
 
         if (!chains.moves())
@@ -144,18 +144,18 @@ public final class GeometryDriver
     }
 
     /** The parts each edge is cut into: the most that anything that reaches one of its ends asks for. */
-    private static int[] parts(GeometryMesh mesh, Map<String, List<MeshDeform>> deforms)
+    private static int[] parts(GeometryMesh mesh, Chains chains)
     {
         int[] parts = new int[mesh.edges().size()];
 
         for (int i = 0; i < parts.length; i++)
         {
             GeometryEdge edge = mesh.edges().get(i);
-            int most = parts(edge, deforms.get(edge.boneA()));
+            int most = parts(edge, chains, edge.boneA());
 
             if (!edge.boneA().equals(edge.boneB()))
             {
-                most = Math.max(most, parts(edge, deforms.get(edge.boneB())));
+                most = Math.max(most, parts(edge, chains, edge.boneB()));
             }
 
             /* Powers of 2, so the points of a coarse cut are among the ones of a fine one */
@@ -165,13 +165,13 @@ public final class GeometryDriver
         return parts;
     }
 
-    private static int parts(GeometryEdge edge, List<MeshDeform> deforms)
+    private static int parts(GeometryEdge edge, Chains chains, String bone)
     {
         int most = 1;
 
-        for (MeshDeform each : deforms)
+        for (MeshDeform each : chains.asked().get(bone))
         {
-            most = Math.max(most, each.cuts(edge));
+            most = Math.max(most, each.cuts(edge, chains.deforms().apply(bone)));
         }
 
         return most;
@@ -257,7 +257,7 @@ public final class GeometryDriver
 
         if (shell == null)
         {
-            moveAll(new GeometryPoints(bone, moved, cells), deform);
+            moveAll(new GeometryPoints(bone, moved, cells, deform), deform);
         }
 
         for (int i = 0; i < moved.length; i++)
@@ -297,7 +297,7 @@ public final class GeometryDriver
             }
         }
 
-        moveAll(new GeometryPoints(bone, points, all), deform);
+        moveAll(new GeometryPoints(bone, points, all, deform), deform);
 
         float[] moved = new float[positions.length];
         Matrix3f near = new Matrix3f();

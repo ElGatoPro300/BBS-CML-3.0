@@ -54,6 +54,12 @@ abstract class LimbGeometrySource implements GeometrySource
         return parts;
     }
 
+    /** @return the faces of a limb as one thing, or {@code null} when it has none or its points are not moved */
+    GeometryPiece.Part faces(String bone)
+    {
+        return null;
+    }
+
     /** Adds the faces of the limb itself. */
     protected abstract void addFaces(String bone, List<GeometryPiece.Part> out);
 

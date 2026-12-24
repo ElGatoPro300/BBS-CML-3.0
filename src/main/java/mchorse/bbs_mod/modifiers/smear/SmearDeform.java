@@ -6,9 +6,41 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.List;
+
 /** The Simple smear: the piece is stretched back along one direction, and its leading side stays where it is. Zero-UI. */
 public record SmearDeform(Matrix4f matrix) implements GeometryDeform
 {
+    /**
+     * Several motions at once: how far each one takes a point is added up, so none stretches what another one left behind.
+     *
+     * @param pulls from the one of the limb itself to the one of what everything hangs from
+     */
+    static SmearDeform sum(List<SmearPull> pulls)
+    {
+        if (pulls.size() == 1)
+        {
+            return pulls.get(0).simple();
+        }
+
+        Matrix4f sum = new Matrix4f();
+        Matrix4f squash = new Matrix4f();
+        Matrix4f still = new Matrix4f();
+
+        for (SmearPull pull : pulls)
+        {
+            sum.add4x3(pull.stretch().matrix.sub4x3(still, new Matrix4f()));
+
+            /* What gets thinner is not added up, or two of them would turn it inside out */
+            if (pull.stretch() != pull.simple())
+            {
+                squash.mulLocal(new Matrix4f(pull.stretch().matrix).invert().mul(pull.simple().matrix));
+            }
+        }
+
+        return new SmearDeform(sum.mul(squash));
+    }
+
     /**
      * @param direction where the piece goes, of length 1, in the space of the root of the form (all the lengths are in its units)
      * @param length    how far the trailing side is left behind

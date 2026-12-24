@@ -12,8 +12,11 @@ import java.util.function.DoubleUnaryOperator;
  */
 public final class MotionTrack
 {
-    /** The most steps a path has. */
+    /** The most holds a path goes back through. */
     private static final int MAX_STEPS = 8;
+    /** How many times in a tick what moves is looked at: something that starts at once is seen in its first frame, and a fast turn is not taken for a bounce. */
+    private static final int PER_TICK = 4;
+    private static final int MAX_MOMENTS = 16;
     /** Ticks: how far before the start of a hold the one before it is looked for. */
     private static final double BEFORE = 0.02D;
 
@@ -65,10 +68,10 @@ public final class MotionTrack
         return new MotionTrack(true, times, ages, last);
     }
 
-    /** How many steps a path of some ticks is looked at in: one for each tick. */
+    /** How many steps a path of some ticks is looked at in. */
     public static int steps(double span)
     {
-        return span <= 0D ? 0 : Math.max(2, Math.min(MAX_STEPS, (int) Math.ceil(span)));
+        return span <= 0D ? 0 : Math.max(2, Math.min(MAX_MOMENTS, (int) Math.ceil(span * PER_TICK)));
     }
 
     private MotionTrack(boolean held, double[] times, double[] ages, int last)

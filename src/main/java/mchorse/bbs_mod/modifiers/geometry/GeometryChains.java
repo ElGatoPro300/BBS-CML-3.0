@@ -58,11 +58,16 @@ public final class GeometryChains
     private static void append(Map<String, GeometryChain> chains, List<String> bones, GeometryDeform deform)
     {
         /* The bones that went through the same deforms until now go on sharing one chain */
-        Map<GeometryChain, GeometryChain> longer = new IdentityHashMap<>();
+        Map<GeometryDeform, Map<GeometryChain, GeometryChain>> longer = new IdentityHashMap<>();
 
         for (String bone : bones)
         {
-            chains.put(bone, longer.computeIfAbsent(chains.get(bone), (before) -> new GeometryChain(before, deform)));
+            GeometryDeform own = deform.of(bone);
+
+            if (own != null)
+            {
+                chains.put(bone, longer.computeIfAbsent(own, (key) -> new IdentityHashMap<>()).computeIfAbsent(chains.get(bone), (before) -> new GeometryChain(before, own)));
+            }
         }
     }
 
@@ -75,7 +80,15 @@ public final class GeometryChains
     {
         Map<String, List<GeometryPiece.Part>> parts = new HashMap<>();
         Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
+        Map<String, String> parents = new HashMap<>();
         List<GeometryTable.Entry> entries = new ArrayList<>(this.above.apart());
+
+        for (String bone : source.bones())
+        {
+            String parent = source.parent(bone);
+
+            parents.put(bone, parent == null ? PieceReach.FORM : parent);
+        }
 
         for (GeometryTable.Entry entry : own)
         {
@@ -103,7 +116,7 @@ public final class GeometryChains
                     continue;
                 }
 
-                GeometryDeform deform = entry.effect().prepare(new GeometryPiece(reached.bones(), drawn, reached.weight()), context);
+                GeometryDeform deform = entry.effect().prepare(new GeometryPiece(reached.bones(), drawn, reached.weight(), parents, reached.loose()), context);
 
                 if (deform != null)
                 {

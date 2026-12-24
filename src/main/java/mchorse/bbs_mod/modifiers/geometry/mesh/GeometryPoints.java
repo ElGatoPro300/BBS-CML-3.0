@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+
+import org.joml.Matrix4f;
+
 import java.util.List;
 
 /**
@@ -10,13 +14,18 @@ public final class GeometryPoints
     private final String bone;
     private final float[] positions;
     private final List<GeometryCell> cells;
+    private final BoneDeform deform;
 
-    /** @param cells the cell of each point, or {@code null} when the cells share them */
-    GeometryPoints(String bone, float[] positions, List<GeometryCell> cells)
+    /**
+     * @param cells  the cell of each point, or {@code null} when the cells share them
+     * @param deform what is being done to the bone
+     */
+    GeometryPoints(String bone, float[] positions, List<GeometryCell> cells, BoneDeform deform)
     {
         this.bone = bone;
         this.positions = positions;
         this.cells = cells;
+        this.deform = deform;
     }
 
     public String bone()
@@ -33,6 +42,18 @@ public final class GeometryPoints
     public float[] positions()
     {
         return this.positions;
+    }
+
+    /** @return what the points are of, as it is posed: the limb, or what it holds */
+    public GeometryPiece.Part body()
+    {
+        return this.deform.body();
+    }
+
+    /** @return from the space of the root of the form to the one of the faces at rest */
+    public Matrix4f toFaces()
+    {
+        return this.deform.toFaces();
     }
 
     /** @return the cell a point is of, or {@code null} when it is shared by several */

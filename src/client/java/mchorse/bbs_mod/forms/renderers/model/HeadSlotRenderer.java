@@ -89,7 +89,7 @@ public final class HeadSlotRenderer
 
         stack.push();
 
-        GeometryStream stream = this.geometry.shape(stack, head, this.bones.get(head).attachment());
+        GeometryStream stream = this.geometry.shape(stack, head, this.bones.get(head).attachment(), null);
 
         this.placeOnHead(stack, head);
 
@@ -141,7 +141,7 @@ public final class HeadSlotRenderer
 
         stack.push();
 
-        GeometryStream stream = this.geometry.shape(stack, head, this.bones.get(head).attachment());
+        GeometryStream stream = this.geometry.shape(stack, head, this.bones.get(head).attachment(), null);
 
         this.placeSpyglass(stack, head, target, slot);
 

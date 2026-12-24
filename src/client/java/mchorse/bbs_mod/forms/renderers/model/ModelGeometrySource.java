@@ -16,6 +16,7 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,6 +39,7 @@ final class ModelGeometrySource extends LimbGeometrySource
     /** By the name of the limb, the ones that hold others before them. */
     private final Map<String, ModelGroup> limbs = new LinkedHashMap<>();
     private final Map<String, List<Drawn>> drawn = new HashMap<>();
+    private final Map<String, GeometryPiece.Part> faces = new HashMap<>();
 
     ModelGeometrySource(ModelInstance model, Model cubic, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
     {
@@ -97,15 +99,59 @@ final class ModelGeometrySource extends LimbGeometrySource
     @Override
     protected void addFaces(String bone, List<GeometryPiece.Part> out)
     {
-        for (Drawn limb : this.drawn.getOrDefault(bone, List.of()))
-        {
-            AABB box = this.model.getLimbBox(limb.group());
+        GeometryPiece.Part faces = this.faces(bone);
 
-            if (box != null)
-            {
-                out.add(new GeometryPiece.Part(bone, box, limb.position()));
-            }
+        if (faces != null)
+        {
+            out.add(faces);
         }
+    }
+
+    /** All the groups of a limb are one thing, in the space of the first of them. */
+    @Override
+    GeometryPiece.Part faces(String bone)
+    {
+        return this.faces.computeIfAbsent(bone, (name) ->
+        {
+            Vector3f min = new Vector3f(Float.MAX_VALUE);
+            Vector3f max = new Vector3f(-Float.MAX_VALUE);
+            Vector3f corner = new Vector3f();
+            Matrix4f first = null;
+            Matrix4f back = null;
+
+            for (Drawn limb : this.drawn.getOrDefault(name, List.of()))
+            {
+                AABB box = this.model.getLimbBox(limb.group());
+
+                if (box == null)
+                {
+                    continue;
+                }
+
+                GeometryPiece.Part part = new GeometryPiece.Part(name, box, limb.position());
+
+                if (first == null)
+                {
+                    first = limb.position();
+                    back = new Matrix4f(first).invert();
+                }
+
+                for (int i = 0; i < 8; i++)
+                {
+                    part.corner(i, corner);
+
+                    if (back.isFinite())
+                    {
+                        back.transformPosition(corner);
+                    }
+
+                    min.min(corner);
+                    max.max(corner);
+                }
+            }
+
+            return first == null ? null : new GeometryPiece.Part(name, AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z), back.isFinite() ? first : new Matrix4f());
+        });
     }
 
     @Override
@@ -117,7 +163,7 @@ final class ModelGeometrySource extends LimbGeometrySource
 
             if (chain != null)
             {
-                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal()));
+                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal(), this.faces(bone)));
             }
         });
     }

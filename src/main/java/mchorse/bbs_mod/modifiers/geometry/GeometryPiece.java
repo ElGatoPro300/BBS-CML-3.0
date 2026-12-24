@@ -5,7 +5,9 @@ import mchorse.bbs_mod.utils.AABB;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The bones an effect treats as one thing, so an arm with an elbow does not break in two: a chosen limb with its children, one bone, or the whole form.
@@ -14,8 +16,10 @@ import java.util.List;
  * @param bones  every bone of the piece, also the ones with no geometry
  * @param parts  everything drawn with those bones; there is at least one
  * @param weight how much the modifier acts on this piece, above 0 and up to 1, besides the strength it has as a whole
+ * @param parents the bone each bone hangs from, when it hangs from one
+ * @param loose  whether nobody asked for its bones to go together (the whole form): a limb that moves by itself is not to drag the rest along
  */
-public record GeometryPiece(List<String> bones, List<Part> parts, float weight)
+public record GeometryPiece(List<String> bones, List<Part> parts, float weight, Map<String, String> parents, boolean loose)
 {
     /**
      * Something drawn with a bone: its faces, an item, a body part.
@@ -82,6 +86,39 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight)
         {
             throw new IllegalArgumentException("a piece needs the geometry of a bone at least");
         }
+    }
+
+    /** @return the bone every other one hangs from: the limb that was chosen, or the one of the whole form */
+    public String top()
+    {
+        for (String bone : this.bones)
+        {
+            if (!this.bones.contains(this.parents.getOrDefault(bone, "")))
+            {
+                return bone;
+            }
+        }
+
+        return this.bones.get(0);
+    }
+
+    /** @return the bones from one of them up to the top, both among them */
+    public List<String> upFrom(String bone, String top)
+    {
+        List<String> up = new ArrayList<>();
+
+        for (String at = bone; at != null && up.size() < this.bones.size(); at = at.equals(top) ? null : this.parents.getOrDefault(at, top))
+        {
+            up.add(at);
+        }
+
+        return up;
+    }
+
+    /** What a limb is with everything that hangs from it, as one thing that moves as that limb does. */
+    public GeometryPiece limb(String bone, List<Part> parts)
+    {
+        return new GeometryPiece(List.of(bone), parts.stream().map((part) -> new Part(bone, part.box(), part.matrix())).toList(), this.weight, Map.of(), false);
     }
 
     /** @return how far the piece gets along a direction of the space of the root, measured from its origin */

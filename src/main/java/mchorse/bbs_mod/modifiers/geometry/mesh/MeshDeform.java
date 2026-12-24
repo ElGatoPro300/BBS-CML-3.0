@@ -25,8 +25,10 @@ public interface MeshDeform extends GeometryDeform
     /**
      * How many parts an edge needs; 1 leaves it as it is. It may only look at the edge, so the faces that share it are cut alike. It is taken up to a power
      * of 2, {@link GeometryMesh#MAX_PARTS} at most.
+     *
+     * @param bone the bone of the edge that is asked about
      */
-    default int cuts(GeometryEdge edge)
+    default int cuts(GeometryEdge edge, BoneDeform bone)
     {
         return 1;
     }

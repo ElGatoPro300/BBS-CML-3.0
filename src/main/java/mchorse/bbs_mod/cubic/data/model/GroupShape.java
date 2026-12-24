@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.data.model;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -22,11 +23,12 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces)
      * @param chain    what is done to the limb, or {@code null}
      * @param position from the space of its faces to the root, as it is drawn
      * @param normal   the same for its normals
+     * @param body     its faces, as they were measured
      * @return the shape, or {@code null} for nothing
      */
-    public static GroupShape of(GeometryChain chain, Matrix4f position, Matrix3f normal)
+    public static GroupShape of(GeometryChain chain, Matrix4f position, Matrix3f normal, GeometryPiece.Part body)
     {
-        BoneDeform faces = BoneDeform.of(chain, position);
+        BoneDeform faces = BoneDeform.of(chain, position, body);
         GroupShape shape = chain == null || chain.matrix() == null ? null : of(chain.matrix(), position, normal);
 
         if (faces == null)
