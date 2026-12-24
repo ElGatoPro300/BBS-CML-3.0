@@ -8,10 +8,13 @@ import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
+import mchorse.bbs_mod.modifiers.smear.SmearModifier;
+import mchorse.bbs_mod.modifiers.types.smear.SmearLimbsMenu;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierStackEditor;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierInspectorFrame;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
@@ -27,6 +30,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -60,6 +64,22 @@ public class UIModifierStackPanel extends UIElement
     /** Optional: mark form undo unmergeable around structural binding writes. */
     private Runnable markUndoUnmergeable;
     private final ModifierFolderActions folderActions;
+    private final ModifierStackEditor stackEditor = new ModifierStackEditor()
+    {
+        @Override
+        public void write(Runnable change)
+        {
+            UIModifierStackPanel.this.guardedWrite(change);
+        }
+
+        @Override
+        public void show(Modifier modifier)
+        {
+            UIModifierStackPanel.this.clearInspector();
+            UIModifierStackPanel.this.refresh();
+            UIModifierStackPanel.this.list.pickModifier(modifier);
+        }
+    };
 
     public UIModifierStackPanel()
     {
@@ -216,6 +236,14 @@ public class UIModifierStackPanel extends UIElement
 
         ModifierFolderEditor editor = this.folderEditor();
         ModifierListRow row = this.list.rowAtCursor(this.getContext());
+        List<Modifier> host = this.form.modifiers.getAllTyped();
+
+        if (row != null && row.modifier() instanceof SmearModifier smear)
+        {
+            menu.action(Icons.ONION_SKIN, SmearLimbsMenu.label(true), () -> SmearLimbsMenu.change(this.getContext(), this.form, smear, host, null, this.stackEditor));
+        }
+
+        menu.action(Icons.ONION_SKIN, SmearLimbsMenu.label(false), () -> SmearLimbsMenu.create(this.getContext(), this.form, this.form.modifiers, host, null, this.stackEditor));
 
         if (row != null && row.header())
         {
@@ -400,6 +428,7 @@ public class UIModifierStackPanel extends UIElement
         panel.setForm(this.form);
         panel.setHostModifiers(() -> this.form == null ? List.of() : this.form.modifiers.getAllTyped());
         panel.setTrackPickInteraction(null, this.markUndoUnmergeable);
+        panel.setStackEditor(this.stackEditor);
         panel.fill(modifier);
         this.inspector = new UIModifierInspectorFrame(panel, ModifierRegistry.INSTANCE.get(modifier.getType()));
         this.add(this.inspector);

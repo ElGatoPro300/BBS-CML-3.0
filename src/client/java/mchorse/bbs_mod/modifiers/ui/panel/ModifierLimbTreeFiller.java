@@ -1,7 +1,12 @@
 package mchorse.bbs_mod.modifiers.ui.panel;
 
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -225,6 +230,85 @@ public final class ModifierLimbTreeFiller
         ModelInstance instance = ModelFormRenderer.getModel(modelForm);
 
         return instance != null && instance.model != null ? instance : null;
+    }
+
+    /**
+     * Whether a bone of a form draws something: cubes or meshes, or for a BOBJ model, weights on the mesh.
+     *
+     * @param bone its target id, without the body parts in front
+     */
+    public static boolean hasGeometry(Form form, String bone)
+    {
+        ModelInstance instance = form == null ? null : modelOf(form);
+
+        if (instance != null && instance.model instanceof Model cubic)
+        {
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (bone.equals(LimbTarget.boneId(group.id)))
+                {
+                    return !group.cubes.isEmpty() || !group.meshes.isEmpty();
+                }
+            }
+        }
+        else if (instance != null && instance.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone other : bobj.getAllBOBJBones())
+            {
+                if (bone.equals(LimbTarget.boneId(other.name)))
+                {
+                    return bobj.boneHasWeightOf(other.index, BBSSettings.modifiersGeometryMinWeight.get());
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether some chosen bone hangs from another one of its form that is chosen too, so a modifier that takes a limb whole takes it along. */
+    public static boolean isNested(Form owner, Set<String> targets)
+    {
+        return owner != null && isNested(owner, "", targets);
+    }
+
+    private static boolean isNested(Form form, String prefix, Set<String> targets)
+    {
+        ModelInstance instance = modelOf(form);
+
+        if (instance != null && hasNested(instance.model, instance.model.getRootGroupKeys(), prefix, targets, targets.contains(prefix + LimbTarget.SELF_SEGMENT)))
+        {
+            return true;
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null && isNested(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), targets))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean hasNested(IModel model, Collection<String> bones, String prefix, Set<String> targets, boolean inside)
+    {
+        if (bones == null)
+        {
+            return false;
+        }
+
+        for (String bone : bones)
+        {
+            boolean chosen = targets.contains(prefix + LimbTarget.boneId(bone));
+
+            if (inside && chosen || hasNested(model, model.getDirectChildrenKeys(bone), prefix, targets, inside || chosen))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void collectResolved(Form form, String prefix, Set<String> out)

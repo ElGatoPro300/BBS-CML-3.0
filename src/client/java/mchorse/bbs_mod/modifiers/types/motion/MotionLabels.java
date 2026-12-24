@@ -11,12 +11,12 @@ public final class MotionLabels
     private MotionLabels()
     {}
 
-    static IKey own(String id)
+    public static IKey own(String id)
     {
         return L10n.lang(PREFIX + id);
     }
 
-    static IKey tip(String id)
+    public static IKey tip(String id)
     {
         return L10n.lang(PREFIX + "tip." + id);
     }

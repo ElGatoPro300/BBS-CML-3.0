@@ -460,18 +460,9 @@ final class ModifierTimelineSidePanels
             this.host.getBindingPickLauncher()
         );
         panel.setInstancePick(this.view.instancePick);
+        panel.setStackEditor(this.view.stackEditor);
         panel.setCameraClips(this.host::getCameraClips);
-        panel.setHostModifiers(() ->
-        {
-            List<Modifier> all = new ArrayList<>();
-
-            for (ModifierTrackListModel.Entry entry : this.trackModel.getAllEntries())
-            {
-                all.add(entry.modifier());
-            }
-
-            return all;
-        });
+        panel.setHostModifiers(this.trackModel::getAllModifiers);
         panel.setCommonChromeOnly(commonChromeOnly);
         panel.setNestedOwner(form, LimbTarget.chainPath(this.trackModel.regionPrefixOf(instanceId)));
         panel.setForm(this.trackModel.ownerFormOf(instanceId, form));

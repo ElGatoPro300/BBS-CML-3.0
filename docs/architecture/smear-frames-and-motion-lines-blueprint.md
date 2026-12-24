@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8 and SF8b done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8, SF8b and SF8c done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -119,6 +119,7 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF30 | **The pivot of a limb that turns does not move**, in Simple nor in Curved: a smear never takes a limb off its joint. |
 | D-SF31 | **Each limb can have its own values**, as variables by limb (`limb.<bone>.amount`), as the Shake and the Array have. Until then only its weight is its own (section 25). |
 | D-SF32 | **A guided menu makes a Smear by limb**: the author marks bones, and it creates or changes the Smear, the Variables modifier and its rules. What it makes are ordinary modifiers, so it also shows how Variables works. It starts in Simple (section 25). |
+| D-SF33 | **The dissolve leaves faces out in every form**, and does not paint the texture as the Texture Transition does. Looked at again on 2026-12-24: painting would give finer pixels in HD textures and a glowing edge, but a texture for each copy and frame, and nothing in the items, the armor and the outline. With it the glowing edge stays out too. |
 
 ## 5. The source of motion
 
@@ -688,7 +689,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF7b** ✅ | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** ✅ | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
 | **SF8b** ✅ | Values by limb: the variable family of the Smear, read by each piece, in the catalog and the rules, the 22 languages (section 25.1) | **Medium** · reasoning medium |
-| **SF8c** | The guided menu *Smear by limb*: create, change, one undo step, the 22 languages (section 25.2) | **Medium** · reasoning medium |
+| **SF8c** ✅ | The guided menu *Smear by limb*: create, change, one undo step, the 22 languages (section 25.2) | **Medium** · reasoning medium |
 | **SF9** | Curved on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
 | **SF10** | Curved on flat forms (`FlatMesh`), extruded and fluid; the curve of the billboard reaches its outline and glint | **High** · reasoning medium. Many passes take the four corners |
 | **SF11** | Curved on BOBJ, emoticons and scene models, with no cuts: the hook after the skinning, shared points, the hull of the outline, the armor. Enough for a dense mesh | **Medium** · reasoning medium |
@@ -1160,33 +1161,38 @@ Asked for by the author on 2026-12-24, before SF8. It makes it easy to smear som
 - **Tried outside the game with real rules:** a Smear with two limbs and a rule for each gives the same matrices as two Smears.
 - **The picker of the rules only lists the bones of the form**, and not the ones of its body parts, as for the Shake. The rule works if its target is written with the chain, and the menu of SF8c will write it.
 
-### 25.2 The menu *Smear by limb* (SF8c)
+### 25.2 The menu *Smear by limb* (SF8c, as it is in the code)
 
-**Where.** Next to *Add* in the menu of the timeline and in the stack of the form editor, and a button in the panel of the Smear to change one that is there.
+**Where.** Next to *Add* in the menu of the timeline (films and animation states), in the menu of the list of the form editor, and a button at the top of the panel of a Smear to change that one. In the list, a Smear under the cursor also has the entry to change it.
 
-**What it asks for:**
+**What it asks for** (`UISmearLimbsOverlayPanel`):
 
-1. **The bones**, in the tree of the Limb scope, with the ones of the body parts.
-2. **What to animate:** *Amount* is marked; the other parameters of 25.1 are there to add.
-3. **Together or one by one:** one variable for all the bones, or one for each (default).
+1. **The bones**, in the same tree of the Limb scope, with the ones of the body parts.
+2. **What to animate:** *Amount* is marked; the other values of 25.1 are there to add.
+3. **The same variable for all the added bones**, or one for each (default).
+4. **Separate bones**, with a notice when a marked bone hangs from another marked one and would go along with it.
 
 **What it makes,** in one undo step:
 
 | Piece | Content |
 |---|---|
 | A **Smear Frames** | Simple, Limb scope, the marked bones |
-| A **Variables** | One declared variable for each bone and value, with a name that can be read (`right_arm_amount`) and the value the Smear has, so nothing changes on screen until it is keyed |
+| A **Variables**, right under it | One variable for each bone and value, with a name that can be read (`right_arm_amount`, `part7_blade_amount` in a body part) |
 | Its **rules** | One for each: `limb.right_arm.amount` *Set* to `var.right_arm_amount` |
 
-- The tracks of the variables are the ones the timeline already draws. In the form editor there are no keys, and the values are the defaults.
-- **To change one that is there** it reads the pair back: the bones from the Smear, and the variables from the rules that write to it. It only touches the rules with the shape it makes. One the author wrote or changed by hand is left alone, and the menu says so.
-- **Taking a bone out** removes its rule and its variable. If the variable has keys, or another rule or formula reads it, it asks first.
-- **It teaches:** the menu says in one line what it is going to make, and when it ends the Variables modifier is left selected.
-- A marked bone under another marked one goes with it, unless *Separate bones* is on. The menu says so and offers that option.
+- **Nothing changes on screen until a variable is keyed.** Each one starts with the value of the Smear, and **with its keys** when it has them: a constant would have frozen what was already animated.
+- **When it ends** the form editor picks the Variables modifier, and the timeline opens its tracks, as there is no key to pick there. A message says what to do next.
+- **To change one that is there** it reads the pair back (`LimbRule`): the bones from the Smear, stored or keyed, and the values from the rules with the shape it makes. The ones that have a variable keep it with its keys.
+- **A rule the author wrote or changed is left alone**, and the menu makes no other for the same bone and value.
+- **Taking a bone or a value out** removes its rules and the variables nothing reads any more. If one of those has keys, it asks first. A variable that another rule reads stays.
 - **There is no hidden state.** The two modifiers do not know they came from a menu, so they can be edited, copied and saved as a preset like any others.
 
-What makes the pair is Zero-UI and does not name the Smear more than it has to, so another modifier with values by limb (Motion Lines in ML2) can have the same menu.
+**Classes.** `LimbRule` and `LimbRulesEdit` (domain) do all of it and know nothing of the Smear, so Motion Lines can have the same menu in ML2. `SmearLimbsMenu` is the flow, and `ModifierStackEditor` lets an inspector change more than one modifier.
 
-**To look at when it starts:** whether two modifiers can be added in one undo step in the three hosts (form, film, state), and names of bones that are not valid in a formula.
+**Limits:**
+
+- In the form editor there are no keys at hand, so it does not ask about the ones a film has for a variable that is taken out. Undo brings them back.
+- A Smear whose **scope is keyed** in the film goes on with those keys: the menu writes the stored scope.
+- A variable starts as the Smear is, without what a rule of the author does to the whole modifier.
 
 **Why there.** After SF8, so the dissolve is among the values from the start; before SF9, because it helps what can be used today and does not depend on the other forms. SF8b goes first: without it the menu would have to make one Smear for each bone.

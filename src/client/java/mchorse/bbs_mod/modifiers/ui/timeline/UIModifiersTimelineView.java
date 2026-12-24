@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierStackEditor;
 import mchorse.bbs_mod.modifiers.ui.stack.UIModifierList;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -62,6 +63,26 @@ public class UIModifiersTimelineView extends UIElement
     public final UIKeyframeEditor keyframeEditor;
     /** The mode in which the tracks of modifiers are clicked to choose instances (the targets of a Color Mask). */
     public final InstancePickState instancePick = new InstancePickState();
+    final ModifierStackEditor stackEditor = new ModifierStackEditor()
+    {
+        @Override
+        public void write(Runnable change)
+        {
+            UIModifiersTimelineView.this.host.editForm(change);
+        }
+
+        /** There may be no key to pick, so its tracks are opened. */
+        @Override
+        public void show(Modifier modifier)
+        {
+            if (BBSSettings.editorLayoutSettings != null)
+            {
+                BBSSettings.editorLayoutSettings.setModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey(modifier.instanceId.get()), false);
+            }
+
+            UIModifiersTimelineView.this.afterStackChange();
+        }
+    };
 
     private final ModifierTimelineHost host;
     private final ModifierTrackHeaderChrome headerChrome;

@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Timeline read model in evaluation order: the form stack with the anchored
@@ -440,6 +441,12 @@ public class ModifierTrackListModel
     /**
      * Regenerate until instance id is unique across form + context stacks.
      */
+    /** @return the modifiers of every row, also the ones of the body parts */
+    public List<Modifier> getAllModifiers()
+    {
+        return this.getAllEntries().stream().map(Entry::modifier).collect(Collectors.toList());
+    }
+
     public void ensureUniqueInstanceId(Modifier modifier)
     {
         if (modifier == null)

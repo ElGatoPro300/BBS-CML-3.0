@@ -1,11 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.panel;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.data.model.Model;
-import mchorse.bbs_mod.cubic.data.model.ModelGroup;
-import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierTargetRelink;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
@@ -141,38 +137,9 @@ final class ModifierPanelLimbChrome
     boolean hasGeometry(String target)
     {
         Form form = this.selectedLimbForm();
-        ModelInstance instance = form == null ? null : ModifierLimbTreeFiller.modelOf(form);
-
-        if (instance == null)
-        {
-            return false;
-        }
-
         String prefix = this.selectedLimbPrefix();
-        String local = target.startsWith(prefix) ? target.substring(prefix.length()) : target;
 
-        if (instance.model instanceof Model cubic)
-        {
-            for (ModelGroup group : cubic.getAllGroups())
-            {
-                if (local.equals(LimbTarget.boneId(group.id)))
-                {
-                    return !group.cubes.isEmpty() || !group.meshes.isEmpty();
-                }
-            }
-        }
-        else if (instance.model instanceof BOBJModel bobj)
-        {
-            for (BOBJBone bone : bobj.getAllBOBJBones())
-            {
-                if (local.equals(LimbTarget.boneId(bone.name)))
-                {
-                    return bobj.boneHasWeightOf(bone.index, BBSSettings.modifiersGeometryMinWeight.get());
-                }
-            }
-        }
-
-        return false;
+        return ModifierLimbTreeFiller.hasGeometry(form, target.startsWith(prefix) ? target.substring(prefix.length()) : target);
     }
 
     void selectLimbs(Predicate<String> accept)

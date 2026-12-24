@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.smear.SmearMode;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -32,6 +34,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 {
     private final UIModifierChoiceStrip mode;
     private final UIText onlySimple = new UIText().text(SmearLabels.own("only_simple")).color(Colors.ORANGE, true);
+    private final UIButton byLimb = new UIButton(SmearLimbsMenu.label(true), (b) -> this.openLimbs());
     private final UITrackpad amount;
     private final UITrackpad maxLength;
     private final UITrackpad lead;
@@ -80,6 +83,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.mode.option(Icons.LINE, SmearLabels.own("mode_simple"));
         this.mode.option(Icons.ARC, SmearLabels.own("mode_curved"));
         this.mode.tooltip(SmearLabels.tip("mode"));
+        this.byLimb.tooltip(SmearLabels.own("by_limb_intro"));
         this.amount = this.number("amount", (smear) -> smear.amount).limit(0D);
         this.maxLength = this.number("max_length", (smear) -> smear.maxLength).limit(0D);
         this.lead = this.number("lead", (smear) -> smear.lead).limit(0D, 1D);
@@ -133,9 +137,27 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         };
         this.raggedSection = UIModifierSections.section("smear.ragged", SmearLabels.own("ragged"), false, this.raggedRows);
 
+        this.addTypeControl(this.byLimb);
         this.addTypeControl(this.shapeSection);
         super.addTypeControls();
         this.addTypeControl(this.raggedSection);
+    }
+
+    /** Without a stack to change there is no other modifier to make. */
+    @Override
+    protected boolean showsTypeControl(UIElement element)
+    {
+        return element == this.byLimb ? this.stackEditor != null : super.showsTypeControl(element);
+    }
+
+    private void openLimbs()
+    {
+        if (this.smear != null && this.stackEditor != null)
+        {
+            ModifierKeyframeMaps maps = this.animatableSink == null ? null : this.animatableSink.getMaps();
+
+            SmearLimbsMenu.change(this.getContext(), this.form, this.smear, this.hostModifiers(), maps, this.stackEditor);
+        }
     }
 
     private boolean isCurved()
