@@ -9,6 +9,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -68,16 +69,20 @@ public class CubicVAORenderer extends CubicCubeRenderer
             }
 
             int lit = light;
+
+            /* An outline around every cube: the limb goes into the mask cube by cube */
+            if (OutlineCubeMarking.active() && OutlineCubeMarking.limb(group, modelVAO, (first, count) -> this.drawRange(modelVAO, stack, r, g, b, a, lit, first, count)))
+            {
+                return false;
+            }
+
             GlintModelPass.fadedByLimb(group.color.a, () ->
             {
                 if (this.drawScope != null)
                 {
-                    RenderPipeline pipeline = this.program != null ? BBSShaders.pipelineOf(this.program) : ShaderDrawScope.getCurrentPipeline();
-                    VertexFormat format = pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
-
                     this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
                     ModelVAORenderer.setupUniforms(stack);
-                    modelVAO.render(format, r, g, b, a, lit, this.overlay, group.piece);
+                    modelVAO.render(this.drawFormat(), r, g, b, a, lit, this.overlay, group.piece);
                 }
                 else
                 {
@@ -87,5 +92,28 @@ public class CubicVAORenderer extends CubicCubeRenderer
         }
 
         return false;
+    }
+
+    /** @return the format of the vertices for the program of the scope the draw shares */
+    private VertexFormat drawFormat()
+    {
+        RenderPipeline pipeline = this.program != null ? BBSShaders.pipelineOf(this.program) : ShaderDrawScope.getCurrentPipeline();
+
+        return pipeline != null ? pipeline.getVertexFormatBinding(0) : DefaultVertexFormat.ENTITY;
+    }
+
+    /** Draws a run of vertices of a limb, in the scope the draw shares when there is one. */
+    private void drawRange(ModelVAO limb, PoseStack stack, float r, float g, float b, float a, int light, int first, int count)
+    {
+        if (this.drawScope == null)
+        {
+            ModelVAORenderer.renderRange(this.program, limb, stack, r, g, b, a, light, this.overlay, first, count);
+
+            return;
+        }
+
+        this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
+        ModelVAORenderer.setupUniforms(stack);
+        limb.renderRange(this.drawFormat(), r, g, b, a, light, this.overlay, first, count);
     }
 }

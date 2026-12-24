@@ -6,12 +6,10 @@
 #include <bbs:bbs_color_adjustments.glsl>
 #include <bbs:bbs_surface_color.glsl>
 #include <bbs:bbs_color_mask.glsl>
+#include <bbs:bbs_body_mask.glsl>
 #include <bbs:bbs_outline_geometry.glsl>
 
 uniform sampler2D Sampler0;
-/* The silhouette of the body (the alpha is set where it covers the pixel), by the screen coordinate, when the outline is drawn after the
-   shader pack: the body is not drawn over it then, so the fragments it would cover are discarded */
-uniform sampler2D Sampler3;
 
 layout(location = 1) in float sphericalVertexDistance;
 layout(location = 2) in float cylindricalVertexDistance;
@@ -103,7 +101,9 @@ void main()
 {
     emissionColor = vec4(0.0);
 
-    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
+    float shown = bbsBodyMaskShown(UseMask, MaskedOpacity);
+
+    if (shown <= 0.0)
     {
         discard;
     }
@@ -170,6 +170,7 @@ void main()
     /* The effects of the color modifiers (tint, paint, grade, with their masks) run before the lighting, as in the program of the model; none unless a draw sets them */
     color = bbsApplyColorMask(color);
     color.rgb *= lightColor;
+    color.a *= shown;
 
     if (color.a <= 0.0)
     {

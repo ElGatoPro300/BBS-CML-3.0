@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
@@ -9,6 +10,10 @@ import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.IViewport;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.IViewportStack;
+import mchorse.bbs_mod.ui.framework.input.GamepadInputController;
+import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
+import mchorse.bbs_mod.ui.framework.input.TouchInputController;
+import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
@@ -49,8 +54,10 @@ public abstract class UIBaseMenu
     public int width;
     public int height;
 
-    /** Last cursor this menu pushed to GLFW; owned here so it is not process-global. */
+    /** Last cursor this menu pushed to the window; owned here so it is not process-global. */
     private Cursors.Cursor appliedCursor = Cursors.Cursor.ARROW;
+    private final TouchInputController touchInput = new TouchInputController();
+    private final GamepadInputController gamepadInput = new GamepadInputController();
 
     public UIBaseMenu()
     {
@@ -115,6 +122,8 @@ public abstract class UIBaseMenu
 
     public void onClose(UIBaseMenu nextMenu)
     {
+        this.releaseVirtualInput();
+
         /* Finish any window close that was still animating, so its callback still runs */
         this.context.runDeferred();
 
@@ -123,6 +132,13 @@ public abstract class UIBaseMenu
 
         /* A focused textbox started SDL text input; don't leave it running in game */
         Minecraft.getInstance().textInputManager().stopTextInput(this.context);
+    }
+
+    /** Lets go of what the gamepad and the fingers hold here, for when the menu stops receiving input. */
+    public void releaseVirtualInput()
+    {
+        this.touchInput.cancel(this);
+        this.gamepadInput.detach(this);
     }
 
     public void update()
@@ -154,6 +170,16 @@ public abstract class UIBaseMenu
     public boolean mouseClicked(int mouseX, int mouseY, int mouseButton)
     {
         boolean result = false;
+
+        if (!this.gamepadInput.isDispatching() && this.touchInput.onMouseClicked(this, mouseX, mouseY, mouseButton))
+        {
+            return true;
+        }
+
+        if (!this.touchInput.isPointing())
+        {
+            this.gamepadInput.onMouseClicked(this);
+        }
 
         this.context.setMouse(mouseX, mouseY, mouseButton);
 
@@ -196,6 +222,21 @@ public abstract class UIBaseMenu
         return result;
     }
 
+    /** Drags the surface under the cursor by an amount of pixels, instead of by notches of a wheel. */
+    public boolean mouseDragScrolled(int x, int y, int dx, int dy)
+    {
+        this.context.setDragScroll(dx, dy);
+
+        try
+        {
+            return this.mouseScrolled(x, y, 0D, 0D);
+        }
+        finally
+        {
+            this.context.clearDragScroll();
+        }
+    }
+
     /**
      * Film actor control captures LMB/RMB for vanilla attack/use while the OS cursor is
      * hidden. Override in menus that host the film editor.
@@ -217,6 +258,11 @@ public abstract class UIBaseMenu
     public boolean mouseReleased(int mouseX, int mouseY, int mouseButton)
     {
         if (this.handleControlCaptureMouse(mouseButton, false))
+        {
+            return true;
+        }
+
+        if (!this.gamepadInput.isDispatching() && this.touchInput.onMouseReleased(this, mouseX, mouseY, mouseButton))
         {
             return true;
         }
@@ -243,7 +289,7 @@ public abstract class UIBaseMenu
 
     public boolean handleKey(int key, int scanCode, int action, int mods)
     {
-        if (action == InputCodes.PRESS)
+        if (action == InputCodes.PRESS && !this.gamepadInput.isDispatching())
         {
             inputRenderer.keyPressed(this.context, key);
         }
@@ -265,6 +311,16 @@ public abstract class UIBaseMenu
         }
 
         return false;
+    }
+
+    public void recordGamepadButton(GamepadButton button)
+    {
+        inputRenderer.gamepadButtonPressed(this.context, button);
+    }
+
+    public void recordGamepadScroll(int scroll)
+    {
+        inputRenderer.setGamepadScroll(scroll);
     }
 
     public void handleTextInput(int key)
@@ -297,9 +353,20 @@ public abstract class UIBaseMenu
 
     public void renderMenu(UIRenderingContext context, int mouseX, int mouseY)
     {
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
+
+        this.touchInput.update(this, mouseX, mouseY, this.shouldParkMouseWhileControlling());
+        this.gamepadInput.poll(this, mouseX, mouseY, this.shouldParkMouseWhileControlling());
+
+        /* Asked again, as a button of the gamepad may have just started or ended the control */
         if (this.shouldParkMouseWhileControlling())
         {
             mouseX = mouseY = -1;
+        }
+        else if (pointer.isActive(this))
+        {
+            mouseX = pointer.getX();
+            mouseY = pointer.getY();
         }
 
         GlState._depthFunc(CompareOp.ALWAYS_PASS);
@@ -336,6 +403,8 @@ public abstract class UIBaseMenu
             CoopSessionClient.renderPopup(this.context.batcher, this.width, this.height);
         }
 
+        this.touchInput.render(this);
+        this.gamepadInput.render(this);
         this.postRenderMenu(context);
 
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);

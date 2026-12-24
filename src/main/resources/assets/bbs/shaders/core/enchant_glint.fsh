@@ -5,12 +5,11 @@
 #include <minecraft:fog.glsl>
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:globals.glsl>
+#include <bbs:bbs_body_mask.glsl>
 
 /* The enchantment glint, drawn only where the texture of the model is not transparent. */
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
-/* The silhouette of the body, when the glint over the outline is drawn after the shader pack: the fragments it covers are discarded */
-uniform sampler2D Sampler3;
 layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
 layout(location = 2) in vec2 glintCoord;
@@ -33,7 +32,9 @@ vec4 sampleGlint(vec2 plane)
 
 void main()
 {
-    if (UseBodyMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
+    float shown = bbsBodyMaskShown(UseBodyMask, MaskedOpacity);
+
+    if (shown <= 0.0)
     {
         discard;
     }
@@ -87,7 +88,7 @@ void main()
         discard;
     }
 
-    float fade = (1.0 - total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd)) * GlintAlpha * (VertexAlpha != 0 ? clamp(vertexAlpha, 0.0, 1.0) : 1.0);
+    float fade = shown * (1.0 - total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd)) * GlintAlpha * (VertexAlpha != 0 ? clamp(vertexAlpha, 0.0, 1.0) : 1.0);
 
     vec3 light = mix(lightColor.rgb, vec3(1.0), Darkness);
 

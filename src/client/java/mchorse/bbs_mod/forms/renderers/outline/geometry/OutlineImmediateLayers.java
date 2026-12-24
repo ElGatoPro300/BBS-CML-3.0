@@ -137,7 +137,7 @@ public final class OutlineImmediateLayers
             ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         }
 
-        try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, null))
+        try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, GlState.getColorWriteOverride()))
         {
             if (!pack)
             {
@@ -153,7 +153,7 @@ public final class OutlineImmediateLayers
 
                 if (color != null)
                 {
-                    geometry.draw(program, layer.inflate() / 16F, color, layer);
+                    OutlineGeometryPaint.layer(layer.style(), () -> geometry.draw(program, layer.inflate() / 16F, color, layer));
                 }
             }
         }
@@ -193,7 +193,7 @@ public final class OutlineImmediateLayers
         GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         GlState._enableCull();
 
-        try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, null))
+        try (GlState.WriteScope writes = GlState.overrideWrites(writeDepth, GlState.getColorWriteOverride()))
         {
             if (!pack)
             {
@@ -218,6 +218,15 @@ public final class OutlineImmediateLayers
 
             ShaderDrawScope.setShaderTexture(0, bound);
             saved.restore();
+        }
+    }
+
+    /** Runs a draw of shells that writes only their depth, so the color drawn after it is the one of the nearest shell of each pixel (inner lines that fade would add up where they cross). */
+    static void depthOnly(Runnable draw)
+    {
+        try (GlState.WriteScope writes = GlState.overrideWrites(GlState.getDepthWriteOverride(), false))
+        {
+            draw.run();
         }
     }
 

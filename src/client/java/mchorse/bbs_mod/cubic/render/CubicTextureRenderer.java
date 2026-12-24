@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -87,11 +88,12 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.ENTITY);
             boolean result = this.renderer.renderGroup(builder, stack, group, model);
             MeshData buffer = builder.build();
+            OutlineCubeMarking.limb(group);
             if (buffer != null)
             {
                 GlintModelPass.fadedByLimb(group.color.a, () ->
                 {
-                    if (GlintModelPass.isDrawingLayer())
+                    if (GlintModelPass.isDrawingLayer() || OutlineCubeMarking.active())
                     {
                         ImmediateDraw.draw(buffer, BBSShaders.pipelineOf(this.program), true);
                     }

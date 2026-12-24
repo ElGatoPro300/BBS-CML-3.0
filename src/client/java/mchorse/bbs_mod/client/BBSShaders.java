@@ -30,6 +30,7 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -442,7 +443,7 @@ public class BBSShaders
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
             .withBindGroupLayout(BBSUniforms.SCREEN_PASS.getLayout())
-            .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)
+            .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER4)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
@@ -451,7 +452,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_composite"))
             .withBindGroupLayout(BBSUniforms.SCREEN_PASS.getLayout())
-            .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER6)
+            .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER7)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
@@ -591,6 +592,29 @@ public class BBSShaders
     public static boolean hasUniform(RenderPipeline pipeline, String name)
     {
         return BBSUniforms.hasField(pipeline, name);
+    }
+
+    /**
+     * The field a program of the mod reads the cut of an outline by the body from (see {@code bbs_body_mask.glsl}), or {@code null} when it reads none. The programs with the colour effects share
+     * one block with both fields, so having the field does not say that the program reads it.
+     */
+    public static String bodyMaskUniform(RenderPipeline pipeline)
+    {
+        Identifier fragment = pipeline == null ? null : pipeline.getShaders().get(ShaderType.FRAGMENT);
+
+        if (fragment == null || !fragment.getNamespace().equals(BBSMod.MOD_ID))
+        {
+            return null;
+        }
+
+        String name = switch (fragment.getPath())
+        {
+            case "core/model", "core/enchant_glint" -> "UseBodyMask";
+            case "core/glow_capture", "core/surface_emission", "core/outline_geometry", "core/outline_mask" -> "UseMask";
+            default -> null;
+        };
+
+        return name != null && hasUniform(pipeline, name) ? name : null;
     }
 
     public static void uniform(String name, float... values)

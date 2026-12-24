@@ -24,6 +24,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -49,6 +50,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     private final List<OutlineView> worldViews = new ArrayList<>();
     private final Deque<OutlineView> previews = new ArrayDeque<>();
     private final OutlineLayerCapture layers = new OutlineLayerCapture();
+    private final OutlineLayerCubes layerCubes = new OutlineLayerCubes();
     private final long epoch = System.nanoTime();
     private OutlineCaptureGroup active;
     private boolean worldFrame;
@@ -74,6 +76,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
     private static float contourOpacity(OutlineCaptureGroup group, OutlineCaptureGroup.Entry entry, float own)
     {
         return entry.output.equals(RenderLayerSet.BASE) ? own : group.elements.of(entry.output);
+    }
+
+    /** @return the draw of a model, with its cubes marked when the outline goes around them */
+    private static Runnable marked(OutlineCaptureGroup.Entry entry, Runnable draw)
+    {
+        return !entry.cubes.isVisible() ? draw : () -> OutlineCubeMarking.during(BBSShaders.getOutlineMask(), entry.view::reserveCubes, entry.cubes, draw);
     }
 
     public void beginWorld()
@@ -246,12 +254,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             if (owner)
             {
-                this.capture(group, entry, () -> OutlineCaptureGroup.restricted(model, entry, full));
+                this.capture(group, entry, marked(entry, () -> OutlineCaptureGroup.restricted(model, entry, full)));
             }
             else if (entry.layers)
             {
                 /* The model of a form attached to the owner: outlined with the style that covers the form, not by limb */
-                this.capture(group, entry, full);
+                this.capture(group, entry, marked(entry, full));
             }
         }
     }
@@ -324,7 +332,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             try
             {
-                this.captureShellGroup(membership, () -> this.drawShared(made, cache, texture));
+                this.captureShellGroup(membership, () -> this.drawShared(DefaultVertexFormat.ENTITY, made, cache, texture));
             }
             finally
             {
@@ -388,7 +396,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** Draws a buffer into the mask of the contour that is being captured (from inside a draw given to {@link #captureShellGroup}). */
     public void drawIntoMask(MeshData buffer)
     {
-        this.layers.draw(buffer, DefaultVertexFormat.ENTITY, BBSShaders.getOutlineMask());
+        this.layers.draw(buffer, builtFormat(), BBSShaders.getOutlineMask());
     }
 
     /**
@@ -442,7 +450,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
-    public void captureLayer(MeshData buffer)
+    /** @param format the layout of the vertices of the buffer, with what a shader pack adds to it */
+    public void captureLayer(MeshData buffer, VertexFormat format)
     {
         OutlineCaptureGroup group = this.active;
 
@@ -459,7 +468,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 if (entry.layers && entry.reach.reaches(scope))
                 {
-                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, DefaultVertexFormat.ENTITY, BBSShaders.getOutlineMask()));
+                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, format, BBSShaders.getOutlineMask()));
                 }
             }
 
@@ -471,14 +480,52 @@ public final class ModelOutlineRenderer implements AutoCloseable
             /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
             if (entry.reach.reaches(RenderLayerSet.BASE) && (this.routed ? entry.reaches(this.routedLimb) : entry.layers))
             {
-                this.capture(group, entry, () -> this.layers.draw(buffer, DefaultVertexFormat.ENTITY, BBSShaders.getOutlineMask()));
+                this.capture(group, entry, () -> this.drawLayer(entry, buffer, format));
 
                 if (!this.routed)
                 {
-                    return;
+                    break;
                 }
             }
         }
+
+        this.layerCubes.next();
+    }
+
+    /** Draws a layer of the game into the mask, with the marks of its cubes when the outline goes around them. */
+    private void drawLayer(OutlineCaptureGroup.Entry entry, MeshData buffer, VertexFormat format)
+    {
+        RenderPipeline mask = BBSShaders.getOutlineMask();
+        OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer, format) : null;
+
+        if (marks == null)
+        {
+            this.layers.draw(buffer, format, mask);
+
+            return;
+        }
+
+        BBSShaders.uniform("OutlineCube", (float) marks.base(), entry.cubes.opacity(), 1F);
+
+        try
+        {
+            this.layers.draw(buffer, format, mask, marks.quads());
+        }
+        finally
+        {
+            BBSShaders.uniform("OutlineCube", 0F, 0F, 0F);
+        }
+    }
+
+    /**
+     * Runs the draw of a mesh whose layers are the same quads every time, so the cubes that are found in them are kept.
+     *
+     * @param mesh     what the cubes are kept for as long as it lives, or {@code null} when the quads change: they are looked for in each draw
+     * @param mirrored whether the mesh is drawn mirrored, so its faces look into its cubes
+     */
+    public void withMesh(Object mesh, boolean mirrored, Runnable draw)
+    {
+        this.layerCubes.during(mesh, mirrored, draw);
     }
 
     /** @return whether an outline scope is open: what is drawn now can be captured */
@@ -575,6 +622,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** The same, with the geometry built only when the capture runs (a draw that is deferred or skipped never builds it). */
     public void captureLayer(Supplier<MeshData> geometry)
     {
+        this.captureLayer(DefaultVertexFormat.ENTITY, geometry);
+    }
+
+    /** @param format the layout the geometry is built with */
+    public void captureLayer(VertexFormat format, Supplier<MeshData> geometry)
+    {
         OutlineCaptureGroup group = this.active;
 
         if (group == null)
@@ -592,7 +645,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 if (entry.layers && entry.reach.reaches(RenderLayerSet.BASE))
                 {
-                    this.capture(group, entry, () -> this.drawShared(geometry, made, texture));
+                    this.capture(group, entry, () -> this.drawShared(format, geometry, made, texture));
                 }
             }
         }
@@ -605,8 +658,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
+    /** @return the layout of a buffer of ours that is built as {@code ENTITY}: a shader pack adds elements to it while the world is drawn, the same ones the pipeline of the mask says */
+    private static VertexFormat builtFormat()
+    {
+        return BBSShaders.getOutlineMask().getVertexFormatBinding(0);
+    }
+
     /** Draws a buffer that several captures share: it is made the first time (with the texture it binds) and drawn again with that texture. */
-    private void drawShared(Supplier<MeshData> geometry, MeshData[] made, int[] texture)
+    private void drawShared(VertexFormat format, Supplier<MeshData> geometry, MeshData[] made, int[] texture)
     {
         int bound = ShaderDrawScope.getShaderTexture(0);
 
@@ -624,7 +683,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             if (made[0] != null)
             {
-                this.layers.draw(made[0], DefaultVertexFormat.ENTITY, BBSShaders.getOutlineMask());
+                this.layers.draw(made[0], format == DefaultVertexFormat.ENTITY ? builtFormat() : format, BBSShaders.getOutlineMask());
             }
         }
         finally

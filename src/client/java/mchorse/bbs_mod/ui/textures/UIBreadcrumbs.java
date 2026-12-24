@@ -94,8 +94,8 @@ public class UIBreadcrumbs extends UIElement
         FontRenderer font = context.batcher.getFont();
         boolean inside = this.area.isInside(context);
 
-        int boxBg = inside ? (Colors.A75 | Colors.DARKEST_GRAY) : (Colors.A50 | Colors.DARKEST_GRAY);
-        int boxBorder = inside ? (Colors.A75 | Colors.DARKER_GRAY) : (Colors.A25 | Colors.DARKER_GRAY);
+        int boxBg = inside ? TextureEditorStyle.panel() : TextureEditorStyle.recessed();
+        int boxBorder = inside ? TextureEditorStyle.accentSoft() : TextureEditorStyle.outline();
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), boxBg);
         context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), boxBorder);
 
@@ -138,7 +138,7 @@ public class UIBreadcrumbs extends UIElement
             this.starts.add(x);
             this.ends.add(x + w);
 
-            context.batcher.textShadow(crumb.label(), x, textY, last ? Colors.WHITE : (hover ? Colors.LIGHTEST_GRAY : Colors.LIGHTER_GRAY));
+            context.batcher.textShadow(crumb.label(), x, textY, last || hover ? Colors.WHITE : Colors.LIGHTER_GRAY);
             x += w + GAP;
         }
 

@@ -5,7 +5,12 @@ import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
+import org.joml.Vector4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 /** One set per view, shared by all outlined roots and their attached geometry. */
 final class OutlineTargets implements AutoCloseable
@@ -18,8 +23,11 @@ final class OutlineTargets implements AutoCloseable
     Framebuffer tilesNear;
     Framebuffer horizontal;
     Texture sceneDepth;
+    /** The mark of the cube of every pixel of the mask, made the first time an outline goes around the cubes; {@code null} until then. */
+    Texture cubes;
     int width;
     int height;
+    private boolean cubesOn;
 
     void ensure(int width, int height)
     {
@@ -55,6 +63,42 @@ final class OutlineTargets implements AutoCloseable
         this.mask.clear();
     }
 
+    /** Adds the marks of the cubes to what the mask is drawn into, or takes them out: a view with no outline around the cubes does not pay for them. */
+    void useCubes(boolean on)
+    {
+        if (this.cubesOn == on)
+        {
+            return;
+        }
+
+        this.cubesOn = on;
+
+        if (this.cubes == null)
+        {
+            this.cubes = OffscreenTextures.create(this.width, this.height, TextureFormat.RGBA_U8, FilterMode.NEAREST);
+            this.mask.attach(this.cubes);
+        }
+
+        this.mask.bind();
+        this.mask.attachments(on ? 3 : 2);
+
+        if (on)
+        {
+            this.clearCubes();
+        }
+    }
+
+    private void clearCubes()
+    {
+        GpuDevice device = RenderSystem.tryGetDevice();
+        GpuTexture texture = this.cubes.getGpuTexture();
+
+        if (device != null && texture != null && !texture.isClosed())
+        {
+            device.createCommandEncoder().clearColorTexture(texture, new Vector4f());
+        }
+    }
+
     void copySceneDepth(int framebuffer, int x, int y)
     {
         OffscreenTextures.copyDepth(this.sceneDepth, framebuffer, x, y);
@@ -88,5 +132,8 @@ final class OutlineTargets implements AutoCloseable
         this.tiles = null;
         this.tilesNear = null;
         this.sceneDepth = null;
+        /* Deleted with the mask it is attached to */
+        this.cubes = null;
+        this.cubesOn = false;
     }
 }

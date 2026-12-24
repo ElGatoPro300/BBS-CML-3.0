@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.ui.textures;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.resources.LinkPaths;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 
@@ -143,8 +145,8 @@ public final class TextureBrowserDrag
         String count = UIKeys.TEXTURES_BROWSER_SELECTION_COUNT.format(this.links.size()).get();
         String path = target == null ? "" : target.toString();
         int width = Math.max(context.batcher.getFont().getWidth(count), context.batcher.getFont().getWidth(path)) + 30;
-        context.batcher.box(x, y, x + width, y + 38, 0xee202028);
-        context.batcher.outline(x, y, x + width, y + 38, valid ? 0xff77bbff : 0xffdd6677);
+        context.batcher.box(x, y, x + width, y + 38, BBSSettings.surfaceDark());
+        context.batcher.outline(x, y, x + width, y + 38, valid ? TextureEditorStyle.accent() : Colors.RED);
         context.batcher.icon(Window.isCtrlPressed() || this.links.stream().anyMatch(link -> !TextureFiles.canModify(link)) ? Icons.COPY : Icons.CUT,
             0xffffffff, x + 4, y + 3);
         context.batcher.textShadow(count, x + 24, y + 6, 0xffffffff);

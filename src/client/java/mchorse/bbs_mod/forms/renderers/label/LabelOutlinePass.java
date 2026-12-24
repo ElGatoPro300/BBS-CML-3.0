@@ -297,15 +297,14 @@ public class LabelOutlinePass
         if (glinted != null)
         {
             Matrix4f glintMatrix = new Matrix4f(context.stack.last().pose());
-            int whole = OutlineGroupShells.premask();
 
             if (OutlineAfterComposite.usesPackProgram() && LabelGlowPass.isScreen())
             {
-                VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> GlintModelPass.withBodyMask(whole, () -> OutlineTextGeometry.glint(glint, glinted, form, root, glintMatrix, opacity, light))));
+                VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGeometry.glint(glint, glinted, form, root, glintMatrix, opacity, light)));
             }
             else
             {
-                GlintModelPass.withBodyMask(whole, () -> OutlineTextGeometry.glint(glint, glinted, form, root, glintMatrix, opacity, light));
+                OutlineTextGeometry.glint(glint, glinted, form, root, glintMatrix, opacity, light);
             }
         }
     }

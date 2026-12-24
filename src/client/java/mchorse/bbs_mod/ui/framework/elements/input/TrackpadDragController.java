@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -42,7 +41,7 @@ final class TrackpadDragController
 
             if (mouseX <= border)
             {
-                Window.moveCursor(ww - (int) (factor * borderPadding), (int) ((MouseAccessor) mc.mouseHandler).bbs$getY());
+                Window.moveCursor(ww - (int) (factor * borderPadding), (int) Window.getCursorY());
 
                 this.shiftX -= context.menu.width - borderPadding * 2;
                 this.changed.mark();
@@ -50,7 +49,7 @@ final class TrackpadDragController
             }
             else if (mouseX >= context.menu.width - border)
             {
-                Window.moveCursor((int) (factor * borderPadding), (int) ((MouseAccessor) mc.mouseHandler).bbs$getY());
+                Window.moveCursor((int) (factor * borderPadding), (int) Window.getCursorY());
 
                 this.shiftX += context.menu.width - borderPadding * 2;
                 this.changed.mark();

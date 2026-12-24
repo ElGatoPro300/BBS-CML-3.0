@@ -173,7 +173,7 @@ public final class TexturedQuadPass
     {
         if (spec.framebufferMode())
         {
-            ModelOutlineRenderer.get().captureLayer(() ->
+            ModelOutlineRenderer.get().captureLayer(spec.format(), () ->
             {
                 ShaderDrawScope.setShaderTexture(0, spec.texture().id);
 

@@ -32,6 +32,9 @@ public final class DepthConvention
     /** Depth func that passes fragments strictly closer than the stored depth. */
     public static final CompareOp CLOSER = CompareOp.GREATER_THAN;
 
+    /** Depth func that passes fragments strictly farther than the stored depth. */
+    public static final CompareOp FARTHER = CompareOp.LESS_THAN;
+
     /** Depth value of an empty depth buffer, which is also the farthest depth. */
     public static final double FARTHEST = RenderSystem.DEFAULT_DEPTH_CLEAR_VALUE;
 

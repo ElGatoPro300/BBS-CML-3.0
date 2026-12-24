@@ -342,7 +342,9 @@ public final class OutlineTextGeometry
 
                             if (eligible(layers.get(i)) && (base ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint))
                             {
-                                redrawLayer(shader, grid, layers.get(i), i, layers.size(), front, matrix, toForm, opacity, shade, tint);
+                                int index = i;
+
+                                OutlineGeometryPaint.layer(style, () -> redrawLayer(shader, grid, layers.get(index), index, layers.size(), front, matrix, toForm, opacity, shade, tint));
                             }
                         }
                     });
@@ -375,7 +377,9 @@ public final class OutlineTextGeometry
                     {
                         if (eligible(layers.get(i)))
                         {
-                            redrawLayer(shader, grid, layers.get(i), i, layers.size(), front, matrix, toForm, opacity, shade, 0xFFFFFF);
+                            int index = i;
+
+                            OutlineGeometryPaint.layer(layers.get(i).style(), () -> redrawLayer(shader, grid, layers.get(index), index, layers.size(), front, matrix, toForm, opacity, shade, 0xFFFFFF));
                         }
                     }
                 });
@@ -474,6 +478,7 @@ public final class OutlineTextGeometry
         List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, false);
         boolean front = frontOf(matrix);
 
+        OutlineGeometryPaint.prepareGroup(layers);
         GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, root, 0, light, (selected, tint, illumination) ->
             glintLayers(selected.get(), grid, layers, front, matrix, tint.r, tint.g, tint.b, illumination, opacity)));
     }
@@ -516,14 +521,19 @@ public final class OutlineTextGeometry
                 /* The glint stays inside the outline by the coverage of the slot 1: a white texture, which covers all of it */
                 GlState._disableCull();
                 ShaderDrawScope.setShaderTexture(1, white);
-                OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet[0], sheet[2], sheet[1], new int[count], null, count), r, g, b, flat[3], light);
 
-                if (layer.style().walls())
+                /* The glint is hidden where the outline is: by the silhouette of the group of forms the label belongs to */
+                try (OutlineCut.Scope cut = OutlineGeometryPaint.groupCut(layer.style()).open(program, true))
                 {
-                    float[][] walls = OutlineMobWalls.wallMesh(placed, shape.segments(), layer.inflate() / 2F, uvPerPixel, true);
-                    int vertices = walls[0].length / 3;
+                    OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet[0], sheet[2], sheet[1], new int[count], null, count), r, g, b, flat[3], light);
 
-                    OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
+                    if (layer.style().walls())
+                    {
+                        float[][] walls = OutlineMobWalls.wallMesh(placed, shape.segments(), layer.inflate() / 2F, uvPerPixel, true);
+                        int vertices = walls[0].length / 3;
+
+                        OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
+                    }
                 }
             }
         }

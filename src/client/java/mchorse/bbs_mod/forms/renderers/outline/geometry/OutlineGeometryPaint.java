@@ -6,13 +6,16 @@ import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 
 import net.minecraft.resources.Identifier;
 
@@ -20,6 +23,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /** Sets the uniforms of the shell program for the style of a layer, and tells the color the vertices of that layer carry. */
@@ -231,47 +235,106 @@ final class OutlineGeometryPaint
     static void mask(RenderPipeline program, boolean on)
     {
         setInt("UseMask", on ? 1 : 0);
+        setFloat("MaskedOpacity", 0F);
+    }
+
+    /**
+     * How much of the outline of a layer shows over the body: 0 for one that goes around the form, 1 for one that goes around every cube (it needs no mask at all), and the opacity of the inner
+     * lines in between. The program of a shader pack that was not patched (see {@link PackBodyMask}) cannot fade them, so there the value goes to the nearest end.
+     */
+    static float overBody(OutlineGeometryStyle style)
+    {
+        float over = style.perCube();
+
+        if (over <= OutlinePerCube.AROUND_FORM || over >= OutlinePerCube.AROUND_CUBES || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL)))
+        {
+            return over;
+        }
+
+        return Math.round(over);
+    }
+
+    /** @return whether the inner lines of a layer are between the two ends, which is the only case that needs the mask and a pass of the depth before the color */
+    static boolean fades(OutlineGeometryStyle style)
+    {
+        float over = overBody(style);
+
+        return over > 0F && over < 1F;
     }
 
     /** The mask of the program of a shader pack that is hiding the shell being drawn (see {@link #groupMask}), or {@code null}. */
     private static PackBodyMask packMask;
+    /** How much of the layer being drawn shows over the bodies of its group (see {@link #overBody}). */
+    private static float layerOver;
+
+    /** Runs the draw of a layer of a flat form, whose pieces are cut by the group of the form one by one (see {@link #groupMask}), with what the layer shows over the bodies. */
+    static void layer(OutlineGeometryStyle style, Runnable draw)
+    {
+        float previous = layerOver;
+
+        layerOver = overBody(style);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            layerOver = previous;
+        }
+    }
 
     /**
      * Hides what the silhouette of the group of forms the draw belongs to covers (see {@link OutlineGroupShells}): the shell of a flat form discards its fragments where any body
      * of the group is. The own program of the outline reads it as it reads the silhouette of a mob; the program of a shader pack reads it where it was patched for it (see
-     * {@link PackBodyMask}), and where it was not the shell is hidden by the depth only.
+     * {@link PackBodyMask}), and where it was not the shell is hidden by the depth only. A layer that goes around every cube is cut by nothing (see {@link #layer}).
      *
      * @return whether the mask was set, to be taken off with {@link #groupMaskOff} after the draw
      */
     static boolean groupMask(RenderPipeline program)
     {
-        int mask = OutlineGroupShells.premask();
-
-        if (mask == 0)
+        if (layerOver >= 1F)
         {
             return false;
         }
 
-        boolean usesOwnMask = program == BBSShaders.outlineGeometryPipeline
-                || program == BBSShaders.outlineGeometryCapturePipeline;
+        OutlineCut cut = OutlineCut.of(OutlineGroupShells.premask(), layerOver);
 
-        if (usesOwnMask)
+        if (cut.isNone())
         {
-            ShaderDrawScope.setShaderTexture(3, mask);
-            mask(program, true);
-            packMask = null;
+            return false;
+        }
+
+        if ("UseMask".equals(BBSShaders.bodyMaskUniform(program)))
+        {
+            cut.apply(program);
 
             return true;
         }
 
-        if (PackBodyMask.supports(program))
+        packMask = cut.pack(program);
+
+        return packMask != null;
+    }
+
+    /**
+     * Makes the silhouette of the group of forms a flat form belongs to, when some layer needs it: making it draws other forms, which leave the program and the textures of the draw it interrupts
+     * changed, so it is made before a draw starts.
+     */
+    static void prepareGroup(List<OutlineGeometryLayer> layers)
+    {
+        if (OutlineGroupShells.usesPremask() && layers.stream().anyMatch((layer) -> overBody(layer.style()) < 1F))
         {
-            packMask = new PackBodyMask(mask);
-
-            return true;
+            OutlineGroupShells.premask();
         }
+    }
 
-        return false;
+    /** @return how the group of forms a flat form belongs to cuts the glint over one of its layers */
+    static OutlineCut groupCut(OutlineGeometryStyle style)
+    {
+        float over = overBody(style);
+
+        return over >= 1F ? OutlineCut.NONE : OutlineCut.of(OutlineGroupShells.premask(), over);
     }
 
     static void groupMaskOff(RenderPipeline program)

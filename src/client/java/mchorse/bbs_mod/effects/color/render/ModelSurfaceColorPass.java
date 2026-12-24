@@ -20,7 +20,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.function.Supplier;
 
@@ -176,7 +175,7 @@ public final class ModelSurfaceColorPass
         try (RenderPassState state = new RenderPassState(); GlState.WriteScope writes = GlState.overrideWrites(false, null))
         {
             GlState._enableBlend();
-            GlState._depthFunc(CompareOp.LESS_THAN_OR_EQUAL);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             /* The program writes the flat color with the opacity of the intensity as its alpha (it does not premultiply it): blended as ONE it added the whole color whatever the intensity, and a
              * paint of 0.01 turned the form white */
             GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA);

@@ -8,8 +8,6 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
-import net.minecraft.client.renderer.texture.OverlayTexture;
-
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -29,6 +27,12 @@ final class OutlineLayerCapture implements AutoCloseable
 
     void draw(MeshData buffer, VertexFormat format, RenderPipeline shader)
     {
+        this.draw(buffer, format, shader, null);
+    }
+
+    /** @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none */
+    void draw(MeshData buffer, VertexFormat format, RenderPipeline shader, int[] quads)
+    {
         MeshData.DrawState parameters = buffer.drawState();
 
         VertexFormatElement pos = format.getElement("Position");
@@ -39,11 +43,11 @@ final class OutlineLayerCapture implements AutoCloseable
             return;
         }
 
-        this.drawRenderPearl(buffer, format, parameters, pos, uv0, format.getElement("Color"), shader);
+        this.drawRenderPearl(buffer, format, parameters, pos, uv0, format.getElement("Color"), shader, quads);
     }
 
     private void drawRenderPearl(MeshData buffer, VertexFormat format, MeshData.DrawState parameters,
-        VertexFormatElement pos, VertexFormatElement uv0, VertexFormatElement color, RenderPipeline shader)
+        VertexFormatElement pos, VertexFormatElement uv0, VertexFormatElement color, RenderPipeline shader, int[] quads)
     {
         int vertexCount = parameters.vertexCount();
 
@@ -54,7 +58,8 @@ final class OutlineLayerCapture implements AutoCloseable
 
         ByteBuffer raw = buffer.vertexBuffer();
 
-        if (raw == null)
+        /* A buffer that does not have the vertices its format says cannot be read */
+        if (raw == null || raw.remaining() < vertexCount * format.getVertexSize())
         {
             return;
         }
@@ -70,6 +75,8 @@ final class OutlineLayerCapture implements AutoCloseable
         for (int i = 0; i < vertexCount; i++)
         {
             int offset = base + i * stride;
+            /* The marks go in the slot of the overlay, which the program of the mask has no use for */
+            int mark = quads == null || i / 4 >= quads.length ? 0 : quads[i / 4];
             float x = raw.getFloat(offset + posOff);
             float y = raw.getFloat(offset + posOff + 4);
             float z = raw.getFloat(offset + posOff + 8);
@@ -83,7 +90,7 @@ final class OutlineLayerCapture implements AutoCloseable
             builder.addVertex(x, y, z)
                 .setColor(r, g, b, a)
                 .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setUv1(mark & 0x7FFF, mark >>> 15 & 0x7FFF)
                 .setLight(LightTexture.FULL_BRIGHT)
                 .setNormal(0F, 1F, 0F);
         }

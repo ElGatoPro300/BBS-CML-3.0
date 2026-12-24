@@ -20,6 +20,8 @@ import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.outlinepercube.CubeBoxes;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
@@ -153,6 +155,11 @@ final class OutlineCaptureGroup
                 entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F, entry.gradient);
             }
 
+            if (entry.cubes.isVisible())
+            {
+                entry.view.useCubes();
+            }
+
             if (!Float.isNaN(entry.seconds))
             {
                 entry.view.useRainbowTime(entry.seconds, entry.deterministic);
@@ -197,6 +204,10 @@ final class OutlineCaptureGroup
         final float thickness;
         final float speed;
         final float scale;
+        /** The lines between the cubes of the form. */
+        final OutlineCubeLines cubes;
+        /** The marks of the cubes of what the game draws for the form (a mob, a block, an item, an armor). */
+        final CubeBoxes boxes = new CubeBoxes();
         /** The custom gradient of the style ({@link OutlineScreenGradient#NONE} when it has none). */
         final OutlineScreenGradient gradient;
         /** The clock of the rainbow in seconds (the tick of the modifier over 20), or NaN without a rainbow. */
@@ -232,6 +243,7 @@ final class OutlineCaptureGroup
             /* The speed says what colors the outline: a rainbow, a gradient (-2) or the color (-1) */
             this.speed = style.gradient().active() ? GRADIENT_SPEED : style.rainbow() ? style.rainbowSpeed() : -1F;
             this.scale = style.rainbowScale();
+            this.cubes = style.cubes();
             this.deterministic = style.deterministic();
             /* The clock of the frame, or the wall clock the way the glint reads it */
             this.seconds = !style.rainbow() ? Float.NaN : style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F;
@@ -277,6 +289,7 @@ final class OutlineCaptureGroup
             BBSShaders.uniform("OutlineColor", this.color.r, this.color.g, this.color.b, this.color.a * opacity);
             BBSShaders.uniform("OutlineStyle", (float) id, this.thickness, this.speed, this.scale);
             BBSShaders.uniform("DepthSampleRadius", depthSampleRadius);
+            BBSShaders.uniform("OutlineCube", 0F, 0F, 0F);
 
             /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */
             BBSShaders.uniform("SolidAlpha", this.output.equals(RenderLayerSet.BASE) ? 0F : 1F);

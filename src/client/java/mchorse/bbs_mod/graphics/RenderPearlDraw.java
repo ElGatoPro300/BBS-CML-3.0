@@ -243,6 +243,26 @@ public final class RenderPearlDraw
         executePass(device, vertices, turned.buffer(), IndexType.INT, FrontFaceWinding.firstIndex(turned), vertexCount / 3 * 3, firstVertex, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
     }
 
+    /** A program that writes several targets writes every one that is bound: the mask of the outline has one more while the outline goes around the cubes. */
+    private static RenderPipeline matchColorTargets(RenderPipeline pipeline, int bound)
+    {
+        List<ColorTargetState> declared = pipeline.getColorTargetStates();
+
+        if (declared.size() < 2 || declared.size() >= bound)
+        {
+            return pipeline;
+        }
+
+        List<ColorTargetState> targets = new ArrayList<>(declared);
+
+        while (targets.size() < bound)
+        {
+            targets.add(declared.get(declared.size() - 1));
+        }
+
+        return PipelineVariants.withColorTargets(pipeline, targets);
+    }
+
     private static void executePass(GpuDevice device, GpuBufferSlice vertices, GpuBuffer indexBuffer, IndexType indexType,
         int firstIndex, int count, int firstVertex, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures,
         Matrix4f modelView, Matrix4f textureMatrix, boolean preserveBlend)
@@ -327,7 +347,8 @@ public final class RenderPearlDraw
             resolved = applyBlendOverrides(resolved);
         }
 
-        if (FramebufferEmission.inFill() || FramebufferEmission.filling())
+        /* The targets of a program that writes several of its own (the mask of the outline) are not the ones of the buffer of a framebuffer form */
+        if (resolved.getColorTargetStates().size() < 2 && (FramebufferEmission.inFill() || FramebufferEmission.filling()))
         {
             List<ColorTargetState> mrtTargets = FramebufferEmission.prepareVulkanDraw(resolved, target.colors.size());
 
@@ -336,6 +357,8 @@ public final class RenderPearlDraw
                 resolved = PipelineVariants.withColorTargets(resolved, mrtTargets);
             }
         }
+
+        resolved = matchColorTargets(resolved, target.colors.size());
 
         boolean irisLoaded = BBSRendering.isIrisLoaded();
         boolean useIris = irisLoaded

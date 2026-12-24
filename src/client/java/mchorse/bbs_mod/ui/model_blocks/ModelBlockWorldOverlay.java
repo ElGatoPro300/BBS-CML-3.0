@@ -11,7 +11,6 @@ import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -175,8 +174,8 @@ final class ModelBlockWorldOverlay
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         Vec3 pos = camera.position();
         Minecraft mc = Minecraft.getInstance();
-        double x = ((MouseAccessor) mc.mouseHandler).bbs$getX();
-        double y = ((MouseAccessor) mc.mouseHandler).bbs$getY();
+        double x = Window.getCursorX();
+        double y = Window.getCursorY();
 
         this.mouseDirection.set(CameraUtils.getMouseDirection(
             this.lastProjection,

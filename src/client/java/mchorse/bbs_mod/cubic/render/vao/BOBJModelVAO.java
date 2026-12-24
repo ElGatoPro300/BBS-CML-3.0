@@ -9,6 +9,7 @@ import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -378,7 +379,10 @@ public class BOBJModelVAO
         /* The program of the glint may not read the color of the vertices, so the alpha of the bones cannot reach it: each run of a bone is drawn with the strength faded by the alpha of the bone */
         boolean fading = GlintModelPass.isDrawingLayer() && this.vertexAlphaActive && !this.solidAlpha && this.boneAlphas != null;
 
-        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading)
+        /* An outline around every cube draws each bone with its own mark */
+        boolean marking = OutlineCubeMarking.active();
+
+        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading && !marking)
         {
             this.drawTriangles(draw, draw.pipeline, 0, this.count);
 
@@ -411,7 +415,7 @@ public class BOBJModelVAO
                     run = new Run(bone.isEmpty() ? null : textures.get(bone), pbr, culling, bone, alpha);
                 }
 
-                if (count > 0 && !active.draws(run))
+                if (count > 0 && (!active.draws(run) || marking && !active.bone.equals(run.bone)))
                 {
                     this.drawRun(draw, active, first, count);
                     count = 0;
@@ -445,6 +449,7 @@ public class BOBJModelVAO
     private void drawRun(Draw draw, Run run, int first, int count)
     {
         this.bindTexture(draw, run);
+        OutlineCubeMarking.bone(this.armature, run.bone);
 
         /* The face culling of the Material modifier holds only for the draw of this run of bones */
         boolean previousCulling = GlState.isCullEnabled();

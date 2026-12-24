@@ -72,7 +72,7 @@ public final class UITextureEditorTools extends UIElement
         this.secondary.direction(Direction.RIGHT).w((int) (UIConstants.CONTROL_HEIGHT * 1.5F)).h(UIConstants.CONTROL_HEIGHT);
         this.secondary.setColor(Colors.WHITE);
 
-        this.resizeIcon = new UIIcon(Icons.FULLSCREEN, (b) ->
+        this.resizeIcon = TextureEditorStyle.icon(Icons.FULLSCREEN, UIKeys.TEXTURES_RESIZE, (b) ->
         {
             UITextureEditor ed = this.browser.getCurrentEditor();
             if (ed != null)
@@ -81,7 +81,7 @@ public final class UITextureEditorTools extends UIElement
             }
         });
         this.resizeIcon.tooltip(UIKeys.TEXTURES_RESIZE, Direction.BOTTOM);
-        this.extractIcon = new UIIcon(Icons.UPLOAD, (b) ->
+        this.extractIcon = TextureEditorStyle.icon(Icons.UPLOAD, UIKeys.TEXTURES_EXTRACT_FRAMES_TITLE, (b) ->
         {
             UITextureEditor ed = this.browser.getCurrentEditor();
             if (ed != null)
@@ -91,7 +91,7 @@ public final class UITextureEditorTools extends UIElement
         });
         this.extractIcon.tooltip(UIKeys.TEXTURES_EXTRACT_FRAMES_TITLE, Direction.BOTTOM);
 
-        this.undoIcon = new UIIcon(Icons.UNDO, (b) ->
+        this.undoIcon = TextureEditorStyle.icon(Icons.UNDO, UIKeys.TEXTURES_KEYS_UNDO, (b) ->
         {
             UITextureEditor ed = this.browser.getCurrentEditor();
             if (ed != null)
@@ -100,7 +100,7 @@ public final class UITextureEditorTools extends UIElement
             }
         });
         this.undoIcon.tooltip(UIKeys.TEXTURES_KEYS_UNDO, Direction.BOTTOM);
-        this.redoIcon = new UIIcon(Icons.REDO, (b) ->
+        this.redoIcon = TextureEditorStyle.icon(Icons.REDO, UIKeys.TEXTURES_KEYS_REDO, (b) ->
         {
             UITextureEditor ed = this.browser.getCurrentEditor();
             if (ed != null)
@@ -110,11 +110,11 @@ public final class UITextureEditorTools extends UIElement
         });
         this.redoIcon.tooltip(UIKeys.TEXTURES_KEYS_REDO, Direction.BOTTOM);
 
-        this.saveIcon = new UIIcon(() ->
+        this.saveIcon = TextureEditorStyle.icon(() ->
         {
             UITextureEditor ed = this.browser.getCurrentEditor();
             return ed != null && ed.isDirty() ? Icons.SAVE : Icons.SAVED;
-        }, (b) ->
+        }, UIKeys.GENERAL_SAVE, (b) ->
         {
             UITextureEditor ed = this.browser.getCurrentEditor();
             if (ed != null)
@@ -284,10 +284,6 @@ public final class UITextureEditorTools extends UIElement
             (button) -> this.getContext().replaceContextMenu(button.createContextMenu(this.getContext())));
         this.configureMenu(more);
         this.savebar.add(animation, model, more);
-        for (UIIcon icon : new UIIcon[] {this.undoIcon, this.redoIcon, this.saveIcon, this.resizeIcon, this.extractIcon})
-        {
-            icon.iconColor(TextureEditorStyle.TEXT).hoverColor(0xffffffff);
-        }
         this.canvasPanel.add(this.canvasHost, this.frames);
         UITextureEditorStatus status = new UITextureEditorStatus(this.browser::getCurrentEditor);
         status.relative(this).y(1F, -18).w(1F).h(18);
@@ -407,7 +403,18 @@ public final class UITextureEditorTools extends UIElement
     @Override
     public void render(UIContext context)
     {
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + (this.area.w < 720 ? 54 : 30), TextureEditorStyle.bar());
+        boolean narrow = this.area.w < 720;
+        int barH = narrow ? 54 : 30;
+
+        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + barH, TextureEditorStyle.bar());
+        context.batcher.box(this.area.x, this.area.y + barH - 1, this.area.ex(), this.area.y + barH, TextureEditorStyle.outline());
+
+        if (!narrow)
+        {
+            TextureEditorStyle.divider(context.batcher, this.area.x + 280, this.area.y + 6, 18);
+            TextureEditorStyle.divider(context.batcher, this.area.ex() - 193, this.area.y + 6, 18);
+        }
+
         UITextureEditor editor = this.browser.getCurrentEditor();
         if (editor != null && editor.session().project.animated.get() != this.animationVisible)
         {

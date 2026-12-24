@@ -166,7 +166,7 @@ final class OutlineMobMesh
                 ShaderDrawScope.setShaderTexture(0, OutlineGradientTexture.of(spread));
                 GlState._blendFuncSeparate(BlendFactor.DST_COLOR, BlendFactor.ZERO, BlendFactor.ZERO, BlendFactor.ONE);
 
-                try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
+                try (GlState.WriteScope writes = GlState.overrideWrites(false, GlState.getColorWriteOverride()))
                 {
                     submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT);
                 }
@@ -201,7 +201,7 @@ final class OutlineMobMesh
 
             ShaderDrawScope.setShaderTexture(0, image);
 
-            try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
+            try (GlState.WriteScope writes = GlState.overrideWrites(false, GlState.getColorWriteOverride()))
             {
                 submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT);
             }

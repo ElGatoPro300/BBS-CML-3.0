@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.controller.FilmGamepadSticks;
 import mchorse.bbs_mod.ui.film.replays.capture.UICaptureCard;
 import mchorse.bbs_mod.ui.film.replays.capture.UICaptureTabs;
 import mchorse.bbs_mod.ui.film.replays.capture.UIEntityCapturePage;
@@ -39,6 +41,8 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
     public UIIcon left;
     public UIIcon right;
     public UIIcon triggers;
+    /** Both sticks and the triggers, from a real gamepad. */
+    public UIIcon gamepad;
     public UIIcon extra1;
     public UIIcon extra2;
     public UIIcon position;
@@ -73,6 +77,7 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         this.left = new UIIcon(Icons.LEFT_STICK, (b) -> this.submit(Arrays.asList(ReplayKeyframes.GROUP_LEFT_STICK)));
         this.right = new UIIcon(Icons.RIGHT_STICK, (b) -> this.submit(Arrays.asList(ReplayKeyframes.GROUP_RIGHT_STICK)));
         this.triggers = new UIIcon(Icons.TRIGGER, (b) -> this.submit(Arrays.asList(ReplayKeyframes.GROUP_TRIGGERS)));
+        this.gamepad = new UIIcon(Icons.JOYSTICK, (b) -> this.submit(FilmGamepadSticks.getGroups(false)));
         this.extra1 = new UIIcon(Icons.GRAPH, (b) -> this.submit(Arrays.asList(ReplayKeyframes.GROUP_EXTRA1)));
         this.extra2 = new UIIcon(Icons.CURVES, (b) -> this.submit(Arrays.asList(ReplayKeyframes.GROUP_EXTRA2)));
         this.position = new UIIcon(Icons.ALL_DIRECTIONS, (b) -> this.submit(Arrays.asList(ReplayKeyframes.GROUP_POSITION)));
@@ -89,7 +94,15 @@ public class UIRecordOverlayPanel extends UIMessageOverlayPanel
         this.rotation.tooltip(UIKeys.FILM_GROUPS_ONLY_ROTATION);
         this.posRot.tooltip(UIKeys.FILM_GROUPS_ONLY_POS_ROT);
 
+        this.gamepad.tooltip(UIKeys.FILM_GROUPS_GAMEPAD);
+
         this.bar = UI.row(GROUP_GAP, this.all, this.left, this.right, this.triggers, this.extra1, this.extra2, this.position, this.rotation, this.posRot);
+
+        if (BBSSettings.gamepadMode.get())
+        {
+            this.bar.addAfter(this.triggers, this.gamepad);
+            this.keys().register(Keys.RECORDING_GROUP_GAMEPAD, this.gamepad::clickItself);
+        }
 
         for (UIIcon icon : this.bar.getChildren(UIIcon.class))
         {

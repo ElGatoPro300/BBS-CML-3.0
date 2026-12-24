@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 
@@ -21,7 +23,9 @@ import com.mojang.renderpearl.api.textures.FilterMode;
  * luminous outline drawn after the shader pack composed the frame discards its fragments where the mask is set, which is what the
  * body does when it is drawn over the outline in the normal order (the faces of the outline that sit in front of another part, under
  * the head, are hidden): the body is already in the image by then, so the mask stands for it. No stencil: a texture the own program
- * reads by the screen coordinate. Render thread only.
+ * reads by the screen coordinate. A mask can also keep the depth of the body ({@link #depthOf}), for an outline around every cube of a
+ * body that leaves none in the frame (a translucent or an invisible one): what is behind the body is hidden and what is in front of it is
+ * not. Render thread only.
  */
 public final class OutlineBodyMask
 {
@@ -36,6 +40,9 @@ public final class OutlineBodyMask
     private static final int[] texture = new int[SLOTS];
     private static final int[] width = new int[SLOTS];
     private static final int[] height = new int[SLOTS];
+    /** The depth of the bodies of a slot, made the first time one is asked for with it, and whether the mask the slot holds now has it. */
+    private static final int[] depth = new int[SLOTS];
+    private static final boolean[] deep = new boolean[SLOTS];
     /** What each slot holds the mask of, so a mask that is still in its slot is not drawn again. */
     private static final Object[] owner = new Object[SLOTS];
     /** Whether the body is being drawn into the mask (see {@link #drawing()}). */
@@ -61,38 +68,60 @@ public final class OutlineBodyMask
      */
     public static int render(Runnable body)
     {
-        return render(body, 0);
+        return render(body, false);
+    }
+
+    /** @param withDepth whether the depth of the body is kept too (see {@link #depthOf}) */
+    public static int render(Runnable body, boolean withDepth)
+    {
+        return render(body, 0, withDepth);
+    }
+
+    /** @return the texture with the depth of the bodies of a mask (the farthest one, see {@link DepthConvention}, where there is none), or 0 when the mask was made without it */
+    public static int depthOf(int mask)
+    {
+        for (int slot = 0; slot < SLOTS; slot++)
+        {
+            if (mask != 0 && texture[slot] == mask && deep[slot])
+            {
+                return depth[slot];
+            }
+        }
+
+        return 0;
     }
 
     /**
      * The same into a slot of its own.
      *
-     * @param holder what the mask in the slot is for ({@code null} for the shared slot): a slot that already holds the mask of that holder is returned as it is
+     * @param holder    what the mask in the slot is for ({@code null} for the shared slot): a slot that already holds the mask of that holder is returned as it is, unless it lacks the depth
+     * @param withDepth whether the depth of the body is kept too (see {@link #depthOf})
      */
-    public static int render(Runnable body, int slot, Object holder)
+    public static int render(Runnable body, int slot, Object holder, boolean withDepth)
     {
-        if (holder != null && owner[slot] == holder && texture[slot] != 0)
+        if (holder != null && owner[slot] == holder && texture[slot] != 0 && (deep[slot] || !withDepth))
         {
             return texture[slot];
         }
 
-        int made = render(body, slot);
+        int made = render(body, slot, withDepth);
 
         owner[slot] = made != 0 ? holder : null;
 
         return made;
     }
 
-    private static int render(Runnable body, int slot)
+    private static int render(Runnable body, int slot, boolean withDepth)
     {
         owner[slot] = null;
+        deep[slot] = withDepth;
 
         RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 
-        return renderRenderPearl(body, slot, main.width, main.height);
+        return renderRenderPearl(body, slot, main.width, main.height, withDepth);
     }
 
-    private static int renderRenderPearl(Runnable body, int slot, int w, int h)
+    private static int renderRenderPearl(Runnable body, int slot, int w, int h, boolean withDepth)
     {
         if (w <= 0 || h <= 0)
         {
@@ -111,8 +140,17 @@ public final class OutlineBodyMask
             buffer.attach(OffscreenTextures.create(w, h, TextureFormat.RGBA_U8, FilterMode.NEAREST));
             gpuFramebuffers[slot] = buffer;
             texture[slot] = buffer.getMainTexture().id;
+            depth[slot] = 0;
             width[slot] = w;
             height[slot] = h;
+        }
+
+        if (withDepth && depth[slot] == 0)
+        {
+            Texture made = OffscreenTextures.create(w, h, TextureFormat.DEPTH_F24, FilterMode.NEAREST);
+
+            gpuFramebuffers[slot].attach(made);
+            depth[slot] = made.id;
         }
 
         float[] shaderColor = ShaderDrawScope.getColorArray();
@@ -133,8 +171,19 @@ public final class OutlineBodyMask
             }
 
             GlState._disableScissorTest();
-            GlState._disableDepthTest();
             GlState._disableBlend();
+
+            if (withDepth)
+            {
+                GlState._enableDepthTest();
+                DepthConvention.depthCloserOrEqual();
+                GlState._disablePolygonOffset();
+            }
+            else
+            {
+                GlState._disableDepthTest();
+            }
+
             gpuFramebuffers[slot].clear();
             RenderSystem.setShaderFog(((GameRendererAccessor) Minecraft.getInstance().gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
             drawing = true;
@@ -143,7 +192,7 @@ public final class OutlineBodyMask
             {
                 BBSRendering.renderOffscreen(() ->
                 {
-                    try (GlState.WriteScope writes = GlState.overrideWrites(false, true))
+                    try (GlState.WriteScope writes = GlState.overrideWrites(withDepth, true))
                     {
                         body.run();
                     }

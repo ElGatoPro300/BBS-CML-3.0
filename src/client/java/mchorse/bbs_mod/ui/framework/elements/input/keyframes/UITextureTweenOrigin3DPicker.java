@@ -38,7 +38,6 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
 import java.util.Locale;
@@ -402,7 +401,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             MatrixStackUtils.cacheMatrices();
             try
             {
-                BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
+                BBSRendering.setProjectionMatrix(DepthConvention.fromClassic(projection), ProjectionType.PERSPECTIVE);
                 GlState._disableCull();
                 GlState._enableBlend();
                 GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
@@ -548,12 +547,12 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
         {
             /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
-            GlState._depthFunc(CompareOp.GREATER_THAN);
+            GlState._depthFunc(DepthConvention.FARTHER);
             drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.32F);
             drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.24F);
 
             /* Pass 2: crisp visible marker in front of model geometry. */
-            GlState._depthFunc(CompareOp.LESS_THAN_OR_EQUAL);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.95F);
             drawDiamond(view, wx, wy, wz, coreRadius * 0.55F, 1F, 1F, 1F, 0.95F);
             drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.85F);
@@ -566,7 +565,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float radius = Math.max(0.02F, maxExtent * 0.022F);
         try (GlState.WriteScope writes = GlState.overrideWrites(false, null))
         {
-            GlState._depthFunc(CompareOp.LESS_THAN_OR_EQUAL);
+            GlState._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);
         }
     }

@@ -63,6 +63,7 @@ public final class ShadowDitherSource
             + "    int bbsFxLate;\n"
             + "    int bbsMaskOn;\n"
             + "    int bbsFormOn;\n"
+            + "    float bbsMaskedOpacity;\n"
             + "};\n";
         int version = source.indexOf("#version");
 

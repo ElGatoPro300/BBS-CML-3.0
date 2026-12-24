@@ -51,6 +51,7 @@ public final class BBSUniforms
         .floatField("bbsSurfaceFlat")
         .intField("UseMask")
         .intField("UseBodyMask")
+        .floatField("MaskedOpacity")
         .build();
 
     /** bbs_color_mask.glsl */
@@ -78,6 +79,7 @@ public final class BBSUniforms
         .intField("ExplicitUv")
         .intField("DerivedNormal")
         .intField("VertexAlpha")
+        .floatField("MaskedOpacity")
         .build();
 
     /** bbs_outline_geometry.glsl: outline_geometry.vsh and outline_geometry.fsh. */
@@ -147,15 +149,18 @@ public final class BBSUniforms
         .floatField("Seconds")
         .floatField("Fade")
         .vec2("Stretch")
+        .intField("Cubes")
         .build();
 
-    /** outline_mask.fsh */
+    /** bbs_outline_mask.glsl: outline_mask.vsh and outline_mask.fsh. */
     public static final UniformBlock OUTLINE_MASK = UniformBlock.builder("BBSOutlineMask")
         .vec4("OutlineColor", 1F, 1F, 1F, 1F)
         .vec4("OutlineStyle", 1F, 2F, -1F, 1F)
         .floatField("DepthSampleRadius")
         .floatField("SolidAlpha")
         .intField("UseMask")
+        .floatField("MaskedOpacity")
+        .vec3("OutlineCube")
         .build();
 
     /** image_overlay.fsh */
@@ -200,6 +205,7 @@ public final class BBSUniforms
         .intField("bbsFxLate")
         .intField("bbsMaskOn")
         .intField("bbsFormOn")
+        .floatField("bbsMaskedOpacity")
         .build();
 
     /** Canonical GLSL std140 declaration matching {@link #PACK_EFFECTS}. */
@@ -214,6 +220,7 @@ public final class BBSUniforms
             int bbsFxLate;
             int bbsMaskOn;
             int bbsFormOn;
+            float bbsMaskedOpacity;
         };
         """;
 
