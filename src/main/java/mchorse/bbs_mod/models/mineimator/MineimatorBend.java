@@ -13,6 +13,9 @@ import java.util.Locale;
 /** Reads the bend of a part, with the angle of its state as the rest angle. */
 final class MineimatorBend
 {
+    /** The zone of a curve whose size the file does not say, in the blocky style. */
+    private static final float CURVE_SIZE = 1F;
+
     private MineimatorBend()
     {}
 
@@ -48,8 +51,27 @@ final class MineimatorBend
         bend.inherit = MineimatorValues.flag(state, "INHERIT_BEND", MineimatorValues.flag(data, "inherit_bend", false));
         rotation.getNormalizedRotation(bend.frame);
         readAngles(bend, data, state);
+        readStyle(bend, data);
 
         return bend.bends() ? bend : null;
+    }
+
+    /** The blocky style of Mine-imator has a corner only in a joint of one axis without a size: the others are curves in every style. */
+    private static void readStyle(BoneBend bend, JsonObject data)
+    {
+        int axes = 0;
+
+        for (int i = 0; i < 3; i++)
+        {
+            axes += bend.isEnabled(i) ? 1 : 0;
+        }
+
+        bend.smooth = data.has("size") || axes > 1;
+
+        if (bend.smooth && !data.has("size"))
+        {
+            bend.size = CURVE_SIZE;
+        }
     }
 
     private static void readAngles(BoneBend bend, JsonObject data, JsonObject state)
@@ -79,20 +101,47 @@ final class MineimatorBend
             bend.min.setComponent(component, component(data.get("direction_min"), i, -180F));
             bend.max.setComponent(component, component(data.get("direction_max"), i, 180F));
 
-            if (invert != null)
-            {
-                bend.setInverted(component, invert.isJsonArray() ? invert.getAsJsonArray().get(i).getAsBoolean() : MineimatorValues.flag(data, "invert", false));
-            }
+            JsonElement inverted = element(invert, i);
+
+            bend.setInverted(component, inverted != null && MineimatorValues.flag(inverted));
+            readDirection(bend, component, element(data.get("direction"), i));
+        }
+    }
+
+    /** Old files say which way a joint turns instead of its limits. */
+    private static void readDirection(BoneBend bend, int component, JsonElement direction)
+    {
+        if (direction == null)
+        {
+            return;
+        }
+
+        String name = direction.getAsString();
+
+        bend.min.setComponent(component, name.equals("both") ? -180F : 0F);
+        bend.max.setComponent(component, 180F);
+
+        if (name.equals("forward"))
+        {
+            bend.setInverted(component, !bend.isInverted(component));
         }
     }
 
     private static float component(JsonElement value, int index, float fallback)
     {
-        if (value == null)
+        JsonElement element = element(value, index);
+
+        return element == null ? fallback : element.getAsFloat();
+    }
+
+    /** The value of an axis: lists follow the order of the axes and may be shorter, a single value is for all of them. */
+    private static JsonElement element(JsonElement value, int index)
+    {
+        if (value == null || !value.isJsonArray())
         {
-            return fallback;
+            return value;
         }
 
-        return value.isJsonArray() ? value.getAsJsonArray().get(index).getAsFloat() : value.getAsFloat();
+        return index < value.getAsJsonArray().size() ? value.getAsJsonArray().get(index) : null;
     }
 }

@@ -21,12 +21,15 @@ final class MineimatorGeometry
     private final int width;
     private final int height;
     private final BufferedImage image;
+    /** Whether the UV of a shape is measured in whole pixels, whatever its size is. */
+    private final boolean wholeUV;
 
-    MineimatorGeometry(int width, int height, BufferedImage image)
+    MineimatorGeometry(int width, int height, BufferedImage image, boolean wholeUV)
     {
         this.width = width;
         this.height = height;
         this.image = image;
+        this.wholeUV = wholeUV;
     }
 
     ModelCube compile(JsonObject shape, Vector3f inheritedScale, UnaryOperator<Vector3f> transform)
@@ -45,7 +48,7 @@ final class MineimatorGeometry
         if (plane) this.plane(cube, shape, from, to, u, v);
         else
         {
-            boxUV(cube,u,v,MineimatorValues.flag(shape,"texture_mirror",false));
+            this.boxUV(cube, u, v, MineimatorValues.flag(shape, "texture_mirror", false), MineimatorValues.flag(shape, "texture_mirror_y", false));
             cube.generateQuads(this.width, this.height);
         }
 
@@ -86,18 +89,42 @@ final class MineimatorGeometry
         return cube;
     }
 
-    private static void boxUV(ModelCube cube, float u, float v, boolean mirror)
+    private void boxUV(ModelCube cube, float u, float v, boolean mirror, boolean mirrorY)
     {
-        float w = cube.size.x;
-        float h = cube.size.y;
-        float d = cube.size.z;
+        float w = this.sizeUV(cube.size.x);
+        float h = this.sizeUV(cube.size.y);
+        float d = this.sizeUV(cube.size.z);
+
+        u = this.originUV(u);
+        v = this.originUV(v);
+
+        /* Mirrored along Y, the box is seen from behind: south and north change places, and the sides turn as with the other mirror */
+        boolean flip = mirror != mirrorY;
+        float south = mirrorY ? u + w + d : u;
+        float north = mirrorY ? u : u + w + d;
+        float east = mirror ? u - d : u + w;
+        float west = mirror ? u + w : u - d;
+        float near = mirrorY ? v - d : v;
+        float far = mirrorY ? v : v - d;
+
         /* File south is +Z; native ModelCube calls its -Z face front. */
-        cube.front = rect(u+w+d,v,u+w*2F+d,v+h,mirror);
-        cube.back = rect(u,v,u+w,v+h,mirror);
-        cube.right = mirror ? rect(u-d,v,u,v+h,true) : rect(u+w,v,u+w+d,v+h,false);
-        cube.left = mirror ? rect(u+w,v,u+w+d,v+h,true) : rect(u-d,v,u,v+h,false);
-        cube.top = rect(u,v-d,u+w,v,mirror);
-        cube.bottom = rect(u+w,v,u+w*2F,v-d,mirror);
+        cube.front = rect(north, v, north + w, v + h, flip);
+        cube.back = rect(south, v, south + w, v + h, flip);
+        cube.right = rect(east, v, east + d, v + h, flip);
+        cube.left = rect(west, v, west + d, v + h, flip);
+        cube.top = rect(u, far, u + w, near, mirror);
+        cube.bottom = rect(u + w, near, u + w * 2F, far, mirror);
+    }
+
+    /** The margin keeps a size that is a hair under a whole one. */
+    private float sizeUV(float size)
+    {
+        return this.wholeUV ? (float) Math.floor(size + 0.00001F) : size;
+    }
+
+    private float originUV(float origin)
+    {
+        return this.wholeUV ? (float) Math.floor(origin) : origin;
     }
 
     private static ModelUV rect(float x0, float y0, float x1, float y1, boolean mirror)
@@ -120,10 +147,22 @@ final class MineimatorGeometry
         float z1 = z0 + (extrude ? 1F : 0F);
         cube.size.z = z1 - z0;
 
-        float left = mirror ? u+w : u;
-        float right = mirror ? u : u+w;
-        if (front) this.face(cube, new float[] {to.x,from.y,z0, from.x,from.y,z0, from.x,to.y,z0, to.x,to.y,z0}, right,v+h,left,v);
-        if (back) this.face(cube, new float[] {from.x,from.y,z1, to.x,from.y,z1, to.x,to.y,z1, from.x,to.y,z1}, left,v+h,right,v);
+        /* The walls of an extruded plane follow the pixels, so its picture is never rounded */
+        float left = extrude ? u : this.originUV(u);
+        float top = extrude ? v : this.originUV(v);
+        float right = left + (extrude ? w : this.sizeUV(w));
+        float bottom = top + (extrude ? h : this.sizeUV(h));
+
+        if (mirror)
+        {
+            float swap = left;
+
+            left = right;
+            right = swap;
+        }
+
+        if (front) this.face(cube, new float[] {to.x,from.y,z0, from.x,from.y,z0, from.x,to.y,z0, to.x,to.y,z0}, right,bottom,left,top);
+        if (back) this.face(cube, new float[] {from.x,from.y,z1, to.x,from.y,z1, to.x,to.y,z1, from.x,to.y,z1}, left,bottom,right,top);
         if (!extrude) return;
 
         for (int y = 0; y < rows; y++)
