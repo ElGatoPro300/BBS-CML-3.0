@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 رنگ)",
     "bbs.ui.texture.painter.palette.presets": "از پیش تنظیم پالت...",
     "bbs.ui.texture.painter.palette.vanilla": "ماین کرافت وانیل",
+    "bbs.ui.texture.painter.pressure.opacity": "فشار قلم میزان ماتی را تغییر می‌دهد",
+    "bbs.ui.texture.painter.pressure.size": "فشار قلم اندازه را تغییر می‌دهد",
     "bbs.ui.texture.painter.reference_opacity": "کدری تصویر مرجع",
     "bbs.ui.texture.painter.remove_reference": "حذف تصویر مرجع",
     "bbs.ui.texture.painter.shape.filled": "شکل پر شده",

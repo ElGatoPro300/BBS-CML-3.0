@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 rəng)",
     "bbs.ui.texture.painter.palette.presets": "Palitra şablonları...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Vanilla",
+    "bbs.ui.texture.painter.pressure.opacity": "Qələmin təzyiqi qeyri-şəffaflığı dəyişir",
+    "bbs.ui.texture.painter.pressure.size": "Qələmin təzyiqi ölçünü dəyişir",
     "bbs.ui.texture.painter.reference_opacity": "İstinad şəklinin qeyri-şəffaflığı",
     "bbs.ui.texture.painter.remove_reference": "İstinad şəklini sil",
     "bbs.ui.texture.painter.shape.filled": "Doldurulmuş forma",

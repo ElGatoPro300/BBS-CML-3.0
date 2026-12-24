@@ -50,14 +50,22 @@ public final class TexturePixelActions
 
     public static void line(TextureProject project, TextureBrush brush, PixelRegion region, int x1, int y1, int x2, int y2, int color, boolean erase)
     {
-        line(project, brush, region, x1, y1, x2, y2, color, erase, true);
+        LineRasterizer.rasterize(x1, y1, x2, y2, true, (x, y) -> brush.stamp(project, x, y, color, erase, region));
     }
 
-    public static void line(TextureProject project, TextureBrush brush, PixelRegion region, int x1, int y1, int x2, int y2,
-        int color, boolean erase, boolean includeStart)
+    /** Continues a freehand stroke while the pen goes from one pressure to another. */
+    public static void stroke(TextureProject project, TextureBrush brush, PixelRegion region, int x1, int y1, int x2, int y2,
+        int color, boolean erase, boolean includeStart, float pressure1, float pressure2)
     {
-        LineRasterizer.rasterize(x1, y1, x2, y2, includeStart,
-            (x, y) -> brush.stamp(project, x, y, color, erase, region));
+        float steps = Math.max(1, Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)));
+
+        LineRasterizer.rasterize(x1, y1, x2, y2, includeStart, (x, y) ->
+        {
+            float progress = Math.max(Math.abs(x - x1), Math.abs(y - y1)) / steps;
+
+            brush.press(pressure1 + (pressure2 - pressure1) * progress);
+            brush.stamp(project, x, y, color, erase, region);
+        });
     }
 
     public static void shape(TextureProject project, TextureBrush brush, PixelRegion clip, PixelRegion bounds, int color, int secondary)

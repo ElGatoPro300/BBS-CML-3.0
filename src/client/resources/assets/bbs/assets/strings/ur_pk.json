@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 رنگ)",
     "bbs.ui.texture.painter.palette.presets": "پیلیٹ پری سیٹس...",
     "bbs.ui.texture.painter.palette.vanilla": "مائن کرافٹ ونیلا",
+    "bbs.ui.texture.painter.pressure.opacity": "قلم کا دباؤ غیر شفافیت بدلتا ہے",
+    "bbs.ui.texture.painter.pressure.size": "قلم کا دباؤ سائز بدلتا ہے",
     "bbs.ui.texture.painter.reference_opacity": "حوالہ تصویر کی غیر شفافیت",
     "bbs.ui.texture.painter.remove_reference": "حوالہ تصویر ہٹائیں",
     "bbs.ui.texture.painter.shape.filled": "بھری ہوئی شکل",

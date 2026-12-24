@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 szín)",
     "bbs.ui.texture.painter.palette.presets": "Paletta előre beállított...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft vanília",
+    "bbs.ui.texture.painter.pressure.opacity": "A toll nyomása az átlátszatlanságot változtatja",
+    "bbs.ui.texture.painter.pressure.size": "A toll nyomása a méretet változtatja",
     "bbs.ui.texture.painter.reference_opacity": "Referenciakép átlátszatlansága",
     "bbs.ui.texture.painter.remove_reference": "Referenciakép eltávolítása",
     "bbs.ui.texture.painter.shape.filled": "Töltött forma",

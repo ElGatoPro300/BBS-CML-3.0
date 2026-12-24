@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 cores)",
     "bbs.ui.texture.painter.palette.presets": "Predefinições de paleta...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Baunilha",
+    "bbs.ui.texture.painter.pressure.opacity": "A pressão da caneta muda a opacidade",
+    "bbs.ui.texture.painter.pressure.size": "A pressão da caneta muda o tamanho",
     "bbs.ui.texture.painter.reference_opacity": "Opacidade da referência",
     "bbs.ui.texture.painter.remove_reference": "Remover imagem de referência",
     "bbs.ui.texture.painter.shape.filled": "Forma preenchida",

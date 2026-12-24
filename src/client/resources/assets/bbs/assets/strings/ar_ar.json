@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "بيكو-8 (16 لونًا)",
     "bbs.ui.texture.painter.palette.presets": "إعدادات اللوحة المسبقة...",
     "bbs.ui.texture.painter.palette.vanilla": "ماين كرافت الفانيليا",
+    "bbs.ui.texture.painter.pressure.opacity": "ضغط القلم يغيّر العتامة",
+    "bbs.ui.texture.painter.pressure.size": "ضغط القلم يغيّر الحجم",
     "bbs.ui.texture.painter.reference_opacity": "عتامة الصورة المرجعية",
     "bbs.ui.texture.painter.remove_reference": "إزالة صورة المرجع",
     "bbs.ui.texture.painter.shape.filled": "شكل مملوء",

@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 צבעים)",
     "bbs.ui.texture.painter.palette.presets": "תבניות פלטה...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Vanilla",
+    "bbs.ui.texture.painter.pressure.opacity": "לחץ העט משנה את האטימות",
+    "bbs.ui.texture.painter.pressure.size": "לחץ העט משנה את הגודל",
     "bbs.ui.texture.painter.reference_opacity": "אטימות תמונת הייחוס",
     "bbs.ui.texture.painter.remove_reference": "הסרת תמונת ייחוס",
     "bbs.ui.texture.painter.shape.filled": "צורה מלאה",

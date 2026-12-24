@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 สี)",
     "bbs.ui.texture.painter.palette.presets": "การตั้งค่าจานสีล่วงหน้า...",
     "bbs.ui.texture.painter.palette.vanilla": "ไมน์คราฟต์วานิลลา",
+    "bbs.ui.texture.painter.pressure.opacity": "แรงกดปากกาเปลี่ยนความทึบ",
+    "bbs.ui.texture.painter.pressure.size": "แรงกดปากกาเปลี่ยนขนาด",
     "bbs.ui.texture.painter.reference_opacity": "ความทึบของภาพอ้างอิง",
     "bbs.ui.texture.painter.remove_reference": "ลบภาพอ้างอิง",
     "bbs.ui.texture.painter.shape.filled": "เติมเต็มรูปร่าง",

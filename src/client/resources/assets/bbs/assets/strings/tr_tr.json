@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 renk)",
     "bbs.ui.texture.painter.palette.presets": "Palet ön ayarları...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Vanilya",
+    "bbs.ui.texture.painter.pressure.opacity": "Kalem basıncı opaklığı değiştirir",
+    "bbs.ui.texture.painter.pressure.size": "Kalem basıncı boyutu değiştirir",
     "bbs.ui.texture.painter.reference_opacity": "Referans görüntü opaklığı",
     "bbs.ui.texture.painter.remove_reference": "Referans görüntüyü kaldır",
     "bbs.ui.texture.painter.shape.filled": "Doldurulmuş şekil",

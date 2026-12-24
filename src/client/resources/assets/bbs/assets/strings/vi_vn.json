@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 màu)",
     "bbs.ui.texture.painter.palette.presets": "Các cài đặt trước của bảng màu...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Vani",
+    "bbs.ui.texture.painter.pressure.opacity": "Lực nhấn bút thay đổi độ mờ đục",
+    "bbs.ui.texture.painter.pressure.size": "Lực nhấn bút thay đổi kích thước",
     "bbs.ui.texture.painter.reference_opacity": "Độ mờ đục của ảnh tham chiếu",
     "bbs.ui.texture.painter.remove_reference": "Xóa ảnh tham chiếu",
     "bbs.ui.texture.painter.shape.filled": "hình đầy",

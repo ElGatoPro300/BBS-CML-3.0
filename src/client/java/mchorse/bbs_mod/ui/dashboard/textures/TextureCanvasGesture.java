@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.textures.PixelOperations;
 import mchorse.bbs_mod.textures.PixelRegion;
@@ -7,6 +8,7 @@ import mchorse.bbs_mod.textures.TextureBrush;
 import mchorse.bbs_mod.textures.TexturePixelActions;
 import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.input.PenInput;
 
 import org.joml.Vector2i;
 
@@ -22,6 +24,7 @@ public final class TextureCanvasGesture
     private int[] original;
     private PixelRegion region;
     private TextureBrush.Tool tool;
+    private float pressure;
 
     public TextureCanvasGesture(UIPixelsEditor editor)
     {
@@ -40,6 +43,14 @@ public final class TextureCanvasGesture
         this.start = this.editor.documentPixel(context.mouseX, context.mouseY);
         this.last = this.start;
         this.tool = this.editor.brush().tool;
+
+        PenInput pen = BBSModClient.getPen();
+
+        if (pen.isErasing() && this.tool != TextureBrush.Tool.SELECT && this.tool != TextureBrush.Tool.MOVE)
+        {
+            this.tool = TextureBrush.Tool.ERASER;
+        }
+
         this.region = session.selection == null ? this.editor.visibleRegion() : session.selection;
         this.color = this.editor.primaryColor();
         this.secondary = this.editor.secondaryColor();
@@ -75,10 +86,14 @@ public final class TextureCanvasGesture
             }
             else
             {
-                this.editor.brush().beginStroke(session.project);
+                this.editor.brush().beginStroke(session.project, this.tool);
             }
 
-            this.update(context);
+            /* A pen tells its pressure right after it goes down, so its first point waits for the next update */
+            if (!pen.isDrawing())
+            {
+                this.update(context);
+            }
         }
         else
         {
@@ -111,8 +126,13 @@ public final class TextureCanvasGesture
                 return;
             }
 
-            TexturePixelActions.line(project, this.editor.brush(), this.region, this.last.x, this.last.y, pixel.x, pixel.y,
-                this.color, this.erase, this.last == this.start);
+            boolean first = this.last == this.start;
+            float pressure = BBSModClient.getPen().getPressure();
+
+            TexturePixelActions.stroke(project, this.editor.brush(), this.region, this.last.x, this.last.y, pixel.x, pixel.y,
+                this.color, this.erase, first, first ? pressure : this.pressure, pressure);
+            this.pressure = pressure;
+
             int margin = this.editor.brush().size;
             PixelRegion dirty = PixelRegion.between(Math.min(this.last.x, pixel.x) - margin, Math.min(this.last.y, pixel.y) - margin,
                 Math.max(this.last.x, pixel.x) + margin, Math.max(this.last.y, pixel.y) + margin, project.width.get(), project.height.get());

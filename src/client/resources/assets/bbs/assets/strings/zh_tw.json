@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8（16色）",
     "bbs.ui.texture.painter.palette.presets": "調色板預設...",
     "bbs.ui.texture.painter.palette.vanilla": "我的世界香草",
+    "bbs.ui.texture.painter.pressure.opacity": "筆壓改變不透明度",
+    "bbs.ui.texture.painter.pressure.size": "筆壓改變大小",
     "bbs.ui.texture.painter.reference_opacity": "參考圖片不透明度",
     "bbs.ui.texture.painter.remove_reference": "移除參考圖片",
     "bbs.ui.texture.painter.shape.filled": "填滿形狀",

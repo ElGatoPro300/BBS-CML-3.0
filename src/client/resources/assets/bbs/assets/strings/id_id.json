@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 warna)",
     "bbs.ui.texture.painter.palette.presets": "Preset palet...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Vanila",
+    "bbs.ui.texture.painter.pressure.opacity": "Tekanan pena mengubah opasitas",
+    "bbs.ui.texture.painter.pressure.size": "Tekanan pena mengubah ukuran",
     "bbs.ui.texture.painter.reference_opacity": "Opasitas referensi",
     "bbs.ui.texture.painter.remove_reference": "Hapus gambar referensi",
     "bbs.ui.texture.painter.shape.filled": "Bentuk terisi",

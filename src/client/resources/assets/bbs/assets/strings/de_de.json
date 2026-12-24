@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 Farben)",
     "bbs.ui.texture.painter.palette.presets": "Palettenvoreinstellungen...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Vanille",
+    "bbs.ui.texture.painter.pressure.opacity": "Stiftdruck ändert die Deckkraft",
+    "bbs.ui.texture.painter.pressure.size": "Stiftdruck ändert die Größe",
     "bbs.ui.texture.painter.reference_opacity": "Deckkraft des Referenzbilds",
     "bbs.ui.texture.painter.remove_reference": "Referenzbild entfernen",
     "bbs.ui.texture.painter.shape.filled": "Gefüllte Form",

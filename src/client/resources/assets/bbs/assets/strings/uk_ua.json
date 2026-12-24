@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 кольорів)",
     "bbs.ui.texture.painter.palette.presets": "Налаштування палітри...",
     "bbs.ui.texture.painter.palette.vanilla": "Майнкрафт Ваніль",
+    "bbs.ui.texture.painter.pressure.opacity": "Натиск пера змінює непрозорість",
+    "bbs.ui.texture.painter.pressure.size": "Натиск пера змінює розмір",
     "bbs.ui.texture.painter.reference_opacity": "Непрозорість опорного зображення",
     "bbs.ui.texture.painter.remove_reference": "Видалити опорне зображення",
     "bbs.ui.texture.painter.shape.filled": "Заповнена форма",

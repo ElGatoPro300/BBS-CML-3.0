@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16색상)",
     "bbs.ui.texture.painter.palette.presets": "팔레트 사전 설정...",
     "bbs.ui.texture.painter.palette.vanilla": "마인크래프트 바닐라",
+    "bbs.ui.texture.painter.pressure.opacity": "펜 압력으로 불투명도 조절",
+    "bbs.ui.texture.painter.pressure.size": "펜 압력으로 크기 조절",
     "bbs.ui.texture.painter.reference_opacity": "참조 이미지 불투명도",
     "bbs.ui.texture.painter.remove_reference": "참조 이미지 제거",
     "bbs.ui.texture.painter.shape.filled": "채워진 모양",

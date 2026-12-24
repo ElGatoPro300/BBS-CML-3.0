@@ -47,6 +47,8 @@ public abstract class SDLEventHandlerMixin
                 continue;
             }
 
+            BBSModClient.getPen().follow(event);
+
             long handle = SDLEvents.SDL_GetWindowFromEvent(event);
 
             if (handle != 0L && handle != this.window.handle()

@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 kolorów)",
     "bbs.ui.texture.painter.palette.presets": "Wstępne ustawienia palety...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Wanilia",
+    "bbs.ui.texture.painter.pressure.opacity": "Nacisk pióra zmienia krycie",
+    "bbs.ui.texture.painter.pressure.size": "Nacisk pióra zmienia rozmiar",
     "bbs.ui.texture.painter.reference_opacity": "Krycie obrazu referencyjnego",
     "bbs.ui.texture.painter.remove_reference": "Usuń obraz referencyjny",
     "bbs.ui.texture.painter.shape.filled": "Wypełniony kształt",

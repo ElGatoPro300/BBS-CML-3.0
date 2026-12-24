@@ -53,6 +53,8 @@ public class UIKeys
     public static final IKey TEXTURE_PAINTER_TOOL_NOISE = L10n.lang("bbs.ui.texture.painter.tool.noise");
     public static final IKey TEXTURE_PAINTER_TOOL_PIXEL_PERFECT = L10n.lang("bbs.ui.texture.painter.tool.pixel_perfect");
     public static final IKey TEXTURE_PAINTER_SHAPE_FILLED = L10n.lang("bbs.ui.texture.painter.shape.filled");
+    public static final IKey TEXTURE_PAINTER_PRESSURE_SIZE = L10n.lang("bbs.ui.texture.painter.pressure.size");
+    public static final IKey TEXTURE_PAINTER_PRESSURE_OPACITY = L10n.lang("bbs.ui.texture.painter.pressure.opacity");
     public static final IKey TEXTURE_PAINTER_ADJUST_COLORS = L10n.lang("bbs.ui.texture.painter.ops.adjust_colors");
     public static final IKey TEXTURE_PAINTER_BRIGHTNESS = L10n.lang("bbs.ui.texture.painter.adjust.brightness");
     public static final IKey TEXTURE_PAINTER_CONTRAST = L10n.lang("bbs.ui.texture.painter.adjust.contrast");

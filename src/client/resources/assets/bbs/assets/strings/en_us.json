@@ -5378,6 +5378,8 @@
     "bbs.ui.texture.painter.palette.pico8": "PICO-8 (16 colors)",
     "bbs.ui.texture.painter.palette.presets": "Palette presets...",
     "bbs.ui.texture.painter.palette.vanilla": "Minecraft Vanilla",
+    "bbs.ui.texture.painter.pressure.opacity": "Pen pressure changes the opacity",
+    "bbs.ui.texture.painter.pressure.size": "Pen pressure changes the size",
     "bbs.ui.texture.painter.reference_opacity": "Reference opacity",
     "bbs.ui.texture.painter.remove_reference": "Remove reference image",
     "bbs.ui.texture.painter.shape.filled": "Filled shape",
