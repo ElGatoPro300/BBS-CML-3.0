@@ -9,12 +9,13 @@ uniform float SolidAlpha;
 uniform vec4 OutlineColor;
 uniform vec4 OutlineStyle;
 uniform float DepthSampleRadius;
-/* The mark of the cube that is drawn, from 1 (0: it has none), and the opacity of the lines between the cubes */
-uniform vec2 OutlineCube;
+/* The second one is the opacity of the lines between the cubes (see the vertex shader) */
+uniform vec3 OutlineCube;
 
 in vec2 uv;
 in float alpha;
 in float viewZ;
+flat in float cube;
 
 /* The third one is only drawn into when an outline of the view goes around the cubes */
 out vec4 fragColor[3];
@@ -48,6 +49,18 @@ void main()
 
     fragColor[0] = OutlineColor;
     fragColor[1] = style;
-    fragColor[2] = OutlineCube.x > 0.5 ? vec4(mod(OutlineCube.x, 256.0) / 255.0, floor(OutlineCube.x / 256.0) / 255.0, OutlineCube.y, 1.0) : vec4(0.0);
-    gl_FragDepth = max(0.0, gl_FragCoord.z - depthAllowance - mod(OutlineCube.x, 8.0) * CUBE_DEPTH);
+    fragColor[2] = vec4(0.0);
+
+    float cubeDepth = 0.0;
+
+    if (cube > 0.5)
+    {
+        /* The target holds two bytes of the mark; what has one goes over what has none on the same surface */
+        float mark = mod(cube - 1.0, 65535.0) + 1.0;
+
+        fragColor[2] = vec4(mod(mark, 256.0) / 255.0, floor(mark / 256.0) / 255.0, OutlineCube.y, 1.0);
+        cubeDepth = (1.0 + mod(mark, 7.0)) * CUBE_DEPTH;
+    }
+
+    gl_FragDepth = max(0.0, gl_FragCoord.z - depthAllowance - cubeDepth);
 }

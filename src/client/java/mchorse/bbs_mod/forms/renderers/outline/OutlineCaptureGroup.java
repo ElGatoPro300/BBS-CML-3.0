@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.outlinepercube.CubeBoxes;
 import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
@@ -205,6 +206,8 @@ final class OutlineCaptureGroup
         final float scale;
         /** The lines between the cubes of the form. */
         final OutlineCubeLines cubes;
+        /** The marks of the cubes of what the game draws for the form (a mob, a block, an item, an armor). */
+        final CubeBoxes boxes = new CubeBoxes();
         /** The custom gradient of the style ({@link OutlineScreenGradient#NONE} when it has none). */
         final OutlineScreenGradient gradient;
         /** The clock of the rainbow in seconds (the tick of the modifier over 20), or NaN without a rainbow. */
@@ -285,7 +288,7 @@ final class OutlineCaptureGroup
         {
             shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
             shader.getUniform("OutlineStyle").set((float) id, this.thickness, this.speed, this.scale);
-            shader.getUniform("OutlineCube").set(0F, 0F);
+            shader.getUniform("OutlineCube").set(0F, 0F, 0F);
             shader.getUniform("DepthSampleRadius").set(depthSampleRadius);
 
             /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */

@@ -48,6 +48,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     private final List<OutlineView> worldViews = new ArrayList<>();
     private final Deque<OutlineView> previews = new ArrayDeque<>();
     private final OutlineLayerCapture layers = new OutlineLayerCapture();
+    private final OutlineLayerCubes layerCubes = new OutlineLayerCubes();
     private final long epoch = System.nanoTime();
     private OutlineCaptureGroup active;
     private boolean worldFrame;
@@ -478,14 +479,54 @@ public final class ModelOutlineRenderer implements AutoCloseable
             /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
             if (entry.reach.reaches(RenderLayerSet.BASE) && (this.routed ? entry.reaches(this.routedLimb) : entry.layers))
             {
-                this.capture(group, entry, () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+                this.capture(group, entry, () -> this.drawLayer(entry, buffer));
 
                 if (!this.routed)
                 {
-                    return;
+                    break;
                 }
             }
         }
+
+        this.layerCubes.next();
+    }
+
+    /** Draws a layer of the game into the mask, with the marks of its cubes when the outline goes around them. */
+    private void drawLayer(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer)
+    {
+        ShaderProgram mask = BBSShaders.getOutlineMask();
+        OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer) : null;
+
+        if (marks == null)
+        {
+            this.layers.draw(buffer, mask);
+
+            return;
+        }
+
+        GlUniform cube = mask.getUniform("OutlineCube");
+
+        cube.set((float) marks.base(), entry.cubes.opacity(), 1F);
+
+        try
+        {
+            this.layers.draw(buffer, mask, marks.quads());
+        }
+        finally
+        {
+            cube.set(0F, 0F, 0F);
+        }
+    }
+
+    /**
+     * Runs the draw of a mesh whose layers are the same quads every time, so the cubes that are found in them are kept.
+     *
+     * @param mesh     what the cubes are kept for as long as it lives, or {@code null} when the quads change: they are looked for in each draw
+     * @param mirrored whether the mesh is drawn mirrored, so its faces look into its cubes
+     */
+    public void withMesh(Object mesh, boolean mirrored, Runnable draw)
+    {
+        this.layerCubes.during(mesh, mirrored, draw);
     }
 
     /** @return whether an outline scope is open: what is drawn now can be captured */

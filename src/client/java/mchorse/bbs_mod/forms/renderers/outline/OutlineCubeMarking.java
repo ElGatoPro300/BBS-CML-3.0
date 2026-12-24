@@ -67,7 +67,7 @@ public final class OutlineCubeMarking
         {
             if (uniform != null)
             {
-                uniform.set(0F, 0F);
+                uniform.set(0F, 0F, 0F);
             }
 
             uniform = null;
@@ -154,14 +154,13 @@ public final class OutlineCubeMarking
     {
         if (mark <= 0)
         {
-            uniform.set(0F, 0F);
+            uniform.set(0F, 0F, 0F);
 
             return;
         }
 
         int base = BASES.computeIfAbsent(owner, (key) -> reserve.applyAsInt(count));
 
-        /* The target holds two bytes of it; 0 is what has no mark */
-        uniform.set((float) ((base + mark - 1) % 0xFFFF + 1), lines.opacity());
+        uniform.set((float) (base + mark), lines.opacity(), 0F);
     }
 }

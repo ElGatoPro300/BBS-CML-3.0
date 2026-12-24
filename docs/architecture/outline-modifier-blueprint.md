@@ -220,4 +220,11 @@ Read-only; no code changed.
 - *Same plane.* The marks move the depth of the mask by up to 21 steps of the buffer, so two layers on one plane do not mix their marks.
 - *Body parts* that are models are marked apart from their owner, so the joint has a line. What has no mark (a billboard, a shell of the Geometry outline) has no line around it inside the silhouette.
 
-**VC2 mobs, blocks, items and structures.** Pending: they come to the mask as whole layers of the game, with no mark, so there `per_cube` changes nothing yet.
+**VC2 ✅ mobs, blocks, items and structures.** Not verified in game. The cubes were found right in 17 models of the game (posed, some with armor, wool or a charge) and in made-up meshes, and the program of the mask was run in an off-screen OpenGL context.
+- *Finding the cubes* (`QuadCubes`). What the game draws comes as the quads of a buffer, with nothing that says which cube each one is of, and the faces of a block are not even together. Two quads that share an edge and are square to each other are of one box when both go from the edge to behind the other; at the corner between a box and the one it stands on they do not. The class comment has the other rules (bent armor, planes and overlays, flat items as one piece).
+- *Marks* (`CubeBoxes`, one per outline and form). A box that is drawn again, in another pass or layer, has the mark it had. A layer (the same box, evenly larger: armor, wool, a slime, a charge) has the mark of what it covers, unless `cube_layers` is on. `cube_fillers` does nothing here.
+- *To the mask.* `OutlineLayerCapture` sends a mark for every vertex in the slot of the overlay. Texts have no normals, so they have no marks.
+- *Armor and held items of a model form* come the same way, so they have marks of their own and a line where they meet the model.
+- *Structures.* Every block is a cube, and so is every box of a stair or a fence. The marks are kept with the baked structure (`withMesh`); with a reveal or a clip they are looked for in every frame (about 4 ms for 10 000 quads, in plain Java).
+- *Fixed on the way.* An opaque structure without a shader pack had **no Visual outline at all**: it is drawn from a buffer of the GPU, which the capture does not see. With an outline it is now drawn from the CPU with the same layers.
+- *Limits.* Armor that bends less than one degree can have lines between its strips. Billboards, labels and the shells of the Geometry outline have no marks.
