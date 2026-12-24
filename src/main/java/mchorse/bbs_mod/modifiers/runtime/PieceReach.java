@@ -44,10 +44,11 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
     }
 
     /**
+     * @param limb   the chosen limb that brings it in: a bone, {@link LimbTarget#SELF_SEGMENT} for the base transform, or {@link #FORM} in the Form scope
      * @param bones  the bones of the piece ({@link #FORM} among them when it is the whole form)
      * @param weight how much the modifier acts on it, above 0 and up to 1
      */
-    public record Piece(List<String> bones, float weight, BodyParts bodyParts)
+    public record Piece(String limb, List<String> bones, float weight, BodyParts bodyParts)
     {}
 
     /**
@@ -131,13 +132,13 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
 
         if (this.form > 0F)
         {
-            pieces.add(new Piece(all(bones), this.form, BodyParts.OUT));
+            pieces.add(new Piece(FORM, all(bones), this.form, BodyParts.OUT));
         }
 
         /* Every bone hangs from the base transform, so the ones that are chosen too join it, as a limb chosen inside another does */
         if (this.self > 0F)
         {
-            pieces.add(new Piece(all(bones), this.self, BodyParts.ALONG));
+            pieces.add(new Piece(LimbTarget.SELF_SEGMENT, all(bones), this.self, BodyParts.ALONG));
         }
         else if (!this.limbs.isEmpty())
         {
@@ -162,7 +163,7 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
 
             if (this.separate)
             {
-                pieces.add(new Piece(List.of(bone), this.limbs.get(chosen), BodyParts.APART));
+                pieces.add(new Piece(chosen, List.of(bone), this.limbs.get(chosen), BodyParts.APART));
             }
             else
             {
@@ -170,7 +171,7 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
             }
         }
 
-        byRoot.forEach((root, list) -> pieces.add(new Piece(List.copyOf(list), this.limbs.get(root), BodyParts.ALONG)));
+        byRoot.forEach((root, list) -> pieces.add(new Piece(root, List.copyOf(list), this.limbs.get(root), BodyParts.ALONG)));
     }
 
     /**

@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "З якого місця розмазування починається розчинення: 0 — усе розмазування, ближче до 1 — лише самий кінець.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Сторона блоків, що зникають, у пікселях текстури.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Випередження",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Одне значення вибраної кінцівки: amount, max_length, lead, squash, dissolve або dissolve_start. Без правил це значення модифікатора. Правила записують його.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Максимальна довжина",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Вигнутий",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Простий",

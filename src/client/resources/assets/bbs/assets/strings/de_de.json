@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "Ab welcher Stelle des Schmiereffekts die Auflösung beginnt: 0 ist der ganze Effekt, nahe 1 nur das äußerste Ende.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Seitenlänge der verschwindenden Blöcke, in Pixeln der Textur.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Vorlauf",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Ein Wert einer ausgewählten Gliedmaße: amount, max_length, lead, squash, dissolve oder dissolve_start. Ohne Regeln gilt der Wert des Modifikators. Regeln schreiben ihn.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Maximale Länge",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Gebogen",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Einfach",

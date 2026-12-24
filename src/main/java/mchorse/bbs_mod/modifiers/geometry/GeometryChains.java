@@ -99,11 +99,12 @@ public final class GeometryChains
         {
             for (PieceReach.Piece reached : entry.reach().pieces(source.bones(), source::parent))
             {
+                GeometryEffect effect = entry.effect().of(reached.limb());
                 List<GeometryPiece.Part> drawn = new ArrayList<>();
 
                 gather(reached.bones(), source::parts, parts, drawn);
 
-                this.handle(reached, entry);
+                this.handle(reached, entry.modifier(), effect);
 
                 if (reached.bodyParts() == PieceReach.BodyParts.ALONG)
                 {
@@ -116,7 +117,7 @@ public final class GeometryChains
                     continue;
                 }
 
-                GeometryDeform deform = entry.effect().prepare(new GeometryPiece(reached.bones(), drawn, reached.weight(), parents), context);
+                GeometryDeform deform = effect.prepare(new GeometryPiece(reached.bones(), drawn, reached.weight(), parents), context);
 
                 if (deform != null)
                 {
@@ -127,7 +128,7 @@ public final class GeometryChains
     }
 
     /** Keeps what a piece does about the body parts that hang from it, for when they are drawn. */
-    private void handle(PieceReach.Piece piece, GeometryTable.Entry entry)
+    private void handle(PieceReach.Piece piece, String modifier, GeometryEffect effect)
     {
         if (piece.bodyParts() == PieceReach.BodyParts.OUT)
         {
@@ -136,12 +137,12 @@ public final class GeometryChains
 
         for (String bone : piece.bones())
         {
-            this.handled.computeIfAbsent(bone, (key) -> new HashSet<>(this.above.handled())).add(entry.modifier());
+            this.handled.computeIfAbsent(bone, (key) -> new HashSet<>(this.above.handled())).add(modifier);
 
             if (piece.bodyParts() == PieceReach.BodyParts.APART)
             {
                 this.apart.computeIfAbsent(bone, (key) -> new ArrayList<>())
-                    .add(new GeometryTable.Entry(entry.modifier(), entry.effect(), PieceReach.whole(piece.weight())));
+                    .add(new GeometryTable.Entry(modifier, effect, PieceReach.whole(piece.weight())));
             }
         }
     }

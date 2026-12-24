@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "Hol kezdődik a feloldódás az elkenés mentén: 0 az egész, 1 közelében csak a legvége.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Az eltűnő blokkok oldalhossza, a textúra képpontjaiban.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Előretartás",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Egy kiválasztott végtag egyik értéke: amount, max_length, lead, squash, dissolve vagy dissolve_start. Szabályok nélkül a módosító értéke. A szabályok írják.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Maximális hossz",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Ívelt",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Egyszerű",

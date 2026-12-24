@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "Yaxma boyunca həllolmanın başladığı yer: 0 bütün yaxmadır, 1-ə yaxın yalnız ən ucdur.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Yox olan blokların tərəfi, tekstura pikselləri ilə.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Önə keçmə",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Seçilmiş üzvün bir dəyəri: amount, max_length, lead, squash, dissolve və ya dissolve_start. Qayda yoxdursa, modifikatorun dəyəridir. Qaydalar yazır.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Maksimum uzunluq",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Əyri",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Sadə",

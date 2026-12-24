@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "À quel endroit de l'étirement la dissolution commence : 0 le concerne en entier, près de 1 seulement le bout.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Le côté des blocs qui disparaissent, en pixels de la texture.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Avance",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Une valeur d'un membre choisi : amount, max_length, lead, squash, dissolve ou dissolve_start. Sans règles, c'est celle du modificateur. Les règles l'écrivent.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Longueur maximale",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Courbe",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Simple",

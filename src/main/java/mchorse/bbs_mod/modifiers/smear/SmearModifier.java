@@ -1,13 +1,21 @@
 package mchorse.bbs_mod.modifiers.smear;
 
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.geometry.GeometryEffect;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTarget;
 import mchorse.bbs_mod.modifiers.geometry.IGeometryModifier;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.motion.MotionModifier;
+import mchorse.bbs_mod.modifiers.motion.MotionSettings;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /** Smear Frames: what moves fast is stretched back along the way it came, as the smears drawn by hand do. */
 public class SmearModifier extends MotionModifier implements IGeometryModifier
@@ -71,17 +79,65 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
             return;
         }
 
-        target.table().contribute(this.instanceId.get(), new SmearEffect(
-            this.motion(env),
+        target.table().contribute(this.instanceId.get(), this.effect(target.prefix(), env, reach, strength), reach);
+    }
+
+    /** @return the effect, with the limbs that have values of their own apart */
+    private GeometryEffect effect(String prefix, ModifierEnv env, PieceReach reach, float strength)
+    {
+        MotionSettings motion = this.motion(env);
+        SmearEffect all = this.effect(env, null, motion, strength);
+        ModifierOverrides overrides = env.overrides();
+
+        if (overrides == null || overrides.isEmpty())
+        {
+            return all;
+        }
+
+        Map<String, SmearEffect> limbs = new HashMap<>();
+
+        for (String bone : reach.limbs().keySet())
+        {
+            limbs.put(bone, this.effect(env, prefix + LimbTarget.LIMB_SEGMENT + "/" + bone, motion, strength));
+        }
+
+        if (reach.self() > 0F)
+        {
+            limbs.put(LimbTarget.SELF_SEGMENT, this.effect(env, prefix + LimbTarget.SELF_SEGMENT, motion, strength));
+        }
+
+        limbs.values().removeIf(all::equals);
+
+        return limbs.isEmpty() ? all : new SmearByLimb(all, Map.copyOf(limbs));
+    }
+
+    /** @param limb the target id of the limb whose values are read, or {@code null} for the ones of the modifier */
+    private SmearEffect effect(ModifierEnv env, String limb, MotionSettings motion, float strength)
+    {
+        return new SmearEffect(
+            motion,
             SmearMode.fromId(this.mode.get()),
-            this.keyedFloat(env, "amount", this.amount.get()),
-            this.keyedFloat(env, "max_length", this.maxLength.get()),
-            this.keyedFloat(env, "lead", this.lead.get()),
-            this.keyedFloat(env, "squash", this.squash.get()),
+            Math.max(0F, this.value(env, limb, this.amount)),
+            Math.max(0F, this.value(env, limb, this.maxLength)),
+            this.part(env, limb, this.lead),
+            this.part(env, limb, this.squash),
             this.noise(env),
-            this.dissolve(env),
+            this.dissolve(env, limb),
             strength
-        ), reach);
+        );
+    }
+
+    /** One of {@link SmearVariables#LIMB}: what the modifier has, and what the rules make of it on a limb. */
+    private float value(ModifierEnv env, String limb, ValueFloat param)
+    {
+        float value = this.keyedFloat(env, param.getId(), param.get());
+
+        return limb == null ? value : ModifierTargetOverrides.applyLimb(env.maps(), this.instanceId.get(), limb, param.getId(), value);
+    }
+
+    private float part(ModifierEnv env, String limb, ValueFloat param)
+    {
+        return Math.max(0F, Math.min(1F, this.value(env, limb, param)));
     }
 
     private SmearNoise noise(ModifierEnv env)
@@ -95,13 +151,13 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         );
     }
 
-    private SmearDissolve dissolve(ModifierEnv env)
+    private SmearDissolve dissolve(ModifierEnv env, String limb)
     {
-        float dissolve = this.keyedFloat(env, "dissolve", this.dissolve.get());
+        float dissolve = this.part(env, limb, this.dissolve);
 
         return !(dissolve > 0F) ? SmearDissolve.NONE : new SmearDissolve(
-            Math.min(1F, dissolve),
-            Math.max(0F, Math.min(1F, this.keyedFloat(env, "dissolve_start", this.dissolveStart.get()))),
+            dissolve,
+            this.part(env, limb, this.dissolveStart),
             Math.max(1F, Math.min(MAX_BLOCK_SIZE, this.keyedFloat(env, "block_size", this.blockSize.get()))),
             this.pattern(env)
         );

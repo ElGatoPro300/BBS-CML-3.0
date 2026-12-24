@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "الموضع الذي تبدأ منه الإذابة على طول التلطيخ: 0 يشمله كله، وقرب 1 نهايته فقط.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "ضلع الكتل التي تختفي، ببكسلات الخامة.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "التقدّم",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "قيمة واحدة لطرف مختار: amount أو max_length أو lead أو squash أو dissolve أو dissolve_start. من دون قواعد تكون قيمة المعدِّل نفسه. تكتبها القواعد.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "أقصى طول",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "منحنٍ",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "بسيط",

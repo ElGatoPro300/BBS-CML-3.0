@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "حل‌شدن از کجای کشیدگی آغاز می‌شود: 0 یعنی همهٔ آن و نزدیک 1 یعنی فقط انتهایی‌ترین بخش.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "ضلع بلوک‌هایی که ناپدید می‌شوند، بر حسب پیکسل بافت.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "پیش‌روی",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "یک مقدار از عضو انتخاب‌شده: amount، max_length، lead، squash، dissolve یا dissolve_start. بدون قانون، همان مقدار اصلاح‌گر است. قانون‌ها آن را می‌نویسند.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "بیشترین طول",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "خمیده",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "ساده",

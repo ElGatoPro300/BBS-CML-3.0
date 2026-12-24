@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.smear;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
@@ -121,6 +122,12 @@ public class SmearModifierType implements IModifierType
     public List<ExposedVariable> getExposedVariables()
     {
         return SmearVariables.ALL;
+    }
+
+    @Override
+    public List<ExposedVariableFamily> getVariableFamilies()
+    {
+        return List.of(SmearVariables.LIMB);
     }
 
     @Override

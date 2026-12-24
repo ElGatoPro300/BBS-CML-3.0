@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "کھنچاؤ میں تحلیل کہاں سے شروع ہوتی ہے: 0 پورا کھنچاؤ ہے، 1 کے قریب صرف بالکل آخری سرا۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "غائب ہونے والے بلاکس کا ضلع، ٹیکسچر کے پکسلز میں۔",
     "bbs.ui.forms.editors.modifiers.smear.lead": "آگے بڑھت",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "منتخب عضو کی ایک قدر: amount، max_length، lead، squash، dissolve یا dissolve_start۔ اصولوں کے بغیر یہ موڈیفائر کی قدر ہے۔ اصول اسے لکھتے ہیں۔",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "زیادہ سے زیادہ لمبائی",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "خمدار",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "سادہ",

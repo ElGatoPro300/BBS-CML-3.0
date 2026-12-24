@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "Di bagian mana olesan mulai larut: 0 berarti seluruhnya, mendekati 1 hanya ujung paling akhir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Panjang sisi blok yang hilang, dalam piksel tekstur.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Dorongan ke depan",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Satu nilai dari anggota tubuh yang dipilih: amount, max_length, lead, squash, dissolve, atau dissolve_start. Tanpa aturan, nilainya sama dengan milik modifier. Aturan menulisnya.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Panjang maksimum",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Melengkung",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Sederhana",

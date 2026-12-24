@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "היכן לאורך המריחה מתחילה ההמסה: 0 הוא כל המריחה, קרוב ל-1 רק הקצה ממש.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "אורך הצלע של הבלוקים שנעלמים, בפיקסלים של הטקסטורה.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "הקדמה",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "ערך אחד של איבר שנבחר: amount, max_length, lead, squash, dissolve או dissolve_start. ללא כללים זה הערך של המשנה. כללים כותבים אותו.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "אורך מרבי",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "מעוקל",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "פשוט",

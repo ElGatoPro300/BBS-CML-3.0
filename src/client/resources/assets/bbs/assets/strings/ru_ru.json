@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "С какого места смазывания начинается растворение: 0 — всё смазывание, ближе к 1 — только самый конец.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Сторона исчезающих блоков в пикселях текстуры.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Опережение",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Одно значение выбранной конечности: amount, max_length, lead, squash, dissolve или dissolve_start. Без правил это значение модификатора. Правила записывают его.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Максимальная длина",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Изогнутый",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Простой",

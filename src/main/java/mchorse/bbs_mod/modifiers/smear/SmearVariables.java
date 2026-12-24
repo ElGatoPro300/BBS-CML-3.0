@@ -2,12 +2,13 @@ package mchorse.bbs_mod.modifiers.smear;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.motion.MotionVariables;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** The variables a Smear Frames exposes: every keyed parameter. It is not a generator, so it has no context variables. */
+/** The variables a Smear Frames exposes: every keyed parameter, and some of them by limb. It is not a generator, so it has no context variables. */
 public final class SmearVariables
 {
     private static final String MODIFIERS = "bbs.ui.forms.editors.modifiers.";
@@ -15,6 +16,9 @@ public final class SmearVariables
     private static final String TIP = PREFIX + "tip.";
 
     public static final List<ExposedVariable> ALL = all(new SmearModifier());
+
+    /** What a limb can have of its own, for the pieces that are there because it was chosen. */
+    public static final ExposedVariableFamily LIMB = limb(List.of("amount", "max_length", "lead", "squash", "dissolve", "dissolve_start"));
 
     private SmearVariables()
     {}
@@ -38,6 +42,14 @@ public final class SmearVariables
         variables.add(variable("envelope", ValueType.FLOAT, 1D, MODIFIERS + "envelope"));
 
         return List.copyOf(variables);
+    }
+
+    private static ExposedVariableFamily limb(List<String> params)
+    {
+        return new ExposedVariableFamily(
+            "limb", ALL.stream().filter((variable) -> params.contains(variable.id())).toList(),
+            MODIFIERS + "var.shake.limb.title", MODIFIERS + "var.overlay_pose.limb.name", PREFIX + "limb_description"
+        );
     }
 
     private static ExposedVariable variable(String id, ValueType type, double value, String name)

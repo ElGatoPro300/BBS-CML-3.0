@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "W którym miejscu smugi zaczyna się rozpuszczanie: 0 to cała smuga, blisko 1 tylko sam koniec.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Bok znikających bloków w pikselach tekstury.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Wyprzedzenie",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Jedna wartość wybranej kończyny: amount, max_length, lead, squash, dissolve lub dissolve_start. Bez reguł jest to wartość modyfikatora. Reguły ją zapisują.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Maksymalna długość",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Zakrzywiony",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Prosty",

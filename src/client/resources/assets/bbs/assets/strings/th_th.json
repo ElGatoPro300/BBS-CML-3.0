@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "เริ่มละลายจากตำแหน่งใดของรอยป้าย: 0 คือทั้งรอย ใกล้ 1 คือเฉพาะปลายสุด",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "ความยาวด้านของบล็อกที่หายไป หน่วยเป็นพิกเซลของพื้นผิว",
     "bbs.ui.forms.editors.modifiers.smear.lead": "การนำหน้า",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "ค่าหนึ่งของแขนขาที่เลือก: amount, max_length, lead, squash, dissolve หรือ dissolve_start หากไม่มีกฎจะใช้ค่าของตัวปรับแต่ง กฎเป็นผู้เขียน",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "ความยาวสูงสุด",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "โค้ง",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "เรียบง่าย",

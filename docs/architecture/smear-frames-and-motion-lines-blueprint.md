@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b and SF8 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8 and SF8b done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -687,7 +687,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF7** ✅ | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** ✅ | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** ✅ | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
-| **SF8b** | Values by limb: the variable family of the Smear, read by each piece, in the catalog and the rules, the 22 languages (section 25.1) | **Medium** · reasoning medium |
+| **SF8b** ✅ | Values by limb: the variable family of the Smear, read by each piece, in the catalog and the rules, the 22 languages (section 25.1) | **Medium** · reasoning medium |
 | **SF8c** | The guided menu *Smear by limb*: create, change, one undo step, the 22 languages (section 25.2) | **Medium** · reasoning medium |
 | **SF9** | Curved on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
 | **SF10** | Curved on flat forms (`FlatMesh`), extruded and fluid; the curve of the billboard reaches its outline and glint | **High** · reasoning medium. Many passes take the four corners |
@@ -1149,13 +1149,16 @@ Asked for by the author on 2026-12-24, before SF8. It makes it easy to smear som
 
 **What there is today.** A Smear in the Limb scope takes any bones, and each one has a keyed **weight** (0 to 1) that scales its length. The rest (`amount`, `max_length`...) is the same for all of them, and a rule can only write it for the whole modifier. An arm at 2 and another at 0.5 need two Smears.
 
-### 25.1 Values by limb (SF8b)
+### 25.1 Values by limb (SF8b, as it is in the code)
 
-- `SmearModifierType#getVariableFamilies` gives one family with a member for each bone. The ids are the ones that exist (`LimbVariableId`): `limb.<bone>.<param>`, with the chain of the body part in front.
-- **Parameters:** `amount`, `max_length`, `lead`, `squash`, and `dissolve` and `dissolve_start` from SF8. The window, the tolerance and the noise stay common.
-- **With no rule it is the value of the modifier**, keyed or not, so nothing that is saved changes. A rule starts from that value, so *Multiply* also works.
-- `GeometryChains` asks for the values by the bone each piece was chosen by. What hangs from it goes with it (D-SF22). In the Form scope there is no chosen bone, and they do not count.
-- Two pieces that share a motion still share the way that was worked out; only what is done with it is their own.
+- `SmearVariables#LIMB` is a family with a member for each bone, as the one of the Shake: `limb.<bone>.<param>`, with the chain of the body part in front (`LimbVariableId`), and `limb.self.<param>` for the base transform. The catalog and the picker of the rules show it with nothing else to do.
+- **Parameters:** `amount`, `max_length`, `lead`, `squash`, `dissolve` and `dissolve_start`. The window, the tolerance, the noise, the size of the blocks and the seed stay common.
+- **With no rule it is the value of the modifier**, keyed or not and with the rules of the whole modifier, so nothing that is saved changes. A rule starts from that value, so *Multiply* also works.
+- `PieceReach.Piece#limb` says which chosen limb brings a piece in, and `GeometryEffect#of` gives the effect for it: `SmearByLimb` has one for each limb whose values are not the common ones. Any other geometry modifier can do the same.
+- What hangs from a chosen limb goes with it (D-SF22), also a limb that was chosen inside of it: there the values of the outer one count. With *Separate bones* each one has its own. In the Form scope there is no chosen limb, and they do not count.
+- A value out of its range is taken to it, whether it comes from a rule or not.
+- **Tried outside the game with real rules:** a Smear with two limbs and a rule for each gives the same matrices as two Smears.
+- **The picker of the rules only lists the bones of the form**, and not the ones of its body parts, as for the Shake. The rule works if its target is written with the chain, and the menu of SF8c will write it.
 
 ### 25.2 The menu *Smear by limb* (SF8c)
 

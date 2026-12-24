@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "Where along the smear it starts to dissolve: 0 is all of it, close to 1 only the very end.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Side of the blocks that disappear, in pixels of the texture.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Lead",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "One value of a chosen limb: amount, max_length, lead, squash, dissolve or dissolve_start. Without rules it is the one of the modifier. Rules write it.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Maximum length",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Curved",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Simple",

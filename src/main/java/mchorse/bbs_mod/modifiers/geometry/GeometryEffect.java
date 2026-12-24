@@ -16,6 +16,16 @@ public interface GeometryEffect
     }
 
     /**
+     * What it asks for on the pieces that are there because of a limb, when that one has values of its own.
+     *
+     * @param limb the one of {@link mchorse.bbs_mod.modifiers.runtime.PieceReach.Piece}
+     */
+    default GeometryEffect of(String limb)
+    {
+        return this;
+    }
+
+    /**
      * Its result may only depend on the piece (its weight too), the context and the parameters, and never on what another effect does: it is what lets
      * the order of the stack decide how they add up, and a result be used again.
      *

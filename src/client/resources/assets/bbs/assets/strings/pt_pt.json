@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "Em que ponto do borrão começa a dissolução: 0 é o borrão todo, perto de 1 só o extremo.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Lado dos blocos que desaparecem, em píxeis da textura.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Avanço",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Um valor de um membro escolhido: amount, max_length, lead, squash, dissolve ou dissolve_start. Sem regras, é o do modificador. As regras escrevem-no.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Comprimento máximo",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Curvo",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Simples",

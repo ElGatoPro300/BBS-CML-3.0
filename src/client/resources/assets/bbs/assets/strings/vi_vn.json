@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "Vệt nhòe bắt đầu hòa tan từ đâu: 0 là toàn bộ vệt, gần 1 chỉ là phần tận cùng.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Cạnh của các khối biến mất, tính bằng pixel của kết cấu.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Vượt trước",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Một giá trị của chi đã chọn: amount, max_length, lead, squash, dissolve hoặc dissolve_start. Không có quy tắc thì là giá trị của modifier. Quy tắc ghi giá trị này.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Độ dài tối đa",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Cong",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Đơn giản",

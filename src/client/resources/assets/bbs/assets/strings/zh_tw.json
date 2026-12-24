@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "從塗抹的何處開始溶解：0 為整個塗抹，接近 1 時僅為最末端。",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "消失的方塊的邊長，以紋理像素為單位。",
     "bbs.ui.forms.editors.modifiers.smear.lead": "超前",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "所選肢體的一個值：amount、max_length、lead、squash、dissolve 或 dissolve_start。沒有規則時為修改器的值。規則寫入它。",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "最大長度",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "彎曲",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "簡單",

@@ -3247,6 +3247,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_start": "En qué punto del barrido empieza a disolverse: 0 es todo el barrido, cerca de 1 solo el extremo.",
     "bbs.ui.forms.editors.modifiers.smear.tip.block_size": "Lado de los bloques que desaparecen, en píxeles de la textura.",
     "bbs.ui.forms.editors.modifiers.smear.lead": "Adelanto",
+    "bbs.ui.forms.editors.modifiers.smear.limb_description": "Un valor de un miembro elegido: amount, max_length, lead, squash, dissolve o dissolve_start. Sin reglas es el del modificador. Las reglas lo escriben.",
     "bbs.ui.forms.editors.modifiers.smear.max_length": "Longitud máxima",
     "bbs.ui.forms.editors.modifiers.smear.mode_curved": "Curvo",
     "bbs.ui.forms.editors.modifiers.smear.mode_simple": "Simple",
