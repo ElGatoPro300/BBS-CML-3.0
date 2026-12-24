@@ -20,16 +20,7 @@ public record FormPlace(Matrix4f own, Matrix4f rest, Map<String, Matrix4f> bones
 
     static FormPlace blend(FormPlace a, FormPlace b, double t)
     {
-        return new FormPlace(blend(a.own, b.own, t), blend(a.rest, b.rest, t), blend(a.bones, b.bones, t), blend(a.holds, b.holds, t));
-    }
-
-    /**
-     * Each point goes straight from one place to the other. Between two recorded frames there is no difference, and between two holds of a Step
-     * Interpolation it is the way that is wanted.
-     */
-    static Matrix4f blend(Matrix4f a, Matrix4f b, double t)
-    {
-        return a == b ? a : new Matrix4f(a).lerp(b, (float) t);
+        return new FormPlace(MotionBlend.between(a.own, b.own, (float) t), MotionBlend.between(a.rest, b.rest, (float) t), blend(a.bones, b.bones, t), blend(a.holds, b.holds, t));
     }
 
     private static Map<String, Matrix4f> blend(Map<String, Matrix4f> a, Map<String, Matrix4f> b, double t)
@@ -41,7 +32,7 @@ public record FormPlace(Matrix4f own, Matrix4f rest, Map<String, Matrix4f> bones
 
         Map<String, Matrix4f> blended = new HashMap<>();
 
-        a.forEach((bone, matrix) -> blended.put(bone, b.containsKey(bone) ? blend(matrix, b.get(bone), t) : matrix));
+        a.forEach((bone, matrix) -> blended.put(bone, b.containsKey(bone) ? MotionBlend.between(matrix, b.get(bone), (float) t) : matrix));
 
         return blended;
     }

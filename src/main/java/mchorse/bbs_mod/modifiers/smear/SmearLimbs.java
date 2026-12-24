@@ -23,9 +23,8 @@ final class SmearLimbs implements GeometryDeform
 {
     private final GeometryPiece piece;
     private final String top;
-    private final SmearNoise noise;
-    private final float squash;
-    private final float lead;
+    private final SmearEffect effect;
+    private final boolean curved;
     /** By the limb whose own motion it is. */
     private final Map<String, List<SmearPull>> pulls = new HashMap<>();
     /** By the nearest limb with a motion of its own, so the ones that only go along with it share its deform. */
@@ -34,23 +33,22 @@ final class SmearLimbs implements GeometryDeform
     /** @return the deform, or {@code null} when nothing of the piece moves enough */
     static GeometryDeform of(SmearEffect effect, GeometryPiece piece, MotionPath path, boolean curved)
     {
-        SmearLimbs limbs = new SmearLimbs(effect, piece);
+        SmearLimbs limbs = new SmearLimbs(effect, piece, curved);
 
-        limbs.prepare(effect, path, curved);
+        limbs.prepare(path);
 
         return limbs.pulls.isEmpty() ? null : limbs;
     }
 
-    private SmearLimbs(SmearEffect effect, GeometryPiece piece)
+    private SmearLimbs(SmearEffect effect, GeometryPiece piece, boolean curved)
     {
         this.piece = piece;
         this.top = piece.top();
-        this.noise = effect.noise();
-        this.squash = effect.squash();
-        this.lead = effect.lead();
+        this.effect = effect;
+        this.curved = curved;
     }
 
-    private void prepare(SmearEffect effect, MotionPath path, boolean curved)
+    private void prepare(MotionPath path)
     {
         Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
 
@@ -78,13 +76,13 @@ final class SmearLimbs implements GeometryDeform
 
         Map<String, Float> longest = this.longest(hanging.keySet(), legs);
         /* The limbs of a runner are fast because he runs: how fast they are is seen from what they all go with */
-        MotionPace own = new MotionPace(path.within(this.top), effect.motion().tolerance());
-        MotionPace seen = new MotionPace(path, effect.motion().tolerance());
+        MotionPace own = new MotionPace(path.within(this.top), this.effect.motion().tolerance());
+        MotionPace seen = new MotionPace(path, this.effect.motion().tolerance());
 
         moved.forEach((limb, piece) ->
         {
-            float factor = limb.equals(this.top) ? seen.factor(piece.parts()) : own.factor(hanging.get(limb));
-            List<SmearPull> pulls = factor > 0F ? effect.pulls(piece, legs.get(limb), factor, longest.get(limb), curved ? limb : null) : List.of();
+            boolean isTop = limb.equals(this.top);
+            List<SmearPull> pulls = this.effect.pulls(piece, limb, legs.get(limb), isTop ? seen : own, isTop ? piece.parts() : hanging.get(limb), longest.get(limb));
 
             if (!pulls.isEmpty())
             {
@@ -105,7 +103,10 @@ final class SmearLimbs implements GeometryDeform
 
             for (String each : up)
             {
-                all += SmearEffect.longest(legs.getOrDefault(each, List.of()));
+                for (PieceMotion.Leg leg : legs.getOrDefault(each, List.of()))
+                {
+                    all += leg.motion().longest();
+                }
             }
 
             for (String each : up)
@@ -134,15 +135,7 @@ final class SmearLimbs implements GeometryDeform
             }
         }
 
-        return nearest == null ? null : this.made.computeIfAbsent(nearest, (key) -> this.join(all));
-    }
-
-    /** @param pulls from the one of the limb itself to the one of what everything hangs from */
-    private GeometryDeform join(List<SmearPull> pulls)
-    {
-        SmearDeform simple = SmearDeform.sum(pulls);
-
-        return pulls.get(0).curve() == null ? simple : new SmearCurve(pulls, this.lead, this.squash, this.noise, simple.matrix());
+        return nearest == null ? null : this.made.computeIfAbsent(nearest, (key) -> this.effect.join(all, this.curved));
     }
 
     /** It is asked for by bone. */

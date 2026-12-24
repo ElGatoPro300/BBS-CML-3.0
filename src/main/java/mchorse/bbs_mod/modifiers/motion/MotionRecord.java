@@ -11,6 +11,11 @@ public final class MotionRecord<S>
 {
     /** Longest gap between two drawn frames that is still one motion, in ticks. */
     private static final double MAX_GAP = 4D;
+    /**
+     * The same between two frames of a film for what was drawn to be enough: when it is dragged each frame can be a tick or more away from the last one, and what was
+     * in between is not known. Playing, only under 20 frames in a second.
+     */
+    private static final double CLOSE = 0.99D;
     private static final int MAX_SAMPLES = 1024;
 
     private final TimedHistory<S> drawn = new TimedHistory<>(0D, MAX_GAP, MAX_SAMPLES);
@@ -35,10 +40,10 @@ public final class MotionRecord<S>
         this.evaluated.record(time, state);
     }
 
-    /** Whether what was drawn will reach back to a moment once the present is drawn too. */
+    /** Whether what was drawn will reach back to a moment once the present is drawn too, with frames that are close to each other. */
     public boolean reaches(double start, double now)
     {
-        return this.drawn.reaches(start, now);
+        return this.drawn.reaches(start, now) && this.drawn.isClose(start, now, CLOSE);
     }
 
     /** Whether the last thing that was drawn is the one of a moment: the time stands still there. */

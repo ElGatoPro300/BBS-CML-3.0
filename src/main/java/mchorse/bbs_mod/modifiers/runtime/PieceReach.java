@@ -46,9 +46,8 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
     /**
      * @param bones  the bones of the piece ({@link #FORM} among them when it is the whole form)
      * @param weight how much the modifier acts on it, above 0 and up to 1
-     * @param loose  whether nobody chose its bones to go together: it is only everything there is
      */
-    public record Piece(List<String> bones, float weight, BodyParts bodyParts, boolean loose)
+    public record Piece(List<String> bones, float weight, BodyParts bodyParts)
     {}
 
     /**
@@ -132,13 +131,13 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
 
         if (this.form > 0F)
         {
-            pieces.add(new Piece(all(bones), this.form, BodyParts.OUT, true));
+            pieces.add(new Piece(all(bones), this.form, BodyParts.OUT));
         }
 
         /* Every bone hangs from the base transform, so the ones that are chosen too join it, as a limb chosen inside another does */
         if (this.self > 0F)
         {
-            pieces.add(new Piece(all(bones), this.self, BodyParts.ALONG, false));
+            pieces.add(new Piece(all(bones), this.self, BodyParts.ALONG));
         }
         else if (!this.limbs.isEmpty())
         {
@@ -163,7 +162,7 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
 
             if (this.separate)
             {
-                pieces.add(new Piece(List.of(bone), this.limbs.get(chosen), BodyParts.APART, false));
+                pieces.add(new Piece(List.of(bone), this.limbs.get(chosen), BodyParts.APART));
             }
             else
             {
@@ -171,7 +170,7 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
             }
         }
 
-        byRoot.forEach((root, list) -> pieces.add(new Piece(List.copyOf(list), this.limbs.get(root), BodyParts.ALONG, false)));
+        byRoot.forEach((root, list) -> pieces.add(new Piece(List.copyOf(list), this.limbs.get(root), BodyParts.ALONG)));
     }
 
     /**

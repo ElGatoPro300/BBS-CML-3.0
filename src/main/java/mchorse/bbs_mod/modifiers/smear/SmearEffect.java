@@ -8,7 +8,11 @@ import mchorse.bbs_mod.modifiers.motion.MotionCurve;
 import mchorse.bbs_mod.modifiers.motion.MotionPace;
 import mchorse.bbs_mod.modifiers.motion.MotionPath;
 import mchorse.bbs_mod.modifiers.motion.MotionSettings;
+import mchorse.bbs_mod.modifiers.motion.MotionTurn;
 import mchorse.bbs_mod.modifiers.motion.PieceMotion;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,48 +57,60 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
         MotionPath path = context.motion().get(this.motion);
         boolean curved = this.mode == SmearMode.CURVED && context.mesh();
 
-        if (this.motion.manual() != null)
-        {
-            return this.byHand(piece, path, curved);
-        }
-
-        if (curved || piece.loose())
-        {
-            return SmearLimbs.of(this, piece, path, curved);
-        }
-
-        List<PieceMotion.Leg> legs = PieceMotion.legs(piece, path);
-        List<SmearPull> pulls = this.pulls(piece, legs, new MotionPace(path, this.motion.tolerance()).factor(piece.parts()), longest(legs), null);
-
-        return pulls.isEmpty() ? null : SmearDeform.sum(pulls);
+        return this.motion.manual() == null ? SmearLimbs.of(this, piece, path, curved) : this.byHand(piece, path, curved);
     }
 
+    /** The vector is what is left behind. */
     private GeometryDeform byHand(GeometryPiece piece, MotionPath path, boolean curved)
     {
-        PieceMotion motion = PieceMotion.byHand(path, this.motion);
-        SmearPull pull = motion == null ? null : this.pull(piece, motion, 1F, 0F, curved ? "" : null, path);
+        Vector3f behind = this.motion.manualWorld() ? path.fromWorld(this.motion.manual()) : new Vector3f(this.motion.manual());
+        float size = behind == null ? 0F : behind.length();
+        float unit = size > NOTHING ? path.blocks(new Vector3f(behind).div(size)) : 0F;
 
-        if (pull == null)
+        if (!(unit > NOTHING))
         {
             return null;
         }
 
-        return curved ? new SmearCurve(List.of(pull), this.lead, this.squash, this.noise, pull.simple().matrix()) : pull.simple();
+        /* It is written in blocks in both spaces, so a form that is drawn bigger does not make it longer */
+        float length = this.motion.manual().length();
+        MotionCurve curve = new MotionCurve(behind.mul(length / unit / size));
+        SmearPull pull = this.pull(piece, new PieceMotion(piece.centre(new Vector3f()), length, new float[] {0F, 1F}, 0F, 1F), curve, path, 1F, 0F);
+
+        return pull == null ? null : this.join(List.of(pull), curved);
+    }
+
+    /** @param pulls from the one of the limb itself to the one of what everything hangs from */
+    GeometryDeform join(List<SmearPull> pulls, boolean curved)
+    {
+        SmearDeform simple = SmearDeform.join(pulls);
+
+        return curved ? new SmearCurve(pulls, this.lead, this.squash, this.noise, simple.matrix()) : simple;
     }
 
     /**
-     * How much the way of a piece pulls what goes with it: see {@link #pull}.
+     * How much the way of a limb pulls what goes with it.
      *
-     * @param legs {@link PieceMotion#legs}
+     * @param legs   {@link PieceMotion#legs}
+     * @param pace   how fast it goes
+     * @param parts  the parts that tell it
+     * @param all    how long it is with every other motion that is added to it, in blocks: they share the limit
      * @return one for each part of the way that can be seen
      */
-    List<SmearPull> pulls(GeometryPiece piece, List<PieceMotion.Leg> legs, float factor, float all, String bone)
+    List<SmearPull> pulls(GeometryPiece piece, String bone, List<PieceMotion.Leg> legs, MotionPace pace, List<GeometryPiece.Part> parts, float all)
     {
         List<SmearPull> pulls = new ArrayList<>();
+        float since = 0F;
 
         for (PieceMotion.Leg leg : legs)
         {
-            SmearPull pull = this.pull(piece, leg.motion(), factor * leg.share(), all, bone, leg.path());
+            float factor = pace.factor(parts, leg.from(), leg.to());
+            /* What came before a sharp change of direction goes away as what comes after it grows: in one frame an arm that comes back would lose all of its smear, and
+             * something that only stopped is still catching up with where it came from. At an even speed it takes a tick */
+            float share = leg.from() == 0 ? 1F : 1F - since / leg.motion().longest() * Math.max(1F, this.motion.window() - 1F);
+            SmearPull pull = factor * share > 0F ? this.pull(piece, leg.motion(), new MotionCurve(bone, leg.path(), leg.motion()), leg.path(), factor * share, all) : null;
+
+            since = leg.motion().longest();
 
             if (pull != null)
             {
@@ -105,48 +121,39 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
         return pulls;
     }
 
-    /**
-     * How much a motion pulls what goes with it.
-     *
-     * @param factor how much it counts, by the tolerance, 0 to 1
-     * @param all    how long it is with every other motion that is added to it, in blocks: they share the limit
-     * @param bone   the bone whose way is followed, or {@code null} when only the simple one is wanted
-     * @return {@code null} when it cannot be seen
-     */
-    private SmearPull pull(GeometryPiece piece, PieceMotion motion, float factor, float all, String bone, MotionPath path)
+    /** @return {@code null} when it cannot be seen */
+    private SmearPull pull(GeometryPiece piece, PieceMotion motion, MotionCurve curve, MotionPath path, float factor, float all)
     {
-        float part = this.amount * factor;
-        float length = motion.length() * part;
+        /* Past half a turn it would close over itself */
+        float limit = curve.isLine() ? Float.MAX_VALUE : (float) Math.PI / curve.bend();
 
         if (this.maxLength > 0F)
         {
-            float most = Math.max(all, motion.longest());
-
-            length = Math.min(length, this.maxLength * motion.longest() / most);
-            part = Math.min(part, this.maxLength / most);
+            limit = Math.min(limit, this.maxLength / Math.max(all, motion.longest()));
         }
 
-        length *= this.strength * piece.weight();
-        part *= this.strength * piece.weight();
+        /* A limb that starts or stops is not left behind further than it came: with a big amount all of it would be there in one frame, and go in another */
+        float part = Math.min(this.amount, Math.min(limit, Math.max(1F, limit * motion.steady()))) * factor * this.strength * piece.weight();
 
-        if (!(length > NOTHING))
+        if (!(motion.longest() * part > NOTHING))
         {
             return null;
         }
 
-        SmearDeform stretch = SmearDeform.of(piece, motion.direction(), length / motion.unit(), this.lead, 0F, MIN_WIDTH / motion.unit());
-        SmearDeform simple = this.squash > 0F ? SmearDeform.of(piece, motion.direction(), length / motion.unit(), this.lead, this.squash, MIN_WIDTH / motion.unit()) : stretch;
+        MotionTurn turn = MotionTurn.of(curve, piece);
+        Matrix4f half = curve.at((0.5F - this.lead) * part);
+        Vector3f way = new Vector3f(motion.point()).sub(curve.at(part).transformPosition(motion.point(), new Vector3f()));
+        float length = way.length();
+        Vector3f direction = length > 0F ? new Matrix4f(half).invert().transformDirection(way, new Vector3f()).normalize() : way;
 
-        if (bone == null)
+        if (!direction.isFinite() || !(length > 0F))
         {
-            return new SmearPull(simple, stretch, null, part, 0F, motion.unit());
+            return null;
         }
 
-        MotionCurve curve = this.motion.manual() == null ? new MotionCurve(bone, path, motion) : new MotionCurve(motion);
+        float unit = path.blocks(direction);
+        SmearDeform simple = SmearDeform.of(piece, half, direction, length, this.squash, MIN_WIDTH / unit, turn.pivot(), turn.turns());
 
-        /* Past half a turn the fan would close over itself */
-        part = curve.isLine() ? part : Math.min(part, (float) Math.PI / curve.bend());
-
-        return new SmearPull(simple, stretch, curve, part, motion.longest() * part / motion.unit(), motion.unit());
+        return new SmearPull(piece, curve, turn, simple, part, motion.longest() * part / unit, unit, MIN_WIDTH / unit);
     }
 }

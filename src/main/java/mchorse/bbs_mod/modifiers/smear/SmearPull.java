@@ -1,16 +1,20 @@
 package mchorse.bbs_mod.modifiers.smear;
 
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.motion.MotionCurve;
+import mchorse.bbs_mod.modifiers.motion.MotionTurn;
 
 /**
  * What one motion does to everything that goes with it, once its strength is known. Zero-UI.
  *
- * @param simple  all of it stretched the same way
- * @param stretch the same without getting thinner
- * @param curve  the way it came, or {@code null} when only the simple one is of use
- * @param part   how much of that way is gone back along; over 1 it goes on
- * @param length how long that is for what goes the furthest, in the units of the root
- * @param unit   how many blocks one of them is
+ * @param piece    everything that goes with it
+ * @param curve    the way it came
+ * @param turn     how it moves now
+ * @param simple   all of it moved and stretched the same way
+ * @param part     how much of the way is gone back along; over 1 it goes on
+ * @param length   how long that is for what goes the furthest, in the units of the root
+ * @param unit     how many blocks one of them is
+ * @param minWidth the least it counts as measuring along the way, in those units
  */
-public record SmearPull(SmearDeform simple, SmearDeform stretch, MotionCurve curve, float part, float length, float unit)
+public record SmearPull(GeometryPiece piece, MotionCurve curve, MotionTurn turn, SmearDeform simple, float part, float length, float unit, float minWidth)
 {}

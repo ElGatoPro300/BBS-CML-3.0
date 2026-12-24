@@ -10,17 +10,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The way a piece came from, as one thing. It is the way of its centre. A piece that spins in place hardly moves its centre, so there it is the one of a
- * point fixed to it, and between the two it changes little by little. How fast it goes is for {@link MotionPace} to say. Zero-UI.
+ * The way a limb came from with everything that goes with it, as one thing. The one of its centre tells it. A limb that spins in place hardly moves its centre,
+ * so there it is the one of a point fixed to it, and between the two it changes little by little. How fast it goes is for {@link MotionPace} to say. Zero-UI.
  *
- * @param direction where it goes, in the space of the root of the form, of length 1
- * @param unit      how many blocks a unit of that space is along the direction
- * @param length    how long the way was, in blocks
- * @param longest   the same for the corner that moved the most
- * @param clock     how much of the way each step is at: 0 for the present, 1 for the last one that counts
- * @param turned    how much the way itself turns, in radians
+ * @param point   the point that tells the way, in the space of the root of the form
+ * @param longest how long the way of the corner that moved the most was, in blocks
+ * @param clock   how much of the way each step is at: 0 for the present, 1 for the last one that counts
+ * @param turned  how much the way itself turns, in radians
+ * @param steady  how much of the window it went as fast as in its fastest moment, 0 to 1: under 1 it started or stopped in it
  */
-public record PieceMotion(Vector3f direction, float unit, float length, float longest, float[] clock, float turned)
+public record PieceMotion(Vector3f point, float longest, float[] clock, float turned, float steady)
 {
     /** A way shorter than this (blocks) is not motion. */
     private static final float STILL = 1.0E-4F;
@@ -31,18 +30,15 @@ public record PieceMotion(Vector3f direction, float unit, float length, float lo
     private static final float TELLS = 0.25F;
     /** The same for a step that has a change of direction in the middle, and looks halfway. */
     private static final float HIDES = 0.75F;
-    /** Ticks: how long it takes what came before a sharp change of direction to go away. */
-    private static final float FADE = 1F;
-    /** Where it goes is told by the last eighth of a turn: with more of it, a limb would be pulled along itself and off its joint. */
-    private static final float AIM = (float) Math.PI * 0.25F;
 
     /**
      * A part of the way a piece came, with no sharp change of direction in it.
      *
-     * @param path  the way it is a part of, from its end back
-     * @param share how much it still counts, above 0 and up to 1
+     * @param path the way it is a part of, from its end back
+     * @param from the step of the whole way it starts at, 0 for the present
+     * @param to   the one it ends at
      */
-    public record Leg(PieceMotion motion, MotionPath path, float share)
+    public record Leg(PieceMotion motion, MotionPath path, int from, int to)
     {}
 
     /**
@@ -55,8 +51,7 @@ public record PieceMotion(Vector3f direction, float unit, float length, float lo
     {}
 
     /**
-     * What a piece did up to now since the last sharp change of direction, and what it did before that. The second one goes away little by little, or an arm that
-     * comes back would lose all of its smear in one frame.
+     * What a piece did up to now since the last sharp change of direction, and what it did before that.
      *
      * @return the ones there are, at most two
      */
@@ -71,24 +66,23 @@ public record PieceMotion(Vector3f direction, float unit, float length, float lo
         }
 
         Turn turn = lastTurn(way);
-        PieceMotion last = turn.end() == 0 ? null : of(piece, path, way, turn.end());
+        float window = path.age(path.end());
+        PieceMotion last = turn.end() == 0 ? null : of(piece, path, way, turn.end(), window);
 
         if (last != null)
         {
-            legs.add(new Leg(last, path, 1F));
+            legs.add(new Leg(last, path, 0, turn.end()));
         }
 
-        float share = 1F - (path.age(turn.end()) + path.age(turn.start())) * 0.5F / FADE;
-
-        if (turn.start() < path.end() && share > 0F)
+        if (turn.start() < path.end())
         {
             MotionPath before = path.before(turn.start());
             Vector3f[] older = wayOf(piece, before);
-            PieceMotion first = older == null ? null : of(piece, before, older, Math.max(1, lastTurn(older).end()));
+            PieceMotion first = older == null ? null : of(piece, before, older, Math.max(1, lastTurn(older).end()), window);
 
             if (first != null)
             {
-                legs.add(new Leg(first, before, share));
+                legs.add(new Leg(first, before, turn.start(), turn.start() + first.clock().length - 1));
             }
         }
 
@@ -127,49 +121,27 @@ public record PieceMotion(Vector3f direction, float unit, float length, float lo
         return way;
     }
 
-    private static PieceMotion of(GeometryPiece piece, MotionPath path, Vector3f[] way, int end)
+    /** @param window how long it was looked at, in ticks */
+    private static PieceMotion of(GeometryPiece piece, MotionPath path, Vector3f[] way, int end, float window)
     {
-        Vector3f direction = new Vector3f(way[0]).sub(at(way, turnedBy(way, end, AIM)));
-        float size = direction.length();
-        float unit = size > 0F ? path.blocks(direction.div(size)) : 0F;
-
-        if (!(size * unit > STILL))
-        {
-            return null;
-        }
-
-        /* Past half a turn it is on its way back */
-        float half = turnedBy(way, end, (float) Math.PI);
-        int before = (int) half;
-        float length = length(way, path, before) + path.blocks(at(way, half).sub(way[before]));
         float[] clock = new float[end + 1];
         float longest = fastest(piece, path, end, clock);
 
-        return new PieceMotion(direction, unit, length, longest, clock, turn(way, end));
-    }
-
-    /**
-     * The motion a direction by hand stands for: the vector is what is left behind, so the piece goes against it.
-     *
-     * @return {@code null} for none
-     */
-    public static PieceMotion byHand(MotionPath path, MotionSettings settings)
-    {
-        Vector3f behind = settings.manualWorld() ? path.fromWorld(settings.manual()) : settings.manual();
-        float size = behind == null ? 0F : behind.length();
-
-        if (!(size > STILL))
+        if (!(longest > STILL))
         {
             return null;
         }
 
-        Vector3f direction = new Vector3f(behind).div(-size);
-        float unit = path.blocks(direction);
+        float speed = 0F;
 
-        /* It is written in blocks in both spaces, so a form that is drawn bigger does not make it longer */
-        float length = settings.manual().length();
+        for (int step = 1; step <= end; step++)
+        {
+            float time = path.age(step) - path.age(step - 1);
 
-        return unit > STILL ? new PieceMotion(direction, unit, length, length, new float[] {0F, 1F}, 0F) : null;
+            speed = time > 0F ? Math.max(speed, (clock[step] - clock[step - 1]) / time) : speed;
+        }
+
+        return new PieceMotion(way[0], longest, clock, turn(way, end), speed * window > 0F ? Math.min(1F, 1F / (speed * window)) : 1F);
     }
 
     /** How much a way turns up to a step, in radians, adding up every step. */
@@ -183,7 +155,7 @@ public record PieceMotion(Vector3f direction, float unit, float length, float lo
         {
             before.set(way[step - 1]).sub(way[step]);
 
-            if (before.length() > STILL)
+            if (before.length() > Math.max(STILL, after.length() * TELLS))
             {
                 turned += after.lengthSquared() > 0F ? after.angle(before) : 0F;
                 after.set(before);
@@ -191,44 +163,6 @@ public record PieceMotion(Vector3f direction, float unit, float length, float lo
         }
 
         return turned;
-    }
-
-    /** A place of a way: a step, and the part of the next one. */
-    private static Vector3f at(Vector3f[] way, float place)
-    {
-        int step = (int) place;
-
-        return new Vector3f(way[step]).lerp(way[Math.min(step + 1, way.length - 1)], place - step);
-    }
-
-    /** The place where a way has turned some radians, or the last one when it does not turn that much. */
-    private static float turnedBy(Vector3f[] way, int end, float turn)
-    {
-        Vector3f after = new Vector3f();
-        Vector3f before = new Vector3f();
-        float turned = 0F;
-
-        for (int step = 1; step <= end; step++)
-        {
-            before.set(way[step - 1]).sub(way[step]);
-
-            if (!(before.length() > STILL))
-            {
-                continue;
-            }
-
-            float angle = after.lengthSquared() > 0F ? after.angle(before) : 0F;
-
-            if (turned + angle > turn)
-            {
-                return step - 1 + (turn - turned) / angle;
-            }
-
-            turned += angle;
-            after.set(before);
-        }
-
-        return end;
     }
 
     /**

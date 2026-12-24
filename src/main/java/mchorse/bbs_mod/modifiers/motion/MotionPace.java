@@ -15,7 +15,8 @@ public final class MotionPace
 {
     private final MotionPath path;
     private final MotionTolerance tolerance;
-    private final Map<GeometryPiece.Part, Float> known = new IdentityHashMap<>();
+    /** How much the motion of each step counts. */
+    private final Map<GeometryPiece.Part, float[]> known = new IdentityHashMap<>();
 
     public MotionPace(MotionPath path, MotionTolerance tolerance)
     {
@@ -23,66 +24,56 @@ public final class MotionPace
         this.tolerance = tolerance;
     }
 
-    /** @return how much the motion of the one that goes the fastest counts, by the tolerance, 0 to 1 */
-    public float factor(Iterable<GeometryPiece.Part> parts)
+    /**
+     * @param from the step the part of the way that is looked at starts at, and the one it ends at
+     * @return how much the motion of the one that goes the fastest counts, by the tolerance, 0 to 1
+     */
+    public float factor(Iterable<GeometryPiece.Part> parts, int from, int to)
     {
         float most = 0F;
 
         for (GeometryPiece.Part part : parts)
         {
-            Float factor = this.known.get(part);
+            float[] factors = this.known.computeIfAbsent(part, this::measure);
 
-            if (factor == null)
+            for (int step = from + 1; step <= to; step++)
             {
-                factor = this.path.isStill(part.bone()) ? 0F : this.measure(part);
-                this.known.put(part, factor);
+                most = Math.max(most, factors[step]);
             }
-
-            most = Math.max(most, factor);
         }
 
         return most;
     }
 
-    private float measure(GeometryPiece.Part part)
+    private float[] measure(GeometryPiece.Part part)
     {
+        float[] factors = new float[this.path.end() + 1];
+
+        if (this.path.isStill(part.bone()))
+        {
+            return factors;
+        }
+
         Vector3f corner = new Vector3f();
         Vector3f from = new Vector3f();
         Vector3f to = new Vector3f();
-        float speed = 0F;
 
-        for (int i = 0; i < 8; i++)
-        {
-            part.corner(i, corner);
-            to.set(corner);
-
-            for (int step = 1; step <= this.path.end(); step++)
-            {
-                this.path.at(part.bone(), corner, step, from);
-
-                float move = this.path.blocks(to.sub(from));
-                float time = this.path.age(step) - this.path.age(step - 1);
-
-                speed = time > 0F ? Math.max(speed, move / time) : speed;
-                to.set(from);
-            }
-        }
-
-        return this.tolerance.factor(speed, this.tolerance.looksAtTurn() ? this.turn(part.bone()) : 0F);
-    }
-
-    /** The most a bone turned, in degrees per tick. */
-    private float turn(String bone)
-    {
-        float most = 0F;
-
-        for (int step = 1; step <= this.path.end(); step++)
+        for (int step = 1; step < factors.length; step++)
         {
             float time = this.path.age(step) - this.path.age(step - 1);
+            float move = 0F;
 
-            most = time > 0F ? Math.max(most, this.path.turnOf(bone, step) / time) : most;
+            for (int i = 0; time > 0F && i < 8; i++)
+            {
+                part.corner(i, corner);
+                this.path.at(part.bone(), corner, step - 1, to);
+                this.path.at(part.bone(), corner, step, from);
+                move = Math.max(move, this.path.blocks(to.sub(from)));
+            }
+
+            factors[step] = move > 0F ? this.tolerance.factor(move / time, this.tolerance.looksAtTurn() ? this.path.turnOf(part.bone(), step) / time : 0F) : 0F;
         }
 
-        return most;
+        return factors;
     }
 }

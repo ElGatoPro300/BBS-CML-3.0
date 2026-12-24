@@ -16,6 +16,6 @@ public record ActorPlace(Vector3d position, Matrix4f matrix)
 
     static ActorPlace blend(ActorPlace a, ActorPlace b, double t)
     {
-        return new ActorPlace(new Vector3d(a.position).lerp(b.position, t), new Matrix4f(a.matrix).lerp(b.matrix, (float) t));
+        return new ActorPlace(new Vector3d(a.position).lerp(b.position, t), MotionBlend.between(a.matrix, b.matrix, (float) t));
     }
 }

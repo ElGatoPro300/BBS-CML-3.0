@@ -123,6 +123,32 @@ public final class TimedHistory<S>
         return ahead >= -SMALL_REWIND && ahead <= this.maxGap && this.firstTime() <= start + EPSILON;
     }
 
+    /** Whether from the sample at or before {@code start} up to {@code next}, that is about to be recorded, no two samples are further apart than {@code gap}. */
+    public boolean isClose(double start, double next, double gap)
+    {
+        double after = next;
+
+        for (int i = this.entries.size() - 1; i >= 0 && after > start + EPSILON; i--)
+        {
+            double time = this.entries.get(i).time;
+
+            /* The ones after it are about to be forgotten: the time went back */
+            if (time > next + EPSILON)
+            {
+                continue;
+            }
+
+            if (after - time > gap)
+            {
+                return false;
+            }
+
+            after = time;
+        }
+
+        return true;
+    }
+
     public boolean covers(double time)
     {
         return !this.entries.isEmpty() && time >= this.firstTime() - EPSILON && time <= this.lastTime() + EPSILON;

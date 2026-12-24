@@ -239,7 +239,7 @@ public final class MotionPath
     }
 
     /** Takes a vector of the world to the space of the root, or gives {@code null} for a form with no size. */
-    Vector3f fromWorld(Vector3f vector)
+    public Vector3f fromWorld(Vector3f vector)
     {
         return isFlat(this.world) ? null : new Matrix4f(this.world).invert().transformDirection(vector, new Vector3f());
     }

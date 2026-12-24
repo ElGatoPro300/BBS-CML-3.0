@@ -116,7 +116,7 @@ public final class GeometryChains
                     continue;
                 }
 
-                GeometryDeform deform = entry.effect().prepare(new GeometryPiece(reached.bones(), drawn, reached.weight(), parents, reached.loose()), context);
+                GeometryDeform deform = entry.effect().prepare(new GeometryPiece(reached.bones(), drawn, reached.weight(), parents), context);
 
                 if (deform != null)
                 {

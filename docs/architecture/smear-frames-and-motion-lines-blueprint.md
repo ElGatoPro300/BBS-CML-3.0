@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7 and SF7b done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first test in the game (D-SF26 to D-SF29); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7 and SF7b done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -112,10 +112,11 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF23 | **In the Form scope each body part is a piece of its own**, unless Include body parts is off. Its motion is still seen from outside, so a tree that a character swings follows its arc around the character. It replaces the first version of D-SF22, which made one piece of all (section 23). |
 | D-SF24 | **The motion of a body part is the one that is seen**, also with the modifier on the body part itself. An option, **Own motion**, counts only what it does from the place it hangs from (section 23). |
 | D-SF25 | **A tolerance decides when it smears**, so the modifier can be left on for a whole scene. It looks at the speed (default), at the rotation, or at either of them (section 23). |
-| D-SF26 | **In the Form scope each limb is smeared for what it does by itself**, with what hangs from it, and what it hangs from adds its own. An arm that swings leaves a still body alone, and a body that dashes takes the arm along. In Simple a chosen limb is still one piece (D-SF6). |
-| D-SF27 | **A curved limb only grows.** What leads stays where it is and only what trails is left behind, so it is never thinner than it is. |
+| D-SF26 | **Each limb is smeared for what it does by itself**, with what hangs from it, and what it hangs from adds its own. An arm that swings leaves a still body alone, and a body that dashes takes the arm along. It is so in both modes and both scopes: as the pivot of each limb stays (D-SF30), an arm with an elbow does not break (D-SF6). |
+| D-SF27 | **A curved limb bends, as rings around it that get apart from each other.** The rings may stretch, but are never narrower than the limb is. It replaces a first version where the leading side stayed where it is: that left a trail behind a stiff limb, and the bend is what makes the smear. |
 | D-SF28 | **The speed is the one of the fastest moment of the window**, and not the mean of it, so a smear starts in the first frame and does not leave in one go. |
-| D-SF29 | **What came before a sharp change of direction fades in a tick** instead of vanishing in one frame. It completes D-SF17: from then on only the turn counts. |
+| D-SF29 | **What came before a sharp change of direction goes away as what comes after it grows**, in a tick at an even speed, instead of vanishing in one frame. Something that only stops goes on catching up with where it came from. It completes D-SF17. |
+| D-SF30 | **The pivot of a limb that turns does not move**, in Simple nor in Curved: a smear never takes a limb off its joint. |
 
 ## 5. The source of motion
 
@@ -136,9 +137,9 @@ start of the window).
 - The Step is all of the source: it is asked for a window and gives back the hold before, with the real ticks as its age. Nothing after it knows about Steps.
 - The cut looks at the travel of the actor also when that motion does not count.
 - `MotionPath#within` is the same way without what a bone does, and `MotionPath#before` what came before a step. Both are paths like any other.
-- **Where it goes** is told by the last 45 degrees of the way: with more of it, Simple pulled a limb along itself and off its joint. Its length counts up to half a turn.
 - **A change of direction in the middle of a step** hides: that step looks halfway, and splits the turn in two that seem smooth. It is found by its length, shorter than the ones around it. Without it the smear of a bounce came and went.
-- **What came before the change** is a second part of the way (`PieceMotion.Leg`), that fades in a tick.
+- **What came before the change** is a second part of the way (`PieceMotion.Leg`). Each part counts by its own speed: the idle sway of an arm that just stopped is not a swing.
+- **How it moves now** (`MotionTurn`): around which point it turns, how much of its motion is a turn, and how fast each of its points goes.
 - **A step that hardly moves does not say where the piece goes** (under a quarter of the one after it). When a sample falls right on a bounce, the step around it is tiny and looks anywhere, and it hid the bounce: found in the review of SF7, and it was so in Simple too.
 - `MotionPaths` keeps the paths of a draw, so the pieces of a modifier and several modifiers share theirs.
 - **Blocks are of the world**: speeds and lengths are the same on a form drawn bigger or smaller.
@@ -211,59 +212,62 @@ Manual takes the vector as the path and skips 1 and 2.
 
 **The mean of the window was wrong** (first test in the game, 2026-12-24). A limb at 0.7 blocks per tick took almost a tick to pass the minimum of 0.3, and then its smear came in whole within two frames.
 
+**A big `amount` does not make it jump.** Over 1 it goes on along the way further than the window, but not while the limb starts or stops in it (`PieceMotion#steady`): there it is left behind as much as it came. An `amount` of 235 filled all the limit in the first frame, and emptied it in the last one.
+
 ### 6.2 Simple
 
-`u` is the direction of the motion of the centre of the piece, `w` the width of its box along `u` and `L` the length. A point moves by
+The piece stands **halfway back** along its way, and is stretched to reach both ends of it:
 
 ```text
-t  = (max(u) - p·u) / w          0 at the leading side, 1 at the trailing one
-p' = p - u · L · (t - lead)
+M = P(1/2) · stretch along u by 1 + D / w, around c
+
+P(s)  where the piece was, s of the way back
+D     from where the point that tells its way is to where it was, straight; u its direction, w what the piece measures along it
+c     the middle of the piece. In a turn, its pivot
 ```
 
-This is one matrix, a scale along `u` that keeps the leading side still (with `lead` at 0). It is built in the space of the root of
-the form and multiplied **in front of** the matrix of each bone when it is drawn, not pushed on the stack while the tree is walked. So a child is not
-stretched twice, and an item or an armor takes the same matrix. Normals use the inverse transpose.
+- **In a straight movement** that is a scale that keeps the leading side still (with `lead` at 0), as it always was.
+- **In a turn the pivot stays** (D-SF30), and the limb gets wider and does not shear. What is next to the pivot goes nowhere, and one matrix is for all of it, so there it gets half as wide. `MotionTurn#turns` says how much of each there is.
+- **Two plans before this one were wrong.** Straight back from the front of the piece, the shoulder was pulled away as far as the hand. And with all the form as one piece, everything leaned with an arm.
+- It is one matrix for each limb, built in the space of the root of the form and multiplied **in front of** the one of the bone when it is drawn. The ones of what it hangs from go in front of it. An item or an armor takes the same matrix. Normals use the inverse transpose.
+- `squash` thins the other two axes to keep the volume, around the same place. `w` has a minimum of 1/16 of a block.
 
-`squash` thins the other two axes to keep the volume. `w` has a minimum of 1/16 of a block.
-
-**A piece that spins in place** (D-SF16). Its corners are fast and its centre hardly moves, so the direction of the centre would be noise and the smear would flicker. There the direction and the length come from **one fixed point**
-of the box, the middle of its upper front edge, which moves whatever the axis of the spin: a head that turns stretches the way its face goes. The change from the centre to that point is gradual, by how little the centre
-moves next to the corners: only that point under a tenth, only the centre over three tenths (first guess, SF4). The front is the low Z of the box of the limb, the face of a cubic model; SF11 checks it for the other formats. The result can look odd, which is accepted: the author takes the limb out of the scope if it is not wanted. A piece with no motion at all has nothing to follow, and Manual is the way there.
+**A limb that spins in place** (D-SF16) hardly moves its centre. The point that tells its way is there the middle of the upper front edge of its box, which moves whatever the axis is. The change from the centre to that point is gradual, by how little the centre
+moves next to the corners: only that point under a tenth, only the centre over three tenths. The front is the low Z of the box of the limb, the face of a cubic model; SF11 checks it for the other formats.
 
 ### 6.3 Curved
 
-Each point slides back along **its own** path, by how much it trails:
+Each point slides back along **its own** path, by how much of the motion it takes part in:
 
 ```text
-v  = where the point goes now
-t  = how much of the box of its limb there is in front of it along v, next to all of it along v
-     0 in the first 40%, 1 at the trailing side
-p' = path(p, t · part)           part: how much of the way is gone back along
+r  = how fast the point goes, next to the fastest one of the limb: 0 at the pivot, 1 at the tip
+s  = 0 at the leading side of all that moves, 1 at the trailing one
+t  = r · s in a straight movement, r in a turn, and in between by how much of it is a turn
+p' = path(p, t · part) + what its ring lost           part: how much of the way is gone back along
 ```
 
-- **What leads stays**, so the limb is where it is and gets longer behind (D-SF27). In a swing the hand opens a fan and the shoulder stays, and an elbow that is bent keeps its thickness.
-- **The box is the one of what the point is part of** (`BoneDeform#body`): the limb, or the item it holds. The armor and what is on the head use the one of their limb, so the skin does not show through.
-- **It is asked about by the way each point goes**, so something that spins in place has a leading side on each half, with nothing special for it.
-- **One motion after the other** (`SmearLimbs`): what the limb does next to the one it hangs from, then what that one does, up to the form. All of them ask about where the point is, and not about where another one left it.
-- The box is taken 60% bigger (`SOFT`), so a side that only just looks ahead does not turn from trailing to leading at once.
-- **Two plans before this one were wrong.** With `t` along the direction of each vertex over the whole piece nothing was in front of anything (SF7). With one direction for all the piece, a forearm that is bent and goes askew was squeezed into a blade, and in the Form scope an arm was left behind instead of stretched (first test in the game).
-- In a straight movement it is **not** the same as Simple any more: there every limb gets longer behind, and Simple stretches the whole figure.
+- **In a turn a ring goes whole**: the shoulder stays, each ring is left behind more than the one before it, and the hand is the last one. So the limb bends the way it came (D-SF27).
+- **Rings that slide past each other make a limb thin**, as a stack of cards that leans. `SmearRings` looks at the space around the middle line of the limb in 17 places, finds the direction it got thinner in and by how much, and gives it back. Outside the game the thinnest ring of a swing is 0.99 of what it is as a mean, and 0.90 at least.
+- **In a straight movement it is the same as Simple**, and cuts nothing.
+- **One motion after the other** (`SmearLimbs`): the limb bends, and then what it hangs from takes it along as it is, up to the form. Asked about where the point was before it bent, a body that dashes turned the rings of its arm inside out.
+- Next to the pivot it hardly bends (`JOINT`), or there would be a corner.
+- **It was tried with the film of the author**: `player/steve`, an arm that turns 254 degrees in 2 ticks, with the idle sway of the model. The plans before this one were tried with an invented arm, and what they did in the game was not seen:
+  - One direction for all of the form (SF7). In a still player that direction was the idle sway of the *other* arm, amplified. It bent the limb by chance, and when it went across it squeezed it into a blade.
+  - The leading side stays and the trailing one is left behind. It was a fan behind a stiff arm, with the shoulder turned inside out.
 - **Between two samples a bone turns around the point it turned around** (`MotionCurve`): a hand follows an arc and not its chord, also under a Step.
-- **The turn is never more than 180 degrees**, whatever `amount` is. Past the start of the window it goes on as in its second half, and something that was growing stops there when there is nothing left of it.
-- `lead` pushes the leading side forward along the present direction, by as much as its own way is long. It does not read the future, which a live form does not have.
+- **The turn is never more than 180 degrees**, whatever `amount` is. Something that was growing stops where there is nothing left of it.
+- `lead` pushes it forward along the present direction. It does not read the future, which a live form does not have.
 - `noise` makes some parts shorter, for ragged ends. The pattern is stuck to the limb at rest (`SmearNoise`), and the edges are cut by the width of its parts.
 - The normal of a point comes from its **neighbours in the grid** after they moved, not from the face at rest nor from each cell: the first looks like a flat
   sticker over a bend and the second shows facets. The tangents for the shader packs are made with them.
 
-A cube has 8 corners, so a face is cut before it is deformed. A face that turns is cut along **both** sides: long cells crease into a sawtooth when a face twists.
+A cube has 8 corners, so a face is cut before it is deformed.
 
-**How much is decided by each edge** (D-SF19), into 1, 2, 4, 8 or 16 parts, by how much of the way from the leading side to the trailing one it covers:
+**How much is decided by each edge** (D-SF19), into 1, 2, 4, 8 or 16 parts, by how much of the way there is from one end of it to the other:
 
 ```text
-parts = share of the way through the box · max(4, sqrt(turn · length of the way / (8 · tolerance)) / part of the box that is left behind)
+parts = share of the way between its ends · sqrt(turn · length of the way / (8 · tolerance))
 ```
-
-An edge across the way needs an eighth of that. In something that spins in place every edge turns, so they all count as if they went along, up to 8 parts.
 
 - An edge that is short enough needs no cut. So a dense mesh is not touched, and a big flat face in the middle of a dense mesh is.
 - **The answer depends only on the edge**: its two ends at rest, their bones and the turn. The two faces that share it get the same points, whatever their order, their material or their limb, so the mesh does not open. An edge between two pieces takes the larger turn of the two.
@@ -440,6 +444,8 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 
 - Each one has **the motion the actor had at its moment** (`MotionScene.Copy`, `MotionBakes#beginCopy`), seen from the place the copy has: one that is turned smears the way it moves in the world.
 - The record of the actor reaches as far back as its copies (`MotionBakes#reach`). In a film, what is not known is worked out for the actor and all its copies at once (`FilmMotion#find`), and kept while the film stays where it is.
+- **A film that is dragged is worked out too** (`MotionRecord#reaches`): what was drawn is only enough when its frames are less than a tick apart. Tick by tick an arm can turn 127 degrees from one to the next, and nobody saw what it did in between.
+- **Between two moments that are known a bone turns** (`MotionBlend`), with the maths of `MotionCurve`. It went straight from one matrix to the other, which shrinks what turns: an arm was a third of its size halfway through a wide swing. That was the limb that got small when the film was dragged (third test in the game, 2026-12-24). It also covers a live form in a slow game, where nothing can be worked out. 9 moments of 40 bones take 46 microseconds.
 - A copy that is left in the world with a live pose (*Position*, *Follow all*) does not travel, so only its limbs smear. A frozen one keeps the smear of the moment it was taken.
 - The copies are drawn before the actor. One that shows the present (an Array with no delay) has the motion of the frame before while things move.
 
@@ -622,7 +628,7 @@ variables and one set of texts.
 | `modifiers/smear/`: `SmearModifier`, `SmearEffect`, `SmearDeform` (SF1b), `SmearModifierType`, `SmearVariables` (SF4), `SmearMode` (SF7) | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
 | `ModifierCapability` | Domain, used | Registers the two tables; the collector does not change (SC4) |
-| `modifiers/motion/`: `FormMotion`, `MotionTrack`, `MotionHolds`, `MotionRecord`, `MotionPast`, `ActorPlace`, `FormPlace` | Domain, new (SF2) | The motion of a form out of what is known of everything it hangs from, and how a Step reaches back |
+| `modifiers/motion/`: `FormMotion`, `MotionTrack`, `MotionHolds`, `MotionRecord`, `MotionPast`, `MotionBlend`, `ActorPlace`, `FormPlace` | Domain, new (SF2) | The motion of a form out of what is known of everything it hangs from, and how a Step reaches back |
 | `forms/renderers/`: `FormGeometry`, `WholeGeometrySource` | Adapter, new (SF5) | What is done to any form in a draw, and a form without bones as one thing |
 | `forms/renderers/model/`: `LimbGeometrySource`, `SkinnedGeometrySource`; `BOBJBone.shape` | Adapter and domain, new (SF5) | What the models share, and the bones of a skinned one |
 | `forms/renderers/mob/`: `MobMeasurer`, `MobMeasure`, `MobGeometrySource`, `MobShape` | Adapter, new (SF5) | Where the bones of a mob are before it is drawn, and what is done to each one |
@@ -631,8 +637,8 @@ variables and one set of texts.
 | `modifiers/motion/` (client): `MotionBakes`, `MotionBake`, `MotionScene`, `LiveMotion`; `film/FilmMotion` | Adapter, new (SF2) | Record what is drawn, evaluate the past of a film |
 | `CopyAdapters` | Adapter, changed | The bake is armed by whoever needs it, with the longest window |
 | `cubic/render/`: `LimbTriangles`, `LimbMesh`, `DeformedLimb`, `LimbMeshes` | Adapter, new (SF6) | The faces of a limb at rest, and its shapes: bent, deformed, or both |
-| `modifiers/motion/`: `MotionCurve`, `MotionPace` | Domain, new (SF7) | The way of a bone as a line that can be asked at any place, around its pivot; and how fast something goes |
-| `modifiers/smear/`: `SmearMode`, `SmearCurve`, `SmearNoise`, `SmearLimbs`, `SmearPull` | Domain, new (SF7) | Curved and its ragged ends; the smear of each limb by itself, and what one motion does |
+| `modifiers/motion/`: `MotionCurve`, `MotionPace`, `MotionTurn` | Domain, new (SF7) | The way of a bone as a line that can be asked at any place, around its pivot; how fast something goes, and how it moves now |
+| `modifiers/smear/`: `SmearMode`, `SmearCurve`, `SmearRings`, `SmearNoise`, `SmearLimbs`, `SmearPull` | Domain, new (SF7) | Curved, the thickness of its rings and its ragged ends; the smear of each limb by itself, and what one motion does |
 | `modifiers/geometry/mesh/ShellSpace` | Domain, new (SF7) | Which point of a limb a point of its shell is in front of |
 | `cubic/render/vao/DeformedVaos` | Adapter, new (SF7) | The shells of a limb whose points are moved |
 | `modifiers/geometry/ShapedStack` | Adapter, new (SF6) | A stack that knows what a geometry modifier did to it, for the shells around a form |
@@ -687,7 +693,9 @@ the lines can also go before Curved.
 Without the game: compile, `check_modifier_type_contract.py`, `check_modifier_capability.py`, `check_modifier_preset.py`, and the parity of the languages. The maths is
 checked with throwaway fixtures, kept out of the commit:
 
-- In a turn, the pivot does not move and the leading side stays. What a limb covered it still covers.
+- Curved and Simple agree in a straight movement.
+- In a turn the pivot does not move, in both modes, and no ring is narrower than the limb.
+- The film of the author, drawn frame by frame with the real model and its idle sway, before anything is called done.
 - A limb that moves alone leaves the rest as it is, in both modes, and a smear never changes in a frame by more than the limb moved, but for a change of direction.
 - No gap between the faces of a cut cube, nor between two bones of a piece, nor between two materials of a scene, nor between a dense part and a coarse one.
 - A dense mesh comes out with the same faces it had. The cuts are the same with a shape key and without, and for a model saved in other units.
@@ -721,7 +729,7 @@ In the game (the author, or on request):
 - [ ] Pause, edit a key and move it: the smear follows. Step Interpolation of 2 and 5 ticks: the smear stays for the whole hold.
 - [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
 - [ ] An outline (Geometry) around the form and around every cube, with a long smear: as thick as without it.
-- [ ] **After the first test:** an arm that swings 270 degrees on a still player, in Simple and in Curved, with the elbow straight and bent. Only the arm changes, it starts with the movement and it is never thinner. The same going back and forth, and while running.
+- [ ] **After the second test:** the arm that turns 254 degrees in 2 ticks, in Simple and in Curved. The arm bends and keeps its thickness, the shoulder stays, nothing odd behind it, and it catches up little by little when it stops. The same going back and forth, while running, and with a sword.
 - [ ] **Curved** on a model with cubes, an OBJ and one whose limbs bend: a sword swing, a spin of the whole body, a head that turns. The leading side stays and the other one leaves an arc.
 - [ ] Curved with an outline (Geometry) around the form and around every cube, a gradient, glint, a colour mask, half transparent, and with a shader pack: nothing comes off the limb nor opens.
 - [ ] Curved with a sword, a block, a shield and a trident in the hand; armor with a trim, dyed and enchanted; elytra; a skull and a block on the head. They follow the curve of their limb, and the skin does not show through the armor.
@@ -734,6 +742,7 @@ In the game (the author, or on request):
 - [ ] A model with several materials, with *Separate bones*. Elytra, a skull and a spyglass in use.
 - [ ] An arm swing with an item and armor, alone and while running, with the three options of motion.
 - [ ] The same frame reached by playing, by scrubbing and in an exported video.
+- [ ] **After the third test:** drag the paused film over the swing, forwards and backwards, slowly and fast, with an amount of 1 and of 5.1. The limb keeps its size in both modes, and each tick looks as it does when the film plays.
 - [ ] Under a Step of 4 ticks, and above and below a Trail and an Array.
 - [ ] A teleport and the first tick of a film.
 - [ ] Manual on a still pose, in the form editor and in a model block.
@@ -757,12 +766,12 @@ In the game (the author, or on request):
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
 - **A body part that goes along with a curved limb** (Limb scope) is stretched as in Simple: it is a form with its own way of being drawn. In the Form scope it has a curve of its own.
 - **The parallax of a shader pack on a curved item or armor** can be off: the pack works out the middle of the texture of each quad by itself, and the quads are cut.
-- **A curved limb with an elbow that bends as it swings** can leave up to an eighth of what it covers a little behind (3% as a mean, outside the game). A swing on an axis that is far from square with the limb has some cells that are badly lit (1% of its surface).
-- **Simple in a wide turn with a bent elbow** pulls the arm off its shoulder: it is one matrix for all of it. Curved is the mode for a swing.
-- **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, fades in a tick (D-SF29).
+- **An elbow that bends a lot while the shoulder swings** can still leave some ring thinner (in about one of 14 random cases outside the game).
+- **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, goes away little by little (D-SF29).
 - **The outline (Geometry) of a flat form** (billboard, image, video, framebuffer, label, extruded) gets thicker the way the form is stretched. Its shell is made from the image, and SF10 replaces it with `FlatMesh`. **An item that is a flat sprite** (a sword, an apple) is outlined from its image too, so it is one of these. The one of a block, an item with volume or a structure stays as thick as it was since SF6: the stack of the form knows what part of it is the smear (`ShapedStack`).
 - **What a mob draws without cubes on one bone** (the block of an enderman, the mushrooms of a mooshroom) goes with the whole form but not with a chosen limb.
 - **The copies after a jump.** Until what was drawn reaches back to them, their past is worked out in each frame: some evaluations more for each copy. To be measured in the game with a long Trail.
+- **A film that plays under 20 frames in a second** has its past worked out in each frame, as when it is dragged. The physics cannot be worked out, so there they do not count in the smear.
 - **A limb scaled to exactly 0 along one side** has no way back to its own space, so it is drawn with no smear.
 - **A body part is measured at rest.** One that is animated a lot, along with a chosen limb, can leave its leading side a little off. Its own smear, in the Form scope, is measured as it is posed.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.

@@ -17,35 +17,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Curved smear: what trails is left behind along the way it came, and what leads stays where it is, so a limb gets longer and never thinner than it is.
- * Each point tells it by itself, from the way it goes and the box of what it is part of: how much of the box there is in front of it and how much behind.
- * Zero-UI.
+ * The Curved smear: each point is left behind along the way it came. In a turn, what is far from the joint is left behind the most, so the limb bends: it is as
+ * rings around it that get apart from each other, and are never narrower than the limb is ({@link SmearRings}). What goes straight is left behind from its
+ * leading side to the trailing one, as in {@link SmearDeform}. Zero-UI.
  */
 public final class SmearCurve implements MeshDeform
 {
     /** Places of the way that are worked out; between two of them it is straight. */
     private static final int STEPS = 16;
-    /** The most parts an edge is cut into in something that turns in place, where every edge is. */
-    private static final int MAX_SPIN_PARTS = 8;
-    /** How many times fewer parts an edge across the way needs. */
-    private static final float ACROSS = 0.125F;
-    /** The parts of what goes from the leading side to the trailing one: they are not left behind evenly. */
-    private static final int SIDES = 4;
     /** How far from the curve an edge may be, in blocks: a sixth of a texel. */
     private static final float TOLERANCE = 0.01F;
-    /** The part of the way that tells where a point goes now. */
-    private static final float NOW = 1F / 256F;
     /** A way shorter than this, in the units of the root, is none. */
     private static final float STILL = 1.0E-7F;
-    /** How much bigger the box is taken, so a side that only just looks ahead does not turn from trailing to leading at once. */
-    private static final float SOFT = 0.6F;
-    /** The part of the way through the box, from the leading side, that stays; and the one at the trailing side that is all the way back. */
-    private static final float LEADS = 0.4F;
-    private static final float TRAILS = SOFT / (2F + 2F * SOFT);
-    /** Something thinner than this has no sides to tell apart (blocks). */
-    private static final float FLAT = 1.0E-3F;
-    /** The centre of something that turns in place moves less than this next to its corners. */
-    private static final float SPIN = 0.3F;
+    /** How much of its reach, next to the joint, a limb hardly bends in: without it there would be a corner there. */
+    private static final float JOINT = 0.15F;
     /** Numbers of a matrix that moves points. */
     private static final int SIZE = 12;
 
@@ -55,39 +40,68 @@ public final class SmearCurve implements MeshDeform
     private final float squash;
     private final SmearNoise noise;
     private final Matrix4f nearest;
-    private final Map<GeometryPiece.Part, Look> looks = new IdentityHashMap<>();
+    private final Map<GeometryPiece.Part, SmearRings> rings = new IdentityHashMap<>();
     private GeometryKey key;
 
     private static final class Way
     {
         private final SmearPull pull;
         private final int steps;
-        /** Where a point was just before now, and at each place of the way: one matrix after the other. */
-        private final float[] now = new float[SIZE];
+        /** Where a point was at each place of the way: one matrix after the other. */
         private final float[] places;
+        /** Where all that moves goes, the place of its middle along that, and how much it measures. */
+        private final Vector3f goes;
+        private final float centre;
+        private final float width;
+        /** How much of the way is left behind in the middle, and from the leading side to the trailing one. */
+        private final float middle;
+        private final float sides;
+        /** How many parts a unit of an edge needs, along where it goes and along the limb. */
+        private final float along;
+        private final float across;
 
         private Way(SmearPull pull)
         {
+            GeometryPiece piece = pull.piece();
+            float turns = pull.turn().turns();
+
             this.pull = pull;
             this.steps = pull.curve().isLine() ? 1 : STEPS;
             this.places = new float[(this.steps + 1) * SIZE];
-
-            write(pull.curve().at(NOW), this.now, 0);
 
             for (int i = 0; i <= this.steps; i++)
             {
                 write(pull.curve().at(pull.part() * i / this.steps), this.places, i * SIZE);
             }
+
+            Vector3f goes = pull.turn().goes(piece.centre(new Vector3f()), new Vector3f()).normalize();
+
+            /* What turns around its own middle goes nowhere, and it has no sides either */
+            this.goes = goes.isFinite() ? goes : new Vector3f(0F, 1F, 0F);
+            this.width = Math.max(piece.max(this.goes) - piece.min(this.goes), pull.minWidth());
+            this.centre = piece.max(this.goes) - this.width * 0.5F;
+            /* In a turn a ring goes whole */
+            this.middle = (1F + turns) * 0.5F;
+            this.sides = 1F - turns;
+
+            /* An edge strays from its curve by an eighth of the way for each radian it turns */
+            float parts = this.steps == 1 ? 0F : (float) Math.sqrt(pull.curve().bend() * pull.part() * pull.length() * pull.unit() / (8F * TOLERANCE));
+
+            this.along = parts * this.sides / this.width;
+            this.across = parts * pull.turn().rate();
         }
 
-        /** Where a point goes now, not of length 1. */
-        private Vector3f goes(Vector3f point, Vector3f dest)
+        /** @param goes how far the point went in the last instant */
+        private float back(Vector3f point, float goes)
         {
-            return dest.set(
-                point.x - along(this.now, 0, 0, point.x, point.y, point.z),
-                point.y - along(this.now, 0, 1, point.x, point.y, point.z),
-                point.z - along(this.now, 0, 2, point.x, point.y, point.z)
-            );
+            float reach = Math.min(1F, goes / this.pull.turn().fastest());
+
+            reach = reach * reach * (1F + JOINT) / (reach + JOINT);
+
+            /* What another motion took further than its sides is on that side, or it would be stretched twice */
+            float side = Math.max(-0.5F, Math.min(0.5F, (point.dot(this.goes) - this.centre) / this.width));
+
+            return reach * (this.middle - side * this.sides);
         }
 
         /** How long all the way of a point is: straight to its middle, and from there to its end. */
@@ -99,153 +113,78 @@ public final class SmearCurve implements MeshDeform
             return point.distance(middle) + middle.distance(end);
         }
 
-        private Vector3f at(int step, Vector3f point, Vector3f dest)
+        private void at(int step, Vector3f point, Vector3f dest)
         {
             int at = step * SIZE;
 
-            return dest.set(
-                along(this.places, at, 0, point.x, point.y, point.z),
-                along(this.places, at, 1, point.x, point.y, point.z),
-                along(this.places, at, 2, point.x, point.y, point.z)
+            dest.set(
+                along(this.places, at, point.x, point.y, point.z),
+                along(this.places, at + 1, point.x, point.y, point.z),
+                along(this.places, at + 2, point.x, point.y, point.z)
             );
         }
     }
 
-    /** What the points are part of, as each motion sees it. */
-    private static final class Look
+    /** Moves points one by one. */
+    private static final class Mover
     {
-        private final Matrix4f toBox;
-        private final Vector3f centre;
-        private final Vector3f half;
-        private final boolean flatX;
-        private final boolean flatY;
-        private final boolean flatZ;
-        /** The middle in the space of the root, the way it goes, and how much it measures along it. */
-        private final Vector3f middle;
-        private final Vector3f[] goes;
-        private final float[] widths;
-        /** Whether it turns in place, so its middle does not tell where it goes. */
-        private final boolean[] spins;
-        /** How many parts a unit of an edge along each way needs. */
-        private final float[] densities;
+        private final Way[] ways;
+        private final float lead;
+        private final Vector3f goes = new Vector3f();
+        private final Vector3f spare = new Vector3f();
+        private final Vector3f other = new Vector3f();
 
-        private Look(GeometryPiece.Part body, Way[] ways)
+        private Mover(Way[] ways, float lead)
         {
-            AABB box = body.box();
+            this.ways = ways;
+            this.lead = lead;
+        }
 
-            this.toBox = new Matrix4f(body.matrix()).invert();
-            this.half = new Vector3f((float) box.w, (float) box.h, (float) box.d).mul(0.5F);
-            this.centre = new Vector3f((float) box.x, (float) box.y, (float) box.z).add(this.half);
-            this.flatX = this.half.x < FLAT;
-            this.flatY = this.half.y < FLAT;
-            this.flatZ = this.half.z < FLAT;
-            this.half.max(new Vector3f(FLAT));
-            this.middle = body.centre(new Vector3f());
-            this.goes = new Vector3f[ways.length];
-            this.widths = new float[ways.length];
-            this.spins = new boolean[ways.length];
-            this.densities = new float[ways.length];
-
-            for (int i = 0; i < ways.length; i++)
+        private void move(Vector3f point, float keep, float squash)
+        {
+            /* A limb bends, and then it is what it hangs from that takes it along as it is */
+            for (Way way : this.ways)
             {
-                this.see(body, ways[i], i);
+                float goes = way.pull.turn().goes(point, this.goes).length();
+
+                /* The pivot of a turn stays */
+                if (goes > STILL)
+                {
+                    this.pull(way, point, way.back(point, goes) * keep - this.lead, squash);
+                }
             }
         }
 
-        private void see(GeometryPiece.Part body, Way way, int index)
+        /** @param back how much of the way the point goes back; under 0 it goes on instead */
+        private void pull(Way way, Vector3f point, float back, float squash)
         {
-            Vector3f corner = new Vector3f();
-            Vector3f goes = way.goes(this.middle, new Vector3f());
-            Vector3f other = new Vector3f();
-            float middle = goes.length();
-            float most = 0F;
-            float widest = 0F;
+            float length = back < 0F || squash > 0F ? way.length(point, this.spare, this.other) : 0F;
 
-            for (int i = 0; i < 8; i++)
+            if (squash > 0F)
             {
-                float move = way.goes(body.corner(i, corner), other).length();
+                /* Across the way it goes, to the middle; it gets as thin as its own way is long, so nothing changes near the pivot of a turn */
+                way.pull.piece().centre(this.spare).sub(point);
+                this.spare.sub(this.goes.set(way.goes).mul(this.spare.dot(way.goes)));
+                point.add(this.spare.mul((1F - (float) (1D / Math.sqrt(1F + length / way.width))) * squash));
+            }
 
-                if (move > most)
+            if (back < 0F)
+            {
+                /* In front it goes on straight: what comes next is not known */
+                if (way.pull.turn().goes(point, this.goes).length() > STILL)
                 {
-                    most = move;
-
-                    if (middle < SPIN * move)
-                    {
-                        goes.set(other);
-                    }
+                    point.add(this.goes.normalize().mul(-back * length));
                 }
 
-                widest = Math.max(widest, corner.distance(this.middle) * 2F);
+                return;
             }
 
-            float min = Float.MAX_VALUE;
-            float max = -Float.MAX_VALUE;
+            float step = back * way.steps;
+            int from = Math.min(way.steps - 1, (int) step);
 
-            goes.normalize();
-
-            for (int i = 0; i < 8; i++)
-            {
-                float place = body.corner(i, corner).dot(goes);
-
-                min = Math.min(min, place);
-                max = Math.max(max, place);
-            }
-
-            this.goes[index] = goes;
-            this.spins[index] = middle < SPIN * most;
-            this.widths[index] = Math.max(this.spins[index] ? widest : max - min, FLAT);
-
-            /* An edge strays by an eighth of the way for each radian it turns, and only what is between the two sides is left along the way. In something that
-             * turns in place the edges turn too, by a quarter of themselves */
-            float turn = way.steps == 1 ? 0F : way.pull.curve().bend() * way.pull.part();
-            float strays = turn * (way.pull.length() + (this.spins[index] ? 2F * this.widths[index] : 0F)) * way.pull.unit() / (8F * TOLERANCE);
-            float parts = (float) Math.sqrt(strays) / (1F - LEADS - TRAILS);
-
-            this.densities[index] = Math.max(SIDES, parts) / this.widths[index];
-        }
-
-        /** @param edge an edge, in the space of the root */
-        private float parts(Vector3f edge)
-        {
-            float length = edge.length();
-            float most = 0F;
-
-            for (int i = 0; i < this.goes.length; i++)
-            {
-                float parts = this.spins[i] ? Math.min(MAX_SPIN_PARTS, length * this.densities[i]) : Math.max(Math.abs(edge.dot(this.goes[i])), length * ACROSS) * this.densities[i];
-
-                most = Math.max(most, parts);
-            }
-
-            return most;
-        }
-
-        /** @return how much of its way a point is left behind, by its place and the way it goes (both are changed): 0 for what leads, 1 for what trails */
-        private float trails(Vector3f point, Vector3f goes)
-        {
-            this.toBox.transformPosition(point).sub(this.centre).div(this.half);
-            this.toBox.transformDirection(goes).div(this.half);
-
-            float ahead = Math.min(ahead(point.x, goes.x, this.flatX), Math.min(ahead(point.y, goes.y, this.flatY), ahead(point.z, goes.z, this.flatZ)));
-            float behind = Math.min(ahead(point.x, -goes.x, false), Math.min(ahead(point.y, -goes.y, false), ahead(point.z, -goes.z, false)));
-            float part = (ahead / (ahead + behind) - LEADS) / (1F - TRAILS - LEADS);
-
-            return part > 0F ? Math.min(part, 1F) : 0F;
-        }
-
-        /** How far the side of the box in front of a place is, along one axis. Both sides of a sheet are the one in front. */
-        private static float ahead(float place, float goes, boolean flat)
-        {
-            float speed = Math.abs(goes);
-
-            if (!(speed > 0F))
-            {
-                return Float.MAX_VALUE * 0.25F;
-            }
-
-            float at = flat ? 1F : Math.max(-1F, Math.min(1F, goes > 0F ? place : -place));
-
-            return Math.min((1F + SOFT - at) / speed, Float.MAX_VALUE * 0.25F);
+            way.at(from, point, this.spare);
+            way.at(from + 1, point, this.other);
+            point.set(this.spare).lerp(this.other, step - from);
         }
     }
 
@@ -257,9 +196,9 @@ public final class SmearCurve implements MeshDeform
         }
     }
 
-    private static float along(float[] matrix, int at, int axis, float x, float y, float z)
+    private static float along(float[] matrix, int at, float x, float y, float z)
     {
-        return matrix[at + axis] * x + matrix[at + 3 + axis] * y + matrix[at + 6 + axis] * z + matrix[at + 9 + axis];
+        return matrix[at] * x + matrix[at + 3] * y + matrix[at + 6] * z + matrix[at + 9];
     }
 
     /**
@@ -283,23 +222,25 @@ public final class SmearCurve implements MeshDeform
         return this.nearest;
     }
 
-    private Look look(GeometryPiece.Part body)
-    {
-        return this.looks.computeIfAbsent(body, (key) -> new Look(key, this.ways));
-    }
-
     @Override
     public int cuts(GeometryEdge edge, BoneDeform bone)
     {
-        Look look = this.look(bone.body());
-        Vector3f way = new Vector3f(edge.b()).sub(edge.a());
+        Vector3f side = new Vector3f(edge.b()).sub(edge.a());
 
         /* As long as it is at rest */
-        way.mul(edge.length() / Math.max(way.length(), Float.MIN_NORMAL));
-        bone.toRoot().transformDirection(way);
+        side.mul(edge.length() / Math.max(side.length(), Float.MIN_NORMAL));
+        bone.toRoot().transformDirection(side);
 
-        /* What is almost a whole number is that number: the edges of a box are as long as its sides */
-        int cuts = (int) Math.min(GeometryMesh.MAX_PARTS, Math.ceil(look.parts(way) - 0.01F));
+        float length = side.length();
+        float parts = 1F;
+
+        for (Way way : this.ways)
+        {
+            parts = Math.max(parts, Math.max(Math.abs(side.dot(way.goes)) * way.along, length * way.across));
+        }
+
+        /* What is almost a whole number is that number */
+        int cuts = (int) Math.min(GeometryMesh.MAX_PARTS, Math.ceil(parts - 0.01F));
 
         return this.noise.isNone() ? cuts : Math.max(cuts, (int) Math.ceil(edge.length() / this.noise.size()));
     }
@@ -307,40 +248,21 @@ public final class SmearCurve implements MeshDeform
     @Override
     public void move(GeometryPoints points)
     {
-        Look look = this.look(points.body());
-
-        /* What is flattened has no sides */
-        if (!look.toBox.isFinite())
-        {
-            return;
-        }
-
+        Mover mover = new Mover(this.ways, this.lead);
+        SmearRings rings = this.rings.computeIfAbsent(points.body(), (body) -> this.rings(body, mover));
         float[] positions = points.positions();
-        float[] back = new float[this.ways.length];
         Vector3f point = new Vector3f();
-        Vector3f goes = new Vector3f();
-        Vector3f spare = new Vector3f();
-        Vector3f other = new Vector3f();
+        Vector3f missing = new Vector3f();
 
         for (int i = 0; i < positions.length; i += 3)
         {
             point.set(positions[i], positions[i + 1], positions[i + 2]);
 
-            float keep = this.noise.isNone() ? 1F : this.keep(points.toFaces().transformPosition(point, spare));
+            float keep = this.noise.isNone() ? 1F : this.keep(points.toFaces().transformPosition(point, missing));
 
-            /* All of them are asked about where the point is, and not about where another one left it */
-            for (int way = 0; way < back.length; way++)
-            {
-                back[way] = this.ways[way].goes(point, goes).length() > STILL ? look.trails(spare.set(point), goes) * keep - this.lead : Float.NaN;
-            }
-
-            for (int way = 0; way < back.length; way++)
-            {
-                if (!Float.isNaN(back[way]))
-                {
-                    this.pull(this.ways[way], look, way, point, back[way], goes, spare, other);
-                }
-            }
+            rings.missing(point, missing).mul(keep);
+            mover.move(point, keep, this.squash);
+            point.add(missing);
 
             positions[i] = point.x;
             positions[i + 1] = point.y;
@@ -348,42 +270,25 @@ public final class SmearCurve implements MeshDeform
         }
     }
 
+    /** The middle line of a limb, or of what it holds, goes along the longest side of its box. */
+    private SmearRings rings(GeometryPiece.Part body, Mover mover)
+    {
+        AABB box = body.box();
+        Vector3f half = new Vector3f((float) box.w, (float) box.h, (float) box.d).mul(0.5F);
+        Vector3f middle = new Vector3f((float) box.x, (float) box.y, (float) box.z).add(half);
+        int longest = half.maxComponent();
+        Vector3f along = new Vector3f().setComponent(longest, half.get(longest));
+
+        return new SmearRings(
+            body.matrix().transformPosition(new Vector3f(middle).sub(along)), body.matrix().transformPosition(middle.add(along)),
+            (point) -> mover.move(point, 1F, 0F)
+        );
+    }
+
+    /** How much of its way a point keeps, by its place on the limb at rest. */
     private float keep(Vector3f rest)
     {
         return this.noise.keep(rest.x, rest.y, rest.z);
-    }
-
-    /** @param back how much of the way the point goes back; under 0 it goes on instead */
-    private void pull(Way way, Look look, int index, Vector3f point, float back, Vector3f goes, Vector3f spare, Vector3f other)
-    {
-        float length = back < 0F || this.squash > 0F ? way.length(point, spare, other) : 0F;
-
-        if (length > 0F && this.squash > 0F && way.goes(point, goes).length() > STILL)
-        {
-            goes.normalize();
-            /* Across the way it goes, to the middle of the limb; it gets as thin as its own way is long, so nothing changes near the pivot of a turn */
-            spare.set(look.middle).sub(point);
-            spare.sub(goes.mul(spare.dot(goes)));
-            point.add(spare.mul((1F - (float) (1D / Math.sqrt(1F + length / look.widths[index]))) * this.squash));
-        }
-
-        if (back < 0F)
-        {
-            /* In front it goes on straight: what comes next is not known */
-            if (way.goes(point, goes).length() > STILL)
-            {
-                point.add(goes.normalize().mul(-back * length));
-            }
-
-            return;
-        }
-
-        float step = back * way.steps;
-        int from = Math.min(way.steps - 1, (int) step);
-
-        way.at(from, point, spare);
-        way.at(from + 1, point, other);
-        point.set(spare).lerp(other, step - from);
     }
 
     @Override
@@ -397,7 +302,7 @@ public final class SmearCurve implements MeshDeform
 
             for (Way way : this.ways)
             {
-                own.add(way.pull.part()).add(way.pull.length());
+                own.add(way.pull.part()).add(way.pull.length()).add(way.goes).add(way.centre).add(way.width).add(way.sides);
                 way.pull.curve().key(own);
             }
 
