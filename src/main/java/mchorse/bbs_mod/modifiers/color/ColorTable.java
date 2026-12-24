@@ -110,9 +110,10 @@ public final class ColorTable
     }
 
     /**
-     * The plan: tints, paints and grades (the order of the master plan), then glows and luminous paints, each in the
-     * order it was contributed; effects that change nothing are left out, and so are the effects of the shader beyond its
-     * limit and the masks beyond theirs (the redraws of glows and luminous paints have no limit).
+     * The plan: the tints, paints and grades in stack order, whatever their kind, as each one changes the colour the ones before it left;
+     * then the glows, the luminous paints and the alphas, which are not run by the shader, each kind in stack order. Effects that change
+     * nothing are left out, and so are the effects of the shader beyond its limit (the last ones of the stack) and the masks beyond theirs
+     * (the redraws of glows and luminous paints have no limit).
      */
     public ColorPassPlan plan()
     {
@@ -125,35 +126,48 @@ public final class ColorTable
         List<ColorPassPlan.Step> steps = new ArrayList<>();
         int shader = 0;
 
+        for (Effect effect : this.effects)
+        {
+            if (effect.kind().inShader() && shader < limits.shaderEffects() && !isNeutral(effect))
+            {
+                steps.add(this.stepOf(effect, limits));
+                shader++;
+            }
+        }
+
         for (ColorPassPlan.Kind kind : ColorPassPlan.Kind.values())
         {
+            if (kind.inShader())
+            {
+                continue;
+            }
+
             for (Effect effect : this.effects)
             {
-                if (effect.kind() != kind || isNeutral(effect) || (kind.inShader() && shader >= limits.shaderEffects()))
+                if (effect.kind() == kind && !isNeutral(effect))
                 {
-                    continue;
-                }
-
-                List<Mask> masks = effect.kind() == ColorPassPlan.Kind.ALPHA ? List.of() : this.masksOf(effect, limits.masksPerEffect());
-                List<ColorMaskLayer> layers = new ArrayList<>();
-                List<RenderLayerReach> reaches = new ArrayList<>();
-
-                for (Mask mask : masks)
-                {
-                    layers.add(mask.layer());
-                    reaches.add(mask.reach());
-                }
-
-                steps.add(new ColorPassPlan.Step(kind, effect.a(), effect.b(), effect.c(), effect.d(), effect.e(), effect.mode(), layers, effect.limbs(), effect.flatMix(), effect.reach(), reaches));
-
-                if (kind.inShader())
-                {
-                    shader++;
+                    steps.add(this.stepOf(effect, limits));
                 }
             }
         }
 
         return steps.isEmpty() ? ColorPassPlan.EMPTY : new ColorPassPlan(steps);
+    }
+
+    /** An effect with the masks that point at it. */
+    private ColorPassPlan.Step stepOf(Effect effect, ColorLimits limits)
+    {
+        List<Mask> masks = effect.kind() == ColorPassPlan.Kind.ALPHA ? List.of() : this.masksOf(effect, limits.masksPerEffect());
+        List<ColorMaskLayer> layers = new ArrayList<>();
+        List<RenderLayerReach> reaches = new ArrayList<>();
+
+        for (Mask mask : masks)
+        {
+            layers.add(mask.layer());
+            reaches.add(mask.reach());
+        }
+
+        return new ColorPassPlan.Step(effect.kind(), effect.a(), effect.b(), effect.c(), effect.d(), effect.e(), effect.mode(), layers, effect.limbs(), effect.flatMix(), effect.reach(), reaches);
     }
 
     private List<Mask> masksOf(Effect effect, int limit)

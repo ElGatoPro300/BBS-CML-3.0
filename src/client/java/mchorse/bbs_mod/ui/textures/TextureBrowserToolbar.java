@@ -15,18 +15,23 @@ public final class TextureBrowserToolbar
     private final UITextureBrowser browser;
     private final UIElement navigation;
     private final UIElement commands;
+    private final UIIcon cut;
+    private final UIIcon copy;
+    private final UIIcon paste;
+    private final UIIcon rename;
+    private final UIIcon delete;
     private final UIIcon cancel;
 
     public TextureBrowserToolbar(UITextureBrowser browser)
     {
         this.browser = browser;
         this.navigation = UI.row(1, browser.back, browser.forward, browser.up, browser.history, browser.refresh);
-        this.commands = UI.row(2, browser.newBtn,
-            this.command(Icons.CUT, UIKeys.GENERAL_CUT, browser::cutSelected),
-            this.command(Icons.COPY, UIKeys.GENERAL_COPY, browser::copySelected),
-            this.command(Icons.PASTE, UIKeys.GENERAL_PASTE, browser::paste),
-            this.command(Icons.EDIT, UIKeys.GENERAL_RENAME, browser::renameSelected),
-            this.command(Icons.REMOVE, UIKeys.GENERAL_REMOVE, browser::deleteSelected), browser.sortBtn, browser.view);
+        this.cut = this.command(Icons.CUT, UIKeys.GENERAL_CUT, browser::cutSelected);
+        this.copy = this.command(Icons.COPY, UIKeys.GENERAL_COPY, browser::copySelected);
+        this.paste = this.command(Icons.PASTE, UIKeys.GENERAL_PASTE, browser::paste);
+        this.rename = this.command(Icons.EDIT, UIKeys.GENERAL_RENAME, browser::renameSelected);
+        this.delete = this.command(Icons.REMOVE, UIKeys.GENERAL_REMOVE, browser::deleteSelected);
+        this.commands = UI.row(2, browser.newBtn, this.cut, this.copy, this.paste, this.rename, this.delete, browser.sortBtn, browser.view);
 
         for (UIIcon icon : this.navigation.getChildren(UIIcon.class))
         {
@@ -46,13 +51,22 @@ public final class TextureBrowserToolbar
 
     private UIIcon command(Icon icon, IKey label, Runnable action)
     {
-        UIIcon button = new UIIcon(icon, b -> action.run());
+        UIIcon button = TextureEditorStyle.icon(icon, label, b -> action.run());
         button.tooltip(label, Direction.BOTTOM);
         return button;
     }
 
     public void update()
     {
+        boolean hasSelection = !this.browser.grid.getSelected().isEmpty();
+        boolean canModifySelection = hasSelection && this.browser.grid.getSelected().stream().anyMatch((e) -> TextureFiles.canModify(e.link()));
+        boolean writable = !TextureFiles.isReadOnly(this.browser.getPath());
+
+        this.cut.setEnabled(canModifySelection);
+        this.copy.setEnabled(hasSelection);
+        this.paste.setEnabled(writable);
+        this.rename.setEnabled(this.browser.grid.getSelected().size() == 1 && canModifySelection);
+        this.delete.setEnabled(canModifySelection);
         this.cancel.setVisible(this.browser.transfers.isBusy());
     }
 

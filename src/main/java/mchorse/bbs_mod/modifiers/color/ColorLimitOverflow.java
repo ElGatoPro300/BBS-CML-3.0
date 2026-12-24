@@ -13,15 +13,13 @@ import java.util.Set;
  */
 public final class ColorLimitOverflow
 {
-    private static final ColorPassPlan.Kind[] SHADER_ORDER = {ColorPassPlan.Kind.TINT, ColorPassPlan.Kind.PAINT, ColorPassPlan.Kind.GRADE};
-
     private ColorLimitOverflow()
     {
     }
 
     /**
-     * The effects the shader does not run, as the plan counts them: tints, then paints, then grades, each in stack order, and the effects that change
-     * nothing do not take a place.
+     * The effects the shader does not run, as the plan counts them: tints, paints and grades take their places in stack order, and the effects that
+     * change nothing do not take one.
      *
      * @param shaderEffects how many effects the shader runs per form
      * @return the instance ids of the effects beyond that
@@ -31,18 +29,15 @@ public final class ColorLimitOverflow
         Set<String> beyond = new HashSet<>();
         int count = 0;
 
-        for (ColorPassPlan.Kind kind : SHADER_ORDER)
+        for (Modifier modifier : stack)
         {
-            for (Modifier modifier : stack)
+            if (modifier instanceof ColorModifier color && active(color) && color.shaderKind() != null && !color.isNeutral())
             {
-                if (modifier instanceof ColorModifier color && active(color) && color.shaderKind() == kind && !color.isNeutral())
-                {
-                    count += 1;
+                count += 1;
 
-                    if (count > shaderEffects)
-                    {
-                        beyond.add(modifier.instanceId.get());
-                    }
+                if (count > shaderEffects)
+                {
+                    beyond.add(modifier.instanceId.get());
                 }
             }
         }

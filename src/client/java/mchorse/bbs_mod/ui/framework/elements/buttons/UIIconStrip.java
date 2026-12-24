@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.input.IGamepadTargets;
 import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -24,7 +25,7 @@ import java.util.function.Consumer;
 /**
  * Shared body of the icon strips: items, cells, hit-testing and painting.
  */
-public abstract class UIIconStrip<T> extends UIClickable<T>
+public abstract class UIIconStrip<T> extends UIClickable<T> implements IGamepadTargets
 {
     public static final int CELL = 20;
     protected static final int INACTIVE = Colors.setA(Colors.WHITE, 0.35F);
@@ -126,6 +127,15 @@ public abstract class UIIconStrip<T> extends UIClickable<T>
         int index = offset / this.getCellWidth();
 
         return index < this.items.size() ? index : -1;
+    }
+
+    @Override
+    public void collectGamepadTargets(Sink sink)
+    {
+        for (int i = 0; i < this.items.size(); i++)
+        {
+            sink.accept(i, this.cellX(i), this.area.y, this.cellX(i + 1) - this.cellX(i), this.area.h, null);
+        }
     }
 
     @Override

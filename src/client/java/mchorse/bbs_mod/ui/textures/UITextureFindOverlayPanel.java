@@ -92,8 +92,8 @@ public final class UITextureFindOverlayPanel extends UIOverlayPanel
             @Override
             public void render(UIContext context)
             {
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x55000000);
-                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A25);
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), TextureEditorStyle.recessed());
+                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), TextureEditorStyle.outline());
                 super.render(context);
             }
         };
@@ -283,7 +283,7 @@ public final class UITextureFindOverlayPanel extends UIOverlayPanel
             int w = this.area.w;
             int h = this.area.h;
 
-            context.batcher.box(x, y, x + w, y + h, 0xff0d1118);
+            context.batcher.box(x, y, x + w, y + h, TextureEditorStyle.recessed());
 
             Texture texture = UITextureFindOverlayPanel.this.previewTexture;
 
@@ -313,7 +313,7 @@ public final class UITextureFindOverlayPanel extends UIOverlayPanel
                 context.batcher.textShadow(hint, this.area.mx() - tw / 2, this.area.my() - font.getHeight() / 2, Colors.LIGHTEST_GRAY);
             }
 
-            context.batcher.outline(x, y, x + w, y + h, Colors.A25);
+            context.batcher.outline(x, y, x + w, y + h, TextureEditorStyle.outline());
         }
     }
 

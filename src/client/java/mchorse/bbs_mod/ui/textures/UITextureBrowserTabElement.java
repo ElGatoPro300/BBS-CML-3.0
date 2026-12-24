@@ -184,7 +184,7 @@ public class UITextureBrowserTabElement extends UIClickable<UITextureBrowserTabE
 
         if (this.canClose())
         {
-            this.renderClose(context, this.isOverClose(context) ? Colors.WHITE : (active || hover ? ICON_IDLE : Colors.A50 | Colors.WHITE));
+            this.renderClose(context, this.isOverClose(context) ? Colors.WHITE : ICON_IDLE);
         }
     }
 }
