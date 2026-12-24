@@ -204,8 +204,14 @@ final class ModelFormShellPass
 
     static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
+        return bodySilhouette(model, stack, overlay, keys, textures, originalMaterials, false);
+    }
+
+    /** @param depth whether the depth of the body is needed too (see {@link OutlineBodyMask#depthOf}) */
+    static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, boolean depth)
+    {
         /* A form of a group hides its shells where any body of the group is, not only its own */
-        int union = OutlineGroupShells.premask();
+        int union = OutlineGroupShells.premask(depth);
 
         if (union != 0)
         {
@@ -214,7 +220,7 @@ final class ModelFormShellPass
 
         int[] silhouette = {0};
         Runnable draw = () -> silhouette[0] = OutlineBodyMask.render(() -> withCulling(model, () ->
-            model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials)));
+            model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials)), depth);
 
         if (!VanillaFormColorPass.usesPack())
         {
@@ -282,7 +288,7 @@ final class ModelFormShellPass
      * The pose a draw made later (the queue after the shader pack) has to put back before it draws, as a function that runs the draw with it: the groups of a cubic model, the bones of a
      * BOBJ one (the armature is shared by every form that uses the model); {@code null} for another kind of model.
      */
-    private static Consumer<Runnable> poseOf(ModelInstance model)
+    static Consumer<Runnable> poseOf(ModelInstance model)
     {
         if (model.model instanceof Model cubic)
         {
@@ -306,7 +312,7 @@ final class ModelFormShellPass
      * scene, which the setting {@code postCompositeDepth} puts back. Without it the queue draws with no depth test, and the inside of the
      * outline and the paint would show through everything, so they stay on the route of the pack.
      */
-    private static boolean canDrawAfterPack()
+    static boolean canDrawAfterPack()
     {
         return BBSSettings.postCompositeDepth == null || BBSSettings.postCompositeDepth.get();
     }
@@ -376,10 +382,23 @@ final class ModelFormShellPass
      * The outline of a form drawn in pieces: its color, and its glow. When the render layers give the groups of shells other effects or
      * opacities than the body's, each group is drawn with its own.
      */
-    Runnable shellPieces(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<ShaderProgram> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
+    Runnable shellPieces(ModelInstance model, MatrixStack stack, OutlineGeometryTable outlines, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<ShaderProgram> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
     {
+        OutlineGeometryTable shells = ModelFormCubeShells.around(outlines);
+        OutlineGeometryTable cubes = ModelFormCubeShells.of(outlines);
+        Color tinted = color.copy();
         Runnable draw = () ->
         {
+            if (cubes != null)
+            {
+                new ModelFormCubeShells(model, stack, elements, bounds, program, tinted, light, overlay, texture, 0, keys.copy(), textures, originalMaterials, null, false).draw(cubes, false);
+            }
+
+            if (shells == null)
+            {
+                return;
+            }
+
             if (elements.isWhole())
             {
                 if (elements.body().shaderSteps().isEmpty())

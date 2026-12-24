@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -161,7 +162,7 @@ public final class OutlineImmediateLayers
 
                 if (color != null)
                 {
-                    geometry.draw(program, layer.inflate() / 16F, color, layer);
+                    OutlineGeometryPaint.layer(layer.style(), () -> geometry.draw(program, layer.inflate() / 16F, color, layer));
                 }
             }
         }
@@ -245,6 +246,23 @@ public final class OutlineImmediateLayers
             {
                 RenderSystem.setShader(previousShader);
             }
+        }
+    }
+
+    /** Runs a draw of shells that writes only their depth, so the color drawn after it is the one of the nearest shell of each pixel (inner lines that fade would add up where they cross). */
+    static void depthOnly(Runnable draw)
+    {
+        RenderSystem.colorMask(false, false, false, false);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            RenderSystem.colorMask(true, true, true, true);
+            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+            FramebufferEmission.afterDraw();
         }
     }
 

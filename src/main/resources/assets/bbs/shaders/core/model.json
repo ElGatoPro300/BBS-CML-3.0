@@ -36,6 +36,7 @@
         { "name": "Unlit", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "NoDiffuse", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "UseBodyMask", "type": "int", "count": 1, "values": [ 0 ] },
+        { "name": "MaskedOpacity", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "EmissionStrength", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "SpecularSeus", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "OutlineEmission", "type": "float", "count": 1, "values": [ 0.0 ] },

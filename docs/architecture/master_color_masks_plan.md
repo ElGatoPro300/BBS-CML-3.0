@@ -57,7 +57,7 @@ Cada fila es un **tipo** en el registro de modificadores ([`bbs-3.0-modifiers-an
 
 - §1–§4: auditoría 2.2 y requisitos de **paridad visual** (signos, blends, Iris, per-bone, etc.).
 - §5–§9: **ColorPassPlanner**, executors, includes GLSL, adapters — la evaluación en runtime sigue produciendo un `ColorPassPlan` (o equivalente) a partir de **datos resueltos**; esos datos vendrán del stack de modificadores, no de campos sueltos del form.
-- Orden relativo de passes (tint → paint → glow → grade) sigue siendo la referencia hasta que una prueba demuestre lo contrario.
+- Orden relativo de passes (tint → paint → glow → grade) sigue siendo la referencia hasta que una prueba demuestre lo contrario. *(Cambiado el 2026-12-23: Tint, Paint y Grade siguen el orden del stack; ver el final de `color-modifiers-blueprint.md`.)*
 
 ### Dependencias y orden de trabajo
 

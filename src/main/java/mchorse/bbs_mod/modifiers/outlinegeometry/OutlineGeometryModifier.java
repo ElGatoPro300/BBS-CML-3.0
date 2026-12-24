@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
@@ -67,6 +68,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueBoolean alphaMask = new ValueBoolean("alpha_mask", true);
     /** Whether a flat part (no thickness along an axis) gets walls along the edges of its outline. */
     public final ValueBoolean flatWalls = new ValueBoolean("flat_walls", true);
+    /** Whether the outline goes around the form (0) or around every cube (1). Animatable: its keys hold, and one that is told to interpolate fades the inner lines. */
+    public final ValueFloat perCube = new ValueFloat(OutlinePerCube.PARAM, OutlinePerCube.AROUND_FORM, OutlinePerCube.AROUND_FORM, OutlinePerCube.AROUND_CUBES);
     /** The id of an {@link OutlineTextureMode}. Stored, not keyed. */
     public final ValueString textureMode = new ValueString("texture_mode", OutlineTextureMode.REPLACE.id);
     /** The share of the texture in the Mix mode. Animatable. */
@@ -121,6 +124,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.omitInner);
         this.add(this.alphaMask);
         this.add(this.flatWalls);
+        this.add(this.perCube);
         this.add(this.textureMode);
         this.add(this.textureMix);
         this.add(this.texture);
@@ -326,7 +330,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
             this.getColorMode() == OutlineGeometryColorMode.GRADIENT ? this.resolveGradient(keyContext, maps, tick)
                 : this.getColorMode() == OutlineGeometryColorMode.RAINBOW ? this.resolveRainbowTransform(keyContext, maps, tick) : OutlineGradient.DEFAULT,
             this.flatWalls.get()
-        );
+        ).withPerCube(this.keyedFloat(keyContext, maps, OutlinePerCube.PARAM, tick, this.perCube.get()));
     }
 
     @Override

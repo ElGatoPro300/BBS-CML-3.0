@@ -178,6 +178,13 @@ final class ModelFormMeshPass
         {
             this.renderSurfacesOnly(geometry, model, newStack, program, color, light, overlay, colorPlan, colorBounds, glintTable, shapeKeys, modelTexture, draw);
 
+            OutlineGeometryTable overBody = ModelFormCubeShells.of(resolveShellsWithGlow(outlineTable, colorPlan, groups, outlineTable != null && shellPlain, splitColor));
+
+            if (overBody != null)
+            {
+                new ModelFormCubeShells(model, newStack, elements, colorBounds, program, color, light, overlay, shellTexture, modelTexture, shapeKeys, textures, originalMaterials, glintTable, bodyOff).draw(overBody, true);
+            }
+
             return;
         }
 
@@ -192,13 +199,23 @@ final class ModelFormMeshPass
 
         if (SoftGlintDefer.isOnly())
         {
-            this.renderGlintOnly(model, newStack, color, light, overlay, glintTable, shapeKeys, textures, originalMaterials, outlineTable, shellTexture, elements, shellAlpha, modelTexture);
+            this.renderGlintOnly(model, newStack, color, light, overlay, glintTable, shapeKeys, textures, originalMaterials, ModelFormCubeShells.around(outlineTable), shellTexture, elements, shellAlpha, modelTexture);
+
+            OutlineGeometryTable overBody = ModelFormCubeShells.of(outlineTable);
+
+            if (overBody != null)
+            {
+                new ModelFormCubeShells(model, newStack, elements, colorBounds, program, color, light, overlay, shellTexture, modelTexture, shapeKeys, textures, originalMaterials, glintTable, false).drawGlint(overBody);
+            }
 
             return;
         }
 
         boolean shellFirst = outlineTable != null && shellPlain && SoftReplay.drawsShell() && SoftReplay.drawsLive();
-        OutlineGeometryTable shells = resolveShellsWithGlow(outlineTable, colorPlan, groups, shellFirst, splitColor);
+        OutlineGeometryTable outlines = resolveShellsWithGlow(outlineTable, colorPlan, groups, shellFirst, splitColor);
+        /* The outlines around every cube are drawn after the body; the ones around the form, which the body paints over, before it (null when there are none) */
+        OutlineGeometryTable cubes = SoftReplay.drawsOverBody() ? ModelFormCubeShells.of(outlines) : null;
+        OutlineGeometryTable shells = ModelFormCubeShells.around(outlines);
 
         int[] firstMask = {0};
         int[] shellMask = {0};
@@ -271,7 +288,7 @@ final class ModelFormMeshPass
             firstMask[0] = ModelFormShellPass.bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
         }
 
-        if (splitColor)
+        if (splitColor && shells != null)
         {
             this.renderSplitColorBeforeBody(model, newStack, program, color, light, colorBounds, groups, shellFirstDraw, shellOnlyDraw, glintFirst);
         }
@@ -304,14 +321,19 @@ final class ModelFormMeshPass
 
         Runnable shellDepth = () -> this.renderShellDepth(model, newStack, program, shells, shellTexture, shellAlpha, bodyOff, shellFirst, hiddenBy.getAsInt());
 
-        if (!shellGlint)
+        if (!shellGlint && cubes == null)
         {
             shellDepth.run();
         }
 
         this.renderBodyGlint(geometry, model, newStack, color, light, overlay, glintTable, shapeKeys, shells, shellTexture, elements, shellAlpha, modelTexture, bodyOff, shellGlint);
 
-        if (shellGlint)
+        if (cubes != null)
+        {
+            new ModelFormCubeShells(model, newStack, elements, colorBounds, program, color, light, overlay, shellTexture, modelTexture, shapeKeys, textures, originalMaterials, glintTable, bodyOff).draw(cubes, SoftReplay.drawsLive());
+        }
+
+        if (shellGlint || cubes != null)
         {
             shellDepth.run();
         }

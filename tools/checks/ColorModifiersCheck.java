@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.mask.ColorMaskEvaluator;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
@@ -7,9 +8,12 @@ import mchorse.bbs_mod.modifiers.color.ColorLimitOverflow;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.ColorStepMath;
 import mchorse.bbs_mod.modifiers.color.ColorTable;
+import mchorse.bbs_mod.modifiers.color.ColorTexturePasses;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
@@ -37,6 +41,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -72,6 +77,90 @@ public class ColorModifiersCheck
     private static ColorMaskLayer layer(ColorMaskVolume volume, ColorMaskOp op, boolean invert, float strength)
     {
         return new ColorMaskLayer(volume, op, invert, strength);
+    }
+
+    /** The colour of a form with some modifiers, as the shader leaves it (the check of the GPU runs the same maths). */
+    private static float[] colorOf(ColorPassPlan plan)
+    {
+        float[] rgb = {0.8F, 0.4F, 0.2F};
+
+        for (ColorPassPlan.Step step : plan.shaderSteps().steps())
+        {
+            ColorStepMath.apply(step, 1F, rgb);
+        }
+
+        return rgb;
+    }
+
+    private static List<ColorPassPlan.Kind> kindsOf(ColorPassPlan plan)
+    {
+        return plan.steps().stream().map(ColorPassPlan.Step::kind).toList();
+    }
+
+    /** Tints, paints and grades run in the order of the stack, whatever their kind; what the shader does not run comes after them. */
+    private static void checkStackOrder(ModifierEnv env)
+    {
+        ColorTintModifier tint = new ColorTintModifier();
+        ColorPaintModifier paint = new ColorPaintModifier();
+        ColorGradeModifier grade = new ColorGradeModifier();
+        ColorGlowModifier glow = new ColorGlowModifier();
+        ColorAlphaModifier alpha = new ColorAlphaModifier();
+        ColorPaintModifier luminous = new ColorPaintModifier();
+
+        tint.colorR.set(0.2F);
+        paint.intensity.set(0.5F);
+        paint.colorG.set(0F);
+        grade.brightness.set(0.3F);
+        grade.saturation.set(0.5F);
+        glow.intensity.set(1F);
+        alpha.alpha.set(0.5F);
+        luminous.luminous.set(true);
+        luminous.intensity.set(1F);
+
+        List<List<ColorModifier>> orders = List.of(
+            List.of(tint, paint, grade), List.of(tint, grade, paint), List.of(paint, tint, grade),
+            List.of(paint, grade, tint), List.of(grade, tint, paint), List.of(grade, paint, tint)
+        );
+        List<float[]> colors = new ArrayList<>();
+
+        for (List<ColorModifier> order : orders)
+        {
+            ColorTable table = new ColorTable();
+
+            /* What the shader does not run is above everything, and it does not take the place of an effect */
+            alpha.contributeColor(new ColorTarget(null, table, ""), env);
+            luminous.contributeColor(new ColorTarget(null, table, ""), env);
+            glow.contributeColor(new ColorTarget(null, table, ""), env);
+            order.forEach((modifier) -> ((IColorModifier) modifier).contributeColor(new ColorTarget(null, table, ""), env));
+
+            List<ColorPassPlan.Kind> expected = new ArrayList<>(order.stream().map(ColorModifier::shaderKind).toList());
+
+            expected.addAll(List.of(ColorPassPlan.Kind.GLOW, ColorPassPlan.Kind.LUMINOUS, ColorPassPlan.Kind.ALPHA));
+            check(kindsOf(table.plan()).equals(expected), "the plan follows the stack: " + expected);
+            check(kindsOf(table.plan().forLimb(null).shaderSteps()).equals(expected.subList(0, 3)), "a limb and the shader keep that order");
+            colors.add(colorOf(table.plan()));
+
+            /* A program that cannot take the effects paints and grades the whole texture: in one pass only when the paint comes first */
+            List<ColorEffects> passes = ColorTexturePasses.of(table.plan());
+            boolean paintFirst = order.indexOf(paint) < order.indexOf(grade);
+
+            check(passes.size() == (paintFirst ? 1 : 2), "a grade above a paint takes two passes of the texture, a paint above a grade one");
+            check(passes.get(0).brightness() == 0.3F && passes.get(0).paint().intensity() == (paintFirst ? 0.5F : 0F), "the first pass has what comes first");
+            check(paintFirst || passes.get(1).paint().intensity() == 0.5F && passes.get(1).brightness() == 0F && passes.get(1).saturation() == 1F, "the second pass only paints");
+        }
+
+        for (int i = 0; i < colors.size(); i++)
+        {
+            for (int j = i + 1; j < colors.size(); j++)
+            {
+                check(!Arrays.equals(colors.get(i), colors.get(j)), "another order gives another colour: " + i + " and " + j);
+            }
+        }
+
+        ColorTable onlyTint = new ColorTable();
+
+        tint.contributeColor(new ColorTarget(null, onlyTint, ""), env);
+        check(ColorTexturePasses.of(onlyTint.plan()).isEmpty() && ColorTexturePasses.of(ColorPassPlan.EMPTY).isEmpty(), "with no paint and no grade the texture is not touched");
     }
 
     public static void main(String[] args)
@@ -296,7 +385,7 @@ public class ColorModifiersCheck
 
         check(paint.intensity.get() == 0F && paint.colorR.get() == 1F && !paint.luminous.get(), "a new paint does nothing");
 
-        /* The plan: tints then grades, each with the masks that point at it */
+        /* The plan: the effects in stack order, each with the masks that point at it */
         ModifierEnv env = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
         ColorGradeModifier grade = new ColorGradeModifier();
         ColorTintModifier tint = new ColorTintModifier();
@@ -318,18 +407,20 @@ public class ColorModifiersCheck
         ColorTable table = new ColorTable();
         ColorTarget target = new ColorTarget(null, table, "");
 
-        grade.contributeColor(target, env);
         tint.contributeColor(target, env);
+        grade.contributeColor(target, env);
         box.contributeColor(target, env);
         ball.contributeColor(target, env);
 
         ColorPassPlan plan = table.plan();
 
-        check(plan.steps().size() == 2 && plan.steps().get(0).kind() == ColorPassPlan.Kind.TINT && plan.steps().get(1).kind() == ColorPassPlan.Kind.GRADE, "tints run before grades");
+        check(plan.steps().size() == 2 && plan.steps().get(0).kind() == ColorPassPlan.Kind.TINT && plan.steps().get(1).kind() == ColorPassPlan.Kind.GRADE, "a tint above a grade runs first");
         check(plan.steps().get(0).mode() == ColorPassPlan.TintMode.ADD && near(plan.steps().get(0).a(), 0.5F) && near(plan.steps().get(0).d(), 1F), "the tint values reach the plan");
         check(near(plan.steps().get(1).a(), 0.3F) && near(plan.steps().get(1).b(), 1F) && near(plan.steps().get(1).d(), 1F), "the grade values reach the plan");
         check(plan.steps().get(0).masks().size() == 1 && plan.steps().get(1).masks().size() == 2, "each effect gets the masks that point at it");
         check(plan.steps().get(1).masks().get(1).op() == ColorMaskOp.INTERSECT && plan.steps().get(1).masks().get(1).volume().shape() == ColorMaskShape.ELLIPSOID, "the masks of an effect keep stack order and their values");
+
+        checkStackOrder(env);
 
         ColorTable none = new ColorTable();
         ColorGradeModifier neutral = new ColorGradeModifier();
@@ -386,6 +477,19 @@ public class ColorModifiersCheck
         Set<String> beyond = ColorLimitOverflow.effectsBeyond(stack, 2);
 
         check(beyond.size() == 1 && beyond.contains(grades[2].instanceId.get()), "the effects past the shader limit are the last ones, and a neutral one takes no place");
+
+        ColorTintModifier lastTint = new ColorTintModifier();
+
+        lastTint.colorR.set(0.5F);
+
+        List<Modifier> mixed = List.of(grades[0], grades[1], lastTint);
+
+        check(ColorLimitOverflow.effectsBeyond(mixed, 2).equals(Set.of(lastTint.instanceId.get())), "a tint below two grades is the one past the limit");
+
+        ColorTable mixedTable = new ColorTable();
+
+        mixed.forEach((modifier) -> ((IColorModifier) modifier).contributeColor(new ColorTarget(null, mixedTable, ""), env));
+        check(mixedTable.plan(new ColorLimits(2, 4)).steps().stream().allMatch((step) -> step.kind() == ColorPassPlan.Kind.GRADE), "the plan leaves out the same effect the editor warns about");
 
         ColorMaskModifier first = new ColorMaskModifier();
         ColorMaskModifier second = new ColorMaskModifier();

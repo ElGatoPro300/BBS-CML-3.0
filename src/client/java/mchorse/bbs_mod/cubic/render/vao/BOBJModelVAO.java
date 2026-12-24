@@ -11,6 +11,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
@@ -644,7 +645,10 @@ public class BOBJModelVAO
         /* The program of the glint has no color slot, so the alpha of the bones cannot reach it per vertex: each run of a bone is drawn with the strength faded by the alpha of the bone */
         boolean fading = GlintModelPass.isDrawingLayer() && this.vertexAlphaActive && !this.solidAlpha && this.boneAlphas != null;
 
-        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading)
+        /* An outline around every cube draws each bone with its own mark */
+        boolean marking = OutlineCubeMarking.active();
+
+        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading && !marking)
         {
             int[] glintBlend = GlintModelPass.beforeDraw();
             GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
@@ -683,7 +687,7 @@ public class BOBJModelVAO
                 MaterialCulling boneCulling = perBoneCulling ? table.resolveCulling("", boneName) : MaterialCulling.MODEL;
                 float boneAlpha = fading && range.bone() >= 0 && range.bone() < this.boneAlphas.length ? this.boneAlphas[range.bone()] : 1F;
 
-                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr) || activeCulling != boneCulling || activeAlpha != boneAlpha))
+                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr) || activeCulling != boneCulling || activeAlpha != boneAlpha || marking && !activeBone.equals(boneName)))
                 {
                     this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
                     count = 0;
@@ -731,6 +735,8 @@ public class BOBJModelVAO
         {
             BBSModClient.getTextures().bindTexture(texture);
         }
+        OutlineCubeMarking.bone(this.armature, boneName);
+
         /* The strength of the glint is uploaded to the program by the setup and the bind, so the fade of the bone has to be in place before them */
         GlintModelPass.fadedByLimb(alpha, () ->
         {

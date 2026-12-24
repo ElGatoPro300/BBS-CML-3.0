@@ -1,12 +1,11 @@
 #version 150
 
 #moj_import <fog.glsl>
+#moj_import <bbs:bbs_body_mask.glsl>
 
 /* The enchantment glint, drawn only where the texture of the model is not transparent. */
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
-/* The silhouette of the body, when the glint over the outline is drawn after the shader pack: the fragments it covers are discarded */
-uniform sampler2D Sampler3;
 uniform int UseBodyMask;
 uniform vec4 ColorModulator;
 uniform float GlintAlpha;
@@ -42,7 +41,9 @@ vec4 sampleGlint(vec2 plane)
 
 void main()
 {
-    if (UseBodyMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
+    float shown = bbsBodyMaskShown(UseBodyMask);
+
+    if (shown <= 0.0)
     {
         discard;
     }
@@ -96,7 +97,7 @@ void main()
         discard;
     }
 
-    float fade = linear_fog_fade(vertexDistance, FogStart, FogEnd) * GlintAlpha * (VertexAlpha != 0 ? clamp(vertexAlpha, 0.0, 1.0) : 1.0);
+    float fade = shown * linear_fog_fade(vertexDistance, FogStart, FogEnd) * GlintAlpha * (VertexAlpha != 0 ? clamp(vertexAlpha, 0.0, 1.0) : 1.0);
     vec3 light = mix(lightColor.rgb, vec3(1.0), Darkness);
 
     fragColor = vec4(color.rgb * fade * light, color.a);
