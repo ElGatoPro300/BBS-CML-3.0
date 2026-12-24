@@ -42,6 +42,7 @@ public class Model implements IMapSerializable, IModel
     private List<ModelGroup> orderedGroups = new ArrayList<>();
     private Set<String> shapeKeys = new HashSet<>();
     private int nextIndex;
+    private boolean doubleSidedGroups;
 
     public Model(MolangParser parser)
     {
@@ -54,6 +55,7 @@ public class Model implements IMapSerializable, IModel
         this.namedGroups.clear();
         this.orderedGroups.clear();
         this.shapeKeys.clear();
+        this.doubleSidedGroups = false;
 
         this.fillGroups(this.topGroups, null);
 
@@ -77,6 +79,7 @@ public class Model implements IMapSerializable, IModel
             group.owner = this;
             group.index = this.nextIndex;
             this.nextIndex += 1;
+            this.doubleSidedGroups |= group.doubleSided;
 
             this.fillGroups(group.children, group);
         }
@@ -85,6 +88,12 @@ public class Model implements IMapSerializable, IModel
     public List<ModelGroup> getOrderedGroups()
     {
         return this.orderedGroups;
+    }
+
+    /** Whether any group draws both sides of its faces ({@link ModelGroup#doubleSided}). */
+    public boolean hasDoubleSidedGroups()
+    {
+        return this.doubleSidedGroups;
     }
 
     public ModelGroup getGroup(String id)

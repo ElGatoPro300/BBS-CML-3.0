@@ -46,6 +46,8 @@ public class ModelGroup implements IMapSerializable, RigBone
     public BoneBend joint;
     /** Whether an importer split this group from its parent (by material): it is a part of that limb and bends as it does. */
     public boolean limbPart;
+    /** Whether both sides of its faces are drawn, in a model that hides the back ones. */
+    public boolean doubleSided;
     /** Whether this bone goes with the half of its parent that moves when the parent bends. */
     public boolean followsBend = true;
     /** What the file of the model says about the two above, for a bone the config says nothing about. */

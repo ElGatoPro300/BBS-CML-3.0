@@ -626,7 +626,7 @@ public class ModelInstance implements IModelInstance
                 Link texture = materials.get(entry.getValue()).texture();
                 if (texture != null) resolvedTextures.putIfAbsent(entry.getKey(), texture);
             }
-            boolean perGroupMaterial = materials.table() != null && materials.table().needsPerGroup();
+            boolean perGroupMaterial = materials.table() != null && materials.table().needsPerGroup() || this.culling && model.hasDoubleSidedGroups();
             if (!resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty() || perGroupMaterial)
             {
                 RenderSystem.setShader(program);

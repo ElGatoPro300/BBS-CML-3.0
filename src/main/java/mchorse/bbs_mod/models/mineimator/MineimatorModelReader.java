@@ -95,6 +95,7 @@ public final class MineimatorModelReader
         ModelGroup group = new ImportedGroup(this.unique(originalName), color, visible, depth, drawOrder);
         Vector3f pivot = frame.apply(new Vector3f()).mul(-1F,1F,-1F);
         this.textures.put(group.id, material.name());
+        group.doubleSided = MineimatorValues.flag(part, "backfaces", false);
         group.initial.translate.set(pivot);
         group.initial.pivot.set(pivot);
 
@@ -117,6 +118,7 @@ public final class MineimatorModelReader
                 target.initial.translate.set(pivot);
                 target.initial.pivot.set(pivot);
                 target.limbPart = true;
+                target.doubleSided = group.doubleSided;
                 group.children.add(target);
                 this.textures.put(target.id, shapeMaterial.name());
                 this.textureOwners.put(target.id, group.id);
