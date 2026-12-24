@@ -14,7 +14,8 @@ final class CutRest
     private final float[] normals;
     /** Two for each point. */
     private final float[] uvs;
-    /** How the surface stands around each normal, and the normal as seen from there: it is not the way the cells face when they are lit as if they were round. */
+    /** The cell each normal is measured with, and the normal as seen from there: it is not the way the cells face when they are lit as if they were round. */
+    private int[] measured;
     private float[] leaning;
     private List<GeometryCell> cells;
 
@@ -99,10 +100,11 @@ final class CutRest
     {
         if (this.leaning == null)
         {
-            this.leaning = SurfaceStand.lean(SurfaceStand.of(this.cut, this.positions), this.normals);
+            this.measured = SurfaceStand.choose(this.cut, this.positions);
+            this.leaning = SurfaceStand.lean(SurfaceStand.of(this.cut, this.positions, this.measured), this.normals);
         }
 
-        return SurfaceStand.stand(SurfaceStand.of(this.cut, positions), this.leaning, this.normals);
+        return SurfaceStand.stand(SurfaceStand.of(this.cut, positions, this.measured), this.leaning, this.normals);
     }
 
     /**
@@ -135,7 +137,7 @@ final class CutRest
                 lastFace = index;
             }
 
-            for (int second = corners[0] == corners[1] ? 2 : 1; second < 3; second++)
+            for (int second = 1; second + 1 < corners.length; second++)
             {
                 writer.triangle(face.piece(), face.source());
 

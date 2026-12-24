@@ -68,14 +68,13 @@ public final class GeometryCell
     {
         Vector3f centre = new Vector3f();
         int[] points = this.cut.pointsOf(this.index);
-        int first = points[0] == points[1] ? 1 : 0;
 
-        for (int i = first; i < 4; i++)
+        for (int point : points)
         {
-            centre.add(this.cut.position(this.mesh, points[i], new Vector3f()));
+            centre.add(this.cut.position(this.mesh, point, new Vector3f()));
         }
 
-        return centre.div(4 - first);
+        return centre.div(points.length);
     }
 
     /** Its middle on the texture. */
@@ -83,14 +82,13 @@ public final class GeometryCell
     {
         Vector2f middle = new Vector2f();
         int[] points = this.cut.pointsOf(this.index);
-        int first = points[0] == points[1] ? 1 : 0;
 
-        for (int i = first; i < 4; i++)
+        for (int point : points)
         {
-            middle.add(this.cut.uv(this.mesh, points[i], new Vector2f()));
+            middle.add(this.cut.uv(this.mesh, point, new Vector2f()));
         }
 
-        return middle.div(4 - first);
+        return middle.div(points.length);
     }
 
     private GeometryFace geometryFace()

@@ -50,12 +50,14 @@ public final class BentLimb extends LimbMesh
     {
         if (this.faces == null)
         {
-            this.faces = last == null ? null : last.reshape(this.positions, this.normals, this.uvs);
-        }
+            float[] rest = this.mesh.createRest();
 
-        if (this.faces == null)
-        {
-            this.faces = GeometryMesh.ofTriangles(bone, this.positions, this.normals, this.uvs, this.getPieces(), this.mesh.createRest());
+            this.faces = last == null ? null : last.reshape(this.positions, this.normals, this.uvs, rest);
+
+            if (this.faces == null)
+            {
+                this.faces = GeometryMesh.ofTriangles(bone, this.positions, this.normals, this.uvs, this.getPieces(), rest);
+            }
         }
 
         return this.faces;

@@ -58,11 +58,12 @@ public final class GeometryMesh
     /**
      * The same faces with their corners at another place, which is much faster than finding them again.
      *
+     * @param rest as in {@link #ofTriangles}
      * @return {@code null} when they are not the same faces any more, as two corners that were one are apart
      */
-    public GeometryMesh reshape(float[] positions, float[] normals, float[] uvs)
+    public GeometryMesh reshape(float[] positions, float[] normals, float[] uvs, float[] rest)
     {
-        return this.topology.fits(positions, normals, uvs) ? new GeometryMesh(this.topology, positions, normals, uvs) : null;
+        return this.topology.fits(positions, normals, uvs, rest) ? new GeometryMesh(this.topology, positions, normals, uvs) : null;
     }
 
     /** What the faces are in, in the order they are drawn; one can be left with no faces. */

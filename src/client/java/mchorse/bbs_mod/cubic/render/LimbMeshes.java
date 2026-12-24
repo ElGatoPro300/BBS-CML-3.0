@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.cubic.render;
 
-import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
@@ -32,20 +31,8 @@ public final class LimbMeshes
         private final List<DeformedLimb> shapes = new ArrayList<>();
         /** The last faces of the limb while it was bent, as the next angle has the same ones somewhere else. */
         private GeometryMesh bent;
-        private BoneBend joint;
-
-        private GeometryMesh bent(BentLimb limb, String name, BoneBend joint)
-        {
-            if (!joint.equals(this.joint))
-            {
-                this.joint = joint.copy();
-                this.bent = null;
-            }
-
-            this.bent = limb.getFaces(name, this.bent);
-
-            return this.bent;
-        }
+        /** The limb with no shape keys. */
+        private LimbTriangles own;
 
         private GeometryMesh rest(ModelGroup group, String name, ShapeKeys keys)
         {
@@ -61,13 +48,17 @@ public final class LimbMeshes
                 }
             }
 
-            LimbTriangles own = LimbTriangles.of(group, group.owner, null);
-            LimbTriangles keyed = keys == null ? own : LimbTriangles.of(group, group.owner, keys);
-            GeometryMesh faces = this.rests.isEmpty() ? null : this.rests.get(0).faces.reshape(keyed.positions(), keyed.normals(), keyed.uvs());
+            if (this.own == null)
+            {
+                this.own = LimbTriangles.of(group, group.owner, null);
+            }
+
+            LimbTriangles keyed = keys == null ? this.own : LimbTriangles.of(group, group.owner, keys);
+            GeometryMesh faces = this.rests.isEmpty() ? null : this.rests.get(0).faces.reshape(keyed.positions(), keyed.normals(), keyed.uvs(), this.own.positions());
 
             if (faces == null)
             {
-                faces = GeometryMesh.ofTriangles(name, keyed.positions(), keyed.normals(), keyed.uvs(), keyed.pieces(), own.positions());
+                faces = GeometryMesh.ofTriangles(name, keyed.positions(), keyed.normals(), keyed.uvs(), keyed.pieces(), this.own.positions());
             }
 
             this.rests.add(0, new Rest(keys == null ? null : keys.copy(), faces));
@@ -136,7 +127,9 @@ public final class LimbMeshes
             return limb.shape(limb.rest(group, name, keyed ? keys : null), deform);
         }
 
-        return limb.shape(limb.bent(bent, name, group.getLimb().joint), deform);
+        limb.bent = bent.getFaces(name, limb.bent);
+
+        return limb.shape(limb.bent, deform);
     }
 
     public void delete()

@@ -67,7 +67,7 @@ public final class GeometryDriver
             }
 
             /* Powers of 2, so the points of a coarse cut are among the ones of a fine one */
-            parts[i] = most <= 1 ? 1 : Math.min(GeometryMesh.MAX_PARTS, Integer.highestOneBit(most - 1) * 2);
+            parts[i] = most <= 1 ? 1 : Integer.highestOneBit(Math.min(most, GeometryMesh.MAX_PARTS) - 1) * 2;
         }
 
         return parts;
@@ -122,16 +122,6 @@ public final class GeometryDriver
                 {
                     moved[places[i] * 3 + axis] += positions[i * 3 + axis] * weight;
                 }
-            }
-        }
-
-        for (CutMesh.Loose loose : cut.loose())
-        {
-            for (int axis = 0; axis < 3; axis++)
-            {
-                float from = moved[loose.from() * 3 + axis];
-
-                moved[loose.place() * 3 + axis] = from + (moved[loose.to() * 3 + axis] - from) * loose.part();
             }
         }
 
@@ -191,6 +181,15 @@ public final class GeometryDriver
         }
 
         transform(positions, new Matrix4f(deform.toRoot()).invert());
+
+        for (int i = 0; i < positions.length; i++)
+        {
+            /* A point that is not anywhere would take its faces and the box of the limb with it */
+            if (!Float.isFinite(positions[i]))
+            {
+                System.arraycopy(rest.positions(), places[i / 3] * 3, positions, i / 3 * 3, 3);
+            }
+        }
 
         return positions;
     }

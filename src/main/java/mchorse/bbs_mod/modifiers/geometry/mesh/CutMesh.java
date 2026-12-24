@@ -14,8 +14,7 @@ import java.util.Map;
  * <em>place</em> is what a deform moves, once for all the faces around it, and a <em>point</em> is a place with a normal and a spot on the texture, so a hard
  * edge stays hard. Zero-UI.
  *
- * <p>Two faces that share an edge may need different cuts of it for their other side. The points one has and the other does not are <em>loose</em>: they stay on
- * the straight line between the ones both have, so the mesh does not open.</p>
+ * <p>Two faces that share an edge may need different cuts of it for their other side, and still have the same points there: see {@link FaceGrid#pointAt}.</p>
  */
 final class CutMesh
 {
@@ -62,17 +61,12 @@ final class CutMesh
     private record Lit(int place, int low, int high)
     {}
 
-    /** A place that follows two others. */
-    record Loose(int place, int from, int to, float part)
-    {}
-
     private final MeshTopology topology;
     private final int[] parts;
     private final boolean split;
 
     private final List<Mix> places = new ArrayList<>();
     private final List<Mix> normals = new ArrayList<>();
-    private final List<Loose> loose = new ArrayList<>();
     /** When the cells share nothing, the cell of each place. */
     private final List<Integer> placeCells = new ArrayList<>();
 
@@ -82,7 +76,7 @@ final class CutMesh
     private final List<FaceGrid> grids = new ArrayList<>();
     /** The face, the row and the column of each cell. */
     private final List<int[]> cells = new ArrayList<>();
-    /** The four points of each cell; the first two are one in the cells at the tip of a triangle. */
+    /** The points around each cell, each one once: four, three at the tip of a triangle or where an edge has fewer parts, and even fewer when nothing is left of it. */
     private final List<int[]> cellPoints = new ArrayList<>();
 
     private final Map<Integer, Integer> cornerPlaces = new HashMap<>();
@@ -109,15 +103,10 @@ final class CutMesh
 
         this.grids.add(grid);
 
-        for (int row = 0; !this.split && row <= grid.rows(); row++)
+        for (int[] row : points)
         {
-            for (int column = 0; column <= grid.columns(); column++)
-            {
-                points[row][column] = row == 0 && column > 0 && grid.isTriangle() ? points[0][0] : this.addPoint(face, row, column);
-            }
+            Arrays.fill(row, -1);
         }
-
-        this.addLoose(parts, points, grid);
 
         for (int row = 0; row < grid.rows(); row++)
         {
@@ -130,18 +119,38 @@ final class CutMesh
 
     private void addCell(int face, FaceGrid grid, int row, int column, int[][] points)
     {
-        int[] own = {points[row][column], points[row][column + 1], points[row + 1][column + 1], points[row + 1][column]};
+        int[] around;
 
         if (this.split)
         {
-            own[0] = this.addPoint(face, row, column);
-            own[1] = row == 0 && grid.isTriangle() ? own[0] : this.addPoint(face, row, column + 1);
-            own[2] = this.addPoint(face, row + 1, column + 1);
-            own[3] = this.addPoint(face, row + 1, column);
+            int first = this.addPoint(face, row, column);
+            int second = row == 0 && grid.isTriangle() ? first : this.addPoint(face, row, column + 1);
+
+            around = new int[] {first, second, this.addPoint(face, row + 1, column + 1), this.addPoint(face, row + 1, column)};
+        }
+        else
+        {
+            around = new int[] {
+                this.sharePoint(face, grid, row, column, points), this.sharePoint(face, grid, row, column + 1, points),
+                this.sharePoint(face, grid, row + 1, column + 1, points), this.sharePoint(face, grid, row + 1, column, points)
+            };
         }
 
         this.cells.add(new int[] {face, row, column});
-        this.cellPoints.add(own);
+        this.cellPoints.add(Arrays.stream(around).distinct().toArray());
+    }
+
+    /** @param points the ones the face has already, or -1 */
+    private int sharePoint(int face, FaceGrid grid, int row, int column, int[][] points)
+    {
+        int[] at = grid.pointAt(row, column);
+
+        if (points[at[0]][at[1]] < 0)
+        {
+            points[at[0]][at[1]] = this.addPoint(face, at[0], at[1]);
+        }
+
+        return points[at[0]][at[1]];
     }
 
     private int addPoint(int face, int row, int column)
@@ -220,51 +229,6 @@ final class CutMesh
         return this.normals.size() - 1;
     }
 
-    /** The points along the edges of a face that has more of them there than the edge asks for. */
-    private void addLoose(int[] parts, int[][] points, FaceGrid grid)
-    {
-        for (int side = 0; !this.split && side < 4; side++)
-        {
-            int from = grid.corners()[side];
-
-            /* The first row of a triangle is one point */
-            if (from == grid.corners()[(side + 1) % 4])
-            {
-                continue;
-            }
-
-            int size = side % 2 == 0 ? grid.columns() : grid.rows();
-            int every = size / parts[from];
-
-            for (int i = 0; i < size; i++)
-            {
-                int start = i / every * every;
-
-                if (i != start)
-                {
-                    this.loose.add(new Loose(
-                        this.placeAt(points, side, i, grid), this.placeAt(points, side, start, grid), this.placeAt(points, side, start + every, grid),
-                        (float) (i - start) / every
-                    ));
-                }
-            }
-        }
-    }
-
-    /** The place of a point along a side of the grid, from its first corner. */
-    private int placeAt(int[][] points, int side, int i, FaceGrid grid)
-    {
-        int point = switch (side)
-        {
-            case 0 -> points[0][i];
-            case 1 -> points[i][grid.columns()];
-            case 2 -> points[grid.rows()][grid.columns() - i];
-            default -> points[grid.rows() - i][0];
-        };
-
-        return this.placeOf(point);
-    }
-
     int[] parts()
     {
         return this.parts;
@@ -283,11 +247,6 @@ final class CutMesh
     List<Mix> normals()
     {
         return this.normals;
-    }
-
-    List<Loose> loose()
-    {
-        return this.loose;
     }
 
     /** @return the cell a place is of, when they do not share them */

@@ -20,9 +20,7 @@ final class MeshTopology
     /** The same, for corners that were at one place in another mesh: a little more, so they do not go and come back by the rounding. */
     private static final float STILL_PLACE = 2F / SAME_PLACE;
     private static final float STILL_NORMAL = 5F / SAME_NORMAL;
-    /** Blocks to the fourth power: a triangle with less than this cannot be seen, and has no side to be lit from. */
-    private static final float NO_AREA = 1.0E-14F;
-    /** How far the fourth corner of a parallelogram may be, in blocks and in parts of the texture. */
+    /** How far the fourth corner of a parallelogram may be, in blocks and in parts of the texture, and how far the two triangles of a face may be at the corners they share. */
     private static final float STRAIGHT = 1.0E-4F;
     private static final int MAX_CUTS = 4;
 
@@ -35,6 +33,10 @@ final class MeshTopology
 
     final int pieces;
     final List<GeometryFace> faces = new ArrayList<>();
+    /** The first corner of the pairs of triangles that are one face at rest and not now, as a joint twists them. */
+    private final List<Integer> twisted = new ArrayList<>();
+    /** The positions without joints nor shape keys. */
+    private final float[] rest;
     /** The bone of each corner. */
     final String[] bones;
     /** The bones, each one once. */
@@ -60,22 +62,13 @@ final class MeshTopology
     {
         for (int i = 0; i < size; i++)
         {
-            if (values[at * size + i] != values[(at + 3) * size + i] || values[(at + 2) * size + i] != values[(at + 4) * size + i])
-            {
-                return false;
-            }
-        }
+            float a = values[at * size + i];
+            float b = values[(at + 1) * size + i];
+            float c = values[(at + 2) * size + i];
+            float d = values[(at + 5) * size + i];
 
-        return isParallelogram(new int[] {at, at + 1, at + 2, at + 5}, values, size);
-    }
-
-    private static boolean isParallelogram(int[] corners, float[] values, int size)
-    {
-        for (int i = 0; i < size; i++)
-        {
-            float out = values[corners[0] * size + i] + values[corners[2] * size + i] - values[corners[1] * size + i] - values[corners[3] * size + i];
-
-            if (!(Math.abs(out) <= STRAIGHT))
+            /* Written so a value that is not a number says no */
+            if (!(Math.abs(a - values[(at + 3) * size + i]) <= STRAIGHT && Math.abs(c - values[(at + 4) * size + i]) <= STRAIGHT && Math.abs(a + c - b - d) <= STRAIGHT))
             {
                 return false;
             }
@@ -84,11 +77,10 @@ final class MeshTopology
         return true;
     }
 
-    private static float area(float[] positions, int corner)
+    /** Whether the two triangles from a corner on are one face. A joint gives each of them its own normal, which is the same but for the rounding. */
+    private static boolean isFace(int at, float[] positions, float[] normals, float[] uvs)
     {
-        Vector3f a = vector(positions, corner);
-
-        return vector(positions, corner + 1).sub(a).cross(vector(positions, corner + 2).sub(a)).lengthSquared();
+        return isParallelogram(at, positions, 3) && isParallelogram(at, normals, 3) && isParallelogram(at, uvs, 2);
     }
 
     private static Vector3f vector(float[] values, int corner)
@@ -112,6 +104,7 @@ final class MeshTopology
     MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest)
     {
         this.pieces = pieces.size();
+        this.rest = rest;
         this.bones = bones;
         this.names = Arrays.stream(bones).distinct().toList();
         this.places = new int[bones.length];
@@ -123,14 +116,16 @@ final class MeshTopology
 
             for (int at = pieces.get(piece)[0]; at + 2 < end; at += 3)
             {
-                boolean four = at + 5 < end && isParallelogram(at, positions, 3) && isParallelogram(at, normals, 3)
-                    && isParallelogram(at, uvs, 2) && isParallelogram(at, rest, 3);
+                boolean flat = at + 5 < end && isParallelogram(at, rest, 3);
+                boolean four = flat && isFace(at, positions, normals, uvs);
 
-                if (area(rest, at) >= NO_AREA)
+                if (flat && !four)
                 {
-                    this.faces.add(new GeometryFace(piece, at / 3, four ? new int[] {at, at + 1, at + 2, at + 5} : new int[] {at, at + 1, at + 2}));
+                    this.twisted.add(at);
                 }
 
+                /* One with no area stays too: a shape key can open it, as it does with eyelids */
+                this.faces.add(new GeometryFace(piece, at / 3, four ? new int[] {at, at + 1, at + 2, at + 5} : new int[] {at, at + 1, at + 2}));
                 at += four ? 3 : 0;
             }
         }
@@ -202,10 +197,14 @@ final class MeshTopology
         }
     }
 
-    /** Whether other positions of the same corners are still these faces: what was one place, one light or one parallelogram has to go on being so. */
-    boolean fits(float[] positions, float[] normals, float[] uvs)
+    /**
+     * Whether other positions of the same corners are still these faces: what was one place, one light or one parallelogram has to go on being so, and what was
+     * twisted too. With another rest they would be cut in another way, so they are not the same either. The cells of a pose cannot depend on the ones
+     * that were drawn before it, or a render would not be what was seen.
+     */
+    boolean fits(float[] positions, float[] normals, float[] uvs, float[] rest)
     {
-        if (positions.length != this.bones.length * 3)
+        if (!Arrays.equals(this.rest, rest) || this.twisted.stream().anyMatch((at) -> isFace(at, positions, normals, uvs)))
         {
             return false;
         }
@@ -223,7 +222,7 @@ final class MeshTopology
                 }
             }
 
-            if (corners.length == 4 && !(isParallelogram(corners, positions, 3) && isParallelogram(corners, normals, 3) && isParallelogram(corners, uvs, 2)))
+            if (corners.length == 4 && !isFace(corners[0], positions, normals, uvs))
             {
                 return false;
             }

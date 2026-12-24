@@ -3,6 +3,8 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
+import java.util.Arrays;
+
 /**
  * How the surface stands around each normal of a cut mesh: the way the cells there face on average, the bigger ones more, and two directions along one of them.
  * A normal is kept by how it leans on that, and found again once the surface moved. Zero-UI.
@@ -14,50 +16,94 @@ final class SurfaceStand
     private SurfaceStand()
     {}
 
-    /** @return the three directions of each normal, one after the other; the last one is 0 where there is no area */
-    static float[] of(CutMesh cut, float[] positions)
+    /**
+     * @return the cell around each normal that covers the most when it is looked at from where the surface faces there, or -1. It is chosen once, so a normal
+     *         is measured with the same one before and after the surface moves
+     */
+    static int[] choose(CutMesh cut, float[] positions)
     {
-        float[] stands = new float[cut.normals().size() * SIZE];
-        float[] biggest = new float[cut.normals().size()];
+        int[] cells = new int[cut.normals().size()];
+        float[] biggest = new float[cells.length];
+        float[] diagonals = new float[SIZE];
+
+        Arrays.fill(cells, -1);
+
+        float[] facing = of(cut, positions, cells);
 
         for (int cell = 0; cell < cut.cellCount(); cell++)
         {
-            int[] points = cut.pointsOf(cell);
-            int a = cut.placeOf(points[0]) * 3;
-            int b = cut.placeOf(points[1]) * 3;
-            int c = cut.placeOf(points[2]) * 3;
-            int d = cut.placeOf(points[3]) * 3;
+            measure(cut, cell, positions, diagonals);
 
-            /* The two diagonals, whose cross is twice the area, also when two of the corners are one */
-            float x1 = positions[c] - positions[a];
-            float y1 = positions[c + 1] - positions[a + 1];
-            float z1 = positions[c + 2] - positions[a + 2];
-            float x2 = positions[d] - positions[b];
-            float y2 = positions[d + 1] - positions[b + 1];
-            float z2 = positions[d + 2] - positions[b + 2];
-            float x = y1 * z2 - z1 * y2;
-            float y = z1 * x2 - x1 * z2;
-            float z = x1 * y2 - y1 * x2;
-
-            for (int i = points[0] == points[1] ? 1 : 0; i < 4; i++)
+            for (int point : cut.pointsOf(cell))
             {
-                int normal = cut.normalOf(points[i]);
+                int normal = cut.normalOf(point);
+                int at = normal * SIZE + 6;
+                float covered = facing[at] * diagonals[6] + facing[at + 1] * diagonals[7] + facing[at + 2] * diagonals[8];
+
+                if (covered > biggest[normal])
+                {
+                    biggest[normal] = covered;
+                    cells[normal] = cell;
+                }
+            }
+        }
+
+        return cells;
+    }
+
+    /** @param out gets the two diagonals of the cell and their cross, whose length is twice the area, also for one with three points */
+    private static void measure(CutMesh cut, int cell, float[] positions, float[] out)
+    {
+        int[] points = cut.pointsOf(cell);
+
+        if (points.length < 3)
+        {
+            Arrays.fill(out, 0F);
+
+            return;
+        }
+
+        int a = cut.placeOf(points[0]) * 3;
+        int b = cut.placeOf(points[1]) * 3;
+        int c = cut.placeOf(points[2]) * 3;
+        int d = cut.placeOf(points[points.length - 1]) * 3;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            out[axis] = positions[c + axis] - positions[a + axis];
+            out[axis + 3] = positions[d + axis] - positions[b + axis];
+        }
+
+        out[6] = out[1] * out[5] - out[2] * out[4];
+        out[7] = out[2] * out[3] - out[0] * out[5];
+        out[8] = out[0] * out[4] - out[1] * out[3];
+    }
+
+    /**
+     * @param cells the ones of {@link #choose}
+     * @return the three directions of each normal, one after the other; the last one is 0 where there is no area
+     */
+    static float[] of(CutMesh cut, float[] positions, int[] cells)
+    {
+        float[] stands = new float[cells.length * SIZE];
+        float[] diagonals = new float[SIZE];
+
+        for (int cell = 0; cell < cut.cellCount(); cell++)
+        {
+            measure(cut, cell, positions, diagonals);
+
+            for (int point : cut.pointsOf(cell))
+            {
+                int normal = cut.normalOf(point);
                 int at = normal * SIZE;
 
-                stands[at + 6] += x;
-                stands[at + 7] += y;
-                stands[at + 8] += z;
+                stands[at + 6] += diagonals[6];
+                stands[at + 7] += diagonals[7];
+                stands[at + 8] += diagonals[8];
 
-                /* The first cell with an area, which is the same one before and after the surface moves */
-                if (biggest[normal] == 0F && x * x + y * y + z * z > 0F)
+                if (cells[normal] == cell)
                 {
-                    biggest[normal] = 1F;
-                    stands[at] = x1;
-                    stands[at + 1] = y1;
-                    stands[at + 2] = z1;
-                    stands[at + 3] = x2;
-                    stands[at + 4] = y2;
-                    stands[at + 5] = z2;
+                    System.arraycopy(diagonals, 0, stands, at, 6);
                 }
             }
         }
