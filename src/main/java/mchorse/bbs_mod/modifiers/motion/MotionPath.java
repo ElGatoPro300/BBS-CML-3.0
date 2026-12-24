@@ -1,0 +1,129 @@
+package mchorse.bbs_mod.modifiers.motion;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The way every point of a form came to where it is, step by step from the present back, in the space the root of the form has <em>now</em>. Step 0 is
+ * the present. Zero-UI.
+ */
+public final class MotionPath
+{
+    /** A matrix that squeezes space more than this cannot be undone (a form or a bone with no size). */
+    private static final float FLAT = 1.0E-12F;
+
+    private final List<MotionSample> samples;
+    /** From where the form is now to where it was, for each step. */
+    private final Matrix4f[] form;
+    private final Map<String, Matrix4f[]> bones = new HashMap<>();
+    private final Matrix4f world;
+    private final int end;
+
+    /**
+     * @param samples     from the present back, at least the present
+     * @param cutDistance a step longer than this (blocks in a tick) is a teleport or a film cut, and the path ends before it; at most 0 disables the check
+     */
+    MotionPath(List<MotionSample> samples, MotionFrame frame, float cutDistance)
+    {
+        MotionSample now = samples.get(0);
+        Matrix4f place = frame.place(now, now);
+
+        this.samples = samples;
+        this.world = new Matrix4f(now.actor()).mul(now.carrier());
+        this.end = isFlat(place) ? 0 : beforeCut(samples, cutDistance);
+        this.form = new Matrix4f[this.end + 1];
+
+        Matrix4f back = this.end == 0 ? null : place.invert();
+
+        for (int step = 1; step <= this.end; step++)
+        {
+            this.form[step] = new Matrix4f(back).mul(frame.place(samples.get(step), now));
+        }
+    }
+
+    private static boolean isFlat(Matrix4f matrix)
+    {
+        return !(Math.abs(matrix.determinant3x3()) > FLAT);
+    }
+
+    /** The last step before a cut. The travel of the actor tells it, also when that motion does not count. */
+    private static int beforeCut(List<MotionSample> samples, float cutDistance)
+    {
+        for (int step = 1; cutDistance > 0F && step < samples.size(); step++)
+        {
+            MotionSample to = samples.get(step - 1);
+            MotionSample from = samples.get(step);
+
+            if (from.position().distance(to.position()) > cutDistance * Math.max(1F, from.age() - to.age()))
+            {
+                return step - 1;
+            }
+        }
+
+        return samples.size() - 1;
+    }
+
+    /** The last step; 0 when there is no past to follow. */
+    public int end()
+    {
+        return this.end;
+    }
+
+    /** How long ago a step was, in ticks. */
+    public float age(int step)
+    {
+        return this.samples.get(step).age();
+    }
+
+    /**
+     * Where a point was.
+     *
+     * @param bone  the bone it moves with; one the past does not know moves with the form
+     * @param point the place it has now, in the space of the root
+     */
+    public Vector3f at(String bone, Vector3f point, int step, Vector3f dest)
+    {
+        return step == 0 ? dest.set(point) : this.bone(bone)[step].transformPosition(point, dest);
+    }
+
+    /** The length in blocks of a vector of the space of the root: a form may be drawn bigger or smaller than it is. */
+    public float blocks(Vector3f vector)
+    {
+        return this.world.transformDirection(vector, new Vector3f()).length();
+    }
+
+    /** Takes a vector of the world to the space of the root, or gives {@code null} for a form with no size. */
+    Vector3f fromWorld(Vector3f vector)
+    {
+        return isFlat(this.world) ? null : new Matrix4f(this.world).invert().transformDirection(vector, new Vector3f());
+    }
+
+    private Matrix4f[] bone(String bone)
+    {
+        return this.bones.computeIfAbsent(bone, (name) ->
+        {
+            Matrix4f now = this.samples.get(0).bones().get(name);
+
+            if (now == null || isFlat(now))
+            {
+                return this.form;
+            }
+
+            Matrix4f back = new Matrix4f(now).invert();
+            Matrix4f[] steps = new Matrix4f[this.end + 1];
+
+            for (int step = 1; step <= this.end; step++)
+            {
+                Matrix4f then = this.samples.get(step).bones().get(name);
+
+                steps[step] = then == null ? this.form[step] : new Matrix4f(this.form[step]).mul(then).mul(back);
+            }
+
+            return steps;
+        });
+    }
+}

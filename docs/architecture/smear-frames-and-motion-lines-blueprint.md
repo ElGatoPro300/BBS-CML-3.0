@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a done** (2026-12-23): the core of the geometry base is in the code and no type uses it yet; next is SF1b. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a and SF1b done** (2026-12-24): the core of the geometry base, the motion and the maths of Simple are in the code and no type is registered yet; next is SF1c (section 23), then SF2. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -108,7 +108,10 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF19 | **What is cut is decided by each edge**, by how long it is for the curve it has to follow, and not by how many faces the model has. A dense mesh is left as it is, and a coarse one is cut whatever its format (section 6.3). |
 | D-SF20 | **The mode of a model is always the one the user chose.** It never changes to Simple because of how many faces the model has. |
 | D-SF21 | **The faces come from who draws the form, never from the model file.** A later bevel makes vertices the model does not have, and everything after it has to work the same (section 22). |
-| D-SF22 | **A body part goes along with what it hangs from**: with the form in the Form scope, unless Include body parts is off, and always with a chosen limb, as the held items and the armor do. It is a piece of its own only when it was chosen by itself and nothing above it takes it. |
+| D-SF22 | **What hangs from a chosen limb goes along with it** as one piece (Limb scope): the held item, the armor and the body parts. A body part chosen together with its limb is not deformed twice. *Separate bones* sets the body parts apart too. |
+| D-SF23 | **In the Form scope each body part is a piece of its own**, unless Include body parts is off. Its motion is still seen from outside, so a tree that a character swings follows its arc around the character. It replaces the first version of D-SF22, which made one piece of all (section 23). |
+| D-SF24 | **The motion of a body part is the one that is seen**, also with the modifier on the body part itself. An option, **Own motion**, counts only what it does from the place it hangs from (section 23). |
+| D-SF25 | **A tolerance decides when it smears**, so the modifier can be left on for a whole scene. It looks at the speed (default), at the rotation, or at either of them (section 23). |
 
 ## 5. The source of motion
 
@@ -123,6 +126,15 @@ start of the window).
 - **A sharp change of direction** ends it too (D-SF17): a ball that bounces or an arm that comes back smears only from the turn on. It is sharp when a step goes more than 90 degrees away from the one after it (first
   guess, set in the game in SF4). It is decided **once per piece**, by the point that gives its direction (section 6.2), and not per vertex: neighbours with paths of different length would tear the mesh.
 
+**In the code (SF1b).** Whoever draws gives a `MotionSource`, which answers `samples(window)`: a `MotionSample` for the present and one for each step back, as they were **drawn**. SF2 writes it.
+
+- A sample is split in place of the actor (in doubles, so it is exact far from the origin), actor, carrier (what places a body part) and bones. `MotionFrame` leaves out the parts that do not count.
+- The Step is all of the source: it is asked for a window and gives back the hold before, with the real ticks as its age. Nothing after it knows about Steps.
+- The cut looks at the travel of the actor also when that motion does not count.
+- The path also ends after more than half a turn in all, or the direction of a fast spin would be the one of a circle that closes.
+- `MotionPaths` keeps the paths of a draw, so the pieces of a modifier and several modifiers share theirs.
+- **Blocks are of the world**: speeds and lengths are the same on a form drawn bigger or smaller.
+
 ### 5.2 Which motion counts
 
 | Option | Counts | Example |
@@ -130,8 +142,9 @@ start of the window).
 | **World** (default) | Everything | A character that dashes is stretched whole |
 | **Follow position** | Everything but the travel of the actor (entity position and translation of the root form) | A spin on a moving horse |
 | **Follow rotation** | Only what moves inside the form: limbs, animation, body parts | A sword swing while running |
+| **Own motion** (SF1c) | Only what the form does from the place it hangs from: its own transform, its limbs. In the form of an actor it is the same as Follow rotation | The sails of a windmill that somebody carries |
 
-A body part counts the motion of the bone that carries it in the three of them, so a sword in the hand always smears. With Follow rotation a form
+A body part counts the motion of the bone that carries it in the first three, so a sword in the hand always smears. With Follow rotation a form
 without bones or body parts has no motion: the panel shows a notice.
 
 ### 5.3 Where the past comes from
@@ -174,7 +187,7 @@ For each piece, from the box of its geometry:
 
 1. `speed`: blocks per tick of the corner of the box that moves the most. An arm is measured at the hand.
 2. `factor`: 0 below `min_speed`, 1 at `min_speed + speed_fade`, smooth in between.
-3. `length`: path length × `amount` × `factor` × the strength (`Modifier#strengthAt`: the envelope and the fade of the state), no longer than `max_length`.
+3. `length`: path length × `amount` × `factor`, no longer than `max_length`, and then × the strength (`Modifier#strengthAt`: the envelope and the fade of the state) and the weight of the piece. In that order a fade starts at once also in a smear that is at its limit.
 
 Manual takes the vector as the path and skips 1 and 2.
 
@@ -195,7 +208,7 @@ stretched twice, and an item or an armor takes the same matrix. Normals use the 
 
 **A piece that spins in place** (D-SF16). Its corners are fast and its centre hardly moves, so the direction of the centre would be noise and the smear would flicker. There the direction and the length come from **one fixed point**
 of the box, the middle of its upper front edge, which moves whatever the axis of the spin: a head that turns stretches the way its face goes. The change from the centre to that point is gradual, by how little the centre
-moves next to the corners. The result can look odd, which is accepted: the author takes the limb out of the scope if it is not wanted. A piece with no motion at all has nothing to follow, and Manual is the way there.
+moves next to the corners: only that point under a tenth, only the centre over three tenths (first guess, SF4). The front is the low Z of the box of the limb, the face of a cubic model; SF11 checks it for the other formats. The result can look odd, which is accepted: the author takes the limb out of the scope if it is not wanted. A piece with no motion at all has nothing to follow, and Manual is the way there.
 
 ### 6.3 Curved
 
@@ -354,7 +367,7 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - **The name `PieceReach.FORM`** is what a form has outside of its bones: all of a form without them, and the body parts that hang from none.
 - **The window of the motion is the longest one of the tree** and not the one of each form: a body part that goes along needs its past too, and its own table does not say so (SF2).
 - **The matrices are in the space of the root of the form** and go in front of the one of the bone, so the bones of a piece share one.
-- **Naming the capability.** The table is registered when `GeometryTable` is first used, so the class that registers a type has to name `GeometryTable.CAPABILITY` (SF1b).
+- **Naming the capability.** The table is registered when `GeometryTable` is first used, so the class that registers a type has to name `GeometryTable.CAPABILITY`. Without it the first draw has no smear (seen in the probe of SF1b). `SmearModifierType` does it in **SF4**.
 - **`GeometryContext`** says what the draw offers: the motion (from SF1b) and whether the form can deform a **mesh**. An effect that would need one and cannot have it gives its matrix instead. This is how Curved falls back to Simple
   (D-SF1), also over the size limit of a structure (D-SF11), with no question about the type of form anywhere.
 - **A deform only depends on** the piece, the context and its parameters. It never reads what another one wrote: the box of a piece is the one of the pose, before any deform. So the order adds up as in the rest of the stack
@@ -405,7 +418,7 @@ exists; no new walk and no `instanceof` in a renderer.
 | BOBJ, emoticon, scene model (FBX, glTF, SNB) | Form, limbs | SF11, SF11b | Skinned mesh |
 | Particles, light, anchor, trail | Not supported | Not supported | Notice through `evaluateFormSupport` |
 
-A body part is a form of its own and follows its row, but it goes along with the form or the limb it hangs from, as one piece (D-SF22). A framebuffer draws its body parts in its own image, so they only go with the image.
+A body part is a form of its own and follows its row, but it goes along with the chosen limb it hangs from (D-SF22), and in the Form scope it is a piece of its own (D-SF23). A framebuffer draws its body parts in its own image, so they only go with the image.
 
 A flat form that moves straight towards its own face shows nothing in either mode: it has no width in that direction, so no part of it trails behind. A
 billboard that faces the camera takes only the travel of its centre as motion, or the turn of the camera would smear it.
@@ -426,13 +439,15 @@ billboard that faces the camera takes only the travel of its centre as motion, o
 | `max_length` | float, keyed | 2 | Blocks; 0 is no limit |
 | `lead` | float, keyed | 0 | 0 all behind, 1 all in front |
 | `squash` | float, keyed | 0 | 0 to 1 |
-| `min_speed` | float, keyed | 0.15 | Blocks per tick |
+| `tolerance_by` | stored | Speed | Speed, Rotation, Either (SF1c) |
+| `min_turn`, `turn_fade` | float, keyed | 10, 10 | Degrees per tick, for Rotation and Either (SF1c) |
+| `min_speed` | float, keyed | 0.15 | *Tolerance* in the panel, in blocks per tick |
 | `speed_fade` | float, keyed | 0.2 | Blocks per tick |
 | `motion` | stored | World | World, Follow position, Follow rotation |
 | `cut_distance` | float, stored | 8 | Blocks in a tick, as in the Trail |
-| `direction` | stored | Automatic | Automatic, Manual |
+| `manual` | bool, stored | off | The way by hand instead of the motion |
 | `manual_x`, `manual_y`, `manual_z` | float, keyed | 0 | Blocks, the way the smear is left behind |
-| `manual_space` | stored | Local | Local (turns with the form), World |
+| `manual_world` | bool, stored | off | Off: it turns with the form |
 | `separate_bones` | bool, stored | off | Limb scope |
 | `noise`, `noise_scale` | float, keyed | 0, 8 | Curved only |
 | `dissolve` | float, keyed | 0 | 0 to 1: how much is gone at the tip |
@@ -440,10 +455,12 @@ billboard that faces the camera takes only the travel of its centre as motion, o
 | `block_size` | float, keyed | 1 | Texels, as in the Texture Transition |
 | `seed` | float, keyed | 0 | Pattern of the noise and the dissolve; keying it makes it flicker |
 
+**In the code after SF1b:** all but `mode` (SF7), `noise` (SF7) and the ones of the dissolve (SF8), which come with what they do.
+
 The numbers of the speed are a first guess and are set in the game in SF4. Every keyed parameter is an exposed variable with the same id; there are no
 instance variables, as it is not a generator.
 
-**Panel sections:** *Shape* (mode, amount, max length, lead, squash), *Motion* (motion, window, minimum speed, fade, cut distance),
+**Panel sections:** *Shape* (mode, amount, max length, lead, squash), *Motion* (motion, window, cut distance), *Tolerance* (what it looks at, speed, rotation and their fades),
 *Direction* (automatic or manual, vector, space), *Ragged ends* (noise, dissolve, start, block size, seed; closed), and *Separate bones* next to the limb tree.
 
 **Order in the stack**
@@ -478,7 +495,7 @@ instance variables, as it is not a generator.
 | `color_source` | stored | Own | Own, Average of the texture of the form |
 | `seed` | float, keyed | 0 | Place and length of each line; keying it makes them flicker |
 | `luminous` | bool, stored | off | Not lit |
-| `min_speed`, `speed_fade`, `motion`, `cut_distance`, `direction`, `manual_*`, `manual_space`, `separate_bones` | | | As in Smear Frames |
+| `min_speed`, `speed_fade`, `tolerance_by`, `min_turn`, `turn_fade`, `motion`, `cut_distance`, `manual`, `manual_*`, `separate_bones` | | | As in Smear Frames |
 
 - The place of a line is a point of the box of the piece chosen by the seed, so it does not depend on what was drawn before.
 - It follows `path(p, s)` of that point: in a swing the lines curve.
@@ -490,7 +507,7 @@ instance variables, as it is not a generator.
 point and get shorter towards the pivot. Ours is truer to the motion; if it looks poor, sharing the arc of the tip is the alternative. Its length follows the **latest** part of the motion and not the whole window, so a line grows and
 shrinks along a swing.
 
-**Shared code.** The parameters both modifiers have (speed, motion, cut, direction, pieces) live in one group (`MotionSettings`) with one block of the panel, one set of
+**Shared code.** The parameters both modifiers have (speed, motion, cut, direction, pieces) live in one class both extend (`MotionModifier`, which reads them into `MotionSettings`), with one block of the panel, one set of
 variables and one set of texts.
 
 ## 11. Classes
@@ -500,8 +517,8 @@ variables and one set of texts.
 | `modifiers/geometry/`: `IGeometryModifier`, `GeometryTarget`, `GeometryEffect`, `GeometryDeform`, `GeometryTable`, `GeometryPiece`, `GeometrySource`, `GeometryContext`, `GeometryChain`, `GeometryChains` | Domain, new (SF1a) | The core of section 7 |
 | `modifiers/geometry/mesh/`: `MeshDeform`, `GeometryFace`, `GeometryEdge`, `FaceGrid`, `GeometryPoints`, `GeometryCell`, `GeometryKey`, `GeometryDriver` | Domain, new (SF6) | The mesh engine of section 7 |
 | `modifiers/runtime/`: `PieceReach` | Domain, new (SF1a) | The pieces a modifier reaches (the form, or a bone and its children, or each bone apart) and the weight of each one, next to `LimbReach` and `PoseReach`. Motion Lines uses it too |
-| `modifiers/motion/`: `MotionPath`, `MotionFrame`, `MotionSettings`, `MotionStrength` | Domain, new (SF1b) | Path, which motion counts, shared parameters, speed to strength |
-| `modifiers/smear/`: `SmearModifier`, `SmearModifierType`, `SmearVariables`, `SmearMode`, `SmearDeform` | Domain, new | The modifier and its maths |
+| `modifiers/motion/`: `MotionSource`, `MotionSample`, `MotionPath`, `MotionPaths`, `MotionFrame`, `MotionSettings`, `PieceMotion`, `MotionModifier` | Domain, new (SF1b) | What the draws give, the path of each point, which motion counts, the direction, length and speed of a piece, shared parameters |
+| `modifiers/smear/`: `SmearModifier`, `SmearEffect`, `SmearDeform` (SF1b), `SmearModifierType`, `SmearVariables` (SF4), `SmearMode` (SF7) | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
 | `ModifierCapability` | Domain, used | Registers the two tables; the collector does not change (SC4) |
 | `modifiers/motion/` (client): `MotionSampler`, `FilmMotionSource`, `LiveMotionSource` | Adapter, new | History or evaluation of the past |
@@ -529,7 +546,8 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF0e** ✅ | Deformer systems with an open license (section 20) | |
 | **SF0f** ✅ | The model formats and how dense they are (section 21) | |
 | **SF1a** ✅ | Core of the geometry sub-API: capability, table registered in the walk that exists, effect, deform as a matrix, pieces, chain per bone. No type uses it yet: nothing changes on screen | **Medium** · reasoning high. Little code, but all that comes later stands on it |
-| **SF1b** | Domain on that core: `motion/`, the maths of Simple, `SmearModifier` with its parameters. Not registered yet | **Medium** · reasoning medium |
+| **SF1b** ✅ | Domain on that core: `motion/`, the maths of Simple, `SmearModifier` with its parameters. Not registered yet | **Medium** · reasoning medium |
+| **SF1c** | What the scene of section 23 asks for: a piece for each body part in the Form scope (`PieceReach`), *Own motion* (`MotionFrame`, with the carrier of a sample split in two) and the tolerance by rotation. Domain only | **Low** · reasoning medium |
 | **SF2** | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, the time of each group from `ModifierTimeline` (SC2), cuts | **High** · reasoning high. The riskiest phase |
 | **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
@@ -565,7 +583,7 @@ checked with throwaway fixtures, kept out of the commit:
 - A cut, the first tick and a still form give no smear.
 - Of the core (SF1a): a form with no geometry modifier has no table; the chain keeps the stack order, also when two modifiers group the same bone in different pieces; several matrices give the same as one after the other;
   an effect that needs a mesh gives its matrix where there is none.
-- Of the pieces (SF1a): a body part does not smear by itself in the Form scope, nor twice when it is chosen with its limb; a limb keyed from 0 to 1 comes in little by little; the tip of an item that sticks out does not go past where it is.
+- Of the pieces (SF1a, SF1c): in the Form scope a body part smears by itself, along its arc, and does not drag the form; it does not smear twice when it is chosen with its limb; a limb keyed from 0 to 1 comes in little by little; the tip of an item that sticks out does not go past where it is.
 - A piece that spins in place gives one that does not jump from frame to frame, also when it starts to travel.
 - A bounce smears only from the turn on, and all the points of a piece are cut at the same moment.
 - A window shorter than a step reaches the previous hold, and nothing changes during the hold.
@@ -891,3 +909,37 @@ that no file contains.
 | The cuts are chosen on the edited mesh. The thin faces of a bevel have short edges, so the rule by edge (D-SF19) leaves them alone on that side with nothing added | SF6 |
 
 What stays for the series of the bevel: its maths, the faces a joint cuts, the outline (section 17.1) and how long an edited mesh is kept.
+
+## 23. Body parts and tolerance: the scene of the tree
+
+A scene of the author (2026-12-24): a player spins, holding a tree that is a body part, before throwing it. Simulated with the code of SF1b: a tree of 3 by 5 blocks, 2 blocks in front, a window of 2 ticks, Simple.
+
+### 23.1 The modifier on the player
+
+What is expected: the tree smears along its arc around the player, who is the centre and hardly moves.
+
+| 30 degrees per tick | The axis of the player moves | The far side of the tree moves |
+|---|---|---|
+| Player and tree as one piece (the first D-SF22) | **1.46 blocks** | 1.60 |
+| Each one by itself (D-SF23) | 0.05 | 1.63 |
+
+Simple has one direction and one length for a piece. The tree is much bigger, so it decided both, and the player was dragged along. Apart, the tree does the same as before and the player stays. A sword does not come off either: a piece only gets longer backwards, from its own
+leading side, and running they both have the same direction and length. When only the arm swings it is better too: the sword smears for its own speed, and the body does not have to.
+
+A chosen limb is another matter: the author asks for that limb, and its item and its body parts are the end of it. They go on as one piece, and *Separate bones* is the way out for something as big as a tree. In Curved each point follows its own arc, so nothing is dragged in any case.
+
+### 23.2 The modifier on the tree
+
+Only the tree is deformed, from its own box. **Its motion is the one that is seen:** the arc around the player, the same as in 23.1. If it counted only what the tree does by itself, a tree held still in the hands would have no smear while it flies around the player, which is what the
+eye sees first. That other reading is useful for something with a movement of its own, so it is an option, *Own motion*, and not the default. The transform of the body part counts there; the bone it hangs from and everything above do not.
+
+A modifier on the player and another on the tree add up on the tree, as two on the same form do.
+
+### 23.3 Tolerance
+
+`min_speed` was already one, and `speed_fade` makes it gradual. What was missing:
+
+- **The rotation.** A speed cannot tell a big thing that turns slowly from a small one that turns fast. That tree at only 5 degrees per tick already has 98 % of its smear, as its far side goes fast. By rotation, one number works for a head and for a tree.
+- **Rotation** is the one of the bone of the piece that turns the most, in degrees per tick, with the motion that counts. **Either** takes the larger of the two results.
+- **The default speed is too low to leave it on:** 0.15 blocks per tick is less than walking (0.22) and sprinting (0.28), so a normal run would smear. SF4 starts at 0.3 and sets it in the game.
+- It changes the reading of D-SF2 and D-SF3 and not what they do: `enabled` and `envelope` are still there for the moments, but they are not the only way.

@@ -25,7 +25,36 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight)
      * @param matrix from that space to the one of the root of the form, as it is posed
      */
     public record Part(String bone, AABB box, Matrix4f matrix)
-    {}
+    {
+        /** One of the eight corners, in the space of the root. */
+        public Vector3f corner(int index, Vector3f dest)
+        {
+            return this.at((index & 1) == 0 ? 0D : 1D, (index & 2) == 0 ? 0D : 1D, (index & 4) == 0 ? 0D : 1D, dest);
+        }
+
+        /** The middle, in the space of the root. */
+        public Vector3f centre(Vector3f dest)
+        {
+            return this.at(0.5D, 0.5D, 0.5D, dest);
+        }
+
+        /** How big it is next to other parts: half the surface of its box as it is posed, so a sheet counts too. */
+        public float size()
+        {
+            Vector3f x = this.matrix.transformDirection(new Vector3f((float) this.box.w, 0F, 0F));
+            Vector3f y = this.matrix.transformDirection(new Vector3f(0F, (float) this.box.h, 0F));
+            Vector3f z = this.matrix.transformDirection(new Vector3f(0F, 0F, (float) this.box.d));
+
+            return new Vector3f(x).cross(y).length() + new Vector3f(y).cross(z).length() + z.cross(x).length();
+        }
+
+        private Vector3f at(double x, double y, double z, Vector3f dest)
+        {
+            dest.set((float) (this.box.x + this.box.w * x), (float) (this.box.y + this.box.h * y), (float) (this.box.z + this.box.d * z));
+
+            return this.matrix.transformPosition(dest);
+        }
+    }
 
     /** The corner of a box that is the furthest along a direction ({@code side} 1) or against it (-1), without going through the eight. */
     private static float reach(Part part, Vector3f direction, float side)
@@ -79,5 +108,15 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight)
         }
 
         return min;
+    }
+
+    /** The middle of the piece along each axis of the space of the root. */
+    public Vector3f centre(Vector3f dest)
+    {
+        Vector3f x = new Vector3f(1F, 0F, 0F);
+        Vector3f y = new Vector3f(0F, 1F, 0F);
+        Vector3f z = new Vector3f(0F, 0F, 1F);
+
+        return dest.set(this.min(x) + this.max(x), this.min(y) + this.max(y), this.min(z) + this.max(z)).mul(0.5F);
     }
 }
