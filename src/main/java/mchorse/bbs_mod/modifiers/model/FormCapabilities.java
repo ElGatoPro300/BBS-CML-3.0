@@ -11,6 +11,9 @@ public final class FormCapabilities
 {
     public static final FormCapabilities EMPTY = new FormCapabilities("", false, false, Collections.emptySet());
 
+    /** Registry id of the model form. */
+    public static final String MODEL_FORM_TYPE_ID = "bbs:model";
+
     /** Registry id of the particle form: no rig, no solid geometry, no copies of itself. */
     public static final String PARTICLE_FORM_TYPE_ID = "bbs:particle";
 

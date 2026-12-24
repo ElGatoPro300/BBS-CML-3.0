@@ -2,10 +2,13 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.values.ValueActionsOverlay;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.formula.MathModifier;
 import mchorse.bbs_mod.modifiers.formula.ReplaceModifier;
+import mchorse.bbs_mod.modifiers.formula.ValueFormula;
+import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
@@ -17,19 +20,25 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
+import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityCollect;
 import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityTables;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.io.File;
@@ -86,7 +95,7 @@ public class ModifierTypeContractCheck
         replace.formula.set("2");
         material.smoothness.set(0.8F);
 
-        for (Modifier modifier : List.of(shake, math, replace, material, new LeashModifier()))
+        for (Modifier modifier : List.of(shake, math, replace, material, new LeashModifier(), new SmearModifier()))
         {
             String name = modifier.getType().path;
             String full = drawn(modifier, true, 1F);
@@ -119,7 +128,10 @@ public class ModifierTypeContractCheck
         PbrValues values = tables.material() == null ? PbrValues.EMPTY : tables.material().resolve(null, null);
         String ropes = tables.rope() == null ? "" : tables.rope().entries().stream().map((rope) -> String.valueOf(rope.settings().opacity())).toList().toString();
 
-        return transform.translate + " " + transform.scale + " " + transform.rotate + " " + values + " " + ropes;
+        GeometryTable geometry = tables.get(GeometryTable.CAPABILITY);
+        String shapes = geometry == null ? "" : geometry.entries().stream().map((entry) -> entry.effect().toString()).toList().toString();
+
+        return transform.translate + " " + transform.scale + " " + transform.rotate + " " + values + " " + ropes + " " + shapes;
     }
 
     /** The role of a type and the storage of the render layers: default omitted from the data, round trip, not animatable. */
@@ -129,10 +141,10 @@ public class ModifierTypeContractCheck
 
         check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
         /* The ropes and the particles start in layer 1, so what is made for their holder does not reach them */
-        boolean standard = modifier instanceof mchorse.bbs_mod.modifiers.rope.RopeModifier
-            ? modifier.renderLayers.included.get().equals(mchorse.bbs_mod.modifiers.rope.RopeModifier.DEFAULT_LAYERS)
-            : modifier instanceof mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier
-            ? modifier.renderLayers.included.get().equals(mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier.DEFAULT_LAYERS)
+        boolean standard = modifier instanceof RopeModifier
+            ? modifier.renderLayers.included.get().equals(RopeModifier.DEFAULT_LAYERS)
+            : modifier instanceof ParticleEffectsModifier
+            ? modifier.renderLayers.included.get().equals(ParticleEffectsModifier.DEFAULT_LAYERS)
             : modifier.renderLayers.reach().isDefault();
 
         check(standard, name + ": a new instance starts with its default render layers");
@@ -197,7 +209,7 @@ public class ModifierTypeContractCheck
             Set<String> grouped = new HashSet<>();
             Set<String> groupIds = new HashSet<>();
 
-            for (mchorse.bbs_mod.modifiers.registry.DopeParamGroup group : type.getDopeParamGroups())
+            for (DopeParamGroup group : type.getDopeParamGroups())
             {
                 check(groupIds.add(group.id()) && !group.params().isEmpty(), name + ": the group '" + group.id() + "' has a unique id and at least one track");
 
@@ -236,10 +248,10 @@ public class ModifierTypeContractCheck
             for (String id : animatable)
             {
                 /* A link (an image), a text (the replay a mask follows) or the actions of an Action Overlay is keyed but no rule or formula can write it, so it is not a variable */
-                if (modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueLink
-                    || modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueString
-                    || modifier.get(id) instanceof mchorse.bbs_mod.forms.values.ValueActionsOverlay
-                    || modifier.get(id) instanceof mchorse.bbs_mod.modifiers.formula.ValueFormula)
+                if (modifier.get(id) instanceof ValueLink
+                    || modifier.get(id) instanceof ValueString
+                    || modifier.get(id) instanceof ValueActionsOverlay
+                    || modifier.get(id) instanceof ValueFormula)
                 {
                     continue;
                 }

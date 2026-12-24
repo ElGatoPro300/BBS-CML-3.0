@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2 and SF3 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple and its draw on cubic models are in the code and no type is registered yet; next is SF4. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3 and SF4 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on cubic models, and the type with its panel, tracks, variables and texts. **It can be tried in the game**; next is SF5. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -485,6 +485,15 @@ instance variables, as it is not a generator.
 **Panel sections:** *Shape* (mode, amount, max length, lead, squash), *Motion* (motion, window, cut distance), *Tolerance* (what it looks at, speed, rotation and their fades),
 *Direction* (automatic or manual, vector, space), *Ragged ends* (noise, dissolve, start, block size, seed; closed), and *Separate bones* next to the limb tree.
 
+**As it is in the code (SF4):**
+
+- `SmearModifierType` names `GeometryTable.CAPABILITY` in its constructor, so the first walk collects it.
+- The panel is `UISmearModifierPanel` (*Shape*) over `UIMotionModifierPanel` (*Motion*, *Tolerance*, *Direction* and *Separate bones*), and `MotionVariables`, `MotionTracks` and `MotionLabels` are apart too, with their texts under `modifiers.motion`: Motion Lines uses them in ML2.
+- **What an option leaves without use is left out**, in the panel and in the timeline: the rows of the speed or of the rotation by what the tolerance looks at, and the motion, its window and the tolerance with a direction by hand. A track that is hidden keeps its keys.
+- The scope has keyed weights, so it can go from the form to a limb during the film.
+- **The notice of the forms** (`evaluateFormSupport`) accepts the model form only. SF5 turns it around, into the forms with no body. A model that is a skinned mesh (BOBJ, FBX, glTF) shows no notice and no smear until SF5, as the type of the form does not tell them apart.
+- The numbers of the speed (0.3 and 0.2) and of the rotation (10 and 10) wait for the author to try them.
+
 **Order in the stack**
 
 | Stack, top to bottom | Result |
@@ -575,7 +584,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF1c** ✅ | What the scene of section 23 asks for: a piece for each body part in the Form scope (`PieceReach`), *Own motion* (`MotionFrame`, with the carrier of a sample split in two) and the tolerance by rotation. Domain only | **Low** · reasoning medium |
 | **SF2** ✅ | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, the time of each group from `ModifierTimeline` (SC2), cuts | **High** · reasoning high. The riskiest phase |
 | **SF3** ✅ | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
-| **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
+| **SF4** ✅ | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
 | **SF6** | Mesh engine of section 7: `MeshDeform`, driver, cuts by edge for quads and triangles, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
 | **SF7** | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
@@ -619,11 +628,12 @@ checked with throwaway fixtures, kept out of the commit:
 - `source(form)` has its bones only once they are posed. The chains are made after that, in `ModelFormWorldDraw`, where they are recorded.
 - The outline around every cube (`ModelFormCubeShells`, from `master`) draws the cubes by itself, so it is one more reader of section 7.
 - A form that is not a cubic model does not act on itself yet. SF5 gives it a `GeometrySource` out of `measureShape`, its chains, and what `context.geometryAbove` says: a body part of another kind under *Separate bones* is drawn as it is until then.
-- `GeometryTable.CAPABILITY` still has to be named by the type (SF4): the draw names it after the first tables are made.
 - The bones of a mob are not recorded yet: they come with its Simple in SF5 (`motionBones` and a call to `drawBones`), as the copies of a Trail and an Array do.
 
 In the game (the author, or on request):
 
+- [ ] The panel in the form editor and in a film: each option, its tip, `Ctrl+Z`, the rows that come and go, and the tracks that follow them. Some other languages, one of them from right to left.
+- [ ] The numbers by default: a walk and a sprint without a smear, a punch and a dash with it.
 - [ ] A jump of the playhead in a long film: the same smear as playing (but for the physics), and no stutter while dragging it.
 - [ ] With the onion skin on, and while recording a replay that has a smear: the same smear as without them.
 - [ ] Open a film that is paused far from its start: the limbs smear from the first frame.

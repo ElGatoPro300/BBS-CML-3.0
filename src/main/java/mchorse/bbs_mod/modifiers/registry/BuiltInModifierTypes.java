@@ -21,6 +21,7 @@ import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifierType;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifierType;
 import mchorse.bbs_mod.modifiers.rope.FishingLineModifierType;
 import mchorse.bbs_mod.modifiers.rope.LeashModifierType;
+import mchorse.bbs_mod.modifiers.smear.SmearModifierType;
 import mchorse.bbs_mod.modifiers.step.StepModifierType;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
@@ -64,5 +65,6 @@ public final class BuiltInModifierTypes
         registry.register(new LeashModifierType());
         registry.register(new FishingLineModifierType());
         registry.register(new ParticleEffectsModifierType());
+        registry.register(new SmearModifierType());
     }
 }
