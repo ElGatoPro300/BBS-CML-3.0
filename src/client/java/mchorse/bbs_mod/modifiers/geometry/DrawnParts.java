@@ -1,0 +1,114 @@
+package mchorse.bbs_mod.modifiers.geometry;
+
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.utils.AABB;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.render.model.BakedQuad;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.random.Random;
+import net.minecraft.world.World;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/** Measures what the game draws by itself (items, the parts of its models), as the {@link GeometryPiece.Part} of a bone. Render thread only. */
+public final class DrawnParts
+{
+    /** The ints a vertex takes in the data of a baked quad, which starts with its place. */
+    private static final int VERTEX_SIZE = 8;
+    /** The most one of the boxes of a model of the game measures more than it says (the outer armor), in pixels. */
+    private static final float DILATION = 1F;
+    /** An item with no quads of its own (a trident, a shield, a chest) is drawn around there. */
+    private static final AABB WHOLE = new AABB(0D, 0D, 0D, 1D, 1D, 1D);
+
+    private static final Map<BakedModel, AABB> ITEMS = new WeakHashMap<>();
+
+    private DrawnParts()
+    {}
+
+    public static void add(List<GeometryPiece.Part> out, String bone, ColorBounds box, Matrix4f matrix)
+    {
+        add(out, bone, AABB.fromTwoPoints(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), matrix);
+    }
+
+    public static void add(List<GeometryPiece.Part> out, String bone, AABB box, Matrix4f matrix)
+    {
+        out.add(new GeometryPiece.Part(bone, box, new Matrix4f(matrix)));
+    }
+
+    /** Every cube of a part of a model of the game, as the part is posed now. */
+    public static void cuboids(List<GeometryPiece.Part> out, String bone, ModelPart part, MatrixStack stack)
+    {
+        part.forEachCuboid(stack, (entry, path, index, cuboid) -> add(out, bone, AABB.fromTwoPoints(
+            (cuboid.minX - DILATION) / 16F, (cuboid.minY - DILATION) / 16F, (cuboid.minZ - DILATION) / 16F,
+            (cuboid.maxX + DILATION) / 16F, (cuboid.maxY + DILATION) / 16F, (cuboid.maxZ + DILATION) / 16F
+        ), entry.getPositionMatrix()));
+    }
+
+    /** @param stack placed where the item is given to the game to draw it */
+    public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, World world, LivingEntity holder, ModelTransformationMode mode, boolean left, MatrixStack stack)
+    {
+        if (item.isEmpty())
+        {
+            return;
+        }
+
+        BakedModel model = MinecraftClient.getInstance().getItemRenderer().getModel(item, world, holder, 0);
+
+        stack.push();
+
+        try
+        {
+            model.getTransformation().getTransformation(mode).apply(left, stack);
+            stack.translate(-0.5F, -0.5F, -0.5F);
+            add(out, bone, ITEMS.computeIfAbsent(model, DrawnParts::boxOf), stack.peek().getPositionMatrix());
+        }
+        finally
+        {
+            stack.pop();
+        }
+    }
+
+    private static AABB boxOf(BakedModel model)
+    {
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+
+        if (!model.isBuiltin())
+        {
+            List<BakedQuad> quads = new ArrayList<>(model.getQuads(null, null, Random.create(42L)));
+
+            for (Direction side : Direction.values())
+            {
+                quads.addAll(model.getQuads(null, side, Random.create(42L)));
+            }
+
+            for (BakedQuad quad : quads)
+            {
+                int[] data = quad.getVertexData();
+
+                for (int i = 0; i + 2 < data.length; i += VERTEX_SIZE)
+                {
+                    Vector3f vertex = new Vector3f(Float.intBitsToFloat(data[i]), Float.intBitsToFloat(data[i + 1]), Float.intBitsToFloat(data[i + 2]));
+
+                    min.min(vertex);
+                    max.max(vertex);
+                }
+            }
+        }
+
+        return min.x > max.x ? WHOLE : AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z);
+    }
+}

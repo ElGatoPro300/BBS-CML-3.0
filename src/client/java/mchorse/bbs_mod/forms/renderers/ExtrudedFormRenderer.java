@@ -21,6 +21,8 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.resources.Link;
@@ -44,11 +46,15 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
 public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 {
+    /** Around what was drawn last, in the space of the root of the form. */
+    private ColorBounds drawn = VanillaFormColorPass.CUBE;
+
     public ExtrudedFormRenderer(ExtrudedForm form)
     {
         super(form);
@@ -82,6 +88,12 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
 
         stack.pop();
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.add(out, bone, this.drawn, root);
     }
 
     @Override
@@ -156,6 +168,9 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             /* The Outline (Geometry): the silhouette of the image (not each step of the pixels), as the one of a billboard, in the middle plane of the extrusion */
             Texture image = BBSModClient.getTextures().getTexture(texture);
             float[] quadXY = this.imageQuad(image);
+
+            this.drawn = VanillaFormColorPass.quadBounds(quadXY);
+
             float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
 
             /* The contour of an Outline (Visual): the silhouette of the image in the middle plane, as the outline (Geometry) takes it, and the shells of that outline */

@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c and SF2 done** (2026-12-24): the core of the geometry base, the motion, where it comes from and the maths of Simple are in the code and no type is registered yet; next is SF3. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2 and SF3 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple and its draw on cubic models are in the code and no type is registered yet; next is SF4. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -383,6 +383,17 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - **For SF8:** a deform can have a matrix and also leave cells out (the dissolve in Simple). Then the matrix of the chain is not enough, so SF6 has to make `GeometryChain` say that it needs the cells too.
 - **Neutral means nothing.** An effect with no strength is not put in the table and an empty table is `null`, so a form without geometry modifiers pays one comparison.
 
+**How a cubic model takes the matrices (SF3):**
+
+- **The matrix of a limb is part of its pose**, `ModelGroup.shape`, set after the final pose and dropped by the next one. `CubicRenderer` applies it to the draws that show faces (`ICubicRenderer#takesShape`), so the body, the glint, the colour passes, both outlines, the silhouettes and the shadow
+  pass get it with no change of their own, and `ModelPoseSnapshot` takes it to the draws that wait in a queue. What asks where a bone is (gizmos, anchors, picking, `captureMatrices`) does not see it, and neither do the children of the limb, which have their own.
+- **What is placed with a bone** (items, armor, wings, head slot, body parts) puts the matrix in front of the one of the bone: `ModelFormGeometry#shape` and `FormRenderingContext#deform`.
+- **The groups of the materials of a limb** count as that limb (`ModelInstance.materialOwners`), so *Separate bones* does not break it by its materials.
+- **The outline (Geometry) stays as thick as it was.** Its shell is stretched a little less than the limb (`GroupShape#around`); with the same matrix a smear of three times the width made an outline three times as thick. It is exact for a limb of one cube and never thinner for the rest.
+- **The normals** are turned by the inverse of the stretch. `MatrixStackUtils#deform` does it, and `multiply` does not.
+- **What follows a place and not a face** reads `FormRenderingContext#posedMatrix`, without the smear of the forms above: the physics, the ropes, the particles and the trail of a body part.
+- **Any form can be measured** as something that hangs from a limb (`FormRenderer#measure`): a model at rest, the flat ones as they were drawn last. Its own Simple asks for the same box in SF5.
+
 **Mesh engine (names to confirm in SF6):**
 
 - **`GeometryPiece`**: the bones of the piece, its box and its spaces. **`GeometryFace`**: 3 or 4 corners with their normals and UV. **`GeometryEdge`**: two ends at rest with their bones, and the length in blocks. **`FaceGrid`**: the cut, as
@@ -530,6 +541,8 @@ variables and one set of texts.
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
 | `ModifierCapability` | Domain, used | Registers the two tables; the collector does not change (SC4) |
 | `modifiers/motion/`: `FormMotion`, `MotionTrack`, `MotionHolds`, `MotionRecord`, `MotionPast`, `ActorPlace`, `FormPlace` | Domain, new (SF2) | The motion of a form out of what is known of everything it hangs from, and how a Step reaches back |
+| `cubic/data/model/GroupShape` | Domain, new (SF3) | What is done to a limb when it is drawn, and the same for a shell around it |
+| `forms/renderers/model/`: `ModelFormGeometry`, `ModelGeometrySource`; `modifiers/geometry/DrawnParts`, `cubic/render/LimbBoxes` (client) | Adapter, new (SF3) | The chains of a draw of a cubic model, its limbs as they are posed, and the boxes of limbs, items, armor and forms |
 | `modifiers/motion/` (client): `MotionBakes`, `MotionBake`, `MotionScene`, `LiveMotion`; `film/FilmMotion` | Adapter, new (SF2) | Record what is drawn, evaluate the past of a film |
 | `CopyAdapters` | Adapter, changed | The bake is armed by whoever needs it, with the longest window |
 | `cubic/render/DeformedLimbCache` | Adapter, new | The mesh of a limb deformed for one draw, over `BentLimbCache` |
@@ -558,7 +571,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF1b** ✅ | Domain on that core: `motion/`, the maths of Simple, `SmearModifier` with its parameters. Not registered yet | **Medium** · reasoning medium |
 | **SF1c** ✅ | What the scene of section 23 asks for: a piece for each body part in the Form scope (`PieceReach`), *Own motion* (`MotionFrame`, with the carrier of a sample split in two) and the tolerance by rotation. Domain only | **Low** · reasoning medium |
 | **SF2** ✅ | Source of motion in films, live forms and the preview: bake armed by the Smear, evaluation before the draw, the time of each group from `ModifierTimeline` (SC2), cuts | **High** · reasoning high. The riskiest phase |
-| **SF3** | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
+| **SF3** ✅ | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
 | **SF6** | Mesh engine of section 7: `MeshDeform`, driver, cuts by edge for quads and triangles, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
@@ -602,6 +615,8 @@ checked with throwaway fixtures, kept out of the commit:
 - The root of a form is the space its bones are captured in. A model is drawn turned around, so for it that is **after** the half turn (`motionRoot`).
 - `source(form)` has its bones only once they are posed. The chains are made after that, in `ModelFormWorldDraw`, where they are recorded.
 - The outline around every cube (`ModelFormCubeShells`, from `master`) draws the cubes by itself, so it is one more reader of section 7.
+- A form that is not a cubic model does not act on itself yet. SF5 gives it a `GeometrySource` out of `measureShape`, its chains, and what `context.geometryAbove` says: a body part of another kind under *Separate bones* is drawn as it is until then.
+- `GeometryTable.CAPABILITY` still has to be named by the type (SF4): the draw names it after the first tables are made.
 - The bones of a mob are not recorded yet: they come with its Simple in SF5 (`motionBones` and a call to `drawBones`), as the copies of a Trail and an Array do.
 
 In the game (the author, or on request):
@@ -611,6 +626,9 @@ In the game (the author, or on request):
 - [ ] Open a film that is paused far from its start: the limbs smear from the first frame.
 - [ ] Pause, edit a key and move it: the smear follows. Step Interpolation of 2 and 5 ticks: the smear stays for the whole hold.
 - [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
+- [ ] An outline (Geometry) around the form and around every cube, with a long smear: as thick as without it.
+- [ ] A body part with physics, a particle emitter and a rope on a limb that smears: they do not jump.
+- [ ] A model with several materials, with *Separate bones*. Elytra, a skull and a spyglass in use.
 - [ ] An arm swing with an item and armor, alone and while running, with the three options of motion.
 - [ ] The same frame reached by playing, by scrubbing and in an exported video.
 - [ ] Under a Step of 4 ticks, and above and below a Trail and an Array.
@@ -636,6 +654,8 @@ In the game (the author, or on request):
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
 - **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, is hardly
   seen with the short window by default.
+- **A limb scaled to exactly 0 along one side** has no way back to its own space, so it is drawn with no smear.
+- **A body part is measured at rest.** One that is animated a lot, along with a chosen limb, can leave its leading side a little off. Its own smear, in the Form scope, is measured as it is posed.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.
 
 ## 15. What is closed and what is taken for granted

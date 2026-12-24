@@ -161,7 +161,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             Matrix4f matrix = new Matrix4f(InverseView.get());
 
             matrix.mul(RenderSystem.getModelViewMatrix());
-            matrix.mul(context.stack.peek().getPositionMatrix());
+            matrix.mul(context.posedMatrix());
 
             Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
             translation.add(context.camera.position.x, context.camera.position.y, context.camera.position.z);

@@ -19,6 +19,8 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
@@ -207,7 +209,7 @@ public abstract class FormRenderer <T extends Form>
         }
 
         /* Taken now: the draw of some forms (models) turns the stack and leaves it turned for their parts */
-        Matrix4f formSpace = new Matrix4f(context.stack.peek().getPositionMatrix());
+        Matrix4f formSpace = context.posedMatrix();
 
         if (this.form.lightFixed.get())
         {
@@ -519,9 +521,11 @@ public abstract class FormRenderer <T extends Form>
     public void renderBodyPart(BodyPart part, FormRenderingContext context)
     {
         IEntity oldEntity = context.entity;
+        GeometryAbove above = context.geometryAbove;
 
         try
         {
+            context.geometryAbove = this.geometryAbove(part, above);
             context.entity = part.useTarget.get() ? oldEntity : part.getEntity();
 
             if (part.getForm() != null)
@@ -551,6 +555,54 @@ public abstract class FormRenderer <T extends Form>
         finally
         {
             context.entity = oldEntity;
+            context.geometryAbove = above;
+        }
+    }
+
+    /**
+     * What a body part has to know of the geometry modifiers of the forms above it.
+     *
+     * @param above what this form was told itself
+     */
+    protected GeometryAbove geometryAbove(BodyPart part, GeometryAbove above)
+    {
+        return above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of());
+    }
+
+    /**
+     * Adds everything the form is drawn with, for the geometry modifiers of a form it hangs from: a model at rest, and the rest as they were drawn last.
+     *
+     * @param bone    the bone of that form it goes along with
+     * @param hanging what places it on the space of the root of that form; it is changed
+     */
+    public final void measure(String bone, Matrix4f hanging, List<GeometryPiece.Part> out)
+    {
+        Matrix4f root = this.motionRoot(hanging);
+
+        this.measureShape(bone, root, out);
+        this.measureBodyParts(bone, root, out);
+    }
+
+    /** Adds the form alone; nothing for one that has no shape (a light, an anchor). */
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {}
+
+    protected void measureBodyParts(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            this.measureBodyPart(part, bone, new Matrix4f(root).mul(MotionBakes.hold(this.form, part.bone.get())), out);
+        }
+    }
+
+    /** @param hold from the bone of this form the body part hangs from to where it is measured; it is changed */
+    protected final void measureBodyPart(BodyPart part, String bone, Matrix4f hold, List<GeometryPiece.Part> out)
+    {
+        FormRenderer<?> renderer = part.getForm() == null || !part.getForm().visible.get() ? null : FormUtilsClient.getRenderer(part.getForm());
+
+        if (renderer != null)
+        {
+            renderer.measure(bone, hold.mul(this.bodyPartTransform(part).createMatrix()), out);
         }
     }
 

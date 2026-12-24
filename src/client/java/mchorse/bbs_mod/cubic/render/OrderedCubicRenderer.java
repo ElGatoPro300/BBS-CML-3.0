@@ -109,6 +109,12 @@ final class OrderedCubicRenderer
             {
                 this.positions[group.index] = new Matrix4f(stack.peek().getPositionMatrix());
                 this.normals[group.index] = new Matrix3f(stack.peek().getNormalMatrix());
+
+                if (group.shape != null && processor.takesShape())
+                {
+                    this.positions[group.index].mul(group.shape.position());
+                    this.normals[group.index].mul(group.shape.normal());
+                }
             }
 
             for (ModelGroup child : group.children)

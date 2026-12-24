@@ -4,6 +4,8 @@ import mchorse.bbs_mod.client.rendering.armor.ArmorPiece;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
 import net.minecraft.client.model.ModelPart;
@@ -27,6 +29,9 @@ import java.util.List;
 public final class ElytraRenderer
 {
     private static final Identifier TEXTURE = Identifier.ofVanilla("textures/entity/elytra.png");
+
+    /** How far behind the body they hang, in blocks. */
+    private static final double BACK = 0.125D;
 
     private final ModelPart root = ElytraEntityModel.getTexturedModelData().createModel();
     private final ElytraEntityModel<PlayerAnimationEntity> model = new ElytraEntityModel<>(this.root);
@@ -71,7 +76,7 @@ public final class ElytraRenderer
 
         try
         {
-            matrices.translate(0D, 0D, 0.125D);
+            matrices.translate(0D, 0D, BACK);
 
             if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(new ArmorPiece(this.root, null)), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, limbs, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasGlint())))
             {
@@ -86,6 +91,15 @@ public final class ElytraRenderer
         {
             matrices.pop();
         }
+    }
+
+    /** Adds the wings as they were drawn last, for the geometry modifiers; the stack is placed as for their draw. */
+    public void measure(MatrixStack matrices, String limb, List<GeometryPiece.Part> out)
+    {
+        matrices.push();
+        matrices.translate(0D, 0D, BACK);
+        DrawnParts.cuboids(out, limb, this.root, matrices);
+        matrices.pop();
     }
 
     private Identifier getTexture(IEntity target)

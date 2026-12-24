@@ -12,6 +12,8 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix4f;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -238,6 +240,16 @@ public final class MotionBakes
         MotionBake bake = bake(root(form));
 
         return bake == null || bake.scene == null ? MotionSource.STILL : motion(form, bake.scene);
+    }
+
+    /** From what hangs from a bone of a form to its root, as it was drawn last: it can be asked for before the form is drawn. */
+    public static Matrix4f hold(Form form, String bone)
+    {
+        MotionBake root = bake(root(form));
+        MotionBake bake = bake(form);
+        FormPlace place = root == null || root.scene == null || bake == null ? null : bake.places.latest(root.scene.now(), root.scene.evaluated());
+
+        return (place == null ? FormPlace.NEUTRAL : place).hold(bone);
     }
 
     private static FormMotion motion(Form form, MotionScene scene)

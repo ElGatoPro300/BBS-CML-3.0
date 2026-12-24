@@ -28,6 +28,8 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
@@ -65,24 +67,103 @@ final class ModelFormEquipmentPass
     private final ElytraRenderer elytra = new ElytraRenderer();
     private final HeadSlotRenderer headSlot;
     private final ControllerItemRuntime controllerItems = new ControllerItemRuntime();
+    private final ModelFormGeometry geometry;
     private PlayerAnimationEntity itemEntity;
 
-    ModelFormEquipmentPass(ModelForm form, MatrixCache bones, Supplier<IAnimator> animator, ModelFormSoftDraw softDraw)
+    ModelFormEquipmentPass(ModelForm form, MatrixCache bones, ModelFormGeometry geometry, Supplier<IAnimator> animator, ModelFormSoftDraw softDraw)
     {
         this.form = form;
         this.bones = bones;
+        this.geometry = geometry;
         this.animator = animator;
         this.softDraw = softDraw;
-        this.headSlot = new HeadSlotRenderer(bones);
+        this.headSlot = new HeadSlotRenderer(bones, geometry);
+    }
+
+    /** What is held in a hand: how, and where on the model. */
+    private record Hold(EquipmentSlot slot, ModelTransformationMode mode, List<ArmorSlot> places)
+    {
+        static List<Hold> of(IEntity target, ModelInstance model)
+        {
+            boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
+            ModelTransformationMode main = left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND;
+            ModelTransformationMode off = left ? ModelTransformationMode.THIRD_PERSON_RIGHT_HAND : ModelTransformationMode.THIRD_PERSON_LEFT_HAND;
+
+            return List.of(
+                new Hold(EquipmentSlot.MAINHAND, main, left ? model.itemsOff : model.itemsMain),
+                new Hold(EquipmentSlot.OFFHAND, off, left ? model.itemsMain : model.itemsOff)
+            );
+        }
+    }
+
+    /** Adds what is worn and held at a limb of a cubic model, where it is going to be drawn, for the geometry modifiers. */
+    void measure(IEntity target, ModelInstance model, String limb, boolean ui, float transition, List<GeometryPiece.Part> out)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        for (Hold hold : Hold.of(target, model))
+        {
+            ItemStack item = target.getEquipmentStack(hold.slot());
+
+            if (item == null || item.isEmpty() || this.headSlot.showsSpyglass(target, model, hold.slot(), item))
+            {
+                continue;
+            }
+
+            for (ArmorSlot place : hold.places())
+            {
+                Matrix4f matrix = this.bones.get(place.group).attachment();
+
+                if (matrix != null && ModelGeometrySource.limbOf(model, place.group).equals(limb))
+                {
+                    MatrixStack stack = new MatrixStack();
+
+                    this.prepareItemEntity(target);
+                    this.placeItem(stack, matrix, target, model, place, hold.slot(), item, ui, transition);
+                    DrawnParts.item(out, limb, item, target.getWorld(), this.itemEntity, hold.mode(), hold.mode() == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack);
+                }
+            }
+        }
+
+        for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+        {
+            MatrixCacheEntry bone = this.bones.get(entry.getValue().group);
+
+            if (bone.matrix() == null || !ModelGeometrySource.limbOf(model, entry.getValue().group).equals(limb))
+            {
+                continue;
+            }
+
+            boolean elytra = this.wearsElytra(target, entry.getKey(), ui);
+            MatrixStack stack = new MatrixStack();
+
+            MatrixStackUtils.multiply(stack, elytra ? bone.attachment() : bone.matrix());
+            this.applyArmorTransform(stack, entry.getValue());
+
+            if (elytra)
+            {
+                this.elytra.measure(stack, limb, out);
+            }
+            else
+            {
+                ActorEntityRenderer.armorRenderer.measure(stack, target, entry.getKey(), limb, out);
+            }
+        }
+
+        this.headSlot.measure(target, model, limb, out);
     }
 
     void render(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable)
     {
-        boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
         Runnable held = () ->
         {
-            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, OverlayTexture.DEFAULT_UV, light, transition);
-            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ModelTransformationMode.THIRD_PERSON_RIGHT_HAND : ModelTransformationMode.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, OverlayTexture.DEFAULT_UV, light, transition);
+            for (Hold hold : Hold.of(target, model))
+            {
+                this.renderItems(target, model, stack, hold.slot(), hold.mode(), hold.places(), color, ui, OverlayTexture.DEFAULT_UV, light, transition);
+            }
         };
         Runnable worn = () ->
         {
@@ -279,7 +360,7 @@ final class ModelFormEquipmentPass
             return;
         }
 
-        boolean elytra = !ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+        boolean elytra = this.wearsElytra(target, type, ui);
         MatrixCacheEntry bone = this.bones.get(armorSlot.group);
         /* The wings hang whole from the half of the body that moves; the rest of the armor bends with its limb */
         Matrix4f matrix = elytra ? bone.attachment() : bone.matrix();
@@ -289,6 +370,7 @@ final class ModelFormEquipmentPass
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             stack.push();
+            this.geometry.shape(stack, armorSlot.group);
             MatrixStackUtils.multiply(stack, matrix);
             this.applyArmorTransform(stack, armorSlot);
 
@@ -327,10 +409,41 @@ final class ModelFormEquipmentPass
         }
     }
 
+    private boolean wearsElytra(IEntity target, ArmorType type, boolean ui)
+    {
+        return !ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
+    }
+
     private void applyArmorTransform(MatrixStack stack, ArmorSlot slot)
     {
         MatrixStackUtils.applyTransform(stack, slot.transform);
         stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
+    }
+
+    private void prepareItemEntity(IEntity target)
+    {
+        if (target.getWorld() == null)
+        {
+            return;
+        }
+
+        if (this.itemEntity == null || this.itemEntity.getWorld() != target.getWorld())
+        {
+            this.itemEntity = new PlayerAnimationEntity(target);
+        }
+
+        this.itemEntity.prepare(target);
+    }
+
+    /** @param matrix the one of the bone that holds the item */
+    private void placeItem(MatrixStack stack, Matrix4f matrix, IEntity target, ModelInstance model, ArmorSlot place, EquipmentSlot slot, ItemStack item, boolean ui, float partial)
+    {
+        MatrixStackUtils.multiply(stack, matrix);
+        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F));
+        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+        stack.translate(0F, 0.125F, 0F);
+        this.controllerItems.apply(stack, model, this.animator.get(), target, slot, item, ui || target.isRenderingInUI(), partial);
+        MatrixStackUtils.applyTransform(stack, place.transform);
     }
 
     private void renderItems(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ModelTransformationMode mode, List<ArmorSlot> items, Color color, boolean ui, int overlay, int light, float partial)
@@ -347,15 +460,7 @@ final class ModelFormEquipmentPass
             return;
         }
 
-        if (target.getWorld() != null)
-        {
-            if (this.itemEntity == null || this.itemEntity.getWorld() != target.getWorld())
-            {
-                this.itemEntity = new PlayerAnimationEntity(target);
-            }
-
-            this.itemEntity.prepare(target);
-        }
+        this.prepareItemEntity(target);
 
         for (ArmorSlot armorSlot : items)
         {
@@ -371,12 +476,8 @@ final class ModelFormEquipmentPass
                 CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
                 stack.push();
-                MatrixStackUtils.multiply(stack, matrix);
-                stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F));
-                stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
-                stack.translate(0F, 0.125F, 0F);
-                this.controllerItems.apply(stack, model, this.animator.get(), target, slot, itemStack, ui || target.isRenderingInUI(), partial);
-                MatrixStackUtils.applyTransform(stack, armorSlot.transform);
+                this.geometry.shape(stack, armorSlot.group);
+                this.placeItem(stack, matrix, target, model, armorSlot, slot, itemStack, ui, partial);
 
                 SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
                 {

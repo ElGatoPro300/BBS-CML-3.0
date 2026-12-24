@@ -16,6 +16,9 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidMeshRenderer;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidRuntime;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidWorldSampler;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -223,6 +226,18 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
             contacts,
             context.entity != null && this.form.interactions.get() && this.form.parameters().mode() != 2
         );
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        FluidParameters p = this.form.parameters();
+        float r = p.radius();
+        float x = p.width() * 0.5F;
+        float z = p.depth() * 0.5F;
+        float waves = p.amplitude();
+
+        DrawnParts.add(out, bone, p.mode() == 2 ? new ColorBounds(-r, -r, -r, r, r, r) : new ColorBounds(-x, -waves, -z, x, waves, z), root);
     }
 
     @Override

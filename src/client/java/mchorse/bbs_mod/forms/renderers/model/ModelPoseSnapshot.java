@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.cubic.data.model.GroupShape;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -65,6 +66,12 @@ public final class ModelPoseSnapshot
         return snapshot;
     }
 
+    /** Puts the pose back on the groups, for who took it to do something else with the model in between. */
+    public void restore()
+    {
+        this.apply();
+    }
+
     /** Runs {@code draw} with this pose on the groups, then restores the pose they had before. */
     public void during(Runnable draw)
     {
@@ -108,6 +115,8 @@ public final class ModelPoseSnapshot
         private final Quaternionf orient;
         private final Vector3f offset;
         private final Vector3f bend;
+        /** Never changed, so it is shared. */
+        private final GroupShape shape;
 
         private GroupState(ModelGroup group)
         {
@@ -120,6 +129,7 @@ public final class ModelPoseSnapshot
             this.orient = group.orient == null ? null : new Quaternionf(group.orient);
             this.offset = group.offset == null ? null : new Vector3f(group.offset);
             this.bend = new Vector3f(group.bend);
+            this.shape = group.shape;
         }
 
         private GroupState(GroupState source, boolean visible, int piece)
@@ -133,6 +143,7 @@ public final class ModelPoseSnapshot
             this.orient = source.orient;
             this.offset = source.offset;
             this.bend = source.bend;
+            this.shape = source.shape;
         }
 
         private void apply()
@@ -145,6 +156,7 @@ public final class ModelPoseSnapshot
             this.group.orient = this.orient == null ? null : new Quaternionf(this.orient);
             this.group.offset = this.offset == null ? null : new Vector3f(this.offset);
             this.group.bend.set(this.bend);
+            this.group.shape = this.shape;
         }
     }
 }

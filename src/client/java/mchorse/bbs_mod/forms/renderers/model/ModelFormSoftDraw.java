@@ -519,6 +519,11 @@ public final class ModelFormSoftDraw
             ModelVAO vao = request.model().getDrawVao(bone);
             Matrix4f boneMatrix = bone.index >= 0 && bone.index < matrices.matrices.size() ? matrices.matrices.get(bone.index) : null;
 
+            if (boneMatrix != null && bone.shape != null)
+            {
+                boneMatrix = new Matrix4f(boneMatrix).mul(bone.shape.position());
+            }
+
             int count = vao == null ? 0 : vao.getPieceCount();
             float[] box = this.geometryBox(request.model(), bone);
             boolean inside = this.cameraInside(eye, boneMatrix, box);

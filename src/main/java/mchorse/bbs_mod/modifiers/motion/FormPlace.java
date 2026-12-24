@@ -47,7 +47,7 @@ public record FormPlace(Matrix4f own, Matrix4f rest, Map<String, Matrix4f> bones
     }
 
     /** From what hangs from a bone to the root of the form; one the form does not have holds nothing apart. */
-    Matrix4f hold(String bone)
+    public Matrix4f hold(String bone)
     {
         Matrix4f hold = this.holds.get(bone);
 

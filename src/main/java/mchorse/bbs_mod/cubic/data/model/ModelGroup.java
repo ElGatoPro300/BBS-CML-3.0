@@ -42,6 +42,8 @@ public class ModelGroup implements IMapSerializable, RigBone
     public Vector3f offset;
     /** The angle the pose adds to the joint inside the limb, in degrees. */
     public final Vector3f bend = new Vector3f();
+    /** What the geometry modifiers do to the limb in the draw in course, or {@code null}. Only the draws that show its faces take it. */
+    public GroupShape shape;
     /** How the limb bends, or {@code null} when it does not. */
     public BoneBend joint;
     /** Whether an importer split this group from its parent (by material): it is a part of that limb and bends as it does. */
@@ -236,6 +238,7 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.orient = null;
         this.offset = null;
         this.bend.zero();
+        this.shape = null;
     }
 
     @Override

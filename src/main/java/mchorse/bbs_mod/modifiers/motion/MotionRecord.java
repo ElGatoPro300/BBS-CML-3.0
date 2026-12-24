@@ -59,6 +59,14 @@ public final class MotionRecord<S>
         return (evaluated ? this.evaluated : this.drawn).sample(time, held ? (a, b, t) -> t < 0.5D ? a : b : this.blend);
     }
 
+    /** The present, or the last moment that is known before it while it was not drawn yet; {@code null} for none. */
+    public S latest(double now, boolean evaluated)
+    {
+        TimedHistory<S> known = evaluated ? this.evaluated : this.drawn;
+
+        return known.isEmpty() ? null : known.sample(Math.min(now, known.lastTime()), (a, b, t) -> t < 0.5D ? a : b);
+    }
+
     public void clearDrawn()
     {
         this.drawn.clear();

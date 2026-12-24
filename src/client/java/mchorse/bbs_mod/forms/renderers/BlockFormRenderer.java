@@ -17,6 +17,8 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -26,8 +28,11 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.List;
 import java.util.function.DoubleSupplier;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
@@ -63,6 +68,12 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 context.getTransition(), true
             )
         );
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.add(out, bone, VanillaFormColorPass.BLOCK, root);
     }
 
     @Override

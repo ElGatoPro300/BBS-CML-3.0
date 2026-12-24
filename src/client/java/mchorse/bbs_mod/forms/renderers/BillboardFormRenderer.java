@@ -3,11 +3,15 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -27,10 +31,14 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer<T>
 {
+    /** Around what was drawn last, in the space of the root of the form. */
+    private ColorBounds drawn = VanillaFormColorPass.CUBE;
+
     public BillboardFormRenderer(T form)
     {
         super(form);
@@ -60,6 +68,12 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         );
 
         stack.pop();
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.add(out, bone, this.drawn, root);
     }
 
     @Override
@@ -181,6 +195,9 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
 
         float[] quadXY = {TLx, TLy, BRx, TLy, TLx, BRy, BRx, BRy};
+
+        this.drawn = VanillaFormColorPass.quadBounds(quadXY);
+
         float[] uvXY = {uvQuad.p1.x, uvQuad.p1.y, uvQuad.p2.x, uvQuad.p2.y, uvQuad.p3.x, uvQuad.p3.y, uvQuad.p4.x, uvQuad.p4.y};
 
         if (FramebufferEmission.filling() && this.form.texture.get() != null)

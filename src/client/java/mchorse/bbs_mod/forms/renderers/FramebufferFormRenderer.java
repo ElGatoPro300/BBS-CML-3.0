@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -22,6 +23,10 @@ import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -65,6 +70,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     /** What the last draw knew of the camera, for the billboard and the camera content (and for the matrices of the gizmos). */
     private final FramebufferLookAtState lookAt = new FramebufferLookAtState();
+    /** Around what was drawn last, in the space of the root of the form. */
+    private ColorBounds drawn = VanillaFormColorPass.CUBE;
 
     public FramebufferFormRenderer(FramebufferForm form)
     {
@@ -392,6 +399,24 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.add(out, bone, this.drawn, root);
+    }
+
+    /** They are in the image, and that is what is drawn. */
+    @Override
+    protected void measureBodyParts(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {}
+
+    /** In the image nothing was done to them yet. */
+    @Override
+    protected GeometryAbove geometryAbove(BodyPart part, GeometryAbove above)
+    {
+        return GeometryAbove.NONE;
+    }
+
     private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission)
     {
         float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
@@ -400,6 +425,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         float halfY = 0.5F * sizeY;
 
         float[] quadXY = {-halfX, halfY, halfX, halfY, -halfX, -halfY, halfX, -halfY};
+
+        this.drawn = VanillaFormColorPass.quadBounds(quadXY);
+
         float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
 
         MatrixStack drawStack = SoftFlatDraw.copyOf(matrices);

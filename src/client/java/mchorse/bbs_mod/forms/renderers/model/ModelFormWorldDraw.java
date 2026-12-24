@@ -23,6 +23,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
@@ -42,6 +43,7 @@ import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -96,6 +98,10 @@ public final class ModelFormWorldDraw
         {
             return CopyLimbDeltas.NONE;
         }
+
+        /** Adds what hangs from a bone, as it is posed, for the geometry modifiers. */
+        default void measureBodyParts(String bone, List<GeometryPiece.Part> out)
+        {}
 
         ModelFormDrawPipeline getDrawPipeline();
 
@@ -212,7 +218,7 @@ public final class ModelFormWorldDraw
 
                 if (!variant)
                 {
-                    ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
+                    ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.posedMatrix());
                 }
 
                 ModelConstraintsRuntime.apply(model.model, form);
@@ -246,6 +252,8 @@ public final class ModelFormWorldDraw
             {
                 motion.drawBones(capture(model));
             }
+
+            this.host.getDrawPipeline().prepareGeometry(context, model, this.host::measureBodyParts);
 
             /* The Color Alpha modifiers: the opacity of the whole form goes to the draw colour, the one of some limbs to their pose */
             ColorPassPlan colorPlan = ColorModifierPlans.planOf(form);
@@ -320,6 +328,9 @@ public final class ModelFormWorldDraw
             Color color = form.color.get().copy();
 
             context.stack.push();
+            /* The arm of the first person has no smear: it would go through the camera */
+            this.host.getDrawPipeline().getGeometry().clear();
+
             try
             {
                 try (ArmBoneVisibilityScope visibility = new ArmBoneVisibilityScope(model.getModel(), slot.group))

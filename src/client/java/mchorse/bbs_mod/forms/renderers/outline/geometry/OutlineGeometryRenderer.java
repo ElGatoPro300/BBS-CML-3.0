@@ -26,6 +26,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -325,6 +326,19 @@ public final class OutlineGeometryRenderer
     /** A group that the walk found and that is drawn when it is over: the group, the matrices it is drawn with and its size for the order. */
     private record PendingGroup(ModelGroup group, Matrix4f position, Matrix3f normal, float size)
     {
+        /** Puts the stack where a shell of the group is drawn: around it as the geometry modifiers leave it, and as thick as without them. */
+        private void place(MatrixStack stack, ModelInstance instance, float inflate)
+        {
+            stack.peek().getPositionMatrix().set(this.position);
+            stack.peek().getNormalMatrix().set(this.normal);
+
+            AABB box = this.group.shape == null ? null : instance.getLimbBox(this.group);
+
+            if (box != null)
+            {
+                ICubicRenderer.applyShape(stack, this.group.shape.around(box, inflate / 16F));
+            }
+        }
     }
 
     /** The layers of every limb of a cubic model, each once, the outermost first (the order a limb draws its own layers in). */
@@ -604,6 +618,11 @@ public final class OutlineGeometryRenderer
             Matrix4f position = new Matrix4f(stack.peek().getPositionMatrix());
             float volume = Math.max(volumeOf(group), hull == null ? 0F : hull.volume());
 
+            if (group.shape != null)
+            {
+                volume *= Math.abs(group.shape.position().determinant());
+            }
+
             this.pending.add(new PendingGroup(group, position, new Matrix3f(stack.peek().getNormalMatrix()), (float) Math.abs(position.determinant()) * volume));
 
             return false;
@@ -624,9 +643,7 @@ public final class OutlineGeometryRenderer
 
             for (PendingGroup pending : this.pending)
             {
-                drawing.peek().getPositionMatrix().set(pending.position());
-                drawing.peek().getNormalMatrix().set(pending.normal());
-                this.drawGroup(drawing, pending.group());
+                this.drawGroup(drawing, pending);
             }
 
             this.pending.clear();
@@ -647,8 +664,9 @@ public final class OutlineGeometryRenderer
             return biggest;
         }
 
-        private void drawGroup(MatrixStack stack, ModelGroup group)
+        private void drawGroup(MatrixStack stack, PendingGroup pending)
         {
+            ModelGroup group = pending.group();
             /* A group of a material of an OBJ part takes the layers of the bone it came from */
             String limb = LimbTarget.boneId(OutlineMeshShellDraw.limbOf(this.instance, group));
             OutlineMeshHull hull = this.instance == null ? null : this.instance.getMeshHull(group);
@@ -675,6 +693,8 @@ public final class OutlineGeometryRenderer
                 {
                     continue;
                 }
+
+                pending.place(stack, this.instance, layer.inflate());
 
                 Map<ModelGroup, ModelVAO> shells = this.instance.getOutlineShells().get(this.model, layer.inflate(), this.filtersOf(layer.style()));
                 ModelVAO straight = shells.get(group);

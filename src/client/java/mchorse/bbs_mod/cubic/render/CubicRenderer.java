@@ -53,7 +53,7 @@ public class CubicRenderer
 
         if (group.visible)
         {
-            if (renderProcessor.renderGroup(builder, stack, group, model))
+            if (renderGroup(renderProcessor, builder, stack, group, model))
             {
                 stack.pop();
 
@@ -74,6 +74,28 @@ public class CubicRenderer
         stack.pop();
 
         return false;
+    }
+
+    /** The shape is of the group alone: its children are placed without it. */
+    private static boolean renderGroup(ICubicRenderer renderProcessor, BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
+    {
+        if (group.shape == null || !renderProcessor.takesShape())
+        {
+            return renderProcessor.renderGroup(builder, stack, group, model);
+        }
+
+        stack.push();
+
+        try
+        {
+            ICubicRenderer.applyShape(stack, group.shape);
+
+            return renderProcessor.renderGroup(builder, stack, group, model);
+        }
+        finally
+        {
+            stack.pop();
+        }
     }
 
     public static void collectPivotFrames(Model model, Set<String> wanted, Map<String, PivotFrame> out)

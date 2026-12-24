@@ -6,15 +6,19 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
+import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Matrix4f;
 
 import java.util.List;
 import java.util.Map;
@@ -57,6 +61,10 @@ public class FormRenderingContext
     public Set<String> limbBones;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
+    /** What the geometry modifiers of the form a body part hangs from do about it, while it is drawn. */
+    public GeometryAbove geometryAbove = GeometryAbove.NONE;
+    /** Goes in front of a matrix of the stack to take out of it what those modifiers did to the forms above; {@code null} when they did nothing. */
+    private Matrix4f undeformed;
     /** The draw is the silhouette of a group of forms (see OutlineGroupShells): a mob collects its cuboids and draws their faces flat, whatever its picking draw does with the program of a shader pack. */
     public boolean maskPass;
     /** Trail copies: per-bone transform changes to apply to the final pose, by model form. */
@@ -106,6 +114,8 @@ public class FormRenderingContext
         this.drawEffects = null;
         this.bodyPartNesting = 0;
         this.maskPass = false;
+        this.geometryAbove = GeometryAbove.NONE;
+        this.undeformed = null;
         this.world = new MatrixStack();
 
         if (entity != null && (this.type == FormRenderType.ENTITY || this.type == FormRenderType.MODEL_BLOCK))
@@ -151,6 +161,8 @@ public class FormRenderingContext
         copy.limbDeltas = this.limbDeltas;
         copy.drawEffects = this.drawEffects;
         copy.bodyPartNesting = this.bodyPartNesting;
+        copy.geometryAbove = this.geometryAbove;
+        copy.undeformed = this.undeformed;
         copy.maskPass = true;
 
         return copy;
@@ -164,6 +176,45 @@ public class FormRenderingContext
         copy.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
 
         return copy;
+    }
+
+    /**
+     * Shapes what is drawn next with a geometry modifier.
+     *
+     * @param matrix what it does, in the space the stack is in; {@code null} for nothing
+     * @return what {@link #undeform} has to be given when the stack is popped
+     */
+    public Matrix4f deform(Matrix4f matrix)
+    {
+        Matrix4f before = this.undeformed;
+
+        if (matrix != null)
+        {
+            Matrix4f at = this.stack.peek().getPositionMatrix();
+            Matrix4f back = new Matrix4f(at).mul(new Matrix4f(matrix).invert()).mul(new Matrix4f(at).invert());
+
+            if (back.isFinite())
+            {
+                this.undeformed = before == null ? back : new Matrix4f(before).mul(back);
+            }
+
+            MatrixStackUtils.deform(this.stack, matrix);
+        }
+
+        return before;
+    }
+
+    public void undeform(Matrix4f before)
+    {
+        this.undeformed = before;
+    }
+
+    /** Where the stack is without what the geometry modifiers of the forms above do: for what follows a place and not a face (the physics, the ropes). */
+    public Matrix4f posedMatrix()
+    {
+        Matrix4f at = this.stack.peek().getPositionMatrix();
+
+        return this.undeformed == null ? new Matrix4f(at) : new Matrix4f(this.undeformed).mul(at);
     }
 
     /** @return whether the form is drawn as the body part of another form */

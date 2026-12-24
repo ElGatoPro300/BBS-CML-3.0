@@ -124,6 +124,12 @@ public class CubicCubeRenderer implements ICubicRenderer
     }
 
     @Override
+    public boolean takesShape()
+    {
+        return true;
+    }
+
+    @Override
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
     {
         BentLimb limb = this.bends == null ? null : this.bends.get(group, this.shapeKeys);
@@ -158,7 +164,7 @@ public class CubicCubeRenderer implements ICubicRenderer
         for (ModelQuad quad : cube.quads)
         {
             this.normal.set(quad.normal.x, quad.normal.y, quad.normal.z);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
 
             if (quad.vertices.size() == 4)
             {
@@ -191,17 +197,17 @@ public class CubicCubeRenderer implements ICubicRenderer
 
             /* Write vertices */
             this.normal.set(n1.x, n1.y, n1.z);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
             this.modelVertex.set(v1, u1, model);
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
 
             this.normal.set(n2.x, n2.y, n2.z);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
             this.modelVertex.set(v2, u2, model);
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
 
             this.normal.set(n3.x, n3.y, n3.z);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
             this.modelVertex.set(v3, u3, model);
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
         }
@@ -221,8 +227,19 @@ public class CubicCubeRenderer implements ICubicRenderer
             this.modelVertex.vertex.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
             this.modelVertex.uv.set(uvs[i * 2], uvs[i * 2 + 1]);
             this.normal.set(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
+        }
+    }
+
+    private void turnNormal(MatrixStack stack, ModelGroup group)
+    {
+        stack.peek().getNormalMatrix().transform(this.normal);
+
+        /* A stretched limb does not keep their length, and the buffer has no room for more than 1 */
+        if (group.shape != null && this.normal.lengthSquared() > 0F)
+        {
+            this.normal.normalize();
         }
     }
 

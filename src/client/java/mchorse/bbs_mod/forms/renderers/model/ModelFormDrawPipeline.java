@@ -13,6 +13,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.effects.material.render.MaterialModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
@@ -22,6 +23,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
@@ -45,7 +47,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -60,6 +64,7 @@ public final class ModelFormDrawPipeline
     private final ModelFormSoftDraw softDraw = new ModelFormSoftDraw();
     private final ModelFormShellPass shellPass = new ModelFormShellPass();
     private final ModelFormMeshPass meshPass = new ModelFormMeshPass(this.shellPass);
+    private final ModelFormGeometry geometry;
     private final ModelFormEquipmentPass equipmentPass;
 
     public ModelFormDrawPipeline(ModelForm form, MatrixCache bones, Supplier<Pose> pose, Supplier<IAnimator> animator)
@@ -67,7 +72,8 @@ public final class ModelFormDrawPipeline
         this.form = form;
         this.bones = bones;
         this.pose = pose;
-        this.equipmentPass = new ModelFormEquipmentPass(form, bones, animator, this.softDraw);
+        this.geometry = new ModelFormGeometry(form);
+        this.equipmentPass = new ModelFormEquipmentPass(form, bones, this.geometry, animator, this.softDraw);
     }
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
@@ -110,6 +116,40 @@ public final class ModelFormDrawPipeline
                 RenderSystem.disableCull();
             }
         }
+    }
+
+    public ModelFormGeometry getGeometry()
+    {
+        return this.geometry;
+    }
+
+    /**
+     * Works out what the geometry modifiers do in the draw that comes next, once the model has its final pose.
+     *
+     * @param bodyParts adds what hangs from a bone, as it is posed
+     */
+    public void prepareGeometry(FormRenderingContext context, ModelInstance model, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
+    {
+        this.geometry.clear();
+
+        if (!this.geometry.isAsked(model, context))
+        {
+            return;
+        }
+
+        /* What is worn and held is measured where it is going to be drawn */
+        this.captureMatrices(model);
+        this.geometry.prepare(
+            model, context,
+            (bone, out) ->
+            {
+                if (context.renderEquipment)
+                {
+                    this.equipmentPass.measure(context.entity, model, bone, context.ui, context.getTransition(), out);
+                }
+            },
+            context.skipBodyParts ? (bone, out) -> {} : bodyParts
+        );
     }
 
     public void captureMatrices(ModelInstance model)

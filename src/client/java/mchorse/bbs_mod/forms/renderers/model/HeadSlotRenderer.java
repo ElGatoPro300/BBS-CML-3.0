@@ -13,7 +13,10 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.rendering.armor.HeadItemSpace;
+import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -38,10 +41,9 @@ import net.minecraft.util.UseAction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
-import org.joml.Matrix4f;
-
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -52,13 +54,18 @@ import java.util.Map;
  */
 public final class HeadSlotRenderer
 {
+    /** A skull, in the space it is given to the game in to draw it. */
+    private static final AABB SKULL = new AABB(0.25D, 0D, 0.25D, 0.5D, 0.5D, 0.5D);
+
     private final MatrixCache bones;
+    private final ModelFormGeometry geometry;
     private PlayerAnimationEntity itemEntity;
     private Map<SkullBlock.SkullType, SkullBlockEntityModel> skullModels;
 
-    public HeadSlotRenderer(MatrixCache bones)
+    public HeadSlotRenderer(MatrixCache bones, ModelFormGeometry geometry)
     {
         this.bones = bones;
+        this.geometry = geometry;
     }
 
     public void render(IEntity target, ModelInstance model, MatrixStack stack, Color color, boolean ui, int overlay, int light)
@@ -70,9 +77,9 @@ public final class HeadSlotRenderer
             return;
         }
 
-        Matrix4f matrix = this.headMatrix(model);
+        String head = this.headBone(model);
 
-        if (matrix == null)
+        if (head == null)
         {
             return;
         }
@@ -80,9 +87,8 @@ public final class HeadSlotRenderer
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
         stack.push();
-        MatrixStackUtils.multiply(stack, matrix);
-        /* The bone matrix is in the attachment space of the cubic model, the same one armor corrects. */
-        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
+        this.geometry.shape(stack, head);
+        this.placeOnHead(stack, head);
 
         SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
@@ -122,35 +128,17 @@ public final class HeadSlotRenderer
      */
     public boolean renderSpyglass(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ItemStack itemStack, Color color, boolean ui, int overlay, int light)
     {
-        PlayerAnimationState state = target.getPlayerAnimationState();
-        boolean offHand = slot == EquipmentSlot.OFFHAND;
-
-        if (!itemStack.isOf(Items.SPYGLASS) || !state.has(PlayerAnimationState.USING_ITEM) || state.has(PlayerAnimationState.USING_OFFHAND) != offHand
-            || PlayerAnimationAdapter.getUseAction(target) != UseAction.SPYGLASS || target.getHandSwingProgress(0F) != 0F)
+        if (!this.showsSpyglass(target, model, slot, itemStack))
         {
             return false;
         }
 
-        Matrix4f matrix = this.headMatrix(model);
-
-        if (matrix == null)
-        {
-            return false;
-        }
-
-        float transition = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true);
-        float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
-        boolean leftArm = state.has(PlayerAnimationState.LEFT_HANDED) != offHand;
+        String head = this.headBone(model);
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
         stack.push();
-        MatrixStackUtils.multiply(stack, matrix);
-        /* The bone is pitched by the real look pitch; the spyglass follows it only inside the vanilla limits. */
-        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(HeadItemSpace.clampSpyglassPitch(pitch) - pitch));
-        stack.translate(0F, HeadItemSpace.SPYGLASS_EYE_Y, 0F);
-        stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
-        stack.translate(leftArm ? HeadItemSpace.SPYGLASS_ARM_BIAS : -HeadItemSpace.SPYGLASS_ARM_BIAS, HeadItemSpace.SPYGLASS_LIFT, 0F);
-        stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180F));
+        this.geometry.shape(stack, head);
+        this.placeSpyglass(stack, head, target, slot);
 
         SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
@@ -175,34 +163,115 @@ public final class HeadSlotRenderer
         return true;
     }
 
+    /** Whether what is held in a hand is a spyglass in use, which is drawn at the eye. */
+    boolean showsSpyglass(IEntity target, ModelInstance model, EquipmentSlot slot, ItemStack itemStack)
+    {
+        PlayerAnimationState state = target.getPlayerAnimationState();
+
+        return itemStack.isOf(Items.SPYGLASS) && state.has(PlayerAnimationState.USING_ITEM) && state.has(PlayerAnimationState.USING_OFFHAND) == (slot == EquipmentSlot.OFFHAND)
+            && PlayerAnimationAdapter.getUseAction(target) == UseAction.SPYGLASS && target.getHandSwingProgress(0F) == 0F && this.headBone(model) != null;
+    }
+
+    private void placeSpyglass(MatrixStack stack, String head, IEntity target, EquipmentSlot slot)
+    {
+        float transition = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true);
+        float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
+        boolean leftArm = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED) != (slot == EquipmentSlot.OFFHAND);
+
+        MatrixStackUtils.multiply(stack, this.bones.get(head).attachment());
+        /* The bone is pitched by the real look pitch; the spyglass follows it only inside the vanilla limits. */
+        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(HeadItemSpace.clampSpyglassPitch(pitch) - pitch));
+        stack.translate(0F, HeadItemSpace.SPYGLASS_EYE_Y, 0F);
+        stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
+        stack.translate(leftArm ? HeadItemSpace.SPYGLASS_ARM_BIAS : -HeadItemSpace.SPYGLASS_ARM_BIAS, HeadItemSpace.SPYGLASS_LIFT, 0F);
+        stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180F));
+    }
+
+    private void placeOnHead(MatrixStack stack, String head)
+    {
+        MatrixStackUtils.multiply(stack, this.bones.get(head).attachment());
+        /* The bone matrix is in the attachment space of the cubic model, the same one armor corrects. */
+        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
+    }
+
+    private void placeSkull(MatrixStack stack)
+    {
+        stack.scale(HeadItemSpace.SKULL_SCALE, -HeadItemSpace.SKULL_SCALE, -HeadItemSpace.SKULL_SCALE);
+        stack.translate(HeadItemSpace.SKULL_OFFSET, 0F, HeadItemSpace.SKULL_OFFSET);
+    }
+
+    private void placeItem(MatrixStack stack)
+    {
+        stack.translate(0F, HeadItemSpace.ITEM_LIFT, 0F);
+        stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
+    }
+
+    /** Adds what is drawn on the head, when it goes with a limb, for the geometry modifiers. */
+    void measure(IEntity target, ModelInstance model, String limb, List<GeometryPiece.Part> out)
+    {
+        String head = this.headBone(model);
+
+        if (head == null || !ModelGeometrySource.limbOf(model, head).equals(limb))
+        {
+            return;
+        }
+
+        ItemStack worn = target.getEquipmentStack(EquipmentSlot.HEAD);
+
+        if (worn != null && !worn.isEmpty() && !this.isHeadArmor(worn.getItem()))
+        {
+            MatrixStack stack = new MatrixStack();
+
+            this.placeOnHead(stack, head);
+
+            if (worn.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof AbstractSkullBlock)
+            {
+                this.placeSkull(stack);
+                DrawnParts.add(out, limb, SKULL, stack.peek().getPositionMatrix());
+            }
+            else
+            {
+                this.placeItem(stack);
+                DrawnParts.item(out, limb, worn, target.getWorld(), this.itemEntity(target), ModelTransformationMode.HEAD, false, stack);
+            }
+        }
+
+        for (EquipmentSlot slot : List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND))
+        {
+            ItemStack held = target.getEquipmentStack(slot);
+
+            if (held != null && this.showsSpyglass(target, model, slot, held))
+            {
+                MatrixStack stack = new MatrixStack();
+
+                this.placeSpyglass(stack, head, target, slot);
+                DrawnParts.item(out, limb, held, target.getWorld(), this.itemEntity(target), ModelTransformationMode.HEAD, false, stack);
+            }
+        }
+    }
+
     /** Armor in the head slot is drawn by the armor pass. */
     private boolean isHeadArmor(Item item)
     {
         return item instanceof ArmorItem armor && armor.getSlotType() == EquipmentSlot.HEAD;
     }
 
-    private Matrix4f headMatrix(ModelInstance model)
+    /** @return the bone that carries what is on the head, or {@code null} when the model has none */
+    private String headBone(ModelInstance model)
     {
-        Matrix4f matrix = this.bones.get(model.getHeadBone()).attachment();
-
-        if (matrix == null)
+        if (this.bones.get(model.getHeadBone()).attachment() != null)
         {
-            ArmorSlot helmet = model.armorSlots.get(ArmorType.HELMET);
-
-            if (helmet != null)
-            {
-                matrix = this.bones.get(helmet.group).attachment();
-            }
+            return model.getHeadBone();
         }
 
-        return matrix;
+        ArmorSlot helmet = model.armorSlots.get(ArmorType.HELMET);
+
+        return helmet != null && this.bones.get(helmet.group).attachment() != null ? helmet.group : null;
     }
 
     private void renderItem(IEntity target, ModelInstance model, ItemStack itemStack, MatrixStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
-        stack.translate(0F, HeadItemSpace.ITEM_LIFT, 0F);
-        stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
-
+        this.placeItem(stack);
         this.drawItem(target, model, itemStack, stack, consumers, light, overlay);
     }
 
@@ -238,8 +307,7 @@ public final class HeadSlotRenderer
         ProfileComponent profile = itemStack.get(DataComponentTypes.PROFILE);
         RenderLayer layer = SkullBlockEntityRenderer.getRenderLayer(type, profile);
 
-        stack.scale(HeadItemSpace.SKULL_SCALE, -HeadItemSpace.SKULL_SCALE, -HeadItemSpace.SKULL_SCALE);
-        stack.translate(HeadItemSpace.SKULL_OFFSET, 0F, HeadItemSpace.SKULL_OFFSET);
+        this.placeSkull(stack);
 
         SkullBlockEntityRenderer.renderSkull(null, HeadItemSpace.SKULL_YAW, this.skullAnimation(target, transition), stack, consumers, light, skullModel, layer);
     }

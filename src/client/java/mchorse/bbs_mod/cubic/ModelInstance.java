@@ -22,6 +22,7 @@ import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.CubicTextureRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAOBuilderRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
+import mchorse.bbs_mod.cubic.render.LimbBoxes;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -41,6 +42,7 @@ import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -113,6 +115,7 @@ public class ModelInstance implements IModelInstance
     private BentLimbCache bentLimbs = new BentLimbCache();
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
+    private final LimbBoxes limbBoxes = new LimbBoxes();
     private OutlineBobjHull bobjHull;
     /** The hulls of the meshes of the groups (the OBJ parts), made on the first request; a group with no mesh keeps {@code null} (see OutlineMeshHull). */
     private final Map<ModelGroup, OutlineMeshHull> meshHulls = new HashMap<>();
@@ -240,6 +243,21 @@ public class ModelInstance implements IModelInstance
     public BentLimb getBentLimb(ModelGroup group)
     {
         return this.bentLimbs.get(group, null);
+    }
+
+    /** The box around the faces of a limb as its joint is now, in the space they are drawn in; {@code null} for one without faces. */
+    public AABB getLimbBox(ModelGroup group)
+    {
+        BentLimb limb = this.getBentLimb(group);
+
+        if (limb == null)
+        {
+            return this.limbBoxes.get(group);
+        }
+
+        float[] box = limb.getBox();
+
+        return AABB.fromTwoPoints(box[0], box[1], box[2], box[3], box[4], box[5]);
     }
 
     /** The buffer to draw a limb from: the bent one while its joint is at an angle. {@code null} for a group without geometry. */
@@ -469,6 +487,7 @@ public class ModelInstance implements IModelInstance
         this.vaos.clear();
         this.bentLimbs.delete();
         this.outlineShells.delete();
+        this.limbBoxes.clear();
 
         if (this.bobjHull != null)
         {

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.color.render.TextColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -19,6 +20,9 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -61,6 +65,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     private final LabelOutlinePass outlinePass = new LabelOutlinePass();
     private Set<FlatShellRoutes.Key> routed = Set.of();
     private FlatShellRoutes.Key onlyShell;
+    /** Around what was drawn last, in the space of the root of the form. */
+    private ColorBounds drawn = VanillaFormColorPass.CUBE;
 
     public LabelFormRenderer(LabelForm form)
     {
@@ -86,6 +92,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             y += lineHeight;
         }
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.add(out, bone, this.drawn, root);
     }
 
     @Override
@@ -325,6 +337,9 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         int h = (renderer.fontHeight - 2) + (rawLines.size() - 1) * LINE_HEIGHT;
         int x = (int) (-w * this.form.anchorX.get());
         int y = (int) (-h * this.form.anchorY.get());
+
+        this.drawn = TextColorPass.bounds(LabelGlowPass.SCALE, x, y, w, h);
+
         List<LabelOutlinePass.OutlineLine> layoutLines = this.buildLayoutLines(renderer, rawLines, multiline, w, x, y);
 
         Color shadowColor = this.form.shadowColor.get().copy();

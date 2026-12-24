@@ -67,7 +67,7 @@ public class ParticleGroupFormRenderer extends FormRenderer<ParticleGroupForm>
         Matrix4f matrix = new Matrix4f(InverseView.get());
 
         matrix.mul(RenderSystem.getModelViewMatrix());
-        matrix.mul(context.stack.peek().getPositionMatrix());
+        matrix.mul(context.posedMatrix());
 
         Vector3d feet = new Vector3d(matrix.getTranslation(new Vector3f())).add(context.camera.position.x, context.camera.position.y, context.camera.position.z);
         int target = (int) Math.floor(LiveModifierClock.now());
