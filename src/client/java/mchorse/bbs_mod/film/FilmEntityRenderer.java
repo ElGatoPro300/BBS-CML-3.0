@@ -164,7 +164,8 @@ final class FilmEntityRenderer
             ? new FilmReplayPlaces(replays.getList(), entities, transition)
             : null;
 
-        FilmMotion motion = FilmMotion.prepare(context, form, target, cx, cy, cz, relative, groupTick);
+        boolean drawn = !(context.replayGizmo && context.replay.actor.get() && context.map == null);
+        FilmMotion motion = drawn ? FilmMotion.prepare(context, form, target, cx, cy, cz, relative, groupTick) : null;
 
         if (!(context.replayGizmo && context.replay != null && context.replay.actor.get()))
         {
@@ -186,7 +187,7 @@ final class FilmEntityRenderer
         MatrixStackUtils.multiply(stack, target);
         GroupApplication.applyTransforms(stack, context.replay, groupTick);
 
-        if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
+        if (drawn)
         {
             if (motion != null)
             {

@@ -41,6 +41,12 @@ public final class MotionRecord<S>
         return this.drawn.reaches(start, now);
     }
 
+    /** Whether the last thing that was drawn is the one of a moment: the time stands still there. */
+    public boolean isLast(double time)
+    {
+        return !this.drawn.isEmpty() && this.drawn.lastTime() == time;
+    }
+
     /** The first moment that was drawn without a gap up to now, or {@code now} when there is none. */
     public double firstDrawn(double now)
     {

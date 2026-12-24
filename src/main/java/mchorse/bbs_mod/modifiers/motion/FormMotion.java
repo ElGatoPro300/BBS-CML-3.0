@@ -71,9 +71,9 @@ public final class FormMotion implements MotionSource
     {
         MotionTrack.of(this.actorHold, this.now, window, this.first).collect(out);
 
-        for (Link link : this.links)
+        for (int i = 0; i < this.links.size(); i++)
         {
-            Reach reach = this.reach(link, window);
+            Reach reach = this.reach(i, window);
 
             reach.own.collect(out);
             reach.pose.collect(out);
@@ -97,9 +97,9 @@ public final class FormMotion implements MotionSource
         List<Reach> reaches = new ArrayList<>();
         double span = actor.span();
 
-        for (Link link : this.links)
+        for (int i = 0; i < this.links.size(); i++)
         {
-            Reach reach = this.reach(link, window);
+            Reach reach = this.reach(i, window);
 
             reaches.add(reach);
             span = Math.max(span, Math.max(reach.own.span(), reach.pose.span()));
@@ -138,9 +138,13 @@ public final class FormMotion implements MotionSource
         return MotionTrack.of(hold, this.now, window, this.first);
     }
 
-    private Reach reach(Link link, double window)
+    /** Of a form that holds the next one only the bone that holds it matters, which can have a time of its own. */
+    private Reach reach(int index, double window)
     {
-        return new Reach(link, this.track(link.holds().transforms(), window), this.track(link.holds().pose(null), window));
+        Link link = this.links.get(index);
+        String bone = index + 1 < this.links.size() ? this.links.get(index + 1).bone() : "";
+
+        return new Reach(link, this.track(link.holds().transforms(), window), this.track(link.holds().pose(bone.isEmpty() ? null : bone), window));
     }
 
     /** The bones of the form that a Step of the Limb scope holds at another time than the rest. */

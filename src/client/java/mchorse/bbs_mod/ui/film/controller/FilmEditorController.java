@@ -435,6 +435,7 @@ public class FilmEditorController extends BaseFilmController
             BaseFilmController.renderEntity(FilmControllerContext.instance
                 .setup(this.getEntities(), entity, replay, context)
                 .animationTick(tick)
+                .ghost()
                 .color(Colors.setA(color, alpha))
                 .transition(0F));
 

@@ -130,14 +130,26 @@ public final class ModelFormWorldDraw
      * The bones as {@link #render3D} would leave them at another moment, without the physics, which only go on from what was drawn.
      *
      * @param transition the partial tick for the animations, from the tick they are at now
-     * @return {@code null} for a model that was never drawn, as it has no animation to go back in
+     * @return {@code null} for a form with no model
      */
     public MatrixCache motionBones(IEntity entity, float transition)
     {
         ModelInstance model = this.host.getModel();
+
+        if (model == null || model.model == null)
+        {
+            return null;
+        }
+
+        /* Only for a model that was not drawn yet: the actions of an animator that goes on are the ones of the present, and are not to be changed from here */
+        if (this.host.getAnimator() == null)
+        {
+            this.host.ensureAnimator(transition);
+        }
+
         IAnimator animator = this.host.getAnimator();
 
-        if (model == null || model.model == null || animator == null)
+        if (animator == null)
         {
             return null;
         }

@@ -39,8 +39,8 @@ public record MotionScene(
     }
 
     /** The most a Step Interpolation of the form can hold something back, in ticks. */
-    float lag(Form root)
+    float lag(Form form)
     {
-        return this.holds(root).timeline().lagOf(TimeTarget.ANY, (float) this.now, null);
+        return this.holds(form).timeline().lagOf(TimeTarget.ANY, (float) this.now, null);
     }
 }

@@ -163,7 +163,9 @@ inventory) sees a form that is still, which is what D-SF10 asks for. `FilmMotion
 - **The evaluation goes through the Step and the groups** (`applyProperties`, `movementTime`), so a jump gives what playing does.
 - **It is not used when something else moves the actor** (a player that controls it): the present it gives has to be where the actor is drawn.
 - **A Step** is looked at in the middle of each hold, in the nearest frame, so a low frame rate does not blend two holds. Each group, and each limb a Step of the Limb scope reaches, goes back by its own holds.
-- **An edit** of the tracks, the properties or the modifiers of the replay forgets what was drawn, as it does not come from there any more.
+- **An edit** of the tracks, the properties or the modifiers of the replay forgets what was drawn when the film stands still, as it does not come from there any more. While it plays it is kept: a recording changes its replay in every tick.
+- **An onion skin** draws the same actor at other ticks. It is marked (`FilmControllerContext.ghost`) and does not take part, or it would empty the past in every frame.
+- **A moment is kept as it was asked for**, in doubles. The film is evaluated in floats, and past a few hundred ticks the rounded one is another moment that nobody finds (found in the review of the phase).
 - **What is inside a framebuffer** moves in its image: the motion of the image does not count for it.
 - The profiler has a line for it, *motion evaluations*.
 
@@ -605,6 +607,8 @@ checked with throwaway fixtures, kept out of the commit:
 In the game (the author, or on request):
 
 - [ ] A jump of the playhead in a long film: the same smear as playing (but for the physics), and no stutter while dragging it.
+- [ ] With the onion skin on, and while recording a replay that has a smear: the same smear as without them.
+- [ ] Open a film that is paused far from its start: the limbs smear from the first frame.
 - [ ] Pause, edit a key and move it: the smear follows. Step Interpolation of 2 and 5 ticks: the smear stays for the whole hold.
 - [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
 - [ ] An arm swing with an item and armor, alone and while running, with the three options of motion.

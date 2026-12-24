@@ -10,8 +10,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-
-import org.joml.Matrix4f;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -102,14 +101,28 @@ public final class MotionBakes
         });
     }
 
-    /** Forgets it too when what moves the actor was changed: what was drawn before would not be where it comes from now. */
-    public static void edited(Form root, Object edition)
+    /**
+     * What moves the actor may have been changed. In a film that stands still, what was drawn is not where the actor comes from any more. In one that goes on
+     * it was seen like that, and what comes next is drawn with the change (a recording changes its replay in every tick).
+     */
+    public static void edited(Form root, Object edition, double now)
     {
         MotionBake bake = bake(root);
 
         if (bake != null && !edition.equals(bake.edition))
         {
-            forget(root);
+            boolean still = bake.actor.isLast(now);
+
+            walk(root, (form, each) ->
+            {
+                each.clearEvaluated();
+
+                if (still)
+                {
+                    each.clearDrawn();
+                }
+            });
+
             bake.edition = edition;
         }
     }
@@ -191,8 +204,12 @@ public final class MotionBakes
             return;
         }
 
-        /* A hold before the window has to be there whole */
-        double keep = window + 2D * scene.lag(root) + 2D;
+        /* A hold before the window has to be there whole, of any form of the tree */
+        float[] lag = {0F};
+
+        walk(root, (form, each) -> lag[0] = Math.max(lag[0], scene.lag(form)));
+
+        double keep = window + 2D * lag[0] + 2D;
 
         walk(root, (form, each) -> each.arm(scene.now(), keep));
         bake.actor.draw(scene.now(), place, keep);
@@ -205,13 +222,13 @@ public final class MotionBakes
     }
 
     /** A body part is about to be drawn, or worked out. */
-    public static void hang(Form form, Matrix4f matrix)
+    public static void hang(Form form, Transform transform)
     {
         MotionBake bake = bake(form);
 
         if (bake != null && bake.isArmed())
         {
-            bake.hang(matrix);
+            bake.hang(transform.createMatrix());
         }
     }
 

@@ -532,7 +532,7 @@ public abstract class FormRenderer <T extends Form>
                 context.world.push();
                 MatrixStackUtils.applyTransform(context.stack, transform);
                 MatrixStackUtils.applyTransform(context.world, transform);
-                MotionBakes.hang(part.getForm(), transform.createMatrix());
+                MotionBakes.hang(part.getForm(), transform);
 
                 context.bodyPartNesting += 1;
 

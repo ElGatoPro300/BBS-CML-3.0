@@ -49,13 +49,13 @@ final class FilmMotion
      *
      * @param target    where the actor is drawn, from the camera (or the origin of the relative mode)
      * @param groupTick the time its groups are read at
-     * @return {@code null} when nothing asks for it
+     * @return {@code null} when nothing asks for it, or the draw is not the one of the actor (the picking, an onion skin)
      */
     static FilmMotion prepare(FilmControllerContext context, Form form, Matrix4f target, double cx, double cy, double cz, boolean relative, float groupTick)
     {
         float tick = Float.isNaN(context.animationTick) ? context.stepTick : context.animationTick;
 
-        if (context.replay == null || context.map != null || Float.isNaN(tick))
+        if (context.replay == null || context.map != null || context.ghost || Float.isNaN(tick))
         {
             return null;
         }
@@ -118,7 +118,7 @@ final class FilmMotion
     {
         int revision = TrailFilmAxes.revision(this.context.replay);
 
-        MotionBakes.edited(this.form, revision);
+        MotionBakes.edited(this.form, revision, this.now);
 
         Collection<Double> moments = MotionBakes.moments(this.form, this.scene, this.window);
         double start = moments.iterator().next();
@@ -157,9 +157,7 @@ final class FilmMotion
         {
             for (double moment : moments)
             {
-                float time = (float) moment;
-
-                this.evaluate(time, drawn - (shown - FilmModifierPlayback.poseTime(replay, this.form, time)));
+                this.evaluate(moment, drawn - (shown - FilmModifierPlayback.poseTime(replay, this.form, (float) moment)));
             }
         }
         finally
@@ -172,8 +170,10 @@ final class FilmMotion
         }
     }
 
-    private void evaluate(float time, float transition)
+    /** @param moment kept as it is: it is asked for again, and a film that is long enough rounds it to another one */
+    private void evaluate(double moment, float transition)
     {
+        float time = (float) moment;
         Replay replay = this.context.replay;
         IEntity entity = this.context.entity;
         ReplayKeyframes.ChannelTime drawn = drawnTime(FilmModifierPlayback.movementTime(replay, this.form), time);
@@ -204,8 +204,8 @@ final class FilmMotion
 
         if (renderer != null)
         {
-            MotionBakes.evaluate(this.form, time, this.place(target, this.groupTick - (this.now - time)));
-            renderer.evaluateMotion(entity, time, transition, new Matrix4f());
+            MotionBakes.evaluate(this.form, moment, this.place(target, this.groupTick - (this.now - time)));
+            renderer.evaluateMotion(entity, moment, transition, new Matrix4f());
         }
     }
 

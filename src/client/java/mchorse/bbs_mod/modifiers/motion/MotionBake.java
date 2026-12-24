@@ -114,11 +114,16 @@ public final class MotionBake
 
     void clear()
     {
-        this.places.clearDrawn();
-        this.actor.clearDrawn();
+        this.clearDrawn();
         this.clearEvaluated();
         this.edition = null;
         this.disarm();
+    }
+
+    void clearDrawn()
+    {
+        this.places.clearDrawn();
+        this.actor.clearDrawn();
     }
 
     void clearEvaluated()
