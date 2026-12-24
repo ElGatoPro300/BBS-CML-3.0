@@ -44,7 +44,9 @@ public enum GamepadAction
     NAVIGATE_LEFT("navigate_left", -1, 0),
     NAVIGATE_RIGHT("navigate_right", 1, 0),
     /** Opens the ring of actions while it is held. */
-    RADIAL_MENU("radial_menu");
+    RADIAL_MENU("radial_menu"),
+    /** Keeps the gyroscope from looking while it is held, to bring the hands back without turning. */
+    STOP_GYRO("stop_gyro");
 
     public final String id;
     /** Direction of the control to go to, zeros for the actions that don't go anywhere. */

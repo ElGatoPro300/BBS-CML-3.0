@@ -6,18 +6,11 @@ import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
-import mchorse.bbs_mod.importers.IImportPathProvider;
-import mchorse.bbs_mod.importers.ImporterContext;
-import mchorse.bbs_mod.importers.Importers;
-import mchorse.bbs_mod.importers.types.IImporter;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.mixin.client.MouseAccessor;
-import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.IFileDropListener;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.SdlInput;
-import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
@@ -28,6 +21,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
@@ -37,9 +31,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import java.io.File;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 
 public class UIScreen extends Screen implements IFileDropListener
@@ -210,7 +202,19 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public boolean charTyped(CharacterEvent input)
     {
-        this.menu.handleTextInput((char) input.codepoint());
+        /* An emoji takes two characters */
+        for (char character : Character.toChars(input.codepoint()))
+        {
+            this.menu.handleTextInput(character);
+        }
+
+        return true;
+    }
+
+    @Override
+    public boolean preeditUpdated(PreeditEvent event)
+    {
+        this.menu.context.composition.set(event);
 
         return true;
     }
@@ -275,138 +279,9 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void acceptFilePaths(String[] paths)
     {
-        if (this.menu == null)
+        if (this.menu != null)
         {
-            return;
+            FileDropImporter.accept(this.menu, paths);
         }
-
-        IImportPathProvider activeProvider = null;
-        File directory = null;
-        boolean open = true;
-
-        for (IImportPathProvider provider : this.menu.getRoot().getChildren(IImportPathProvider.class))
-        {
-            directory = provider.getImporterPath();
-
-            if (directory != null)
-            {
-                activeProvider = provider;
-                open = false;
-
-                break;
-            }
-        }
-
-        List<File> files = new ArrayList<>();
-
-        for (String path : paths)
-        {
-            File file = new File(path);
-
-            if (file.exists())
-            {
-                files.add(file);
-            }
-        }
-
-        if (files.isEmpty())
-        {
-            return;
-        }
-
-        ImporterContext context = new ImporterContext(files, directory);
-
-        if (this.tryImportBatch(context, activeProvider, open))
-        {
-            return;
-        }
-
-        /* Mixed-format drop: fall back to importing each file individually. */
-        if (files.size() > 1)
-        {
-            IImporter lastMatched = null;
-            boolean anyImported = false;
-
-            for (File file : files)
-            {
-                ImporterContext single = new ImporterContext(List.of(file), directory);
-
-                for (IImporter importer : Importers.getImporters())
-                {
-                    if (importer.canImport(single))
-                    {
-                        if (importer.requiresFFmpeg() && !FFMpegUtils.checkFFMPEG())
-                        {
-                            this.menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
-
-                            continue;
-                        }
-
-                        importer.importFiles(single);
-                        lastMatched = importer;
-                        anyImported = true;
-
-                        break;
-                    }
-                }
-            }
-
-            if (anyImported)
-            {
-                if (activeProvider != null)
-                {
-                    activeProvider.onFilesImported();
-                }
-
-                if (lastMatched != null && !lastMatched.reportsCompletion())
-                {
-                    if (open)
-                    {
-                        UIUtils.openFolder(context.getDestination(lastMatched));
-                    }
-
-                    this.menu.context.notifySuccess(UIKeys.IMPORTER_SUCCESS_NOTIFICATION.format(lastMatched.getName()));
-                }
-            }
-        }
-    }
-
-    private boolean tryImportBatch(ImporterContext context, IImportPathProvider activeProvider, boolean open)
-    {
-        for (IImporter importer : Importers.getImporters())
-        {
-            if (importer.canImport(context))
-            {
-                if (importer.requiresFFmpeg() && !FFMpegUtils.checkFFMPEG())
-                {
-                    this.menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
-
-                    return true;
-                }
-
-                importer.importFiles(context);
-
-                if (activeProvider != null)
-                {
-                    activeProvider.onFilesImported();
-                }
-
-                if (importer.reportsCompletion())
-                {
-                    return true;
-                }
-
-                if (open)
-                {
-                    UIUtils.openFolder(context.getDestination(importer));
-                }
-
-                this.menu.context.notifySuccess(UIKeys.IMPORTER_SUCCESS_NOTIFICATION.format(importer.getName()));
-
-                return true;
-            }
-        }
-
-        return false;
     }
 }

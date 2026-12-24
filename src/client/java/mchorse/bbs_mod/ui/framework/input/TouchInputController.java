@@ -43,7 +43,7 @@ public final class TouchInputController
     private final float[] rawX = new float[1];
     private final float[] rawY = new float[1];
 
-    private WindowsTouchHook hook;
+    private WindowTouches touches;
     private boolean enabled;
     private boolean dispatching;
     private long lastFrame;
@@ -70,13 +70,13 @@ public final class TouchInputController
     /** @return whether the event being delivered to the menu comes from a finger that isn't the mouse */
     public boolean isPointing()
     {
-        return this.dispatching && this.hook != null;
+        return this.dispatching && this.touches != null;
     }
 
     /** @return whether the click has to wait until it is known what the finger does */
     public boolean onMouseClicked(UIBaseMenu menu, int x, int y, int button)
     {
-        if (!this.enabled || this.dispatching || this.hook != null)
+        if (!this.enabled || this.dispatching || this.touches != null)
         {
             return false;
         }
@@ -96,7 +96,7 @@ public final class TouchInputController
     /** @return whether the release was of a finger, and so has nothing left to do */
     public boolean onMouseReleased(UIBaseMenu menu, int x, int y, int button)
     {
-        if (this.dispatching || this.hook != null || button != InputCodes.MOUSE_BUTTON_LEFT || this.tracker.getState() == TouchGestureTracker.State.IDLE)
+        if (this.dispatching || this.touches != null || button != InputCodes.MOUSE_BUTTON_LEFT || this.tracker.getState() == TouchGestureTracker.State.IDLE)
         {
             return false;
         }
@@ -110,7 +110,6 @@ public final class TouchInputController
     /** @param parked whether the menu has given the mouse to the actor or the camera */
     public void update(UIBaseMenu menu, int mouseX, int mouseY, boolean parked)
     {
-        BBSModClient.getTouch().update();
         this.enabled = BBSSettings.touchMode.get() && !parked;
 
         if (!this.enabled)
@@ -126,20 +125,20 @@ public final class TouchInputController
         float delta = Math.min(0.1F, (now - this.lastFrame) / 1000F);
 
         this.lastFrame = now;
-        this.hook = BBSModClient.getTouch().get(handle);
+        this.touches = BBSModClient.getTouch().get(handle);
 
-        if (this.hook != null)
+        if (this.touches != null)
         {
             this.returnToMouse(menu);
 
-            WindowsTouchHook hook = this.hook;
+            WindowTouches touches = this.touches;
 
-            for (TouchEvent event = hook.poll(); event != null; event = hook.poll())
+            for (TouchEvent event = touches.poll(menu.width, menu.height); event != null; event = touches.poll(menu.width, menu.height))
             {
                 this.handle(menu, window, event);
 
                 /* The touch closed the menu, which has already let go of everything */
-                if (this.hook != hook)
+                if (this.touches != touches)
                 {
                     return;
                 }
@@ -177,10 +176,10 @@ public final class TouchInputController
             BBSModClient.getGamepad().getPointer().clear(menu);
         }
 
-        if (this.hook != null)
+        if (this.touches != null)
         {
-            this.hook.pause();
-            this.hook = null;
+            this.touches.pause();
+            this.touches = null;
         }
     }
 
@@ -208,10 +207,8 @@ public final class TouchInputController
 
     private void handle(UIBaseMenu menu, DetachedWindow window, TouchEvent event)
     {
-        int width = window == null ? Minecraft.getInstance().getWindow().getScreenWidth() : window.getNativeWidth();
-        int height = window == null ? Minecraft.getInstance().getWindow().getScreenHeight() : window.getNativeHeight();
-        int x = event.x() * menu.width / Math.max(1, width);
-        int y = event.y() * menu.height / Math.max(1, height);
+        int x = event.x();
+        int y = event.y();
         boolean first = event.id() == this.firstId;
 
         if (event.phase() == TouchEvent.Phase.DOWN)
@@ -446,7 +443,7 @@ public final class TouchInputController
         this.dragX = x;
         this.dragY = y;
 
-        if (this.hook != null)
+        if (this.touches != null)
         {
             BBSModClient.getGamepad().getState().pressButton(button);
         }
@@ -465,7 +462,7 @@ public final class TouchInputController
 
         this.held = NONE;
 
-        if (this.hook != null)
+        if (this.touches != null)
         {
             BBSModClient.getGamepad().getState().releaseButton(button);
         }

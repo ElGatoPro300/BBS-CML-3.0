@@ -1,9 +1,13 @@
 package mchorse.bbs_mod.ui.windows;
 
 import mchorse.bbs_mod.graphics.window.NativeWindowSurface;
+import mchorse.bbs_mod.ui.framework.FileDropImporter;
+
+import net.minecraft.client.input.PreeditEvent;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -76,11 +80,26 @@ final class DetachedWindowInput implements NativeWindowSurface.Listener
     {
         this.events.add(() ->
         {
+            /* What was being composed is what is typed now */
+            this.window.getMenu().context.composition.set(null);
+
             for (char character : Character.toChars(codepoint))
             {
                 this.window.getMenu().handleTextInput(character);
             }
         });
+    }
+
+    @Override
+    public void composing(String text, int start, int length)
+    {
+        this.events.add(() -> this.window.getMenu().context.composition.set(PreeditEvent.fromSdlTextEditing(text, start, length)));
+    }
+
+    @Override
+    public void filesDropped(List<String> paths)
+    {
+        this.events.add(() -> FileDropImporter.accept(this.window.getMenu(), paths.toArray(new String[0])));
     }
 
     private int[] cursor()

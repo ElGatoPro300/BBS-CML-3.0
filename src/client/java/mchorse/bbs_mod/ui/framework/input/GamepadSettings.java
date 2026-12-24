@@ -36,12 +36,15 @@ public final class GamepadSettings
     public static ValueFloat triggerThreshold;
     public static ValueFloat lookSpeed;
     public static ValueBoolean invertLook;
+    public static ValueBoolean gyro;
+    public static ValueFloat gyroSensitivity;
     public static ValueBoolean recordSticks;
-    /** GUID of the gamepad to use, empty for the first one there is. */
+    /** Which gamepad to use, see {@link GamepadDevice#getConnected}, empty for the first one there is. */
     public static ValueGamepadDevice device;
     /** Ordinal of a {@link GamepadStyle}. */
     public static ValueInt buttonStyle;
     public static ValueFloat vibration;
+    public static ValueBoolean light;
     public static ValueBoolean showHints;
     public static ValueBoolean screenKeyboard;
 
@@ -83,6 +86,7 @@ public final class GamepadSettings
         builder.register(device);
         buttonStyle = builder.getInt("button_style", GamepadStyle.AUTO.ordinal(), 0, GamepadStyle.values().length - 1);
         vibration = builder.getFloat("vibration", 0.5F, 0F, 1F);
+        light = builder.getBoolean("light", true);
         showHints = builder.getBoolean("show_hints", false);
         screenKeyboard = builder.getBoolean("screen_keyboard", true);
         cursorSpeed = builder.getFloat("cursor_speed", GamepadInputMath.CURSOR_SPEED_PX_PER_SEC, 100F, 1500F);
@@ -91,6 +95,8 @@ public final class GamepadSettings
         triggerThreshold = builder.getFloat("trigger_threshold", 0.35F, 0.1F, 0.95F);
         lookSpeed = builder.getFloat("look_speed", GamepadInputMath.LOOK_DEGREES_PER_SEC, 20F, 500F);
         invertLook = builder.getBoolean("invert_look", false);
+        gyro = builder.getBoolean("gyro", false);
+        gyroSensitivity = builder.getFloat("gyro_sensitivity", 1F, 0.1F, 5F);
     }
 
     private static void registerBindings(SettingsBuilder builder, GamepadContext context)
@@ -152,7 +158,7 @@ public final class GamepadSettings
         return RADIAL.get(slot).get();
     }
 
-    /** @return the GUID of the gamepad to use, or an empty string */
+    /** @return which gamepad to use, or an empty string */
     public static String getDevice()
     {
         return device.get();
@@ -167,6 +173,12 @@ public final class GamepadSettings
     public static float getVibration()
     {
         return vibration.get();
+    }
+
+    /** Whether the light of the gamepad tells when it is recording. */
+    public static boolean isUsingLight()
+    {
+        return light.get();
     }
 
     /** Whether to always tell what the buttons do, and not only with the modifier held. */
@@ -209,6 +221,18 @@ public final class GamepadSettings
     public static boolean isLookInverted()
     {
         return invertLook.get();
+    }
+
+    /** Whether moving the gamepad itself looks around. */
+    public static boolean isUsingGyro()
+    {
+        return gyro.get();
+    }
+
+    /** How much it looks around for what the gamepad turns, 1 is the same. */
+    public static float getGyroSensitivity()
+    {
+        return gyroSensitivity.get();
     }
 
     /** Whether the sticks and triggers fill their channels while they also walk and turn the actor. */

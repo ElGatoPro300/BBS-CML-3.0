@@ -67,6 +67,7 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.framework.input.GamepadInput;
+import mchorse.bbs_mod.ui.framework.input.PenInput;
 import mchorse.bbs_mod.ui.framework.input.TouchInput;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -115,6 +116,7 @@ public class BBSModClient implements ClientModInitializer
     private static final DetachedWindowManager windows = new DetachedWindowManager();
     private static final GamepadInput gamepad = new GamepadInput();
     private static final TouchInput touch = new TouchInput();
+    private static final PenInput pen = new PenInput();
     private static final ClientVideoExportController videoExport = new ClientVideoExportController();
     private static final GradualFilmConverter filmConverter = new GradualFilmConverter();
     private static FramebufferManager framebuffers;
@@ -199,6 +201,11 @@ public class BBSModClient implements ClientModInitializer
     public static GamepadInput getGamepad()
     {
         return gamepad;
+    }
+
+    public static PenInput getPen()
+    {
+        return pen;
     }
 
     public static TouchInput getTouch()
@@ -662,6 +669,7 @@ public class BBSModClient implements ClientModInitializer
             Minecraft mc = Minecraft.getInstance();
 
             windows.tick();
+            gamepad.tick();
             liveFluids.tick();
             DiscordPresenceManager.INSTANCE.tick();
 

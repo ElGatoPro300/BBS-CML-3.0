@@ -93,6 +93,7 @@ public final class GamepadInputController
         float delta = Math.min(0.05F, (now - this.lastFrame) / 1000F);
 
         this.lastFrame = now;
+        input.getDriver().sense(input.getDevice(), this.isHeld(GamepadAction.STOP_GYRO), delta);
 
         if (this.keyboard.isOpen())
         {
@@ -354,6 +355,11 @@ public final class GamepadInputController
             int x = this.getX(menu, mouseX);
             int y = this.getY(menu, mouseY);
             GamepadBinding binding = GamepadSettings.getBinding(context, this.all[index], this.isHeld(GamepadAction.MODIFIER));
+
+            if (this.all[index] == GamepadButton.LT || this.all[index] == GamepadButton.RT)
+            {
+                BBSModClient.getGamepad().getRumble().click(this.all[index]);
+            }
 
             menu.recordGamepadButton(this.all[index]);
             this.repeats[index].start(now);

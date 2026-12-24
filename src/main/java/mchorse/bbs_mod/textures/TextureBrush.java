@@ -23,6 +23,9 @@ public final class TextureBrush
     public boolean grid;
     public boolean onion;
     public boolean pixelPerfect;
+    /** What the pressure of a pen changes. */
+    public boolean pressureSize = true;
+    public boolean pressureOpacity;
     /** Whether the rectangle and the ellipse are filled instead of drawn as an outline. */
     public boolean filled;
     /** The image that is laid over the canvas to draw after, and how much of it shows. */
@@ -33,10 +36,14 @@ public final class TextureBrush
     private final Random random = new Random();
     private int[] strokeBase;
     private int[] trail;
+    /** The tool of the freehand stroke, which the eraser of a pen makes different from the picked one, or null. */
+    private Tool strokeTool;
+    private float pressure = 1F;
 
     /** Starts a freehand stroke: what the layer held is kept, so that the pixel-perfect mode can give a pixel back. */
-    public void beginStroke(TextureProject project)
+    public void beginStroke(TextureProject project, Tool tool)
     {
+        this.strokeTool = tool;
         this.trail = null;
         this.strokeBase = this.pixelPerfect && this.size == 1 && !this.mirrorX && !this.mirrorY ? project.layer().pixels.get().clone() : null;
     }
@@ -45,6 +52,19 @@ public final class TextureBrush
     {
         this.strokeBase = null;
         this.trail = null;
+        this.strokeTool = null;
+        this.pressure = 1F;
+    }
+
+    /** @param pressure of the pen from 0 to 1, for the stamps that follow in this stroke */
+    public void press(float pressure)
+    {
+        this.pressure = pressure;
+    }
+
+    private Tool getTool()
+    {
+        return this.strokeTool == null ? this.tool : this.strokeTool;
     }
 
     /**
@@ -84,7 +104,7 @@ public final class TextureBrush
 
     public void stamp(TextureProject project, int x, int y, int color, boolean erase, PixelRegion selection)
     {
-        if (this.strokeBase != null && (this.tool == Tool.BRUSH || this.tool == Tool.ERASER) && x >= 0 && y >= 0 && x < project.width.get() && y < project.height.get())
+        if (this.strokeBase != null && (this.getTool() == Tool.BRUSH || this.getTool() == Tool.ERASER) && x >= 0 && y >= 0 && x < project.width.get() && y < project.height.get())
         {
             this.thin(project, x, y);
         }
@@ -107,21 +127,23 @@ public final class TextureBrush
             return;
         }
 
-        int left = (this.size - 1) / 2;
-        int right = this.size / 2;
+        int size = this.pressureSize ? Math.max(1, Math.round(this.size * this.pressure)) : this.size;
+        float opacity = this.pressureOpacity ? this.opacity * this.pressure : this.opacity;
+        int left = (size - 1) / 2;
+        int right = size / 2;
 
         for (int dy = -left; dy <= right; dy++)
         {
             for (int dx = -left; dx <= right; dx++)
             {
-                float distance = (float) Math.sqrt(dx * dx + dy * dy) / Math.max(0.5F, this.size / 2F);
+                float distance = (float) Math.sqrt(dx * dx + dy * dy) / Math.max(0.5F, size / 2F);
 
                 if (this.circle && distance > 1F)
                 {
                     continue;
                 }
 
-                float strength = this.opacity * (this.softness <= 0F ? 1F
+                float strength = opacity * (this.softness <= 0F ? 1F
                     : Math.min(1F, Math.max(0F, (1F - distance) / this.softness)));
                 int px = x + dx;
                 int py = y + dy;
@@ -157,11 +179,11 @@ public final class TextureBrush
 
         int[] pixels = project.layer().pixels.get();
         int index = x + y * width;
-        if (this.tool == Tool.SHADE)
+        if (this.getTool() == Tool.SHADE)
         {
             pixels[index] = PixelOperations.shade(pixels[index], erase, strength);
         }
-        else if (this.tool == Tool.NOISE)
+        else if (this.getTool() == Tool.NOISE)
         {
             pixels[index] = PixelOperations.noise(pixels[index], strength, this.random);
         }

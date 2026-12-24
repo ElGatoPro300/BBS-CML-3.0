@@ -113,6 +113,7 @@ final class TextareaRenderer <T extends TextLine>
             int c = Colors.setA(Colors.WHITE, a * 0.5F + 0.5F);
 
             context.batcher.box(cx, cy - 1, cx + 1, cy + font.getHeight() + 1, c);
+            context.composition.place(cx, cy);
         }
 
         this.area.horizontal.renderScrollbar(context.batcher);

@@ -10,11 +10,18 @@ public final class GamepadInput
 {
     private final GamepadDevice device = new GamepadDevice();
     private final GamepadRumble rumble = new GamepadRumble(this.device);
+    private final GamepadIndicators indicators = new GamepadIndicators(this.device);
     private final GamepadPointer pointer = new GamepadPointer();
     private final VirtualInputState state = new VirtualInputState();
     private final GamepadActionDispatcher dispatcher = new GamepadActionDispatcher(this.state);
     private final GamepadMotion motion = new GamepadMotion();
     private final GamepadDriver driver = new GamepadDriver(this.motion);
+
+    /** Called every tick of the client, with menus or without them. */
+    public void tick()
+    {
+        this.indicators.update();
+    }
 
     public GamepadDevice getDevice()
     {

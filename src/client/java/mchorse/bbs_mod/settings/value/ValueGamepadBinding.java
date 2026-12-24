@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.settings.value;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -38,6 +39,14 @@ public class ValueGamepadBinding extends BaseValueBasic<GamepadBinding>
     public void setCombined(ValueGamepadBinding combined)
     {
         this.combined = combined;
+    }
+
+    /** The buttons that only some gamepads have are shown with one of those, or if they already do something. */
+    @Override
+    public boolean isVisible()
+    {
+        return super.isVisible() && (this.button == null || !this.button.extra || !this.isDefault() || !this.combined.isDefault()
+            || BBSModClient.getGamepad().getDevice().hasButton(this.button));
     }
 
     @Override

@@ -35,6 +35,16 @@ public interface NativeWindowSurface extends AutoCloseable
         void key(int key, int scan, int action, int modifiers);
 
         void text(int codepoint);
+
+        /**
+         * Text that is still being composed, empty when there is no longer any.
+         *
+         * @param start code point the caret is at
+         * @param length code points from there that are being changed
+         */
+        void composing(String text, int start, int length);
+
+        void filesDropped(List<String> paths);
     }
 
     long handle();
@@ -81,6 +91,12 @@ public interface NativeWindowSurface extends AutoCloseable
 
     /** Puts a window that isn't shown yet in its place. */
     void place(DetachedWindowPlacement placement);
+
+    /** @param typing whether there is something to type in, as text isn't delivered otherwise */
+    void setTextInput(boolean typing);
+
+    /** Tells the system where the text is typed, in the units of {@link #width()} and {@link #height()}. */
+    void setTextInputArea(int x, int y, int w, int h);
 
     /** @param focus whether the window takes the keyboard when it appears */
     void show(boolean focus);

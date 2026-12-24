@@ -92,6 +92,17 @@ public final class DetachedWindow
         return this.surface.cursorY();
     }
 
+    /** Tells the system where the text is typed, in the coordinates of the menu. */
+    public void setTextInputArea(int x1, int y1, int x2, int y2)
+    {
+        double scaleX = this.surface.width() / (double) this.viewport.width();
+        double scaleY = this.surface.height() / (double) this.viewport.height();
+        int x = (int) Math.round(x1 * scaleX);
+        int y = (int) Math.round(y1 * scaleY);
+
+        this.surface.setTextInputArea(x, y, Math.max(1, (int) Math.round(x2 * scaleX) - x), Math.max(1, (int) Math.round(y2 * scaleY) - y));
+    }
+
     public DetachedWindowRenderer getRenderer()
     {
         return this.renderer;

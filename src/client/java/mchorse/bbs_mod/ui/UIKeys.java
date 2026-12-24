@@ -53,6 +53,8 @@ public class UIKeys
     public static final IKey TEXTURE_PAINTER_TOOL_NOISE = L10n.lang("bbs.ui.texture.painter.tool.noise");
     public static final IKey TEXTURE_PAINTER_TOOL_PIXEL_PERFECT = L10n.lang("bbs.ui.texture.painter.tool.pixel_perfect");
     public static final IKey TEXTURE_PAINTER_SHAPE_FILLED = L10n.lang("bbs.ui.texture.painter.shape.filled");
+    public static final IKey TEXTURE_PAINTER_PRESSURE_SIZE = L10n.lang("bbs.ui.texture.painter.pressure.size");
+    public static final IKey TEXTURE_PAINTER_PRESSURE_OPACITY = L10n.lang("bbs.ui.texture.painter.pressure.opacity");
     public static final IKey TEXTURE_PAINTER_ADJUST_COLORS = L10n.lang("bbs.ui.texture.painter.ops.adjust_colors");
     public static final IKey TEXTURE_PAINTER_BRIGHTNESS = L10n.lang("bbs.ui.texture.painter.adjust.brightness");
     public static final IKey TEXTURE_PAINTER_CONTRAST = L10n.lang("bbs.ui.texture.painter.adjust.contrast");
@@ -3835,6 +3837,7 @@ public class UIKeys
 
     /* Gamepad */
     public static final IKey GAMEPAD_AUTO = L10n.lang("bbs.ui.gamepad.auto");
+    public static final IKey GAMEPAD_BATTERY_LOW = L10n.lang("bbs.ui.gamepad.battery_low");
     public static final IKey GAMEPAD_DISCONNECTED = L10n.lang("bbs.ui.gamepad.disconnected");
     public static final IKey GAMEPAD_PICK = L10n.lang("bbs.ui.gamepad.pick");
     public static final IKey GAMEPAD_COMBINED = L10n.lang("bbs.ui.gamepad.combined");

@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.ui.input;
 
-import java.util.Locale;
-
 /**
  * What is printed on the buttons of a gamepad. The buttons are told apart by their place, so the
  * one at the bottom is {@link GamepadButton#A} whatever it says.
@@ -9,29 +7,6 @@ import java.util.Locale;
 public enum GamepadStyle
 {
     AUTO, XBOX, PLAYSTATION, SWITCH;
-
-    /** USB vendors as they come in the GUID of SDL, low byte first. */
-    private static final String VENDOR_SONY = "4c05";
-    private static final String VENDOR_NINTENDO = "7e05";
-    private static final int VENDOR_START = 8;
-
-    /** @return the style of a gamepad by its name and GUID, never {@link #AUTO} */
-    public static GamepadStyle detect(String name, String guid)
-    {
-        String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
-
-        if (guid != null && guid.startsWith(VENDOR_SONY, VENDOR_START) || lower.matches(".*(ps[345]|playstation|dualshock|dualsense).*"))
-        {
-            return PLAYSTATION;
-        }
-
-        if (guid != null && guid.startsWith(VENDOR_NINTENDO, VENDOR_START) || lower.matches(".*(nintendo|switch|joy-con).*"))
-        {
-            return SWITCH;
-        }
-
-        return XBOX;
-    }
 
     /** @return what the button says */
     public String getGlyph(GamepadButton button)
@@ -54,6 +29,12 @@ public enum GamepadStyle
             case DPAD_RIGHT -> "→";
             case VIEW -> this.pick("View", "Create", "−");
             case MENU -> this.pick("Menu", "Options", "+");
+            case P1 -> "P1";
+            case P2 -> "P2";
+            case P3 -> "P3";
+            case P4 -> "P4";
+            case MISC -> this.pick("Share", "Mute", "Capture");
+            case TOUCHPAD -> "Touchpad";
         };
     }
 

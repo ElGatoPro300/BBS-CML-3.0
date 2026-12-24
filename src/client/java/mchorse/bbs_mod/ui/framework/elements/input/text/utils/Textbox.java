@@ -777,6 +777,7 @@ public class Textbox
                 int c = Colors.setA(0xffffff, alpha * 0.5F + 0.5F);
 
                 context.batcher.box(x, y - 1, x + 1, y + this.font.getHeight() + 1, c);
+                context.composition.place(x, y);
             }
         }
     }
