@@ -56,6 +56,7 @@ final class MeshTopology
 
     /** From the one used last to the one used longest ago. */
     private final List<CutMesh> cuts = new ArrayList<>();
+    private final int maxCuts;
 
     /** Whether the six corners from one on are a face cut along its first diagonal, and flat, so its points are the same without the diagonal. */
     private static boolean isParallelogram(int at, float[] values, int size)
@@ -103,6 +104,13 @@ final class MeshTopology
     /** @param rest the positions without joints nor shape keys, which the edges are measured with */
     MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest)
     {
+        this(bones, positions, normals, uvs, pieces, rest, MAX_CUTS);
+    }
+
+    /** @param maxCuts how many of its last cuts are kept */
+    MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int maxCuts)
+    {
+        this.maxCuts = maxCuts;
         this.pieces = pieces.size();
         this.rest = rest;
         this.bones = bones;
@@ -249,9 +257,9 @@ final class MeshTopology
 
         this.cuts.add(0, cut);
 
-        if (this.cuts.size() > MAX_CUTS)
+        if (this.cuts.size() > this.maxCuts)
         {
-            this.cuts.remove(MAX_CUTS);
+            this.cuts.remove(this.maxCuts);
         }
 
         return cut;

@@ -24,25 +24,62 @@ public final class GeometryDriver
     /** How many times further a corner of a shell may be from the bone than it was: on a very sharp edge it would be a spike. */
     private static final float SPIKE = 4F;
 
+    /** What is done to the bones of a mesh, looked through once for all the meshes of the same bones. */
+    record Chains(List<String> bones, Function<String, BoneDeform> deforms, Map<String, List<MeshDeform>> asked, boolean splits, boolean moves)
+    {
+        static Chains of(List<String> bones, Function<String, BoneDeform> deforms)
+        {
+            Map<String, List<MeshDeform>> asked = new HashMap<>();
+            boolean splits = false;
+            boolean moves = false;
+
+            for (String bone : bones)
+            {
+                BoneDeform deform = deforms.apply(bone);
+                List<MeshDeform> each = meshDeforms(deform);
+
+                asked.put(bone, each);
+                splits |= each.stream().anyMatch(MeshDeform::splits);
+                moves |= deform != null && deform.moves();
+            }
+
+            return new Chains(bones, deforms, asked, splits, moves);
+        }
+    }
+
+    /** A mesh once it was run: how it is cut, and where its points are now. */
+    record Moved(CutRest rest, float[] positions, float[] normals, boolean[] kept)
+    {
+        DeformedMesh write()
+        {
+            return this.rest.write(this.positions, this.normals, this.kept);
+        }
+
+        void writeQuads(QuadSink sink)
+        {
+            this.rest.writeQuads(this.positions, this.normals, this.kept, sink);
+        }
+    }
+
     private GeometryDriver()
     {}
 
     /** A mesh of only one bone. */
     public static DeformedMesh run(GeometryMesh mesh, BoneDeform deform)
     {
-        return run(mesh, (bone) -> deform, null);
+        return run(mesh, Chains.of(mesh.bones(), (bone) -> deform), null).write();
     }
 
     /** @param deforms what is done to each bone, {@code null} for nothing */
     public static DeformedMesh run(GeometryMesh mesh, Function<String, BoneDeform> deforms)
     {
-        return run(mesh, deforms, null);
+        return run(mesh, Chains.of(mesh.bones(), deforms), null).write();
     }
 
     /** The mesh of a shell that goes around a bone, which is as far from the bone as it was before both were deformed. */
     public static DeformedMesh runShell(GeometryMesh mesh, BoneDeform deform, ShellSpace shell)
     {
-        return run(mesh, (bone) -> deform, shell);
+        return run(mesh, Chains.of(mesh.bones(), (bone) -> deform), shell).write();
     }
 
     /**
@@ -90,27 +127,20 @@ public final class GeometryDriver
         }
     }
 
-    private static DeformedMesh run(GeometryMesh mesh, Function<String, BoneDeform> deforms, ShellSpace shell)
+    /** @param shell where the mesh is around its bones, or {@code null} when it is theirs */
+    static Moved run(GeometryMesh mesh, Chains chains, ShellSpace shell)
     {
-        List<String> bones = mesh.bones();
-        Map<String, List<MeshDeform>> asked = new HashMap<>();
+        CutRest rest = mesh.cut(parts(mesh, chains.asked()), chains.splits());
+        boolean[] kept = kept(rest, chains.asked());
 
-        for (String bone : bones)
+        if (!chains.moves())
         {
-            asked.put(bone, meshDeforms(deforms.apply(bone)));
+            return new Moved(rest, rest.positions(), rest.normals(), kept);
         }
 
-        CutRest rest = mesh.cut(parts(mesh, asked), asked.values().stream().anyMatch((each) -> each.stream().anyMatch(MeshDeform::splits)));
-        boolean[] kept = kept(rest, asked);
+        float[] positions = move(rest, chains.bones(), chains.deforms(), shell);
 
-        if (bones.stream().map(deforms).noneMatch((deform) -> deform != null && deform.moves()))
-        {
-            return rest.write(rest.positions(), rest.normals(), kept);
-        }
-
-        float[] positions = move(rest, bones, deforms, shell);
-
-        return rest.write(positions, rest.normals(positions), kept);
+        return new Moved(rest, positions, rest.normals(positions), kept);
     }
 
     /** The parts each edge is cut into: the most that anything that reaches one of its ends asks for. */

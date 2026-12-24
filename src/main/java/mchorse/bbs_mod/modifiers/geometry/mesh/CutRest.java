@@ -153,6 +153,29 @@ final class CutRest
         return writer.finish();
     }
 
+    /** Writes the cells as they are, with the last corner twice in the ones that have three. */
+    void writeQuads(float[] positions, float[] normals, boolean[] kept, QuadSink sink)
+    {
+        for (int cell = 0; cell < this.cut.cellCount(); cell++)
+        {
+            int[] corners = this.cut.pointsOf(cell);
+
+            if (corners.length < 3 || kept != null && !kept[cell])
+            {
+                continue;
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                int point = corners[Math.min(i, corners.length - 1)];
+                int place = this.cut.placeOf(point) * 3;
+                int normal = this.cut.normalOf(point) * 3;
+
+                sink.corner(positions[place], positions[place + 1], positions[place + 2], normals[normal], normals[normal + 1], normals[normal + 2], this.cut.weightsOf(point));
+            }
+        }
+    }
+
     /** The middle of a face on the texture, which the shader packs ask for at every point of it. */
     private void writeMiddle(GeometryFace face, float[] out)
     {

@@ -319,6 +319,12 @@ final class CutMesh
         return this.pointPlaces.get(point)[1];
     }
 
+    /** @return how much of each corner of its face a point is */
+    float[] weightsOf(int point)
+    {
+        return this.points.get(point).weights();
+    }
+
     Vector3f position(GeometryMesh mesh, int point, Vector3f dest)
     {
         float[] position = new float[3];

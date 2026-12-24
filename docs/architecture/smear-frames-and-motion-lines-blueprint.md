@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6 and SF7 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**; next is SF7b. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7 and SF7b done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -452,7 +452,7 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 
 **Curved on cubic models (as it is in the code, SF7):**
 
-- **`GeometryDeform#nearest`** is the matrix that is the most alike, and `GeometryChain#nearest` joins them. What is worn, held or hung from a curved limb, and any form that cannot move its points, takes it: the one of Simple. So nothing comes off its limb until SF7b, and a form that never gets a mesh is right as it is.
+- **`GeometryDeform#nearest`** is the matrix that is the most alike, and `GeometryChain#nearest` joins them. A body part hung from a curved limb, and any form that cannot move its points, takes it: the one of Simple. So nothing comes off its limb, and a form that never gets a mesh is right as it is.
 - **The shells of the outline follow the points** (`DeformedVaos`, over what `BentVaos` gives). Each point of a shell goes with the one of the limb it is in front of (`ShellSpace`), and stays as far from the faces there as it was (`GeometryDriver#runShell`): it is `GroupShape#around` for a deform that is not a matrix, and gives the same for one that is.
 - **The walls of a flat bone** are split in 4 by 4 parts, each with a plane of its own (`GeometryDriver#near`), as once it is curved each part is seen from another side.
 - **The colours of a gradient are measured at rest** (`DeformedMesh#rest`), so they do not slide.
@@ -460,6 +460,18 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - The body, the glint, the colours, the soft queue and the shadow needed nothing: they already asked `getDrawVao` for the limb.
 - **Do not make small arrays inside of the loop of the points.** Java 25 crashed the whole game while it optimized `SmearCurve#move`, every time, because of a `float[2]` of the noise. Java 21 did not. The probe of the curve was run on both.
 - **Measured outside the game:** a whole player of 12 limbs that turns as it runs, 30 to 75 µs to prepare and 90 to 150 µs to move.
+
+**The vertex stream (as it is in the code, SF7b):**
+
+- **`GeometryQuads`** runs the engine over quads that come one by one, with the bone they go with. Two that share an edge get the same points there without knowing of each other, as a cut only looks at the edge: 0 open edges in the probe.
+- **`GeometryStream`** is what is done to everything drawn at a bone. It takes each quad back to the space of the limb, so the item and the armor follow the very same curve as the faces they are next to: 0.00003 blocks apart in the probe. `DeformingVertexConsumer` is the vertex consumer, and mixes the colour, the light and the
+  texture of the four corners for the new points.
+- **`CustomVertexConsumerProvider#deforming`** opens it for a draw, in a slot of its own and outside of the tint. `ModelFormGeometry#shape` gives the stream, and puts a matrix on the stack only when no point has to move.
+- **The held items, the armor, the head slot and the elytra** need nothing else, nor their glint: they all write there. A skull, a shield or a trident are drawn by the game in its own way and get it too.
+- **What waits in a queue** (an item or an armor that is half transparent) keeps the stream it was made with, and is ordered by where it is seen once it is curved (`GeometryStream#follow`).
+- **A quad with no normal** does not say when it ends, so the last one is written before another layer is asked for or drawn.
+- **The same quads in one draw are worked out once.** An enchanted armor writes them again for its glint.
+- **Measured outside the game:** a sleeve in a wide swing 65 µs, and 150 µs for five passes of it; a sword of 100 quads, 120 µs.
 
 **Openness.** The contract is internal until a second geometry modifier has used it. Then it is documented for addons, which already register modifier types.
 
@@ -610,7 +622,8 @@ variables and one set of texts.
 | `cubic/render/vao/DeformedVaos` | Adapter, new (SF7) | The shells of a limb whose points are moved |
 | `modifiers/geometry/ShapedStack` | Adapter, new (SF6) | A stack that knows what a geometry modifier did to it, for the shells around a form |
 | `ModelInstance`, `CubicVAORenderer`, `CubicCubeRenderer`, `ModelFormSoftDraw`, `BentVaos`, `ArmorBends`, `ModelFormEquipmentPass` | Adapter, changed | Ask the seam |
-| `forms/renderers/utils/DeformingVertexConsumer` | Adapter, new | The vertex stream |
+| `modifiers/geometry/`: `GeometryStream`, `DeformingVertexConsumer` | Adapter, new (SF7b) | The vertex stream |
+| `modifiers/geometry/mesh/`: `GeometryQuads`, `QuadSink` | Domain, new (SF7b) | The engine over quads that come one by one |
 | `CustomVertexConsumerProvider` | Adapter, changed | A slot of its own for the deform, over the tint one |
 | `forms/renderers/utils/FlatMesh` | Adapter, new | The grid of a flat form, its curve included |
 | `TexturedQuadPass`, `OutlineFlatPass`, `OutlineFlatContour`, `BOBJModelVAO`, `FluidMeshRenderer` | Adapter, changed | Take the deformed geometry |
@@ -639,7 +652,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF5** ✅ | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
 | **SF6** ✅ | Mesh engine of section 7: `MeshDeform`, driver, cuts by edge for quads and triangles, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
 | **SF7** ✅ | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
-| **SF7b** | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
+| **SF7b** ✅ | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
 | **SF9** | Curved on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
 | **SF10** | Curved on flat forms (`FlatMesh`), extruded and fluid; the curve of the billboard reaches its outline and glint | **High** · reasoning medium. Many passes take the four corners |
@@ -695,7 +708,8 @@ In the game (the author, or on request):
 - [ ] An outline (Geometry) around the form and around every cube, with a long smear: as thick as without it.
 - [ ] **Curved** on a model with cubes, an OBJ and one whose limbs bend: a sword swing, a spin of the whole body, a head that turns. The leading side stays and the other one leaves an arc.
 - [ ] Curved with an outline (Geometry) around the form and around every cube, a gradient, glint, a colour mask, half transparent, and with a shader pack: nothing comes off the limb nor opens.
-- [ ] Curved with an item and armor: they stay with the limb, stretched as in Simple until SF7b.
+- [ ] Curved with a sword, a block, a shield and a trident in the hand; armor with a trim, dyed and enchanted; elytra; a skull and a block on the head. They follow the curve of their limb, and the skin does not show through the armor.
+- [ ] The same half transparent, with a Glint modifier, with a shader pack, and with Sodium.
 - [ ] From Simple to Curved and back in the panel, the ragged ends, the notice on a mob, `Ctrl+Z`, and the tracks that come and go.
 - [ ] After SF6, with no smear: a model with cubes, an OBJ, one with shape keys and one whose limbs bend look as before, with and without a shader pack. The outline (Geometry) of a block, an item with volume (a block item) and a structure with a long smear is as thick as without it; a flat item waits for SF10.
 - [ ] A body part with physics, a particle emitter and a rope on a limb that smears: they do not jump.
@@ -725,6 +739,8 @@ In the game (the author, or on request):
 - **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer does not take part in it, so the slow path is used while it smears, as with the recorder of `MobQuadSorter`.
 - **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
+- **A body part that goes along with a curved limb** (Limb scope) is stretched as in Simple: it is a form with its own way of being drawn. In the Form scope it has a curve of its own.
+- **The parallax of a shader pack on a curved item or armor** can be off: the pack works out the middle of the texture of each quad by itself, and the quads are cut.
 - **A limb that turns more than about 100 degrees inside of the window** folds a little next to its pivot (less than 3% of its surface, outside the game). With 2 ticks that is a turn in 7 ticks.
 - **Curved in the Form scope** measures the leading side with the box of all the form. A limb that moves by itself on a still body is more left behind than stretched: the Limb scope is the one for it.
 - **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, is hardly

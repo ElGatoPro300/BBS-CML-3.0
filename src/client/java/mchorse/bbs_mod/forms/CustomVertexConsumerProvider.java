@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -31,6 +32,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
     private Function<VertexConsumer, VertexConsumer> substitute;
     private Function<RenderLayer, RenderLayer> layerSubstitute;
+    private GeometryStream stream;
     private boolean ui;
 
     public static void drawLayer(RenderLayer layer)
@@ -92,6 +94,38 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         this.layerSubstitute = layerSubstitute;
     }
 
+    /**
+     * Runs a draw whose points the geometry modifiers move. It has a place of its own and not the one of the tint, which many draws set and take away.
+     *
+     * @param stream what is done to them, or {@code null} for nothing
+     */
+    public void deforming(GeometryStream stream, Runnable draw)
+    {
+        GeometryStream previous = this.stream;
+
+        this.stream = stream;
+
+        try
+        {
+            draw.run();
+
+            if (stream != null)
+            {
+                stream.close();
+            }
+        }
+        finally
+        {
+            this.stream = previous;
+        }
+    }
+
+    /** @return what is done to the points of the draw in progress, for one that is going to wait in a queue, or {@code null} */
+    public GeometryStream getStream()
+    {
+        return this.stream;
+    }
+
     public void setUI(boolean ui)
     {
         this.ui = ui;
@@ -107,6 +141,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     {
         /* Asking for another layer closes (draws) the buffer of the previous one: what a translucent mob has recorded for it must be written first. */
         MobQuadSorter.flushActive();
+
+        if (this.stream != null)
+        {
+            this.stream.flush();
+        }
 
         if (this.layerSubstitute != null)
         {
@@ -130,15 +169,20 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
             if (apply != null)
             {
-                return apply;
+                buffer = apply;
             }
         }
 
-        return buffer;
+        return this.stream == null ? buffer : this.stream.wrap(buffer);
     }
 
     public void draw()
     {
+        if (this.stream != null)
+        {
+            this.stream.close();
+        }
+
         super.draw();
 
         if (this.ui)

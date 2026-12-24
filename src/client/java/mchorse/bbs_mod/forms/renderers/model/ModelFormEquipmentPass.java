@@ -30,6 +30,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
@@ -370,7 +371,9 @@ final class ModelFormEquipmentPass
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             stack.push();
-            this.geometry.shape(stack, armorSlot.group);
+
+            GeometryStream stream = this.geometry.shape(stack, armorSlot.group, matrix);
+
             MatrixStackUtils.multiply(stack, matrix);
             this.applyArmorTransform(stack, armorSlot);
 
@@ -378,22 +381,25 @@ final class ModelFormEquipmentPass
 
             try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
             {
-                if (elytra)
+                consumers.deforming(stream, () ->
                 {
-                    this.elytra.render(stack, consumers, target, light, transition, armorAlpha, ui, limbs);
-                }
-                else
-                {
-                    MatrixStack armor = new MatrixStack();
+                    if (elytra)
+                    {
+                        this.elytra.render(stack, consumers, target, light, transition, armorAlpha, ui, limbs);
+                    }
+                    else
+                    {
+                        MatrixStack armor = new MatrixStack();
 
-                    this.applyArmorTransform(armor, armorSlot);
+                        this.applyArmorTransform(armor, armorSlot);
 
-                    BendStrips bend = ArmorBends.of(model.model, this.bones, armorSlot.group, armor.peek().getPositionMatrix());
+                        BendStrips bend = ArmorBends.of(model.model, this.bones, armorSlot.group, armor.peek().getPositionMatrix());
 
-                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs, bend);
-                }
+                        ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs, bend);
+                    }
 
-                consumers.draw();
+                    consumers.draw();
+                });
             }
             finally
             {
@@ -476,10 +482,12 @@ final class ModelFormEquipmentPass
                 CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
                 stack.push();
-                this.geometry.shape(stack, armorSlot.group);
+
+                GeometryStream stream = this.geometry.shape(stack, armorSlot.group, matrix);
+
                 this.placeItem(stack, matrix, target, model, armorSlot, slot, itemStack, ui, partial);
 
-                SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
+                consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
@@ -509,7 +517,7 @@ final class ModelFormEquipmentPass
                         HeldItemTint.end(heldTint);
                         CustomVertexConsumerProvider.clearRunnables();
                     }
-                });
+                }));
 
                 stack.pop();
 

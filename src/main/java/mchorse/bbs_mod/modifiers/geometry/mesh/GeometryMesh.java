@@ -20,6 +20,8 @@ public final class GeometryMesh
     private final float[] positions;
     private final float[] normals;
     private final float[] uvs;
+    /** Whether its edges are measured as they are here, and not as they were when the faces were found. */
+    private final boolean measured;
     private List<GeometryEdge> edges;
     /** The rest of the last cut that was asked for. */
     private CutRest rest;
@@ -48,6 +50,13 @@ public final class GeometryMesh
 
     private GeometryMesh(MeshTopology topology, float[] positions, float[] normals, float[] uvs)
     {
+        this(topology, positions, normals, uvs, false);
+    }
+
+    /** @param measured whether its edges are measured as they are here: for faces that are only alike in how they are joined */
+    GeometryMesh(MeshTopology topology, float[] positions, float[] normals, float[] uvs, boolean measured)
+    {
+        this.measured = measured;
         this.topology = topology;
         /* Who gives them may write another shape on them */
         this.positions = positions.clone();
@@ -95,7 +104,10 @@ public final class GeometryMesh
                 int a = this.topology.placeCorners.get(this.topology.edgePlaces.get(i)[0]);
                 int b = this.topology.placeCorners.get(this.topology.edgePlaces.get(i)[1]);
 
-                this.edges.add(new GeometryEdge(this.bone(a), this.bone(b), this.position(a), this.position(b), this.topology.edgeLengths.get(i)));
+                Vector3f from = this.position(a);
+                Vector3f to = this.position(b);
+
+                this.edges.add(new GeometryEdge(this.bone(a), this.bone(b), from, to, this.measured ? from.distance(to) : this.topology.edgeLengths.get(i)));
             }
         }
 

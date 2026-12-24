@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.rendering.armor.HeadItemSpace;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -87,10 +88,12 @@ public final class HeadSlotRenderer
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
         stack.push();
-        this.geometry.shape(stack, head);
+
+        GeometryStream stream = this.geometry.shape(stack, head, this.bones.get(head).attachment());
+
         this.placeOnHead(stack, head);
 
-        SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
+        consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
@@ -114,7 +117,7 @@ public final class HeadSlotRenderer
                 consumers.setSubstitute(null);
                 CustomVertexConsumerProvider.clearRunnables();
             }
-        });
+        }));
 
         stack.pop();
         RenderSystem.enableDepthTest();
@@ -137,10 +140,12 @@ public final class HeadSlotRenderer
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
         stack.push();
-        this.geometry.shape(stack, head);
+
+        GeometryStream stream = this.geometry.shape(stack, head, this.bones.get(head).attachment());
+
         this.placeSpyglass(stack, head, target, slot);
 
-        SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
+        consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
@@ -155,7 +160,7 @@ public final class HeadSlotRenderer
                 consumers.setSubstitute(null);
                 CustomVertexConsumerProvider.clearRunnables();
             }
-        });
+        }));
 
         stack.pop();
         RenderSystem.enableDepthTest();

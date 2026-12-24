@@ -12,7 +12,7 @@ public interface GeometryDeform
     Matrix4f matrix();
 
     /**
-     * The matrix that is the most alike, for what goes with the piece and cannot move its points: an item, an armor, a body part.
+     * The matrix that is the most alike, for what goes with the piece and cannot move its points: a body part, or a form that is not made of faces.
      *
      * @return {@code null} when there is none, and then it does nothing to them
      */
