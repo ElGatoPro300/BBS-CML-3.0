@@ -99,7 +99,13 @@ final class OutlineRecordedHullEffects
      */
     private static float haloOf(OutlineGeometryStyle style, int mask)
     {
-        return mask != 0 && style.alphaMask() ? 0F : style.glowRadius();
+        return style.alphaMask() && !cutOf(style, mask).isNone() ? 0F : style.glowRadius();
+    }
+
+    /** @return how the form cuts a layer */
+    private static OutlineCut cutOf(OutlineGeometryStyle style, int mask)
+    {
+        return OutlineCut.of(mask, OutlineGeometryPaint.overBody(style));
     }
 
     /**
@@ -150,10 +156,6 @@ final class OutlineRecordedHullEffects
             OutlineGlState saved = OutlineGlState.capture();
             int bound = ShaderDrawScope.getShaderTexture(0);
             int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
-            String hiddenUniform = mask != 0 && !VanillaFormColorPass.usesPack()
-                ? BBSShaders.hasUniform(shader, "UseMask") ? "UseMask" : BBSShaders.hasUniform(shader, "UseBodyMask") ? "UseBodyMask" : null
-                : null;
-            int previousMask = ShaderDrawScope.getShaderTexture(3);
 
             GlStateManager._enableCull();
             GL11.glCullFace(GL11.GL_FRONT);
@@ -164,12 +166,6 @@ final class OutlineRecordedHullEffects
 
             GlStateManager._enablePolygonOffset();
             GlStateManager._polygonOffset(-1F, -128F);
-
-            if (hiddenUniform != null)
-            {
-                ShaderDrawScope.setShaderTexture(3, mask);
-                BBSShaders.uniformInt(shader, hiddenUniform, 1);
-            }
 
             try
             {
@@ -186,12 +182,6 @@ final class OutlineRecordedHullEffects
             }
             finally
             {
-                if (hiddenUniform != null)
-                {
-                    BBSShaders.uniformInt(shader, hiddenUniform, 0);
-                    ShaderDrawScope.setShaderTexture(3, previousMask);
-                }
-
                 if (!offset)
                 {
                     GlStateManager._disablePolygonOffset();
@@ -243,25 +233,16 @@ final class OutlineRecordedHullEffects
             GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             GlStateManager._depthMask(false);
 
-            boolean own = program == BBSShaders.getEnchantGlint();
-
-            if (mask != 0 && !own && !PackBodyMask.supports(program))
-            {
-                saved.restore();
-                GL11.glCullFace(cull);
-
-                return;
-            }
-
-            PackBodyMask hidden = mask != 0 && !own ? new PackBodyMask(program, mask, 1) : null;
+            boolean cuts = program == BBSShaders.getEnchantGlint() || PackBodyMask.supports(program);
 
             try
             {
                 for (OutlineGeometryLayer layer : layers)
                 {
                     float[] flat = OutlineGeometryPaint.flat(layer.style(), opacity);
+                    OutlineCut cut = cutOf(layer.style(), mask);
 
-                    if (flat == null || layer.inflate() <= 0F)
+                    if (flat == null || layer.inflate() <= 0F || !cuts && !cut.isNone())
                     {
                         continue;
                     }
@@ -271,16 +252,15 @@ final class OutlineRecordedHullEffects
 
                     /* The own program limits the glint to the texels of the slot 1; the program of a pack does it by the mask of the glint */
                     ShaderDrawScope.setShaderTexture(1, layer.style().alphaMask() ? atlas : white);
-                    ModelVAORenderer.renderRange(program, shell.vao(), stack, tint.r, tint.g, tint.b, flat[3], lit, OutlineImmediateLayers.OVERLAY, 0, count);
+
+                    try (OutlineCut.Scope hidden = cut.open(program, 1))
+                    {
+                        ModelVAORenderer.renderRange(program, shell.vao(), stack, tint.r, tint.g, tint.b, flat[3], lit, OutlineImmediateLayers.OVERLAY, 0, count);
+                    }
                 }
             }
             finally
             {
-                if (hidden != null)
-                {
-                    hidden.close();
-                }
-
                 GL11.glCullFace(cull);
                 saved.restore();
             }
@@ -289,7 +269,7 @@ final class OutlineRecordedHullEffects
         /* The depth the hull wrote came from other programs (or from none, in a replay of the queue): the glint tests less or equal */
         Runnable behind = () -> GlintModelPass.beforeBody(draw);
 
-        GlintModelPass.withBodyMask(mask, () -> GlintModelPass.withRecordedHull(behind));
+        GlintModelPass.withRecordedHull(behind);
     }
 
     /**
@@ -317,9 +297,11 @@ final class OutlineRecordedHullEffects
         {
             int[] whole = {0};
 
-            OutlineGroupShells.within(group, () -> whole[0] = OutlineGroupShells.premask());
+            boolean depth = layers.stream().anyMatch((layer) -> OutlineGeometryPaint.overBody(layer.style()) > 0F);
 
-            int again = whole[0] != 0 ? whole[0] : OutlineRecordedHulls.maskOf(handle, kept);
+            OutlineGroupShells.within(group, () -> whole[0] = OutlineGroupShells.premask(depth));
+
+            int again = whole[0] != 0 ? whole[0] : OutlineRecordedHulls.maskOf(handle, kept, depth);
 
             try
             {

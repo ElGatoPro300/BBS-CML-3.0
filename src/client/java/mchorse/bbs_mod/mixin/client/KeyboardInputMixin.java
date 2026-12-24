@@ -1,14 +1,18 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.input.GamepadMotion;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
 
@@ -25,6 +29,28 @@ public class KeyboardInputMixin extends ClientInput
     private static float getMovementMultiplier(boolean positive, boolean negative)
     {
         return positive == negative ? 0F : (positive ? 1F : -1F);
+    }
+
+    /** The stick goes as is, so the actor can walk slower than with the keys. */
+    private void applyGamepad(GamepadMotion motion)
+    {
+        LocalPlayer player = Minecraft.getInstance().player;
+
+        this.moveVector = new Vec2(motion.getLeft(), motion.getForward());
+        this.keyPresses = new Input(
+            motion.getForward() > 0F,
+            motion.getForward() < 0F,
+            motion.getLeft() > 0F,
+            motion.getLeft() < 0F,
+            this.keyPresses.jump(),
+            this.keyPresses.shift(),
+            this.keyPresses.sprint()
+        );
+
+        if (player != null && motion.isSprinting() && motion.getForward() >= 0.8F && !this.keyPresses.shift())
+        {
+            player.setSprinting(true);
+        }
     }
 
     @Inject(method = "tick", at = @At("RETURN"))
@@ -56,6 +82,13 @@ public class KeyboardInputMixin extends ClientInput
             this.keyPresses = new Input(forward, backward, left, right, jump, sneak, sprint);
             /* Minecraft derives locomotion separately from the button snapshot. */
             this.moveVector = new Vec2(getMovementMultiplier(left, right), getMovementMultiplier(forward, backward)).normalized();
+
+            GamepadMotion motion = BBSModClient.getGamepad().getMotion();
+
+            if (motion.isMoving())
+            {
+                this.applyGamepad(motion);
+            }
         }
     }
 }

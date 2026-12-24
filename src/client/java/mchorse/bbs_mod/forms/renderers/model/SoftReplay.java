@@ -61,6 +61,15 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
         return current == null || current.whole && current.writesDepth;
     }
 
+    /**
+     * Whether the outlines that show over the body are drawn after the body of this mesh draw (see {@link ModelFormCubeShells}): it has written its depth and nothing of the form is drawn over them
+     * later. A form replayed once per pass has them in the last one, and the pieces that leave depth alone after the depth stamp.
+     */
+    static boolean drawsOverBody()
+    {
+        return current == null || current.writesDepth && (surfacesOnly || !(current.whole && current.faces == SoftFaceMode.TWO_SIDED));
+    }
+
     /** Whether the replay that is running is of the queue that is drawn after the shader pack composed the frame (No shading). */
     static boolean isPostComposite()
     {

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
@@ -58,7 +59,7 @@ public class OutlineModifierType implements IModifierType
 
     private static List<String> dopeParams()
     {
-        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale", "deterministic"));
+        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "thickness", OutlinePerCube.PARAM, "rainbow", "rainbow_speed", "rainbow_scale", "deterministic"));
 
         for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
         {

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -34,6 +35,9 @@ public class InputRenderer
     private float currentQY = 1;
     private long lastDWheelTime;
     private int lastDWheelScroll;
+    private long lastGamepadScrollTime;
+    private int lastGamepadScroll;
+    private boolean suppressKeystroke;
 
     public static void disable()
     {
@@ -157,6 +161,11 @@ public class InputRenderer
 
                 renderMouseWheel(batcher, x, y, scroll, current);
             }
+            else if (!left && !right && !middle && current - this.lastGamepadScrollTime < 500)
+            {
+                batcher.icon(Icons.RIGHT_STICK, Colors.WHITE, x, y);
+                renderMouseWheel(batcher, x + 18, y, this.lastGamepadScroll, current);
+            }
         }
     }
 
@@ -222,10 +231,17 @@ public class InputRenderer
 
                 Batcher2D batcher = menu.context.batcher;
 
-                batcher.icon(Icons.KEY_CAP_LEFT, x, y);
-                batcher.iconArea(Icons.KEY_CAP_REPEATABLE, x + 4, y, fw - 8, 20);
-                batcher.icon(Icons.KEY_CAP_RIGHT, x + fw, y, 1F, 0F);
-                batcher.text(key.getLabel(), x + 8, y + 5, Colors.A100);
+                if (key.gamepadButton != null)
+                {
+                    this.renderGamepadKey(batcher, key, x, y);
+                }
+                else
+                {
+                    batcher.icon(Icons.KEY_CAP_LEFT, x, y);
+                    batcher.iconArea(Icons.KEY_CAP_REPEATABLE, x + 4, y, fw - 8, 20);
+                    batcher.icon(Icons.KEY_CAP_RIGHT, x + fw, y, 1F, 0F);
+                    batcher.text(key.getLabel(), x + 8, y + 5, Colors.A100);
+                }
             }
         }
 
@@ -233,9 +249,146 @@ public class InputRenderer
         this.lastQY = lqy;
     }
 
+    private void renderGamepadKey(Batcher2D batcher, PressedKey key, int x, int y)
+    {
+        GamepadButton button = key.gamepadButton;
+        int tint = getGamepadTint(button);
+        boolean face = tint != Colors.WHITE;
+        String label = key.getLabel();
+        int textColor = face ? Colors.WHITE : Colors.A100;
+
+        if (face && key.times == 1)
+        {
+            batcher.icon(Icons.GAMEPAD_BTN_ROUND, tint, x, y + 1);
+            int tw = batcher.getFont().getWidth(label);
+            batcher.textShadow(label, x + (18 - tw) / 2 + 1, y + 6, textColor);
+        }
+        else
+        {
+            int fw = 16 + key.width;
+
+            batcher.icon(Icons.GAMEPAD_PILL_LEFT, tint, x, y + 1);
+            batcher.iconArea(Icons.GAMEPAD_PILL_REPEATABLE, tint, x + 6, y + 1, Math.max(1, fw - 12), 18);
+            batcher.icon(Icons.GAMEPAD_PILL_RIGHT, tint, x + fw, y + 1, 1F, 0F);
+
+            if (face)
+            {
+                batcher.textShadow(label, x + 8, y + 6, textColor);
+            }
+            else
+            {
+                batcher.text(label, x + 8, y + 6, textColor);
+            }
+        }
+    }
+
+    private static int getGamepadTint(GamepadButton button)
+    {
+        return switch (button)
+        {
+            case A -> 0xFF52C41A;
+            case B -> 0xFFE53935;
+            case X -> 0xFF1E88E5;
+            case Y -> 0xFFFBC02D;
+            default -> Colors.WHITE;
+        };
+    }
+
+    private static String getGamepadLabel(GamepadButton button)
+    {
+        return switch (button)
+        {
+            case A -> "A";
+            case B -> "B";
+            case X -> "X";
+            case Y -> "Y";
+            case LB -> "LB";
+            case RB -> "RB";
+            case LT -> "LT";
+            case RT -> "RT";
+            case L3 -> "L3";
+            case R3 -> "R3";
+            case DPAD_UP -> "D-UP";
+            case DPAD_DOWN -> "D-DOWN";
+            case DPAD_LEFT -> "D-LEFT";
+            case DPAD_RIGHT -> "D-RIGHT";
+            case VIEW -> "VIEW";
+            case MENU -> "MENU";
+        };
+    }
+
+    public void runSuppressed(Runnable action)
+    {
+        boolean prev = this.suppressKeystroke;
+
+        this.suppressKeystroke = true;
+
+        try
+        {
+            action.run();
+        }
+        finally
+        {
+            this.suppressKeystroke = prev;
+        }
+    }
+
+    public void setGamepadScroll(int scroll)
+    {
+        if (scroll != 0)
+        {
+            this.lastGamepadScrollTime = System.currentTimeMillis();
+            this.lastGamepadScroll = scroll;
+        }
+    }
+
+    public void gamepadButtonPressed(UIContext context, GamepadButton button)
+    {
+        if (context == null || button == null)
+        {
+            return;
+        }
+
+        int syntheticKey = -1000 - button.ordinal();
+        PressedKey last = null;
+        int offset = -1000;
+
+        for (PressedKey pressed : this.pressedKeys)
+        {
+            if (pressed.key == syntheticKey)
+            {
+                offset = pressed.increment(Batcher2D.getDefaultTextRenderer());
+            }
+            else if (offset != -1000)
+            {
+                pressed.x += offset;
+            }
+
+            last = pressed;
+        }
+
+        if (offset != -1000)
+        {
+            return;
+        }
+
+        int margin = BBSSettings.keystrokeOffset.get();
+        int x = last == null ? 0 : last.x + last.width + 18;
+        PressedKey newKey = new PressedKey(syntheticKey, x, button);
+
+        newKey.setupName(Minecraft.getInstance().font);
+
+        if (newKey.x + newKey.width + margin > context.menu.width - margin * 2)
+        {
+            newKey.x = 0;
+        }
+
+        this.pressedKeys.add(newKey);
+    }
+
     public void keyPressed(UIContext context, int key)
     {
-        if (key < 0 || context == null)
+        if (this.suppressKeystroke || key < 0 || context == null)
         {
             return;
         }
@@ -289,6 +442,7 @@ public class InputRenderer
         public static int INDEX = 0;
 
         public int key;
+        public GamepadButton gamepadButton;
         public long time;
         public int x;
 
@@ -299,7 +453,13 @@ public class InputRenderer
 
         public PressedKey(int key, int x)
         {
+            this(key, x, null);
+        }
+
+        public PressedKey(int key, int x, GamepadButton gamepadButton)
+        {
             this.key = key;
+            this.gamepadButton = gamepadButton;
             this.time = System.currentTimeMillis();
             this.x = x;
 
@@ -308,7 +468,7 @@ public class InputRenderer
 
         public void setupName(Font font)
         {
-            this.name = KeyCodes.getName(this.key);
+            this.name = this.gamepadButton != null ? getGamepadLabel(this.gamepadButton) : KeyCodes.getName(this.key);
             this.width = font.width(this.name) - 1;
         }
 
@@ -319,7 +479,7 @@ public class InputRenderer
 
         public boolean hasExpired()
         {
-            if (Window.isKeyPressed(this.key))
+            if (this.key >= 0 && Window.isKeyPressed(this.key))
             {
                 this.time = System.currentTimeMillis();
             }

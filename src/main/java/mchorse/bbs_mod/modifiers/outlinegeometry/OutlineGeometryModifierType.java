@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
@@ -37,7 +38,7 @@ public class OutlineGeometryModifierType implements IModifierType
 
     private static List<String> dopeParams()
     {
-        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", "rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic", "texture_mix", OutlineGeometryModifier.TEXTURE, "glow", "glow_radius"));
+        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", OutlinePerCube.PARAM, "rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic", "texture_mix", OutlineGeometryModifier.TEXTURE, "glow", "glow_radius"));
 
         for (OutlineFace face : OutlineFace.values())
         {

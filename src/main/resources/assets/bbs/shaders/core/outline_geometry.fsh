@@ -5,6 +5,7 @@
 #moj_import <bbs:bbs_color_adjustments.glsl>
 #moj_import <bbs:bbs_surface_color.glsl>
 #moj_import <bbs:bbs_color_mask.glsl>
+#moj_import <bbs:bbs_body_mask.glsl>
 
 /* 0: the color of the draw. 1: the color of the side of the cube the face belongs to, times the opacity of the draw. 2: the
    rainbow, with the alpha of the draw. 3: the gradient, with the opacity of the draw. */
@@ -37,9 +38,6 @@ uniform int GradientCount;
 uniform int Capture;
 
 uniform sampler2D Sampler0;
-/* The silhouette of the body (the alpha is set where it covers the pixel), by the screen coordinate, when the outline is drawn after the
-   shader pack: the body is not drawn over it then, so the fragments it would cover are discarded */
-uniform sampler2D Sampler3;
 uniform int UseMask;
 /* How the texture and the color combine: 0 the color only, 1 multiply, 2 the texture only, 3 add, 4 screen, 5 mix */
 uniform int TextureMode;
@@ -139,7 +137,9 @@ void main()
 {
     emissionColor = vec4(0.0);
 
-    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
+    float shown = bbsBodyMaskShown(UseMask);
+
+    if (shown <= 0.0)
     {
         discard;
     }
@@ -206,6 +206,7 @@ void main()
     /* The effects of the color modifiers (tint, paint, grade, with their masks) run before the lighting, as in the program of the model; none unless a draw sets them */
     color = bbsApplyColorMask(color);
     color.rgb *= lightColor;
+    color.a *= shown;
 
     if (color.a <= 0.0)
     {

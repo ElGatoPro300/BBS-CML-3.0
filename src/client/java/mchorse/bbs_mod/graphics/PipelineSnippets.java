@@ -63,7 +63,7 @@ public final class PipelineSnippets
         .withSampler("Sampler4")
         .build();
 
-    public static final BindGroupLayout SAMPLER0_TO_SAMPLER6 = BindGroupLayout.builder()
+    public static final BindGroupLayout SAMPLER0_TO_SAMPLER7 = BindGroupLayout.builder()
         .withSampler("Sampler0")
         .withSampler("Sampler1")
         .withSampler("Sampler2")
@@ -71,6 +71,7 @@ public final class PipelineSnippets
         .withSampler("Sampler4")
         .withSampler("Sampler5")
         .withSampler("Sampler6")
+        .withSampler("Sampler7")
         .build();
 
     public static final BindGroupLayout SUBTITLE_PARAMETERS = BindGroupLayout.builder()

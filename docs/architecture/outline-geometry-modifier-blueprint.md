@@ -678,3 +678,23 @@ Read-only, from the code; nothing was run or prototyped in game, so the risks be
 
 **What is left as it is.** The route after the pack for a form with opacity below 1, with its lack of bloom, documented here. The opacity of the outline follows the one of the form (a setting to ignore it was discussed and not made).
 
+## 53. Outline around the form or around every cube (December 2026)
+
+**What.** The parameter `per_cube` (float, keyed, 0 by default) says how much of the outline shows over the form itself: 0 only the outer edge (what it always was), 1 the outline of every cube, in between the inner lines with that opacity. The panel has the two ends as choices and a third one in between (0.5 when it is picked), with a control for the opacity of the inner lines, so the value can be set in the form editor too. The track holds between keys (`ModifierKeyframePaths#isHeldChoicePath`), so the change is sudden unless a key is told to interpolate. Two cubes whose faces are level show no line between them (the inside of the shell is behind both): decided, the mode only takes the cut away.
+
+The value (`OutlinePerCube`) and the control (`UIOutlinePerCube`) are shared with the Visual outline, which draws the inner lines its own way: see section 16 of [outline-modifier-blueprint.md](outline-modifier-blueprint.md).
+
+**PC1 ✅ opaque forms.** Not verified in game.
+- *Model forms.* The layers that show over the body leave the pass before the body and are drawn after it (`ModelFormCubeShells`, `OutlineGeometryRenderer#drawOverBody`): depth, then color, then their glow and glint.
+- *Mobs and hulls.* They were drawn after the body already: the silhouette stops cutting them (`Scope#maskOf`, `OutlineLayerPaint`).
+- *Cost.* At 0 and at 1 only the draw of that mode runs, and at 1 no silhouette is made. Only a value in between needs the silhouette (`MaskedOpacity` in the program of the outline).
+
+**PC2 ✅ everything else.** Not verified in game; the programs and the patch of a pack were compiled and tried in an off-screen OpenGL context (the cut, the fade and the depth).
+- *One cut.* `OutlineCut` says how the body cuts a layer, and every program of the mod reads it from `bbs_body_mask.glsl`: nothing, the silhouette, or the depth of the body. The ones of a shader pack read the same modes from the patch of `PackBodyMask`.
+- *Depth of the body.* A soft model form has written its depth by the time these outlines are drawn (as a whole, or by the depth stamp of its pieces: `shellPieces`). A translucent mob, block or item, a see-through one and an invisible body have none, so their silhouette is made with its depth (`OutlineBodyMask#depthOf`). It is made for them only, and never for an outline around the form.
+- *Color effects.* `ModelFormCubeShells` draws the outlines through the tint, the paint and the grade that reach them, by render layers and limbs, after the whole body.
+- *Shader packs.* A pack drops what has little opacity, so the fade leaves out a share of the pixels instead (a fine pattern). A pack whose program was not patched goes to the nearest end. Luminous layers with no emission patch, and the ones too faint for the pack, wait for the frame as the ones around the form do.
+- *Glow and glint* of the inner lines fade with them.
+- *Flat forms of a group* (`OutlineGeometryPaint#layer`): no cut by the group at 1.
+
+**Found, not changed.** A block, an item or a structure that is opaque and alone was never cut by its silhouette, so both ends look the same on it.

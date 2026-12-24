@@ -49,7 +49,7 @@ public abstract class ColorModifier extends Modifier
 
 
     /**
-     * The place this effect takes in the colour shader, judged from its stored values ({@link ColorLimitOverflow}), or {@code null}
+     * What this effect is for the colour shader, judged from its stored values ({@link ColorLimitOverflow}), or {@code null}
      * when it does not run in the shader (a mask, a glow, an alpha, a luminous paint).
      */
     public ColorPassPlan.Kind shaderKind()

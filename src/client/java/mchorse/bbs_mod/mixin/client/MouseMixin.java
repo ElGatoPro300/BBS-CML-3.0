@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
 import net.minecraft.client.MouseHandler;
@@ -19,8 +20,13 @@ public class MouseMixin
     private void bbs$nativeCursorX(CallbackInfoReturnable<Double> cir)
     {
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
 
-        if (window != null)
+        if (pointer.isInWindow(window))
+        {
+            cir.setReturnValue(pointer.getWindowX());
+        }
+        else if (window != null)
         {
             cir.setReturnValue(window.getCursorX());
         }
@@ -30,8 +36,13 @@ public class MouseMixin
     private void bbs$nativeCursorY(CallbackInfoReturnable<Double> cir)
     {
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
+        GamepadPointer pointer = BBSModClient.getGamepad().getPointer();
 
-        if (window != null)
+        if (pointer.isInWindow(window))
+        {
+            cir.setReturnValue(pointer.getWindowY());
+        }
+        else if (window != null)
         {
             cir.setReturnValue(window.getCursorY());
         }

@@ -92,9 +92,15 @@ public final class OutlineGeometryTable
     /** @return whether some layer is luminous */
     public boolean hasLuminous()
     {
+        return this.hasStyle(OutlineGeometryStyle::luminous);
+    }
+
+    /** @return whether the style of some shell that is drawn passes the filter */
+    public boolean hasStyle(Predicate<OutlineGeometryStyle> filter)
+    {
         for (Contribution contribution : this.contributions)
         {
-            if (!contribution.hidden && contribution.style.luminous())
+            if (!contribution.hidden && filter.test(contribution.style))
             {
                 return true;
             }
@@ -147,12 +153,25 @@ public final class OutlineGeometryTable
      */
     public OutlineGeometryTable onlyMembership(RenderLayerSet membership)
     {
+        return this.only((contribution) -> contribution.membership.equals(membership));
+    }
+
+    /** @return the same for the shells whose style the filter accepts, or {@code null} when it leaves none to draw */
+    public OutlineGeometryTable onlyStyles(Predicate<OutlineGeometryStyle> filter)
+    {
+        OutlineGeometryTable table = this.only((contribution) -> filter.test(contribution.style));
+
+        return table.isEmpty() ? null : table;
+    }
+
+    private OutlineGeometryTable only(Predicate<Contribution> shown)
+    {
         OutlineGeometryTable table = new OutlineGeometryTable();
 
         for (Contribution contribution : this.contributions)
         {
             table.contributions.add(new Contribution(contribution.style, contribution.limbs, contribution.form, contribution.membership,
-                contribution.hidden || !contribution.membership.equals(membership)));
+                contribution.hidden || !shown.test(contribution)));
         }
 
         return table;

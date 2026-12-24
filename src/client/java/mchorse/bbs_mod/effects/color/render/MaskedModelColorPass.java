@@ -4,8 +4,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
-import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.ColorTexturePasses;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
@@ -19,6 +19,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -105,16 +106,7 @@ public final class MaskedModelColorPass
             /* A shader that cannot take the layers still gets the effects that need no mask, as a grade of the texture */
             if (!redraw)
             {
-                ColorEffects global = unmasked(plan);
-
-                if (global.isNeutral())
-                {
-                    geometry.accept(program);
-                }
-                else
-                {
-                    ModelColorEffectsPass.render(global, false, () -> geometry.accept(program));
-                }
+                renderTexturePasses(ColorTexturePasses.of(plan), () -> geometry.accept(program));
             }
 
             return;
@@ -129,34 +121,20 @@ public final class MaskedModelColorPass
         }
     }
 
-    /** The first grade and the first paint of the plan that no mask restricts, which a global texture pass can run. */
-    private static ColorEffects unmasked(ColorPassPlan plan)
+    /** The effects that need no mask, on the whole texture: each pass takes the texture the one before it left, and the last one draws. */
+    private static void renderTexturePasses(List<ColorEffects> passes, Runnable geometry)
     {
-        ColorEffects result = ColorEffects.DEFAULT;
-        boolean grade = false;
-        boolean paint = false;
+        Runnable draw = geometry;
 
-        for (ColorPassPlan.Step step : plan.steps())
+        for (int i = passes.size() - 1; i >= 0; i--)
         {
-            if (!step.masks().isEmpty())
-            {
-                continue;
-            }
+            ColorEffects pass = passes.get(i);
+            Runnable next = draw;
 
-            if (step.kind() == ColorPassPlan.Kind.GRADE && !grade)
-            {
-                result = new ColorEffects(step.a(), step.b(), step.c(), step.d(), result.mask(), result.paint(), result.glow());
-                grade = true;
-            }
-            else if (step.kind() == ColorPassPlan.Kind.PAINT && !paint)
-            {
-                result = new ColorEffects(result.brightness(), result.contrast(), result.hue(), result.saturation(), result.mask(),
-                    new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED), result.glow());
-                paint = true;
-            }
+            draw = () -> ModelColorEffectsPass.render(pass, false, next);
         }
 
-        return result;
+        draw.run();
     }
 
     private MaskedModelColorPass()

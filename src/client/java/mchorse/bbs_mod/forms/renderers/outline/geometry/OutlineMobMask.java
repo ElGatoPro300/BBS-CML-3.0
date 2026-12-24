@@ -94,9 +94,10 @@ final class OutlineMobMask
     /**
      * @param texture the texture whose transparent texels are left out of the silhouette, or 0 for the whole faces
      * @param model   the matrix that takes the faces of the mesh to the space of the view
+     * @param depth   whether the mask keeps the depth of the body too (see {@link OutlineBodyMask#depthOf})
      * @return the id of the texture of the mask, or 0 when it could not be made
      */
-    static int render(Mesh mesh, int texture, Matrix4f model)
+    static int render(Mesh mesh, int texture, Matrix4f model, boolean depth)
     {
         GlProgram program = BBSShaders.getOutlineGeometry();
 
@@ -117,7 +118,7 @@ final class OutlineMobMask
             {
                 finish(program);
             }
-        });
+        }, depth);
     }
 
     /**
@@ -173,8 +174,11 @@ final class OutlineMobMask
         }
     }
 
-    /** @return the id of the texture of the mask, or 0 when it could not be made */
-    static int render(List<Part> parts)
+    /**
+     * @param depth whether the mask keeps the depth of the body too (see {@link OutlineBodyMask#depthOf})
+     * @return the id of the texture of the mask, or 0 when it could not be made
+     */
+    static int render(List<Part> parts, boolean depth)
     {
         GlProgram program = BBSShaders.getOutlineGeometry();
 
@@ -198,7 +202,7 @@ final class OutlineMobMask
             {
                 finish(program);
             }
-        });
+        }, depth);
     }
 
     private static void prepare(GlProgram program)
