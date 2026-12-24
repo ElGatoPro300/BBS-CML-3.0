@@ -164,7 +164,7 @@ public final class ModelFormSoftDraw
 
         /* Models with an explicit layer order (such as Mine-imator rigs with depth-mask eye/mouth cutouts)
          * must preserve their sequential OrderedCubicRenderer pass rather than splitting bones into distance-sorted units. */
-        if (cubic instanceof ModelRenderOrder)
+        if (cubic instanceof ModelRenderOrder order)
         {
             if (noshadingPossible && request.formNoshading() && gate.shouldDeferPostComposite(request.alpha(), true, request.ui(), request.picking()))
             {
@@ -180,7 +180,7 @@ public final class ModelFormSoftDraw
                 return true;
             }
 
-            return false;
+            return softPossible && this.deferOrderedLimbs(soft.getQueue(), request, cubic, order);
         }
 
         /* A nearly opaque soft form is one entry that writes depth (the nearest surface wins in any order); a more
@@ -245,9 +245,42 @@ public final class ModelFormSoftDraw
         return false;
     }
 
+    /**
+     * An opaque form with an explicit layer order and translucent limbs: the ones after its depth masks go in one entry, in their
+     * order, so they do not hide with their depth what is drawn after the form. The others are drawn now, as the masks need them.
+     */
+    private boolean deferOrderedLimbs(SoftDrawQueue queue, Request request, Model cubic, ModelRenderOrder order)
+    {
+        Set<ModelGroup> limbs = new HashSet<>();
+
+        for (ModelGroup group : order.getGroupsAfterMasks())
+        {
+            if (!(group.cubes.isEmpty() && group.meshes.isEmpty()) && SoftOpacityPolicy.classifyBone(request.alpha(), group.color.a) == SoftClass.SOFT)
+            {
+                limbs.add(group);
+            }
+        }
+
+        if (limbs.isEmpty())
+        {
+            return false;
+        }
+
+        ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
+
+        pose.restrictVisible((group) -> !limbs.contains(group)).during(request.mesh().apply(request.program()).wrap(UnaryOperator.identity()));
+        this.deferOrdered(queue, request, pose.restrictVisible(limbs::contains), request.program());
+
+        return true;
+    }
+
     private void deferOrderedForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program)
     {
-        ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
+        this.deferOrdered(queue, request, ModelPoseSnapshot.capture(cubic.getAllGroups()), program);
+    }
+
+    private void deferOrdered(SoftDrawQueue queue, Request request, ModelPoseSnapshot pose, Supplier<ShaderProgram> program)
+    {
         SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false);
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
         MeshDraw draw = request.mesh().apply(program);
