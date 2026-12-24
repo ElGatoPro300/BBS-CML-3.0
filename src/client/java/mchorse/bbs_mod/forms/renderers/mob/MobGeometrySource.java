@@ -5,8 +5,10 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
+import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,6 +69,52 @@ public final class MobGeometrySource implements GeometrySource
         }
 
         return parts;
+    }
+
+    @Override
+    public boolean hasMesh()
+    {
+        return true;
+    }
+
+    /** @return what the faces of a bone are of: its own cubes, without what it wears, or all of the mob for what goes with none */
+    GeometryPiece.Part faces(String bone)
+    {
+        List<GeometryPiece.Part> parts = bone.equals(PieceReach.FORM) ? List.of() : this.measure.partsOf(bone);
+
+        if (!parts.isEmpty())
+        {
+            Matrix4f first = parts.get(0).matrix();
+
+            return new GeometryPiece.Part(bone, around(parts.stream().filter((part) -> part.matrix().equals(first)).toList(), false), first);
+        }
+
+        List<GeometryPiece.Part> all = new ArrayList<>();
+
+        this.places().forEach((place) -> all.addAll(this.parts(place)));
+
+        return new GeometryPiece.Part(bone, around(all, true), new Matrix4f());
+    }
+
+    /** @param root whether it is measured in the space of the root of the form, and not in the one the parts share */
+    private static AABB around(List<GeometryPiece.Part> parts, boolean root)
+    {
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+        Vector3f corner = new Vector3f();
+
+        for (GeometryPiece.Part part : parts)
+        {
+            GeometryPiece.Part placed = root ? part : new GeometryPiece.Part(part.bone(), part.box(), new Matrix4f());
+
+            for (int i = 0; i < 8; i++)
+            {
+                min.min(placed.corner(i, corner));
+                max.max(corner);
+            }
+        }
+
+        return AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z);
     }
 
     @Override

@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
+import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
@@ -24,25 +26,108 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Mesh builder and triangle submitter for {@link OutlineMobShells}.
  */
 final class OutlineMobMesh
 {
+    /** The faces of the shells, of the ones that are cut too. */
+    private static final GeometryQuads QUADS = new GeometryQuads("shell");
+
+    /** The triangles as they are made: a face that is cut has more of them. */
+    private static final class Writer
+    {
+        private final Matrix4f toForm;
+        private final boolean inFormToo;
+        private float[] drawn;
+        private float[] uvs;
+        private float[] normals;
+        private float[] inForm;
+        private int[] faceOf;
+        private int at;
+        private final Vector3f position = new Vector3f();
+        private final Vector3f normal = new Vector3f();
+
+        private Writer(Matrix4f toForm, boolean inFormToo, int vertices)
+        {
+            this.toForm = toForm;
+            this.inFormToo = inFormToo;
+            this.drawn = new float[vertices * 3];
+            this.uvs = new float[vertices * 2];
+            this.normals = new float[vertices * 3];
+            this.inForm = inFormToo ? new float[vertices * 3] : null;
+            this.faceOf = new int[vertices];
+        }
+
+        private void grow()
+        {
+            int size = this.faceOf.length * 2;
+
+            this.drawn = Arrays.copyOf(this.drawn, size * 3);
+            this.uvs = Arrays.copyOf(this.uvs, size * 2);
+            this.normals = Arrays.copyOf(this.normals, size * 3);
+            this.inForm = this.inFormToo ? Arrays.copyOf(this.inForm, size * 3) : null;
+            this.faceOf = Arrays.copyOf(this.faceOf, size);
+        }
+
+        /**
+         * @param quad    the four corners of what is left of a face: where each one is, its normal, its texture, and where it was before anything moved it
+         * @param upwards whether it is lit from above, whatever way it faces
+         */
+        private void quad(Matrix4f matrix, float[][] quad, int side, boolean mirrored, boolean upwards)
+        {
+            if (this.at + OutlineShellBuilder.TRIANGLES.length > this.faceOf.length)
+            {
+                this.grow();
+            }
+
+            for (int t = 0; t < OutlineShellBuilder.TRIANGLES.length; t++)
+            {
+                float[] corner = quad[OutlineShellBuilder.TRIANGLES[mirrored ? OutlineShellBuilder.TRIANGLES.length - 1 - t : t]];
+
+                matrix.transformPosition(this.position.set(corner[0], corner[1], corner[2]));
+                this.normal.set(corner[3], corner[4], corner[5]);
+
+                if (!upwards)
+                {
+                    matrix.transformDirection(this.normal).normalize();
+                }
+
+                this.faceOf[this.at] = side;
+                this.uvs[this.at * 2] = corner[6];
+                this.uvs[this.at * 2 + 1] = corner[7];
+                put(this.drawn, this.at, this.position);
+                put(this.normals, this.at, upwards ? this.normal.set(0F, 1F, 0F) : this.normal);
+
+                if (this.inFormToo)
+                {
+                    /* The colors of a gradient are measured at rest, or it would slide over the mob */
+                    matrix.transformPosition(this.position.set(corner[8], corner[9], corner[10]));
+                    put(this.inForm, this.at, this.toForm.transformPosition(this.position));
+                }
+
+                this.at += 1;
+            }
+        }
+
+        private static void put(float[] values, int at, Vector3f value)
+        {
+            values[at * 3] = value.x;
+            values[at * 3 + 1] = value.y;
+            values[at * 3 + 2] = value.z;
+        }
+    }
+
     static OutlineMobShells.Scope.Mesh build(Matrix4f toForm, List<OutlineMobCuboid> cuboids, float grow, Map<OutlineMobCuboid, boolean[]> keep, boolean inFormToo, boolean luminous)
     {
-        int perCuboid = OutlineShellBuilder.NORMALS.length * OutlineShellBuilder.TRIANGLES.length;
-        float[] drawn = new float[cuboids.size() * perCuboid * 3];
-        float[] uvs = new float[cuboids.size() * perCuboid * 2];
-        float[] normals = new float[drawn.length];
-        float[] inForm = inFormToo ? new float[drawn.length] : null;
-        int[] faceOf = new int[cuboids.size() * perCuboid];
-        int at = 0;
+        boolean upwards = OutlineGeometryPaint.upNormals(luminous);
+        Writer writer = new Writer(toForm, inFormToo, Math.max(1, cuboids.size()) * OutlineShellBuilder.NORMALS.length * OutlineShellBuilder.TRIANGLES.length);
         Vector3f normal = new Vector3f();
-        Vector3f position = new Vector3f();
 
         for (OutlineMobCuboid cuboid : cuboids)
         {
@@ -57,6 +142,7 @@ final class OutlineMobMesh
             Matrix4f matrix = cuboid.around(grow);
             boolean mirrored = matrix.determinant() < 0F;
             boolean[] kept = keep.get(cuboid);
+            GeometryQuads.Run run = cuboid.deform == null ? null : QUADS.run(cuboid.deform, new ShellSpace(cuboid.bounds(), grow));
 
             for (int face = 0; face < OutlineShellBuilder.NORMALS.length; face++)
             {
@@ -66,72 +152,73 @@ final class OutlineMobMesh
                 }
 
                 int side = sideOf(toForm, matrix, face, normal);
-                float[][] corners = new float[4][5];
-                float nx = 0F;
-                float ny = 1F;
-                float nz = 0F;
-
-                if (!OutlineGeometryPaint.upNormals(luminous))
-                {
-                    normal.set(-OutlineShellBuilder.NORMALS[face][0], -OutlineShellBuilder.NORMALS[face][1], -OutlineShellBuilder.NORMALS[face][2]);
-                    matrix.transformDirection(normal).normalize();
-                    nx = normal.x;
-                    ny = normal.y;
-                    nz = normal.z;
-                }
+                float[][] corners = new float[4][11];
 
                 for (int k = 0; k < 4; k++)
                 {
                     int[] pick = OutlineShellBuilder.CORNERS[face][k];
 
-                    corners[k][0] = bounds[pick[0]][0];
-                    corners[k][1] = bounds[pick[1]][1];
-                    corners[k][2] = bounds[pick[2]][2];
+                    for (int axis = 0; axis < 3; axis++)
+                    {
+                        corners[k][axis] = bounds[pick[axis]][axis];
+                        corners[k][axis + 3] = -OutlineShellBuilder.NORMALS[face][axis];
+                        corners[k][axis + 8] = corners[k][axis];
+                    }
 
                     if (cuboid.uv != null)
                     {
-                        corners[k][3] = cuboid.uv[face][k][0];
-                        corners[k][4] = cuboid.uv[face][k][1];
+                        corners[k][6] = cuboid.uv[face][k][0];
+                        corners[k][7] = cuboid.uv[face][k][1];
                     }
                 }
 
-                for (int t = 0; t < OutlineShellBuilder.TRIANGLES.length; t++)
+                if (run == null)
                 {
-                    int corner = OutlineShellBuilder.TRIANGLES[mirrored ? OutlineShellBuilder.TRIANGLES.length - 1 - t : t];
-                    float s = corner == 1 || corner == 2 ? 1F : 0F;
-                    float v = corner >= 2 ? 1F : 0F;
-
-                    for (int axis = 0; axis < 3; axis++)
-                    {
-                        position.setComponent(axis, bilerp(corners, axis, s, v));
-                    }
-
-                    uvs[at * 2] = bilerp(corners, 3, s, v);
-                    uvs[at * 2 + 1] = bilerp(corners, 4, s, v);
-
-                    matrix.transformPosition(position);
-                    faceOf[at] = side;
-                    drawn[at * 3] = position.x;
-                    drawn[at * 3 + 1] = position.y;
-                    drawn[at * 3 + 2] = position.z;
-                    normals[at * 3] = nx;
-                    normals[at * 3 + 1] = ny;
-                    normals[at * 3 + 2] = nz;
-
-                    if (inFormToo)
-                    {
-                        toForm.transformPosition(position);
-                        inForm[at * 3] = position.x;
-                        inForm[at * 3 + 1] = position.y;
-                        inForm[at * 3 + 2] = position.z;
-                    }
-
-                    at += 1;
+                    writer.quad(matrix, corners, side, mirrored, upwards);
+                }
+                else
+                {
+                    deform(run, corners, (quad) -> writer.quad(matrix, quad, side, mirrored, upwards));
                 }
             }
         }
 
-        return new OutlineMobShells.Scope.Mesh(drawn, uvs, normals, faceOf, inForm, at);
+        return new OutlineMobShells.Scope.Mesh(writer.drawn, writer.uvs, writer.normals, writer.faceOf, writer.inForm, writer.at);
+    }
+
+    /** Gives what is left of a face of a shell once the points of its cuboid are moved, four corners at a time. */
+    private static void deform(GeometryQuads.Run run, float[][] corners, Consumer<float[][]> out)
+    {
+        float[][] quad = new float[4][];
+        int[] count = {0};
+
+        for (int k = 0; k < 4; k++)
+        {
+            float[] corner = corners[k];
+
+            run.corner(k, new Vector3f(corner[0], corner[1], corner[2]), new Vector3f(corner[3], corner[4], corner[5]), corner[6], corner[7]);
+        }
+
+        run.write((x, y, z, normalX, normalY, normalZ, weights) ->
+        {
+            float[] corner = {x, y, z, normalX, normalY, normalZ, 0F, 0F, 0F, 0F, 0F};
+
+            for (int value = 6; value < corner.length; value++)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    corner[value] += corners[k][value] * weights[k];
+                }
+            }
+
+            quad[count[0]] = corner;
+            count[0] = (count[0] + 1) % 4;
+
+            if (count[0] == 0)
+            {
+                out.accept(quad);
+            }
+        });
     }
 
     static BuiltBuffer maskBuffer(OutlineMobShells.Scope.Mesh mesh)
@@ -285,14 +372,6 @@ final class OutlineMobMesh
         }
 
         return y >= z ? (normal.y > 0F ? 4 : 5) : (normal.z > 0F ? 2 : 0);
-    }
-
-    private static float bilerp(float[][] corners, int channel, float s, float t)
-    {
-        float bottom = corners[0][channel] + (corners[1][channel] - corners[0][channel]) * s;
-        float top = corners[3][channel] + (corners[2][channel] - corners[3][channel]) * s;
-
-        return bottom + (top - bottom) * t;
     }
 
     private OutlineMobMesh()

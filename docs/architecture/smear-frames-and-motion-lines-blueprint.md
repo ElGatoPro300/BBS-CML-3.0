@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8, SF8b and SF8c done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8, SF8b, SF8c and SF9 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -120,6 +120,7 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF31 | **Each limb can have its own values**, as variables by limb (`limb.<bone>.amount`), as the Shake and the Array have. Until then only its weight is its own (section 25). |
 | D-SF32 | **A guided menu makes a Smear by limb**: the author marks bones, and it creates or changes the Smear, the Variables modifier and its rules. What it makes are ordinary modifiers, so it also shows how Variables works. It starts in Simple (section 25). |
 | D-SF33 | **The dissolve leaves faces out in every form**, and does not paint the texture as the Texture Transition does. Looked at again on 2026-12-24: painting would give finer pixels in HD textures and a glowing edge, but a texture for each copy and frame, and nothing in the items, the armor and the outline. With it the glowing edge stays out too. |
+| D-SF34 | **The bigger a form is, the bigger the pixels it dissolves in**: as many as fit in about 32,768 cells. A block goes texel by texel; from some 8,000 faces on, whole faces go. |
 
 ## 5. The source of motion
 
@@ -295,6 +296,10 @@ t = (t - dissolve_start) / (1 - dissolve_start)
 - A block grows until a side has no more than 16. A face that is already smaller than a block is one block and is not cut (D-SF19).
 - **Simple keeps its matrix** (`SmearCells`): the mesh is only cut, and the matrix does the rest. It costs that only while `dissolve` is over 0.
 - **The held items and the armor** lose the same as the limb would there, and so do the shells of the outline, but for 0.1 % of their area.
+- **Corrected in the review of 2026-12-24.** That was only true when both had their faces in one space, as in the check. The armor is placed from the pivot of its bone and half a turn away, so a third of its pixels were others.
+  Now every pattern (the dissolve and the ragged ends) goes by the place on the limb at rest, `BoneDeform#rest`: the same for the skin, what is worn over it and the outline, whatever space their faces are in.
+  - The joint is taken back too (`BendRest`), so the pattern does not boil while an elbow bends. Next to a sharp corner a few pixels still change, as the points there slide along the limb.
+  - Something half a texel bigger than the limb (leggings) had the middle of its pixels right between two places, and a quarter of them flickered when only the camera moved. They are looked for a little aside.
 - **Measured outside the game:** the end loses 97 % and the leading side 5 %, in a straight line between them; a limb takes 33 µs in Simple and 54 in Curved.
 
 **Why the geometry and not the texture.** The Texture Transition makes a new texture for each step, and here the direction changes in each frame, so it
@@ -519,8 +524,8 @@ exists; no new walk and no `instanceof` in a renderer.
 | Held item, armor, head slot, elytra | With their limb | SF7b | Vertex stream |
 | Mob | Form, limbs | SF9 | Vertex stream, by bone (`ModelPartMixin`) |
 | Item, block | Form | SF9 | Vertex stream |
-| Structure | Form | SF9 | Vertex stream over the CPU path of `BakedStructure`, up to the size limit |
-| Label | Form | SF9, its background SF10 | Vertex stream for the text, flat mesh for the background |
+| Structure, and a block that is repeated | Form | SF9 | All its faces at once (`BakedFaces`), up to the size limit |
+| Label | Form | SF9 | Vertex stream, for the text and the background |
 | Billboard, image, video, framebuffer | Form | SF10 | Flat mesh |
 | Extruded | Form | SF10 | Limb mesh |
 | Fluid | Form | SF10 | Its triangles, made on the CPU in each frame already |
@@ -591,7 +596,7 @@ instance variables, as it is not a generator.
 | Smear, Shake | The Shake is part of the motion that is drawn, so it smears |
 | Two Smears on the same limb | They add, in order: one for the travel and one manual, for instance |
 
-**Global setting:** the largest structure Curved deforms, in vertices (default 100,000, about 2 ms by the figures of section 16.4).
+**Global setting:** `geometry_max_vertices`, the largest structure (or repeated block) that is curved or dissolved, in vertices (default 100,000: about 10 ms per frame while it moves, measured in SF9; section 26).
 
 ## 10. Authoring contract: Motion Lines
 
@@ -690,7 +695,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF8** ✅ | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
 | **SF8b** ✅ | Values by limb: the variable family of the Smear, read by each piece, in the catalog and the rules, the 22 languages (section 25.1) | **Medium** · reasoning medium |
 | **SF8c** ✅ | The guided menu *Smear by limb*: create, change, one undo step, the 22 languages (section 25.2) | **Medium** · reasoning medium |
-| **SF9** | Curved on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
+| **SF9** ✅ | Curved and the dissolve on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
 | **SF10** | Curved on flat forms (`FlatMesh`), extruded and fluid; the curve of the billboard reaches its outline and glint | **High** · reasoning medium. Many passes take the four corners |
 | **SF11** | Curved on BOBJ, emoticons and scene models, with no cuts: the hook after the skinning, shared points, the hull of the outline, the armor. Enough for a dense mesh | **Medium** · reasoning medium |
 | **SF11b** | The cuts of those meshes, for the coarse ones (the simple emoticons): buffers of their own, the ranges by bone, the alpha by vertex, and the edges between the materials of a scene | **High** · reasoning high |
@@ -760,7 +765,10 @@ In the game (the author, or on request):
 - [ ] **After the third test:** drag the paused film over the swing, forwards and backwards, slowly and fast, with an amount of 1 and of 5.1. The limb keeps its size in both modes, and each tick looks as it does when the film plays.
 - [ ] **SF8b:** two arms in one Smear with a different amount each, by rules; a limb no rule names keeps the value of the modifier; the bone of a body part; a copy of a Trail.
 - [ ] **SF8:** the swing with *Dissolve* at 1 and at 0.5, in Simple and in Curved: the shoulder is whole, the hand goes in pixels as big as the ones of the skin, and it comes together when it stops. With *Dissolve start* and *Pixel block*; with a sword, with armor, with an Outline (Geometry), with a glint, with a half transparent form and with a shader pack; dragging the paused film.
+- [ ] **SF8, after the review:** a dissolve on an arm with armor and with leggings, still and turning the camera: the holes of the armor are over the ones of the skin and nothing flickers. The same while the elbow bends.
 - [ ] **SF8c:** make a Smear for two arms with the menu, key both variables and play it. Open it again, take one bone out and add another: the keys of the one that stays are there. Undo and redo in one step. The same in the form editor, in a film and in an animation state.
+- [ ] **SF9, Curved and dissolved:** a zombie that hits with a sword and wears armor; a player skin; a sheep with wool; an enderman with a block; a boat. A sword, a block, a chest and a shield as forms. A structure with stairs, glass, water and a chest. A repeated block. A label with a background, a shadow and an outline, facing the camera too.
+- [ ] **SF9, the rest:** the same half transparent, with No shading, with a glint, with both outlines (around the form and around every cube), with a shader pack and its shadow, and with Sodium. A structure over the limit: the notice of the panel, and the frame rate of a big one.
 - [ ] Under a Step of 4 ticks, and above and below a Trail and an Array.
 - [ ] A teleport and the first tick of a film.
 - [ ] Manual on a still pose, in the form editor and in a model block.
@@ -778,7 +786,7 @@ In the game (the author, or on request):
 - **The past in a film.** Solved in SF2 without playing it from tick 0 (section 5.3). Its cost after a jump is still to be measured in the game, with the profiler: one evaluation for each tick of the window, only while what was drawn does not reach.
 - **Memory of the bake.** It is recorded for the forms with an active Smear or Lines only, and dropped when they end.
 - **Cost of Curved.** Measured in section 16.4: 0.05 to 0.2 ms per player on the CPU. It is only paid while something moves over the minimum speed.
-- **Structures.** By the same figures 100,000 vertices are about 2 ms per frame. Hence the limit.
+- **Structures.** 100,000 vertices are about 10 ms per frame and not the 2 of section 16.4, which left out the normals and writing the faces. Hence the limit, that the user can lower.
 - **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer does not take part in it, so the slow path is used while it smears, as with the recorder of `MobQuadSorter`.
 - **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
@@ -790,7 +798,7 @@ In the game (the author, or on request):
 - **What a mob draws without cubes on one bone** (the block of an enderman, the mushrooms of a mooshroom) goes with the whole form but not with a chosen limb.
 - **The copies after a jump.** Until what was drawn reaches back to them, their past is worked out in each frame: some evaluations more for each copy. To be measured in the game with a long Trail.
 - **A film that plays under 20 frames in a second** has its past worked out in each frame, as when it is dragged. The physics cannot be worked out, so there they do not count in the smear.
-- **A dissolve needs faces that can be cut**, so for now only the cubic models have it, with what they wear and hold. The mobs, items, blocks, structures and labels get it in SF9, the flat forms in SF10 and the skinned ones in SF11. Until then they are stretched whole, also when they hang from a limb that dissolves.
+- **A dissolve needs faces that can be cut.** The flat forms have it in SF10 and the skinned ones in SF11. Until then they are stretched whole, also when they hang from a limb that dissolves.
 - **A limb scaled to exactly 0 along one side** has no way back to its own space, so it is drawn with no smear.
 - **A body part is measured at rest.** One that is animated a lot, along with a chosen limb, can leave its leading side a little off. Its own smear, in the Form scope, is measured as it is posed.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.
@@ -1185,6 +1193,7 @@ Asked for by the author on 2026-12-24, before SF8. It makes it easy to smear som
 - **To change one that is there** it reads the pair back (`LimbRule`): the bones from the Smear, stored or keyed, and the values from the rules with the shape it makes. The ones that have a variable keep it with its keys.
 - **A rule the author wrote or changed is left alone**, and the menu makes no other for the same bone and value.
 - **Taking a bone or a value out** removes its rules and the variables nothing reads any more. If one of those has keys, it asks first. A variable that another rule reads stays.
+- **It goes on using the same Variables modifier** when all its bones or values are changed for others, and takes it out when nothing is left in it. Until the review of 2026-12-24 it left it empty and made another one.
 - **There is no hidden state.** The two modifiers do not know they came from a menu, so they can be edited, copied and saved as a preset like any others.
 
 **Classes.** `LimbRule` and `LimbRulesEdit` (domain) do all of it and know nothing of the Smear, so Motion Lines can have the same menu in ML2. `SmearLimbsMenu` is the flow, and `ModifierStackEditor` lets an inspector change more than one modifier.
@@ -1196,3 +1205,38 @@ Asked for by the author on 2026-12-24, before SF8. It makes it easy to smear som
 - A variable starts as the Smear is, without what a rule of the author does to the whole modifier.
 
 **Why there.** After SF8, so the dissolve is among the values from the start; before SF9, because it helps what can be used today and does not depend on the other forms. SF8b goes first: without it the menu would have to make one Smear for each bone.
+
+## 26. SF9 ✅: mobs, items, blocks, structures and labels, as it is in the code
+
+### 26.1 How each one is drawn
+
+| Form | How |
+|---|---|
+| Item, single block, label | `FormRenderer` puts a `GeometryStream` in the provider while the form is drawn, and each quad is cut and moved as it is written |
+| Mob | The same by bone: `MobShape` says what is done now, and the consumer asks it for each quad (`QuadRoute`). An item in the hand has sides of its own, and what is no part of a bone goes with the whole mob |
+| Structure, repeated block | `BakedFaces` gives all the faces to the engine as one mesh (`GeometryQuadMesh`) and gets back buffers of the same kind, so whoever draws them does not change |
+
+- **A form says how many faces it has** (`FormRenderer#faceCount`). 0 is a form whose points cannot be moved here, and one over the limit goes as in Simple. The panel tells the two apart.
+- **The queues take it with them.** `SoftFlatDraw` keeps the stream of the draw, and sorts by where the form is seen. No form has to remember.
+- **A translucent mob** is sorted by where its faces end up.
+
+### 26.2 Measured (outside the game)
+
+| Case | One by one | At once |
+|---|---|---|
+| 12,288 faces, Curved | 19 ms | 3 to 8 ms |
+| 26,400 faces, Curved | about 40 ms | 9 to 13 ms |
+| 12,288 faces, dissolved in texels | 1,200 ms | 6 to 9 ms, with bigger pixels (D-SF34) |
+
+A mob of 24 parts takes about 0.4 ms. The faces of a structure are found once, the first time it smears: 10 to 70 ms.
+
+### 26.3 Outlines
+
+- **Geometry:** the shells of a mob, a block, an item with volume and a structure follow the curve and lose the same pixels as the form. So does the silhouette that hides what is behind.
+- **Visual, around every cube:** the cubes are found in the faces before they were cut (`CutQuads`), or there would be lines in each piece.
+- **The outline of a flat item, a flat cube or a text** is made from its image, and goes with the middle of it until SF10.
+
+### 26.4 Limits
+
+- **Lines** (the string of a fishing rod held by a mob) are not made of faces and are not curved.
+- **The masks and gradients of the colour effects** are measured where a point ends up, so on a curved form they can slide a little.

@@ -257,7 +257,7 @@ final class OutlineMobLayersDraw
             {
                 OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, face.quadXY(), face.uvXY(), image, true, grow, 1, false, null);
 
-                try (BuiltBuffer buffer = OutlineFlatPass.buffer(scope.root, new Matrix4f(cuboid.matrix).mul(face.plane()), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true))
+                try (BuiltBuffer buffer = OutlineFlatPass.buffer(scope.root, cuboid.flatMatrix(face), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true))
                 {
                     if (buffer != null)
                     {
@@ -270,7 +270,7 @@ final class OutlineMobLayersDraw
 
     private static OutlineMobMask.Part flatMask(OutlineMobCuboid cuboid, OutlineMobCuboid.FlatFace face, int texture)
     {
-        Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+        Matrix4f matrix = cuboid.flatMatrix(face);
         float[] quad = face.quadXY();
         int[] order = {0, 2, 1, 1, 2, 3};
         float[] drawn = new float[order.length * 3];
@@ -339,7 +339,7 @@ final class OutlineMobLayersDraw
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
                         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, hollow);
-                        Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+                        Matrix4f matrix = cuboid.flatMatrix(face);
                         float[] sheetColor = tinted;
                         float[] wallColor = tinted;
                         OutlineMobWalls.Uv along = null;

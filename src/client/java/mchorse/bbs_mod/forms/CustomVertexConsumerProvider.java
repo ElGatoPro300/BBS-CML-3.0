@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 
 import net.minecraft.client.render.RenderLayer;
@@ -104,6 +105,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     {
         GeometryStream previous = this.stream;
 
+        if (previous != null)
+        {
+            previous.flush();
+        }
+
         this.stream = stream;
 
         try
@@ -175,7 +181,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
 
         /* Only faces can be cut: a layer of lines goes as it is */
-        return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? buffer : this.stream.wrap(buffer);
+        return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer));
     }
 
     public void draw()

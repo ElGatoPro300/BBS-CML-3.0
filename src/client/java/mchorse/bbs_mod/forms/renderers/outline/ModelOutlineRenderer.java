@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
+import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
@@ -450,7 +451,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
-    public void captureLayer(BuiltBuffer buffer)
+    /** @param cuts the quads that were cut to make the ones of the buffer, or {@code null} */
+    public void captureLayer(BuiltBuffer buffer, CutQuads cuts)
     {
         OutlineCaptureGroup group = this.active;
 
@@ -479,7 +481,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
             if (entry.reach.reaches(RenderLayerSet.BASE) && (this.routed ? entry.reaches(this.routedLimb) : entry.layers))
             {
-                this.capture(group, entry, () -> this.drawLayer(entry, buffer));
+                this.capture(group, entry, () -> this.drawLayer(entry, buffer, cuts));
 
                 if (!this.routed)
                 {
@@ -492,10 +494,10 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /** Draws a layer of the game into the mask, with the marks of its cubes when the outline goes around them. */
-    private void drawLayer(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer)
+    private void drawLayer(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer, CutQuads cuts)
     {
         ShaderProgram mask = BBSShaders.getOutlineMask();
-        OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer) : null;
+        OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer, cuts) : null;
 
         if (marks == null)
         {

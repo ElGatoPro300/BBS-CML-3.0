@@ -236,7 +236,7 @@ final class OutlineMobGlint
 
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
-                        Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+                        Matrix4f matrix = cuboid.flatMatrix(face);
                         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, alpha < 0.999F);
                         float uvPerBlock = 16F / Math.max(1, image.width);
                         float[][] mesh = OutlineMobWalls.sheetMesh(matrix, shape.rects(), OutlineMobShells.SLAB, uvPerBlock);

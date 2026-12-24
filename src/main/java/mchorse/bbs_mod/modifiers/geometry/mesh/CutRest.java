@@ -156,7 +156,13 @@ final class CutRest
     /** Writes the cells as they are, with the last corner twice in the ones that have three. */
     void writeQuads(float[] positions, float[] normals, boolean[] kept, QuadSink sink)
     {
-        for (int cell = 0; cell < this.cut.cellCount(); cell++)
+        this.writeQuads(positions, normals, kept, 0, this.cut.cellCount(), sink);
+    }
+
+    /** The same with only some cells, from one to another that is not written. */
+    void writeQuads(float[] positions, float[] normals, boolean[] kept, int first, int end, QuadSink sink)
+    {
+        for (int cell = first; cell < end; cell++)
         {
             int[] corners = this.cut.pointsOf(cell);
 

@@ -59,6 +59,12 @@ public final class GeometryDriver
         {
             this.rest.writeQuads(this.positions, this.normals, this.kept, sink);
         }
+
+        /** Only some of the cells, from one to another that is not written. */
+        void writeQuads(int first, int end, QuadSink sink)
+        {
+            this.rest.writeQuads(this.positions, this.normals, this.kept, first, end, sink);
+        }
     }
 
     private GeometryDriver()
@@ -162,7 +168,7 @@ public final class GeometryDriver
             {
                 for (MeshDeform each : chains.asked().get(bone))
                 {
-                    blocks[i] = Math.max(blocks[i], each.choosesBlocks() ? Math.min(each.blocks(edge), GeometryMesh.MAX_PARTS) : 0);
+                    blocks[i] = Math.max(blocks[i], each.choosesBlocks() ? Math.min(each.blocks(edge), mesh.mostParts()) : 0);
                 }
             }
         }
@@ -186,12 +192,12 @@ public final class GeometryDriver
             }
 
             /* Powers of 2, so the points of a coarse cut are among the ones of a fine one */
-            parts[i] = most <= 1 ? 1 : Integer.highestOneBit(Math.min(most, GeometryMesh.MAX_PARTS) - 1) * 2;
+            parts[i] = most <= 1 ? 1 : Math.min(Integer.highestOneBit(most - 1) * 2, mesh.mostParts());
 
             if (blocks != null && blocks[i] > 0)
             {
                 /* Whole parts in each block, and never too many */
-                parts[i] = blocks[i] * Math.min((parts[i] + blocks[i] - 1) / blocks[i], GeometryMesh.MAX_PARTS / blocks[i]);
+                parts[i] = blocks[i] * Math.min((parts[i] + blocks[i] - 1) / blocks[i], mesh.mostParts() / blocks[i]);
             }
         }
 

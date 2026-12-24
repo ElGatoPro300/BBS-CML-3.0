@@ -85,7 +85,7 @@ public class HeldItemRendererMixin
             return;
         }
 
-        MobShape.item(matrices, () -> original.call(holder, item, mode, left, matrices, consumers, light));
+        MobShape.item(matrices, (parts) -> MobMeasure.item(holder, item, mode, left, matrices, parts), () -> original.call(holder, item, mode, left, matrices, consumers, light));
     }
 
     @Inject(method = "renderArmHoldingItem", at = @At("HEAD"), cancellable = true)

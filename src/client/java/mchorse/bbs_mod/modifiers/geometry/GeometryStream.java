@@ -19,6 +19,11 @@ import java.util.List;
  */
 public final class GeometryStream
 {
+    /** Parts of a unit that are told apart in the matrix of what is drawn, or the camera would change it a little in each frame. */
+    private static final float SNAP = 65536F;
+
+    private final BoneDeform deform;
+    private final GeometryQuads source;
     private final GeometryQuads.Run quads;
     private final Matrix4f toDraw;
     private final Matrix4f toFaces;
@@ -34,12 +39,14 @@ public final class GeometryStream
     {
         Matrix4f toFaces = new Matrix4f(toDraw).invert();
 
-        return toFaces.isFinite() ? new GeometryStream(quads.run(deform), toDraw, toFaces) : null;
+        return toFaces.isFinite() ? new GeometryStream(deform, quads, toDraw, toFaces) : null;
     }
 
-    private GeometryStream(GeometryQuads.Run quads, Matrix4f toDraw, Matrix4f toFaces)
+    private GeometryStream(BoneDeform deform, GeometryQuads quads, Matrix4f toDraw, Matrix4f toFaces)
     {
-        this.quads = quads;
+        this.deform = deform;
+        this.source = quads;
+        this.quads = quads.run(deform);
         this.toDraw = new Matrix4f(toDraw);
         this.toFaces = toFaces;
         this.normalToDraw = toDraw.normal(new Matrix3f());
@@ -49,7 +56,13 @@ public final class GeometryStream
     /** @return what the vertices have to be given to instead */
     public VertexConsumer wrap(VertexConsumer consumer)
     {
-        DeformingVertexConsumer deforming = new DeformingVertexConsumer(consumer, this);
+        return this.wrap(consumer, null);
+    }
+
+    /** @param cuts where the quads are noted before they are cut, or {@code null} */
+    public VertexConsumer wrap(VertexConsumer consumer, CutQuads cuts)
+    {
+        DeformingVertexConsumer deforming = new DeformingVertexConsumer(consumer, () -> this, cuts);
 
         this.writing.add(deforming);
 
@@ -82,6 +95,38 @@ public final class GeometryStream
         Vector3f there = this.toFaces.transformPosition(matrix.transformPosition(point, new Vector3f()));
 
         return new Matrix4f(this.toDraw).mul(this.quads.near(there)).mul(this.toFaces).mul(matrix);
+    }
+
+    /**
+     * The same for something that has its faces already, in a space of its own, and does not write them one by one (a structure, a shell).
+     *
+     * @param matrix where it is drawn
+     * @return what is done to its faces there, or {@code null} when there is no way back
+     */
+    public BoneDeform within(Matrix4f matrix)
+    {
+        Matrix4f toRoot = new Matrix4f(this.deform.toRoot()).mul(this.toFaces).mul(matrix);
+        float[] values = toRoot.get(new float[16]);
+
+        for (int i = 0; i < values.length; i++)
+        {
+            values[i] = Math.round(values[i] * SNAP) / SNAP;
+        }
+
+        return BoneDeform.of(this.deform.chain(), toRoot.set(values), this.deform.body());
+    }
+
+    /**
+     * The same for one of the parts of what it is of, so the dissolve is stuck to the part.
+     *
+     * @param matrix where the part is drawn
+     * @return the stream, or {@code null} when there is no way back from there
+     */
+    public GeometryStream at(Matrix4f matrix)
+    {
+        BoneDeform deform = this.within(matrix);
+
+        return deform == null ? null : of(this.source, deform, matrix);
     }
 
     GeometryQuads.Run quads()

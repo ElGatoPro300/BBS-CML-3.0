@@ -18,11 +18,11 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineAfterComposite;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
-import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -35,8 +35,10 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
@@ -104,6 +106,13 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
         DrawnParts.add(out, bone, this.drawn, root);
+    }
+
+    @Override
+    public int faceCount()
+    {
+        /* The letters, their shadow and the background */
+        return this.form.text.get().length() * 2 + 1;
     }
 
     @Override
@@ -252,7 +261,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         int h = renderer.fontHeight - 2;
         float x = -w * this.form.anchorX.get();
         float y = -h * this.form.anchorY.get();
-        Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(kept.peek().getPositionMatrix());
+        Vector3f middle = new Vector3f((x + w * 0.5F) * LabelGlowPass.SCALE, -(y + h * 0.5F) * LabelGlowPass.SCALE, 0F);
+        Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(SoftFlatDraw.seen(kept, middle));
         Vector3f p1 = eye.transformPosition(new Vector3f(x * LabelGlowPass.SCALE, -y * LabelGlowPass.SCALE, 0F));
         Vector3f p2 = eye.transformPosition(new Vector3f((x + w) * LabelGlowPass.SCALE, -y * LabelGlowPass.SCALE, 0F));
         Vector3f p3 = eye.transformPosition(new Vector3f(x * LabelGlowPass.SCALE, -(y + h) * LabelGlowPass.SCALE, 0F));
@@ -461,21 +471,37 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         context.stack.push();
         context.stack.translate(0F, 0F, -0.2F);
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+        VertexConsumer consumer = stream == null ? builder : stream.wrap(builder);
+        Matrix4f matrix = context.stack.peek().getPositionMatrix();
+        float[] corners = {x + w + offset, y - offset, x - offset, y - offset, x - offset, y + h + offset, x + w + offset, y + h + offset};
 
-        Draw.fillQuad(
-            builder, context.stack,
-            x + w + offset, y - offset, 0F,
-            x - offset, y - offset, 0F,
-            x - offset, y + h + offset, 0F,
-            x + w + offset, y + h + offset, 0F,
-            color.r, color.g, color.b, color.a
-        );
+        for (int i = 0; i < corners.length; i += 2)
+        {
+            consumer.vertex(matrix, corners[i], corners[i + 1], 0F);
+            consumer.color(color.r, color.g, color.b, color.a);
+        }
+
+        if (stream != null)
+        {
+            stream.flush();
+        }
+
+        /* All of it can be gone when it dissolves */
+        BuiltBuffer built = builder.endNullable();
+
+        if (built == null)
+        {
+            context.stack.pop();
+
+            return;
+        }
 
         RenderSystem.enableBlend();
         RenderSystem.enableDepthTest();
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferRenderer.drawWithGlobalProgram(built);
         context.stack.pop();
     }
 }

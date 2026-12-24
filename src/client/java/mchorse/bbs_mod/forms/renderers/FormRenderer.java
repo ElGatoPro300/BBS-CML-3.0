@@ -255,7 +255,7 @@ public abstract class FormRenderer <T extends Form>
 
                 Matrix4f undeformed = context.deform(this.geometry.whole());
 
-                this.renderShaped(context);
+                FormUtilsClient.getProvider().deforming(this.geometry.stream(context.stack.peek().getPositionMatrix()), () -> this.renderShaped(context));
                 context.straighten(undeformed);
 
                 if (isPicking)
@@ -526,8 +526,14 @@ public abstract class FormRenderer <T extends Form>
         {
             Matrix4f drawn = this.facesCamera() ? context.facing() : new Matrix4f();
 
-            this.geometry.prepare(new WholeGeometrySource(this, context, drawn), context, this.facesCamera());
+            this.geometry.prepare(new WholeGeometrySource(this, context, this.faceCount(), drawn), context, this.facesCamera());
         }
+    }
+
+    /** How many faces the form is drawn with, more or less, when all of them go through the provider of the mod and their points can be moved there; 0 when they do not. */
+    public int faceCount()
+    {
+        return 0;
     }
 
     /** Whether the form always faces the camera, whatever it hangs from. */

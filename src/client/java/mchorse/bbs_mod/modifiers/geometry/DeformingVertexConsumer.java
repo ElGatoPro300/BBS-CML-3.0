@@ -5,10 +5,10 @@ import net.minecraft.client.render.VertexConsumer;
 import org.joml.Vector3f;
 
 /**
- * Takes the vertices of some quads, and writes the quads as a {@link GeometryStream} leaves them: maybe more of them. What a vertex has besides its place and
+ * Takes the vertices of some quads, and writes the quads as the {@link GeometryStream} of each one leaves them: maybe more of them. What a vertex has besides its place and
  * its normal is mixed from the ones of the quad. It is not a writer of Sodium, so while it is there everything comes vertex by vertex.
  */
-final class DeformingVertexConsumer implements VertexConsumer
+public final class DeformingVertexConsumer implements VertexConsumer
 {
     private static final int COLOR = 1;
     private static final int TEXTURE = 2;
@@ -18,9 +18,17 @@ final class DeformingVertexConsumer implements VertexConsumer
 
     /** Red, green, blue, alpha, then the two numbers of the overlay and the two of the light. */
     private static final int NUMBERS = 8;
+    /** The corners of a quad as they came. */
+    private static final float[][] CORNERS = {{1F, 0F, 0F, 0F}, {0F, 1F, 0F, 0F}, {0F, 0F, 1F, 0F}, {0F, 0F, 0F, 1F}};
 
     private final VertexConsumer consumer;
-    private final GeometryStream stream;
+    private final QuadRoute route;
+    /** Where the quads are noted before they are cut, or {@code null}. */
+    private final CutQuads cuts;
+    private int written;
+    /** The ones of the quad that is being written. */
+    private GeometryStream stream;
+    private VertexConsumer target;
     private final Vector3f[] positions = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private final Vector3f[] normals = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private final float[] uvs = new float[8];
@@ -31,27 +39,55 @@ final class DeformingVertexConsumer implements VertexConsumer
     private int count;
     private int has;
 
-    DeformingVertexConsumer(VertexConsumer consumer, GeometryStream stream)
+    /** @param cuts where the quads are noted before they are cut, or {@code null} */
+    public DeformingVertexConsumer(VertexConsumer consumer, QuadRoute route, CutQuads cuts)
     {
+        this.cuts = cuts;
         this.consumer = consumer;
-        this.stream = stream;
+        this.route = route;
     }
 
-    void flush()
+    /** Writes the quad there is if it is whole: without a normal nothing says that its last vertex ended. */
+    public void flush()
     {
         if (this.count < 4)
         {
             return;
         }
 
-        for (int i = 0; i < 4; i++)
+        this.count = 0;
+        this.stream = this.route.stream();
+        this.target = this.route.target(this.consumer);
+        this.written = 0;
+
+        if (this.cuts != null)
         {
-            this.stream.toFaces(this.positions[i], this.normals[i]);
-            this.stream.quads().corner(i, this.positions[i], this.normals[i], this.uvs[i * 2], this.uvs[i * 2 + 1]);
+            this.cuts.quad(this.positions[0], this.positions[1], this.positions[2], this.positions[3]);
         }
 
-        this.count = 0;
-        this.stream.quads().write(this::write);
+        if (this.stream == null)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                this.write(this.positions[i], this.normals[i], CORNERS[i]);
+            }
+        }
+        else
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                this.stream.toFaces(this.positions[i], this.normals[i]);
+                this.stream.quads().corner(i, this.positions[i], this.normals[i], this.uvs[i * 2], this.uvs[i * 2 + 1]);
+            }
+
+            this.stream.quads().write(this::write);
+        }
+
+        if (this.cuts != null)
+        {
+            this.cuts.pieces(this.written / 4);
+        }
+
         this.has = 0;
 
         for (Vector3f normal : this.normals)
@@ -60,35 +96,41 @@ final class DeformingVertexConsumer implements VertexConsumer
         }
     }
 
-    /** One statement per call and never a chain: some consumers give back the one they wrap. */
     private void write(float x, float y, float z, float normalX, float normalY, float normalZ, float[] weights)
     {
         this.stream.toDraw(this.position.set(x, y, z), this.normal.set(normalX, normalY, normalZ));
-        this.consumer.vertex(this.position.x, this.position.y, this.position.z);
+        this.write(this.position, this.normal, weights);
+    }
+
+    /** One statement per call and never a chain: some consumers give back the one they wrap. */
+    private void write(Vector3f position, Vector3f normal, float[] weights)
+    {
+        this.target.vertex(position.x, position.y, position.z);
+        this.written += 1;
 
         if ((this.has & COLOR) != 0)
         {
-            this.consumer.color(this.mix(0, weights), this.mix(1, weights), this.mix(2, weights), this.mix(3, weights));
+            this.target.color(this.mix(0, weights), this.mix(1, weights), this.mix(2, weights), this.mix(3, weights));
         }
 
         if ((this.has & TEXTURE) != 0)
         {
-            this.consumer.texture(this.mixUv(0, weights), this.mixUv(1, weights));
+            this.target.texture(this.mixUv(0, weights), this.mixUv(1, weights));
         }
 
         if ((this.has & OVERLAY) != 0)
         {
-            this.consumer.overlay(this.mix(4, weights), this.mix(5, weights));
+            this.target.overlay(this.mix(4, weights), this.mix(5, weights));
         }
 
         if ((this.has & LIGHT) != 0)
         {
-            this.consumer.light(this.mix(6, weights), this.mix(7, weights));
+            this.target.light(this.mix(6, weights), this.mix(7, weights));
         }
 
         if ((this.has & NORMAL) != 0)
         {
-            this.consumer.normal(this.normal.x, this.normal.y, this.normal.z);
+            this.target.normal(normal.x, normal.y, normal.z);
         }
     }
 

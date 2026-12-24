@@ -41,6 +41,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
@@ -166,11 +167,7 @@ public final class MobEffectDraw
 
         try (MobCapture ignored = capture.open())
         {
-            Runnable record = () -> this.withEntityState(draw, () ->
-                MobDispatch.draw(
-                    this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
-                    MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture(), draw.only()), draw.light()
-                ));
+            Runnable record = () -> this.withEntityState(draw, () -> this.dispatch(draw, capture.provider(), draw.light()));
 
             if (draw.limbs() == null)
             {
@@ -612,10 +609,17 @@ public final class MobEffectDraw
             return;
         }
 
-        MobDispatch.draw(
-            this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
-            MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()), light
-        );
+        this.dispatch(draw, consumers, light);
+    }
+
+    /** Has the renderer of the game draw the mob, with the points of its faces where the geometry modifiers leave them. */
+    private void dispatch(MobDrawSpec draw, VertexConsumerProvider consumers, int light)
+    {
+        boolean live = consumers instanceof CustomVertexConsumerProvider && !MobQuadSorter.isActive();
+
+        MobShape.moving(MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()), live, (provider) -> MobDispatch.draw(
+            this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(), provider, light
+        ));
     }
 
     private boolean isPlain(MobDrawSpec draw)

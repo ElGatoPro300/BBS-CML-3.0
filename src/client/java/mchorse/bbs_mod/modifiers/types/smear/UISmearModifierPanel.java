@@ -2,8 +2,13 @@ package mchorse.bbs_mod.modifiers.types.smear;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.renderers.FormGeometry;
+import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -32,6 +37,12 @@ import java.util.function.Function;
 /** The inspector of {@link SmearModifier}: how it is stretched, and then the motion it follows. */
 public class UISmearModifierPanel extends UIMotionModifierPanel
 {
+    /** What a form cannot do because of the kind it is of, or because of how big it is. */
+    private enum Rigid
+    {
+        KIND, SIZE
+    }
+
     private final UIModifierChoiceStrip mode;
     private final UIText onlySimple = new UIText().text(SmearLabels.own("only_simple")).color(Colors.ORANGE, true);
     private final UIButton byLimb = new UIButton(SmearLimbsMenu.label(true), (b) -> this.openLimbs());
@@ -56,18 +67,36 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private List<UIElement> curvedRows;
     private SmearModifier smear;
 
-    /** Whether it is known that the faces of a form cannot be cut nor moved point by point: for now, only the ones of a model made of limbs can. */
-    private static boolean hasNoMesh(Form form)
+    /**
+     * Why the faces of a form cannot be cut nor moved point by point.
+     *
+     * @return {@code null} when they can, or when it is not known
+     */
+    private static Rigid rigidOf(Form form)
     {
         if (form instanceof ModelForm modelForm)
         {
             ModelInstance model = ModelFormRenderer.getModel(modelForm);
 
             /* One that is still loading says nothing */
-            return model != null && !(model.model instanceof Model);
+            return model == null || model.model instanceof Model ? null : Rigid.KIND;
         }
 
-        return form != null;
+        if (form == null || form instanceof MobForm)
+        {
+            return null;
+        }
+
+        FormRenderer renderer = FormUtilsClient.getRenderer(form);
+        int faces = renderer == null ? 0 : renderer.faceCount();
+
+        if (faces <= 0)
+        {
+            /* Neither does a structure that is not there */
+            return form instanceof StructureForm ? null : Rigid.KIND;
+        }
+
+        return FormGeometry.isTooBig(faces) ? Rigid.SIZE : null;
     }
 
     public UISmearModifierPanel()
@@ -168,7 +197,12 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private void syncRows()
     {
         boolean curved = this.isCurved();
-        boolean noMesh = hasNoMesh(this.form);
+        Rigid rigid = rigidOf(this.form);
+        boolean noMesh = rigid != null;
+
+        this.onlySimple.text(SmearLabels.own(rigid == Rigid.SIZE ? "too_big" : "only_simple"));
+        this.noDissolve.text(SmearLabels.own(rigid == Rigid.SIZE ? "too_big" : "no_dissolve"));
+
         boolean changed = this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> curved && noMesh || row != this.onlySimple);
 
         changed |= this.modeRows.layout(this.raggedSection, this.raggedRows, (row) -> (curved || !this.curvedRows.contains(row)) && (noMesh || row != this.noDissolve));

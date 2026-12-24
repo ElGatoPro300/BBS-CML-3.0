@@ -4,18 +4,13 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
-import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
-
-import org.joml.Vector3f;
 
 import java.util.function.Consumer;
 
@@ -52,17 +47,8 @@ final class SoftItemDraw
         if (SoftArmorPolicy.isSoft(alpha))
         {
             MatrixStack copy = SoftFlatDraw.copyOf(stack);
-            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-            /* The points of the item are moved when it is drawn, so its stack does not say where it is seen */
-            GeometryStream stream = consumers.getStream();
-            MatrixStack seen = SoftFlatDraw.copyOf(stack);
 
-            if (stream != null)
-            {
-                seen.peek().getPositionMatrix().set(stream.follow(stack.peek().getPositionMatrix(), new Vector3f()));
-            }
-
-            if (SoftFlatDraw.tryDefer(alpha, ui, false, false, () -> SoftFlatDraw.eyeDistanceSq(seen), () -> consumers.deforming(stream, () -> replay(target, item, ui, copy, body))))
+            if (SoftFlatDraw.tryDefer(alpha, ui, false, false, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> replay(target, item, ui, copy, body)))
             {
                 return;
             }

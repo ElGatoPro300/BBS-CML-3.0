@@ -122,6 +122,8 @@ public class BBSSettings {
 	public static ValueBoolean modifiersParentInspectorOnTracks;
 	public static ValueBoolean glintFollowPlayerOptions;
 	public static ValueFloat modifiersGeometryMinWeight;
+	/** The most vertices of a structure (or of many blocks) whose points the geometry modifiers move; a bigger one is moved as one thing. */
+	public static ValueInt modifiersGeometryMaxVertices;
 	public static ValueInt colorEffectLimit;
 	/** The most copies an Array modifier may draw, the original included; there is no upper limit. */
 	public static ValueInt arrayMaxCopies;
@@ -1037,6 +1039,7 @@ public class BBSSettings {
 		modifiersParentInspectorOnTracks = builder.getBoolean("parent_inspector_on_tracks", false);
 		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
 		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);
+		modifiersGeometryMaxVertices = builder.getInt("geometry_max_vertices", 100000, 0, 4000000);
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
 		arrayMaxCopies = builder.getInt("array_max_copies", 1000, 1, Integer.MAX_VALUE);
 		outlineClipRects = builder.getInt("outline_clip_rects", 1024, 1, 65536);

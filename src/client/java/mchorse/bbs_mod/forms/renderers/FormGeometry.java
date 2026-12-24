@@ -1,13 +1,19 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChains;
 import mchorse.bbs_mod.modifiers.geometry.GeometryContext;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionPaths;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
@@ -26,6 +32,15 @@ public class FormGeometry
     protected final Form form;
     private GeometryChains chains;
     private Collection<String> bones = List.of();
+    private GeometrySource source;
+    /** What was needed to cut the faces of a form without bones. */
+    private GeometryQuads quads;
+
+    /** Something with too many faces goes as one thing, or it would take longer to draw than everything else. */
+    public static boolean isTooBig(int faces)
+    {
+        return (long) faces * 4 > BBSSettings.modifiersGeometryMaxVertices.get();
+    }
 
     public FormGeometry(Form form)
     {
@@ -48,6 +63,7 @@ public class FormGeometry
     {
         GeometryTable table = ModifierFrameTables.of(this.form).get(GeometryTable.CAPABILITY);
 
+        this.source = source;
         this.bones = source.bones();
         this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), new MotionPaths(MotionBakes.source(this.form), facing)), context.geometryAbove);
     }
@@ -55,6 +71,7 @@ public class FormGeometry
     public void clear()
     {
         this.chains = null;
+        this.source = null;
         this.bones = List.of();
     }
 
@@ -63,11 +80,13 @@ public class FormGeometry
     {
         GeometryChains chains = this.chains;
         Collection<String> bones = this.bones;
+        GeometrySource source = this.source;
 
         return () ->
         {
             this.chains = chains;
             this.bones = bones;
+            this.source = source;
         };
     }
 
@@ -89,6 +108,51 @@ public class FormGeometry
         return this.chains == null ? null : this.chains.bone(bone);
     }
 
+    /** @return the matrix that goes before the one of a bone when its points are moved too, if the form can: {@code null} when they are all there is to do */
+    public final Matrix4f placed(String bone)
+    {
+        return this.placedBy(this.chain(bone));
+    }
+
+    private Matrix4f placedBy(GeometryChain chain)
+    {
+        return chain != null && chain.needsMesh() && this.source != null && this.source.hasMesh() ? chain.matrix() : matrixOf(chain);
+    }
+
+    /**
+     * What is left to do to the points of a form without bones while it is drawn (see {@code CustomVertexConsumerProvider#deforming}).
+     *
+     * @param root the stack of the form, with {@link #whole} in it already
+     * @return {@code null} for nothing
+     */
+    public final GeometryStream stream(Matrix4f root)
+    {
+        GeometryChain chain = this.source instanceof WholeGeometrySource && this.source.hasMesh() ? this.chain(PieceReach.FORM) : null;
+
+        if (chain == null || !chain.needsMesh())
+        {
+            return null;
+        }
+
+        WholeGeometrySource whole = (WholeGeometrySource) this.source;
+        List<GeometryPiece.Part> parts = whole.parts(PieceReach.FORM);
+        BoneDeform faces = BoneDeform.of(chain, whole.drawn(), parts.isEmpty() ? null : parts.get(0));
+
+        if (faces == null)
+        {
+            return null;
+        }
+
+        int mostParts = GeometryMesh.partsFor(whole.faces());
+
+        if (this.quads == null || this.quads.mostParts() != mostParts)
+        {
+            this.quads = new GeometryQuads(PieceReach.FORM, mostParts);
+        }
+
+        return GeometryStream.of(this.quads, faces, new Matrix4f(root).mul(whole.drawn()));
+    }
+
     /** @return the matrix that is the same for all of the form, or {@code null} when there is none, or some bones have another one */
     public final Matrix4f whole()
     {
@@ -105,7 +169,7 @@ public class FormGeometry
             }
         }
 
-        return matrixOf(whole);
+        return this.placedBy(whole);
     }
 
     /** @return the matrix that goes before the one of the bone for the body parts that go along with it, or {@code null} */

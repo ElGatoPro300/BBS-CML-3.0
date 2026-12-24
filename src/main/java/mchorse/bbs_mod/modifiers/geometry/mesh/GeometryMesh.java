@@ -15,6 +15,8 @@ public final class GeometryMesh
 {
     /** The most parts an edge is cut into. */
     public static final int MAX_PARTS = 16;
+    /** The most cells the faces of something big are cut into, about: past it they are cut in fewer parts. */
+    private static final int MAX_CELLS = 32768;
 
     private final MeshTopology topology;
     private final float[] positions;
@@ -59,6 +61,12 @@ public final class GeometryMesh
         return new GeometryMesh(new MeshTopology(bones, positions, normals, uvs, pieces, rest, textureWidth, textureHeight), positions, normals, uvs);
     }
 
+    /** @param mostParts the most parts to cut an edge into */
+    static GeometryMesh ofFaces(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, int mostParts)
+    {
+        return new GeometryMesh(new MeshTopology(bones, positions, normals, uvs, pieces, positions, 0, 0, 1, mostParts), positions, normals, uvs);
+    }
+
     private GeometryMesh(MeshTopology topology, float[] positions, float[] normals, float[] uvs)
     {
         this(topology, positions, normals, uvs, false);
@@ -84,6 +92,25 @@ public final class GeometryMesh
     public GeometryMesh reshape(float[] positions, float[] normals, float[] uvs, float[] rest)
     {
         return this.topology.fits(positions, normals, uvs, rest) ? new GeometryMesh(this.topology, positions, normals, uvs) : null;
+    }
+
+    /** @return the most parts to cut each edge into when there are that many faces: a power of 2, {@link #MAX_PARTS} for something of a usual size */
+    public static int partsFor(int faces)
+    {
+        int parts = MAX_PARTS;
+
+        while (parts > 1 && (long) faces * parts * parts > MAX_CELLS)
+        {
+            parts /= 2;
+        }
+
+        return parts;
+    }
+
+    /** The most parts one of its edges is cut into. */
+    int mostParts()
+    {
+        return this.topology.mostParts;
     }
 
     /** What the faces are in, in the order they are drawn; one can be left with no faces. */

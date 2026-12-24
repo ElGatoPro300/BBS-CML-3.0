@@ -53,6 +53,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
@@ -92,8 +93,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -135,6 +138,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private final MobMeasurer measurer;
     /** What the geometry modifiers do to the mob in the draw in course, or {@code null}. */
     private MobShape shape;
+    /** What was needed to cut the faces of each bone. */
+    private final Map<String, GeometryQuads> quads = new HashMap<>();
     /** Whether the bones are asked for at another moment: the entity stays as it is then, whatever the tracks say. */
     private boolean evaluating;
 
@@ -679,7 +684,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             MobGeometrySource source = new MobGeometrySource(this.getSkeleton(), measure, this.mobBounds(), () -> this.measureBodyParts(context));
 
             this.geometry.prepare(source, context, false);
-            this.shape = MobShape.of(this.geometry, source.places());
+            this.shape = MobShape.of(this.geometry, source, this.quads);
         }
     }
 

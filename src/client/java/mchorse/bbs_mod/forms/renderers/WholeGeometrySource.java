@@ -12,14 +12,21 @@ import java.util.List;
 /**
  * A form without bones, which is one thing.
  *
+ * @param faces how many faces it is drawn with, when its points can be moved, or 0
  * @param drawn from the space it is measured in to the root of the form: not the identity for one that turns to the camera
  */
-record WholeGeometrySource(FormRenderer<?> renderer, FormRenderingContext context, Matrix4f drawn) implements GeometrySource
+record WholeGeometrySource(FormRenderer<?> renderer, FormRenderingContext context, int faces, Matrix4f drawn) implements GeometrySource
 {
     @Override
     public Collection<String> bones()
     {
         return List.of();
+    }
+
+    @Override
+    public boolean hasMesh()
+    {
+        return this.faces > 0 && !FormGeometry.isTooBig(this.faces);
     }
 
     @Override

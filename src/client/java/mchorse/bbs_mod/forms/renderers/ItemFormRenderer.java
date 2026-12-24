@@ -43,6 +43,8 @@ import java.util.function.DoubleSupplier;
 
 public class ItemFormRenderer extends FormRenderer<ItemForm>
 {
+    private static final int FACES = 128;
+
     private final ItemRenderStateAdapter stateAdapter = new ItemRenderStateAdapter();
 
     public ItemFormRenderer(ItemForm form)
@@ -64,6 +66,13 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             (matrices, consumers) -> MinecraftClient.getInstance().getItemRenderer()
                 .renderItem(user, stack, mode, false, matrices, consumers, world, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0)
         );
+    }
+
+    /** The outline of a flat item has the most. */
+    @Override
+    public int faceCount()
+    {
+        return FACES;
     }
 
     @Override

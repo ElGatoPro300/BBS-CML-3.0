@@ -4,19 +4,28 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -25,6 +34,7 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -82,6 +92,8 @@ public final class OutlineRecordedHulls
         /* The faces of the silhouette of the form, kept on the GPU the first time it is asked for (see maskOf) */
         private OutlineMobMask.Mesh mask;
         private boolean masked;
+        /* The same faces for the geometry modifiers to move their points */
+        private GeometryMesh faces;
 
         private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
@@ -108,6 +120,9 @@ public final class OutlineRecordedHulls
 
                 vao.updateGeometry(positions, this.hull.inward());
                 vao.setSides(this.sides);
+                /* The faces and the walls */
+                vao.setPieces(new int[] {0, this.hull.firstWall()}, new int[] {this.hull.firstWall(), total - this.hull.firstWall()}, new float[6]);
+                vao.setData(new ModelVAOData(positions, this.hull.inward(), new float[0], this.hull.texCoords()));
                 shell = new Shell(vao, positions);
                 this.shells.put(key, shell);
                 this.trim(shell);
@@ -157,6 +172,35 @@ public final class OutlineRecordedHulls
     /** The hull at one width: its VAO and the positions it was given, which the colors of a gradient are measured at. */
     record Shell(ModelVAO vao, float[] positions)
     {}
+
+    /** @return what the geometry modifiers do to the points of a form that is drawn now, in the space of its hull, or {@code null} for nothing */
+    static BoneDeform deformOf(MatrixStack stack)
+    {
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+
+        return stream == null ? null : stream.within(stack.peek().getPositionMatrix());
+    }
+
+    /** What is drawn of the hull at the width of a layer: with its points moved as the ones of the form are, if they are. */
+    record Drawn(ModelVAO vao, float[] positions, int count)
+    {
+        /** @param stack the stack of the form */
+        static Drawn of(Handle handle, OutlineGeometryLayer layer, MatrixStack stack)
+        {
+            Shell shell = handle.shell(layer.inflate());
+            boolean walls = layer.style().walls();
+            BoneDeform deform = deformOf(stack);
+
+            if (deform == null)
+            {
+                return new Drawn(shell.vao(), shell.positions(), walls ? handle.hull.vertexCount() : handle.hull.firstWall());
+            }
+
+            ModelVAO vao = DeformedVaos.of(shell.vao(), PieceReach.FORM, deform, new ShellSpace(handle.hull.box(), layer.inflate() / 16F));
+
+            return new Drawn(vao, vao.getPositions(), walls ? vao.getVertexCount() : vao.getPieceEnd(0));
+        }
+    }
 
     /**
      * Draws the outline of a form, after it.
@@ -300,8 +344,7 @@ public final class OutlineRecordedHulls
     /** One draw of the hull of a layer into the mask of the contour, cut to the texels of the atlas when the layer asks for the transparency. */
     private static void drawMask(Handle handle, MatrixStack stack, OutlineGeometryLayer layer)
     {
-        Shell shell = handle.shell(layer.inflate());
-        int count = layer.style().walls() ? handle.hull.vertexCount() : handle.hull.firstWall();
+        Drawn shell = Drawn.of(handle, layer, stack);
         int bound = RenderSystem.getShaderTexture(0);
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -312,7 +355,7 @@ public final class OutlineRecordedHulls
 
         try
         {
-            ModelVAORenderer.renderRange(BBSShaders.getOutlineMask(), shell.vao(), around(handle, stack, layer), 1F, 1F, 1F, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, OutlineImmediateLayers.OVERLAY, 0, count);
+            ModelVAORenderer.renderRange(BBSShaders.getOutlineMask(), shell.vao(), around(handle, stack, layer), 1F, 1F, 1F, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, OutlineImmediateLayers.OVERLAY, 0, shell.count());
         }
         finally
         {
@@ -325,6 +368,14 @@ public final class OutlineRecordedHulls
 
             RenderSystem.setShaderTexture(0, bound);
         }
+    }
+
+    /** @return the matrix of a sprite. Its outline is made from its image and is one thing, so it goes with the middle of it */
+    private static Matrix4f seen(OutlineFlatQuad flat, MatrixStack stack)
+    {
+        float[] quad = flat.quadXY();
+
+        return SoftFlatDraw.seen(stack, new Matrix4f().set(flat.plane()).transformPosition(new Vector3f((quad[0] + quad[6]) / 2F, (quad[1] + quad[7]) / 2F, 0F)));
     }
 
     /** The ring of a sprite in the plane of the sprite, as the flat forms give it to the contour. */
@@ -344,7 +395,7 @@ public final class OutlineRecordedHulls
         Matrix4f plane = new Matrix4f().set(flat.plane());
         MatrixStack drawStack = new MatrixStack();
 
-        drawStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix()).mul(plane);
+        drawStack.peek().getPositionMatrix().set(seen(flat, stack)).mul(plane);
         drawStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix()).mul(new Matrix3f(plane));
 
         OutlineFlatContour.captureShells(form, drawStack, flat.quadXY(), uv, image, true);
@@ -404,7 +455,7 @@ public final class OutlineRecordedHulls
 
                 try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, grown(bounds, layer.inflate()), stack))
                 {
-                    paint.drawLayer(around(handle, stack, layer), shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
+                    paint.drawLayer(around(handle, stack, layer), shellDraw(handle, paint, layer, stack), true, layer.style(), layer.inflate(), opacity);
                 }
             };
             List<OutlineGeometryLayer> sorted = mask == 0 ? List.of() : layers.stream().filter((layer) -> OutlineGeometryPaint.fades(layer.style()) || !solid && OutlineGeometryPaint.overBody(layer.style()) > 0F).toList();
@@ -464,7 +515,7 @@ public final class OutlineRecordedHulls
             OutlineAnimatedSprites.Union union = handle.unionAny;
             MatrixStack drawStack = new MatrixStack();
 
-            drawStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix()).mul(new Matrix4f().set(flat.plane()));
+            drawStack.peek().getPositionMatrix().set(seen(flat, stack)).mul(new Matrix4f().set(flat.plane()));
             OutlineFlatPass.drawIntoMask(drawStack, flat.quadXY(), union != null ? union.uvXY() : flat.uvXY(), union != null ? union.image().id : atlas());
 
             return;
@@ -472,6 +523,15 @@ public final class OutlineRecordedHulls
 
         if (handle.hull != null)
         {
+            OutlineMobMask.Part moved = movedMaskOf(handle, stack);
+
+            if (moved != null)
+            {
+                OutlineMobMask.drawInto(List.of(moved));
+
+                return;
+            }
+
             OutlineMobMask.Mesh mesh = maskMeshOf(handle);
 
             if (mesh != null)
@@ -496,10 +556,9 @@ public final class OutlineRecordedHulls
     }
 
     /** The geometry of a layer for the painter: the hull at the width of the layer, with the colors or the coordinate of the gradient the painter asks the vertices to carry. */
-    static OutlineLayerPaint.ShellDraw shellDraw(Handle handle, OutlineLayerPaint paint, OutlineGeometryLayer layer)
+    static OutlineLayerPaint.ShellDraw shellDraw(Handle handle, OutlineLayerPaint paint, OutlineGeometryLayer layer, MatrixStack stack)
     {
-        Shell shell = handle.shell(layer.inflate());
-        int count = layer.style().walls() ? handle.hull.vertexCount() : handle.hull.firstWall();
+        Drawn shell = Drawn.of(handle, layer, stack);
 
         return (program, matrices, r, g, b, a, light, overlay, faces) ->
         {
@@ -521,7 +580,7 @@ public final class OutlineRecordedHulls
 
             try
             {
-                ModelVAORenderer.renderRange(program, shell.vao(), matrices, r, g, b, a, light, overlay, 0, count);
+                ModelVAORenderer.renderRange(program, shell.vao(), matrices, r, g, b, a, light, overlay, 0, shell.count());
             }
             finally
             {
@@ -543,6 +602,13 @@ public final class OutlineRecordedHulls
      */
     static int maskOf(Handle handle, MatrixStack stack, boolean depth)
     {
+        OutlineMobMask.Part moved = movedMaskOf(handle, stack);
+
+        if (moved != null)
+        {
+            return OutlineMobMask.render(List.of(moved), depth);
+        }
+
         OutlineMobMask.Mesh mesh = maskMeshOf(handle);
 
         if (mesh == null)
@@ -552,6 +618,42 @@ public final class OutlineRecordedHulls
 
         /* A form that is see-through (leaves, glass) has the silhouette of its boxes: the texels that let the background be seen are not holes in it, or the far faces of the hull would show there */
         return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : atlas(), stack.peek().getPositionMatrix(), depth);
+    }
+
+    /** @return the faces of the form where the geometry modifiers leave them now, or {@code null} when they do not move them */
+    private static OutlineMobMask.Part movedMaskOf(Handle handle, MatrixStack stack)
+    {
+        BoneDeform deform = deformOf(stack);
+        OutlineRecordedHull hull = handle.hull;
+
+        if (deform == null)
+        {
+            return null;
+        }
+
+        if (handle.faces == null)
+        {
+            int count = hull.meshVertices();
+
+            handle.faces = GeometryMesh.ofTriangles(
+                PieceReach.FORM, Arrays.copyOf(hull.restPositions(), count * 3), Arrays.copyOf(hull.normals(), count * 3), Arrays.copyOf(hull.texCoords(), count * 2),
+                List.of(new int[] {0, count}), Arrays.copyOf(hull.restPositions(), count * 3)
+            );
+        }
+
+        DeformedMesh mesh = GeometryDriver.run(handle.faces, deform);
+        Vector3f position = new Vector3f();
+        float[] drawn = mesh.positions();
+
+        for (int i = 0; i < drawn.length; i += 3)
+        {
+            stack.peek().getPositionMatrix().transformPosition(position.set(drawn[i], drawn[i + 1], drawn[i + 2]));
+            drawn[i] = position.x;
+            drawn[i + 1] = position.y;
+            drawn[i + 2] = position.z;
+        }
+
+        return new OutlineMobMask.Part(hull.isSeeThrough() ? 0 : atlas(), drawn, mesh.uvs(), new int[mesh.corners()], mesh.corners());
     }
 
     /** @return the faces of the form kept on the GPU, in the space of the mesh, or {@code null} when it has none */
@@ -596,7 +698,7 @@ public final class OutlineRecordedHulls
         Matrix4f plane = new Matrix4f().set(flat.plane());
         MatrixStack drawStack = new MatrixStack();
 
-        drawStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix()).mul(plane);
+        drawStack.peek().getPositionMatrix().set(seen(flat, stack)).mul(plane);
         drawStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix()).mul(new Matrix3f(plane));
         /* The color modifiers of the form, as the flat forms give them to their outline: the glow that reaches the whole form is in the glow of the layers, and the tint, paint and grade with
          * their masks run in the program of the outline, measured in the rectangle of the sprite */

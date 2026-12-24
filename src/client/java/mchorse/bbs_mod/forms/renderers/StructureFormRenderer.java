@@ -242,8 +242,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
     private void drawBlocks(Color shade, int illumination, ShaderProgram effect, Consumer<RenderLayer> hook, MatrixStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active, StructureFilter filter)
     {
-        /* Fast GPU VBO path for opaque unfiltered vanilla draws without shader effects or Iris hijack. */
-        boolean canUseGpu = !picking && !active && effect == null && hook == null
+        /* Fast GPU VBO path for opaque unfiltered vanilla draws without shader effects or Iris hijack. The points of its buffer cannot be moved. */
+        boolean canUseGpu = consumers.getStream() == null && !picking && !active && effect == null && hook == null
             && (filter == null || !filter.isActive())
             && !BakedStructure.usesEntityLayers()
             && !FramebufferEmission.filling();
@@ -470,6 +470,29 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance,
             () -> this.softDraw.draw(baked, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter));
+    }
+
+    @Override
+    public int faceCount()
+    {
+        this.ensureData();
+
+        if (this.data == null || this.data.isEmpty())
+        {
+            return 0;
+        }
+
+        Vec3i size = this.data.size;
+        StructureFilter filter = StructureFilter.from(this.form, size.getX(), size.getY(), size.getZ());
+
+        if (filter.isEmpty())
+        {
+            return 0;
+        }
+
+        this.ensureBaked(filter);
+
+        return this.baked.quadCount();
     }
 
     @Override

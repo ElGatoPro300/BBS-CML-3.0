@@ -59,6 +59,7 @@ final class MeshTopology
     /** From the one used last to the one used longest ago. */
     private final List<CutMesh> cuts = new ArrayList<>();
     private final int maxCuts;
+    final int mostParts;
 
     /** Whether the six corners from one on are a face cut along its first diagonal, and flat, so its points are the same without the diagonal. */
     private static boolean isParallelogram(int at, float[] values, int size)
@@ -106,16 +107,18 @@ final class MeshTopology
     /** @param rest the positions without joints nor shape keys, which the edges are measured with */
     MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int textureWidth, int textureHeight)
     {
-        this(bones, positions, normals, uvs, pieces, rest, textureWidth, textureHeight, MAX_CUTS);
+        this(bones, positions, normals, uvs, pieces, rest, textureWidth, textureHeight, MAX_CUTS, GeometryMesh.MAX_PARTS);
     }
 
     /**
      * @param textureWidth the texels of the whole texture, and how many it has from top to bottom; 0 when they are not known
      * @param maxCuts      how many of its last cuts are kept
+     * @param mostParts    the most parts an edge is cut into, a power of 2
      */
-    MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int textureWidth, int textureHeight, int maxCuts)
+    MeshTopology(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest, int textureWidth, int textureHeight, int maxCuts, int mostParts)
     {
         this.maxCuts = maxCuts;
+        this.mostParts = mostParts;
         this.pieces = pieces.size();
         this.rest = rest;
         this.bones = bones;

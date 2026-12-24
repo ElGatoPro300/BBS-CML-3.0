@@ -45,9 +45,12 @@ public final class MobMeasure
 
     public static void item(LivingEntity holder, ItemStack item, ModelTransformationMode mode, boolean left, MatrixStack stack)
     {
-        String bone = MobPoseRenderContext.limbOf(null);
+        item(holder, item, mode, left, stack, active.partsOf(MobPoseRenderContext.limbOf(null)));
+    }
 
-        DrawnParts.item(active.partsOf(bone), bone, item, holder.getWorld(), holder, mode, left, stack);
+    public static void item(LivingEntity holder, ItemStack item, ModelTransformationMode mode, boolean left, MatrixStack stack, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.item(out, MobPoseRenderContext.limbOf(null), item, holder.getWorld(), holder, mode, left, stack);
     }
 
     /** Runs a draw of the mob that is only measured. */

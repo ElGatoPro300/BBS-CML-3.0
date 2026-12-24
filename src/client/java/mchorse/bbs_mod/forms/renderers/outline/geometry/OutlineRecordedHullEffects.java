@@ -175,7 +175,7 @@ final class OutlineRecordedHullEffects
                         OutlineLayerPaint paint = new OutlineLayerPaint(shader, true, bounds, true, shade, OutlineGeometryRenderer.Redraw.GLOW, mask, lit, null, atlas, base, false);
 
                         paint = effect ? paint.asEffect() : paint;
-                        paint.drawLayer(OutlineRecordedHulls.around(handle, stack, layer), OutlineRecordedHulls.shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
+                        paint.drawLayer(OutlineRecordedHulls.around(handle, stack, layer), OutlineRecordedHulls.shellDraw(handle, paint, layer, stack), true, layer.style(), layer.inflate(), opacity);
                     }
                 }
             }
@@ -246,15 +246,14 @@ final class OutlineRecordedHullEffects
                         continue;
                     }
 
-                    OutlineRecordedHulls.Shell shell = handle.shell(layer.inflate());
-                    int count = layer.style().walls() ? handle.hull.vertexCount() : handle.hull.firstWall();
+                    OutlineRecordedHulls.Drawn shell = OutlineRecordedHulls.Drawn.of(handle, layer, stack);
 
                     /* The own program limits the glint to the texels of the slot 1; the program of a pack does it by the mask of the glint */
                     RenderSystem.setShaderTexture(1, layer.style().alphaMask() ? atlas : white);
 
                     try (OutlineCut.Scope hidden = cut.open(program, 1))
                     {
-                        ModelVAORenderer.renderRange(program, shell.vao(), OutlineRecordedHulls.around(handle, stack, layer), tint.r, tint.g, tint.b, flat[3], lit, OutlineImmediateLayers.OVERLAY, 0, count);
+                        ModelVAORenderer.renderRange(program, shell.vao(), OutlineRecordedHulls.around(handle, stack, layer), tint.r, tint.g, tint.b, flat[3], lit, OutlineImmediateLayers.OVERLAY, 0, shell.count());
                     }
                 }
             }

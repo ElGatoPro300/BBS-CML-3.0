@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -71,6 +72,12 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     }
 
     @Override
+    public int faceCount()
+    {
+        return this.meshDrawer.faceCount(this.form);
+    }
+
+    @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
         DrawnParts.add(out, bone, VanillaFormColorPass.BLOCK, root);
@@ -78,6 +85,15 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
     @Override
     protected void render3D(FormRenderingContext context)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        GeometryStream stream = consumers.getStream();
+
+        /* Its faces and its outline are measured from the corner of the block, so the same pixels of both dissolve */
+        consumers.deforming(stream == null ? null : stream.at(new Matrix4f(context.stack.peek().getPositionMatrix()).translate(-0.5F, 0F, -0.5F)), () -> this.renderBlock(context));
+    }
+
+    private void renderBlock(FormRenderingContext context)
     {
         boolean picking = context.isPicking();
         Color tint = new Color().set(context.color);

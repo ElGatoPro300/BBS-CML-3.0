@@ -41,15 +41,17 @@ public final class GeometryQuads
     {
         private final GeometryDriver.Chains chains;
         private final BoneDeform deform;
+        private final ShellSpace shell;
         private final float[] positions = new float[18];
         private final float[] normals = new float[18];
         private final float[] uvs = new float[12];
         /** The ones of this draw: an enchanted armor is drawn again, with the very same quads. */
         private final Map<Quad, GeometryDriver.Moved> moved = new HashMap<>();
 
-        private Run(BoneDeform deform)
+        private Run(BoneDeform deform, ShellSpace shell)
         {
             this.deform = deform;
+            this.shell = shell;
             this.chains = GeometryDriver.Chains.of(GeometryQuads.this.topology.names, (bone) -> deform);
         }
 
@@ -76,7 +78,7 @@ public final class GeometryQuads
 
             if (moved == null)
             {
-                moved = GeometryDriver.run(new GeometryMesh(GeometryQuads.this.topology, this.positions, this.normals, this.uvs, true), this.chains, null);
+                moved = GeometryDriver.run(new GeometryMesh(GeometryQuads.this.topology, this.positions, this.normals, this.uvs, true), this.chains, this.shell);
                 this.moved.put(new Quad(this.positions.clone(), this.normals.clone(), this.uvs.clone()), moved);
             }
 
@@ -92,15 +94,33 @@ public final class GeometryQuads
 
     public GeometryQuads(String bone)
     {
+        this(bone, GeometryMesh.MAX_PARTS);
+    }
+
+    /** @param mostParts the most parts to cut an edge into, see {@link GeometryMesh#partsFor} */
+    public GeometryQuads(String bone, int mostParts)
+    {
         /* Any quad will do, as long as its corners are apart */
         float[] positions = {0F, 0F, 0F, 1F, 0F, 0F, 1F, 1F, 0F, 0F, 0F, 0F, 1F, 1F, 0F, 0F, 1F, 0F};
         String[] bones = {bone, bone, bone, bone, bone, bone};
 
-        this.topology = new MeshTopology(bones, positions, new float[18], new float[12], List.of(new int[] {0, 6}), positions, 0, 0, MAX_CUTS);
+        this.topology = new MeshTopology(bones, positions, new float[18], new float[12], List.of(new int[] {0, 6}), positions, 0, 0, MAX_CUTS, mostParts);
+    }
+
+    /** The most parts an edge is cut into. */
+    public int mostParts()
+    {
+        return this.topology.mostParts;
     }
 
     public Run run(BoneDeform deform)
     {
-        return new Run(deform);
+        return new Run(deform, null);
+    }
+
+    /** @param shell where the quads are around the bone, to be as far from it as they were before both were deformed */
+    public Run run(BoneDeform deform, ShellSpace shell)
+    {
+        return new Run(deform, shell);
     }
 }

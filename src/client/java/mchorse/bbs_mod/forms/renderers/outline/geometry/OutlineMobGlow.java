@@ -276,7 +276,7 @@ final class OutlineMobGlow
             for (OutlineMobCuboid.FlatFace face : cuboid.flat)
             {
                 OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, alpha < 0.999F);
-                Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+                Matrix4f matrix = cuboid.flatMatrix(face);
 
                 OutlineMobWalls.drawSheet(program, matrix, scope.toForm, shape.rects(), OutlineMobShells.SLAB, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
 
