@@ -10,6 +10,7 @@ import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLGUID;
 import org.lwjgl.sdl.SDLGamepad;
 import org.lwjgl.sdl.SDLInit;
+import org.lwjgl.sdl.SDLPower;
 import org.lwjgl.sdl.SDLStdinc;
 import org.lwjgl.sdl.SDL_GUID;
 import org.lwjgl.system.MemoryStack;
@@ -50,6 +51,8 @@ public final class GamepadDevice
     private int id;
     /** Handle of the gamepad in use while it is open, or 0. */
     private long handle;
+    /** Color the light was set to, or -1 when it has its own. */
+    private int light = -1;
     private boolean started;
     private boolean available;
 
@@ -123,10 +126,57 @@ public final class GamepadDevice
             return;
         }
 
-        int speed = Math.round(Math.max(0F, Math.min(1F, strength)) * 0xFFFF);
+        int speed = getSpeed(strength);
 
         /* The heavy motor is for shocks, a hint is felt better in the light one */
         SDLGamepad.SDL_RumbleGamepad(this.handle, (short) (speed / 2), (short) speed, (int) durationMs);
+    }
+
+    /** Makes only a trigger vibrate, in the gamepads that can. */
+    void rumbleTrigger(GamepadButton trigger, float strength, long durationMs)
+    {
+        if (this.handle == 0L)
+        {
+            return;
+        }
+
+        short speed = (short) getSpeed(strength);
+
+        SDLGamepad.SDL_RumbleGamepadTriggers(this.handle, trigger == GamepadButton.LT ? speed : 0, trigger == GamepadButton.RT ? speed : 0, (int) durationMs);
+    }
+
+    /** @param color with or without alpha, which is ignored */
+    void setLight(int color)
+    {
+        int rgb = color & 0xFFFFFF;
+
+        if (this.handle != 0L && this.light != rgb)
+        {
+            this.light = rgb;
+            SDLGamepad.SDL_SetGamepadLED(this.handle, (byte) (rgb >> 16), (byte) (rgb >> 8), (byte) rgb);
+        }
+    }
+
+    /** @return the charge from 0 to 100 while it runs on battery, -1 when it doesn't or can't be known */
+    int getBattery()
+    {
+        if (this.handle == 0L)
+        {
+            return -1;
+        }
+
+        try (MemoryStack stack = MemoryStack.stackPush())
+        {
+            IntBuffer percent = stack.ints(-1);
+
+            return SDLGamepad.SDL_GetGamepadPowerInfo(this.handle, percent) == SDLPower.SDL_POWERSTATE_ON_BATTERY ? percent.get(0) : -1;
+        }
+    }
+
+    /** @return the strength from 0 to 1 as the 16 unsigned bits of SDL */
+    private static int getSpeed(float strength)
+    {
+        return Math.round(Math.max(0F, Math.min(1F, strength)) * 0xFFFF);
     }
 
     private static String getGuid(int id)
@@ -263,6 +313,7 @@ public final class GamepadDevice
         }
 
         this.id = id;
+        this.light = -1;
         this.handle = id == 0 ? 0L : SDLGamepad.SDL_OpenGamepad(id);
         this.detectedStyle = GamepadStyle.XBOX;
         this.buttons.clear();

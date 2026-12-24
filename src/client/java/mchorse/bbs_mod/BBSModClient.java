@@ -677,6 +677,7 @@ public class BBSModClient implements ClientModInitializer
             Minecraft mc = Minecraft.getInstance();
 
             windows.tick();
+            gamepad.tick();
             liveFluids.tick();
             DiscordPresenceManager.INSTANCE.tick();
 

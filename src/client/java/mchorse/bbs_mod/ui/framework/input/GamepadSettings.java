@@ -42,6 +42,7 @@ public final class GamepadSettings
     /** Ordinal of a {@link GamepadStyle}. */
     public static ValueInt buttonStyle;
     public static ValueFloat vibration;
+    public static ValueBoolean light;
     public static ValueBoolean showHints;
     public static ValueBoolean screenKeyboard;
 
@@ -83,6 +84,7 @@ public final class GamepadSettings
         builder.register(device);
         buttonStyle = builder.getInt("button_style", GamepadStyle.AUTO.ordinal(), 0, GamepadStyle.values().length - 1);
         vibration = builder.getFloat("vibration", 0.5F, 0F, 1F);
+        light = builder.getBoolean("light", true);
         showHints = builder.getBoolean("show_hints", false);
         screenKeyboard = builder.getBoolean("screen_keyboard", true);
         cursorSpeed = builder.getFloat("cursor_speed", GamepadInputMath.CURSOR_SPEED_PX_PER_SEC, 100F, 1500F);
@@ -167,6 +169,12 @@ public final class GamepadSettings
     public static float getVibration()
     {
         return vibration.get();
+    }
+
+    /** Whether the light of the gamepad tells when it is recording. */
+    public static boolean isUsingLight()
+    {
+        return light.get();
     }
 
     /** Whether to always tell what the buttons do, and not only with the modifier held. */

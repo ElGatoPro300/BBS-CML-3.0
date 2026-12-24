@@ -355,6 +355,11 @@ public final class GamepadInputController
             int y = this.getY(menu, mouseY);
             GamepadBinding binding = GamepadSettings.getBinding(context, this.all[index], this.isHeld(GamepadAction.MODIFIER));
 
+            if (this.all[index] == GamepadButton.LT || this.all[index] == GamepadButton.RT)
+            {
+                BBSModClient.getGamepad().getRumble().click(this.all[index]);
+            }
+
             menu.recordGamepadButton(this.all[index]);
             this.repeats[index].start(now);
             this.dispatch(() -> this.press(menu, index, binding, x, y));
