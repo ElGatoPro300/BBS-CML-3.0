@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.ICubicRenderer;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
+import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -80,6 +81,12 @@ final class ModelGeometrySource extends LimbGeometrySource
     }
 
     @Override
+    public boolean hasMesh()
+    {
+        return true;
+    }
+
+    @Override
     public String parent(String bone)
     {
         ModelGroup parent = this.limbs.get(bone).parent;
@@ -106,11 +113,11 @@ final class ModelGeometrySource extends LimbGeometrySource
     {
         this.drawn.forEach((bone, groups) ->
         {
-            Matrix4f matrix = geometry.bone(bone);
+            GeometryChain chain = geometry.chain(bone);
 
-            if (matrix != null)
+            if (chain != null)
             {
-                groups.forEach((limb) -> limb.group().shape = GroupShape.of(matrix, limb.position(), limb.normal()));
+                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal()));
             }
         });
     }

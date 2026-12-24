@@ -13,8 +13,6 @@ import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.View;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.model.scene.SceneModel;
-import mchorse.bbs_mod.cubic.render.BentLimb;
-import mchorse.bbs_mod.cubic.render.BentLimbCache;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicGroupDrawRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
@@ -23,6 +21,8 @@ import mchorse.bbs_mod.cubic.render.CubicTextureRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAOBuilderRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
 import mchorse.bbs_mod.cubic.render.LimbBoxes;
+import mchorse.bbs_mod.cubic.render.LimbMesh;
+import mchorse.bbs_mod.cubic.render.LimbMeshes;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -112,7 +112,7 @@ public class ModelInstance implements IModelInstance
 
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
     private BoneBends bends = new BoneBends();
-    private BentLimbCache bentLimbs = new BentLimbCache();
+    private LimbMeshes limbMeshes = new LimbMeshes(this::limbOf);
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
     private final LimbBoxes limbBoxes = new LimbBoxes();
@@ -239,16 +239,29 @@ public class ModelInstance implements IModelInstance
         return this.vaos;
     }
 
-    /** The geometry of a limb as its joint bends it now, or {@code null} when it is straight. */
-    public BentLimb getBentLimb(ModelGroup group)
+    /** @return the limb a bone is (the groups an importer made of the materials of a limb are that limb), or an empty text when the model does not have it */
+    public String limbOf(String bone)
     {
-        return this.bentLimbs.get(group, null);
+        String owner = this.materialOwners.get(bone);
+
+        if (owner != null && this.model.getBone(owner) != null)
+        {
+            return owner;
+        }
+
+        return this.model.getBone(bone) == null ? "" : bone;
     }
 
-    /** The box around the faces of a limb as its joint is now, in the space they are drawn in; {@code null} for one without faces. */
+    /** The geometry of a limb as its joint and the geometry modifiers leave it now, or {@code null} when it is the one it has at rest. */
+    public LimbMesh getLimbMesh(ModelGroup group)
+    {
+        return this.limbMeshes.get(group, null);
+    }
+
+    /** The box around the faces of a limb as it is now, in the space they are drawn in; {@code null} for one without faces. */
     public AABB getLimbBox(ModelGroup group)
     {
-        BentLimb limb = this.getBentLimb(group);
+        LimbMesh limb = this.getLimbMesh(group);
 
         if (limb == null)
         {
@@ -257,16 +270,16 @@ public class ModelInstance implements IModelInstance
 
         float[] box = limb.getBox();
 
-        return AABB.fromTwoPoints(box[0], box[1], box[2], box[3], box[4], box[5]);
+        return box == null ? null : AABB.fromTwoPoints(box[0], box[1], box[2], box[3], box[4], box[5]);
     }
 
-    /** The buffer to draw a limb from: the bent one while its joint is at an angle. {@code null} for a group without geometry. */
+    /** The buffer to draw a limb from, as it is now. {@code null} for a group without geometry, or with none of it left. */
     public ModelVAO getDrawVao(ModelGroup group)
     {
         ModelVAO vao = this.vaos.get(group);
-        BentLimb limb = vao == null ? null : this.getBentLimb(group);
+        LimbMesh limb = vao == null ? null : this.getLimbMesh(group);
 
-        return limb == null ? vao : limb.getVao();
+        return limb == null ? vao : limb.getVertexCount() == 0 ? null : limb.getVao();
     }
 
     /** Puts the bends of this config on the bones. The model can be shared with an instance that has another config. */
@@ -278,10 +291,10 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    /** Draws the bent limbs from the shapes of another instance of the same model, which stays the one that deletes them. */
-    public void borrowBentLimbs(ModelInstance owner)
+    /** Draws the limbs from the shapes of another instance of the same model, which stays the one that deletes them. */
+    public void borrowLimbMeshes(ModelInstance owner)
     {
-        this.bentLimbs = owner.bentLimbs;
+        this.limbMeshes = owner.limbMeshes;
     }
 
     public String getAnchor()
@@ -485,7 +498,7 @@ public class ModelInstance implements IModelInstance
         }
 
         this.vaos.clear();
-        this.bentLimbs.delete();
+        this.limbMeshes.delete();
         this.outlineShells.delete();
         this.limbBoxes.clear();
 
@@ -635,7 +648,7 @@ public class ModelInstance implements IModelInstance
             boolean isVao = this.isVAORendered();
             CubicCubeRenderer renderProcessor = isVao
                 ? new CubicVAORenderer(program.get(), this, light, overlay, stencilMap, keys)
-                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withBends(this.bentLimbs);
+                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withMeshes(this.limbMeshes);
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
 

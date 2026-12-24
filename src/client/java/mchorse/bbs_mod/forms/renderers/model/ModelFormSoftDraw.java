@@ -14,9 +14,9 @@ import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.cubic.render.BentLimb;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
+import mchorse.bbs_mod.cubic.render.LimbMesh;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
@@ -594,7 +594,7 @@ public final class ModelFormSoftDraw
             return null;
         }
 
-        BentLimb limb = model.getBentLimb(bone);
+        LimbMesh limb = model.getLimbMesh(bone);
 
         if (limb != null)
         {

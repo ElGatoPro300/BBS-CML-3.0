@@ -42,6 +42,20 @@ public final class GeometryChain
         return this.deforms;
     }
 
+    /** Whether some of them moves points or leaves cells out, so the matrix is not all there is to do. */
+    public boolean needsMesh()
+    {
+        for (GeometryDeform deform : this.deforms)
+        {
+            if (deform.needsMesh())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @return the one matrix that does the same as all of them, in the space of the root of the form (it goes in front of the matrix of the bone), or
      *         {@code null} when some of them needs the points. It is read and never changed

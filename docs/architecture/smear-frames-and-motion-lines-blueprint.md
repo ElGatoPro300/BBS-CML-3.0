@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4 and SF5 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**; next is SF6. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5 and SF6 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine, which nothing uses yet; next is SF7. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -340,7 +340,7 @@ public interface GeometryDeform
     Matrix4f matrix();
 }
 
-/* ---- Mesh engine, SF6 ---- */
+/* ---- Mesh engine, SF6: modifiers/geometry/mesh ---- */
 
 /** A deform that needs the points or the cells. With a matrix it only chooses cells, and move is not called. */
 public interface MeshDeform extends GeometryDeform
@@ -351,10 +351,11 @@ public interface MeshDeform extends GeometryDeform
     /** Whether the cells move apart from each other, so they cannot share their points. */
     boolean splits();
 
-    /** Moves all the points of a bone at once. */
+    /** Moves all the points of a bone at once, in the space of the root of the form. */
     void move(GeometryPoints points);
 
-    /** Whether a cell is drawn. */
+    /** Whether it leaves cells out, and whether one of them is drawn. */
+    boolean choosesCells();
     boolean keeps(GeometryCell cell);
 
     /** Writes everything its result depends on, so a mesh is only used again when it is the same. */
@@ -418,27 +419,28 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - A copy that is left in the world with a live pose (*Position*, *Follow all*) does not travel, so only its limbs smear. A frozen one keeps the smear of the moment it was taken.
 - The copies are drawn before the actor. One that shows the present (an Array with no delay) has the motion of the frame before while things move.
 
-**Mesh engine (names to confirm in SF6):**
+**Mesh engine (as it is in the code, SF6):**
 
-- **`GeometryPiece`**: the bones of the piece, its box and its spaces. **`GeometryFace`**: 3 or 4 corners with their normals and UV. **`GeometryEdge`**: two ends at rest with their bones, and the length in blocks. **`FaceGrid`**: the cut, as
-  points shared by the cells around them. A quad is a grid (with the larger of two opposite edges); a triangle is split by the edges that ask for it. The place of a point on the texture never changes, so per frame only positions and normals are made, once per point.
-- **A new point is a mix of two ends**, with its place, its texture, its colour and its path mixed too, after the skinning and the morphs. So a cut does not have to know about weights nor shape keys, and it is decided on the mesh at rest with no
-  shape key, or it would change while a face smiles.
-- **Points are shared by where they are.** What moves a point is its place and its bones, so the corners that agree on both are moved once (`OutlineWeld` already joins them for the outlines). The normals are made once per place **and** normal at rest, so a hard edge stays
-  hard and a smooth one smooth.
-- A cell that is left out is only missing from the **list of cells**. The points do not change.
-- The grid has two layouts, **shared** and **split** (section 18). Smear only uses the shared one; the split one is written and checked in SF6, as it would mean cutting the mesh again later.
-- **`GeometryCell`**: what a cell is, the same in every frame: its bone, its piece (the cube), its face, its place in the grid and on the texture, and its centre at rest.
-  In a structure the piece is the block. Its bone, piece and face can always be read, as points are only shared inside a face. Its place in the grid and its centre
-  mean something to `move` only when the cells split; a shared point belongs to several.
-- **`GeometryPoints`**: the points of one bone, in plain arrays, with the cell of each one when they are split. A deform gets all of them in one call: what is the same for the whole bone (its direction, its box) is worked out once,
-  and a loop over an array is what Java runs best.
-- **`GeometryDriver`** runs the deforms of a piece in stack order over its faces and makes the normals again, **once, at the end**, whatever the number of deforms. It is the only one that does.
-- **A posed mesh is kept by what shaped it** (the path of the bone in its own space, the bend, the parameters read) and not by who drew it. The space of the bone does not
-  depend on the camera, so the world, the shadow, the glint and a paused film share one mesh. About 16 are kept per model, the one used longest ago is
-  written again, and one that a queued translucent draw still needs is not touched until the end of the frame.
+- **`GeometryMesh`** is all the engine is given: triangles as a buffer has them, with the bone of each corner. Two that follow each other and make a parallelogram are one face of 4 corners; any other four stay as the two triangles that are drawn. **For a cubic model they come from one place**, `LimbTriangles`, which also
+  makes the buffers of the limbs: an edit (section 22) goes there.
+- **Its structure is apart from where its corners are** (`MeshTopology`): the faces, which corners stand at one place, the edges and the last cuts. A joint that moves or a shape key only gives other positions (`GeometryMesh#reshape`), unless two corners that were one part, and then it is made again. It halves the time of a limb that bends.
+- **What decides a cut is the edge at rest**, with no joint and no shape key. The parts go up to a power of 2, 16 at most, so the points of a coarse cut are among the ones of a fine one.
+- **`FaceGrid`**: every face is a grid with the larger of two opposite edges on each side. A triangle is one too, with a corner as its first row: the one in front of the edge that needs the fewest parts, so a long and thin one is cut across.
+- **Loose points.** That larger side leaves a face with points on an edge that its neighbour does not have. They follow the straight line between the ones both have, or the mesh would open there (this was missing in the plan). Checked with 467,600 triangles whose edges were cut at random: closed to the last decimals of a float.
+- **`CutMesh`** keeps each point as a mix of the corners of its face, so a cut serves any pose. A **place** is what is moved, once for all the faces around it; a **point** is a place with a light and a spot on the texture. A place between two bones goes with both.
+- **The normals lean on the surface as they did at rest** (`SurfaceStand`), instead of being the ones of the cells. So a face that is lit as round goes on being so, what is not moved keeps its own to the last bit, and one that is stretched leans the other way.
+- **Two layouts, shared and split** (section 18). In the split one each cell has its points and `GeometryPoints#cell` says which one it is.
+- **`GeometryCell`**: its bone, piece, face, place in the grid, and its middle at rest and on the texture. A cell that is left out is only missing from the triangles that are written.
+- **`GeometryDriver`** cuts, moves in the order of the stack (a matrix among the deforms too), turns the normals once at the end and writes the triangles. It is the only one that does.
+- **The shared points are written out per corner** (`DeformedMesh`), so the soft queue and the sides of the shells go on with their ranges. The gain is kept on the CPU and given up in the data that is sent.
+- **`BoneDeform`** is what a limb takes to its draw: the chain, where the bone is and the key. It is in `GroupShape`, next to the matrix of Simple, so the poses that wait in a queue have it. When the chain has a matrix and also chooses cells, the mesh is only cut and the matrix does the rest (SF8).
+- **`LimbMeshes`** answers `ModelInstance#getDrawVao`, the box of a limb and the draw without a buffer: first the joint, then the deforms. It keeps the last 8 shapes of each limb, as the joints did, and finds them by their key and not by who asks, so the passes of a frame share one and a queued draw finds its own or makes it again.
+- **`GeometrySource#hasMesh`** says who can move points: only the cubic model for now. The effects read it in `GeometryContext#mesh`.
 - A twist or a taper later writes `move` and `cuts` and works in every form at once. That is the test of the design.
 - A bevel does not fit here and should not: it is of the **Edit** family. What it asks of these phases is in section 22.
+- **Measured outside the game:** a limb of 12 faces cut into 468 triangles, 36 µs; one that bends and is deformed but not cut, 80 µs; the same with 3,248 triangles, 320 µs; 2,048 triangles with no cuts, 250 µs. The tangents and the sending are not in it.
+
+**For SF7:** the shells of the outline (`BentVaos`) still take only the joint, and the sides and planes of their walls have to follow the cut (`DeformedMesh#sources` says which triangle each one comes from). A stretched limb whose points are moved has no matrix, so what is worn and held on it needs SF7b.
 
 **Openness.** The contract is internal until a second geometry modifier has used it. Then it is documented for addons, which already register modifier types.
 
@@ -567,7 +569,7 @@ variables and one set of texts.
 | Class | Layer | Role |
 |---|---|---|
 | `modifiers/geometry/`: `IGeometryModifier`, `GeometryTarget`, `GeometryEffect`, `GeometryDeform`, `GeometryTable`, `GeometryPiece`, `GeometrySource`, `GeometryContext`, `GeometryChain`, `GeometryChains`, `GeometryAbove` | Domain, new (SF1a) | The core of section 7 |
-| `modifiers/geometry/mesh/`: `MeshDeform`, `GeometryFace`, `GeometryEdge`, `FaceGrid`, `GeometryPoints`, `GeometryCell`, `GeometryKey`, `GeometryDriver` | Domain, new (SF6) | The mesh engine of section 7 |
+| `modifiers/geometry/mesh/`: `MeshDeform`, `GeometryMesh`, `MeshTopology`, `GeometryFace`, `GeometryEdge`, `FaceGrid`, `CutMesh`, `CutRest`, `SurfaceStand`, `GeometryPoints`, `GeometryCell`, `GeometryKey`, `BoneDeform`, `GeometryDriver`, `DeformedMesh` | Domain, new (SF6) | The mesh engine of section 7 |
 | `modifiers/runtime/`: `PieceReach` | Domain, new (SF1a) | The pieces a modifier reaches (the form, or a bone and its children, or each bone apart) and the weight of each one, next to `LimbReach` and `PoseReach`. Motion Lines uses it too |
 | `modifiers/motion/`: `MotionSource`, `MotionSample`, `MotionPath`, `MotionPaths`, `MotionFrame`, `MotionSettings`, `MotionTolerance`, `PieceMotion`, `MotionModifier` | Domain, new (SF1b) | What the draws give, the path of each point, which motion counts, the direction, length and speed of a piece, shared parameters |
 | `modifiers/smear/`: `SmearModifier`, `SmearEffect`, `SmearDeform` (SF1b), `SmearModifierType`, `SmearVariables` (SF4), `SmearMode` (SF7) | Domain, new | The modifier and its maths |
@@ -581,7 +583,8 @@ variables and one set of texts.
 | `forms/renderers/model/`: `ModelFormGeometry`, `ModelGeometrySource`; `modifiers/geometry/DrawnParts`, `cubic/render/LimbBoxes` (client) | Adapter, new (SF3) | The chains of a draw of a cubic model, its limbs as they are posed, and the boxes of limbs, items, armor and forms |
 | `modifiers/motion/` (client): `MotionBakes`, `MotionBake`, `MotionScene`, `LiveMotion`; `film/FilmMotion` | Adapter, new (SF2) | Record what is drawn, evaluate the past of a film |
 | `CopyAdapters` | Adapter, changed | The bake is armed by whoever needs it, with the longest window |
-| `cubic/render/DeformedLimbCache` | Adapter, new | The mesh of a limb deformed for one draw, over `BentLimbCache` |
+| `cubic/render/`: `LimbTriangles`, `LimbMesh`, `DeformedLimb`, `LimbMeshes` | Adapter, new (SF6) | The faces of a limb at rest, and its shapes: bent, deformed, or both |
+| `modifiers/geometry/ShapedStack` | Adapter, new (SF6) | A stack that knows what a geometry modifier did to it, for the shells around a form |
 | `ModelInstance`, `CubicVAORenderer`, `CubicCubeRenderer`, `ModelFormSoftDraw`, `BentVaos`, `ArmorBends`, `ModelFormEquipmentPass` | Adapter, changed | Ask the seam |
 | `forms/renderers/utils/DeformingVertexConsumer` | Adapter, new | The vertex stream |
 | `CustomVertexConsumerProvider` | Adapter, changed | A slot of its own for the deform, over the tint one |
@@ -610,7 +613,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF3** ✅ | Simple on cubic models: form and limbs, held items, armor, head slot, body parts, and the passes of section 7 | **High** · reasoning high |
 | **SF4** ✅ | Type registered, panel, tracks, variables, the 22 languages. **First phase that can be tried in the game** | **Medium** · reasoning low |
 | **SF5** ✅ | Simple on the other forms (section 8), copies of the Trail and the Array | **Medium** · reasoning medium |
-| **SF6** | Mesh engine of section 7: `MeshDeform`, driver, cuts by edge for quads and triangles, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
+| **SF6** ✅ | Mesh engine of section 7: `MeshDeform`, driver, cuts by edge for quads and triangles, `FaceGrid` with shared or split points and cells left out, `GeometryCell`, cache by key, the seam of the cubic model. Nothing changes on screen | **High** · reasoning high |
 | **SF7** | Curved on cubic models and the meshes of the other formats that end as one: body, outline shells, glint, colour, soft queue, shadow | **High** · reasoning high |
 | **SF7b** | Vertex stream adapter, with held items, armor, head slot and elytra | **High** · reasoning high |
 | **SF8** | Dissolve: parameters, panel, languages; every adapter that exists gets it | **Medium** · reasoning medium |
@@ -666,6 +669,7 @@ In the game (the author, or on request):
 - [ ] Pause, edit a key and move it: the smear follows. Step Interpolation of 2 and 5 ticks: the smear stays for the whole hold.
 - [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
 - [ ] An outline (Geometry) around the form and around every cube, with a long smear: as thick as without it.
+- [ ] After SF6, with no smear: a model with cubes, an OBJ, one with shape keys and one whose limbs bend look as before, with and without a shader pack. The outline (Geometry) of a block, an item and a structure with a long smear is as thick as without it.
 - [ ] A body part with physics, a particle emitter and a rope on a limb that smears: they do not jump.
 - [ ] Two body parts on different bones, with an outline (Geometry) only on the first one: the second one stays on its bone, and the items keep their smear. The same with a translucent form.
 - [ ] A label that faces the camera, and a framebuffer with particles inside, on a limb that smears.
@@ -695,7 +699,7 @@ In the game (the author, or on request):
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
 - **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, is hardly
   seen with the short window by default.
-- **The outline (Geometry) of a form without bones** (item, block, structure, flat forms) gets thicker the way the form is stretched, as it does with a scale that is not the same on every side. Each family makes its shell by itself, in the space of the form. To look at in SF6, which has to touch the shells anyway.
+- **The outline (Geometry) of a flat form** (billboard, image, video, framebuffer, label, extruded) gets thicker the way the form is stretched. Its shell is made from the image, and SF10 replaces it with `FlatMesh`. The one of a block, an item or a structure stays as thick as it was since SF6: the stack of the form knows what part of it is the smear (`ShapedStack`).
 - **What a mob draws without cubes on one bone** (the block of an enderman, the mushrooms of a mooshroom) goes with the whole form but not with a chosen limb.
 - **The copies after a jump.** Until what was drawn reaches back to them, their past is worked out in each frame: some evaluations more for each copy. To be measured in the game with a long Trail.
 - **A limb scaled to exactly 0 along one side** has no way back to its own space, so it is drawn with no smear.

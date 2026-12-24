@@ -175,7 +175,7 @@ final class OutlineRecordedHullEffects
                         OutlineLayerPaint paint = new OutlineLayerPaint(shader, true, bounds, true, shade, OutlineGeometryRenderer.Redraw.GLOW, mask, lit, null, atlas, base, false);
 
                         paint = effect ? paint.asEffect() : paint;
-                        paint.drawLayer(stack, OutlineRecordedHulls.shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
+                        paint.drawLayer(OutlineRecordedHulls.around(handle, stack, layer), OutlineRecordedHulls.shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
                     }
                 }
             }
@@ -254,7 +254,7 @@ final class OutlineRecordedHullEffects
 
                     try (OutlineCut.Scope hidden = cut.open(program, 1))
                     {
-                        ModelVAORenderer.renderRange(program, shell.vao(), stack, tint.r, tint.g, tint.b, flat[3], lit, OutlineImmediateLayers.OVERLAY, 0, count);
+                        ModelVAORenderer.renderRange(program, shell.vao(), OutlineRecordedHulls.around(handle, stack, layer), tint.r, tint.g, tint.b, flat[3], lit, OutlineImmediateLayers.OVERLAY, 0, count);
                     }
                 }
             }

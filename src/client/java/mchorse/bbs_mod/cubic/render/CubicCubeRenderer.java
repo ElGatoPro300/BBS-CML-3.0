@@ -53,7 +53,7 @@ public class CubicCubeRenderer implements ICubicRenderer
 
     private ModelVertex modelVertex = new ModelVertex();
     private ShapeKeys shapeKeys;
-    private BentLimbCache bends;
+    private LimbMeshes meshes;
 
     public static void moveToPivot(MatrixStack stack, Vector3f pivot)
     {
@@ -115,10 +115,10 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.a = a;
     }
 
-    /** Lets the limbs bend: the shapes come from the cache of the model. */
-    public CubicCubeRenderer withBends(BentLimbCache bends)
+    /** Lets the limbs change: the shapes come from the ones the model keeps. */
+    public CubicCubeRenderer withMeshes(LimbMeshes meshes)
     {
-        this.bends = bends;
+        this.meshes = meshes;
 
         return this;
     }
@@ -132,11 +132,11 @@ public class CubicCubeRenderer implements ICubicRenderer
     @Override
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
     {
-        BentLimb limb = this.bends == null ? null : this.bends.get(group, this.shapeKeys);
+        LimbMesh limb = this.meshes == null ? null : this.meshes.get(group, this.shapeKeys);
 
         if (limb != null)
         {
-            this.renderBent(builder, stack, group, limb);
+            this.renderLimb(builder, stack, group, limb);
 
             return false;
         }
@@ -215,8 +215,8 @@ public class CubicCubeRenderer implements ICubicRenderer
         stack.pop();
     }
 
-    /** Draws a limb as its joint bends it, in place of its cubes and meshes. */
-    private void renderBent(BufferBuilder builder, MatrixStack stack, ModelGroup group, BentLimb limb)
+    /** Draws a limb as it is now, in place of its cubes and meshes. */
+    private void renderLimb(BufferBuilder builder, MatrixStack stack, ModelGroup group, LimbMesh limb)
     {
         float[] positions = limb.getPositions();
         float[] normals = limb.getNormals();

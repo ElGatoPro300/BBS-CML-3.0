@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
@@ -311,7 +312,7 @@ public final class OutlineRecordedHulls
 
         try
         {
-            ModelVAORenderer.renderRange(BBSShaders.getOutlineMask(), shell.vao(), stack, 1F, 1F, 1F, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, OutlineImmediateLayers.OVERLAY, 0, count);
+            ModelVAORenderer.renderRange(BBSShaders.getOutlineMask(), shell.vao(), around(handle, stack, layer), 1F, 1F, 1F, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, OutlineImmediateLayers.OVERLAY, 0, count);
         }
         finally
         {
@@ -403,7 +404,7 @@ public final class OutlineRecordedHulls
 
                 try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, grown(bounds, layer.inflate()), stack))
                 {
-                    paint.drawLayer(stack, shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
+                    paint.drawLayer(around(handle, stack, layer), shellDraw(handle, paint, layer), true, layer.style(), layer.inflate(), opacity);
                 }
             };
             List<OutlineGeometryLayer> sorted = mask == 0 ? List.of() : layers.stream().filter((layer) -> OutlineGeometryPaint.fades(layer.style()) || !solid && OutlineGeometryPaint.overBody(layer.style()) > 0F).toList();
@@ -486,6 +487,12 @@ public final class OutlineRecordedHulls
         double by = inflate / 16D;
 
         return new ColorBounds(bounds.minX() - by, bounds.minY() - by, bounds.minZ() - by, bounds.maxX() + by, bounds.maxY() + by, bounds.maxZ() + by);
+    }
+
+    /** The stack the hull of a layer is drawn with: as far from the form as without the geometry modifiers. */
+    static MatrixStack around(Handle handle, MatrixStack stack, OutlineGeometryLayer layer)
+    {
+        return ShapedStack.around(stack, handle.hull.box(), layer.inflate() / 16F);
     }
 
     /** The geometry of a layer for the painter: the hull at the width of the layer, with the colors or the coordinate of the gradient the painter asks the vertices to carry. */

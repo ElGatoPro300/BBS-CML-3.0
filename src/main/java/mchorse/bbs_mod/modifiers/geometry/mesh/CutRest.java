@@ -1,0 +1,169 @@
+package mchorse.bbs_mod.modifiers.geometry.mesh;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** A mesh with one of its cuts, before anything is moved: where its points are, how they are lit and where they are on the texture. Zero-UI. */
+final class CutRest
+{
+    private final GeometryMesh mesh;
+    private final CutMesh cut;
+    /** Three for each place. */
+    private final float[] positions;
+    /** Three for each normal. */
+    private final float[] normals;
+    /** Two for each point. */
+    private final float[] uvs;
+    /** How the surface stands around each normal, and the normal as seen from there: it is not the way the cells face when they are lit as if they were round. */
+    private float[] leaning;
+    private List<GeometryCell> cells;
+
+    /** A mix of two lights is shorter than them. */
+    private static void normalize(float[] values, int at)
+    {
+        float length = (float) Math.sqrt(values[at] * values[at] + values[at + 1] * values[at + 1] + values[at + 2] * values[at + 2]);
+
+        for (int i = at; length > 0F && i < at + 3; i++)
+        {
+            values[i] /= length;
+        }
+    }
+
+    CutRest(GeometryMesh mesh, CutMesh cut)
+    {
+        this.mesh = mesh;
+        this.cut = cut;
+        this.positions = new float[cut.places().size() * 3];
+        this.normals = new float[cut.normals().size() * 3];
+        this.uvs = new float[cut.pointCount() * 2];
+
+        for (int i = 0; i < cut.places().size(); i++)
+        {
+            cut.places().get(i).write(mesh.positions(), 3, this.positions, i * 3);
+        }
+
+        for (int i = 0; i < cut.normals().size(); i++)
+        {
+            cut.normals().get(i).write(mesh.normals(), 3, this.normals, i * 3);
+
+            if (cut.normals().get(i).corner() < 0)
+            {
+                normalize(this.normals, i * 3);
+            }
+        }
+
+        for (int i = 0; i < cut.pointCount(); i++)
+        {
+            cut.writeUv(mesh, i, this.uvs, i * 2);
+        }
+    }
+
+    CutMesh cut()
+    {
+        return this.cut;
+    }
+
+    float[] positions()
+    {
+        return this.positions;
+    }
+
+    float[] normals()
+    {
+        return this.normals;
+    }
+
+    List<GeometryCell> cells()
+    {
+        if (this.cells == null)
+        {
+            this.cells = new ArrayList<>(this.cut.cellCount());
+
+            for (int i = 0; i < this.cut.cellCount(); i++)
+            {
+                this.cells.add(new GeometryCell(this.mesh, this.cut, i));
+            }
+        }
+
+        return this.cells;
+    }
+
+    /**
+     * The normals once the places are moved: each one leans on the surface as it did at rest, so a face goes on being lit as round, and one that is stretched
+     * leans the other way.
+     *
+     * @param positions three for each place
+     * @return three for each normal
+     */
+    float[] normals(float[] positions)
+    {
+        if (this.leaning == null)
+        {
+            this.leaning = SurfaceStand.lean(SurfaceStand.of(this.cut, this.positions), this.normals);
+        }
+
+        return SurfaceStand.stand(SurfaceStand.of(this.cut, positions), this.leaning, this.normals);
+    }
+
+    /**
+     * Writes the cells as triangles, in the order of their pieces.
+     *
+     * @param positions three for each place
+     * @param normals   three for each normal
+     * @param kept      whether each cell is drawn, or {@code null} for all of them
+     */
+    DeformedMesh write(float[] positions, float[] normals, boolean[] kept)
+    {
+        DeformedMesh.Writer writer = new DeformedMesh.Writer(this.mesh.pieces(), this.cut.cellCount() * 2);
+        float[] middle = new float[2];
+        int lastFace = -1;
+
+        for (int cell = 0; cell < this.cut.cellCount(); cell++)
+        {
+            if (kept != null && !kept[cell])
+            {
+                continue;
+            }
+
+            int index = this.cut.faceOf(cell);
+            GeometryFace face = this.mesh.faces().get(index);
+            int[] corners = this.cut.pointsOf(cell);
+
+            if (index != lastFace)
+            {
+                this.writeMiddle(face, middle);
+                lastFace = index;
+            }
+
+            for (int second = corners[0] == corners[1] ? 2 : 1; second < 3; second++)
+            {
+                writer.triangle(face.piece(), face.source());
+
+                for (int i = 0; i < 3; i++)
+                {
+                    int point = corners[i == 0 ? 0 : second + i - 1];
+
+                    writer.corner(positions, this.cut.placeOf(point) * 3, normals, this.cut.normalOf(point) * 3, this.uvs, point * 2, middle);
+                }
+            }
+        }
+
+        return writer.finish();
+    }
+
+    /** The middle of a face on the texture, which the shader packs ask for at every point of it. */
+    private void writeMiddle(GeometryFace face, float[] out)
+    {
+        float[] uvs = this.mesh.uvs();
+
+        for (int axis = 0; axis < 2; axis++)
+        {
+            out[axis] = 0F;
+
+            for (int corner : face.corners())
+            {
+                out[axis] += uvs[corner * 2 + axis] / face.corners().length;
+            }
+        }
+    }
+}

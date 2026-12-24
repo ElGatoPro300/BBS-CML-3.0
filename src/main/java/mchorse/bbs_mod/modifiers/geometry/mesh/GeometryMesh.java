@@ -1,0 +1,146 @@
+package mchorse.bbs_mod.modifiers.geometry.mesh;
+
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Faces at rest, before any deform: the only thing the engine is given, whatever they come from. A modifier that makes new faces (a bevel) goes before this,
+ * and gives another mesh. It never changes, so who keeps something made of it compares the mesh itself. Zero-UI.
+ */
+public final class GeometryMesh
+{
+    /** The most parts an edge is cut into. */
+    public static final int MAX_PARTS = 16;
+
+    private final MeshTopology topology;
+    private final float[] positions;
+    private final float[] normals;
+    private final float[] uvs;
+    private List<GeometryEdge> edges;
+    /** The rest of the last cut that was asked for. */
+    private CutRest rest;
+
+    /**
+     * The triangles of one bone, as a buffer has them. Two that follow each other and make a parallelogram are one face.
+     *
+     * @param positions three for each corner, in blocks
+     * @param pieces    the first corner and the number of corners of each piece, in their order
+     * @param rest      the positions without joints nor shape keys, which the cuts are chosen by: they do not change while a limb bends or a face smiles
+     */
+    public static GeometryMesh ofTriangles(String bone, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest)
+    {
+        String[] bones = new String[positions.length / 3];
+
+        Arrays.fill(bones, bone);
+
+        return ofTriangles(bones, positions, normals, uvs, pieces, rest);
+    }
+
+    /** @param bones the bone of each corner; a point between two of them goes with both */
+    public static GeometryMesh ofTriangles(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, float[] rest)
+    {
+        return new GeometryMesh(new MeshTopology(bones, positions, normals, uvs, pieces, rest), positions, normals, uvs);
+    }
+
+    private GeometryMesh(MeshTopology topology, float[] positions, float[] normals, float[] uvs)
+    {
+        this.topology = topology;
+        /* Who gives them may write another shape on them */
+        this.positions = positions.clone();
+        this.normals = normals.clone();
+        this.uvs = uvs.clone();
+    }
+
+    /**
+     * The same faces with their corners at another place, which is much faster than finding them again.
+     *
+     * @return {@code null} when they are not the same faces any more, as two corners that were one are apart
+     */
+    public GeometryMesh reshape(float[] positions, float[] normals, float[] uvs)
+    {
+        return this.topology.fits(positions, normals, uvs) ? new GeometryMesh(this.topology, positions, normals, uvs) : null;
+    }
+
+    /** What the faces are in, in the order they are drawn; one can be left with no faces. */
+    public int pieces()
+    {
+        return this.topology.pieces;
+    }
+
+    public List<GeometryFace> faces()
+    {
+        return Collections.unmodifiableList(this.topology.faces);
+    }
+
+    /** The bones that move some corner. */
+    public List<String> bones()
+    {
+        return this.topology.names;
+    }
+
+    /** Every edge, once. */
+    public List<GeometryEdge> edges()
+    {
+        if (this.edges == null)
+        {
+            this.edges = new ArrayList<>(this.topology.edgePlaces.size());
+
+            for (int i = 0; i < this.topology.edgePlaces.size(); i++)
+            {
+                int a = this.topology.placeCorners.get(this.topology.edgePlaces.get(i)[0]);
+                int b = this.topology.placeCorners.get(this.topology.edgePlaces.get(i)[1]);
+
+                this.edges.add(new GeometryEdge(this.bone(a), this.bone(b), this.position(a), this.position(b), this.topology.edgeLengths.get(i)));
+            }
+        }
+
+        return this.edges;
+    }
+
+    String bone(int corner)
+    {
+        return this.topology.bones[corner];
+    }
+
+    private Vector3f position(int corner)
+    {
+        return new Vector3f(this.positions[corner * 3], this.positions[corner * 3 + 1], this.positions[corner * 3 + 2]);
+    }
+
+    /** Three for each corner. */
+    float[] positions()
+    {
+        return this.positions;
+    }
+
+    float[] normals()
+    {
+        return this.normals;
+    }
+
+    /** Two for each corner. */
+    float[] uvs()
+    {
+        return this.uvs;
+    }
+
+    /**
+     * @param parts how many parts each edge is cut into, powers of 2
+     * @param split whether each cell has points of its own
+     */
+    CutRest cut(int[] parts, boolean split)
+    {
+        CutMesh cut = this.topology.cut(parts, split);
+
+        if (this.rest == null || this.rest.cut() != cut)
+        {
+            this.rest = new CutRest(this, cut);
+        }
+
+        return this.rest;
+    }
+}

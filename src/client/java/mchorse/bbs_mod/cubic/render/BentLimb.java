@@ -1,27 +1,21 @@
 package mchorse.bbs_mod.cubic.render;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.bend.BendDeformer;
 import mchorse.bbs_mod.cubic.bend.BendMesh;
-import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
-import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
 import org.joml.Vector3f;
 
-/** The geometry of a limb bent by one angle, with the buffer it is drawn from (made on the first draw that needs it). */
-public final class BentLimb
+import java.util.List;
+
+/** The geometry of a limb bent by one angle. */
+public final class BentLimb extends LimbMesh
 {
     private final Vector3f angle = new Vector3f();
     private ShapeKeys keys;
     private BendMesh mesh;
-    private float[] positions = new float[0];
-    private float[] normals = new float[0];
-    private float[] uvs = new float[0];
-    private float[] box;
-    private ModelVAO vao;
-    /** Whether the buffer still has the shape of a former angle. */
-    private boolean stale;
+    private GeometryMesh faces;
 
     boolean matches(Vector3f angle, ShapeKeys keys)
     {
@@ -41,85 +35,51 @@ public final class BentLimb
 
         this.angle.set(angle);
         this.keys = keys == null ? null : keys.copy();
-        this.stale = true;
-        this.box = null;
+        this.faces = null;
+        this.change();
 
         mesh.deform(deformer, this.positions, this.normals, this.uvs);
     }
 
-    public int getVertexCount()
+    /**
+     * The same geometry for the geometry modifiers, made when one asks for it.
+     *
+     * @param last the one of another angle, which most of the time has the same faces, or {@code null}
+     */
+    GeometryMesh getFaces(String bone, GeometryMesh last)
     {
-        return this.mesh.getVertexCount();
-    }
-
-    /** Three per vertex, in the space of the vertices of the model (blocks). */
-    public float[] getPositions()
-    {
-        return this.positions;
-    }
-
-    public float[] getNormals()
-    {
-        return this.normals;
-    }
-
-    public float[] getUvs()
-    {
-        return this.uvs;
-    }
-
-    /** The box around the limb as min x, y, z then max x, y, z, in the space of its vertices. */
-    public float[] getBox()
-    {
-        if (this.box == null)
+        if (this.faces == null)
         {
-            this.box = new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
-
-            for (int i = 0; i < this.positions.length; i++)
-            {
-                this.box[i % 3] = Math.min(this.box[i % 3], this.positions[i]);
-                this.box[i % 3 + 3] = Math.max(this.box[i % 3 + 3], this.positions[i]);
-            }
+            this.faces = last == null ? null : last.reshape(this.positions, this.normals, this.uvs);
         }
 
-        return this.box;
-    }
-
-    /** Render thread only. */
-    public ModelVAO getVao()
-    {
-        if (this.vao == null || this.stale)
+        if (this.faces == null)
         {
-            float[] tangents = BBSRendering.calculateTangents(this.positions, this.normals, this.uvs);
-
-            if (this.vao == null)
-            {
-                this.vao = new ModelVAO(new ModelVAOData(this.positions, this.normals, tangents, this.uvs));
-                this.vao.setMidTexCoords(this.mesh.getMiddles());
-            }
-            else
-            {
-                this.vao.updateGeometry(this.positions, this.normals, tangents);
-                this.vao.setTexCoords(this.uvs);
-            }
-
-            CubicVAOBuilderRenderer.setPieces(this.vao, this.mesh.getPieces(), this.positions);
-
-            this.stale = false;
+            this.faces = GeometryMesh.ofTriangles(bone, this.positions, this.normals, this.uvs, this.getPieces(), this.mesh.createRest());
         }
 
-        return this.vao;
+        return this.faces;
     }
 
+    @Override
+    protected float[] getMiddles()
+    {
+        return this.mesh.getMiddles();
+    }
+
+    @Override
+    protected List<int[]> getPieces()
+    {
+        return this.mesh.getPieces();
+    }
+
+    @Override
     void delete()
     {
-        if (this.vao != null)
-        {
-            this.vao.delete();
-            this.vao = null;
-        }
+        super.delete();
 
         this.mesh = null;
+        this.faces = null;
         this.keys = null;
     }
 }

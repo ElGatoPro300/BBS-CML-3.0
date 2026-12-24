@@ -293,7 +293,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
                 this.preview.materialNames = current.materialNames;
                 this.preview.materialOwners = current.materialOwners;
                 this.preview.applyConfig(this.settings.toData().asMap());
-                this.preview.borrowBentLimbs(current);
+                this.preview.borrowLimbMeshes(current);
                 /* Borrow the loaded buffers without taking ownership or forcing a different draw path. */
                 if (!this.preview.onCpu)
                 {

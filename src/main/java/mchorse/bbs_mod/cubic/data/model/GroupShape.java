@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.cubic.data.model;
 
+import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix3f;
@@ -12,9 +14,29 @@ import org.joml.Vector3f;
  *
  * @param position for its points, in the space of its faces (blocks)
  * @param normal   for its normals, which do not keep their length
+ * @param faces    what is done to its faces before that, point by point, or {@code null}
  */
-public record GroupShape(Matrix4f position, Matrix3f normal)
+public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces)
 {
+    /**
+     * @param chain    what is done to the limb, or {@code null}
+     * @param position from the space of its faces to the root, as it is drawn
+     * @param normal   the same for its normals
+     * @return the shape, or {@code null} for nothing
+     */
+    public static GroupShape of(GeometryChain chain, Matrix4f position, Matrix3f normal)
+    {
+        BoneDeform faces = BoneDeform.of(chain, position);
+        GroupShape shape = chain == null || chain.matrix() == null ? null : of(chain.matrix(), position, normal);
+
+        if (faces == null)
+        {
+            return shape;
+        }
+
+        return shape == null ? new GroupShape(new Matrix4f(), new Matrix3f(), faces) : new GroupShape(shape.position, shape.normal, faces);
+    }
+
     /**
      * @param deform   what is done to the limb, in the space of the root of the model
      * @param position from the space of its faces to the root, as it is drawn
@@ -27,6 +49,11 @@ public record GroupShape(Matrix4f position, Matrix3f normal)
         Matrix3f turn = new Matrix3f(normal).invert().mul(deform.normal(new Matrix3f())).mul(normal);
 
         return shape.isFinite() && turn.isFinite() ? new GroupShape(shape, turn) : null;
+    }
+
+    public GroupShape(Matrix4f position, Matrix3f normal)
+    {
+        this(position, normal, null);
     }
 
     /**
@@ -54,6 +81,6 @@ public record GroupShape(Matrix4f position, Matrix3f normal)
 
         Matrix4f shell = new Matrix4f(this.position).translate(centre).scale(scale).translate(centre.negate());
 
-        return shell.isFinite() ? new GroupShape(shell, this.normal) : this;
+        return shell.isFinite() ? new GroupShape(shell, this.normal, this.faces) : this;
     }
 }

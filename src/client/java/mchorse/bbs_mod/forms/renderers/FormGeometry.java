@@ -49,7 +49,7 @@ public class FormGeometry
         GeometryTable table = ModifierFrameTables.of(this.form).get(GeometryTable.CAPABILITY);
 
         this.bones = source.bones();
-        this.chains = GeometryChains.of(table, source, new GeometryContext(false, new MotionPaths(MotionBakes.source(this.form), facing)), context.geometryAbove);
+        this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), new MotionPaths(MotionBakes.source(this.form), facing)), context.geometryAbove);
     }
 
     public void clear()
@@ -80,7 +80,13 @@ public class FormGeometry
     /** @return the matrix that goes before the one of a bone of the source, or {@code null} */
     public final Matrix4f bone(String bone)
     {
-        return this.chains == null ? null : matrixOf(this.chains.bone(bone));
+        return matrixOf(this.chain(bone));
+    }
+
+    /** @return everything that is done to a bone of the source, for who can do more than a matrix, or {@code null} */
+    public final GeometryChain chain(String bone)
+    {
+        return this.chains == null ? null : this.chains.bone(bone);
     }
 
     /** @return the matrix that is the same for all of the form, or {@code null} when there is none, or some bones have another one */

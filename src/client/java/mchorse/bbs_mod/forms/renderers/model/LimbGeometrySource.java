@@ -4,7 +4,6 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
-import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,14 +19,7 @@ abstract class LimbGeometrySource implements GeometrySource
     /** @return the limb a bone is, or {@link PieceReach#FORM} when the model does not have it */
     static String limbOf(ModelInstance model, String bone)
     {
-        String owner = model.materialOwners.get(bone);
-
-        if (owner != null && model.model.getBone(owner) != null)
-        {
-            return owner;
-        }
-
-        return model.model.getBone(bone) == null ? PieceReach.FORM : bone;
+        return model.limbOf(bone);
     }
 
     /**

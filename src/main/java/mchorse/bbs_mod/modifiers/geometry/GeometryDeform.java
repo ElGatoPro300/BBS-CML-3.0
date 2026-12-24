@@ -10,4 +10,10 @@ public interface GeometryDeform
      *         {@code null} when only the points can tell. It is read and never changed
      */
     Matrix4f matrix();
+
+    /** Whether it has something to ask of the faces, with a matrix or without it: see {@link mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform}. */
+    default boolean needsMesh()
+    {
+        return false;
+    }
 }

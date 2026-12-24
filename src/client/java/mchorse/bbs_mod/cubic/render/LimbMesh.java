@@ -1,0 +1,124 @@
+package mchorse.bbs_mod.cubic.render;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
+import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
+
+import java.util.List;
+
+/** The geometry of a limb when it is not the one it has at rest, with the buffer it is drawn from (made on the first draw that needs it). */
+public abstract class LimbMesh
+{
+    protected float[] positions = new float[0];
+    protected float[] normals = new float[0];
+    protected float[] uvs = new float[0];
+    private float[] box;
+    private ModelVAO vao;
+    /** The middles the buffer has. */
+    private float[] middles;
+    /** Whether the buffer still has a former shape. */
+    private boolean stale;
+
+    /** Two for each corner: the middle on the texture of the whole face it is of. */
+    protected abstract float[] getMiddles();
+
+    /** The first corner and the number of corners of each piece. */
+    protected abstract List<int[]> getPieces();
+
+    /** The geometry is another one now. */
+    protected final void change()
+    {
+        this.box = null;
+        this.stale = true;
+    }
+
+    public final int getVertexCount()
+    {
+        return this.positions.length / 3;
+    }
+
+    /** Three per vertex, in the space of the vertices of the model (blocks). */
+    public final float[] getPositions()
+    {
+        return this.positions;
+    }
+
+    public final float[] getNormals()
+    {
+        return this.normals;
+    }
+
+    public final float[] getUvs()
+    {
+        return this.uvs;
+    }
+
+    /** The box around the limb as min x, y, z then max x, y, z, in the space of its vertices; {@code null} when nothing of it is drawn. */
+    public final float[] getBox()
+    {
+        if (this.box == null && this.positions.length > 0)
+        {
+            this.box = new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+
+            for (int i = 0; i < this.positions.length; i++)
+            {
+                this.box[i % 3] = Math.min(this.box[i % 3], this.positions[i]);
+                this.box[i % 3 + 3] = Math.max(this.box[i % 3 + 3], this.positions[i]);
+            }
+        }
+
+        return this.box;
+    }
+
+    /** Render thread only. */
+    public final ModelVAO getVao()
+    {
+        if (this.vao == null || this.stale)
+        {
+            float[] tangents = BBSRendering.calculateTangents(this.positions, this.normals, this.uvs);
+
+            if (this.vao != null && this.vao.getVertexCount() != this.getVertexCount())
+            {
+                this.deleteVao();
+            }
+
+            if (this.vao == null)
+            {
+                this.vao = new ModelVAO(new ModelVAOData(this.positions, this.normals, tangents, this.uvs));
+            }
+            else
+            {
+                this.vao.updateGeometry(this.positions, this.normals, tangents);
+                this.vao.setTexCoords(this.uvs);
+            }
+
+            if (this.middles != this.getMiddles())
+            {
+                this.middles = this.getMiddles();
+                this.vao.setMidTexCoords(this.middles);
+            }
+
+            CubicVAOBuilderRenderer.setPieces(this.vao, this.getPieces(), this.positions);
+
+            this.stale = false;
+        }
+
+        return this.vao;
+    }
+
+    private void deleteVao()
+    {
+        if (this.vao != null)
+        {
+            this.vao.delete();
+            this.vao = null;
+            this.middles = null;
+        }
+    }
+
+    void delete()
+    {
+        this.deleteVao();
+        this.change();
+    }
+}

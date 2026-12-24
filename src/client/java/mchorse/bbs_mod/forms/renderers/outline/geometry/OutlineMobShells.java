@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -113,10 +114,7 @@ public final class OutlineMobShells
         OutlineMobLayers layers = OutlineMobLayers.of(form, picking, formPlan);
 
         Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
-        MatrixStack root = new MatrixStack();
-
-        root.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
-        root.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+        MatrixStack root = ShapedStack.copyOf(stack);
 
         Scope scope = new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds);
 
@@ -157,10 +155,7 @@ public final class OutlineMobShells
         }
 
         Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
-        MatrixStack root = new MatrixStack();
-
-        root.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
-        root.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+        MatrixStack root = ShapedStack.copyOf(stack);
 
         GroupPass first = passes.get(0);
 
@@ -247,10 +242,7 @@ public final class OutlineMobShells
     public static Scope beginMask(Form form, MatrixStack stack, int light, ColorBounds bounds)
     {
         Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
-        MatrixStack root = new MatrixStack();
-
-        root.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
-        root.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+        MatrixStack root = ShapedStack.copyOf(stack);
 
         Scope scope = new Scope(active, OutlineMobLayers.of(form, true, ColorPassPlan.EMPTY), 1F, toForm, light, root, null, ColorPassPlan.EMPTY, bounds);
 
@@ -346,7 +338,7 @@ public final class OutlineMobShells
         {
             if (this.seen.put(cuboid, Boolean.TRUE) == null)
             {
-                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone, stretch));
+                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone, stretch == null ? ShapedStack.stretchOf(this.root) : stretch));
             }
         }
 

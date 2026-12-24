@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -178,12 +179,7 @@ public final class SoftFlatDraw
     /** A stack of its own with the matrices of the top of {@code stack}, safe to keep after the caller moves on. */
     public static MatrixStack copyOf(MatrixStack stack)
     {
-        MatrixStack copy = new MatrixStack();
-
-        copy.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
-        copy.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
-
-        return copy;
+        return ShapedStack.copyOf(stack);
     }
 
     private static void replay(SoftTextureState textures, boolean cull, Runnable draw)

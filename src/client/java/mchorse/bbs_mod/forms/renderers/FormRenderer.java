@@ -21,6 +21,7 @@ import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
@@ -254,7 +255,7 @@ public abstract class FormRenderer <T extends Form>
 
                 Matrix4f undeformed = context.deform(this.geometry.whole());
 
-                this.render3D(context);
+                this.renderShaped(context);
                 context.straighten(undeformed);
 
                 if (isPicking)
@@ -487,6 +488,33 @@ public abstract class FormRenderer <T extends Form>
     protected void updateStencilMap(FormRenderingContext context)
     {
         context.stencilMap.addPicking(this.form);
+    }
+
+    /** Draws the form with a stack that knows what the geometry modifiers did to it, and leaves the one of the draw where the form leaves it. */
+    private void renderShaped(FormRenderingContext context)
+    {
+        MatrixStack stack = context.stack;
+        Matrix4f undeformed = context.getUndeformed();
+
+        if (undeformed == null)
+        {
+            this.render3D(context);
+
+            return;
+        }
+
+        context.stack = ShapedStack.of(stack, new Matrix4f(undeformed).invert());
+
+        try
+        {
+            this.render3D(context);
+        }
+        finally
+        {
+            stack.peek().getPositionMatrix().set(context.stack.peek().getPositionMatrix());
+            stack.peek().getNormalMatrix().set(context.stack.peek().getNormalMatrix());
+            context.stack = stack;
+        }
     }
 
     /** Works out what the geometry modifiers do in the draw that comes next. A form without bones is one thing. */

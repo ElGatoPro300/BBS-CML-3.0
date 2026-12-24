@@ -1,0 +1,85 @@
+package mchorse.bbs_mod.modifiers.geometry.mesh;
+
+import java.util.Arrays;
+
+/**
+ * What is left of a mesh to draw: triangles with nothing shared, as the buffers take them. It is read and never changed. Zero-UI.
+ *
+ * @param positions three for each corner, in the space the faces were given in
+ * @param uvs       two for each corner
+ * @param middles   two for each corner: the middle on the texture of the whole face it was cut from
+ * @param sources   for each triangle, the one it was cut from
+ * @param first     the first corner of each piece
+ * @param count     the corners of each piece; 0 for one that is all left out
+ */
+public record DeformedMesh(float[] positions, float[] normals, float[] uvs, float[] middles, int[] sources, int[] first, int[] count)
+{
+    /** Takes the triangles in the order of their pieces. */
+    static final class Writer
+    {
+        private final float[] positions;
+        private final float[] normals;
+        private final float[] uvs;
+        private final float[] middles;
+        private final int[] sources;
+        private final int[] first;
+        private final int[] count;
+        private int corners;
+
+        /** @param triangles the most there can be */
+        Writer(int pieces, int triangles)
+        {
+            this.positions = new float[triangles * 9];
+            this.normals = new float[triangles * 9];
+            this.uvs = new float[triangles * 6];
+            this.middles = new float[triangles * 6];
+            this.sources = new int[triangles];
+            this.first = new int[pieces];
+            this.count = new int[pieces];
+        }
+
+        void triangle(int piece, int source)
+        {
+            if (this.count[piece] == 0)
+            {
+                this.first[piece] = this.corners;
+            }
+
+            this.count[piece] += 3;
+            this.sources[this.corners / 3] = source;
+        }
+
+        void corner(float[] positions, int position, float[] normals, int normal, float[] uvs, int uv, float[] middle)
+        {
+            int three = this.corners * 3;
+            int two = this.corners * 2;
+
+            for (int axis = 0; axis < 3; axis++)
+            {
+                this.positions[three + axis] = positions[position + axis];
+                this.normals[three + axis] = normals[normal + axis];
+            }
+
+            for (int axis = 0; axis < 2; axis++)
+            {
+                this.uvs[two + axis] = uvs[uv + axis];
+                this.middles[two + axis] = middle[axis];
+            }
+
+            this.corners += 1;
+        }
+
+        DeformedMesh finish()
+        {
+            return new DeformedMesh(
+                Arrays.copyOf(this.positions, this.corners * 3), Arrays.copyOf(this.normals, this.corners * 3), Arrays.copyOf(this.uvs, this.corners * 2),
+                Arrays.copyOf(this.middles, this.corners * 2), Arrays.copyOf(this.sources, this.corners / 3), this.first, this.count
+            );
+        }
+    }
+
+    public int corners()
+    {
+        return this.positions.length / 3;
+    }
+}

@@ -26,6 +26,12 @@ public interface GeometrySource
      */
     List<GeometryPiece.Part> parts(String bone);
 
+    /** Whether who draws the form can move its points one by one, and not only put a matrix in front of its bones. */
+    default boolean hasMesh()
+    {
+        return false;
+    }
+
     /** @return the body parts that hang from a bone, as they are posed; empty when there are none */
     default List<GeometryPiece.Part> bodyParts(String bone)
     {

@@ -198,6 +198,19 @@ public final class BendMesh
         return this.rest.length / 3;
     }
 
+    /** Three per vertex, before the joint turns, in blocks from the pivot of the limb and in its axes. */
+    public float[] createRest()
+    {
+        float[] rest = this.rest.clone();
+
+        for (int i = 0; i < rest.length; i++)
+        {
+            rest[i] /= 16F;
+        }
+
+        return rest;
+    }
+
     /** Two per vertex, as the faces have them at rest. */
     public float[] getUvs()
     {
