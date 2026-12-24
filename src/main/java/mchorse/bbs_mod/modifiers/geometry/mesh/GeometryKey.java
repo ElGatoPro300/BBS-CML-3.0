@@ -32,7 +32,10 @@ public final class GeometryKey
 
     public GeometryKey add(float value)
     {
-        return this.add(Math.round(value * PRECISION));
+        float parts = value * PRECISION;
+
+        /* One that does not fit, or is not a number, goes as it is: rounded, all of them would be the same one */
+        return this.add(Math.abs(parts) < Integer.MAX_VALUE ? Math.round(parts) : Float.floatToIntBits(value));
     }
 
     public GeometryKey add(boolean value)

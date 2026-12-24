@@ -670,7 +670,7 @@ In the game (the author, or on request):
 - [ ] Pause, edit a key and move it: the smear follows. Step Interpolation of 2 and 5 ticks: the smear stays for the whole hold.
 - [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
 - [ ] An outline (Geometry) around the form and around every cube, with a long smear: as thick as without it.
-- [ ] After SF6, with no smear: a model with cubes, an OBJ, one with shape keys and one whose limbs bend look as before, with and without a shader pack. The outline (Geometry) of a block, an item and a structure with a long smear is as thick as without it.
+- [ ] After SF6, with no smear: a model with cubes, an OBJ, one with shape keys and one whose limbs bend look as before, with and without a shader pack. The outline (Geometry) of a block, an item with volume (a block item) and a structure with a long smear is as thick as without it; a flat item waits for SF10.
 - [ ] A body part with physics, a particle emitter and a rope on a limb that smears: they do not jump.
 - [ ] Two body parts on different bones, with an outline (Geometry) only on the first one: the second one stays on its bone, and the items keep their smear. The same with a translucent form.
 - [ ] A label that faces the camera, and a framebuffer with particles inside, on a limb that smears.
@@ -700,7 +700,7 @@ In the game (the author, or on request):
 - **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
 - **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, is hardly
   seen with the short window by default.
-- **The outline (Geometry) of a flat form** (billboard, image, video, framebuffer, label, extruded) gets thicker the way the form is stretched. Its shell is made from the image, and SF10 replaces it with `FlatMesh`. The one of a block, an item or a structure stays as thick as it was since SF6: the stack of the form knows what part of it is the smear (`ShapedStack`).
+- **The outline (Geometry) of a flat form** (billboard, image, video, framebuffer, label, extruded) gets thicker the way the form is stretched. Its shell is made from the image, and SF10 replaces it with `FlatMesh`. **An item that is a flat sprite** (a sword, an apple) is outlined from its image too, so it is one of these. The one of a block, an item with volume or a structure stays as thick as it was since SF6: the stack of the form knows what part of it is the smear (`ShapedStack`).
 - **What a mob draws without cubes on one bone** (the block of an enderman, the mushrooms of a mooshroom) goes with the whole form but not with a chosen limb.
 - **The copies after a jump.** Until what was drawn reaches back to them, their past is worked out in each frame: some evaluations more for each copy. To be measured in the game with a long Trail.
 - **A limb scaled to exactly 0 along one side** has no way back to its own space, so it is drawn with no smear.
