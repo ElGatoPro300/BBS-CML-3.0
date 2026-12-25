@@ -49,7 +49,13 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
      * @param weight how much the modifier acts on it, above 0 and up to 1
      */
     public record Piece(String limb, List<String> bones, float weight, BodyParts bodyParts)
-    {}
+    {
+        /** The same with the body parts along with it. */
+        public Piece along()
+        {
+            return new Piece(this.limb, this.bones, this.weight, BodyParts.ALONG);
+        }
+    }
 
     /**
      * @param prefix the body-part chain from the owner of the stack to the form being drawn ({@code ""} when the stack is the form's own)

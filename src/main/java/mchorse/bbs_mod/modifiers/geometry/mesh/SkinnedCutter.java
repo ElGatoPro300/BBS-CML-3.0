@@ -239,7 +239,7 @@ final class SkinnedCutter
 
             if (size > 0F && Math.abs(size - 1F) > ALIKE && Float.isFinite(size))
             {
-                grown[bone] = new BoneDeform(deform.chain(), new Matrix4f(deform.toRoot()).scale(size), deform.toBody(), deform.body(), deform.key());
+                grown[bone] = new BoneDeform(deform.chain(), new Matrix4f(deform.toRoot()).scale(size), deform.toBody(), deform.body(), deform.key(), deform.limb());
             }
         }
 

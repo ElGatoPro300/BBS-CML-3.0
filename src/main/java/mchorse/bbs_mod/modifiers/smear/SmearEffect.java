@@ -28,8 +28,9 @@ import java.util.List;
  * @param noise     how ragged its end is; only of the Curved mode
  * @param strength  how strong the modifier is, 0 to 1
  * @param entry     how it comes in since the motion starts
+ * @param sticks    whether the body parts are as some more faces of what they hang from
  */
-public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, float maxLength, float lead, float squash, SmearNoise noise, SmearDissolve dissolve, float strength, MotionEntry entry) implements GeometryEffect
+public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, float maxLength, float lead, float squash, SmearNoise noise, SmearDissolve dissolve, float strength, MotionEntry entry, boolean sticks) implements GeometryEffect
 {
     /** A shorter smear (blocks) cannot be seen. */
     private static final float NOTHING = 1.0E-4F;
@@ -62,6 +63,12 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
     }
 
     @Override
+    public boolean sticksBodyParts()
+    {
+        return this.sticks;
+    }
+
+    @Override
     public GeometryDeform prepare(GeometryPiece piece, GeometryContext context)
     {
         MotionPath path = context.motion().get(this.motion);
@@ -73,7 +80,7 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
     {
         float times = this.maxLength > 0F ? GeometryCarrier.times(this.motion, context.motion(), piece.parts(), context.carrier()) : 1F;
 
-        return times == 1F ? this : new SmearEffect(this.motion, this.mode, this.amount, this.maxLength * times, this.lead, this.squash, this.noise, this.dissolve, this.strength, this.entry);
+        return times == 1F ? this : new SmearEffect(this.motion, this.mode, this.amount, this.maxLength * times, this.lead, this.squash, this.noise, this.dissolve, this.strength, this.entry, this.sticks);
     }
 
     /** The vector is what is left behind. */
@@ -106,7 +113,7 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
 
         if (mesh && this.mode == SmearMode.CURVED)
         {
-            return new SmearCurve(pulls, this.lead, this.squash, this.noise, this.dissolve, simple.matrix());
+            return new SmearCurve(pulls, this.lead, this.squash, this.noise, this.dissolve, this.sticks, simple.matrix());
         }
 
         if (!mesh || this.dissolve.isNone())
@@ -115,7 +122,7 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
         }
 
         /* Simple stretches a limb from its leading side to the trailing one also in a turn */
-        return new SmearCells(simple.matrix(), new SmearTip(this.dissolve, pulls, pulls.stream().map((pull) -> new SmearSpan(pull, 0F)).toList()));
+        return new SmearCells(simple.matrix(), new SmearTip(this.dissolve, pulls, pulls.stream().map((pull) -> new SmearSpan(pull, 0F)).toList(), this.sticks));
     }
 
     /**

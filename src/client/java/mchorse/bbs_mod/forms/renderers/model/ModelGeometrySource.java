@@ -131,7 +131,7 @@ final class ModelGeometrySource extends LimbGeometrySource
 
     /** All the groups of a limb are one thing, in the space of the first of them. */
     @Override
-    GeometryPiece.Part faces(String bone)
+    public GeometryPiece.Part faces(String bone)
     {
         return this.faces.computeIfAbsent(bone, (name) ->
         {

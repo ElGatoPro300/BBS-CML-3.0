@@ -35,6 +35,12 @@ record SmearByLimb(SmearEffect all, Map<String, SmearEffect> limbs) implements G
     }
 
     @Override
+    public boolean sticksBodyParts()
+    {
+        return this.all.sticksBodyParts();
+    }
+
+    @Override
     public GeometryEffect of(String limb)
     {
         return this.limbs.getOrDefault(limb, this.all);

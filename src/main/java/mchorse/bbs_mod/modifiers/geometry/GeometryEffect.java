@@ -32,6 +32,14 @@ public interface GeometryEffect
     }
 
     /**
+     * Whether the body parts are as some more faces of what they hang from, whatever the scope is, so they do not get apart from its surface. What they do by themselves does not count then.
+     */
+    default boolean sticksBodyParts()
+    {
+        return false;
+    }
+
+    /**
      * Its result may only depend on the piece (its weight too), the context and the parameters, and never on what another effect does: it is what lets
      * the order of the stack decide how they add up, and a result be used again.
      *

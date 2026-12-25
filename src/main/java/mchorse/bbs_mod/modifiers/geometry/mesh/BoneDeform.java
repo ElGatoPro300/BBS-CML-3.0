@@ -15,8 +15,9 @@ import org.joml.Vector3f;
  * @param toBody  from the space of the root to the one of the body
  * @param body    what the faces are of: a point is on one side of it or on the other
  * @param key     everything it depends on
+ * @param limb    for something that hangs from a limb, the same as if its faces were some more of that limb, for what has to be alike in both; {@code null} for the rest
  */
-public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, GeometryPiece.Part body, GeometryKey key)
+public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, GeometryPiece.Part body, GeometryKey key, BoneDeform limb)
 {
     /**
      * @param body what the faces are of, or {@code null} when it was not measured
@@ -46,7 +47,7 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
             key(key, deform, chain.matrix() == null);
         }
 
-        return new BoneDeform(chain, new Matrix4f(toRoot), toBody.isFinite() ? toBody : toFaces, body, key);
+        return new BoneDeform(chain, new Matrix4f(toRoot), toBody.isFinite() ? toBody : toFaces, body, key, null);
     }
 
     /** @param moves whether some deform of its chain moves the points: what comes after it is written on them too, and so is its matrix */

@@ -100,21 +100,29 @@ public final class GeometryChains
 
         for (GeometryTable.Entry entry : own)
         {
-            entries.add(this.above.handled().contains(entry.modifier()) ? new GeometryTable.Entry(entry.modifier(), entry.effect(), entry.reach().formOnly()) : entry);
+            boolean handled = this.above.handled().contains(entry.modifier());
+
+            /* One that sticks them has done all there is to do, in the Form scope too */
+            if (!handled || !entry.effect().sticksBodyParts())
+            {
+                entries.add(handled ? new GeometryTable.Entry(entry.modifier(), entry.effect(), entry.reach().formOnly()) : entry);
+            }
         }
 
         for (GeometryTable.Entry entry : entries)
         {
-            for (PieceReach.Piece reached : entry.reach().pieces(source.bones(), source::parent))
+            for (PieceReach.Piece piece : entry.reach().pieces(source.bones(), source::parent))
             {
-                GeometryEffect effect = entry.effect().of(reached.limb());
+                GeometryEffect effect = entry.effect().of(piece.limb());
+                PieceReach.Piece reached = effect.sticksBodyParts() ? piece.along() : piece;
                 List<GeometryPiece.Part> drawn = new ArrayList<>();
 
                 gather(reached.bones(), source::parts, parts, drawn);
 
                 this.handle(reached, entry.modifier(), effect);
 
-                if (reached.bodyParts() == PieceReach.BodyParts.ALONG)
+                /* The ones that are only stuck to it do not change its shape: something big would */
+                if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
                 {
                     gather(reached.bones(), source::bodyParts, hanging, drawn);
                 }

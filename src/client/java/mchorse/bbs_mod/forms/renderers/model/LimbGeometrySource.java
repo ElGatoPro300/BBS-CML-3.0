@@ -55,7 +55,8 @@ abstract class LimbGeometrySource implements GeometrySource
     }
 
     /** @return the faces of a limb as one thing, or {@code null} when it has none or its points are not moved */
-    GeometryPiece.Part faces(String bone)
+    @Override
+    public GeometryPiece.Part faces(String bone)
     {
         return null;
     }

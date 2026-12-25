@@ -36,12 +36,23 @@ public final class SmearCurve implements MeshDeform
     private static final float STILL = 1.0E-7F;
     /** Numbers of a matrix that moves points. */
     private static final int SIZE = 12;
+    /**
+     * How many times finer than its strands something stuck to a limb is cut, and the limb itself, which is not cut into less than half a texel for it: their edges are not at the same places, and
+     * between them one would go through the other.
+     */
+    private static final int STUCK = 16;
+    private static final int UNDER = 2;
+    private static final float LEAST = 0.5F / GeometryEdge.TEXELS;
 
     /** The way of each motion, from the one of the limb itself to the one of what everything hangs from. */
     private final Way[] ways;
     private final float lead;
     private final float squash;
     private final SmearNoise noise;
+    /** Whether what hangs from a limb is as some more faces of it. */
+    private final boolean sticks;
+    /** The least a part of an edge measures for the strands, in a form with too many faces; 0 for any size. */
+    private final float grain;
     /** The end of the smear when it dissolves, or {@code null}. */
     private final SmearTip tip;
     private final Matrix4f nearest;
@@ -181,24 +192,29 @@ public final class SmearCurve implements MeshDeform
      * @param lead     how much of the smear goes in front instead, 0 to 1
      * @param squash   how much it gets thinner to keep its volume, 0 to 1
      * @param dissolve what is left out of its end
+     * @param sticks   whether what hangs from a limb is as some more faces of it
      * @param nearest  the matrix that is the most alike, for what cannot move its points
      */
-    public SmearCurve(List<SmearPull> pulls, float lead, float squash, SmearNoise noise, SmearDissolve dissolve, Matrix4f nearest)
+    public SmearCurve(List<SmearPull> pulls, float lead, float squash, SmearNoise noise, SmearDissolve dissolve, boolean sticks, Matrix4f nearest)
     {
         this.ways = pulls.stream().map(Way::new).toArray(Way[]::new);
         this.lead = lead;
         this.squash = squash;
         this.noise = noise;
-        this.tip = dissolve.isNone() ? null : new SmearTip(dissolve, pulls, Arrays.stream(this.ways).map((way) -> way.span).toList());
+        this.sticks = sticks;
+        this.grain = 0F;
+        this.tip = dissolve.isNone() ? null : new SmearTip(dissolve, pulls, Arrays.stream(this.ways).map((way) -> way.span).toList(), sticks);
         this.nearest = nearest;
     }
 
-    private SmearCurve(SmearCurve curve, SmearNoise noise)
+    private SmearCurve(SmearCurve curve, float grain)
     {
         this.ways = curve.ways;
         this.lead = curve.lead;
         this.squash = curve.squash;
-        this.noise = noise;
+        this.noise = curve.noise.atLeast(grain);
+        this.sticks = curve.sticks;
+        this.grain = grain;
         this.tip = curve.tip;
         this.nearest = curve.nearest;
     }
@@ -206,9 +222,7 @@ public final class SmearCurve implements MeshDeform
     @Override
     public GeometryDeform grained(DoubleSupplier grain)
     {
-        SmearNoise noise = this.noise.isNone() ? this.noise : this.noise.atLeast((float) grain.getAsDouble());
-
-        return noise == this.noise ? this : new SmearCurve(this, noise);
+        return this.noise.isNone() ? this : new SmearCurve(this, (float) grain.getAsDouble());
     }
 
     @Override
@@ -234,10 +248,24 @@ public final class SmearCurve implements MeshDeform
             parts = Math.max(parts, Math.max(Math.abs(side.dot(way.span.goes())) * way.along, length * way.across));
         }
 
+        boolean stuck = this.sticks && bone.limb() != null;
+
+        /* It strays by the square of what an edge measures */
+        parts *= stuck && parts > 1F ? 2F : 1F;
+
         /* What is almost a whole number is that number */
         int cuts = (int) Math.min(GeometryMesh.MAX_PARTS, Math.ceil(parts - 0.01F));
 
-        return this.noise.isNone() ? cuts : Math.max(cuts, GeometryGrain.parts(edge.length(), this.noise.size()));
+        if (this.noise.isNone())
+        {
+            return cuts;
+        }
+
+        float size = this.noise.size();
+
+        float finer = stuck ? size / STUCK : this.sticks ? Math.min(size, Math.max(size / UNDER, LEAST)) : size;
+
+        return Math.max(cuts, GeometryGrain.parts(edge.length(), Math.max(finer, this.grain)));
     }
 
     @Override
@@ -259,10 +287,13 @@ public final class SmearCurve implements MeshDeform
     }
 
     @Override
-    public void move(GeometryPoints points)
+    public void move(GeometryPoints given)
     {
+        GeometryPoints points = this.sticks ? given.ofLimb() : given;
         Mover mover = new Mover(this.ways, this.lead);
         SmearRings rings = this.rings.computeIfAbsent(points.body(), (body) -> this.rings(body, mover));
+        /* What is stuck is a little in front of the skin, and the strands are the ones of the skin */
+        AABB skin = points == given ? null : points.body().box();
         float[] positions = points.positions();
         Vector3f point = new Vector3f();
         Vector3f missing = new Vector3f();
@@ -271,7 +302,7 @@ public final class SmearCurve implements MeshDeform
         {
             point.set(positions[i], positions[i + 1], positions[i + 2]);
 
-            float keep = this.noise.isNone() ? 1F : this.keep(points.rest(i / 3, missing.set(point)));
+            float keep = this.noise.isNone() ? 1F : this.keep(points.rest(i / 3, missing.set(point)), skin);
 
             rings.missing(point, missing).mul(keep);
             mover.move(point, keep, this.squash);
@@ -298,9 +329,22 @@ public final class SmearCurve implements MeshDeform
         );
     }
 
-    /** How much of its way a point keeps, by its place on the limb at rest. */
-    private float keep(Vector3f rest)
+    /**
+     * How much of its way a point keeps, by its place on the limb at rest.
+     *
+     * @param skin the box the point is taken to, or {@code null} for one of the limb itself
+     */
+    private float keep(Vector3f rest, AABB skin)
     {
+        if (skin != null)
+        {
+            rest.set(
+                Math.max((float) skin.x, Math.min((float) (skin.x + skin.w), rest.x)),
+                Math.max((float) skin.y, Math.min((float) (skin.y + skin.h), rest.y)),
+                Math.max((float) skin.z, Math.min((float) (skin.z + skin.d), rest.z))
+            );
+        }
+
         return this.noise.keep(rest.x, rest.y, rest.z);
     }
 
@@ -309,7 +353,7 @@ public final class SmearCurve implements MeshDeform
     {
         if (this.key == null)
         {
-            GeometryKey own = new GeometryKey().add(this.lead).add(this.squash).add(this.ways.length);
+            GeometryKey own = new GeometryKey().add(this.lead).add(this.squash).add(this.ways.length).add(this.sticks);
 
             this.noise.key(own);
 

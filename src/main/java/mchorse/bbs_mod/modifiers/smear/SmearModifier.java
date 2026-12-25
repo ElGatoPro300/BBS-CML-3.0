@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 import java.util.HashMap;
@@ -53,6 +54,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     public final ValueFloat dissolveStart = new ValueFloat("dissolve_start", 0F, 0F, 1F);
     public final ValueFloat blockSize = new ValueFloat("block_size", 1F, 1F, MAX_BLOCK_SIZE);
     public final ValueFloat seed = new ValueFloat("seed", 0F, 0F, MAX_SEED);
+    /** Whether the body parts go as the surface they hang from does, in every scope and with its very same pattern. Stored, not keyed. */
+    public final ValueBoolean stickBodyParts = new ValueBoolean("stick_body_parts", false);
 
     public SmearModifier()
     {
@@ -70,6 +73,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         this.add(this.dissolveStart);
         this.add(this.blockSize);
         this.add(this.seed);
+        this.add(this.stickBodyParts);
     }
 
     @Override
@@ -135,7 +139,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
             this.noise(env),
             this.dissolve(env, limb),
             strength,
-            entry
+            entry,
+            this.stickBodyParts.get()
         );
     }
 

@@ -1579,3 +1579,36 @@ Asked for by the user, to keep the detail of big forms when a video is rendered,
 - **It changes at once**: it is in the key of every deform (`BoneDeform`), and the meshes that keep their limit make it again.
 - **The other setting stays apart.** *Curved shapes: vertices of a form* says which structures are too big to be curved at all.
 - **What does not change:** an edge has 16 parts at the most, so a form that has them already looks the same with more.
+
+## 39. Body parts stuck to the surface (2026-12-25)
+
+Asked for by the user: a framebuffer form over the eyes of a player has to go on being over them. *Stick body parts* (`stick_body_parts`), stored and not keyed, off by default: a film looks as it did.
+
+**What kept them apart.** In the Limb scope a body part already goes through the curve of its limb, but its strands, its holes and what keeps the volume were measured on itself. In the Form scope it is a piece of its own, with its own leading and trailing side.
+
+**With it on:**
+
+- **Every scope takes the body parts along** (`GeometryEffect#sticksBodyParts`), also the Form one and *Separate bones*. In those two they do not count for the shape of the form, so a tree does not change the player. What they do by themselves does not count.
+- **Everything is measured on the limb** (`BoneDeform#limb`, given by `CarriedDeform`): the strands, on the box of its faces and not a little in front of them; the holes; and the volume. `GeometrySource#skin` gives that box, turned back in the skinned models.
+- **What is stuck is cut 16 times finer than the strands, and the limb twice** (not under half a texel). The edges of both are at different places, and between them one goes through the other. `GeometryGrain` still limits both.
+
+**How much of an image 5 by 2 texels over the face is hidden by it**, at 0.08 texels from it, drawn from four sides and compared with one painted on the skin:
+
+| Curved | Limb scope, a spin | Form scope, a dash | Form scope, a spin |
+|---|---|---|---|
+| No irregularity | 100 % → 1 % | 81 % → 1 % | 100 % → 1 % |
+| Strands of 4 | 76 % → 3 % | 92 % → 2 % | 55 % → 3 % |
+| Strands of 2 | 72 % → 7 % | 74 % → 3 % | 76 % → 7 % |
+| Strands of 1 | 64 % → 5 % | 73 % → 5 % | 60 % → 5 % |
+| Strands of 0.5 | 62 % → 12 % | 63 % → 17 % | 69 % → 12 % |
+| Strands of 0.25 | 69 % → 33 % | 64 % → 33 % | 70 % → 33 % |
+
+**Limits.**
+
+- **Strands under 1 texel**: an edge has 16 parts, so the face itself does not show them, and nothing can follow what it shows instead.
+- **A very fast dash and a spin at once** hide up to half of the image with wide strands.
+- **The holes of *Dissolve*** are the ones of the skin but for their edges, as the blocks of an image do not start where the ones of the skin do.
+- **The box of the limb is taken as its surface.** On something that stands out of it (the nose of a villager) the pattern is the one of the box.
+- **Something big that hangs far away** is stretched as the limb it hangs from. The switch is of the modifier, so it is for all of its body parts.
+
+**Checked outside of the game** with the numbers above, and with the option off everything is as it was. On skinned models only the way back to the rest was worked out, not measured.

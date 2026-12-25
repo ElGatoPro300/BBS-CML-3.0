@@ -48,6 +48,15 @@ In a straight movement both are the same. A turn is never drawn longer than half
 
 A teleport or a cut makes no smear, and neither does the way before a sharp change of direction: a ball that bounces smears from the bounce on.
 
+## Body parts that stay on the surface
+
+**Stick body parts** (in Shape, not animated, off by default) is for what is put on the skin: an image or a framebuffer over the eyes, a badge, glasses. They follow the surface they hang from with the same strands and the same holes.
+
+- Use a *Strand width* of 1 or more. Under that the face goes through the image.
+- Leave the image a little in front of the skin, about 0.1 pixels. Much further, and it moves away in a curve.
+- What a body part does by itself does not smear then.
+- With it off, use the Limb scope with the head for something that has to follow the face without strands.
+
 ## Ragged ends
 
 | Parameter | What it does |

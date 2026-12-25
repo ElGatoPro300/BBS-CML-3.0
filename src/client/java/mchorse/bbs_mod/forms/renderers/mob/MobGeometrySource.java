@@ -93,7 +93,8 @@ public final class MobGeometrySource implements GeometrySource
     }
 
     /** @return what the faces of a bone are of: its own cubes, without what it wears, or all of the mob for what goes with none */
-    GeometryPiece.Part faces(String bone)
+    @Override
+    public GeometryPiece.Part faces(String bone)
     {
         List<GeometryPiece.Part> parts = bone.equals(PieceReach.FORM) ? List.of() : this.measure.partsOf(bone);
 

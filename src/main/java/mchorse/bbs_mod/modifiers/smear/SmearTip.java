@@ -15,16 +15,19 @@ final class SmearTip
     private final SmearDissolve dissolve;
     private final List<SmearPull> pulls;
     private final List<SmearSpan> spans;
+    private final boolean sticks;
 
     /**
      * @param pulls what each motion does to the limb
      * @param spans how much of each one the points of the limb are left behind by
+     * @param sticks whether what hangs from a limb loses the blocks the limb has there
      */
-    SmearTip(SmearDissolve dissolve, List<SmearPull> pulls, List<SmearSpan> spans)
+    SmearTip(SmearDissolve dissolve, List<SmearPull> pulls, List<SmearSpan> spans, boolean sticks)
     {
         this.dissolve = dissolve;
         this.pulls = pulls;
         this.spans = spans;
+        this.sticks = sticks;
     }
 
     SmearDissolve dissolve()
@@ -61,9 +64,11 @@ final class SmearTip
             return true;
         }
 
-        if (block.rest() == null)
+        BoneDeform limb = this.sticks && bone.limb() != null ? bone.limb() : bone;
+
+        if (block.rest() == null || limb != bone)
         {
-            bone.rest(point, normal);
+            limb.rest(point, normal);
         }
         else
         {
@@ -71,12 +76,13 @@ final class SmearTip
             normal.set(block.rest().normal());
         }
 
-        return this.dissolve.noise(point, normal, bone.body().box()) >= part;
+        return this.dissolve.noise(point, normal, limb.body().box()) >= part;
     }
 
     void key(GeometryKey key)
     {
         this.dissolve.key(key);
+        key.add(this.sticks);
         this.pulls.forEach((pull) -> pull.key(key));
         this.spans.forEach((span) -> span.key(key));
     }

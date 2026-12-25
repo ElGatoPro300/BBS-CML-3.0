@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
 
@@ -20,6 +21,9 @@ public final class CarriedDeform implements MeshDeform
     private final GeometryChain chain;
     private final Matrix4f toLimb;
     private final Matrix4f back;
+    private final GeometryPiece.Part limb;
+    /** From the root of the form of the limb to the space of its box. */
+    private final Matrix4f toBody;
     private final Matrix4f matrix;
     private final Matrix4f nearest;
     private final List<MeshDeform> asked;
@@ -29,20 +33,26 @@ public final class CarriedDeform implements MeshDeform
     /**
      * @param chain  what is done to the limb
      * @param toLimb from the root of the body part to the one of the form it hangs from, as they are placed
+     * @param limb   the faces of the limb, for what is stuck to them, or {@code null} when it has none
      * @return the deform, or {@code null} when the body part is flattened and there is no way back
      */
-    public static CarriedDeform of(GeometryChain chain, Matrix4f toLimb)
+    public static CarriedDeform of(GeometryChain chain, Matrix4f toLimb, GeometryPiece.Part limb)
     {
         Matrix4f back = new Matrix4f(toLimb).invert();
 
-        return back.isFinite() ? new CarriedDeform(chain, new Matrix4f(toLimb), back) : null;
+        return back.isFinite() ? new CarriedDeform(chain, new Matrix4f(toLimb), back, limb) : null;
     }
 
-    private CarriedDeform(GeometryChain chain, Matrix4f toLimb, Matrix4f back)
+    private CarriedDeform(GeometryChain chain, Matrix4f toLimb, Matrix4f back, GeometryPiece.Part limb)
     {
+        Matrix4f toBody = limb == null ? null : new Matrix4f(limb.matrix()).invert();
+        boolean known = toBody != null && toBody.isFinite();
+
         this.chain = chain;
         this.toLimb = toLimb;
         this.back = back;
+        this.limb = known ? limb : null;
+        this.toBody = known ? toBody : null;
         this.matrix = this.carry(chain.matrix());
         this.nearest = this.carry(chain.nearest());
         this.asked = GeometryDriver.meshDeforms(chain);
@@ -61,7 +71,10 @@ public final class CarriedDeform implements MeshDeform
             GeometryPiece.Part body = bone.body();
             GeometryPiece.Part there = new GeometryPiece.Part(body.bone(), body.box(), new Matrix4f(this.toLimb).mul(body.matrix()), body.rest());
 
-            return new BoneDeform(this.chain, new Matrix4f(this.toLimb).mul(bone.toRoot()), new Matrix4f(bone.toBody()).mul(this.back), there, bone.key());
+            Matrix4f toRoot = new Matrix4f(this.toLimb).mul(bone.toRoot());
+            BoneDeform limb = this.limb == null ? null : new BoneDeform(this.chain, toRoot, this.toBody, this.limb, bone.key(), null);
+
+            return new BoneDeform(this.chain, toRoot, new Matrix4f(bone.toBody()).mul(this.back), there, bone.key(), limb);
         });
     }
 
@@ -80,7 +93,7 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public GeometryDeform grained(DoubleSupplier grain)
     {
-        return this.asked.isEmpty() ? this : new CarriedDeform(this.chain.grained(grain), this.toLimb, this.back);
+        return this.asked.isEmpty() ? this : new CarriedDeform(this.chain.grained(grain), this.toLimb, this.back, this.limb);
     }
 
     @Override
@@ -149,7 +162,14 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public void key(GeometryKey key)
     {
-        key.add(this.toLimb);
+        key.add(this.toLimb).add(this.limb != null);
+
+        if (this.limb != null)
+        {
+            AABB box = this.limb.box();
+
+            key.add(this.limb.matrix()).add((float) box.x).add((float) box.y).add((float) box.z).add((float) box.w).add((float) box.h).add((float) box.d);
+        }
 
         for (GeometryDeform deform : this.chain.deforms())
         {

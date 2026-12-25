@@ -94,13 +94,29 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
     /** All the meshes of a bone are one thing, in the space of the first of them. */
     @Override
-    GeometryPiece.Part faces(String bone)
+    public GeometryPiece.Part faces(String bone)
     {
         List<GeometryPiece.Part> parts = new ArrayList<>();
 
         this.addFaces(bone, parts);
 
         return parts.size() < 2 ? parts.isEmpty() ? null : parts.get(0) : together(bone, parts);
+    }
+
+    /** The points of the file are not turned as the box is. */
+    @Override
+    public GeometryPiece.Part skin(String bone)
+    {
+        GeometryPiece.Part faces = this.faces(bone);
+
+        if (faces == null)
+        {
+            return null;
+        }
+
+        AABB box = faces.box();
+
+        return new GeometryPiece.Part(bone, new AABB(-box.x - box.w, box.y, -box.z - box.d, box.w, box.h, box.d), new Matrix4f(faces.matrix()).mul(TURN));
     }
 
     private static GeometryPiece.Part together(String bone, List<GeometryPiece.Part> parts)

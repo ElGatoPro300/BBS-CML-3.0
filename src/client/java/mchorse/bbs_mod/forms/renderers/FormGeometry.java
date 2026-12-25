@@ -197,6 +197,12 @@ public class FormGeometry
         return chain == null || !chain.needsMesh() ? null : chain;
     }
 
+    /** @return the faces of what hangs from a bone hangs from, or {@code null} when it has none */
+    public final GeometryPiece.Part skinOf(String bone)
+    {
+        return this.source == null ? null : this.source.skin(this.limbOf(bone));
+    }
+
     /** @return from where a form without bones left the stack for its body parts to its root: a form that turned to the camera leaves it turned */
     public final Matrix4f hold(FormRenderingContext context)
     {

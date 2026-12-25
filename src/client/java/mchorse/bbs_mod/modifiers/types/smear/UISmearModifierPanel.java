@@ -22,6 +22,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -49,6 +50,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private final UITrackpad lead;
     private final UITrackpad squash;
     private final UITrackpad entryTime;
+    private final UIToggle stickBodyParts;
     private final UITrackpad noise;
     private final UITrackpad noiseScale;
     private final UITrackpad dissolve;
@@ -110,6 +112,14 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.lead = this.number("lead", (smear) -> smear.lead).limit(0D, 1D);
         this.squash = this.number("squash", (smear) -> smear.squash).limit(0D, 1D);
         this.entryTime = this.number("entry_time", (smear) -> smear.entryTime).limit(0D, SmearModifier.MAX_ENTRY);
+        this.stickBodyParts = new UIToggle(SmearLabels.own("stick_body_parts"), false, (b) ->
+        {
+            if (this.smear != null)
+            {
+                this.smear.stickBodyParts.set(b.getValue());
+            }
+        });
+        this.stickBodyParts.tooltip(SmearLabels.tip("stick_body_parts"), Direction.BOTTOM);
         this.noise = this.number("noise", (smear) -> smear.noise).limit(0D, 1D);
         this.noiseScale = this.number("noise_scale", (smear) -> smear.noiseScale).limit(SmearModifier.MIN_NOISE_SCALE);
         this.dissolve = this.number("dissolve", (smear) -> smear.dissolve).limit(0D, 1D);
@@ -145,7 +155,8 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             UI.labelRow(SmearLabels.own("max_length"), this.maxLength),
             UI.labelRow(SmearLabels.own("lead"), this.lead),
             UI.labelRow(SmearLabels.own("squash"), this.squash),
-            UI.labelRow(SmearLabels.own("entry_time"), this.entryTime)
+            UI.labelRow(SmearLabels.own("entry_time"), this.entryTime),
+            this.stickBodyParts
         };
         this.shapeSection = UIModifierSections.section("smear.shape", L10n.lang("bbs.ui.camera.panels.effects.subgroup.shape"), true, this.shapeRows);
         this.curvedRows = List.of(UI.labelRow(SmearLabels.own("noise"), this.noise), UI.labelRow(SmearLabels.own("noise_scale"), this.noiseScale));
@@ -228,6 +239,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.lead.setValue(this.read("lead", this.smear.lead));
         this.squash.setValue(this.read("squash", this.smear.squash));
         this.entryTime.setValue(this.read("entry_time", this.smear.entryTime));
+        this.stickBodyParts.setValue(this.smear.stickBodyParts.get());
         this.noise.setValue(this.read("noise", this.smear.noise));
         this.noiseScale.setValue(this.read("noise_scale", this.smear.noiseScale));
         this.dissolve.setValue(this.read("dissolve", this.smear.dissolve));

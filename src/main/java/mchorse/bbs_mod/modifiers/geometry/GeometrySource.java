@@ -26,6 +26,20 @@ public interface GeometrySource
      */
     List<GeometryPiece.Part> parts(String bone);
 
+    /** @return the faces of a bone, without what is worn or held there, or {@code null} when it has none */
+    default GeometryPiece.Part faces(String bone)
+    {
+        List<GeometryPiece.Part> parts = this.parts(bone);
+
+        return parts.isEmpty() ? null : parts.get(0);
+    }
+
+    /** @return the same for what is stuck to them, with its box in the space the points of the faces have at rest, as the patterns are measured there */
+    default GeometryPiece.Part skin(String bone)
+    {
+        return this.faces(bone);
+    }
+
     /** Whether who draws the form can move its points one by one, and not only put a matrix in front of its bones. */
     default boolean hasMesh()
     {

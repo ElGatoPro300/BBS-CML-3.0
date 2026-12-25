@@ -42,6 +42,12 @@ public final class GeometryPoints
         return new GeometryPoints(this.bone, this.positions, this.cells, deform, this.rests);
     }
 
+    /** The very same points as some more of the limb they hang from, for what has to be alike in both, or these ones when they hang from none. */
+    public GeometryPoints ofLimb()
+    {
+        return this.deform.limb() == null ? this : new GeometryPoints(this.bone, this.positions, this.cells, this.deform.limb());
+    }
+
     BoneDeform deform()
     {
         return this.deform;

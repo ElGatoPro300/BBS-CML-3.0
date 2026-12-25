@@ -677,6 +677,7 @@ public abstract class FormRenderer <T extends Form>
         GeometryAbove above = context.geometryAbove;
         GeometryAbove own = this.partsGeometry().above(part.bone.get());
         GeometryChain along = this.partsGeometry().along(part.bone.get());
+        GeometryPiece.Part skin = along == null ? null : this.partsGeometry().skinOf(part.bone.get());
 
         if (own == null)
         {
@@ -687,7 +688,7 @@ public abstract class FormRenderer <T extends Form>
 
         FormRenderer<?> renderer = along == null ? null : FormUtilsClient.getRenderer(part.getForm());
 
-        return own.with(renderer == null ? null : CarriedDeform.of(along, renderer.motionRoot(this.holdOf(part, context).mul(transform.createMatrix()))));
+        return own.with(renderer == null ? null : CarriedDeform.of(along, renderer.motionRoot(this.holdOf(part, context).mul(transform.createMatrix())), skin));
     }
 
     /** What the geometry modifiers do in the draw in course to what the body parts hang from. */
