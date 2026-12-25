@@ -1732,6 +1732,6 @@ Asked for by the user: the last limit of section 43.
 
 **Found on the way:** a draw that shows nothing could add its cuboids to an *Outline (Geometry)* that was open, also in the one of the mobs of section 43. `OutlineMobShells#without` keeps them out.
 
-**Limits.** A translucent label goes on with the maths.
+**Labels.** A translucent label waits too, and it leaves its letters, their shadow and its background traced (`LabelFormRenderer#foresee`). Between two letters with no background there is nothing to be stuck to, and an image goes with the closest one, as over a label that is not translucent. The size of a label is known now when it goes to the queue, and not only after its first draw.
 
 **Checked outside of the game:** a place of a fluid against the triangles it is drawn with, what is foreseen (only when asked, once, with its stream, and nothing without one), and all the probes of the engine. The items, blocks and structures in the queue need the game: they were only compiled.
