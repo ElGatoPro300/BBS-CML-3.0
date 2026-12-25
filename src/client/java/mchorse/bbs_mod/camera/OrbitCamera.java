@@ -32,6 +32,9 @@ public class OrbitCamera
     /** The turning keys turn one step per frame at 60 FPS, which are 3 frames per tick. */
     private static final float TURN_STEPS_PER_TICK = 3F;
 
+    /** The least a tilted camera is slowed down by its pitch, so looking straight up or down doesn't spin it. */
+    private static final float MIN_PITCH_SCALE = 0.25F;
+
     public Vector3d position = new Vector3d();
     public Vector3f rotation = new Vector3f();
     public final Factor speed = new Factor(20, 1, 40, (x) ->
@@ -210,6 +213,35 @@ public class OrbitCamera
     }
 
     /**
+     * Turns the camera by an amount measured on the screen, so a tilted camera follows the mouse as a level one
+     * does. The roll stays as it is, and a level camera turns by exactly these amounts.
+     *
+     * @param right radians to turn towards the right side of the screen
+     * @param down radians to turn towards the bottom of the screen
+     */
+    public void turn(float right, float down)
+    {
+        float sin = (float) Math.sin(this.rotation.z);
+        float cos = (float) Math.cos(this.rotation.z);
+        /* The yaw moves the picture less the more the camera looks up or down */
+        float scale = Math.max(Math.abs((float) Math.cos(this.rotation.x)), MIN_PITCH_SCALE);
+        float x = right * (float) Math.hypot(cos * scale, sin);
+        float y = down * (float) Math.hypot(cos, sin * scale);
+
+        this.rotation.y += (cos * x - sin * y) / scale;
+        this.rotation.x += sin * x + cos * y;
+    }
+
+    /** The movement for the given directions of the screen: left and up are tilted with the camera. */
+    protected Vector3f getMovement(float left, float up, float forward)
+    {
+        float sin = (float) Math.sin(this.rotation.z);
+        float cos = (float) Math.cos(this.rotation.z);
+
+        return this.rotateVector(left * cos - up * sin, 0F, forward).add(0F, left * sin + up * cos, 0F);
+    }
+
+    /**
      * Drag the mouse Should be called in rendering.
      */
     public boolean drag(int mouseX, int mouseY)
@@ -223,8 +255,7 @@ public class OrbitCamera
 
             if (x != 0 || y != 0)
             {
-                this.rotation.x += y * angleFactor;
-                this.rotation.y += x * angleFactor;
+                this.turn(x * angleFactor, y * angleFactor);
 
                 this.lastX = mouseX;
                 this.lastY = mouseY;
@@ -339,9 +370,8 @@ public class OrbitCamera
      */
     public void fly(float left, float up, float forward, float yaw, float pitch, float delta)
     {
-        this.position.add(this.rotateVector(left, 0F, forward).add(0F, up, 0F).mul(this.getSpeed() * delta * FLIGHT_STEPS_PER_SECOND));
-        this.rotation.x += pitch;
-        this.rotation.y += yaw;
+        this.position.add(this.getMovement(left, up, forward).mul(this.getSpeed() * delta * FLIGHT_STEPS_PER_SECOND));
+        this.turn(yaw, pitch);
     }
 
     public boolean update(UIContext context)
@@ -356,8 +386,7 @@ public class OrbitCamera
 
         if (this.velocityPosition.lengthSquared() > 0)
         {
-            this.position.add(this.rotateVector(this.velocityPosition.x, 0, this.velocityPosition.z)
-                .add(0, this.velocityPosition.y, 0)
+            this.position.add(this.getMovement(this.velocityPosition.x, this.velocityPosition.y, this.velocityPosition.z)
                 .mul(this.getSpeed() * lastFrameDuration * 5F));
 
             changed = true;
@@ -367,8 +396,7 @@ public class OrbitCamera
         {
             float angleSpeed = -this.getAngleSpeed() * (this.getSpeed() * (1F / this.normal)) * lastFrameDuration * TURN_STEPS_PER_TICK;
 
-            this.rotation.x += this.velocityAngle.x * angleSpeed;
-            this.rotation.y += this.velocityAngle.y * angleSpeed;
+            this.turn(this.velocityAngle.y * angleSpeed, this.velocityAngle.x * angleSpeed);
 
             changed = true;
         }
