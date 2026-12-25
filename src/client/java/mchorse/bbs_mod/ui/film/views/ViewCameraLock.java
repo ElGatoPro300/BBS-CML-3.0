@@ -47,6 +47,11 @@ final class ViewCameraLock
         return button;
     }
 
+    boolean isEnabled()
+    {
+        return this.enabled;
+    }
+
     void unlock()
     {
         this.enabled = false;

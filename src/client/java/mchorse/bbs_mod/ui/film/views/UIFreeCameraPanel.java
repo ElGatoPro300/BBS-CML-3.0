@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.window.SceneContext;
@@ -37,6 +38,8 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 {
     public static final String ID = "free_camera";
 
+    /** How much more than the picture of the camera the view shows while it is locked to it. */
+    private static final float PASSEPARTOUT = 1.25F;
     private static final float MIN_FOV = MathUtils.toRad(1F);
     private static final float MAX_FOV = MathUtils.toRad(170F);
 
@@ -141,6 +144,28 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         this.navigation.orbit.apply(this.pose);
 
         return this.pose;
+    }
+
+    private boolean hasPassepartout()
+    {
+        return this.lock.isEnabled() && BBSSettings.editorPassepartoutOpacity.get() > 0F;
+    }
+
+    /** What is drawn: through the camera it also shows what is around the picture. */
+    private Position getShownPosition()
+    {
+        Position position = this.getPosition();
+
+        if (!this.hasPassepartout())
+        {
+            return position;
+        }
+
+        Position wide = position.copy();
+
+        wide.angle.fov = CameraLens.widen(position.angle.fov, PASSEPARTOUT);
+
+        return wide;
     }
 
     public void setPosition(Position pose)
@@ -270,7 +295,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         }
 
         this.navigation.render(context);
-        this.navigator.drag(this.navigation.orbit, context.mouseX, context.mouseY, this.viewport.h);
+        this.navigator.drag(this.navigation.orbit, context.mouseX, context.mouseY, this.hasPassepartout() ? Math.round(this.viewport.h / PASSEPARTOUT) : this.viewport.h);
         this.navigation.orbit.fov = MathUtils.clamp(this.navigation.orbit.fov, MIN_FOV, MAX_FOV);
 
         if (moving)
@@ -409,9 +434,14 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
             }
 
             this.view.overlay = this::renderFilmCameraMarker;
-            this.view.requestFrame(this.getPosition(), this.width, this.height, BBSSettings.editorFreeViewFps.get(), this.scene);
+            this.view.requestFrame(this.getShownPosition(), this.width, this.height, BBSSettings.editorFreeViewFps.get(), this.scene);
             this.renderImage(context);
             context.batcher.clip(this.viewport, context);
+
+            if (this.hasPassepartout())
+            {
+                Passepartout.renderFrame(context.batcher, this.viewport, 1F / PASSEPARTOUT);
+            }
 
             if (this.view.getStatus() == SecondarySceneView.Status.READY && this.view.getLastImage() != null
                 && !this.navigation.orbit.isDragging() && !this.navigator.isDragging())

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.collab.values.ValueKeyframeInterpolation;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.resources.Link;
@@ -259,6 +260,9 @@ public class BBSSettings {
 	public static ValueBoolean editorCenterLines;
 	public static ValueBoolean editorCrosshair;
 	public static ValueBoolean editorSafeMargins;
+	public static ValueFloat editorSensorWidth;
+	public static ValueFloat editorPassepartoutOpacity;
+	public static ValueFloat editorFrameMask;
 	public static ValueInt editorSafeMarginsColor;
 	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
@@ -965,6 +969,10 @@ public class BBSSettings {
 		editorCrosshair = builder.getBoolean("crosshair", false);
 		editorSafeMargins = builder.getBoolean("safe_margins", false);
 		editorSafeMarginsColor = builder.getInt("safe_margins_color", 0xcccc0000).colorAlpha();
+		editorSensorWidth = builder.getFloat("sensor_width", CameraLens.DEFAULT_SENSOR, 1F, 100F);
+		editorPassepartoutOpacity = builder.getFloat("passepartout_opacity", 0.5F, 0F, 1F);
+		editorFrameMask = builder.getFloat("frame_mask", 0F, 0F, 10F);
+		editorFrameMask.invisible();
 		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);

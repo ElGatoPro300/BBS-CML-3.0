@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
 import mchorse.bbs_mod.ui.film.gizmo.UIPlacementGizmo2D;
 import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
+import mchorse.bbs_mod.ui.film.views.Passepartout;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -533,9 +534,15 @@ public class UIFilmPreview extends UIElement
         boolean needGuides = BBSSettings.editorRuleOfThirds.get()
             || BBSSettings.editorCenterLines.get()
             || BBSSettings.editorCrosshair.get()
-            || BBSSettings.editorSafeMargins.get();
+            || BBSSettings.editorSafeMargins.get()
+            || BBSSettings.editorFrameMask.get() > 0F;
         if (needGuides && showGuides)
         {
+            if (BBSSettings.editorFrameMask.get() > 0F)
+            {
+                Passepartout.renderAspect(context.batcher, area, BBSSettings.editorFrameMask.get());
+            }
+
             if (BBSSettings.editorRuleOfThirds.get())
             {
                 int guidesColor = BBSSettings.editorGuidesColor.get();

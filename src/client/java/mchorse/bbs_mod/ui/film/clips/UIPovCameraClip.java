@@ -5,6 +5,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.clips.modules.UILensModule;
 import mchorse.bbs_mod.ui.film.clips.modules.UIPointModule;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -80,7 +81,12 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     {
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.POV.get("title"), this.source, this.record, this.perspective, this.headLook,
-            this.hardcoreLook, this.cameraShake, this.hands, this.ropes, this.hud, this.actions, this.crosshair, this.fov), this.offset);
+            this.hardcoreLook, this.cameraShake, this.hands, this.ropes, this.hud, this.actions, this.crosshair, this.fov,
+            new UILensModule(() -> this.clip.fov.get(), (fov) ->
+            {
+                this.editor.editMultiple(this.clip.fov, target -> target.set(fov));
+                this.fov.setValue(fov);
+            })), this.offset);
     }
 
     @Override

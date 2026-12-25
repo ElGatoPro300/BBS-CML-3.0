@@ -517,6 +517,9 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_FOCUS_DISTANCE = L10n.lang("bbs.ui.camera.panels.focus_distance");
     public static final IKey CAMERA_PANELS_FORWARD = L10n.lang("bbs.ui.camera.panels.forward");
     public static final IKey CAMERA_PANELS_FORWARD_TOOLTIP = L10n.lang("bbs.ui.camera.panels.forward_tooltip");
+    public static final IKey CAMERA_PANELS_LENS = L10n.lang("bbs.ui.camera.panels.lens");
+    public static final IKey CAMERA_PANELS_LENS_TOOLTIP = L10n.lang("bbs.ui.camera.panels.lens_tooltip");
+    public static final IKey CAMERA_PANELS_LENS_PRESETS = L10n.lang("bbs.ui.camera.panels.lens_presets");
     public static final IKey CAMERA_PANELS_FOV = L10n.lang("bbs.ui.camera.panels.fov");
     public static final IKey CAMERA_PANELS_IMAGE_ANCHOR = L10n.lang("bbs.ui.camera.panels.image.anchor");
     public static final IKey CAMERA_PANELS_IMAGE_ANCHOR_X = L10n.lang("bbs.ui.camera.panels.image.anchor_x");
@@ -866,6 +869,7 @@ public class UIKeys
     public static final IKey FILM_GUIDES_RULE_OF_THIRDS = L10n.lang("bbs.config.editor.rule_of_thirds");
     public static final IKey FILM_GUIDES_CENTER_LINES = L10n.lang("bbs.config.editor.center_lines");
     public static final IKey FILM_GUIDES_CROSSHAIR = L10n.lang("bbs.config.editor.crosshair");
+    public static final IKey FILM_GUIDES_FRAME_MASK = L10n.lang("bbs.ui.film.guides.frame_mask");
     public static final IKey FILM_GUIDES_SAFE_MARGINS = L10n.lang("bbs.config.editor.safe_margins");
     public static final IKey FILM_HIDE_ALL = L10n.lang("bbs.ui.film.preview.hide_all");
     public static final IKey FILM_HIDE_CAMERA_PREVIEW = L10n.lang("bbs.ui.film.preview.hide_camera_preview");

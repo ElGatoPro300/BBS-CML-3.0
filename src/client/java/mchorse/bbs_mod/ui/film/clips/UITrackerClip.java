@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.clips.modules.UILensModule;
 import mchorse.bbs_mod.ui.film.clips.modules.UIPointModule;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIBitToggle;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
@@ -44,6 +45,7 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
     public UIPointModule point;
     public UIPointModule angle;
     public UITrackpad fov;
+    public UILensModule lens;
     public UIToggle lookAt;
     public UIToggle relative;
     public UIBitToggle active;
@@ -84,6 +86,11 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
         this.angle = new UIPointModule(this.editor, UIKeys.CAMERA_PANELS_ANGLE).contextMenu();
         this.fov = new UITrackpad((v) -> this.clip.fov.set(v.floatValue()));
         this.fov.tooltip(UIKeys.CAMERA_PANELS_FOV);
+        this.lens = new UILensModule(() -> this.clip.fov.get(), (fov) ->
+        {
+            this.clip.fov.set(fov);
+            this.fov.setValue(fov);
+        });
         this.lookAt = new UIToggle(UIKeys.CAMERA_PANELS_LOOK_AT, b -> this.clip.lookAt.set(b.getValue()));
         this.relative = new UIToggle(UIKeys.CAMERA_PANELS_RELATIVE, b -> this.clip.relative.set(b.getValue()));
         this.active = new UIBitToggle((value) -> this.clip.active.set(value)).all();
@@ -119,7 +126,7 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
         super.registerPanels();
 
         this.targetSection = new UISection(UIKeys.CAMERA_PANELS_TARGET, this.selector, this.group, this.lookAt, this.relative, this.active);
-        this.fovSection = new UISection(UIKeys.CAMERA_PANELS_FOV, this.fov);
+        this.fovSection = new UISection(UIKeys.CAMERA_PANELS_FOV, this.fov, this.lens);
         this.keyframesSection = new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.useKeyframes, this.edit);
 
         this.panels.add(this.targetSection, this.point, this.angle, this.fovSection, this.keyframesSection);
@@ -433,6 +440,7 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
         this.point.setEnabled(!keyframed);
         this.angle.setEnabled(!keyframed);
         this.fov.setEnabled(!keyframed);
+        this.lens.setVisible(!keyframed);
 
         /* Rebuilding the sheets on every scrub or edit would clear the keyframe selection */
         if (this.keyframes.view.getGraph().getSheets().size() != this.clip.channels.length)

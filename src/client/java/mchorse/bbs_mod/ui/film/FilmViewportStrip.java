@@ -132,15 +132,33 @@ public final class FilmViewportStrip
 
         if (next)
         {
-            if (!BBSSettings.editorFilmOverlayVisible.get())
-            {
-                BBSSettings.editorFilmOverlayVisible.set(true);
-            }
+            showGuides();
+        }
+    }
 
-            if (!BBSSettings.editorGuidesVisible.get())
-            {
-                BBSSettings.editorGuidesVisible.set(true);
-            }
+    /** Shows the part of the picture that another shape would keep, or all of it when it already does. */
+    public static void toggleFrameMask(float aspect)
+    {
+        boolean next = BBSSettings.editorFrameMask.get() != aspect;
+
+        BBSSettings.editorFrameMask.set(next ? aspect : 0F);
+
+        if (next)
+        {
+            showGuides();
+        }
+    }
+
+    private static void showGuides()
+    {
+        if (!BBSSettings.editorFilmOverlayVisible.get())
+        {
+            BBSSettings.editorFilmOverlayVisible.set(true);
+        }
+
+        if (!BBSSettings.editorGuidesVisible.get())
+        {
+            BBSSettings.editorGuidesVisible.set(true);
         }
     }
 

@@ -112,7 +112,7 @@ public final class SettingsOrganization
             new Subcategory("preview", UIKeys.CONFIG_SUB_EDITOR_PREVIEW, List.of(
                 "preview_size_mode", "preview_custom_width", "preview_custom_height",
                 "preview_resolution_scale", "guides_color", "rule_of_thirds",
-                "center_lines", "crosshair", "safe_margins", "safe_margins_color", "viewport_toolbar"
+                "center_lines", "crosshair", "safe_margins", "safe_margins_color", "sensor_width", "passepartout_opacity", "viewport_toolbar"
             )),
             new Subcategory("layout", UIKeys.CONFIG_SUB_EDITOR_LAYOUT, List.of(
                 "layout", "periodic_save", "minutes_backup", "max_backups", "film_status_icons", "import_mode", "using_in_memory_clipboard"
