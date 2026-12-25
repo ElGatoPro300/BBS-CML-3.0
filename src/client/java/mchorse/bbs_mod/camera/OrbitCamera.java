@@ -225,13 +225,7 @@ public class OrbitCamera
      */
     public void turn(float right, float down)
     {
-        this.head.turn(this.rotation, right, down, this.getPitchLimit());
-    }
-
-    /** How much it can look up or down: over the vertical everything would be upside down. */
-    protected float getPitchLimit()
-    {
-        return MathUtils.PI / 2F;
+        this.head.turn(this.rotation, right, down);
     }
 
     /** The movement for the given directions of the screen: left and up are tilted with the camera. */

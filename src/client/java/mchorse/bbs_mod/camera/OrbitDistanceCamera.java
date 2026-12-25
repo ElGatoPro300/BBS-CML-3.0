@@ -17,13 +17,6 @@ public class OrbitDistanceCamera extends OrbitCamera
         return this.finalPosition.set(this.position).add(this.rotateVector(0, 0, -1).mul((float) this.distance.getValue()));
     }
 
-    /** A model can be turned around in any direction. */
-    @Override
-    protected float getPitchLimit()
-    {
-        return Float.MAX_VALUE;
-    }
-
     @Override
     protected Vector3f rotateVector(float x, float y, float z)
     {

@@ -7,14 +7,16 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Turns a camera as the head of a tripod: sideways around the axis the tripod stands on, and up and down until it
- * looks along that axis. The tripod of a tilted camera is tilted with it, so the picture always moves in the direction
+ * Turns a camera as the head of a tripod: sideways around the axis the tripod stands on, and up and down without an
+ * end, also over the top. The tripod of a tilted camera is tilted with it, so the picture always moves in the direction
  * of the turn and in a straight line. Keeping the roll instead would make it go in circles around the vertical.
  */
 public final class CameraHead
 {
     /** The roll, in radians, under which a camera counts as level. */
     private static final float LEVEL = 0.0002F;
+    /** How much over the vertical, as a cosine, the picture counts as upside down. */
+    private static final float OVER = -0.0001F;
     /** How far the rotation can be from the one it was left at, as it can be kept in degrees in between. */
     private static final float SAME = 0.0001F;
 
@@ -30,16 +32,15 @@ public final class CameraHead
      * @param rotation pitch, yaw and roll in radians
      * @param right radians to turn towards the right side of the screen
      * @param down radians to turn towards the bottom of the screen
-     * @param limit how much it can look up or down
      */
-    public void turn(Vector3f rotation, float right, float down, float limit)
+    public void turn(Vector3f rotation, float right, float down)
     {
         boolean same = this.left.isFinite() && this.left.distanceSquared(rotation) < SAME * SAME;
 
         if (!same && Math.abs(Math.sin(rotation.z / 2F)) < LEVEL / 2F)
         {
-            rotation.x = tilt(rotation.x, down, limit);
-            rotation.y += right;
+            rotation.y += sideways(rotation.x, right);
+            rotation.x += down;
 
             return;
         }
@@ -52,8 +53,8 @@ public final class CameraHead
                 .mul(CameraOrientation.rotation(toAngle(this.pitch, this.yaw, 0F)).conjugate());
         }
 
-        this.pitch = tilt(this.pitch, down, limit);
-        this.yaw += right;
+        this.yaw += sideways(this.pitch, right);
+        this.pitch += down;
 
         Angle angle = toAngle(rotation.x, rotation.y, rotation.z);
 
@@ -62,12 +63,10 @@ public final class CameraHead
         this.left.set(rotation);
     }
 
-    /** One that was already over the limit doesn't jump, but it doesn't go farther. */
-    private static float tilt(float pitch, float down, float limit)
+    /** Upside down the same turn of the tripod goes to the other side of the screen. */
+    private static float sideways(float pitch, float right)
     {
-        float reach = Math.max(limit, Math.abs(pitch));
-
-        return MathUtils.clamp(pitch + down, -reach, reach);
+        return Math.cos(pitch) < OVER ? -right : right;
     }
 
     private static Angle toAngle(float pitch, float yaw, float roll)
