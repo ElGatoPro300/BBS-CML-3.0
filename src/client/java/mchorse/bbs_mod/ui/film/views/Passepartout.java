@@ -22,10 +22,10 @@ public final class Passepartout
         render(batcher, area, w, h);
     }
 
-    /** Shows the picture as a part of the view, both of the same shape. */
-    static void renderFrame(Batcher2D batcher, Area area, float scale)
+    /** Shows the picture in the middle of the view, taking that part of its height. */
+    static void renderFrame(Batcher2D batcher, Area area, float scale, float aspect)
     {
-        render(batcher, area, Math.round(area.w * scale), Math.round(area.h * scale));
+        render(batcher, area, Math.min(area.w, Math.round(area.h * scale * aspect)), Math.round(area.h * scale));
     }
 
     private static void render(Batcher2D batcher, Area area, int w, int h)

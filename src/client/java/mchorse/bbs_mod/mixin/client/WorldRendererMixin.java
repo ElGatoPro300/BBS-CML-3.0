@@ -21,6 +21,7 @@ import net.minecraft.world.BlockRenderView;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -114,12 +115,24 @@ public class WorldRendererMixin
 
             info.cancel();
         }
+        else if (this.bbs$isFlatView())
+        {
+            /* The sky is a small dome around the camera, a parallel view would show a piece of it as a wall */
+            info.cancel();
+        }
     }
 
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
     private void bbs$chromaClouds(CallbackInfo info)
     {
-        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds()) info.cancel();
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds() || this.bbs$isFlatView()) info.cancel();
+    }
+
+    /** Shader packs draw their own sky. */
+    @Unique
+    private boolean bbs$isFlatView()
+    {
+        return SecondarySceneRenderer.get().isFlat() && !BBSRendering.isIrisShadersEnabled();
     }
 
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)

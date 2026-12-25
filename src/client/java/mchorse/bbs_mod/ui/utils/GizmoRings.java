@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -208,7 +209,7 @@ public class GizmoRings
         stack.push();
 
         Matrix4f matrix = stack.peek().getPositionMatrix();
-        Vector3f toCamera = matrix.getTranslation(new Vector3f()).negate();
+        Vector3f toCamera = CameraUtils.isParallel(RenderSystem.getProjectionMatrix()) ? new Vector3f(0F, 0F, 1F) : matrix.getTranslation(new Vector3f()).negate();
         Matrix3f inverse = GizmoJacobian.inverse(matrix.get3x3(new Matrix3f()));
 
         if (inverse.isFinite() && inverse.determinant() != 0F)

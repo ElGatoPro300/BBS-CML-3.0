@@ -36,6 +36,8 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
     private static final Logger LOGGER = LoggerFactory.getLogger("BBS secondary views");
 
+    private static final float NEAR = 0.05F;
+
     private final List<SecondarySceneView> views = new ArrayList<>();
     private final SceneViewCamera camera = new SceneViewCamera();
     private SecondarySceneView active;
@@ -101,6 +103,12 @@ public final class SecondarySceneRenderer implements AutoCloseable
         return this.active != null;
     }
 
+    /** Whether an orthographic view is being drawn. */
+    public boolean isFlat()
+    {
+        return this.active != null && this.active.flat > 0F;
+    }
+
     public Framebuffer getActiveTarget()
     {
         return this.active == null ? null : this.active.framebuffer;
@@ -110,8 +118,6 @@ public final class SecondarySceneRenderer implements AutoCloseable
     {
         return this.active == null ? null : this.camera;
     }
-
-
 
     public Object getActiveShaderPipeline()
     {
@@ -238,8 +244,10 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
         this.camera.configure(view.pose);
 
-        Matrix4f projection = RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov),
-            (float) view.width / view.height, view.near, client.options.getViewDistance().getValue() * 32F + view.near);
+        float aspect = (float) view.width / view.height;
+        float far = client.options.getViewDistance().getValue() * 32F;
+        Matrix4f projection = view.flat > 0F ? FlatView.getProjection(view.pose.angle.fov, aspect, view.flat, NEAR, far)
+            : RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov), aspect, NEAR, far);
         Matrix4f modelView = SceneRenderBackend.cameraView(this.camera, view.pose.angle.roll);
 
         RenderBackend.disableScissor();
@@ -253,18 +261,13 @@ public final class SecondarySceneRenderer implements AutoCloseable
         RenderBackend.depthMask(true);
         SceneRenderBackend.frustum(this.camera, modelView, projection);
 
-        boolean culling = client.chunkCullingEnabled;
-
-        /* A flat view is far behind what it shows, often inside of the ground, from where nothing would be visible */
-        client.chunkCullingEnabled = culling && view.near <= FlatView.NEAR;
-
-        try
+        if (view.flat > 0F)
+        {
+            SceneRenderBackend.renderParallelWorld(this.camera, modelView, projection);
+        }
+        else
         {
             SceneRenderBackend.renderWorld(this.camera, modelView, projection);
-        }
-        finally
-        {
-            client.chunkCullingEnabled = culling;
         }
 
         if (view.overlay != null && view.frame != null)

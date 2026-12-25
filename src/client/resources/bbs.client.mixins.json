@@ -54,6 +54,7 @@
         "IntegratedServerMixin",
         "WindowMixin",
         "WorldRendererMixin",
+        "FrustumMixin",
         "LanguageManagerMixin",
         "TranslationStorageAccessor",
         "TranslationStorageMixin",

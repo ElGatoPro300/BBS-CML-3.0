@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.CameraUtils;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -42,6 +43,12 @@ public final class GizmoSize
         if (BBSSettings.gizmoKeepScreenSize != null && !BBSSettings.gizmoKeepScreenSize.get())
         {
             return BASE * FIXED_DISTANCE_FACTOR;
+        }
+
+        if (projection != null && CameraUtils.isParallel(projection))
+        {
+            /* The height of the view stands for the distance, as nothing gets smaller with it */
+            return BASE * DISTANCE_FACTOR / Math.max(1.0E-6F, Math.abs(projection.m11())) / REF_HALF_FOV_TAN;
         }
 
         float dist = depthToCamera(modelView);

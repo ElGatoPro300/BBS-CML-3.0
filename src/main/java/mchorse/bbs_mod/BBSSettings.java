@@ -312,6 +312,9 @@ public class BBSSettings {
 	public static ValueBoolean editorClipTypeLabels;
 	public static ValueBoolean editorShowBlueCamera;
 	public static ValueInt editorFreeViewSize;
+	public static ValueString editorFreeViewShape;
+	public static ValueInt editorFreeViewWidth;
+	public static ValueInt editorFreeViewHeight;
 	public static ValueInt editorFreeViewFps;
 	public static ValueString editorCml2Migration;
 	public static ValueBoolean modelDiskCache;
@@ -1008,6 +1011,12 @@ public class BBSSettings {
 		editorShowBlueCamera.invisible();
 		editorFreeViewSize = builder.getInt("free_view_size", 640, 160, 1280);
 		editorFreeViewSize.invisible();
+		editorFreeViewShape = builder.getString("free_view_shape", "16:9");
+		editorFreeViewShape.invisible();
+		editorFreeViewWidth = builder.getInt("free_view_width", 1280, 160, 3840);
+		editorFreeViewWidth.invisible();
+		editorFreeViewHeight = builder.getInt("free_view_height", 720, 90, 3840);
+		editorFreeViewHeight.invisible();
 		editorFreeViewFps = builder.getInt("free_view_fps", 30, 1, 60);
 		editorFreeViewFps.invisible();
 		editorCml2Migration = builder.getString("cml2_migration", "");

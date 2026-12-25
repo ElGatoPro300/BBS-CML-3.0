@@ -3606,6 +3606,10 @@ public class UIKeys
     public static final IKey FILM_FREE_VIEW_FAILED = L10n.lang("bbs.ui.film.free_view.failed");
     public static final IKey FILM_FREE_VIEW_QUALITY_LOW = L10n.lang("bbs.ui.film.free_view.quality_low");
     public static final IKey FILM_FREE_VIEW_QUALITY_HIGH = L10n.lang("bbs.ui.film.free_view.quality_high");
+    public static final IKey FILM_FREE_VIEW_SIZE_PANEL = L10n.lang("bbs.ui.film.free_view.size_panel");
+    public static final IKey FILM_FREE_VIEW_SIZE_VIDEO = L10n.lang("bbs.ui.film.free_view.size_video");
+    public static final IKey FILM_FREE_VIEW_SIZE_CUSTOM = L10n.lang("bbs.ui.film.free_view.size_custom");
+    public static final IKey FILM_FREE_VIEW_SIZE_MESSAGE = L10n.lang("bbs.ui.film.free_view.size_message");
     public static final IKey FILM_FREE_VIEW_REFRESH_LOW = L10n.lang("bbs.ui.film.free_view.refresh_low");
     public static final IKey FILM_FREE_VIEW_REFRESH_HIGH = L10n.lang("bbs.ui.film.free_view.refresh_high");
     public static final IKey FILM_FREE_VIEW_REFRESH_60 = L10n.lang("bbs.ui.film.free_view.refresh_60");

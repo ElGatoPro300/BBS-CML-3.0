@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.CameraOrientation;
+import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
@@ -343,14 +344,14 @@ public final class FilmCameraRig
         Vector4f point = new Vector4f();
         float depth = this.getDepth(point);
 
-        if (depth <= NEAREST)
+        if (depth <= NEAREST && !CameraUtils.isParallel(this.panel.lastProjection))
         {
             return false;
         }
 
         float x = area.x + (point.x / point.w + 1F) * 0.5F * area.w;
         float y = area.y + (1F - point.y / point.w) * 0.5F * area.h;
-        float radius = Math.max(MIN_RADIUS, BODY * this.panel.lastProjection.m11() / depth * 0.5F * area.h);
+        float radius = Math.max(MIN_RADIUS, BODY * this.panel.lastProjection.m11() / point.w * 0.5F * area.h);
 
         return Math.hypot(context.mouseX - x, context.mouseY - y) <= radius;
     }

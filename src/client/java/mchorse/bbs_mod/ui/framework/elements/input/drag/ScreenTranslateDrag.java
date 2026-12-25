@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
+import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
@@ -124,6 +125,12 @@ public class ScreenTranslateDrag extends TranslateDrag
         }
 
         ray.div(distance);
+
+        if (CameraUtils.isParallel(drag.projection))
+        {
+            /* Every point is seen from its own place, so it moves along the view */
+            ray.set(drag.rayDirection(context.mouseX, context.mouseY, new Vector3f()));
+        }
 
         float step = applyStepModifiers((float) (context.mouseWheel * distance * DEPTH_WHEEL_FACTOR))
             * GizmoTranslateSpeed.multiplier();

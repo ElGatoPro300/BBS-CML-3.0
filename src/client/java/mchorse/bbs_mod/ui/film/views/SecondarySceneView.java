@@ -30,8 +30,8 @@ public final class SecondarySceneView implements AutoCloseable
     int width = 640;
     int height = 360;
     int fps = 30;
-    /** How close things are drawn. */
-    float near = FlatView.NEAR;
+    /** The distance that keeps its size in an orthographic view, or 0 for one with perspective. */
+    float flat;
     private Status status = Status.IDLE;
     private long frames;
     private long renderNanos;
@@ -49,8 +49,8 @@ public final class SecondarySceneView implements AutoCloseable
         }
 
         this.pose.set(pose);
-        this.width = Math.max(160, Math.min(1280, width));
-        this.height = Math.max(90, Math.min(1280, height));
+        this.width = Math.clamp(width, ViewSize.MIN_WIDTH, ViewSize.MAX);
+        this.height = Math.clamp(height, ViewSize.MIN_HEIGHT, ViewSize.MAX);
         this.fps = Math.max(1, Math.min(60, fps));
         this.scene = scene;
         this.requestedAt = System.nanoTime();

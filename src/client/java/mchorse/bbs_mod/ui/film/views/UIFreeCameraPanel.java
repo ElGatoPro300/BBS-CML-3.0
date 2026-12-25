@@ -24,9 +24,9 @@ import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 
+import org.joml.Vector2i;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -101,6 +101,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         UIIcon quality = new UIIcon(Icons.GEAR, button -> this.getContext().replaceContextMenu(menu ->
         {
+            menu.action(Icons.FRUSTUM, UIKeys.VIDEO_SETTINGS_RESOLUTION, () -> this.getContext().replaceContextMenu((sizes) -> ViewSize.fill(sizes, this.getContext())));
             menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_LOW, BBSSettings.editorFreeViewSize.get() == 640, () -> BBSSettings.editorFreeViewSize.set(640));
             menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_HIGH, BBSSettings.editorFreeViewSize.get() == 1280, () -> BBSSettings.editorFreeViewSize.set(1280));
             menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_LOW, BBSSettings.editorFreeViewFps.get() == 15, () -> BBSSettings.editorFreeViewFps.set(15));
@@ -185,36 +186,19 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         this.lock.unlock();
     }
 
-    private boolean hasPassepartout()
-    {
-        return this.lock.isEnabled() && BBSSettings.editorPassepartoutOpacity.get() > 0F;
-    }
-
-    /** What is drawn: flat, or with what is around the picture when it goes through the camera. */
+    /** What is drawn: with what is around the picture when it goes through the camera. */
     private Position getShownPosition()
     {
         Position position = this.getPosition();
 
-        this.view.near = FlatView.NEAR;
-
-        if (this.isFlat())
-        {
-            Position flat = position.copy();
-
-            /* Farther than half of what is loaded, the fog and the missing chunks would show */
-            this.view.near = FlatView.apply(flat, this.navigator.getDistance(), MinecraftClient.getInstance().options.getViewDistance().getValue() * 8F);
-
-            return flat;
-        }
-
-        if (!this.hasPassepartout())
+        if (!this.lock.isEnabled())
         {
             return position;
         }
 
         Position wide = position.copy();
 
-        wide.angle.fov = CameraLens.widen(position.angle.fov, PASSEPARTOUT);
+        wide.angle.fov = CameraLens.widen(position.angle.fov, 1F / this.getPictureScale());
 
         return wide;
     }
@@ -293,14 +277,13 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         }
     }
 
-    /** The picture has the shape of the video, and the quality is the size of its longest side. */
-    private void updateSize()
+    /** How much of the height of the view the picture of the camera takes while it is locked to it. */
+    private float getPictureScale()
     {
-        int size = BBSSettings.editorFreeViewSize.get();
-        float aspect = (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight();
+        float video = (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight();
+        float fit = Math.min(1F, (float) this.width / this.height / video);
 
-        this.width = aspect >= 1F ? size : Math.max(1, Math.round(size * aspect));
-        this.height = aspect >= 1F ? Math.max(1, Math.round(size / aspect)) : size;
+        return BBSSettings.editorPassepartoutOpacity.get() > 0F ? fit / PASSEPARTOUT : fit;
     }
 
     private void frameSelected()
@@ -346,7 +329,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         }
 
         this.navigation.render(context);
-        this.navigator.drag(this.navigation.orbit, context.mouseX, context.mouseY, this.hasPassepartout() ? Math.round(this.viewport.h / PASSEPARTOUT) : this.viewport.h);
+        this.navigator.drag(this.navigation.orbit, context.mouseX, context.mouseY, this.lock.isEnabled() ? Math.round(this.viewport.h * this.getPictureScale()) : this.viewport.h);
         this.navigation.orbit.fov = MathUtils.clamp(this.navigation.orbit.fov, MIN_FOV, MAX_FOV);
 
         if (moving)
@@ -460,9 +443,12 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     @Override
     public void render(UIContext context)
     {
-        this.updateSize();
-
         int available = Math.max(1, this.area.h - FreeViewToolbar.HEIGHT);
+        Vector2i size = ViewSize.get(this.area.w, available);
+
+        this.width = size.x;
+        this.height = size.y;
+
         float scale = Math.min((float) this.area.w / this.width, (float) available / this.height);
         int w = Math.max(1, (int) (this.width * scale));
         int h = Math.max(1, (int) (this.height * scale));
@@ -484,14 +470,15 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
                 this.view = SecondarySceneRenderer.get().openSecondaryView();
             }
 
+            this.view.flat = this.isFlat() ? this.navigator.getDistance() : 0F;
             this.view.overlay = this::renderFilmCameraMarker;
             this.view.requestFrame(this.getShownPosition(), this.width, this.height, BBSSettings.editorFreeViewFps.get(), this.scene);
             this.renderImage(context);
             context.batcher.clip(this.viewport, context);
 
-            if (this.hasPassepartout())
+            if (this.lock.isEnabled())
             {
-                Passepartout.renderFrame(context.batcher, this.viewport, 1F / PASSEPARTOUT);
+                Passepartout.renderFrame(context.batcher, this.viewport, this.getPictureScale(), (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight());
             }
 
             if (this.view.getStatus() == SecondarySceneView.Status.READY && this.view.getLastImage() != null
