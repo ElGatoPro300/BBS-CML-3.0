@@ -277,14 +277,11 @@ public final class PovAnchorPlayback
             return ArmSide.NONE;
         }
 
-        if (anchor.previous == null || anchor.equals(anchor.previous) || anchor.x >= 1F)
-        {
-            return resolveEndpointArmSide(pov, entities, povIndex, anchor, visited);
-        }
+        Anchor settled = AnchorResolver.settled(anchor);
 
-        if (anchor.x <= 0F)
+        if (settled != null)
         {
-            return resolveEndpointArmSide(pov, entities, povIndex, anchor.previous, visited);
+            return resolveEndpointArmSide(pov, entities, povIndex, settled, visited);
         }
 
         ArmSide from = resolveEndpointArmSide(pov, entities, povIndex, anchor.previous, visited);

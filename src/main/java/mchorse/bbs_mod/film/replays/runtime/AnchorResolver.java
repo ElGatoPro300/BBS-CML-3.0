@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.replays.runtime;
 
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
 import org.joml.Matrix3f;
@@ -43,6 +44,20 @@ public final class AnchorResolver
             || (anchor.previous != null && (anchor.previous.world || anchor.previous.replay != Anchor.NO_ATTACHMENT)));
     }
 
+    /**
+     * The only endpoint a keyframe value stands at, or null when it is between two. An easing that goes under 0 or over 1 is still
+     * between them: it is blended past the endpoint.
+     */
+    public static Anchor settled(Anchor anchor)
+    {
+        if (anchor.previous == null || anchor.equals(anchor.previous) || anchor.x == 1F)
+        {
+            return anchor;
+        }
+
+        return anchor.x == 0F ? anchor.previous : null;
+    }
+
     public static Result resolve(Source source, Anchor anchor, Matrix4f fallback)
     {
         return resolve(source, anchor, fallback, Anchor.NO_ATTACHMENT);
@@ -71,13 +86,10 @@ public final class AnchorResolver
 
     private static Result resolve(Source source, Anchor anchor, Matrix4f fallback, Set<Integer> path)
     {
-        if (anchor.previous == null || anchor.equals(anchor.previous) || anchor.x >= 1F)
+        Anchor settled = settled(anchor);
+        if (settled != null)
         {
-            return endpoint(source, anchor, fallback, path);
-        }
-        if (anchor.x <= 0F)
-        {
-            return endpoint(source, anchor.previous, fallback, path);
+            return endpoint(source, settled, fallback, path);
         }
         Result from = endpoint(source, anchor.previous, fallback, path);
         Result to = endpoint(source, anchor, fallback, path);
@@ -86,8 +98,9 @@ public final class AnchorResolver
             return failure(fallback, !from.valid() ? from.status : to.status);
         }
         Matrix4f matrix = Matrices.lerp(from.matrix, to.matrix, anchor.x);
+        float shadow = MathUtils.clamp(from.shadow + (to.shadow - from.shadow) * anchor.x, 0F, 1F);
         return matrix.isFinite()
-            ? new Result(matrix, from.shadow + (to.shadow - from.shadow) * anchor.x, to.status)
+            ? new Result(matrix, shadow, to.status)
             : failure(fallback, Status.SINGULAR);
     }
 
