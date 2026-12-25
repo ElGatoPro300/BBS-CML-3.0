@@ -8,8 +8,6 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 
-import org.lwjgl.opengl.GL15;
-
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -31,22 +29,21 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
     /** Renders the armor template over the sidecar with the exact trim-atlas UV transform. */
     public void renderTrim(Sprite sprite, MatrixStack stack, Supplier<ShaderProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
     {
-        float[] originalUvs = this.data.texData;
-        float[] trimUvs = originalUvs.clone();
-        for (int index = 0; index < trimUvs.length; index += 2)
+        this.withTexCoords((uvs) ->
         {
-            trimUvs[index] = sprite.getFrameU(trimUvs[index]);
-            trimUvs[index + 1] = sprite.getFrameV(trimUvs[index + 1]);
-        }
+            for (int index = 0; index < uvs.length; index += 2)
+            {
+                uvs[index] = sprite.getFrameU(uvs[index]);
+                uvs[index + 1] = sprite.getFrameV(uvs[index + 1]);
+            }
 
-        int originalBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-        try
+            return uvs;
+        }, () ->
         {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.texCoordBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, trimUvs, GL15.GL_DYNAMIC_DRAW);
             for (float scale : ArmorTrimShells.scales())
             {
                 stack.push();
+
                 try
                 {
                     stack.scale(scale, scale, scale);
@@ -57,13 +54,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
                     stack.pop();
                 }
             }
-        }
-        finally
-        {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.texCoordBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, originalUvs, GL15.GL_STATIC_DRAW);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, originalBuffer);
-        }
+        });
     }
 
     @Override

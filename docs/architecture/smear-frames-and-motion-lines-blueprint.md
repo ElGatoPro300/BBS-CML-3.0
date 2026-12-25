@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8, SF8b, SF8c, SF9, SF10 and SF11 done** (2026-12-24): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8, SF8b, SF8c, SF9, SF10, SF11 and SF11b done** (2026-12-25): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -529,7 +529,7 @@ exists; no new walk and no `instanceof` in a renderer.
 | Billboard, image, video, framebuffer | Form | SF10 ✅ | Flat mesh |
 | Extruded | Form | SF10 ✅ | Its buffer, as the ones of the shells of a limb (`DeformedVaos`) |
 | Fluid | Form | SF10 ✅ | The same grid as a flat form, over its UV |
-| BOBJ, emoticon, scene model (FBX, glTF, SNB) | Form, limbs | SF11 ✅, SF11b | Skinned mesh |
+| BOBJ, emoticon, scene model (FBX, glTF, SNB) | Form, limbs | SF11 ✅, SF11b ✅ | Skinned mesh |
 | Particles, light, anchor, trail | Not supported | Not supported | Notice through `evaluateFormSupport` |
 
 A body part is a form of its own and follows its row, but it goes along with the chosen limb it hangs from (D-SF22), and in the Form scope it is a piece of its own (D-SF23). A framebuffer draws its body parts in its own image, so they only go with the image.
@@ -699,7 +699,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF9** ✅ | Curved and the dissolve on mobs, items, blocks, structures (with the limit) and labels, over the adapter of SF7b | **Medium** · reasoning medium |
 | **SF10** ✅ | Curved on flat forms (`FlatMesh`), extruded and fluid; the curve of the billboard reaches its outline and glint | **High** · reasoning medium. Many passes take the four corners |
 | **SF11** ✅ | Curved on BOBJ, emoticons and scene models, with no cuts: the hook after the skinning, shared points, the hull of the outline, the armor. Enough for a dense mesh | **Medium** · reasoning medium |
-| **SF11b** | The cuts of those meshes, for the coarse ones (the simple emoticons): buffers of their own, the ranges by bone, the alpha by vertex, and the edges between the materials of a scene | **High** · reasoning high |
+| **SF11b** ✅ | The cuts of those meshes, for the coarse ones (the simple emoticons): buffers of their own, the ranges by bone, the alpha by vertex, and the edges between the materials of a scene | **High** · reasoning high |
 | **SF12** | Review of the limits, how-to page (with how to write a geometry modifier), in-game checklist | **Low** · reasoning low |
 | **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
 | **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
@@ -769,6 +769,8 @@ In the game (the author, or on request):
 - [ ] **SF8, after the review:** a dissolve on an arm with armor and with leggings, still and turning the camera: the holes of the armor are over the ones of the skin and nothing flickers. The same while the elbow bends.
 - [ ] **SF10, with no smear:** an image, a video, a framebuffer, an extruded image, a label, a sword in the hand and a fluid look as before, with and without a shader pack, and so do their glint and both outlines. A billboard with a curve now has its glint and its outlines curved too.
 - [ ] **SF11:** an emoticon (normal and simple), a BOBJ and an FBX or glTF one, in Curved and with *Dissolve*, whole and by limbs: the joints stay closed, the armor and what is held go along, and so does the outline. With and without a shader pack, and with half the opacity.
+- [ ] **SF11b:** a **simple** emoticon and its armor, in Curved and with *Dissolve*: the limbs bend smoothly and go away in pixels, and so does their outline. With a texture of its own for a limb, with a limb at half the opacity, with the glint and with the trim of an armor.
+- [ ] **SF11b:** an FBX or glTF model with several materials: no gap opens where two of them meet.
 - [ ] **SF11, with no smear:** the same models look as before.
 - [ ] **SF10, after the review:** a label with an outline that swings and dissolves: nothing shows in front of the letters, and the holes of both are in the same place. A sword and an extruded image that dissolve can be seen through.
 - [ ] **SF10, with a smear:** the same forms in Curved and with *Dissolve*, with an outline, with *Walls in flat parts* and with a glint. The outline stays as wide and does not come apart from the image. Also with half the opacity.
@@ -804,7 +806,6 @@ In the game (the author, or on request):
 - **What a mob draws without cubes on one bone** (the block of an enderman, the mushrooms of a mooshroom) goes with the whole form but not with a chosen limb.
 - **The copies after a jump.** Until what was drawn reaches back to them, their past is worked out in each frame: some evaluations more for each copy. To be measured in the game with a long Trail.
 - **A film that plays under 20 frames in a second** has its past worked out in each frame, as when it is dragged. The physics cannot be worked out, so there they do not count in the smear.
-- **A dissolve is by triangles in a skinned form** (SF11), until its faces can be cut (SF11b).
 - **A limb scaled to exactly 0 along one side** has no way back to its own space, so it is drawn with no smear.
 - **A body part is measured at rest.** One that is animated a lot, along with a chosen limb, can leave its leading side a little off. Its own smear, in the Form scope, is measured as it is posed.
 - **Collision with the ground.** The smear can go through blocks and other forms. Out of scope.
@@ -833,7 +834,7 @@ Read in the code. Nothing was run in the game.
 | Way | What was found | What it asks for |
 |---|---|---|
 | **Limb mesh** | The body, the glint and the colour passes draw the buffer of `getDrawVao`. The shells go through `BentVaos`, which cuts and bends a VAO that keeps its data (`setData`). `updateGeometry` already replaces positions, normals and tangents of a live buffer | The same steps with another maths. The caches keep 8 shapes by **angle**; here the key is the one of section 7 and the queued draws have to hold theirs |
-| **Skinned mesh** | One place: `BOBJModelVAO.updateMesh`, right after `processData`. The arrays are on the CPU there | A hook in that place, no GPU skinning while it smears, and the mesh marked as changed. Without cuts a coarse mesh bends in few steps: SF11b |
+| **Skinned mesh** | One place: `BOBJModelVAO.updateMesh`, right after `processData`. The arrays are on the CPU there | A hook in that place, no GPU skinning while it smears, and the mesh marked as changed. The faces are cut there too (SF11b) |
 | **Vertex stream** | Mobs, items, blocks, text, armor and block entities end in `CustomVertexConsumerProvider.getBuffer`. `MobQuadSorter` already records quads and writes them later, and `GlintFormUvConsumer` already takes a position back to the space of the form | A consumer that keeps four vertices, takes them to the form, runs the driver and writes the cells |
 | **Flat mesh** | Billboard, video and framebuffer share `TexturedQuadPass`. Everything there takes the four corners (`quadXY`), about twenty-five methods between that class, `OutlineFlatPass` and `OutlineFlatContour` | A `FlatMesh` in place of the corners. The most scattered change of the four |
 
@@ -1091,8 +1092,8 @@ that no file contains.
 | The mesh engine takes its faces **at rest from one place**, and not from `ModelCube` or `CompiledData` in each adapter. An edit goes in that place | SF6, **only for a straight limb** (see below) |
 | Nothing is found by the index of a vertex or a face in the file. A cell is known by its place in the mesh it was given, and the key of a kept mesh has the **version of the faces** in it, so changing the bevel does not show an old one | SF6 |
 | Faces of 3 or 4 corners, with a normal for each corner: a rounded edge is lit by them | SF6 |
-| Every value of a vertex can be **mixed from others**: place, normal, texture, colour, opacity, weights, shape keys, the bone it is picked by. The cuts already need it, and a new vertex of a bevel is a mix of the corners around it | SF6, SF11b |
-| The number of vertices of a skinned mesh may differ from the one of the file, so its buffers and its ranges by bone are made for the mesh it has now | SF11b |
+| Every value of a vertex can be **mixed from others**: place, normal, texture, colour, opacity, weights, shape keys, the bone it is picked by. The cuts already need it, and a new vertex of a bevel is a mix of the corners around it | SF6, SF11b ✅ |
+| The number of vertices of a skinned mesh may differ from the one of the file, so its buffers and its ranges by bone are made for the mesh it has now | SF11b ✅ |
 | The cuts are chosen on the edited mesh. The thin faces of a bevel have short edges, so the rule by edge (D-SF19) leaves them alone on that side with nothing added | SF6 |
 
 **What is still missing for any edit** (seen while talking about section 24): `LimbTriangles` is the one place for a straight limb, but `BendMesh` reads the cubes of the model by itself, so an edited limb would be the one of the file again as soon as it bends. The shells of the outline (`OutlineShellBuilder`,
@@ -1311,5 +1312,35 @@ How the vertices are joined is found once, the first time it smears: 4 ms for St
 
 ### 28.3 Limits
 
-- **Nothing is cut** until SF11b. A mesh of few triangles (the simple emoticons) bends in few steps and dissolves in big pieces, and the armor over a skin loses other pieces than it.
+- **Nothing was cut** until SF11b (section 29).
 - **The outline of a scene model** (FBX, glTF) with several meshes goes around the first one, as before the smear.
+
+## 29. SF11b ✅: the cuts of the skinned models, as it is in the code
+
+### 29.1 How
+
+- **`SkinnedCutter`** (domain) cuts the big faces with the same grids as the cubes (`MeshTopology`, `CutMesh`). An edge up to 1.25 texels is never cut, so a face with only small ones stays as it is in the file and nothing opens next to it. A
+  dense mesh is hardly cut at all.
+- **`SkinnedCut`** is the result: each vertex is a mix of vertices of the file, and whatever a vertex has is mixed alike (place, texture, opacity, bones, the pattern of the glint). It says nothing of the pose. The last four are kept.
+- **A block of the dissolve** is a texel now, and not a face. The bone it goes with is the one that pulls its middle the most.
+- **`BOBJMeshBuffers`** has what a mesh has in the graphics card. There is one for the file, which nobody touches while the mesh smears, and another for the cut mesh, made the first time. The cut is only uploaded again when it changes.
+- **The ranges by bone** are the ones of the file, where each triangle is now (`BoneTextureRanges#cut`): textures, culling, PBR and opacity by limb are the ones they were.
+- **The outline** has a hull for each cut (`OutlineBobjShells`), the last three. What is lit as one face goes by the normals of the file in both, or the hull, whose normals are smooth, would be cut in another way and its holes would be elsewhere.
+- **Several materials.** The more faces there are the fewer parts they are cut into, so that is worked out with all the meshes of the scene together: an edge between two of them is cut alike on both sides.
+
+### 29.2 Measured (outside the game)
+
+A simple Steve that moves its arms and legs, 180 frames:
+
+| | Triangles | In each frame | When the cut changes | Its outline then |
+|---|---|---|---|---|
+| Curved | 224 → 350 | 0.2 ms | 1 ms, in 6 of 10 frames | 1.2 ms more |
+| Curved and *Dissolve* | 224 → 5,800 | 1.8 ms | It does not change | 11 ms, once |
+| Its armor, both | 72 → 3,900 | 1.2 ms | It does not change | 4 ms, once |
+
+A model of 500 to 3,000 **big** faces (scenery, more than a character) takes about 20 ms each time its cut changes, and as much again for its outline. With small faces nothing is cut, so a dense character does not pay this.
+
+### 29.3 Limits
+
+- **The normal emoticons** have faces of about a texel that are not on the grid of the texels, so their armor and their skin lose the same texels in 3 of 4 places. In the simple ones it is more than 9 of 10.
+- **The outline of a scene model** goes around its first mesh only, as before.

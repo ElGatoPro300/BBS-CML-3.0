@@ -1,0 +1,187 @@
+package mchorse.bbs_mod.forms.renderers.outline.geometry;
+
+import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
+import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
+import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+
+/**
+ * The hull of a BOBJ model ({@link OutlineBobjHull}) for the faces it has: the ones of the file, or the ones there are once a geometry modifier cuts them. It has a
+ * VAO for each width, of the same layout as the shells of the cubes. Render thread only.
+ */
+final class OutlineBobjShells
+{
+    /** The widths kept at once; a width that is animated replaces the oldest. */
+    private static final int MAX_WIDTHS = 6;
+    private static final float STEP = 64F;
+
+    /** The vertices of the hull and how they are made (see {@link OutlineHullLayout}): the mesh, the copies of the sheets with an open edge and the walls. */
+    private final OutlineHullLayout layout;
+    private final List<BoneTextureRanges.Range> ranges;
+    /** The first range of the walls (they come last, so a layer without them stops there). */
+    private final int firstWallRange;
+    /** The positions of a width, made again for each width and pose: kept so a frame does not allocate them. */
+    private final float[] extruded;
+    /** The side each vertex is on (the order of the faces of a cube), from the dominant axis of its normal in the rest pose. */
+    private final byte[] sides;
+    private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(8, 0.75F, true);
+    private float[] positions;
+    /** The triangles of the mesh that are drawn, or {@code null} when all of them are. */
+    private boolean[] kept;
+    private int pose;
+
+    /** One width of the hull: its VAO, and the pose it was made for. */
+    static final class Shell
+    {
+        final ModelVAO vao;
+        /** The positions the hull has at this width and pose (the ones its VAO was given), for the colors and the coordinate of a gradient. */
+        final float[] positions;
+        private int pose = -1;
+
+        private Shell(ModelVAO vao, int count)
+        {
+            this.vao = vao;
+            this.positions = new float[count * 3];
+        }
+    }
+
+    /** @param mesh the ranges of the triangles of the mesh, which are the ones the body is drawn with */
+    OutlineBobjShells(OutlineHullLayout layout, List<BoneTextureRanges.Range> mesh)
+    {
+        this.layout = layout;
+        this.extruded = new float[layout.total() * 3];
+        this.sides = OutlineFaceSelection.sidesOf(layout.restNormals());
+
+        List<BoneTextureRanges.Range> all = new ArrayList<>(mesh);
+
+        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(layout.backBones(), layout.backWeights()))
+        {
+            all.add(new BoneTextureRanges.Range(range.first() + layout.count(), range.count(), range.bone()));
+        }
+
+        this.firstWallRange = all.size();
+
+        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(layout.wallBones(), layout.wallWeights()))
+        {
+            all.add(new BoneTextureRanges.Range(range.first() + layout.base(), range.count(), range.bone()));
+        }
+
+        this.ranges = List.copyOf(all);
+    }
+
+    OutlineHullLayout layout()
+    {
+        return this.layout;
+    }
+
+    List<BoneTextureRanges.Range> ranges()
+    {
+        return this.ranges;
+    }
+
+    int firstWallRange()
+    {
+        return this.firstWallRange;
+    }
+
+    /**
+     * @param positions the vertices of the mesh as they are posed. They are read when a width is made, until the next pose
+     * @param normals   the ones of the light
+     * @param kept      whether each triangle of the mesh is drawn, or {@code null} when all of them are
+     */
+    void pose(float[] positions, float[] normals, boolean[] kept)
+    {
+        this.positions = positions;
+        this.kept = kept;
+        this.pose++;
+        this.layout.pose(positions);
+        this.layout.light(normals);
+    }
+
+    /** The hull at a width in model pixels, made again when the pose changed since it was made. */
+    Shell shell(float width)
+    {
+        int key = Math.round(width * STEP);
+        Shell shell = this.shells.get(key);
+
+        if (shell == null)
+        {
+            shell = new Shell(this.create(), this.layout.total());
+            this.shells.put(key, shell);
+            this.trim(shell);
+        }
+
+        if (shell.pose != this.pose)
+        {
+            this.fill(shell, key / STEP / 16F);
+            shell.pose = this.pose;
+        }
+
+        return shell;
+    }
+
+    private ModelVAO create()
+    {
+        ModelVAO vao = new ModelVAO(new ModelVAOData(this.layout.restPositions().clone(), this.layout.restNormals().clone(), new float[this.layout.total() * 4], this.layout.restTexCoords().clone()));
+        int[] first = new int[this.ranges.size()];
+        int[] size = new int[this.ranges.size()];
+
+        for (int i = 0; i < first.length; i++)
+        {
+            first[i] = this.ranges.get(i).first();
+            size[i] = this.ranges.get(i).count();
+        }
+
+        vao.setPieces(first, size, new float[first.length * 3]);
+        vao.setSides(this.sides);
+
+        return vao;
+    }
+
+    /** Pushes every vertex out by a distance in blocks (see {@link OutlineHullLayout#extrude}) and gives the VAO the result. */
+    private void fill(Shell shell, float distance)
+    {
+        this.layout.extrude(this.positions, distance, this.extruded);
+
+        if (this.kept != null)
+        {
+            this.layout.leaveOut(this.kept, this.extruded);
+        }
+
+        System.arraycopy(this.extruded, 0, shell.positions, 0, this.extruded.length);
+        shell.vao.updateGeometry(this.extruded, this.layout.inward());
+    }
+
+    /** Deletes the widths that are not the newest ones. */
+    private void trim(Shell keep)
+    {
+        Iterator<Shell> iterator = this.shells.values().iterator();
+
+        while (this.shells.size() > MAX_WIDTHS && iterator.hasNext())
+        {
+            Shell eldest = iterator.next();
+
+            if (eldest == keep)
+            {
+                break;
+            }
+
+            iterator.remove();
+            eldest.vao.delete();
+        }
+    }
+
+    void delete()
+    {
+        for (Shell shell : this.shells.values())
+        {
+            shell.vao.delete();
+        }
+
+        this.shells.clear();
+    }
+}

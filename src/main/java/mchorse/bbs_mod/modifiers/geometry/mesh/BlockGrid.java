@@ -8,21 +8,17 @@ import java.util.function.Predicate;
 /** The blocks of a face, over the grid it is cut into. When nobody says how many there are, each cell is one. Zero-UI. */
 final class BlockGrid
 {
-    private final GeometryMesh mesh;
-    private final int face;
     private final FaceGrid grid;
     private final int rows;
     private final int columns;
 
     /** @param parts the blocks along the edge that leaves each corner of the face, 0 for the ones nobody asked about */
-    BlockGrid(GeometryMesh mesh, int face, FaceGrid grid, int[] parts)
+    BlockGrid(FaceGrid grid, int[] parts)
     {
         int[] corners = grid.corners();
         int rows = Math.max(parts[corners[1]], parts[corners[3]]);
         int columns = grid.isTriangle() ? parts[corners[2]] : Math.max(parts[corners[0]], parts[corners[2]]);
 
-        this.mesh = mesh;
-        this.face = face;
         this.grid = grid;
         this.rows = rows <= 0 ? grid.rows() : Math.min(rows, grid.rows());
         this.columns = columns <= 0 ? grid.columns() : Math.min(columns, grid.columns());
@@ -39,52 +35,63 @@ final class BlockGrid
         return this.rows * this.columns;
     }
 
-    /** @param shell where the face is around its bone, or {@code null} when it is of the bone */
-    boolean[] choose(ShellSpace shell, Predicate<GeometryBlock> keeps)
+    /**
+     * @param index the face of the mesh this is the grid of
+     * @param shell where the face is around its bone, or {@code null} when it is of the bone
+     */
+    boolean[] choose(GeometryMesh mesh, int index, ShellSpace shell, Predicate<GeometryBlock> keeps)
     {
-        GeometryFace face = this.mesh.faces().get(this.face);
-        String bone = this.mesh.bone(face.corners()[0]);
-        Vector3f normal = this.normal(face);
+        GeometryFace face = mesh.faces().get(index);
+        String bone = mesh.bone(face.corners()[0]);
+        Vector3f normal = normal(mesh, face);
         boolean[] kept = new boolean[this.size()];
 
         for (int i = 0; i < kept.length; i++)
         {
             int row = i / this.columns;
             int column = i % this.columns;
-            Vector3f centre = this.centre(face, (row + 0.5F) / this.rows, (column + 0.5F) / this.columns);
+            Vector3f centre = new Vector3f();
+            float[] weights = this.middle(i, face.corners().length);
 
-            kept[i] = keeps.test(new GeometryBlock(bone, face.piece(), this.face, row, column, shell == null ? centre : shell.inside(centre), normal));
+            for (int corner = 0; corner < weights.length; corner++)
+            {
+                centre.fma(weights[corner], corner(mesh, face, corner));
+            }
+
+            kept[i] = keeps.test(new GeometryBlock(bone, face.piece(), index, row, column, shell == null ? centre : shell.inside(centre), normal));
         }
 
         return kept;
     }
 
-    private Vector3f centre(GeometryFace face, float down, float along)
+    /** @return how much of each corner of the face the middle of a block is, in as many numbers as the face has corners */
+    float[] middle(int block, int corners)
     {
+        float down = (block / this.columns + 0.5F) / this.rows;
+        float along = (block % this.columns + 0.5F) / this.columns;
         int[] at = this.grid.corners();
-        float[] weights = {(1F - along) * (1F - down), along * (1F - down), along * down, (1F - along) * down};
-        Vector3f centre = new Vector3f();
+        float[] weights = new float[corners];
 
-        for (int i = 0; i < 4; i++)
-        {
-            centre.fma(weights[i], this.corner(face, at[i]));
-        }
+        weights[at[0]] += (1F - along) * (1F - down);
+        weights[at[1]] += along * (1F - down);
+        weights[at[2]] += along * down;
+        weights[at[3]] += (1F - along) * down;
 
-        return centre;
+        return weights;
     }
 
-    private Vector3f normal(GeometryFace face)
+    private static Vector3f normal(GeometryMesh mesh, GeometryFace face)
     {
-        Vector3f first = this.corner(face, 0);
-        Vector3f normal = this.corner(face, 1).sub(first).cross(this.corner(face, 2).sub(first)).normalize();
+        Vector3f first = corner(mesh, face, 0);
+        Vector3f normal = corner(mesh, face, 1).sub(first).cross(corner(mesh, face, 2).sub(first)).normalize();
 
         return normal.isFinite() ? normal : normal.zero();
     }
 
-    private Vector3f corner(GeometryFace face, int corner)
+    private static Vector3f corner(GeometryMesh mesh, GeometryFace face, int corner)
     {
         int at = face.corners()[corner] * 3;
 
-        return new Vector3f(Arrays.copyOfRange(this.mesh.positions(), at, at + 3));
+        return new Vector3f(Arrays.copyOfRange(mesh.positions(), at, at + 3));
     }
 }

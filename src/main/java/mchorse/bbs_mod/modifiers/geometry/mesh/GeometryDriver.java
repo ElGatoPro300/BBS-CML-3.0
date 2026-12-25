@@ -191,17 +191,24 @@ public final class GeometryDriver
                 most = Math.max(most, parts(edge, chains, edge.boneB()));
             }
 
-            /* Powers of 2, so the points of a coarse cut are among the ones of a fine one */
-            parts[i] = most <= 1 ? 1 : Math.min(Integer.highestOneBit(most - 1) * 2, mesh.mostParts());
-
-            if (blocks != null && blocks[i] > 0)
-            {
-                /* Whole parts in each block, and never too many */
-                parts[i] = blocks[i] * Math.min((parts[i] + blocks[i] - 1) / blocks[i], mesh.mostParts() / blocks[i]);
-            }
+            parts[i] = partsOf(most, blocks == null ? 0 : blocks[i], mesh.mostParts());
         }
 
         return parts;
+    }
+
+    /**
+     * @param asked  the parts an edge needs
+     * @param blocks how many blocks there are along it, or 0 when nobody says
+     * @param most   the most parts there can be
+     */
+    static int partsOf(int asked, int blocks, int most)
+    {
+        /* Powers of 2, so the points of a coarse cut are among the ones of a fine one */
+        int parts = asked <= 1 ? 1 : Math.min(Integer.highestOneBit(asked - 1) * 2, most);
+
+        /* Whole parts in each block, and never too many */
+        return blocks > 0 ? blocks * Math.min((parts + blocks - 1) / blocks, most / blocks) : parts;
     }
 
     private static int parts(GeometryEdge edge, Chains chains, String bone)
@@ -445,8 +452,8 @@ public final class GeometryDriver
 
             if (face != last)
             {
-                grid = new BlockGrid(mesh, face, cut.gridOf(face), Arrays.stream(mesh.edgesOf(face)).map((edge) -> blocks[edge]).toArray());
-                chosen = grid.choose(shell, (block) -> keeps(chains, block));
+                grid = new BlockGrid(cut.gridOf(face), Arrays.stream(mesh.edgesOf(face)).map((edge) -> blocks[edge]).toArray());
+                chosen = grid.choose(mesh, face, shell, (block) -> keeps(chains, block));
                 last = face;
             }
 

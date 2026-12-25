@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
@@ -35,44 +36,40 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 
-import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 
 public class BOBJModelVAO
 {
     public BOBJLoader.CompiledData data;
     public BOBJArmature armature;
 
-    private List<BoneTextureRanges.Range> textureRanges;
-    private int vao;
-    private int count;
+    /** The vertices of the file. */
+    private final int count;
+    private final BOBJMeshBuffers whole = new BOBJMeshBuffers();
+    /** The ones of the mesh with its faces cut, made the first time a geometry modifier cuts them, and the cut they have. */
+    private BOBJMeshBuffers pieces;
+    private SkinnedCut piecesCut;
+    /** The ones that have the pose there is now, and how its faces are cut, or {@code null} when they are not. */
+    private BOBJMeshBuffers drawn = this.whole;
+    private SkinnedCut cut;
+    private List<BoneTextureRanges.Range> wholeRanges;
+    private List<BoneTextureRanges.Range> pieceRanges;
 
-    /* GL buffers */
-    public int vertexBuffer;
-    public int normalBuffer;
-    public int lightBuffer;
-    public int texCoordBuffer;
-    public int tangentBuffer;
-    private int colorBuffer;
-    /* The rest-pose positions as UV (the Form mapping of the glint under a shader pack), uploaded on first use */
-    private int formUvBuffer;
-
-    private float[] tmpVertices;
-    private float[] tmpNormals;
+    private final float[] tmpVertices;
+    private final float[] tmpNormals;
     private final BOBJSkinning skinning;
     /** The mesh for the geometry modifiers that move its points, made the first time one does, and what they did to the one that is there now. */
     private SkinnedMesh skin;
     private GeometryKey deformKey;
     private boolean tangentsValid;
-    private float[] tmpTangents;
     private BOBJGpuSkinning gpuSkinning;
     private boolean gpuAttempted;
     private boolean geometryOnGPU;
@@ -89,9 +86,8 @@ public class BOBJModelVAO
     private boolean everyVertexHidden;
     /** Whether the next draws ignore the alpha of the bones (the silhouette of a body that is hidden). */
     private boolean solidAlpha;
-    private ByteBuffer colorBytes;
-    private final float[] lastColor = new float[4];
-    private boolean colorValid;
+    /** How many times the alphas of the vertices changed. */
+    private int alphaVersion;
 
     /* The bones a draw is restricted to (the back faces a camera inside them sees), and the rest-pose box of every bone */
     private boolean[] boneFilter;
@@ -103,106 +99,40 @@ public class BOBJModelVAO
         this.armature = this.data.mesh.armature;
         this.skinning = new BOBJSkinning(data.posData, data.normData, data.boneIndexData, data.weightData);
 
-        this.initBuffers();
+        this.count = data.normData.length / 3;
+        this.tmpVertices = new float[data.posData.length];
+        this.tmpNormals = new float[data.normData.length];
+        this.whole.fill(data.texData, this.skinning.createPickingData());
+        this.whole.uploadPose(data.posData, data.normData);
     }
 
-    /**
-     * Initiate buffers. This method is responsible for allocating 
-     * buffers for the data to be passed to VBOs and also generating the 
-     * VBOs themselves. 
-     */
-    private void initBuffers()
-    {
-        int previousVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int previousBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-        this.vao = GL30.glGenVertexArrays();
-
-        GL30.glBindVertexArray(this.vao);
-
-        this.vertexBuffer = GL30.glGenBuffers();
-        this.normalBuffer = GL30.glGenBuffers();
-        this.lightBuffer = GL30.glGenBuffers();
-        this.texCoordBuffer = GL30.glGenBuffers();
-        this.tangentBuffer = GL30.glGenBuffers();
-
-        this.count = this.data.normData.length / 3;
-        this.tmpVertices = new float[this.data.posData.length];
-        this.tmpNormals = new float[this.data.normData.length];
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.vertexBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.data.posData, GL30.GL_DYNAMIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.POSITION, 3, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.normalBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.data.normData, GL30.GL_DYNAMIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.NORMAL, 3, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.lightBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.skinning.createPickingData(), GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribIPointer(Attributes.LIGHTMAP_UV, 2, GL30.GL_INT, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.texCoordBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.data.texData, GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.tangentBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, (long) this.count * 4 * Float.BYTES, GL30.GL_DYNAMIC_DRAW);
-        GL30.glVertexAttribPointer(IrisVertexAttributes.TANGENTS, 4, GL30.GL_FLOAT, false, 0, 0);
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.texCoordBuffer);
-        GL30.glVertexAttribPointer(IrisVertexAttributes.MID_TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
-
-        /* The color array is only enabled for a draw with translucent bones; otherwise the color is a constant */
-        this.colorBuffer = GL30.glGenBuffers();
-
-        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, (long) this.count * 4, GL30.GL_DYNAMIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
-
-        GL30.glBindVertexArray(previousVAO);
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
-    }
-
-    /**
-     * Clean up resources which were used by this  
-     */
     /**
      * The rest-pose positions of the mesh, projected on the plane of the dominant axis of their normals, as UV: all the limbs share
      * the space of the armature, so the pattern is one mask over them, attached to the mesh (it does not follow the pose).
      */
-    private int formUvBuffer()
+    private void uploadFormUv()
     {
-        if (this.formUvBuffer == 0)
+        if (!this.drawn.hasFormUv())
         {
-            this.formUvBuffer = GL30.glGenBuffers();
+            float[] uvs = ModelVAOData.formUv(this.data.posData, this.data.normData, true);
 
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.formUvBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, ModelVAOData.formUv(this.data.posData, this.data.normData, true), GL15.GL_STATIC_DRAW);
+            this.drawn.uploadFormUv(this.cut == null ? uvs : this.cut.mix(uvs, 2));
         }
-
-        return this.formUvBuffer;
     }
 
     public void delete()
     {
-        if (this.formUvBuffer != 0)
-        {
-            GL15.glDeleteBuffers(this.formUvBuffer);
-        }
-
         if (this.gpuSkinning != null)
         {
             this.gpuSkinning.delete();
         }
 
-        GL30.glDeleteVertexArrays(this.vao);
+        if (this.pieces != null)
+        {
+            this.pieces.delete();
+        }
 
-        GL15.glDeleteBuffers(this.vertexBuffer);
-        GL15.glDeleteBuffers(this.normalBuffer);
-        GL15.glDeleteBuffers(this.lightBuffer);
-        GL15.glDeleteBuffers(this.texCoordBuffer);
-        GL15.glDeleteBuffers(this.tangentBuffer);
-        GL15.glDeleteBuffers(this.colorBuffer);
+        this.whole.delete();
     }
 
     /**
@@ -232,7 +162,9 @@ public class BOBJModelVAO
         /* The shader turns the normals with the matrix of the points, which is not enough for a bone that is stretched */
         if (updateGeometry && !needsTangents && this.gpuSkinning != null && shapes == null && deforms == null)
         {
-            this.gpuSkinning.deform(this.armature.matrices, this.vertexBuffer, this.normalBuffer);
+            this.gpuSkinning.deform(this.armature.matrices, this.whole.positions(), this.whole.normals());
+            this.drawn = this.whole;
+            this.cut = null;
             this.geometryOnGPU = true;
             this.geometryDirty = false;
             this.tangentsValid = false;
@@ -245,67 +177,133 @@ public class BOBJModelVAO
             return;
         }
 
-        int previousBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-
-        boolean[] kept = null;
-
-        try
+        if (updateGeometry)
         {
-            if (updateGeometry)
-            {
-                this.skinning.deform(this.tmpVertices, this.tmpNormals);
-                this.processData(this.tmpVertices, this.tmpNormals);
-                this.geometryOnGPU = false;
-                this.tangentsValid = false;
-
-                if (deforms != null)
-                {
-                    kept = this.skin().deform(deforms, shapes, this.tmpVertices, this.tmpNormals);
-                }
-            }
-
-            if (needsTangents && !this.tangentsValid)
-            {
-                if (this.tmpTangents == null)
-                {
-                    this.tmpTangents = new float[this.count * 4];
-                }
-
-                BBSRendering.calculateTangents(this.tmpTangents, this.tmpVertices, this.tmpNormals, this.data.texData);
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.tangentBuffer);
-                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpTangents, GL15.GL_DYNAMIC_DRAW);
-                this.tangentsValid = true;
-            }
-
-            if (updateGeometry)
-            {
-                if (kept != null)
-                {
-                    SkinnedMesh.leaveOut(kept, this.tmpVertices);
-                }
-
-                /* Orphan storage for new poses to avoid waiting on earlier actors' draws. */
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertexBuffer);
-                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpVertices, GL15.GL_DYNAMIC_DRAW);
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.normalBuffer);
-                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpNormals, GL15.GL_DYNAMIC_DRAW);
-                this.geometryDirty = false;
-            }
+            this.skinning.deform(this.tmpVertices, this.tmpNormals);
+            this.processData(this.tmpVertices, this.tmpNormals);
+            this.geometryOnGPU = false;
+            this.tangentsValid = false;
         }
-        finally
+
+        SkinnedMesh.Shape shape = deforms == null || !updateGeometry ? new SkinnedMesh.Shape(this.tmpVertices, this.tmpNormals, null, null) : this.deform(this.skin(), deforms, shapes, this.tmpVertices, this.tmpNormals);
+
+        if (updateGeometry)
         {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
+            this.use(shape.cut());
         }
+
+        if (needsTangents && !this.tangentsValid)
+        {
+            this.drawn.uploadTangents(shape.positions(), shape.normals());
+            this.tangentsValid = true;
+        }
+
+        if (updateGeometry)
+        {
+            if (shape.kept() != null)
+            {
+                SkinnedMesh.leaveOut(shape.kept(), shape.positions());
+            }
+
+            this.drawn.uploadPose(shape.positions(), shape.normals());
+            this.geometryDirty = false;
+        }
+    }
+
+    /** Draws from now on the mesh with its faces cut, or the one of the file for {@code null}. */
+    private void use(SkinnedCut cut)
+    {
+        this.cut = cut;
+        this.drawn = this.whole;
+
+        if (cut == null)
+        {
+            return;
+        }
+
+        this.pieces = this.pieces == null ? new BOBJMeshBuffers() : this.pieces;
+        this.drawn = this.pieces;
+
+        if (this.piecesCut != cut)
+        {
+            int[] picking = this.skinning.createPickingData();
+            int[] nearest = cut.nearest();
+            int[] picked = new int[nearest.length * 2];
+
+            for (int i = 0; i < picked.length; i++)
+            {
+                picked[i] = picking[nearest[i / 2] * 2 + i % 2];
+            }
+
+            this.pieces.fill(cut.mix(this.data.texData, 2), picked);
+            this.piecesCut = cut;
+            this.pieceRanges = null;
+        }
+    }
+
+    private List<BoneTextureRanges.Range> ranges()
+    {
+        if (this.wholeRanges == null)
+        {
+            this.wholeRanges = BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData);
+        }
+
+        if (this.cut == null)
+        {
+            return this.wholeRanges;
+        }
+
+        if (this.pieceRanges == null)
+        {
+            this.pieceRanges = BoneTextureRanges.cut(this.wholeRanges, this.cut::first);
+        }
+
+        return this.pieceRanges;
+    }
+
+    /** Draws with other texture coordinates, made of a copy of the ones the mesh has now. */
+    protected void withTexCoords(UnaryOperator<float[]> change, Runnable draw)
+    {
+        this.drawn.withTexCoords(change.apply(this.drawn.uvs().clone()), draw);
     }
 
     private SkinnedMesh skin()
     {
         if (this.skin == null)
         {
-            this.skin = new SkinnedMesh(this.data.posData, this.data.normData, this.data.boneIndexData, this.data.weightData);
+            this.skin = this.createSkin(this.bindNormals());
         }
 
         return this.skin;
+    }
+
+    /** @param normals the ones the geometry modifiers turn: something that is drawn over the mesh has its own, and is cut as the mesh is */
+    public SkinnedMesh createSkin(float[] normals)
+    {
+        return new SkinnedMesh(this.bindPositions(), this.bindNormals(), normals, this.data.texData, this.data.boneIndexData, this.data.weightData);
+    }
+
+    /** Does what the geometry modifiers do to the points of a mesh made with {@link #createSkin}. */
+    public SkinnedMesh.Shape deform(SkinnedMesh skin, BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals)
+    {
+        return skin.deform(deforms, shapes, positions, normals, this.facesToCut(SkinnedMesh.scaleOf(deforms)));
+    }
+
+    /** How many faces are cut in all that is drawn with this mesh, see {@link SkinnedMesh#facesToCut}. */
+    protected int facesToCut(float scale)
+    {
+        return this.skin().facesToCut(scale);
+    }
+
+    /** The mesh of the file, whatever is written over it afterwards. */
+    protected float[] bindPositions()
+    {
+        return this.data.posData;
+    }
+
+    protected float[] bindNormals()
+    {
+        return this.data.normData;
     }
 
     /**
@@ -338,7 +336,7 @@ public class BOBJModelVAO
             this.lowestVisibleAlpha = BOBJVertexAlpha.lowestVisible(this.vertexAlphas);
             this.everyVertexHidden = this.vertexAlphas.length > 0 && BOBJVertexAlpha.highest(this.vertexAlphas) <= SoftOpacityPolicy.MIN_VISIBLE;
             this.lastBoneAlphas = this.boneAlphas.clone();
-            this.colorValid = false;
+            this.alphaVersion += 1;
         }
 
         this.vertexAlphaActive = true;
@@ -531,56 +529,6 @@ public class BOBJModelVAO
         return boxes;
     }
 
-    /** Uploads the color of every vertex: the tint of the draw, with the alpha of the draw times the alpha of the vertex. */
-    private void uploadColors(float r, float g, float b, float a)
-    {
-        if (this.colorValid && this.lastColor[0] == r && this.lastColor[1] == g && this.lastColor[2] == b && this.lastColor[3] == a)
-        {
-            return;
-        }
-
-        if (this.colorBytes == null)
-        {
-            this.colorBytes = BufferUtils.createByteBuffer(this.count * 4);
-        }
-
-        byte red = toByte(r);
-        byte green = toByte(g);
-        byte blue = toByte(b);
-
-        this.colorBytes.clear();
-
-        for (int vertex = 0; vertex < this.count; vertex++)
-        {
-            this.colorBytes.put(red).put(green).put(blue).put(toByte(a * this.vertexAlphas[vertex]));
-        }
-
-        this.colorBytes.flip();
-
-        int previousBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-
-        try
-        {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.colorBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.colorBytes, GL15.GL_DYNAMIC_DRAW);
-        }
-        finally
-        {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
-        }
-
-        this.lastColor[0] = r;
-        this.lastColor[1] = g;
-        this.lastColor[2] = b;
-        this.lastColor[3] = a;
-        this.colorValid = true;
-    }
-
-    private static byte toByte(float value)
-    {
-        return (byte) Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
-    }
-
     /** Extra deformation hooks may depend on state outside the armature matrices. */
     protected boolean supportsPoseReuse()
     {
@@ -625,7 +573,10 @@ public class BOBJModelVAO
 
         if (perVertexColor)
         {
-            this.uploadColors(r, g, b, a);
+            if (!this.drawn.hasColors(r, g, b, a, this.alphaVersion))
+            {
+                this.drawn.uploadColors(r, g, b, a, this.cut == null ? this.vertexAlphas : this.cut.mix(this.vertexAlphas, 1), this.alphaVersion);
+            }
         }
         else
         {
@@ -642,14 +593,18 @@ public class BOBJModelVAO
 
         shader.bind();
 
-        GL30.glBindVertexArray(this.vao);
+        GL30.glBindVertexArray(this.drawn.vao());
 
         int previousArrayBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
 
         if (positionTexture)
         {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, GlintModelPass.isFormUv() ? this.formUvBuffer() : this.texCoordBuffer);
-            GL30.glVertexAttribPointer(Attributes.COLOR, 2, GL30.GL_FLOAT, false, 0, 0);
+            if (GlintModelPass.isFormUv())
+            {
+                this.uploadFormUv();
+            }
+
+            this.drawn.texCoordsAsColor(GlintModelPass.isFormUv());
             GL30.glEnableVertexAttribArray(Attributes.COLOR);
         }
 
@@ -673,9 +628,7 @@ public class BOBJModelVAO
 
         if (positionTexture)
         {
-            /* Put the slot of the color back to its own buffer */
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.colorBuffer);
-            GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
+            this.drawn.colorsAsColor();
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         }
 
@@ -705,15 +658,11 @@ public class BOBJModelVAO
         if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading && !marking)
         {
             int[] glintBlend = GlintModelPass.beforeDraw();
-            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.drawn.count());
             GlintModelPass.afterDraw(glintBlend);
             return;
         }
 
-        if (this.textureRanges == null)
-        {
-            this.textureRanges = BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData);
-        }
         int original = RenderSystem.getShaderTexture(0);
         try
         {
@@ -724,7 +673,7 @@ public class BOBJModelVAO
             float activeAlpha = 1F;
             int first = 0;
             int count = 0;
-            for (BoneTextureRanges.Range range : this.textureRanges)
+            for (BoneTextureRanges.Range range : this.ranges())
             {
                 /* A range of a bone the draw is not restricted to ends the run in progress */
                 if (!this.drawsBone(range.bone()))

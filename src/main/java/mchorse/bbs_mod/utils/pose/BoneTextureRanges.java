@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntUnaryOperator;
 
 /** Assigns complete triangles to their dominant joint without changing skin weights or draw order. */
 public final class BoneTextureRanges
@@ -38,6 +39,30 @@ public final class BoneTextureRanges
         }
 
         return List.copyOf(ranges);
+    }
+
+    /**
+     * The same ranges once the triangles are cut into more of them.
+     *
+     * @param first the first triangle made of each one there was, and of the one after the last
+     */
+    public static List<Range> cut(List<Range> ranges, IntUnaryOperator first)
+    {
+        List<Range> cut = new ArrayList<>();
+
+        for (Range range : ranges)
+        {
+            int start = first.applyAsInt(range.first() / 3) * 3;
+            int end = first.applyAsInt((range.first() + range.count()) / 3) * 3;
+
+            /* The second triangle of a face is drawn with the first, which may be of another range of the bone */
+            if (end > start)
+            {
+                cut.add(new Range(start, end - start, range.bone()));
+            }
+        }
+
+        return List.copyOf(cut);
     }
 
     private BoneTextureRanges()

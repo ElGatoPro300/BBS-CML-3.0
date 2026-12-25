@@ -5,18 +5,22 @@ import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneMeshCompiler;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
+import java.util.List;
 import java.util.Map;
 
 /** Applies actor morphs to the bind geometry before the common CPU skinning pass. */
 final class ScenePrimitiveVAO extends BOBJModelVAO
 {
     private final SceneMeshCompiler.Mesh mesh;
+    /** The meshes of the scene, this one included: what is one surface may be several, with a material each. */
+    private final List<ScenePrimitiveVAO> scene;
     private final float[] residentWeights;
 
-    public ScenePrimitiveVAO(SceneMeshCompiler.Mesh mesh)
+    public ScenePrimitiveVAO(SceneMeshCompiler.Mesh mesh, List<ScenePrimitiveVAO> scene)
     {
         super(mesh.data());
         this.mesh = mesh;
+        this.scene = scene;
         this.residentWeights = new float[mesh.morphs().size()];
     }
 
@@ -79,6 +83,37 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
                 newNormals[offset + 2] = nz * invLen;
             }
         }
+    }
+
+    @Override
+    protected int facesToCut(float scale)
+    {
+        int faces = 0;
+
+        for (ScenePrimitiveVAO each : this.scene)
+        {
+            faces += each.ownFacesToCut(scale);
+        }
+
+        return faces;
+    }
+
+    private int ownFacesToCut(float scale)
+    {
+        return super.facesToCut(scale);
+    }
+
+    /** The shape keys are written over the mesh. */
+    @Override
+    protected float[] bindPositions()
+    {
+        return this.mesh.bindPositions();
+    }
+
+    @Override
+    protected float[] bindNormals()
+    {
+        return this.mesh.bindNormals();
     }
 
     @Override

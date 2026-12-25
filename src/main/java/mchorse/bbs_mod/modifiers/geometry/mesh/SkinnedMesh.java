@@ -1,8 +1,6 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -13,13 +11,11 @@ import java.util.Map;
 
 /**
  * The triangles of a skinned model, whose points go with several bones at once. They are moved after the bones posed them, and each one goes as far with each
- * bone as that bone moves it, so a joint stays closed. Nothing is cut: a mesh of few triangles bends in few steps. It is made of the mesh at rest, which it
- * keeps, and it only knows how the vertices are joined, so one is enough for every pose. Zero-UI.
+ * bone as that bone moves it, so a joint stays closed. The big faces are cut first ({@link SkinnedCutter}). It is made of the mesh at rest, which it keeps, and
+ * it only knows how the vertices are joined, so one is enough for every pose. Zero-UI.
  */
 public final class SkinnedMesh
 {
-    /** The bones that can move a vertex. */
-    private static final int SLOTS = 4;
     /** Parts of the size of the mesh, of a normal and of a weight that are told apart when two vertices are one. */
     private static final float SAME_PLACE = 100000F;
     private static final float SAME_NORMAL = 1000F;
@@ -33,21 +29,26 @@ public final class SkinnedMesh
     private record Lit(int place, int x, int y, int z)
     {}
 
-    /** The places a bone moves, and how much of each one is its. */
-    private record Pull(int[] places, float[] weights)
+    /**
+     * The mesh as the geometry modifiers leave it.
+     *
+     * @param positions three for each vertex
+     * @param kept      whether each triangle is drawn, or {@code null} when all of them are. The others are still there, see {@link SkinnedMesh#leaveOut}
+     * @param cut       what the vertices are, when they are not the ones of the file any more; {@code null} when they are
+     */
+    public record Shape(float[] positions, float[] normals, boolean[] kept, SkinnedCut cut)
     {}
 
     private final float[] rest;
-    /** The place of each vertex, and one vertex of each place; the same for the ones that are lit alike at one place. */
-    private final int[] places;
-    private final int[] placeVertices;
-    private final int[] lits;
-    private final int litCount;
-    private final Pull[] pulls;
+    private final float[] normals;
+    private final float[] uvs;
+    private final int[] bones;
+    private final float[] weights;
     /** The other triangle of the same face for each one, or itself. */
     private final int[] partners;
-    /** The bone that moves each triangle the most, or -1. */
-    private final int[] triangleBones;
+    private final SkinnedCut whole;
+    private SkinnedCutter cutter;
+    private float cutterScale;
 
     /** @return what the mesh depends on besides its pose, or {@code null} when nothing is done to its points */
     public static GeometryKey key(BoneDeform[] deforms)
@@ -70,25 +71,6 @@ public final class SkinnedMesh
         return key;
     }
 
-    private static Vector3f get(float[] values, int i, Vector3f out)
-    {
-        return out.set(values[i * 3], values[i * 3 + 1], values[i * 3 + 2]);
-    }
-
-    /** Which way a triangle looks, as long as twice its area. */
-    private static Vector3f facing(float[] positions, int triangle, Vector3f out)
-    {
-        int at = triangle * 9;
-        float ax = positions[at + 3] - positions[at];
-        float ay = positions[at + 4] - positions[at + 1];
-        float az = positions[at + 5] - positions[at + 2];
-        float bx = positions[at + 6] - positions[at];
-        float by = positions[at + 7] - positions[at + 1];
-        float bz = positions[at + 8] - positions[at + 2];
-
-        return out.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
-    }
-
     /** Leaves some triangles without area, which draws nothing: the number of vertices stays the same. */
     public static void leaveOut(boolean[] kept, float[] positions)
     {
@@ -102,14 +84,49 @@ public final class SkinnedMesh
         }
     }
 
+    /** @return how big a unit of the mesh at rest is in blocks, for the faces that are cut: the same for all the meshes of a model */
+    public static float scaleOf(BoneDeform[] deforms)
+    {
+        for (BoneDeform deform : deforms)
+        {
+            if (deform != null)
+            {
+                return scaleOf(deform.body().matrix());
+            }
+        }
+
+        return 1F;
+    }
+
+    /**
+     * How big a unit of the mesh at rest is, in blocks: some files are in centimetres. Only by powers of two, so the patterns that are measured with it do not
+     * slide over a limb that grows a little.
+     */
+    private static float scaleOf(Matrix4f matrix)
+    {
+        double size = Math.cbrt(Math.abs(matrix.determinant3x3()));
+        double scale = Math.pow(2D, Math.rint(Math.log(size) / Math.log(2D)));
+
+        return scale > 0D && scale < Float.MAX_VALUE ? (float) scale : 1F;
+    }
+
     /**
      * @param positions three for each vertex at rest, and three vertices for each triangle
-     * @param normals   the ones that will be turned, at rest
+     * @param normals   the ones of the file, which say what is lit as one face
+     * @param lit       the ones that will be turned, at rest: the same, or the ones of something that is drawn over the mesh and has to be cut as it is
+     * @param uvs       two for each vertex
      * @param bones     four for each vertex; the ones without weight say nothing
      * @param weights   the same
      */
-    public SkinnedMesh(float[] positions, float[] normals, int[] bones, float[] weights)
+    public SkinnedMesh(float[] positions, float[] normals, float[] lit, float[] uvs, int[] bones, float[] weights)
     {
+        /* The shape keys of a scene are written over them */
+        this.rest = positions.clone();
+        this.normals = normals.clone();
+        this.uvs = uvs;
+        this.bones = bones;
+        this.weights = weights;
+
         int count = positions.length / 3;
         float size = 0F;
 
@@ -121,92 +138,173 @@ public final class SkinnedMesh
         float parts = size > 0F ? SAME_PLACE / size : 1F;
         Map<Place, Integer> places = new HashMap<>();
         Map<Lit, Integer> lits = new HashMap<>();
+        int[] vertexPlaces = new int[count];
+        int[] vertexLits = new int[count];
         int[] placeVertices = new int[count];
-        int most = -1;
-
-        /* The shape keys of a scene are written over it */
-        this.rest = positions.clone();
-        this.places = new int[count];
-        this.lits = new int[count];
 
         for (int i = 0; i < count; i++)
         {
-            List<Integer> pulled = new ArrayList<>(SLOTS * 2);
-
-            for (int slot = i * SLOTS; slot < (i + 1) * SLOTS; slot++)
-            {
-                if (weights[slot] > 0F && bones[slot] >= 0)
-                {
-                    pulled.add(bones[slot]);
-                    pulled.add(Math.round(weights[slot] * SAME_NORMAL));
-                    most = Math.max(most, bones[slot]);
-                }
-            }
-
-            Place place = new Place(Math.round(positions[i * 3] * parts), Math.round(positions[i * 3 + 1] * parts), Math.round(positions[i * 3 + 2] * parts), pulled);
+            Place place = new Place(Math.round(positions[i * 3] * parts), Math.round(positions[i * 3 + 1] * parts), Math.round(positions[i * 3 + 2] * parts), this.pulled(i));
             Integer known = places.putIfAbsent(place, places.size());
 
-            this.places[i] = known == null ? places.size() - 1 : known;
+            vertexPlaces[i] = known == null ? places.size() - 1 : known;
 
             if (known == null)
             {
-                placeVertices[this.places[i]] = i;
+                placeVertices[vertexPlaces[i]] = i;
             }
 
-            Lit lit = new Lit(this.places[i], Math.round(normals[i * 3] * SAME_NORMAL), Math.round(normals[i * 3 + 1] * SAME_NORMAL), Math.round(normals[i * 3 + 2] * SAME_NORMAL));
+            Lit light = new Lit(vertexPlaces[i], Math.round(lit[i * 3] * SAME_NORMAL), Math.round(lit[i * 3 + 1] * SAME_NORMAL), Math.round(lit[i * 3 + 2] * SAME_NORMAL));
 
-            known = lits.putIfAbsent(lit, lits.size());
-            this.lits[i] = known == null ? lits.size() - 1 : known;
+            known = lits.putIfAbsent(light, lits.size());
+            vertexLits[i] = known == null ? lits.size() - 1 : known;
         }
 
-        this.placeVertices = Arrays.copyOf(placeVertices, places.size());
-        this.litCount = lits.size();
-        this.pulls = this.pulls(bones, weights, most + 1);
-        this.partners = this.partners();
-        this.triangleBones = triangleBones(bones, weights, count / 3);
+        placeVertices = Arrays.copyOf(placeVertices, places.size());
+        this.partners = this.partners(vertexPlaces, placeVertices);
+        this.whole = this.whole(vertexPlaces, placeVertices, vertexLits, lits.size());
     }
 
-    private Pull[] pulls(int[] bones, float[] weights, int count)
+    /** The bones a vertex goes with, each one followed by how much. */
+    private List<Integer> pulled(int vertex)
     {
+        List<Integer> pulled = new ArrayList<>(SkinnedCut.SLOTS * 2);
+
+        for (int slot = vertex * SkinnedCut.SLOTS; slot < (vertex + 1) * SkinnedCut.SLOTS; slot++)
+        {
+            if (this.pulls(slot))
+            {
+                pulled.add(this.bones[slot]);
+                pulled.add(Math.round(this.weights[slot] * SAME_NORMAL));
+            }
+        }
+
+        return pulled;
+    }
+
+    private boolean pulls(int slot)
+    {
+        return this.weights[slot] > 0F && this.bones[slot] >= 0;
+    }
+
+    /** The mesh as it is in the file, with nothing cut. */
+    private SkinnedCut whole(int[] vertexPlaces, int[] placeVertices, int[] lits, int litCount)
+    {
+        int triangles = this.partners.length;
+        int[] vertices = new int[vertexPlaces.length];
+        int[] firsts = new int[triangles + 1];
+        int[] triangleBlocks = new int[triangles];
+        int[] blockTriangles = new int[triangles];
+        int blocks = 0;
+
+        for (int i = 0; i < vertices.length; i++)
+        {
+            vertices[i] = i;
+        }
+
+        for (int triangle = 0; triangle < triangles; triangle++)
+        {
+            firsts[triangle + 1] = triangle + 1;
+
+            if (this.partners[triangle] < triangle)
+            {
+                triangleBlocks[triangle] = triangleBlocks[this.partners[triangle]];
+            }
+            else
+            {
+                triangleBlocks[triangle] = blocks;
+                blockTriangles[blocks] = triangle;
+                blocks += 1;
+            }
+        }
+
+        return new SkinnedCut(only(vertices), only(placeVertices), vertexPlaces, this.pulls(placeVertices), lits, litCount, firsts, this.middles(blockTriangles, blocks), Arrays.copyOf(blockTriangles, blocks), triangleBlocks);
+    }
+
+    /** Points that are vertices of the file. */
+    private static SkinnedCut.Mix only(int[] vertices)
+    {
+        int[] corners = new int[vertices.length * SkinnedCut.CORNERS];
+        float[] shares = new float[corners.length];
+
+        for (int i = 0; i < corners.length; i++)
+        {
+            corners[i] = vertices[i / SkinnedCut.CORNERS];
+            shares[i] = i % SkinnedCut.CORNERS == 0 ? 1F : 0F;
+        }
+
+        return new SkinnedCut.Mix(corners, shares);
+    }
+
+    /** The middle of each face: the one of its diagonal when it is of two triangles. */
+    private SkinnedCut.Mix middles(int[] triangles, int count)
+    {
+        int[] corners = new int[count * SkinnedCut.CORNERS];
+        float[] shares = new float[corners.length];
+
+        for (int i = 0; i < count; i++)
+        {
+            boolean pair = this.partners[triangles[i]] != triangles[i];
+            int apex = pair ? this.apexOf(triangles[i]) : -1;
+
+            for (int corner = 0; corner < SkinnedCut.CORNERS; corner++)
+            {
+                corners[i * SkinnedCut.CORNERS + corner] = triangles[i] * 3 + corner % 3;
+                shares[i * SkinnedCut.CORNERS + corner] = corner == 3 || corner == apex ? 0F : pair ? 0.5F : 1F / 3F;
+            }
+        }
+
+        return new SkinnedCut.Mix(corners, shares);
+    }
+
+    private SkinnedCut.Pull[] pulls(int[] placeVertices)
+    {
+        int count = 0;
+
+        for (int slot = 0; slot < this.bones.length; slot++)
+        {
+            count = Math.max(count, this.pulls(slot) ? this.bones[slot] + 1 : 0);
+        }
+
         int[] sizes = new int[count];
 
-        for (int vertex : this.placeVertices)
+        for (int vertex : placeVertices)
         {
-            for (int slot = vertex * SLOTS; slot < (vertex + 1) * SLOTS; slot++)
+            for (int slot = vertex * SkinnedCut.SLOTS; slot < (vertex + 1) * SkinnedCut.SLOTS; slot++)
             {
-                if (weights[slot] > 0F && bones[slot] >= 0)
+                if (this.pulls(slot))
                 {
-                    sizes[bones[slot]] += 1;
+                    sizes[this.bones[slot]] += 1;
                 }
             }
         }
 
-        Pull[] pulls = new Pull[count];
+        SkinnedCut.Pull[] pulls = new SkinnedCut.Pull[count];
 
         for (int bone = 0; bone < count; bone++)
         {
-            pulls[bone] = new Pull(new int[sizes[bone]], new float[sizes[bone]]);
+            pulls[bone] = new SkinnedCut.Pull(new int[sizes[bone]], new float[sizes[bone]]);
         }
 
-        for (int place = 0; place < this.placeVertices.length; place++)
+        for (int place = 0; place < placeVertices.length; place++)
         {
-            int first = this.placeVertices[place] * SLOTS;
+            int first = placeVertices[place] * SkinnedCut.SLOTS;
             float all = 0F;
 
-            for (int slot = first; slot < first + SLOTS; slot++)
+            for (int slot = first; slot < first + SkinnedCut.SLOTS; slot++)
             {
-                all += weights[slot] > 0F && bones[slot] >= 0 ? weights[slot] : 0F;
+                all += this.pulls(slot) ? this.weights[slot] : 0F;
             }
 
-            for (int slot = first; slot < first + SLOTS; slot++)
+            for (int slot = first; slot < first + SkinnedCut.SLOTS; slot++)
             {
-                if (weights[slot] > 0F && bones[slot] >= 0)
+                if (this.pulls(slot))
                 {
-                    int bone = bones[slot];
+                    int bone = this.bones[slot];
 
                     sizes[bone] -= 1;
-                    pulls[bone].places[sizes[bone]] = place;
-                    pulls[bone].weights[sizes[bone]] = weights[slot] / all;
+                    pulls[bone].places()[sizes[bone]] = place;
+                    pulls[bone].weights()[sizes[bone]] = this.weights[slot] / all;
                 }
             }
         }
@@ -214,53 +312,23 @@ public final class SkinnedMesh
         return pulls;
     }
 
-    private static int[] triangleBones(int[] bones, float[] weights, int triangles)
-    {
-        int[] strongest = new int[triangles];
-
-        for (int triangle = 0; triangle < triangles; triangle++)
-        {
-            float best = 0F;
-
-            strongest[triangle] = -1;
-
-            for (int slot = triangle * 3 * SLOTS; slot < (triangle + 1) * 3 * SLOTS; slot++)
-            {
-                float all = 0F;
-
-                for (int other = triangle * 3 * SLOTS; other < (triangle + 1) * 3 * SLOTS; other++)
-                {
-                    all += bones[other] == bones[slot] ? weights[other] : 0F;
-                }
-
-                if (bones[slot] >= 0 && weights[slot] > 0F && all > best)
-                {
-                    best = all;
-                    strongest[triangle] = bones[slot];
-                }
-            }
-        }
-
-        return strongest;
-    }
-
     /** Two triangles are one face when they make a parallelogram with the longest side of both in the middle. */
-    private int[] partners()
+    private int[] partners(int[] places, int[] placeVertices)
     {
-        int[] partners = new int[this.places.length / 3];
+        int[] partners = new int[places.length / 3];
         Map<Long, Integer> waiting = new HashMap<>();
 
         for (int triangle = 0; triangle < partners.length; triangle++)
         {
             int apex = this.apexOf(triangle);
-            int a = this.places[triangle * 3 + (apex + 1) % 3];
-            int b = this.places[triangle * 3 + (apex + 2) % 3];
+            int a = places[triangle * 3 + (apex + 1) % 3];
+            int b = places[triangle * 3 + (apex + 2) % 3];
             long side = (long) Math.min(a, b) << 32 | Math.max(a, b);
             Integer other = waiting.get(side);
 
             partners[triangle] = triangle;
 
-            if (other != null && this.isParallelogram(triangle * 3 + apex, other * 3 + this.apexOf(other), a, b))
+            if (other != null && this.isParallelogram(triangle * 3 + apex, other * 3 + this.apexOf(other), placeVertices[a], placeVertices[b]) && this.strongest(triangle) == this.strongest(other))
             {
                 partners[triangle] = other;
                 partners[other] = triangle;
@@ -283,7 +351,7 @@ public final class SkinnedMesh
 
         for (int corner = 0; corner < 3; corner++)
         {
-            float length = get(this.rest, triangle * 3 + (corner + 1) % 3, new Vector3f()).distanceSquared(get(this.rest, triangle * 3 + (corner + 2) % 3, new Vector3f()));
+            float length = this.at(triangle * 3 + (corner + 1) % 3).distanceSquared(this.at(triangle * 3 + (corner + 2) % 3));
 
             if (length > longest)
             {
@@ -295,232 +363,100 @@ public final class SkinnedMesh
         return apex;
     }
 
-    private boolean isParallelogram(int vertexA, int vertexB, int placeA, int placeB)
+    private Vector3f at(int vertex)
     {
-        Vector3f a = get(this.rest, this.placeVertices[placeA], new Vector3f());
-        Vector3f b = get(this.rest, this.placeVertices[placeB], new Vector3f());
-        Vector3f apart = get(this.rest, vertexA, new Vector3f()).add(get(this.rest, vertexB, new Vector3f())).sub(a).sub(b);
+        return SkinnedCut.get(this.rest, vertex, new Vector3f());
+    }
 
-        return apart.length() <= a.distance(b) * STRAIGHT;
+    private boolean isParallelogram(int apex, int other, int a, int b)
+    {
+        return this.at(apex).add(this.at(other)).sub(this.at(a)).sub(this.at(b)).length() <= this.at(a).distance(this.at(b)) * STRAIGHT;
+    }
+
+    /** The bone that moves a triangle the most: who draws the mesh paints and hides the triangles by it, so a face has only one. */
+    private int strongest(int triangle)
+    {
+        Map<Integer, Float> pulls = new HashMap<>();
+        int strongest = 0;
+        float most = 0F;
+
+        for (int slot = triangle * 3 * SkinnedCut.SLOTS; slot < (triangle + 1) * 3 * SkinnedCut.SLOTS; slot++)
+        {
+            if (this.weights[slot] > 0F)
+            {
+                float all = pulls.merge(this.bones[slot], this.weights[slot], Float::sum);
+
+                strongest = all > most ? this.bones[slot] : strongest;
+                most = Math.max(most, all);
+            }
+        }
+
+        return strongest;
+    }
+
+    /** @return how many faces are big enough to be cut, see {@link #scaleOf(BoneDeform[])} */
+    public int facesToCut(float scale)
+    {
+        return this.cutter(scale).faceCount();
     }
 
     /**
      * @param deforms   what is done to each bone, by its index; {@code null} for nothing. Their faces are the vertices as they are posed
      * @param shapes    what the matrices of the bones have already of a geometry modifier, by the index of the bone; it can be {@code null}
-     * @param positions the vertices as they are posed. They are changed in place
+     * @param positions the vertices of the file as they are posed. They are changed in place when nothing is cut
      * @param normals   the same
-     * @return the triangles that are drawn, or {@code null} when all of them are. The others are still there, see {@link #leaveOut}
+     * @param faces     the {@link #facesToCut} of all the meshes of the model together: the more there are the fewer parts they are cut into, and the edges
+     *                  between two meshes have to be cut alike
      */
-    public boolean[] deform(BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals)
+    public Shape deform(BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals, int faces)
     {
         float[] scales = new float[deforms.length];
+        List<List<MeshDeform>> asked = new ArrayList<>();
+        List<List<MeshDeform>> choosing = new ArrayList<>();
         boolean moves = false;
 
         for (int bone = 0; bone < deforms.length; bone++)
         {
-            scales[bone] = deforms[bone] == null ? 1F : scaleOf(deforms[bone].body().matrix());
-            moves |= deforms[bone] != null && deforms[bone].moves();
+            BoneDeform deform = deforms[bone];
+
+            asked.add(GeometryDriver.meshDeforms(deform));
+            choosing.add(asked.get(bone).stream().filter(MeshDeform::choosesBlocks).toList());
+            scales[bone] = deform == null ? 1F : scaleOf(deform.body().matrix());
+            moves |= deform != null && deform.moves();
         }
 
-        boolean[] kept = this.kept(deforms, shapes, scales, positions);
+        SkinnedCut cut = this.cutter(scaleOf(deforms)).cut(deforms, asked, choosing, positions, GeometryMesh.partsFor(faces));
+        boolean[] kept = choosing.stream().allMatch(List::isEmpty) ? null : cut.kept(choosing, deforms, shapes, scales, this.rest, this.bones, this.weights, positions);
+        float[] moved = cut == this.whole ? positions : cut.mix(positions, 3);
+        float[] turned = cut == this.whole ? normals : cut.mix(normals, 3);
 
         if (moves)
         {
-            float[] before = positions.clone();
+            float[] before = moved.clone();
 
-            this.move(deforms, scales, positions);
-            this.turn(before, positions, normals);
+            cut.move(deforms, this.rest, scales, cut == this.whole ? before : positions, moved);
+            cut.turn(before, moved, turned);
         }
 
-        return kept;
+        return new Shape(moved, turned, kept, cut == this.whole ? null : cut);
     }
 
-    /**
-     * How big a unit of the mesh at rest is, in blocks: some files are in centimetres. Only by powers of two, so the patterns that are measured with it do not
-     * slide over a limb that grows a little.
-     */
-    private static float scaleOf(Matrix4f matrix)
+    /** @param scale how big a unit of the file is, in blocks: an edge is cut by how long it is */
+    private SkinnedCutter cutter(float scale)
     {
-        double size = Math.cbrt(Math.abs(matrix.determinant3x3()));
-        double scale = Math.pow(2D, Math.rint(Math.log(size) / Math.log(2D)));
-
-        return scale > 0D && scale < Float.MAX_VALUE ? (float) scale : 1F;
-    }
-
-    private void move(BoneDeform[] deforms, float[] scales, float[] positions)
-    {
-        float[] moved = new float[this.placeVertices.length * 3];
-
-        for (int bone = 0; bone < Math.min(deforms.length, this.pulls.length); bone++)
+        if (this.cutter == null || this.cutterScale != scale)
         {
-            BoneDeform deform = deforms[bone];
-            Pull pull = this.pulls[bone];
+            float[] rest = this.rest.clone();
 
-            if (deform == null || !deform.moves() || pull.places.length == 0)
+            for (int i = 0; i < rest.length; i++)
             {
-                continue;
+                rest[i] *= scale;
             }
 
-            float[] points = new float[pull.places.length * 3];
-            float[] rests = new float[points.length];
-
-            for (int i = 0; i < pull.places.length; i++)
-            {
-                int vertex = this.placeVertices[pull.places[i]] * 3;
-
-                for (int axis = 0; axis < 3; axis++)
-                {
-                    points[i * 3 + axis] = positions[vertex + axis];
-                    rests[i * 3 + axis] = this.rest[vertex + axis] * scales[bone];
-                }
-            }
-
-            float[] there = GeometryDriver.move(deform.body().bone(), points, rests, deform);
-
-            for (int i = 0; i < pull.places.length; i++)
-            {
-                for (int axis = 0; axis < 3; axis++)
-                {
-                    moved[pull.places[i] * 3 + axis] += (there[i * 3 + axis] - points[i * 3 + axis]) * pull.weights[i];
-                }
-            }
+            this.cutter = new SkinnedCutter(rest, this.normals, this.uvs, this.bones, this.weights, this.whole, this.partners);
+            this.cutterScale = scale;
         }
 
-        for (int i = 0; i < positions.length; i++)
-        {
-            positions[i] += moved[this.places[i / 3] * 3 + i % 3];
-        }
-    }
-
-    /** Turns each normal as the triangles around it that are lit alike do, the bigger ones more. */
-    private void turn(float[] before, float[] after, float[] normals)
-    {
-        float[] from = new float[this.litCount * 3];
-        float[] to = new float[this.litCount * 3];
-        Vector3f facing = new Vector3f();
-
-        for (int triangle = 0; triangle < this.partners.length; triangle++)
-        {
-            this.gather(from, triangle, facing(before, triangle, facing));
-            this.gather(to, triangle, facing(after, triangle, facing));
-        }
-
-        Quaternionf[] turns = new Quaternionf[this.litCount];
-        Vector3f was = new Vector3f();
-        Vector3f is = new Vector3f();
-
-        for (int lit = 0; lit < this.litCount; lit++)
-        {
-            get(from, lit, was).normalize();
-            get(to, lit, is).normalize();
-            turns[lit] = was.isFinite() && is.isFinite() ? new Quaternionf().rotationTo(was, is) : new Quaternionf();
-        }
-
-        for (int i = 0; i < this.lits.length; i++)
-        {
-            turns[this.lits[i]].transform(get(normals, i, was));
-            normals[i * 3] = was.x;
-            normals[i * 3 + 1] = was.y;
-            normals[i * 3 + 2] = was.z;
-        }
-    }
-
-    private void gather(float[] all, int triangle, Vector3f facing)
-    {
-        for (int corner = triangle * 3; corner < triangle * 3 + 3; corner++)
-        {
-            int at = this.lits[corner] * 3;
-
-            all[at] += facing.x;
-            all[at + 1] += facing.y;
-            all[at + 2] += facing.z;
-        }
-    }
-
-    /** @param positions the vertices before their points are moved */
-    private boolean[] kept(BoneDeform[] deforms, Matrix4f[] shapes, float[] scales, float[] positions)
-    {
-        List<List<MeshDeform>> choosing = new ArrayList<>();
-
-        for (BoneDeform deform : deforms)
-        {
-            choosing.add(GeometryDriver.meshDeforms(deform).stream().filter(MeshDeform::choosesBlocks).toList());
-        }
-
-        if (choosing.stream().allMatch(List::isEmpty))
-        {
-            return null;
-        }
-
-        boolean[] kept = new boolean[this.partners.length];
-
-        Arrays.fill(kept, true);
-
-        for (int triangle = 0; triangle < kept.length; triangle++)
-        {
-            int partner = this.partners[triangle];
-            int bone = this.triangleBones[Math.min(triangle, partner)];
-
-            if (partner < triangle)
-            {
-                kept[triangle] = kept[partner];
-            }
-            else if (bone >= 0 && bone < deforms.length && !choosing.get(bone).isEmpty())
-            {
-                GeometryBlock block = this.blockOf(triangle, partner, deforms[bone].body().bone(), shapes == null ? null : shapes[bone], scales[bone], positions);
-
-                kept[triangle] = choosing.get(bone).stream().allMatch((each) -> each.keeps(block, deforms[bone]));
-            }
-        }
-
-        return kept;
-    }
-
-    private GeometryBlock blockOf(int triangle, int partner, String bone, Matrix4f shape, float scale, float[] positions)
-    {
-        Vector3f centre = this.middle(positions, triangle, partner);
-        Vector3f normal = facing(positions, triangle, new Vector3f());
-        Vector3f restNormal = facing(this.rest, triangle, new Vector3f()).normalize();
-
-        if (shape != null)
-        {
-            /* The deforms want it where it was before the matrix of the bone took it further */
-            Matrix4f back = new Matrix4f(shape).invert();
-
-            if (back.isFinite())
-            {
-                back.transformPosition(centre);
-                back.normal(new Matrix3f()).transform(normal);
-            }
-        }
-
-        normal.normalize();
-
-        return new GeometryBlock(
-            bone, 0, triangle, 0, 0, centre, normal.isFinite() ? normal : normal.zero(),
-            new GeometryBlock.Rest(this.middle(this.rest, triangle, partner).mul(scale), restNormal.isFinite() ? restNormal : restNormal.zero())
-        );
-    }
-
-    /** The middle of a face: the one of its diagonal when it is of two triangles. */
-    private Vector3f middle(float[] positions, int triangle, int partner)
-    {
-        Vector3f corner = new Vector3f();
-
-        if (partner == triangle)
-        {
-            Vector3f middle = new Vector3f();
-
-            for (int i = 0; i < 3; i++)
-            {
-                middle.add(get(positions, triangle * 3 + i, corner));
-            }
-
-            return middle.div(3F);
-        }
-
-        int apex = this.apexOf(triangle);
-
-        return get(positions, triangle * 3 + (apex + 1) % 3, corner).add(get(positions, triangle * 3 + (apex + 2) % 3, new Vector3f())).mul(0.5F);
+        return this.cutter;
     }
 }

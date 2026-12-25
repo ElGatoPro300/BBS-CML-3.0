@@ -5,12 +5,12 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
-import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
+import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
@@ -24,8 +24,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,73 +39,36 @@ import java.util.Objects;
  */
 public final class OutlineBobjHull
 {
-    /** The widths kept at once; a width that is animated replaces the oldest. */
-    private static final int MAX_WIDTHS = 6;
-    private static final float STEP = 64F;
+    /** The ways of cutting its faces that are kept at once. */
+    private static final int MAX_CUTS = 3;
+
     private final BOBJModel model;
     private final BOBJLoader.CompiledData data;
+    /** The normals of the hull at rest. */
+    private final float[] smooth;
     private final BOBJSkinning skinning;
-    /** The vertices of the hull and how they are made (see {@link OutlineHullLayout}): the mesh, the copies of the sheets with an open edge and the walls. */
-    private final OutlineHullLayout layout;
-    private final List<BoneTextureRanges.Range> ranges;
     private final float[] positions;
     private final float[] normals;
-    /** The first range of the walls (they come last, so a layer without them stops there). */
-    private final int firstWallRange;
-    /** The positions of a width, made again for each width and pose: kept so a frame does not allocate them. */
-    private final float[] extruded;
-    /** The side each vertex is on (the order of the faces of a cube), from the dominant axis of its normal in the rest pose. */
-    private final byte[] sides;
-    private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(8, 0.75F, true);
-    private int pose;
-    private boolean posed;
+    private final OutlineBobjShells whole;
+    private final List<BoneTextureRanges.Range> wholeRanges;
+    /** The hulls of the mesh with its faces cut by a geometry modifier, the last ones. */
+    private final LinkedHashMap<SkinnedCut, OutlineBobjShells> cuts = new LinkedHashMap<>(8, 0.75F, true);
+    /** The one that has the pose there is now, or {@code null} before the first. */
+    private OutlineBobjShells drawn;
     /** The mesh with the normals of the hull, for the geometry modifiers that move its points, and what they did to the pose there is now. */
     private SkinnedMesh skin;
     private GeometryKey deformKey;
-    /** The triangles of the mesh that are drawn, or {@code null} when all of them are. */
-    private boolean[] kept;
-
-    /** One width of the hull: its VAO, and the pose it was made for. */
-    private static final class Shell
-    {
-        private final ModelVAO vao;
-        /** The positions the hull has at this width and pose (the ones its VAO was given), for the colors and the coordinate of a gradient. */
-        private final float[] positions;
-        private int pose = -1;
-
-        private Shell(ModelVAO vao, int count)
-        {
-            this.vao = vao;
-            this.positions = new float[count * 3];
-        }
-    }
 
     public OutlineBobjHull(BOBJModel model)
     {
         this.model = model;
         this.data = model.getMeshData();
-        this.skinning = new BOBJSkinning(this.data.posData, OutlineWeld.smooth(this.data.posData, this.data.normData), this.data.boneIndexData, this.data.weightData);
-        this.layout = new OutlineHullLayout(this.data.posData, this.data.normData, this.data.texData, this.data.boneIndexData, this.data.weightData);
+        this.smooth = OutlineWeld.smooth(this.data.posData, this.data.normData);
+        this.skinning = new BOBJSkinning(this.data.posData, this.smooth, this.data.boneIndexData, this.data.weightData);
         this.positions = new float[this.data.posData.length];
         this.normals = new float[this.data.normData.length];
-        this.extruded = new float[this.layout.total() * 3];
-
-        List<BoneTextureRanges.Range> all = new ArrayList<>(BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData));
-
-        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(this.layout.backBones(), this.layout.backWeights()))
-        {
-            all.add(new BoneTextureRanges.Range(range.first() + this.layout.count(), range.count(), range.bone()));
-        }
-
-        this.firstWallRange = all.size();
-
-        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(this.layout.wallBones(), this.layout.wallWeights()))
-        {
-            all.add(new BoneTextureRanges.Range(range.first() + this.layout.base(), range.count(), range.bone()));
-        }
-
-        this.ranges = List.copyOf(all);
-        this.sides = OutlineFaceSelection.sidesOf(this.layout.restNormals());
+        this.wholeRanges = BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData);
+        this.whole = new OutlineBobjShells(new OutlineHullLayout(this.data.posData, this.data.normData, this.data.texData, this.data.boneIndexData, this.data.weightData), this.wholeRanges);
     }
 
     /**
@@ -122,7 +83,9 @@ public final class OutlineBobjHull
      */
     public void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted, boolean walls)
     {
-        Shell shell = this.shell(width);
+        OutlineBobjShells shells = this.posed();
+        OutlineBobjShells.Shell shell = shells.shell(width);
+        List<BoneTextureRanges.Range> ranges = shells.ranges();
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
@@ -155,12 +118,12 @@ public final class OutlineBobjHull
 
         try
         {
-            for (int i = 0; i < this.ranges.size(); i++)
+            for (int i = 0; i < ranges.size(); i++)
             {
-                BoneTextureRanges.Range range = this.ranges.get(i);
+                BoneTextureRanges.Range range = ranges.get(i);
 
                 /* The walls are the last ranges: a layer that does not ask for them is done */
-                if (!walls && i >= this.firstWallRange)
+                if (!walls && i >= shells.firstWallRange())
                 {
                     break;
                 }
@@ -231,7 +194,7 @@ public final class OutlineBobjHull
         }
     }
 
-    private void drawRun(ShaderProgram program, Shell shell, MatrixStack stack, BoneImages images, String bone, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
+    private void drawRun(ShaderProgram program, OutlineBobjShells.Shell shell, MatrixStack stack, BoneImages images, String bone, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
     {
         if (images != null)
         {
@@ -319,8 +282,8 @@ public final class OutlineBobjHull
         }
     }
 
-    /** The hull at a width, made again when the pose changed since it was made. */
-    private Shell shell(float width)
+    /** The hull in the pose the model has now, made again when it changed. */
+    private OutlineBobjShells posed()
     {
         this.model.getArmature().setupMatrices();
 
@@ -328,104 +291,62 @@ public final class OutlineBobjHull
         BoneDeform[] deforms = this.model.getArmature().deforms();
         GeometryKey deformKey = SkinnedMesh.key(deforms);
 
-        if (this.skinning.updatePose(this.model.getArmature().matrices, shapes) | !Objects.equals(this.deformKey, deformKey) || !this.posed)
+        if (this.skinning.updatePose(this.model.getArmature().matrices, shapes) | !Objects.equals(this.deformKey, deformKey) || this.drawn == null)
         {
+            BOBJModelVAO body = this.model.getVao();
+
             this.deformKey = deformKey;
-            this.pose++;
-            this.posed = true;
             this.skinning.deform(this.positions, this.normals);
-            this.kept = deforms == null ? null : this.skin().deform(deforms, shapes, this.positions, this.normals);
-            this.layout.pose(this.positions);
-            this.layout.light(this.normals);
+
+            /* As the body does it, so both are cut alike and lose the same blocks */
+            SkinnedMesh.Shape shape = deforms == null || body == null ? new SkinnedMesh.Shape(this.positions, this.normals, null, null) : body.deform(this.skin(body), deforms, shapes, this.positions, this.normals);
+
+            this.drawn = shape.cut() == null ? this.whole : this.cut(shape.cut());
+            this.drawn.pose(shape.positions(), shape.normals(), shape.kept());
         }
 
-        int key = Math.round(width * STEP);
-        Shell shell = this.shells.get(key);
-
-        if (shell == null)
-        {
-            shell = new Shell(this.create(), this.layout.total());
-            this.shells.put(key, shell);
-            this.trim(shell);
-        }
-
-        if (shell.pose != this.pose)
-        {
-            this.fill(shell, key / STEP / 16F);
-            shell.pose = this.pose;
-        }
-
-        return shell;
+        return this.drawn;
     }
 
-    private SkinnedMesh skin()
+    private SkinnedMesh skin(BOBJModelVAO body)
     {
         if (this.skin == null)
         {
-            this.skin = new SkinnedMesh(this.data.posData, OutlineWeld.smooth(this.data.posData, this.data.normData), this.data.boneIndexData, this.data.weightData);
+            this.skin = body.createSkin(this.smooth);
         }
 
         return this.skin;
     }
 
-    private ModelVAO create()
+    private OutlineBobjShells cut(SkinnedCut cut)
     {
-        ModelVAO vao = new ModelVAO(new ModelVAOData(this.layout.restPositions().clone(), this.layout.restNormals().clone(), new float[this.layout.total() * 4], this.layout.restTexCoords().clone()));
-        int[] first = new int[this.ranges.size()];
-        int[] size = new int[this.ranges.size()];
+        OutlineBobjShells shells = this.cuts.get(cut);
 
-        for (int i = 0; i < first.length; i++)
+        if (shells == null)
         {
-            first[i] = this.ranges.get(i).first();
-            size[i] = this.ranges.get(i).count();
-        }
-
-        vao.setPieces(first, size, new float[first.length * 3]);
-        vao.setSides(this.sides);
-
-        return vao;
-    }
-
-    /** Pushes every vertex out by a distance in blocks (see {@link OutlineHullLayout#extrude}) and gives the VAO the result. */
-    private void fill(Shell shell, float distance)
-    {
-        this.layout.extrude(this.positions, distance, this.extruded);
-
-        if (this.kept != null)
-        {
-            this.layout.leaveOut(this.kept, this.extruded);
-        }
-
-        System.arraycopy(this.extruded, 0, shell.positions, 0, this.extruded.length);
-        shell.vao.updateGeometry(this.extruded, this.layout.inward());
-    }
-
-    /** Deletes the widths that are not the newest ones. */
-    private void trim(Shell keep)
-    {
-        Iterator<Shell> iterator = this.shells.values().iterator();
-
-        while (this.shells.size() > MAX_WIDTHS && iterator.hasNext())
-        {
-            Shell eldest = iterator.next();
-
-            if (eldest == keep)
+            if (this.cuts.size() >= MAX_CUTS)
             {
-                break;
+                this.cuts.remove(this.cuts.keySet().iterator().next()).delete();
             }
 
-            iterator.remove();
-            eldest.vao.delete();
+            OutlineHullLayout whole = this.whole.layout();
+            SkinnedCut.Pulls pulls = cut.pulls(this.data.boneIndexData, this.data.weightData);
+
+            shells = new OutlineBobjShells(
+                new OutlineHullLayout(cut.mixPlaces(whole.restPositions()), cut.mix(whole.restNormals(), 3), cut.mix(whole.restTexCoords(), 2), pulls.bones(), pulls.weights()),
+                BoneTextureRanges.cut(this.wholeRanges, cut::first)
+            );
+            this.cuts.put(cut, shells);
         }
+
+        return shells;
     }
 
     public void delete()
     {
-        for (Shell shell : this.shells.values())
-        {
-            shell.vao.delete();
-        }
-
-        this.shells.clear();
+        this.whole.delete();
+        this.cuts.values().forEach(OutlineBobjShells::delete);
+        this.cuts.clear();
+        this.drawn = null;
     }
 }
