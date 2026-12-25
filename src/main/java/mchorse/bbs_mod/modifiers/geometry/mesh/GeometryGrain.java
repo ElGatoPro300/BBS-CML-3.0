@@ -13,7 +13,7 @@ import java.util.function.DoubleToLongFunction;
 public final class GeometryGrain
 {
     /** The most cells a form is cut into for it, about. The ones its shape needs are apart. */
-    private static final int MAX_CELLS = 65536;
+    private static final int MAX_CELLS = 262144;
     /** The smallest size, in blocks, and how many times it can be doubled. */
     private static final float SMALLEST = 1F / 256F;
     private static final int DOUBLES = 16;
