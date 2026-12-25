@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Ucun bazı kısımlarının ne kadar kısaldığı. 0 düzgün bir uç bırakır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Ucun her bir kısmının doku pikseli cinsinden genişliği.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Ucun hangi kısımlarının daha kısa olduğunu ve hangi blokların kaybolduğunu değiştirir.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Vücut parçaları, bağlı oldukları yüzeyi aynı düzensiz uçlar ve aynı deliklerle tam olarak izler: yüze konan bir görüntü ona yapışık kalır. Bu durumda kendi hareketleri sayılmaz.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Vücut parçaları, bağlı oldukları yüzeyi aynı düzensiz uçlar ve aynı deliklerle tam olarak izler: yüze konan bir görüntü ona yapışık kalır. Bu durumda kendi hareketleri sayılmaz. Büyük veya uzak olanlar kendi başına davranır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "Hacmini korumak için uzarken ne kadar inceldiği.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Bu formun eğilmek veya dağılmak için çok fazla yüzü var: bütün olarak gerilir. Sınır, değiştiricilerin ayarlarındadır.",
     "bbs.ui.forms.editors.modifiers.speed": "Hız",

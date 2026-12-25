@@ -33,6 +33,18 @@ public interface MeshDeform extends GeometryDeform
         return 1;
     }
 
+    /** Whether what hangs from a limb goes as the faces of the limb do ({@link BoneDeform#limb}). */
+    default boolean sticks()
+    {
+        return false;
+    }
+
+    /** The most parts a block of a flat form is cut into. */
+    default int mostParts()
+    {
+        return GeometryMesh.MAX_PARTS;
+    }
+
     /** Whether the cells move apart from each other, so they cannot share their points. */
     default boolean splits()
     {

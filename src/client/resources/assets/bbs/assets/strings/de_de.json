@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Wie viel kürzer manche Teile des Endes werden. 0 ergibt ein gleichmäßiges Ende.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Wie breit jeder Teil des Endes ist, in Pixeln der Textur.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Ändert, welche Teile des Endes kürzer sind und welche Blöcke verschwinden.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Körperteile folgen genau der Oberfläche, an der sie hängen, mit denselben ausgefransten Enden und denselben Löchern: Ein Bild auf dem Gesicht bleibt daran haften. Ihre eigene Bewegung zählt dann nicht.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Körperteile folgen genau der Oberfläche, an der sie hängen, mit denselben ausgefransten Enden und denselben Löchern: Ein Bild auf dem Gesicht bleibt daran haften. Ihre eigene Bewegung zählt dann nicht. Große oder weit entfernte verhalten sich für sich.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "Wie viel dünner es beim Strecken wird, um sein Volumen zu behalten.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Diese Form hat zu viele Flächen, um gebogen oder aufgelöst zu werden: Sie wird als Ganzes gestreckt. Die Grenze steht in den Einstellungen der Modifikatoren.",
     "bbs.ui.forms.editors.modifiers.speed": "Geschwindigkeit",

@@ -27,6 +27,7 @@ import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.model.CopyAnimatorVariants;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
+import mchorse.bbs_mod.forms.renderers.model.ModelFormGeometry;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
@@ -527,13 +528,24 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return;
         }
 
+        ModelFormGeometry geometry = this.drawPipeline.getGeometry();
+
+        /* Before any of them poses the model in another way */
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            if (this.isOver(part, context) && geometry.along(part.bone.get(), true) != null)
+            {
+                geometry.surfaceOf(part.bone.get());
+            }
+        }
+
         context.stack.push();
 
         for (BodyPart part : this.form.parts.getAllTyped())
         {
             context.stack.push();
 
-            Matrix4f undeformed = context.deform(this.drawPipeline.getGeometry().bodyParts(part.bone.get()));
+            Matrix4f undeformed = context.deform(geometry.bodyParts(part.bone.get(), this.isOver(part, context)));
 
             MatrixStackUtils.multiply(context.stack, this.holdOf(part));
             this.renderBodyPart(part, context);

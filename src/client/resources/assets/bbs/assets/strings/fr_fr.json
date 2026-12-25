@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "De combien certaines parties de l'extrémité sont plus courtes. 0 laisse une extrémité régulière.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "La largeur de chaque partie de l'extrémité, en pixels de la texture.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Change les parties de l'extrémité qui sont plus courtes et les blocs qui disparaissent.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Les parties du corps suivent exactement la surface à laquelle elles sont rattachées, avec les mêmes extrémités irrégulières et les mêmes trous : une image posée sur le visage y reste collée. Leur propre mouvement ne compte alors plus.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Les parties du corps suivent exactement la surface à laquelle elles sont rattachées, avec les mêmes extrémités irrégulières et les mêmes trous : une image posée sur le visage y reste collée. Leur propre mouvement ne compte alors plus. Celles qui sont grandes ou éloignées restent indépendantes.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "De combien elle s'amincit en s'étirant, pour garder son volume.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Cette forme a trop de faces pour être courbée ou dissoute : elle est étirée en entier. La limite se trouve dans les réglages des modificateurs.",
     "bbs.ui.forms.editors.modifiers.speed": "Vitesse",

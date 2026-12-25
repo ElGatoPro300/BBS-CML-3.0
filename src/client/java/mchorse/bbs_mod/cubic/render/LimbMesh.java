@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 
 import java.util.List;
 
@@ -25,6 +26,12 @@ public abstract class LimbMesh
 
     /** The first corner and the number of corners of each piece. */
     protected abstract List<int[]> getPieces();
+
+    /** What the geometry modifiers left of it, or {@code null} when they do nothing to it. */
+    public DeformedMesh getDeformed()
+    {
+        return null;
+    }
 
     /** The geometry is another one now. */
     protected final void change()

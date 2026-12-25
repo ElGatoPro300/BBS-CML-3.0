@@ -43,6 +43,12 @@ final class DeformedLimb extends LimbMesh
     }
 
     @Override
+    public DeformedMesh getDeformed()
+    {
+        return this.mesh;
+    }
+
+    @Override
     protected float[] getMiddles()
     {
         return this.mesh.middles();

@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "末端某些部分缩短的程度。0 为整齐的末端。",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "末端每一部分的宽度，以纹理像素为单位。",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "改变末端哪些部分更短以及哪些方块消失。",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "身体部位会完全跟随其所连接的表面，具有相同的参差末端和相同的孔洞：放在脸上的图像会一直贴在脸上。此时不计算它们自身的运动。",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "身体部位会完全跟随其所连接的表面，具有相同的参差末端和相同的孔洞：放在脸上的图像会一直贴在脸上。此时不计算它们自身的运动。较大或较远的部位单独处理。",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "拉伸时变细的程度，以保持体积。",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "此形态的面太多，无法弯曲或溶解：将整体拉伸。上限在修饰器设置中。",
     "bbs.ui.forms.editors.modifiers.speed": "速度",

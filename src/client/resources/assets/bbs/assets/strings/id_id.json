@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Seberapa pendek beberapa bagian ujungnya. 0 membuat ujung rata.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Lebar setiap bagian ujung, dalam piksel tekstur.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Mengubah bagian ujung mana yang lebih pendek dan blok mana yang hilang.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Bagian tubuh mengikuti persis permukaan tempatnya bergantung, dengan ujung tidak rata dan lubang yang sama: gambar di wajah tetap menempel. Gerakannya sendiri tidak dihitung saat itu.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Bagian tubuh mengikuti persis permukaan tempatnya bergantung, dengan ujung tidak rata dan lubang yang sama: gambar di wajah tetap menempel. Gerakannya sendiri tidak dihitung saat itu. Yang besar atau jauh berjalan sendiri.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "Seberapa tipis jadinya saat meregang, agar volumenya tetap.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Form ini punya terlalu banyak sisi untuk dilengkungkan atau dilarutkan: form diregangkan utuh. Batasnya ada di pengaturan modifier.",
     "bbs.ui.forms.editors.modifiers.speed": "Kecepatan",

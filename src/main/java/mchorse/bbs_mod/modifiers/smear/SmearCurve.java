@@ -36,13 +36,8 @@ public final class SmearCurve implements MeshDeform
     private static final float STILL = 1.0E-7F;
     /** Numbers of a matrix that moves points. */
     private static final int SIZE = 12;
-    /**
-     * How many times finer than its strands something stuck to a limb is cut, and the limb itself, which is not cut into less than half a texel for it: their edges are not at the same places, and
-     * between them one would go through the other.
-     */
+    /** How many times finer than its strands something stuck to a limb is cut: its edges are not where the ones of the limb are, and between them one would go through the other. */
     private static final int STUCK = 16;
-    private static final int UNDER = 2;
-    private static final float LEAST = 0.5F / GeometryEdge.TEXELS;
 
     /** The way of each motion, from the one of the limb itself to the one of what everything hangs from. */
     private final Way[] ways;
@@ -261,11 +256,15 @@ public final class SmearCurve implements MeshDeform
             return cuts;
         }
 
-        float size = this.noise.size();
-
-        float finer = stuck ? size / STUCK : this.sticks ? Math.min(size, Math.max(size / UNDER, LEAST)) : size;
+        float finer = stuck ? this.noise.size() / STUCK : this.noise.size();
 
         return Math.max(cuts, GeometryGrain.parts(edge.length(), Math.max(finer, this.grain)));
+    }
+
+    @Override
+    public boolean sticks()
+    {
+        return this.sticks;
     }
 
     @Override

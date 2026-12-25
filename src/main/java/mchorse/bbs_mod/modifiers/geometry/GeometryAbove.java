@@ -12,11 +12,12 @@ import java.util.Set;
  * @param along   what is done to the points of that limb, and to its own after everything else, or {@code null}. When a matrix is all there is to do, it is in front of the one that places it
  *                and not here
  * @param carrier the form itself, for what has to know how far it goes, or {@code null}
+ * @param stuck   whether it is on the surface of what it hangs from, so the effects that stick the body parts are in {@code along} in every scope
  */
-public record GeometryAbove(Set<String> handled, List<GeometryTable.Entry> apart, GeometryDeform along, GeometryCarrier carrier)
+public record GeometryAbove(Set<String> handled, List<GeometryTable.Entry> apart, GeometryDeform along, GeometryCarrier carrier, boolean stuck)
 {
     /** For a form that hangs from none, or from one that draws it in an image of its own. */
-    public static final GeometryAbove NONE = new GeometryAbove(Set.of(), List.of(), null, null);
+    public static final GeometryAbove NONE = new GeometryAbove(Set.of(), List.of(), null, null, false);
 
     public GeometryAbove
     {
@@ -26,7 +27,7 @@ public record GeometryAbove(Set<String> handled, List<GeometryTable.Entry> apart
 
     public GeometryAbove with(GeometryDeform along)
     {
-        return along == this.along ? this : new GeometryAbove(this.handled, this.apart, along, this.carrier);
+        return along == this.along ? this : new GeometryAbove(this.handled, this.apart, along, this.carrier, this.stuck);
     }
 
     /** Whether it has nothing to say, so a body part with no geometry modifier of its own is drawn as it is. */

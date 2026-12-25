@@ -204,7 +204,7 @@ public final class GeometrySheet
             down = (down + 1) / 2;
         }
 
-        int most = GeometryMesh.MAX_PARTS;
+        int most = asked.stream().mapToInt(MeshDeform::mostParts).max().orElse(GeometryMesh.MAX_PARTS);
         float[] partXs = this.parts(deform, asked, most, true);
         float[] partYs = this.parts(deform, asked, most, false);
 

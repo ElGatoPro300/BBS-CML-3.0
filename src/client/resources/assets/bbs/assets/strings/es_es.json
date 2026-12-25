@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Cuánto se acortan algunas partes de la punta. 0 deja una punta uniforme.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Cuánto mide de ancho cada parte de la punta, en píxeles de la textura.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Cambia qué partes de la punta son más cortas y qué bloques desaparecen.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Las partes del cuerpo siguen exactamente la superficie de la que cuelgan, con las mismas puntas irregulares y los mismos agujeros: una imagen puesta en la cara se queda pegada a ella. Su movimiento propio deja de contar.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Las partes del cuerpo siguen exactamente la superficie de la que cuelgan, con las mismas puntas irregulares y los mismos agujeros: una imagen puesta en la cara se queda pegada a ella. Su movimiento propio deja de contar. Las grandes o lejanas van por su cuenta.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "Cuánto se afina al estirarse, para conservar su volumen.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Esta forma tiene demasiadas caras para curvarla o disolverla: se estira entera. El límite está en los ajustes de los modificadores.",
     "bbs.ui.forms.editors.modifiers.speed": "Velocidad",

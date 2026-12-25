@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "O ile krótsze stają się niektóre części końca. 0 daje równy koniec.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Szerokość każdej części końca w pikselach tekstury.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Zmienia, które części końca są krótsze i które bloki znikają.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Części ciała dokładnie podążają za powierzchnią, do której są przyczepione, z tymi samymi postrzępionymi końcami i dziurami: obraz na twarzy pozostaje do niej przyklejony. Ich własny ruch się wtedy nie liczy.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Części ciała dokładnie podążają za powierzchnią, do której są przyczepione, z tymi samymi postrzępionymi końcami i dziurami: obraz na twarzy pozostaje do niej przyklejony. Ich własny ruch się wtedy nie liczy. Duże lub odległe działają osobno.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "O ile staje się cieńsza przy rozciąganiu, by zachować objętość.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Ta forma ma zbyt wiele ścian, by ją wygiąć lub rozpuścić: jest rozciągana w całości. Limit jest w ustawieniach modyfikatorów.",
     "bbs.ui.forms.editors.modifiers.speed": "Prędkość",

@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "끝의 일부가 짧아지는 정도입니다. 0이면 끝이 고릅니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "끝을 이루는 각 부분의 너비이며, 텍스처 픽셀 단위입니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "끝의 어느 부분이 더 짧은지, 어떤 블록이 사라지는지 바꿉니다.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "신체 부위가 매달린 표면을 그대로 따라가며, 불규칙한 끝과 구멍도 똑같습니다. 얼굴에 놓은 이미지가 얼굴에 붙어 있게 됩니다. 이때 신체 부위 자체의 움직임은 계산되지 않습니다.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "신체 부위가 매달린 표면을 그대로 따라가며, 불규칙한 끝과 구멍도 똑같습니다. 얼굴에 놓은 이미지가 얼굴에 붙어 있게 됩니다. 이때 신체 부위 자체의 움직임은 계산되지 않습니다. 크거나 멀리 있는 부위는 따로 움직입니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "늘어날 때 부피를 유지하기 위해 가늘어지는 정도입니다.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "이 폼은 면이 너무 많아 구부리거나 흩어지게 할 수 없습니다. 통째로 늘어납니다. 한도는 수정자 설정에 있습니다.",
     "bbs.ui.forms.editors.modifiers.speed": "속도",

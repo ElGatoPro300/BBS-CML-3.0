@@ -19,13 +19,21 @@ import java.util.function.Function;
 public final class GeometryChains
 {
     private final Map<String, GeometryChain> bones = new HashMap<>();
-    private final Map<String, GeometryChain> bodyParts = new HashMap<>();
-    /** The modifiers that count on the body parts of each bone, along with it or apart. */
-    private final Map<String, Set<String>> handled = new HashMap<>();
-    private final Map<String, List<GeometryTable.Entry>> apart = new HashMap<>();
+    /** For the body parts that are on the surface, and for the rest. */
+    private final Hanging stuck = new Hanging();
+    private final Hanging loose = new Hanging();
     private final GeometryAbove above;
     /** The form as what its body parts hang from. One with nothing to draw takes nothing along by itself. */
     private GeometryCarrier carrier;
+
+    /** What is done to the body parts of each bone. */
+    private static final class Hanging
+    {
+        private final Map<String, GeometryChain> chains = new HashMap<>();
+        /** The modifiers that count on them, along with the bone or apart. */
+        private final Map<String, Set<String>> handled = new HashMap<>();
+        private final Map<String, List<GeometryTable.Entry>> apart = new HashMap<>();
+    }
 
     /**
      * @param table  the table of the form, or {@code null} when it has none
@@ -78,6 +86,14 @@ public final class GeometryChains
         }
     }
 
+    private static void hang(Hanging hanging, PieceReach.Piece piece, GeometryDeform deform)
+    {
+        if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
+        {
+            append(hanging.chains, piece.bones(), deform, null);
+        }
+    }
+
     private GeometryChains(GeometryAbove above)
     {
         this.above = above;
@@ -103,7 +119,7 @@ public final class GeometryChains
             boolean handled = this.above.handled().contains(entry.modifier());
 
             /* One that sticks them has done all there is to do, in the Form scope too */
-            if (!handled || !entry.effect().sticksBodyParts())
+            if (!handled || !this.above.stuck() || !entry.effect().sticksBodyParts())
             {
                 entries.add(handled ? new GeometryTable.Entry(entry.modifier(), entry.effect(), entry.reach().formOnly()) : entry);
             }
@@ -114,17 +130,18 @@ public final class GeometryChains
             for (PieceReach.Piece piece : entry.reach().pieces(source.bones(), source::parent))
             {
                 GeometryEffect effect = entry.effect().of(piece.limb());
-                PieceReach.Piece reached = effect.sticksBodyParts() ? piece.along() : piece;
+                PieceReach.Piece over = effect.sticksBodyParts() ? piece.along() : piece;
                 List<GeometryPiece.Part> drawn = new ArrayList<>();
 
-                gather(reached.bones(), source::parts, parts, drawn);
+                gather(piece.bones(), source::parts, parts, drawn);
 
-                this.handle(reached, entry.modifier(), effect);
+                this.handle(this.loose, piece, entry.modifier(), effect);
+                this.handle(this.stuck, over, entry.modifier(), effect);
 
                 /* The ones that are only stuck to it do not change its shape: something big would */
                 if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
                 {
-                    gather(reached.bones(), source::bodyParts, hanging, drawn);
+                    gather(piece.bones(), source::bodyParts, hanging, drawn);
                 }
 
                 /* Nothing to measure nor to draw */
@@ -133,11 +150,13 @@ public final class GeometryChains
                     continue;
                 }
 
-                GeometryDeform deform = effect.prepare(new GeometryPiece(reached.bones(), drawn, reached.weight(), parents), context);
+                GeometryDeform deform = effect.prepare(new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), context);
 
                 if (deform != null)
                 {
-                    this.add(reached, deform, source::grain);
+                    append(this.bones, piece.bones(), deform, source::grain);
+                    hang(this.loose, piece, deform);
+                    hang(this.stuck, over, deform);
                 }
             }
         }
@@ -156,12 +175,13 @@ public final class GeometryChains
             /* All of it hangs from the limb, and so does what hangs from it */
             bones.add(PieceReach.FORM);
             append(this.bones, bones, this.above.along(), source::grain);
-            append(this.bodyParts, bones, this.above.along(), null);
+            append(this.loose.chains, bones, this.above.along(), null);
+            append(this.stuck.chains, bones, this.above.along(), null);
         }
     }
 
     /** Keeps what a piece does about the body parts that hang from it, for when they are drawn. */
-    private void handle(PieceReach.Piece piece, String modifier, GeometryEffect effect)
+    private void handle(Hanging hanging, PieceReach.Piece piece, String modifier, GeometryEffect effect)
     {
         if (piece.bodyParts() == PieceReach.BodyParts.OUT)
         {
@@ -170,23 +190,13 @@ public final class GeometryChains
 
         for (String bone : piece.bones())
         {
-            this.handled.computeIfAbsent(bone, (key) -> new HashSet<>(this.above.handled())).add(modifier);
+            hanging.handled.computeIfAbsent(bone, (key) -> new HashSet<>(this.above.handled())).add(modifier);
 
             if (piece.bodyParts() == PieceReach.BodyParts.APART)
             {
-                this.apart.computeIfAbsent(bone, (key) -> new ArrayList<>())
+                hanging.apart.computeIfAbsent(bone, (key) -> new ArrayList<>())
                     .add(new GeometryTable.Entry(modifier, effect, PieceReach.whole(piece.weight())));
             }
-        }
-    }
-
-    private void add(PieceReach.Piece piece, GeometryDeform deform, DoubleSupplier grain)
-    {
-        append(this.bones, piece.bones(), deform, grain);
-
-        if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
-        {
-            append(this.bodyParts, piece.bones(), deform, null);
         }
     }
 
@@ -203,16 +213,22 @@ public final class GeometryChains
      * What is done to a body part besides its own modifiers, which act before, in the space of the root of this form: a matrix goes in front of the one that
      * places it, and its points go through the rest by themselves ({@link GeometryAbove#along}). A modifier they do not go along with is not in it.
      *
-     * @param bone the bone it hangs from, or {@link PieceReach#FORM} for none
+     * @param bone  the bone it hangs from, or {@link PieceReach#FORM} for none
+     * @param stuck whether it is on the surface of the form
      */
-    public GeometryChain bodyParts(String bone)
+    public GeometryChain bodyParts(String bone, boolean stuck)
     {
-        return this.bodyParts.get(bone);
+        return (stuck ? this.stuck : this.loose).chains.get(bone);
     }
 
-    /** @return what a body part that hangs from a bone has to know when its own chains are made */
-    public GeometryAbove above(String bone)
+    /**
+     * @param stuck as in {@link #bodyParts}
+     * @return what a body part that hangs from a bone has to know when its own chains are made
+     */
+    public GeometryAbove above(String bone, boolean stuck)
     {
-        return new GeometryAbove(this.handled.getOrDefault(bone, this.above.handled()), this.apart.getOrDefault(bone, List.of()), null, this.carrier);
+        Hanging hanging = stuck ? this.stuck : this.loose;
+
+        return new GeometryAbove(hanging.handled.getOrDefault(bone, this.above.handled()), hanging.apart.getOrDefault(bone, List.of()), null, this.carrier, stuck || this.above.stuck());
     }
 }

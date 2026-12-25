@@ -14,11 +14,14 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionPaths;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
+import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.Collection;
 import java.util.List;
@@ -77,6 +80,12 @@ public class FormGeometry
         this.source = null;
         this.bones = List.of();
         this.placed = null;
+    }
+
+    /** Whether something is done to the shape of the form in this draw. */
+    public final boolean isShaped()
+    {
+        return this.chains != null;
     }
 
     /** @return what puts back what there is now, for a draw of the form in the middle of its own */
@@ -179,20 +188,21 @@ public class FormGeometry
     }
 
     /**
+     * @param stuck whether they are on the surface ({@link #isOver})
      * @return the matrix that goes before the one of the bone for the body parts that go along with it, or {@code null} when there is none, or when it is not all there is to do: then each
      *         one takes it by itself ({@link #along})
      */
-    public final Matrix4f bodyParts(String bone)
+    public final Matrix4f bodyParts(String bone, boolean stuck)
     {
-        GeometryChain chain = this.chains == null ? null : this.chains.bodyParts(this.limbOf(bone));
+        GeometryChain chain = this.chains == null ? null : this.chains.bodyParts(this.limbOf(bone), stuck);
 
         return chain == null || chain.needsMesh() ? null : chain.matrix();
     }
 
     /** @return what is done to the points of the body parts that go along with a bone, or {@code null} when a matrix is enough ({@link #bodyParts}) */
-    public final GeometryChain along(String bone)
+    public final GeometryChain along(String bone, boolean stuck)
     {
-        GeometryChain chain = this.chains == null ? null : this.chains.bodyParts(this.limbOf(bone));
+        GeometryChain chain = this.chains == null ? null : this.chains.bodyParts(this.limbOf(bone), stuck);
 
         return chain == null || !chain.needsMesh() ? null : chain;
     }
@@ -203,6 +213,51 @@ public class FormGeometry
         return this.source == null ? null : this.source.skin(this.limbOf(bone));
     }
 
+    /** @return the same faces as they are drawn, or {@code null} when that is not known */
+    public final GeometrySurface surfaceOf(String bone)
+    {
+        return this.source == null ? null : this.source.surface(this.limbOf(bone));
+    }
+
+    /**
+     * Whether something is over the faces of what it hangs from (an image on a face, some glasses), and not something of its own: a tree in the hands of a player has no place on them.
+     *
+     * @param parts what it is drawn with, in the space of the root of this form; empty when it was not drawn yet
+     */
+    public final boolean isOver(String bone, List<GeometryPiece.Part> parts)
+    {
+        GeometryPiece.Part skin = this.chains == null ? null : this.skinOf(bone);
+        Matrix4f toSkin = skin == null ? null : new Matrix4f(skin.matrix()).invert();
+
+        if (toSkin == null || !toSkin.isFinite())
+        {
+            return false;
+        }
+
+        AABB box = skin.box();
+        Vector3f half = new Vector3f((float) box.w, (float) box.h, (float) box.d).mul(0.5F);
+        Vector3f middle = new Vector3f((float) box.x, (float) box.y, (float) box.z).add(half);
+        Vector3f corner = new Vector3f();
+
+        /* Half of the box more on each side, and as much for a flat one */
+        half.add(half.x, half.y, half.z).max(new Vector3f(half.get(half.maxComponent()) * 0.5F));
+
+        for (GeometryPiece.Part part : parts)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                toSkin.transformPosition(part.corner(i, corner)).sub(middle).absolute();
+
+                if (corner.x > half.x || corner.y > half.y || corner.z > half.z)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     /** @return from where a form without bones left the stack for its body parts to its root: a form that turned to the camera leaves it turned */
     public final Matrix4f hold(FormRenderingContext context)
     {
@@ -210,9 +265,9 @@ public class FormGeometry
     }
 
     /** @return what a body part that hangs from a bone has to know, or {@code null} when nothing changes the shape of this form */
-    public final GeometryAbove above(String bone)
+    public final GeometryAbove above(String bone, boolean stuck)
     {
-        return this.chains == null ? null : this.chains.above(this.limbOf(bone));
+        return this.chains == null ? null : this.chains.above(this.limbOf(bone), stuck);
     }
 
     private static Matrix4f matrixOf(GeometryChain chain)

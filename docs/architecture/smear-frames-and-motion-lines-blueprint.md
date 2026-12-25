@@ -1582,7 +1582,7 @@ Asked for by the user, to keep the detail of big forms when a video is rendered,
 
 ## 39. Body parts stuck to the surface (2026-12-25)
 
-Asked for by the user: a framebuffer form over the eyes of a player has to go on being over them. *Stick body parts* (`stick_body_parts`), stored and not keyed, off by default: a film looks as it did.
+Asked for by the user: a framebuffer form over the eyes of a player has to go on being over them. *Stick body parts* (`stick_body_parts`), stored and not keyed. It was off by default, and is on since section 40, which also changes how it is done.
 
 **What kept them apart.** In the Limb scope a body part already goes through the curve of its limb, but its strands, its holes and what keeps the volume were measured on itself. In the Form scope it is a piece of its own, with its own leading and trailing side.
 
@@ -1612,3 +1612,28 @@ Asked for by the user: a framebuffer form over the eyes of a player has to go on
 - **Something big that hangs far away** is stretched as the limb it hangs from. The switch is of the modifier, so it is for all of its body parts.
 
 **Checked outside of the game** with the numbers above, and with the option off everything is as it was. On skinned models only the way back to the rest was worked out, not measured.
+
+## 40. Over the real faces, and on by default (2026-12-25)
+
+Asked for by the user after section 39: strands under 1 texel too, and the option on, as that is what anybody expects.
+
+**Why thin strands failed.** A face has 16 points along each edge at the most and is flat between them. With strands of 0.25 it shows something else than its pattern, so working out the same pattern in more points of the image is what took it apart.
+
+**Now what is stuck follows the triangles that are drawn** (`GeometrySurface`): each of its points goes with the point of the face it is over, and stays as far from it, turned as the limb is there. The limb is not cut finer for it any more, so the option costs nothing in a form with nothing stuck. A flat form is cut into up to 64 parts in a block over a surface, and not 16.
+
+| Hidden by the face, at 0.08 texels | Limb scope, a spin | Form scope, a dash |
+|---|---|---|
+| Strands of 2 | 72 % → 5 % | 74 % → 2 % |
+| Strands of 1 | 64 % → 4 % | 73 % → 1 % |
+| Strands of 0.5 | 62 % → 6 % | 63 % → 3 % |
+| Strands of 0.25 | 69 % → 11 % | 64 % → 3 % |
+
+**Who has it.** The cubic models, as their mesh is made before the body parts are drawn (`GeometrySource#surface`). It is taken before any of them, as one with the same model would pose it in another way. Mobs, skinned models and forms without bones go on with the maths of section 39, but for the finer cut of the limb: there, strands of 1 or less do not match.
+
+**What is stuck and what is not.** With the option on for everybody, a tree in the hands of a player cannot be taken for a badge. A body part is stuck when all of it is inside of the box of the faces it hangs from, made twice as big (`FormGeometry#isOver`). The rest goes as it did before section 39. `GeometryChains` has what is done to both.
+
+**A film saved before the option** has it on too: its small body parts change a little, and its big ones do not.
+
+**Cost.** In a head of 6 faces, under 1 ms for an image with 4,096 cells. In a limb with 384 faces 5.5 ms, and 25 ms with 2,400.
+
+**Checked outside of the game:** 39,225 checks of the surface, with limbs of 6, 384 and 2,400 faces; 29 of what is stuck and what is not (eyes, glasses, a hat, a tree, a sword, something far); and all the probes of the engine.

@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Quanto algumas partes da ponta ficam mais curtas. 0 deixa uma ponta uniforme.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "A largura de cada parte da ponta, em pixels da textura.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Muda quais partes da ponta são mais curtas e quais blocos desaparecem.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "As partes do corpo seguem exatamente a superfície da qual pendem, com as mesmas pontas irregulares e os mesmos buracos: uma imagem no rosto fica colada nele. O movimento próprio delas deixa de contar.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "As partes do corpo seguem exatamente a superfície da qual pendem, com as mesmas pontas irregulares e os mesmos buracos: uma imagem no rosto fica colada nele. O movimento próprio delas deixa de contar. As grandes ou distantes vão por conta própria.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "Quanto afina ao esticar, para manter o volume.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Esta forma tem faces demais para ser curvada ou dissolvida: ela é esticada inteira. O limite está nas configurações dos modificadores.",
     "bbs.ui.forms.editors.modifiers.speed": "Velocidade",

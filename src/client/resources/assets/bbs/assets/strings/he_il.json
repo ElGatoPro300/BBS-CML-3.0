@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "עד כמה חלקים מהקצה מתקצרים. 0 משאיר קצה אחיד.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "הרוחב של כל חלק בקצה, בפיקסלים של הטקסטורה.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "משנה אילו חלקים של הקצה קצרים יותר ואילו בלוקים נעלמים.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "חלקי הגוף עוקבים בדיוק אחרי המשטח שאליו הם מחוברים, עם אותם קצוות לא אחידים ואותם חורים: תמונה על הפנים נשארת צמודה אליהם. התנועה שלהם עצמם אינה נחשבת אז.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "חלקי הגוף עוקבים בדיוק אחרי המשטח שאליו הם מחוברים, עם אותם קצוות לא אחידים ואותם חורים: תמונה על הפנים נשארת צמודה אליהם. התנועה שלהם עצמם אינה נחשבת אז. חלקים גדולים או רחוקים פועלים לבדם.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "עד כמה היא נעשית דקה יותר כשהיא נמתחת, כדי לשמור על הנפח.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "לצורה הזו יש יותר מדי פאות מכדי לעקל או למוסס אותה: היא נמתחת בשלמותה. המגבלה נמצאת בהגדרות המשנים.",
     "bbs.ui.forms.editors.modifiers.speed": "מהירות",

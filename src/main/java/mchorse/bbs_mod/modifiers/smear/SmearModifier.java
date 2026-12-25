@@ -54,8 +54,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     public final ValueFloat dissolveStart = new ValueFloat("dissolve_start", 0F, 0F, 1F);
     public final ValueFloat blockSize = new ValueFloat("block_size", 1F, 1F, MAX_BLOCK_SIZE);
     public final ValueFloat seed = new ValueFloat("seed", 0F, 0F, MAX_SEED);
-    /** Whether the body parts go as the surface they hang from does, in every scope and with its very same pattern. Stored, not keyed. */
-    public final ValueBoolean stickBodyParts = new ValueBoolean("stick_body_parts", false);
+    /** Whether the body parts that are over the surface go as the surface they hang from does, in every scope and with its very same pattern. Stored, not keyed. */
+    public final ValueBoolean stickBodyParts = new ValueBoolean("stick_body_parts", true);
 
     public SmearModifier()
     {

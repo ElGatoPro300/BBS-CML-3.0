@@ -24,6 +24,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.geometry.mesh.CarriedDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
@@ -554,25 +555,42 @@ public abstract class FormRenderer <T extends Form>
             return;
         }
 
-        Matrix4f matrix = this.geometry.bodyParts(PieceReach.FORM);
-        Matrix4f undeformed = context.getUndeformed();
-
-        if (matrix != null)
-        {
-            context.stack.push();
-            context.deform(matrix);
-        }
-
         for (BodyPart part : this.form.parts.getAllTyped())
         {
-            this.renderBodyPart(part, context);
-        }
+            Matrix4f matrix = this.geometry.bodyParts(PieceReach.FORM, this.isOver(part, context));
 
-        if (matrix != null)
-        {
+            if (matrix == null)
+            {
+                this.renderBodyPart(part, context);
+
+                continue;
+            }
+
+            Matrix4f undeformed = context.getUndeformed();
+
+            context.stack.push();
+            context.deform(matrix);
+            this.renderBodyPart(part, context);
             context.undeform(undeformed);
             context.stack.pop();
         }
+    }
+
+    /** Whether a body part is over the surface it hangs from, for what sticks it there. */
+    protected final boolean isOver(BodyPart part, FormRenderingContext context)
+    {
+        FormGeometry geometry = this.partsGeometry();
+
+        if (!geometry.isShaped())
+        {
+            return false;
+        }
+
+        List<GeometryPiece.Part> parts = new ArrayList<>();
+
+        this.measureBodyPart(part, part.bone.get(), this.holdOf(part, context), parts);
+
+        return geometry.isOver(part.bone.get(), parts);
     }
 
     /**
@@ -675,20 +693,22 @@ public abstract class FormRenderer <T extends Form>
     protected GeometryAbove geometryAbove(BodyPart part, Transform transform, FormRenderingContext context)
     {
         GeometryAbove above = context.geometryAbove;
-        GeometryAbove own = this.partsGeometry().above(part.bone.get());
-        GeometryChain along = this.partsGeometry().along(part.bone.get());
-        GeometryPiece.Part skin = along == null ? null : this.partsGeometry().skinOf(part.bone.get());
+        boolean over = this.isOver(part, context);
+        GeometryAbove own = this.partsGeometry().above(part.bone.get(), over);
+        GeometryChain along = this.partsGeometry().along(part.bone.get(), over);
+        GeometryPiece.Part skin = along == null || !over ? null : this.partsGeometry().skinOf(part.bone.get());
+        GeometrySurface surface = skin == null ? null : this.partsGeometry().surfaceOf(part.bone.get());
 
         if (own == null)
         {
             /* A form that is not drawn does nothing by itself, but it hangs too */
-            own = above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of(), above.along(), above.carrier());
+            own = above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of(), above.along(), above.carrier(), above.stuck());
             along = above.along() == null ? null : GeometryChain.of(above.along());
         }
 
         FormRenderer<?> renderer = along == null ? null : FormUtilsClient.getRenderer(part.getForm());
 
-        return own.with(renderer == null ? null : CarriedDeform.of(along, renderer.motionRoot(this.holdOf(part, context).mul(transform.createMatrix())), skin));
+        return own.with(renderer == null ? null : CarriedDeform.of(along, renderer.motionRoot(this.holdOf(part, context).mul(transform.createMatrix())), skin, surface));
     }
 
     /** What the geometry modifiers do in the draw in course to what the body parts hang from. */

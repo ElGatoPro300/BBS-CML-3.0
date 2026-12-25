@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "How much shorter some parts of the end get. 0 leaves an even end.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "How wide each part of the end is, in pixels of the texture.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Changes which parts of the end are shorter and which blocks disappear.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Body parts follow exactly the surface they hang from, with the same ragged ends and the same holes: an image on the face stays on it. Their own motion does not count then.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Body parts follow exactly the surface they hang from, with the same ragged ends and the same holes: an image on the face stays on it. Their own motion does not count then. Big or distant ones go by themselves.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "How much thinner it gets as it stretches, to keep its volume.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "This form has too many faces to be curved or dissolved: it is stretched whole. The limit is in the settings of the modifiers.",
     "bbs.ui.forms.editors.modifiers.speed": "Speed",

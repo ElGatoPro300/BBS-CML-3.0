@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Mennyivel lesznek rövidebbek a vég egyes részei. 0 esetén a vég egyenletes.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "A vég egyes részeinek szélessége, a textúra képpontjaiban.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Megváltoztatja, hogy a vég mely részei rövidebbek, és mely blokkok tűnnek el.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "A testrészek pontosan követik azt a felületet, amelyen lógnak, ugyanazokkal a rongyos végekkel és lyukakkal: az arcra tett kép rajta marad. Ilyenkor a saját mozgásuk nem számít.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "A testrészek pontosan követik azt a felületet, amelyen lógnak, ugyanazokkal a rongyos végekkel és lyukakkal: az arcra tett kép rajta marad. Ilyenkor a saját mozgásuk nem számít. A nagyok vagy távoliak önállóan viselkednek.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "Mennyivel lesz vékonyabb nyúlás közben, hogy megtartsa a térfogatát.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Ennek a formának túl sok lapja van ahhoz, hogy hajlítható vagy feloldható legyen: egészben nyúlik meg. A korlát a módosítók beállításaiban van.",
     "bbs.ui.forms.editors.modifiers.speed": "Sebesség",

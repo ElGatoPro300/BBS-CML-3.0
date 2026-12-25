@@ -3282,7 +3282,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Ucun bəzi hissələrinin nə qədər qısaldığı. 0 hamar uc saxlayır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Ucun hər hissəsinin eni, tekstura pikselləri ilə.",
     "bbs.ui.forms.editors.modifiers.smear.tip.seed": "Ucun hansı hissələrinin daha qısa olduğunu və hansı blokların yox olduğunu dəyişir.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Bədən hissələri bağlı olduqları səthi dəqiq izləyir, eyni qeyri-hamar uclar və eyni deşiklərlə: üzə qoyulmuş şəkil ona yapışıq qalır. Bu zaman onların öz hərəkəti nəzərə alınmır.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.stick_body_parts": "Bədən hissələri bağlı olduqları səthi dəqiq izləyir, eyni qeyri-hamar uclar və eyni deşiklərlə: üzə qoyulmuş şəkil ona yapışıq qalır. Bu zaman onların öz hərəkəti nəzərə alınmır. Böyük və ya uzaqda olan hissələr ayrıca davranır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.squash": "Həcmini qorumaq üçün uzanarkən nə qədər nazildiyi.",
     "bbs.ui.forms.editors.modifiers.smear.too_big": "Bu formanın əyilmək və ya ərimək üçün həddən çox üzü var: bütöv şəkildə dartılır. Limit modifikatorların ayarlarındadır.",
     "bbs.ui.forms.editors.modifiers.speed": "Sürət",

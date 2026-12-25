@@ -6,7 +6,9 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,12 +20,19 @@ import java.util.function.DoubleSupplier;
  */
 public final class CarriedDeform implements MeshDeform
 {
+    /** The most parts a block of something flat is cut into over a surface: it has corners where the faces of the limb have none, and has to turn where they do. */
+    private static final int FINE = 64;
+    /** How many times further from the surface a point can be than it was. */
+    private static final float SPIKE = 4F;
+
     private final GeometryChain chain;
     private final Matrix4f toLimb;
     private final Matrix4f back;
     private final GeometryPiece.Part limb;
     /** From the root of the form of the limb to the space of its box. */
     private final Matrix4f toBody;
+    /** The faces of the limb as they are drawn, when all that is done to it is done to what is stuck to it too, or {@code null}. */
+    private final GeometrySurface surface;
     private final Matrix4f matrix;
     private final Matrix4f nearest;
     private final List<MeshDeform> asked;
@@ -33,17 +42,18 @@ public final class CarriedDeform implements MeshDeform
     /**
      * @param chain  what is done to the limb
      * @param toLimb from the root of the body part to the one of the form it hangs from, as they are placed
-     * @param limb   the faces of the limb, for what is stuck to them, or {@code null} when it has none
+     * @param limb   the faces of the limb, for what is stuck to them, or {@code null} when it has none, or nothing is
+     * @param surface those faces as they are drawn, or {@code null} when that is not known
      * @return the deform, or {@code null} when the body part is flattened and there is no way back
      */
-    public static CarriedDeform of(GeometryChain chain, Matrix4f toLimb, GeometryPiece.Part limb)
+    public static CarriedDeform of(GeometryChain chain, Matrix4f toLimb, GeometryPiece.Part limb, GeometrySurface surface)
     {
         Matrix4f back = new Matrix4f(toLimb).invert();
 
-        return back.isFinite() ? new CarriedDeform(chain, new Matrix4f(toLimb), back, limb) : null;
+        return back.isFinite() ? new CarriedDeform(chain, new Matrix4f(toLimb), back, limb, surface) : null;
     }
 
-    private CarriedDeform(GeometryChain chain, Matrix4f toLimb, Matrix4f back, GeometryPiece.Part limb)
+    private CarriedDeform(GeometryChain chain, Matrix4f toLimb, Matrix4f back, GeometryPiece.Part limb, GeometrySurface surface)
     {
         Matrix4f toBody = limb == null ? null : new Matrix4f(limb.matrix()).invert();
         boolean known = toBody != null && toBody.isFinite();
@@ -56,6 +66,10 @@ public final class CarriedDeform implements MeshDeform
         this.matrix = this.carry(chain.matrix());
         this.nearest = this.carry(chain.nearest());
         this.asked = GeometryDriver.meshDeforms(chain);
+
+        boolean sticks = this.asked.size() == chain.deforms().size() && this.asked.stream().allMatch(MeshDeform::sticks);
+
+        this.surface = known && sticks && surface != null && !surface.isEmpty() ? surface : null;
     }
 
     private Matrix4f carry(Matrix4f matrix)
@@ -93,7 +107,7 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public GeometryDeform grained(DoubleSupplier grain)
     {
-        return this.asked.isEmpty() ? this : new CarriedDeform(this.chain.grained(grain), this.toLimb, this.back, this.limb);
+        return this.asked.isEmpty() ? this : new CarriedDeform(this.chain.grained(grain), this.toLimb, this.back, this.limb, this.surface);
     }
 
     @Override
@@ -111,6 +125,12 @@ public final class CarriedDeform implements MeshDeform
     }
 
     @Override
+    public int mostParts()
+    {
+        return this.surface == null ? GeometryMesh.MAX_PARTS : FINE;
+    }
+
+    @Override
     public boolean splits()
     {
         return this.asked.stream().anyMatch(MeshDeform::splits);
@@ -120,8 +140,43 @@ public final class CarriedDeform implements MeshDeform
     public void move(GeometryPoints points)
     {
         GeometryDriver.transform(points.positions(), this.toLimb);
-        GeometryDriver.run(points.as(this.there(points.deform())), this.chain);
+
+        if (this.surface == null)
+        {
+            GeometryDriver.run(points.as(this.there(points.deform())), this.chain);
+        }
+        else
+        {
+            this.follow(points);
+        }
+
         GeometryDriver.transform(points.positions(), this.back);
+    }
+
+    /** Each point goes with the one of the surface it is over, and stays as far from it, turned as the limb is there. */
+    private void follow(GeometryPoints points)
+    {
+        float[] positions = points.positions();
+        float[] over = positions.clone();
+        float[] now = this.surface.follow(over);
+        float[] both = Arrays.copyOf(positions, positions.length * 2);
+        Vector3f away = new Vector3f();
+
+        System.arraycopy(over, 0, both, positions.length, over.length);
+        GeometryDriver.run(new GeometryPoints(points.bone(), both, null, this.there(points.deform())), this.chain);
+
+        for (int i = 0; i < positions.length; i += 3)
+        {
+            int at = positions.length + i;
+            float most = away.set(positions[i] - over[i], positions[i + 1] - over[i + 1], positions[i + 2] - over[i + 2]).length() * SPIKE;
+
+            away.set(both[i] - both[at], both[i + 1] - both[at + 1], both[i + 2] - both[at + 2]);
+            away.mul(Math.min(1F, most / Math.max(away.length(), Float.MIN_NORMAL)));
+
+            positions[i] = now[i] + away.x;
+            positions[i + 1] = now[i + 1] + away.y;
+            positions[i + 2] = now[i + 2] + away.z;
+        }
     }
 
     @Override
@@ -162,7 +217,12 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public void key(GeometryKey key)
     {
-        key.add(this.toLimb).add(this.limb != null);
+        key.add(this.toLimb).add(this.limb != null).add(this.surface != null);
+
+        if (this.surface != null)
+        {
+            key.add(this.surface.key());
+        }
 
         if (this.limb != null)
         {

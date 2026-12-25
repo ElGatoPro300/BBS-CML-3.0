@@ -9,9 +9,12 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.ICubicRenderer;
+import mchorse.bbs_mod.cubic.render.LimbMesh;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.client.render.BufferBuilder;
@@ -45,6 +48,7 @@ final class ModelGeometrySource extends LimbGeometrySource
     private final Map<String, List<Drawn>> drawn = new HashMap<>();
     private final Map<String, GeometryPiece.Part> faces = new HashMap<>();
     private final Function<ModelGroup, LimbSkin> skins;
+    private final Map<String, GeometrySurface> surfaces = new HashMap<>();
 
     ModelGeometrySource(ModelInstance model, Model cubic, Function<ModelGroup, LimbSkin> skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
     {
@@ -175,6 +179,29 @@ final class ModelGeometrySource extends LimbGeometrySource
             }
 
             return first == null ? null : new GeometryPiece.Part(name, AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z), back.isFinite() ? first : new Matrix4f(), back.isFinite() ? rest : null);
+        });
+    }
+
+    /** It is made once: a body part with the same model poses it in another way. */
+    @Override
+    public GeometrySurface surface(String bone)
+    {
+        return this.surfaces.computeIfAbsent(bone, (name) ->
+        {
+            GeometrySurface surface = new GeometrySurface();
+
+            for (Drawn limb : this.drawn.getOrDefault(name, List.of()))
+            {
+                BoneDeform deform = limb.group().shape == null ? null : limb.group().shape.faces();
+                LimbMesh mesh = deform == null || !deform.moves() ? null : this.model.getLimbMesh(limb.group());
+
+                if (mesh != null && mesh.getDeformed() != null)
+                {
+                    surface.add(mesh.getDeformed(), limb.position(), deform.key());
+                }
+            }
+
+            return surface;
         });
     }
 

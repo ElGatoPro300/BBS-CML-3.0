@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
+
 import java.util.Collection;
 import java.util.List;
 
@@ -38,6 +40,12 @@ public interface GeometrySource
     default GeometryPiece.Part skin(String bone)
     {
         return this.faces(bone);
+    }
+
+    /** @return the same faces as they are going to be drawn, or {@code null} when that is not known, or they are where they were */
+    default GeometrySurface surface(String bone)
+    {
+        return null;
     }
 
     /** Whether who draws the form can move its points one by one, and not only put a matrix in front of its bones. */
