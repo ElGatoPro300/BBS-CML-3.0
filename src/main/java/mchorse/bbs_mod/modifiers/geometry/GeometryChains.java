@@ -106,6 +106,7 @@ public final class GeometryChains
         Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
         Map<String, String> parents = new HashMap<>();
         List<GeometryTable.Entry> entries = new ArrayList<>(this.above.apart());
+        Set<String> shaping = new HashSet<>();
 
         for (String bone : source.bones())
         {
@@ -150,10 +151,11 @@ public final class GeometryChains
                     continue;
                 }
 
-                GeometryDeform deform = effect.prepare(new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), context);
+                GeometryDeform deform = effect.prepare(new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), context.of(entry.modifier()));
 
                 if (deform != null)
                 {
+                    shaping.add(entry.modifier());
                     append(this.bones, piece.bones(), deform, source::grain);
                     hang(this.loose, piece, deform);
                     hang(this.stuck, over, deform);
@@ -165,7 +167,7 @@ public final class GeometryChains
 
         if (!all.isEmpty() && context.motion() != null)
         {
-            this.carrier = new GeometryCarrier(context.motion(), all, context.carrier());
+            this.carrier = new GeometryCarrier(context.motion(), all, context.carrier(), shaping);
         }
 
         if (this.above.along() != null)

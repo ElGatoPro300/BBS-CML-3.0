@@ -73,7 +73,7 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
     {
         MotionPath path = context.motion().get(this.motion);
 
-        return this.motion.manual() == null ? SmearLimbs.of(this.carried(piece, context), piece, path, this.entry.isNone() ? null : context.motion().get(this.motion, this.motionWindow()), context.mesh()) : this.byHand(piece, path, context.mesh());
+        return this.motion.manual() == null ? SmearLimbs.of(this.carried(piece, context), piece, path, this.entry.isNone() ? null : context.motion().get(this.motion, this.motionWindow()), context.mesh(), GeometryCarrier.held(this.motion, context.motion(), piece.parts(), context.carrier(), context.modifier())) : this.byHand(piece, path, context.mesh());
     }
 
     private SmearEffect carried(GeometryPiece piece, GeometryContext context)
@@ -98,7 +98,7 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
         /* It is written in blocks in both spaces, so a form that is drawn bigger does not make it longer */
         float length = this.motion.manual().length();
         MotionCurve curve = new MotionCurve(behind.mul(length / unit / size));
-        SmearPull pull = this.pull(piece, new PieceMotion(piece.centre(new Vector3f()), length, new float[] {0F, 1F}, 0F, 1F), curve, path, this.entry.share(Float.MAX_VALUE), 0F, Float.MAX_VALUE);
+        SmearPull pull = this.pull(piece, new PieceMotion(piece.centre(new Vector3f()), length, new float[] {0F, 1F}, 0F, 1F), curve, path, this.entry.share(Float.MAX_VALUE), 0F, Float.MAX_VALUE, List.of());
 
         return pull == null ? null : this.join(List.of(pull), mesh);
     }
@@ -133,9 +133,10 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
      * @param parts  the parts that tell it
      * @param all    how long it is with every other motion that is added to it, in blocks: they share the limit
      * @param start  how it comes in, or {@code null} when it is there at once
+     * @param held   as in {@link SmearPull}
      * @return one for each part of the way that can be seen
      */
-    List<SmearPull> pulls(GeometryPiece piece, String bone, List<PieceMotion.Leg> legs, MotionPace pace, List<GeometryPiece.Part> parts, float all, SmearStart start)
+    List<SmearPull> pulls(GeometryPiece piece, String bone, List<PieceMotion.Leg> legs, MotionPace pace, List<GeometryPiece.Part> parts, float all, SmearStart start, List<Float> held)
     {
         List<SmearPull> pulls = new ArrayList<>();
         float since = 0F;
@@ -146,7 +147,7 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
             /* What came before a sharp change of direction goes away as what comes after it grows: in one frame an arm that comes back would lose all of its smear, and
              * something that only stopped is still catching up with where it came from. At an even speed it takes a tick */
             float share = leg.from() == 0 ? 1F : 1F - since / leg.motion().longest() * Math.max(1F, this.motion.window() - 1F);
-            SmearPull pull = factor * share > 0F ? this.pull(piece, leg.motion(), new MotionCurve(bone, leg.path(), leg.motion()), leg.path(), factor * share, all, start == null ? Float.MAX_VALUE : start.furthest(leg)) : null;
+            SmearPull pull = factor * share > 0F ? this.pull(piece, leg.motion(), new MotionCurve(bone, leg.path(), leg.motion()), leg.path(), factor * share, all, start == null ? Float.MAX_VALUE : start.furthest(leg), held) : null;
 
             since = leg.motion().longest();
 
@@ -163,7 +164,7 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
      * @param furthest how many times its way it can be long
      * @return {@code null} when it cannot be seen
      */
-    private SmearPull pull(GeometryPiece piece, PieceMotion motion, MotionCurve curve, MotionPath path, float factor, float all, float furthest)
+    private SmearPull pull(GeometryPiece piece, PieceMotion motion, MotionCurve curve, MotionPath path, float factor, float all, float furthest, List<Float> held)
     {
         /* Past half a turn it would close over itself */
         float limit = curve.isLine() ? Float.MAX_VALUE : (float) Math.PI / curve.bend();
@@ -196,6 +197,6 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
         float unit = path.blocks(direction);
         SmearDeform simple = SmearDeform.of(piece, half, direction, length, this.squash, MIN_WIDTH / unit, turn.pivot(), turn.turns());
 
-        return new SmearPull(piece, curve, turn, simple, part, motion.longest() * part / unit, unit, MIN_WIDTH / unit);
+        return new SmearPull(piece, curve, turn, simple, part, motion.longest() * part / unit, unit, MIN_WIDTH / unit, held);
     }
 }

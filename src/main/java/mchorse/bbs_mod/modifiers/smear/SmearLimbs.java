@@ -26,6 +26,7 @@ final class SmearLimbs implements GeometryDeform
     private final String top;
     private final SmearEffect effect;
     private final boolean mesh;
+    private final List<Float> held;
     /** By the limb whose own motion it is. */
     private final Map<String, List<SmearPull>> pulls = new HashMap<>();
     /** By the nearest limb with a motion of its own, so the ones that only go along with it share its deform. */
@@ -34,23 +35,25 @@ final class SmearLimbs implements GeometryDeform
     /**
      * @param longer the way further back than the window, for one that comes in little by little, or {@code null}
      * @param mesh   whether it is drawn as faces that can be cut and moved
+     * @param held   as in {@link SmearPull}
      * @return the deform, or {@code null} when nothing of the piece moves enough
      */
-    static GeometryDeform of(SmearEffect effect, GeometryPiece piece, MotionPath path, MotionPath longer, boolean mesh)
+    static GeometryDeform of(SmearEffect effect, GeometryPiece piece, MotionPath path, MotionPath longer, boolean mesh, List<Float> held)
     {
-        SmearLimbs limbs = new SmearLimbs(effect, piece, mesh);
+        SmearLimbs limbs = new SmearLimbs(effect, piece, mesh, held);
 
         limbs.prepare(path, longer);
 
         return limbs.pulls.isEmpty() ? null : limbs;
     }
 
-    private SmearLimbs(SmearEffect effect, GeometryPiece piece, boolean mesh)
+    private SmearLimbs(SmearEffect effect, GeometryPiece piece, boolean mesh, List<Float> held)
     {
         this.piece = piece;
         this.top = piece.top();
         this.effect = effect;
         this.mesh = mesh;
+        this.held = held;
     }
 
     private void prepare(MotionPath path, MotionPath longer)
@@ -91,7 +94,7 @@ final class SmearLimbs implements GeometryDeform
             boolean isTop = limb.equals(this.top);
             List<GeometryPiece.Part> parts = isTop ? piece.parts() : hanging.get(limb);
             SmearStart start = longer == null ? null : this.startOf(piece, this.wayOf(limb, path), this.wayOf(limb, longer), isTop ? seenLonger : ownLonger, parts);
-            List<SmearPull> pulls = this.effect.pulls(piece, limb, legs.get(limb), isTop ? seen : own, parts, longest.get(limb), start);
+            List<SmearPull> pulls = this.effect.pulls(piece, limb, legs.get(limb), isTop ? seen : own, parts, longest.get(limb), start, isTop ? this.held : List.of());
 
             if (!pulls.isEmpty())
             {

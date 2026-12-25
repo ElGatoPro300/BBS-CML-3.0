@@ -1743,3 +1743,24 @@ Asked for by the user: the last limit of section 43.
 - **A mob that waits and is drawn in several groups** (a Step, or a limb with its own opacity) only had the faces of the first one.
 - **A mesh whose shape keys changed while it waits** gave the faces of the expression before.
 - A limb with *Dissolve* made its whole mesh again for each thing that is stuck to it.
+
+## 45. What is held goes on from who holds it (2026-12-25)
+
+Found in the game by the user: a player spins fast with a tree in front. The player smears well, and the first block of the trunk was almost whole, as if the smear started again there.
+
+**Why.** In a turn, a point is left behind by its distance to the pivot **as a part of the furthest point of its piece**, and in the Form scope a body part is a piece of its own. The edge of the player is the furthest point of the player, so it has all of the smear. The base of the tree is as far from the same pivot, and next to the 7 blocks of the tree that is nothing.
+
+**Now a body part knows how much further it goes than what carries it** (`GeometryCarrier#held`), so it also knows how far behind the one that carries it would be at each place. `SmearSpan` takes it half way there. All the way there the base would be where the hand is, and the tree would be left almost straight: drawn from above, half is where both can be seen.
+
+| Degrees behind, in a turn of 1.2 radians a tick at an amount of 0.5 | Before | Now |
+|---|---|---|
+| Edge of the player | 69 | 69 |
+| Base of the tree | 2 | 35 |
+| Middle of the trunk | 30 | 49 |
+| Tip | 67 | 67 |
+
+**When it does nothing:** in a straight line, when what carries it goes as far, and when the same modifier does not change what carries it (`GeometryCarrier#shaping`): a tree that smears in the hands of a player that does not has to stay in them. *Dissolve* goes by the same numbers, so the base of what is held can have holes now. The Simple mode moves a piece with one matrix, and is as it was.
+
+**Limit.** Something small that is held far from the pivot goes around almost in a line, and it still smears more from its leading side to the trailing one than from where it is held.
+
+**Checked outside of the game:** drawn from above in four scenes, and with 563 checks (the tip, a dash that is as it was, no place behind one that is further in, and the keys).

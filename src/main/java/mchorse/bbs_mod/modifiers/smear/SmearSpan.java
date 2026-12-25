@@ -12,6 +12,8 @@ final class SmearSpan
 {
     /** How much of its reach, next to the joint, a limb hardly bends in: without it there would be a corner there. */
     private static final float JOINT = 0.15F;
+    /** How much of the smear of what carries it something has next to it. With all of it there would be nothing left to bend from there to its tip. */
+    private static final float HELD = 0.5F;
     /** What goes in an instant is too short to be told apart in a key. */
     private static final float INSTANTS = 256F;
 
@@ -39,6 +41,35 @@ final class SmearSpan
         this.sides = 1F - whole;
     }
 
+    private static float bend(float reach)
+    {
+        reach = Math.min(1F, reach);
+
+        return reach * reach * (1F + JOINT) / (reach + JOINT);
+    }
+
+    /**
+     * How far along the piece a point is, from the pivot of a turn to its tip. Something that is carried around does not start where it is held: there, who holds it is left behind already, and it
+     * goes on from that.
+     */
+    private float reach(float goes)
+    {
+        float reach = goes / this.pull.turn().fastest();
+        float held = 0F;
+
+        for (int i = this.pull.held().size() - 1; i >= 0; i--)
+        {
+            float each = bend(reach * this.pull.held().get(i));
+
+            held = i == this.pull.held().size() - 1 ? each : each + (held - each) * HELD;
+        }
+
+        float own = bend(reach);
+
+        /* In a straight line there is no pivot, and all of it goes as far */
+        return this.pull.held().isEmpty() ? own : own + (held - own) * HELD * (1F - this.sides);
+    }
+
     Vector3f goes()
     {
         return this.goes;
@@ -60,9 +91,7 @@ final class SmearSpan
      */
     float back(Vector3f point, float goes)
     {
-        float reach = Math.min(1F, goes / this.pull.turn().fastest());
-
-        reach = reach * reach * (1F + JOINT) / (reach + JOINT);
+        float reach = this.reach(goes);
 
         /* What another motion took further than its sides is on that side, or it would be stretched twice */
         float side = Math.max(-0.5F, Math.min(0.5F, (point.dot(this.goes) - this.centre) / this.width));
@@ -72,6 +101,8 @@ final class SmearSpan
 
     void key(GeometryKey key)
     {
-        key.add(this.goes).add(this.centre).add(this.width).add(this.sides).add(this.pull.turn().fastest() * INSTANTS);
+        key.add(this.goes).add(this.centre).add(this.width).add(this.sides).add(this.pull.turn().fastest() * INSTANTS).add(this.pull.held().size());
+
+        this.pull.held().forEach(key::add);
     }
 }
