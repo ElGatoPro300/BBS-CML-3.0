@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.CameraOrientation;
+import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
@@ -16,6 +17,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.ClipTimelineActions;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.effects.CameraFocus;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.views.FreeCameraMarker;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -25,8 +27,10 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.Axis;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.joml.Matrices;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
@@ -35,11 +39,13 @@ import net.minecraft.util.math.Vec3d;
 
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 import org.joml.Vector3i;
 import org.joml.Vector4f;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The camera of the film as an object of its scene: where it is, and how a new place for it ends up in the
@@ -49,6 +55,7 @@ public final class FilmCameraRig
 {
     private static final int COLOR = 0xffffcc66;
     private static final int SELECTED_COLOR = 0xffff8833;
+    private static final int FOCUS_COLOR = 0xff7ab8f5;
 
     /** Closer than this, in blocks, the view is at the camera, so there is nothing to click or drag. */
     private static final float NEAREST = 0.5F;
@@ -378,7 +385,19 @@ public final class FilmCameraRig
     /** Draws the camera in a view of the scene. */
     public void renderMarker(SceneContext context)
     {
-        FreeCameraMarker.render(context, this.getPose(), (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight(), this.isSelected() ? SELECTED_COLOR : COLOR);
+        Position pose = this.getPose();
+        float aspect = (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight();
+        Map<String, Double> values = EffectsClip.getValues(this.panel.getRunner().getContext());
+
+        FreeCameraMarker.render(context, pose, aspect, this.isSelected() ? SELECTED_COLOR : COLOR);
+
+        /* With the autofocus the distance is only known once the picture of the camera is drawn */
+        if (CameraFocus.isActive(values) && CameraFocus.getAutofocus(values) < 0.5D)
+        {
+            Vector3f look = Matrices.rotation(MathUtils.toRad(pose.angle.pitch), MathUtils.toRad(-pose.angle.yaw - 180));
+
+            FreeCameraMarker.renderFocus(context, pose, aspect, (float) CameraFocus.getDistance(values, pose.point.x, pose.point.y, pose.point.z, look), FOCUS_COLOR);
+        }
     }
 
     private record Selection(Replay replay, UIReplaysEditor.ReplayCategory category, String bone)

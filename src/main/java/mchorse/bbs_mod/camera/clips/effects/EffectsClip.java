@@ -89,6 +89,18 @@ public class EffectsClip extends CameraClip
     public static final String DOF_FOCUS_RANGE = "dof.focus_range";
     public static final String DOF_AUTOFOCUS = "dof.autofocus";
 
+    /* Focus of the camera, with real distances. The older DoF stays as it is for the films that use it. */
+    public static final String FOCUS_STRENGTH = "focus.strength";
+    public static final String FOCUS_DISTANCE = "focus.distance";
+    public static final String FOCUS_FSTOP = "focus.fstop";
+    public static final String FOCUS_SENSOR = "focus.sensor";
+    public static final String FOCUS_AUTOFOCUS = "focus.autofocus";
+
+    /* Where the actor in focus is, only while a clip is applied */
+    public static final String FOCUS_TARGET_X = "focus.target_x";
+    public static final String FOCUS_TARGET_Y = "focus.target_y";
+    public static final String FOCUS_TARGET_Z = "focus.target_z";
+
     /* Underwater */
     public static final String UNDERWATER_STRENGTH = "underwater.strength";
     public static final String UNDERWATER_DISTORTION = "underwater.distortion";
@@ -219,6 +231,9 @@ public class EffectsClip extends CameraClip
     public static final List<String> GROUP_DOF = List.of(
         DOF_STRENGTH, DOF_FOCUS_DISTANCE, DOF_FOCUS_RANGE, DOF_AUTOFOCUS
     );
+    public static final List<String> GROUP_FOCUS = List.of(
+        FOCUS_STRENGTH, FOCUS_DISTANCE, FOCUS_FSTOP, FOCUS_SENSOR, FOCUS_AUTOFOCUS
+    );
     public static final List<String> GROUP_UNDERWATER = List.of(
         UNDERWATER_STRENGTH, UNDERWATER_DISTORTION, UNDERWATER_CAUSTICS, UNDERWATER_FOG, UNDERWATER_COLOR
     );
@@ -272,7 +287,7 @@ public class EffectsClip extends CameraClip
 
     public static final List<String> CATEGORY_ORDER = List.of(
         "aberration", "lens", "grade", "bloom", "gradient", "vignette", "grain", "vhs", "vintage",
-        "blur", "dof", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
+        "blur", "dof", "focus", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
         "halftone", "speedlines", "color", "letterbox", "eye", "impact"
     );
 
@@ -303,7 +318,7 @@ public class EffectsClip extends CameraClip
 
         return switch (category)
         {
-            case "aberration", "lens", "blur", "dof", "vignette" -> EffectFamily.CAMERA;
+            case "aberration", "lens", "blur", "dof", "focus", "vignette" -> EffectFamily.CAMERA;
             case "grade", "bloom", "gradient", "color", "light_leak" -> EffectFamily.COLOR;
             case "underwater", "rain", "heat" -> EffectFamily.ATMOSPHERE;
             case "speedlines", "letterbox", "eye", "impact" -> EffectFamily.ACTION;
@@ -317,6 +332,9 @@ public class EffectsClip extends CameraClip
     public final ValueBoolean animated = new ValueBoolean("animated", false);
     public final ValueDouble intensity = new ValueDouble("intensity", 1D, 0D, 1D);
     public final ValueInt seed = new ValueInt("seed", 0);
+    /** The replay that is kept in focus, or a negative number to use the distance. */
+    public final ValueInt focusActor = new ValueInt("focus_actor", -1);
+    public final ValueString focusBone = new ValueString("focus_bone", "");
 
     public static String getChannelCategory(String id)
     {
@@ -414,6 +432,7 @@ public class EffectsClip extends CameraClip
             case "vintage" -> GROUP_VINTAGE;
             case "blur" -> GROUP_BLUR;
             case "dof" -> GROUP_DOF;
+            case "focus" -> GROUP_FOCUS;
             case "underwater" -> GROUP_UNDERWATER;
             case "rain" -> GROUP_RAIN;
             case "heat" -> GROUP_HEAT;
@@ -493,6 +512,8 @@ public class EffectsClip extends CameraClip
         this.add(this.animated);
         this.add(this.intensity);
         this.add(this.seed);
+        this.add(this.focusActor);
+        this.add(this.focusBone);
         for (String category : CATEGORY_ORDER)
         {
             this.groups.add(new ValueBoolean(category, true));

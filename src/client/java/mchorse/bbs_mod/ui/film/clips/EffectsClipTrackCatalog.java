@@ -209,6 +209,11 @@ public final class EffectsClipTrackCatalog
             case EffectsClip.DOF_FOCUS_DISTANCE -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_DISTANCE;
             case EffectsClip.DOF_FOCUS_RANGE -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_RANGE;
             case EffectsClip.DOF_AUTOFOCUS -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_AUTOFOCUS;
+            case EffectsClip.FOCUS_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_FOCUS_STRENGTH;
+            case EffectsClip.FOCUS_DISTANCE -> UIKeys.CAMERA_PANELS_EFFECTS_FOCUS_DISTANCE;
+            case EffectsClip.FOCUS_FSTOP -> UIKeys.CAMERA_PANELS_EFFECTS_FOCUS_FSTOP;
+            case EffectsClip.FOCUS_SENSOR -> UIKeys.CAMERA_PANELS_EFFECTS_FOCUS_SENSOR;
+            case EffectsClip.FOCUS_AUTOFOCUS -> UIKeys.CAMERA_PANELS_EFFECTS_FOCUS_AUTOFOCUS;
             case EffectsClip.UNDERWATER_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_STRENGTH;
             case EffectsClip.UNDERWATER_DISTORTION -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_DISTORTION;
             case EffectsClip.UNDERWATER_CAUSTICS -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_CAUSTICS;
@@ -313,6 +318,7 @@ public final class EffectsClipTrackCatalog
             case "vintage" -> Icons.FILM;
             case "blur" -> Icons.REFRESH;
             case "dof" -> Icons.CAMERA;
+            case "focus" -> Icons.FRUSTUM;
             case "underwater" -> Icons.DROP;
             case "rain" -> Icons.DROP;
             case "heat" -> Icons.SUN;
@@ -347,6 +353,7 @@ public final class EffectsClipTrackCatalog
             case "vintage" -> 0xFFCD853F;
             case "blur" -> 0xFF4682B4;
             case "dof" -> 0xFF5F9EA0;
+            case "focus" -> 0xFF7AB8F5;
             case "underwater" -> 0xFF0E7C9C;
             case "rain" -> 0xFF00CED1;
             case "heat" -> 0xFFFF4500;

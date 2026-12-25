@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.replays;
 
+import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.modifiers.EntityClip;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
@@ -59,6 +60,10 @@ public final class ReplayReferences
         if (value instanceof EntityClip clip)
         {
             clip.selector.set(indices.applyAsInt(clip.selector.get()));
+        }
+        if (value instanceof EffectsClip clip)
+        {
+            clip.focusActor.set(indices.applyAsInt(clip.focusActor.get()));
         }
         if (value instanceof BaseValueGroup group)
         {

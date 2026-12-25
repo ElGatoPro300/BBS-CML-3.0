@@ -31,6 +31,7 @@ public class UIEffectsRenderer
     private final LetterboxPass letterboxPass = new LetterboxPass();
 
     private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader();
+    private final CameraFocusShader cameraFocusShader = new CameraFocusShader();
     private final ScreenBlurShader screenBlurShader = new ScreenBlurShader();
     private final BloomShader bloomShader = new BloomShader();
     private final OpticalDistortionShader opticalDistortionShader = new OpticalDistortionShader();
@@ -47,6 +48,7 @@ public class UIEffectsRenderer
     public void delete()
     {
         this.cinematicDepthShader.delete();
+        this.cameraFocusShader.delete();
         this.screenBlurShader.delete();
         this.bloomShader.delete();
         this.opticalDistortionShader.delete();
@@ -96,6 +98,7 @@ public class UIEffectsRenderer
     {
         if (this.needsSceneDepth(context))
         {
+            this.cameraFocusShader.captureProjection();
             this.sceneDepthTex = PostProcessShaderHelper.captureCurrentDepth(this.sceneDepthTex);
             this.hasSceneDepth = this.sceneDepthTex != null;
         }
@@ -129,6 +132,7 @@ public class UIEffectsRenderer
 
         return values.getOrDefault(EffectsClip.IMPACT_STRENGTH, 0D) > 0.0001D
             || values.getOrDefault(EffectsClip.DOF_STRENGTH, 0D) > 0.0001D
+            || CameraFocus.isActive(values)
             || values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D) > 0.0001D
             || values.getOrDefault(EffectsClip.HALFTONE_STRENGTH, 0D) > 0.0001D;
     }
@@ -186,6 +190,7 @@ public class UIEffectsRenderer
         try (HudRenderScope scope = new HudRenderScope())
         {
             /* 1. GPU Post-processing shader passes (all sharing one scratch texture) */
+            this.cameraFocusShader.apply(values, sceneDepthId, screenCapture);
             this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
             this.screenBlurShader.apply(values, screenCapture);
             this.bloomShader.apply(values, screenCapture);

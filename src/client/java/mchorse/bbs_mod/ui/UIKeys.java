@@ -357,6 +357,7 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_VHS = L10n.lang("bbs.ui.camera.panels.effects.group.vhs");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_VINTAGE = L10n.lang("bbs.ui.camera.panels.effects.group.vintage");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_BLUR = L10n.lang("bbs.ui.camera.panels.effects.group.blur");
+    public static final IKey CAMERA_PANELS_EFFECTS_GROUP_FOCUS = L10n.lang("bbs.ui.camera.panels.effects.group.focus");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_DOF = L10n.lang("bbs.ui.camera.panels.effects.group.dof");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_UNDERWATER = L10n.lang("bbs.ui.camera.panels.effects.group.underwater");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_RAIN = L10n.lang("bbs.ui.camera.panels.effects.group.rain");
@@ -416,6 +417,13 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_VINTAGE_DUST = L10n.lang("bbs.ui.camera.panels.effects.vintage.dust");
     public static final IKey CAMERA_PANELS_EFFECTS_BLUR_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.blur.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_BLUR_RADIAL = L10n.lang("bbs.ui.camera.panels.effects.blur.radial");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.focus.strength");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_DISTANCE = L10n.lang("bbs.ui.camera.panels.effects.focus.distance");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_FSTOP = L10n.lang("bbs.ui.camera.panels.effects.focus.fstop");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_SENSOR = L10n.lang("bbs.ui.camera.panels.effects.focus.sensor");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_AUTOFOCUS = L10n.lang("bbs.ui.camera.panels.effects.focus.autofocus");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_ACTOR = L10n.lang("bbs.ui.camera.panels.effects.focus.actor");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_ACTOR_TOOLTIP = L10n.lang("bbs.ui.camera.panels.effects.focus.actor_tooltip");
     public static final IKey CAMERA_PANELS_EFFECTS_DOF_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.dof.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_DOF_FOCUS_DISTANCE = L10n.lang("bbs.ui.camera.panels.effects.dof.focus_distance");
     public static final IKey CAMERA_PANELS_EFFECTS_DOF_FOCUS_RANGE = L10n.lang("bbs.ui.camera.panels.effects.dof.focus_range");

@@ -36,6 +36,15 @@ public final class CameraLens
         return MathUtils.clamp((float) fov, MIN_FOV, MAX_FOV);
     }
 
+    /**
+     * How open the lens is, in the unit of the focal length. Multiplied by {@code |d - s| / d / (s - focalLength)} it is the
+     * radius of the blur of a point at the distance {@code d} with the focus at {@code s}, as a part of the height of the picture.
+     */
+    public static float getAperture(float focalLength, float sensorHeight, float fstop)
+    {
+        return focalLength * focalLength / (2F * Math.max(fstop, 0.001F) * sensorHeight);
+    }
+
     /** The field of view that shows the picture with that many times its size around it. */
     public static float widen(float fov, float factor)
     {
