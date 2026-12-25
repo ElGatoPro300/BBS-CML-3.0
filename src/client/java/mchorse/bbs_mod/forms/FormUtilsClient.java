@@ -80,6 +80,8 @@ public class FormUtilsClient
 
     /* Form classes already reported as having no renderer, so the log gets one line per class, not one per frame */
     private static final Set<Class<?>> MISSING_RENDERER_REPORTED = ConcurrentHashMap.newKeySet();
+    /** The places where the draw of a form failed. */
+    private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
 
     private static Map<Class, IFormRendererFactory> map = new HashMap<>();
     private static CustomVertexConsumerProvider customVertexConsumerProvider;
@@ -313,18 +315,35 @@ public class FormUtilsClient
 
             notifyGuarded(FormRenderEvents.BEFORE.invoker(), FormRenderEvents.hasBeforeListeners(), form, context);
 
+            Runnable keep = context.keep();
+
             try
             {
                 renderer.render(context);
             }
             catch (Exception e)
-            {}
+            {
+                keep.run();
+                report(form, e);
+                form.unapplyStates();
+            }
 
             /* After the catch, so a listener that pushed something in BEFORE still gets to
              * pop it when the form's own renderer threw. */
             notifyGuarded(FormRenderEvents.AFTER.invoker(), FormRenderEvents.hasAfterListeners(), form, context);
 
             currentForm.pop();
+        }
+    }
+
+    /** A form that fails does it in every frame: each place is written down once. */
+    private static void report(Form form, Exception exception)
+    {
+        StackTraceElement[] trace = exception.getStackTrace();
+
+        if (FAILED.add(form.getClass().getName() + exception.getClass().getName() + (trace.length == 0 ? "" : trace[0])))
+        {
+            LOGGER.error("A form could not be drawn ({})", form.getClass().getSimpleName(), exception);
         }
     }
 

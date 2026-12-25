@@ -48,9 +48,9 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     @Override
     public String parent(String bone)
     {
-        BOBJBone parent = this.skinned.getArmature().bones.get(bone).parentBone;
+        BOBJBone at = this.skinned.getArmature().bones.get(bone);
 
-        return parent == null ? null : parent.name;
+        return at == null || at.parentBone == null ? null : at.parentBone.name;
     }
 
     @Override
@@ -66,7 +66,15 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     @Override
     protected void addFaces(String bone, List<GeometryPiece.Part> out)
     {
-        int index = this.skinned.getArmature().bones.get(bone).index;
+        BOBJBone at = this.skinned.getArmature().bones.get(bone);
+
+        /* What goes with no bone is asked for too, when the whole form is one piece */
+        if (at == null)
+        {
+            return;
+        }
+
+        int index = at.index;
 
         for (BOBJModelVAO mesh : this.skinned.getVaos())
         {

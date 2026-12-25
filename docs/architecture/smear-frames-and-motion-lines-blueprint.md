@@ -1404,3 +1404,12 @@ SF12b was read again and nothing was found wrong in it. The checks have three ca
 - **A node with a very small scale** can be a file in millimetres, or something that is hidden until an animation shows it. It is the second one when what it pulls is smaller than a texel (`BOBJMeshPart#sized`).
 - **A limb that grows with its pose** is cut as one that is that big, the same as in a cubic model (576 triangles in both at three times the size), and its pattern does not slide. It went by powers of two.
 - Emoticons and BOBJ models are in blocks, and give the same as before.
+
+## 32. The crash with an emoticon (2026-12-25)
+
+Found in the game: Smear Frames on a simple emoticon, with the whole form as its scope, stopped the game with `Pose stack not empty`.
+
+- **Cause.** When the form is one piece, what goes with none of its bones is asked for too (`PieceReach#FORM`). `SkinnedGeometrySource` looked for a bone with that empty name and failed. It was so since SF5 in every skinned model (emoticons, BOBJ, FBX and glTF), and not with chosen limbs.
+- **Why the game stopped.** The error of a form is caught (`FormUtilsClient#render`), but what the form had pushed was left in the stack, and nothing was written in the log. Now `FormRenderingContext#keep` puts the stacks back, and the error is written once for each place. The form that fails is not drawn, and the game goes on.
+- **The other forms** were asked in every scope, alone and as a body part: cubic models, mobs with bones and without them, and the forms without bones. None fails.
+- **Why the checks did not see it.** They made the chains of a skinned model with a source of their own. Now there is one with the real models of the emoticons, their armor and their outline.

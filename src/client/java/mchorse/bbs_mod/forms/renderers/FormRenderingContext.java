@@ -133,6 +133,36 @@ public class FormRenderingContext
         return this;
     }
 
+    private static void unwind(MatrixStack stack, MatrixStack.Entry at)
+    {
+        while (stack.peek() != at && !stack.isEmpty())
+        {
+            stack.pop();
+        }
+    }
+
+    /** @return what puts the draw back where it is now, for when what is drawn next fails in the middle: the game stops when something is left in its stack */
+    public Runnable keep()
+    {
+        MatrixStack stack = this.stack;
+        MatrixStack world = this.world;
+        MatrixStack.Entry at = stack.peek();
+        MatrixStack.Entry worldAt = world.peek();
+        Matrix4f undeformed = this.undeformed;
+        int light = this.light;
+
+        return () ->
+        {
+            this.stack = stack;
+            this.world = world;
+            this.undeformed = undeformed;
+            this.light = light;
+
+            unwind(stack, at);
+            unwind(world, worldAt);
+        };
+    }
+
     /** A copy of the context with stacks of its own, to draw the same form again with another purpose (the silhouette of a group). */
     public FormRenderingContext maskCopy()
     {
