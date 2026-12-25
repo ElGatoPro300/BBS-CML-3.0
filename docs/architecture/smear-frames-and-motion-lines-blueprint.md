@@ -550,7 +550,7 @@ billboard that faces the camera takes only the travel of its centre as motion, o
 | `mode` | stored | Simple | Simple, Curved |
 | `amount` | float, keyed | 1 | Times the length of the path |
 | `window` | float, keyed | 2 | Ticks back |
-| `max_length` | float, keyed | 2 | Blocks; 0 is no limit |
+| `max_length` | float, keyed | 0 | Blocks; 0 is no limit. It was 2 until section 34 |
 | `lead` | float, keyed | 0 | 0 all behind, 1 all in front |
 | `squash` | float, keyed | 0 | 0 to 1 |
 | `entry_time` | float, keyed | 0 | Ticks, 0 to 40; 0 is at once (SF13) |
@@ -755,6 +755,8 @@ For the author. Put together in SF12 from the notes of every phase, by what has 
 - [ ] A Step Interpolation of 2 and of 5 ticks: the smear stays for the whole hold. A teleport and the first tick make none.
 - [ ] A film from before the series looks the same. The models, items, images and mobs with no smear too, with and without a shader pack.
 
+- [ ] **Something big that spins** (section 34): the player with the tree, *Maximum length* at 0. The tree bends up to half a turn, and does the same playing, paused and at few frames in a second.
+- [ ] **The shade of a structure**, with no pack: the same with a smear, with a clip, with 99 % of opacity, with a tint, and without any of them.
 - [ ] **SF13, Entry time:** a fast punch in Curved with *Amount* 2 or 3. With 0 the smear starts whole and goes behind the shoulder side; with 3 or 4 it grows, and never goes behind where the arm was. The same when the paused film is dragged, and with *Enabled* keyed in the middle of the punch.
 
 **Session 2: the other forms, in Curved and with Dissolve**
@@ -1445,3 +1447,32 @@ Asked for after the first tests in the game: a smear was whole in the first fram
 - Two motions that are added up (a dash and the punch of the arm chosen in it) are one for the limb that was chosen: if the dash is over the minimum speed, the entry counts since the dash.
 
 **Checked outside of the game:** 473 cases of dashes, punches, swings, slow starts, stops of all lengths and a late switch, in both modes: nothing goes behind the start, nothing jumps, and once it is in it is the same as without an entry. The four emoticons with it too.
+
+## 34. A tree that spins fast (2026-12-25)
+
+Found in the game: a player who spins at 320 degrees a tick (8 turns in 9 ticks) with a tree of 5 by 6 by 5 blocks as a body part, in Curved. The tree hardly bent, and lost its shade. Simulated with the numbers of that film.
+
+### 34.1 What kept it from bending
+
+| Cause | Seen | Now |
+|---|---|---|
+| `max_length` was 2 by default. The far side of a tree goes 2 blocks in 16 degrees | The same 18 degrees at 10 and at 320 degrees a tick | 0 by default: up to half a turn. A film keeps the value it was saved with |
+| Over 90 degrees between two moments of the way (360 a tick, or 240 with a long window) the turn was taken for a bounce, and the smear began there | Half as long at 400 a tick | A step that looks where the turn of the piece takes the one before it is not a change of direction (`PieceMotion#spins`) |
+| Between two drawn frames with more than half a turn the short way around is the other way | At 30 frames in a second, backwards | With more than 60 degrees between two frames the past is worked out from the film, as when it is dragged (`MotionRecord#tells`) |
+
+- **With no limit, an `amount` over 1 was all there in the first frame.** What kept it from that (`steady`) was measured on the limit and not on the amount. Now it grows as the window fills, with a limit or without it.
+- **Limits.** Half a turn is still the most there is. In a live form the past cannot be worked out, so at few frames in a second it can go the wrong way. With a window over 4 ticks, the moments are further apart and it fails over about 480 degrees a tick.
+
+### 34.2 The shade of the structures
+
+It was not of the smear. Since 2026-12-09 the colors of a structure carry no shade of the faces, as the layers of the entities give it. Only the fast way (the buffer of the GPU) had been changed to those layers. The other one kept the ones of the terrain, which do not shade: with a geometry modifier, with a clip,
+with less than 100 % of opacity, and in the pictures of the interface.
+
+- **`BakedStructure#getEntityLayer`** gives the layer in every way there is.
+- **A soft structure without a pack** goes with the program of BBS, as the ones of the entities leave out what is under 10 % of opacity and it would vanish at once. Its normal matrix is set first: the last model that was drawn leaves its own there. The blocks and items with *no shading opacity* did not do it either.
+
+### 34.3 The color modifiers on something that bends
+
+- **Tint, paint, grade, glow, alpha and glint with no mask** are right: they go through the same moved faces, and with the layers of the entities already.
+- **A mask or a gradient measured on the form is not.** The programs place it where a point is drawn. On an arm that bends a little it slides a little. On a tree that bends half a turn, the far side is on the other side of the player, and so out of the box of the mask.
+- **To do, if it is wanted:** give each vertex its place at rest. In the programs of BBS it fits in the overlay coordinates, which a structure does not use, with 10 or 11 bits for each axis. The packs need their own patch (`ColorMaskShaderTransformer`), and the models their own attribute. It is a phase of its own.

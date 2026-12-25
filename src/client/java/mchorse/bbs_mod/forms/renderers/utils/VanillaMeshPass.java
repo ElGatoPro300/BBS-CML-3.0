@@ -127,6 +127,8 @@ public final class VanillaMeshPass
             if (mode == SoftDrawMode.NOSHADING)
             {
                 RenderSystem.setShader(BBSShaders::getModel);
+                /* The last model that was drawn left its normal matrix in the program */
+                FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
             }
 
             if (effect != null)

@@ -221,7 +221,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     {
         GlintAtlasPass.render(table, opacity, stack, false, light, () ->
         {
-            baked.render(stack.peek(), consumers, light, tint, false, true, filter);
+            baked.render(stack.peek(), consumers, light, tint, false, filter);
             consumers.draw();
         }, (program, style, glint, mask) ->
         {
@@ -229,7 +229,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             try
             {
-                baked.render(stack.peek(), consumers, light, tint, false, true, filter);
+                baked.render(stack.peek(), consumers, light, tint, false, filter);
                 consumers.draw();
             }
             finally
@@ -245,7 +245,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         /* Fast GPU VBO path for opaque unfiltered vanilla draws without shader effects or Iris hijack. The points of its buffer cannot be moved. */
         boolean canUseGpu = consumers.getStream() == null && !picking && !active && effect == null && hook == null
             && (filter == null || !filter.isActive())
-            && !BakedStructure.usesEntityLayers()
+            && !BBSRendering.isIrisShadersEnabled()
             && !FramebufferEmission.filling();
 
         /* An outline (Visual) is made from the layers the game draws, and the buffer is not one: with it the same layers are drawn from the CPU */
@@ -318,7 +318,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             outline.withMesh(filtered ? null : this.baked, stack.peek().getPositionMatrix().determinant() < 0F, () ->
             {
-                this.baked.render(stack.peek(), consumers, illumination, color, picking, active || outlined, filter);
+                this.baked.render(stack.peek(), consumers, illumination, color, picking, filter);
                 consumers.draw();
             });
         }
@@ -412,7 +412,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
             else if (opacity == SoftClass.OPAQUE)
             {
-                this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false, false, meshFilter);
+                this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false, meshFilter);
                 this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, set, set.a, true, null, tickDelta, filter);
                 consumers.draw();
             }

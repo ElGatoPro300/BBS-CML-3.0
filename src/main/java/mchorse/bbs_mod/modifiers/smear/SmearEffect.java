@@ -157,8 +157,9 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
             limit = Math.min(limit, this.maxLength / Math.max(all, motion.longest()));
         }
 
-        /* A limb that starts or stops is not left behind further than it came: with a big amount all of it would be there in one frame, and go in another */
-        float part = Math.min(Math.min(this.amount, furthest), Math.min(limit, Math.max(1F, limit * motion.steady()))) * factor * this.strength * piece.weight();
+        /* A limb that starts or stops is not left behind much further than it came: with a big amount all of it would be there in one frame, and go in another */
+        float times = Math.min(this.amount, limit);
+        float part = Math.min(Math.min(times, furthest), Math.max(1F, times * motion.steady())) * factor * this.strength * piece.weight();
 
         if (!(motion.longest() * part > NOTHING))
         {

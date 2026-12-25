@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "ہر عضو کے حرکت شروع کرنے یا موڈیفائر کے چالو ہونے کے بعد اس کا کھنچاؤ کتنے ٹک میں بڑھتا ہے۔ یہ کبھی اس جگہ سے پیچھے نہیں جاتا جہاں وہ حرکت شروع ہوئی تھی۔ 0 کا مطلب فوراً ہے۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "کھنچاؤ کی طاقت: 0 بالکل نہیں، 1 پوری۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "کھنچاؤ کا کتنا حصہ آگے جاتا ہے: 0 سب پیچھے چھوڑتا ہے، 1 سب آگے رکھتا ہے۔",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "کھنچاؤ کی زیادہ سے زیادہ لمبائی، بلاکس میں۔ 0 کا مطلب کوئی حد نہیں۔",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "کھنچاؤ کی زیادہ سے زیادہ لمبائی، بلاکس میں۔ 0 کا مطلب کوئی حد نہیں۔ حد کے ساتھ کوئی بڑی گھومتی ہوئی چیز مشکل سے مڑتی ہے: اس کا دور کا سرا لمبا فاصلہ طے کرتا ہے۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "سادہ پورے حصے کو ایک ہی سمت میں کھینچتا ہے۔ خمدار میں ہر نقطہ اپنے راستے پر چلتا ہے، اس لیے گھماؤ ایک قوس چھوڑتا ہے۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "سرے کے کچھ حصے کتنے چھوٹے ہو جاتے ہیں۔ 0 پر سرا یکساں رہتا ہے۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "سرے کے ہر حصے کی چوڑائی، ٹیکسچر کے پکسلز میں۔",

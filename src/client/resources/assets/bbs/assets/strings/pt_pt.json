@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Quantos ticks o borrão de cada membro demora a crescer desde que começa a mover-se ou desde que o modificador é ativado. Nunca passa para trás de onde esse movimento começou. 0 é imediato.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Força do borrão: 0 é nada, 1 é tudo.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Quanto do borrão vai para a frente: 0 deixa tudo atrás, 1 põe tudo à frente.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "O maior comprimento do borrão, em blocos. 0 é sem limite.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "O maior comprimento do borrão, em blocos. 0 é sem limite. Com um limite, algo grande que roda quase não se curva: a ponta mais distante percorre um longo caminho.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Simples estica a peça inteira numa direção. Curvo faz com que cada ponto siga o seu próprio caminho, por isso um giro deixa um arco.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Quanto algumas partes da ponta ficam mais curtas. 0 deixa uma ponta uniforme.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "A largura de cada parte da ponta, em píxeis da textura.",

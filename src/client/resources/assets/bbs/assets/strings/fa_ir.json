@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "چند تیک طول می‌کشد تا کشیدگی هر عضو از آغاز حرکتش یا از روشن شدن اصلاح‌گر رشد کند. هرگز از جایی که آن حرکت آغاز شده عقب‌تر نمی‌رود. مقدار 0 یعنی یکباره.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "قدرت کشیدگی: 0 یعنی هیچ و 1 یعنی کامل.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "چه مقدار از کشیدگی به جلو می‌رود: 0 همه را پشت سر می‌گذارد و 1 همه را به جلو می‌برد.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "بیشترین طول کشیدگی، بر حسب بلوک. مقدار 0 یعنی بدون محدودیت.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "بیشترین طول کشیدگی، بر حسب بلوک. مقدار 0 یعنی بدون محدودیت. با محدودیت، چیز بزرگی که می‌چرخد به‌سختی خم می‌شود، چون سر دور آن مسافت زیادی می‌پیماید.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "حالت ساده کل قطعه را در یک جهت می‌کشد. در حالت خمیده هر نقطه مسیر خودش را دنبال می‌کند، پس یک تاب دادن کمانی به جا می‌گذارد.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "برخی بخش‌های انتها چقدر کوتاه‌تر می‌شوند. 0 انتهایی یکدست می‌دهد.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "پهنای هر بخش از انتها، بر حسب پیکسل بافت.",

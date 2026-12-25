@@ -37,8 +37,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     public final ValueString mode = new ValueString("mode", SmearMode.SIMPLE.id);
     /** Times the way the piece made in the window. */
     public final ValueFloat amount = new ValueFloat("amount", 1F, 0F, 100F);
-    /** Blocks; 0 is no limit. */
-    public final ValueFloat maxLength = new ValueFloat("max_length", 2F, 0F, 1000F);
+    /** Blocks; 0 is no limit. A limit is for small things too: the far side of something big goes that much in a small part of a turn. */
+    public final ValueFloat maxLength = new ValueFloat("max_length", 0F, 0F, 1000F);
     /** 0 leaves it all behind, 1 puts it all in front. */
     public final ValueFloat lead = new ValueFloat("lead", 0F, 0F, 1F);
     /** How much it gets thinner to keep its volume. */

@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Nombre de ticks que met l'étirement de chaque membre à grandir depuis qu'il commence à bouger ou que le modificateur est activé. Il ne passe jamais derrière le point où ce mouvement a commencé. 0 est immédiat.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Force de l'étirement : 0 est nulle, 1 est totale.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Quelle part de l'étirement passe devant : 0 laisse tout derrière, 1 met tout devant.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "La plus grande longueur de l'étirement, en blocs. 0 est sans limite.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "La plus grande longueur de l'étirement, en blocs. 0 est sans limite. Avec une limite, une grande forme qui tourne se courbe à peine : son extrémité parcourt une longue distance.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Simple étire toute la pièce dans une direction. Courbe fait suivre à chaque point son propre trajet : une rotation laisse un arc.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "De combien certaines parties de l'extrémité sont plus courtes. 0 laisse une extrémité régulière.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "La largeur de chaque partie de l'extrémité, en pixels de la texture.",

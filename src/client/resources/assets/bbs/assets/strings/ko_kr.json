@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "각 팔다리가 움직이기 시작하거나 수정자가 켜진 뒤 스미어가 다 자라는 데 걸리는 틱 수입니다. 그 움직임이 시작된 지점보다 뒤로 넘어가지 않습니다. 0이면 즉시 나타납니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "스미어의 강도입니다: 0은 없음, 1은 전체입니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "스미어가 앞으로 나가는 정도입니다: 0이면 모두 뒤에, 1이면 모두 앞에 놓입니다.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "스미어의 최대 길이입니다(블록). 0이면 제한이 없습니다.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "스미어의 최대 길이입니다(블록). 0이면 제한이 없습니다. 제한이 있으면 회전하는 큰 물체는 거의 휘지 않습니다. 먼 쪽 끝이 긴 거리를 움직이기 때문입니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "단순은 전체를 한 방향으로 늘입니다. 곡선은 각 점이 자신의 경로를 따라가므로 휘두르면 호가 남습니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "끝의 일부가 짧아지는 정도입니다. 0이면 끝이 고릅니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "끝을 이루는 각 부분의 너비이며, 텍스처 픽셀 단위입니다.",

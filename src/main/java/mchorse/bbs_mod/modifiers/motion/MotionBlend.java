@@ -33,6 +33,16 @@ final class MotionBlend
         return motion.isFinite() ? fraction(motion, part).mul(from) : new Matrix4f(from).lerp(to, part);
     }
 
+    /** @return how much something turned from one place to another, in radians, the short way around */
+    static double turned(Matrix4f from, Matrix4f to)
+    {
+        Quaternionf turn = from.getNormalizedRotation(new Quaternionf()).conjugate().mul(to.getNormalizedRotation(new Quaternionf()));
+        double angle = 2D * Math.atan2(Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z), Math.abs(turn.w));
+
+        /* What was flattened has no way it faces */
+        return angle >= 0D ? angle : 0D;
+    }
+
     /** How far a motion can go on, or back: one that shrinks what it moves has to stop when there is nothing left, or it would come out on the other side. */
     private static float within(Matrix3f size, float part)
     {

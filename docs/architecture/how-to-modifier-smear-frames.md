@@ -29,7 +29,7 @@ In a straight movement both are the same. A turn is never drawn longer than half
 | Parameter | What it does |
 |---|---|
 | **Amount** | Times the length of the way it travelled. |
-| **Maximum length** | In blocks. 0 is no limit. |
+| **Maximum length** | In blocks. 0 is no limit. Leave it at 0 for something big that turns, as a tree: its far side goes 2 blocks in a very small part of a turn. |
 | **Lead** | 0 leaves it all behind; 1 puts it all in front. |
 | **Squash** | How much thinner it gets as it stretches. |
 | **Entry time** | Ticks the smear of each limb takes to grow since it starts to move, or since the modifier is switched on. With it, the smear never goes behind where that motion started. 0 is at once. A punch looks good with 2 to 4. |
@@ -89,7 +89,7 @@ The list is read from top to bottom.
 | The first person arm | It does not smear. |
 | Physics (hair, ropes) after a jump in the film | They cannot be worked out for the past, so they do not count until it plays. |
 | What a mob draws outside of its bones (the block of an enderman, the mushrooms of a mooshroom) | It goes with the whole form and not with a chosen limb. The line of a fishing rod is not curved. |
-| Colour masks | They are measured where each point is drawn, so on a curve they may slide a little. |
+| Colour masks | They are measured where each point is drawn, so on a curve they slide: a little on an arm, and a lot on something big that bends half a turn. Without a mask there is no difference. |
 | An FBX or glTF with some parts in centimetres and others in metres | Some of its big faces may stay straight in Curved. |
 | The normal emoticons, dissolved with armor | One pixel in four of the armor goes in another place than the one of the skin. |
 | The ground | A smear can go through blocks. |

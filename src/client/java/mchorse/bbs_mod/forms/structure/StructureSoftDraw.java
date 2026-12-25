@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.PackColorPasses;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -70,12 +72,12 @@ public final class StructureSoftDraw
                     this.prepareLayer(false, noshading, null);
                     hook.accept(layer);
                 });
-                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, filter);
                 consumers.draw();
             }, (effect, shade, illumination) ->
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
-                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, filter);
                 consumers.draw();
             });
 
@@ -83,14 +85,12 @@ public final class StructureSoftDraw
             blockEntities.run();
             consumers.draw();
 
-            /* The depth the glint tests against: the blocks with the cutout layer of the entities, which leaves out the texels a leaf leaves transparent, so the faces that are seen through them
-             * (the leaves inside) get their glint. The depth stamp below is of the quads whole (the terrain layers have no cutout), and the glint over it would lose them. This depth is part of
-             * the one the stamp writes, so what is hidden afterwards is the same */
+            /* The depth the glint tests against: the blocks without the texels a leaf leaves transparent, so the faces that are seen through them (the leaves inside) get their glint */
             if (glint != null)
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
                 RenderSystem.colorMask(false, false, false, false);
-                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, true, filter);
+                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, filter);
                 consumers.draw();
                 RenderSystem.colorMask(true, true, true, true);
                 CustomVertexConsumerProvider.clearRunnables();
@@ -99,7 +99,7 @@ public final class StructureSoftDraw
 
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
             RenderSystem.colorMask(false, false, false, false);
-            baked.renderSoft(stack.peek(), consumers, light, tint, view, true, color.active(), filter);
+            baked.renderSoft(stack.peek(), consumers, light, tint, view, true, filter);
             consumers.draw();
         }
         finally
@@ -117,9 +117,11 @@ public final class StructureSoftDraw
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.depthMask(depthWrite);
 
-        if (noshading)
+        /* Without a pack the programs of the entities leave out what has less than a tenth of its opacity, and a structure that fades away would go all at once: the one of BBS looks at the texture alone */
+        if (noshading || !BBSRendering.isIrisShadersEnabled())
         {
             RenderSystem.setShader(BBSShaders::getModel);
+            FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
         }
 
         if (effect != null)

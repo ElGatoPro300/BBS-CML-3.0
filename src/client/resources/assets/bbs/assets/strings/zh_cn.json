@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "每个肢体从开始运动或修饰器开启起，涂抹完全展开所需的刻数。它不会超出该运动起点的后方。0 表示立即出现。",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "涂抹的强度：0 为无，1 为完整。",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "涂抹有多少位于前方：0 全部留在后方，1 全部置于前方。",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "涂抹的最大长度，单位为方块。0 表示不限制。",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "涂抹的最大长度，单位为方块。0 表示不限制。设置限制时，旋转的大型物体几乎不会弯曲：它的远端移动的距离很长。",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "“简单”将整个部分沿一个方向拉伸。“弯曲”让每个点沿各自的路径移动，因此挥动会留下弧线。",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "末端某些部分缩短的程度。0 为整齐的末端。",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "末端每一部分的宽度，以纹理像素为单位。",

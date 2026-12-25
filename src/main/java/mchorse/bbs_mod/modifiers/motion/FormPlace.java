@@ -18,6 +18,21 @@ public record FormPlace(Matrix4f own, Matrix4f rest, Map<String, Matrix4f> bones
     /** A form that adds nothing to what it hangs from. */
     public static final FormPlace NEUTRAL = new FormPlace(new Matrix4f(), new Matrix4f(), Map.of(), Map.of());
 
+    /** How much the form or the bone that turned the most did, in radians. */
+    static double turned(FormPlace a, FormPlace b)
+    {
+        double most = MotionBlend.turned(a.own, b.own);
+
+        for (Map.Entry<String, Matrix4f> bone : b.bones.entrySet())
+        {
+            Matrix4f before = a.bones.get(bone.getKey());
+
+            most = before == null ? most : Math.max(most, MotionBlend.turned(before, bone.getValue()));
+        }
+
+        return most;
+    }
+
     static FormPlace blend(FormPlace a, FormPlace b, double t)
     {
         return new FormPlace(MotionBlend.between(a.own, b.own, (float) t), MotionBlend.between(a.rest, b.rest, (float) t), blend(a.bones, b.bones, t), blend(a.holds, b.holds, t));

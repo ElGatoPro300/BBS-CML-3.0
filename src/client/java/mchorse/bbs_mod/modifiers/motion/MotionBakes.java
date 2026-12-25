@@ -174,8 +174,14 @@ public final class MotionBakes
     public static boolean reaches(Form root, double start, double now)
     {
         MotionBake bake = bake(root);
+        boolean[] reaches = {bake != null && bake.actor.reaches(start, now)};
 
-        return bake != null && bake.actor.reaches(start, now);
+        if (reaches[0])
+        {
+            walk(root, (form, each) -> reaches[0] &= each.places.tells(start));
+        }
+
+        return reaches[0];
     }
 
     /** Takes a moment that was worked out for the actor; its forms give theirs with {@link FormRenderer#evaluateMotion}. */

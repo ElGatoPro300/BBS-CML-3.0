@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Ticks the smear of each limb takes to grow since it starts to move, or since the modifier is switched on. It never goes behind where that motion started. 0 is at once.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Strength of the smear: 0 is none, 1 is all of it.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "How much of the smear goes in front: 0 leaves it all behind, 1 puts it all ahead.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "The longest the smear gets, in blocks. 0 is no limit.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "The longest the smear gets, in blocks. 0 is no limit. With a limit, something big that turns hardly bends: its far side goes a long way.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Simple stretches the whole piece in one direction. Curved makes each point follow its own path, so a swing leaves an arc.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "How much shorter some parts of the end get. 0 leaves an even end.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "How wide each part of the end is, in pixels of the texture.",

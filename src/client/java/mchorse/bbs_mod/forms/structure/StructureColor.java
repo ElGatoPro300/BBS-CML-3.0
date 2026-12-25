@@ -16,7 +16,7 @@ import net.minecraft.client.util.math.MatrixStack;
  */
 public record StructureColor(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Color tint)
 {
-    /** Whether some effect has to be drawn, which makes the structure use the entity layers the model shader takes. */
+    /** Whether some effect has to be drawn. */
     public boolean active()
     {
         return !this.plan.isEmpty();

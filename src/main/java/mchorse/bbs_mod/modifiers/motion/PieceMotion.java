@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -30,6 +31,8 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
     private static final float TELLS = 0.25F;
     /** The same for a step that has a change of direction in the middle, and looks halfway. */
     private static final float HIDES = 0.75F;
+    /** How far (radians) a step may look from where the turn of the piece itself would take the one before it to be a part of that turn, and not a change of direction. */
+    private static final float SPINS = 0.5F;
 
     /**
      * A part of the way a piece came, with no sharp change of direction in it.
@@ -65,7 +68,7 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
             return legs;
         }
 
-        Turn turn = lastTurn(way);
+        Turn turn = lastTurn(way, piece, path);
         float window = path.age(path.end());
         PieceMotion last = turn.end() == 0 ? null : of(piece, path, way, turn.end(), window);
 
@@ -78,7 +81,7 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
         {
             MotionPath before = path.before(turn.start());
             Vector3f[] older = wayOf(piece, before);
-            PieceMotion first = older == null ? null : of(piece, before, older, Math.max(1, lastTurn(older).end()), window);
+            PieceMotion first = older == null ? null : of(piece, before, older, Math.max(1, lastTurn(older, piece, before).end()), window);
 
             if (first != null)
             {
@@ -279,8 +282,11 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
      * The last sharp change of direction: more than a quarter of a turn from a step to the next one (a bounce, an arm that comes back). When it
      * falls in the middle of a step, that one looks halfway and hides it, but it is shorter than the ones around it, which it is not in a fast turn.
      */
-    private static Turn lastTurn(Vector3f[] way)
+    private static Turn lastTurn(Vector3f[] way, GeometryPiece piece, MotionPath path)
     {
+        String bone = piece.parts().get(0).bone();
+        int newerStep = 0;
+        int afterStep = 0;
         Vector3f newer = new Vector3f();
         Vector3f after = new Vector3f();
         Vector3f before = new Vector3f();
@@ -295,18 +301,20 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
                 continue;
             }
 
-            if (isSharp(after, before))
+            if (isSharp(after, before) && !spins(path, bone, after, afterStep, before, step))
             {
                 return new Turn(last, step - 1);
             }
 
-            if (isSharp(newer, before) && after.length() < Math.min(newer.length(), before.length()) * HIDES)
+            if (isSharp(newer, before) && !spins(path, bone, newer, newerStep, before, step) && after.length() < Math.min(newer.length(), before.length()) * HIDES)
             {
                 return new Turn(last - 1, last);
             }
 
             newer.set(after);
+            newerStep = afterStep;
             after.set(before);
+            afterStep = step;
             last = step;
         }
 
@@ -316,6 +324,14 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
     private static boolean isSharp(Vector3f after, Vector3f before)
     {
         return after.lengthSquared() > 0F && after.angle(before) > Math.PI * 0.5D;
+    }
+
+    /** Whether a step looks another way than an older one only because the piece turned that much between them: something that spins very fast does not bounce. */
+    private static boolean spins(MotionPath path, String bone, Vector3f after, int afterStep, Vector3f before, int beforeStep)
+    {
+        Quaternionf turn = path.facing(bone, afterStep).mul(path.facing(bone, beforeStep).conjugate());
+
+        return turn.transform(new Vector3f(before)).angle(after) < SPINS;
     }
 
     private static float length(Vector3f[] way, MotionPath path, int end)

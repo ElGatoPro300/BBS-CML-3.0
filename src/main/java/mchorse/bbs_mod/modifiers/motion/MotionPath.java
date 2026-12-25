@@ -210,6 +210,14 @@ public final class MotionPath
         return step == 0 ? HERE : this.bone(bone)[step];
     }
 
+    /** How a bone was turned in the middle of a step, from how it is now. */
+    Quaternionf facing(String bone, int step)
+    {
+        Quaternionf after = this.step(bone, step - 1).getNormalizedRotation(new Quaternionf());
+
+        return after.slerp(this.step(bone, step).getNormalizedRotation(new Quaternionf()), 0.5F);
+    }
+
     /** How much a bone turned from a step to the one after it, in degrees. */
     float turnOf(String bone, int step)
     {

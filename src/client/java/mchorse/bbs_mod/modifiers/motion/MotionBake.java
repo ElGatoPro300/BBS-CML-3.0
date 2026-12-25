@@ -14,9 +14,9 @@ import java.util.Map;
  */
 public final class MotionBake
 {
-    final MotionRecord<FormPlace> places = new MotionRecord<>(FormPlace::blend);
+    final MotionRecord<FormPlace> places = new MotionRecord<>(FormPlace::blend, FormPlace::turned);
     /** Only of the form of an actor: where the actor was. */
-    final MotionRecord<ActorPlace> actor = new MotionRecord<>(ActorPlace::blend);
+    final MotionRecord<ActorPlace> actor = new MotionRecord<>(ActorPlace::blend, ActorPlace::turned);
     /** Only of the form of an actor, while it is drawn. */
     MotionScene scene;
     /** Only of the form of an actor: how far back its copies look, until it is drawn. */

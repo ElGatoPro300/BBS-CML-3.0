@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Her uzvun lekesinin, hareket etmeye başladıktan veya değiştirici açıldıktan sonra kaç tick içinde büyüdüğü. O hareketin başladığı yerin arkasına asla geçmez. 0 anında demektir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Lekenin gücü: 0 hiç, 1 tamamı.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Lekenin ne kadarının öne gittiği: 0 hepsini arkada bırakır, 1 hepsini öne koyar.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Lekenin en fazla uzunluğu, blok olarak. 0 sınırsızdır.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Lekenin en fazla uzunluğu, blok olarak. 0 sınırsızdır. Sınır varken dönen büyük bir şey neredeyse hiç bükülmez: uzak ucu uzun bir yol alır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Basit, tüm parçayı tek bir yönde uzatır. Kavisli modda her nokta kendi yolunu izler, böylece bir savurma yay bırakır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Ucun bazı kısımlarının ne kadar kısaldığı. 0 düzgün bir uç bırakır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Ucun her bir kısmının doku pikseli cinsinden genişliği.",
