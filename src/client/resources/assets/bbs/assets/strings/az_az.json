@@ -1837,6 +1837,7 @@
     "bbs.ui.film.backups.title": "Film ehtiyat nüsxələri",
     "bbs.ui.film.camera.align": "Kameranı görünüşə uyğunlaşdır",
     "bbs.ui.film.camera.align_error": "Əsas görünüş artıq kameradan baxır. Kameranı uyğunlaşdırmaq üçün onu \"Sərbəst\" və ya \"Orbit\" rejiminə keçirin",
+    "bbs.ui.film.camera.no_clip": "Kursorun yerində redaktə oluna bilən kamera klipi yoxdur. Klip əlavə edin və ya kilidini açın",
     "bbs.ui.film.controller.control_mode-tooltip": "İdarəetmə rejimindən çıxmaq üçün %s düyməsinə bas...",
     "bbs.ui.film.controller.frames": "%s kadr",
     "bbs.ui.film.controller.insert_frame-description": "Əlavə etmək istədiyiniz bir açar kadr qrupunu seçin:",

@@ -1837,6 +1837,7 @@
     "bbs.ui.film.backups.title": "نسخه‌های پشتیبان فیلم",
     "bbs.ui.film.camera.align": "هم‌تراز کردن دوربین با نما",
     "bbs.ui.film.camera.align_error": "نمای اصلی از قبل از درون دوربین نگاه می‌کند. برای هم‌تراز کردن دوربین، آن را روی «آزاد» یا «مدار» بگذارید",
+    "bbs.ui.film.camera.no_clip": "در محل نشانگر هیچ کلیپ دوربین قابل ویرایشی نیست. یکی اضافه کنید یا قفل آن را باز کنید",
     "bbs.ui.film.controller.control_mode-tooltip": "برای خروج از حالت مدیریت عنصر، %s را فشار دهید...",
     "bbs.ui.film.controller.frames": "%s فریم",
     "bbs.ui.film.controller.insert_frame-description": "یک گروه کی‌فریم را که می‌خواهید درج کنید، انتخاب کنید:",

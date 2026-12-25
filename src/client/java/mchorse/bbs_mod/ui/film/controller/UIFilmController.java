@@ -697,10 +697,18 @@ public class UIFilmController extends UIElement
     {
         return this.panel.replayEditor.getCategory() == UIReplaysEditor.ReplayCategory.PLAYER
             && !this.panel.recorder.isRecording() && !this.panel.isFlying()
-            && !this.actorControl.isControlling() && this.getPovMode() != CAMERA_MODE_FIRST_PERSON;
+            && !this.actorControl.isControlling() && this.getPovMode() != CAMERA_MODE_FIRST_PERSON
+            && !this.panel.getCameraRig().isSelected();
     }
 
+    /** The bone the gizmo is on, or null while it is on something else. */
     public Pair<String, TransformSpace> getBone()
+    {
+        return this.panel.getCameraRig().isSelected() ? null : this.findBone();
+    }
+
+    /** The bone that is selected in the keyframes. */
+    Pair<String, TransformSpace> findBone()
     {
         if (this.handEditor.active() || this.panel.replayEditor.getCategory() == UIReplaysEditor.ReplayCategory.PLAYER)
         {

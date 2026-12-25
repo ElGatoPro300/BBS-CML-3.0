@@ -1837,6 +1837,7 @@
     "bbs.ui.film.backups.title": "גיבויי סרט",
     "bbs.ui.film.camera.align": "יישור המצלמה לתצוגה",
     "bbs.ui.film.camera.align_error": "התצוגה הראשית כבר מביטה דרך המצלמה. יש להעביר אותה למצב \"חופשי\" או \"מסלול\" כדי ליישר את המצלמה",
+    "bbs.ui.film.camera.no_clip": "אין קליפ מצלמה שניתן לעריכה במיקום הסמן. יש להוסיף קליפ או לבטל את הנעילה שלו",
     "bbs.ui.film.controller.control_mode-tooltip": "הקש %s כדי לצאת ממצב בקרה...",
     "bbs.ui.film.controller.frames": "%s פריימים",
     "bbs.ui.film.controller.insert_frame-description": "בחר קבוצת פריים מפתח שברצונך להוסיף:",

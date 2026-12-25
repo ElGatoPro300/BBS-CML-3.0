@@ -1837,6 +1837,7 @@
     "bbs.ui.film.backups.title": "Backups do filme",
     "bbs.ui.film.camera.align": "Alinhar câmera à visualização",
     "bbs.ui.film.camera.align_error": "A visualização principal já olha pela câmera. Mude para \"Livre\" ou \"Órbita\" para alinhar a câmera",
+    "bbs.ui.film.camera.no_clip": "Não há nenhum clipe de câmera editável no cursor. Adicione um ou desbloqueie-o",
     "bbs.ui.film.controller.control_mode-tooltip": "Pressionar %s para sair do modo de controle",
     "bbs.ui.film.controller.frames": "%s quadros",
     "bbs.ui.film.controller.insert_frame-description": "Escolhe um grupo de quadros-chave que desejas inserir:",

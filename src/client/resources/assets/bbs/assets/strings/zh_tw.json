@@ -1837,6 +1837,7 @@
     "bbs.ui.film.backups.title": "影片備份",
     "bbs.ui.film.camera.align": "將攝影機對齊至視圖",
     "bbs.ui.film.camera.align_error": "主視圖已經是攝影機視角。請切換到「自由」或「繞對象旋轉」後再對齊攝影機",
+    "bbs.ui.film.camera.no_clip": "游標處沒有可編輯的攝影機片段。請新增一個或將其解鎖",
     "bbs.ui.film.controller.control_mode-tooltip": "按下 %s 退出控制模式...",
     "bbs.ui.film.controller.frames": "%s影格",
     "bbs.ui.film.controller.insert_frame-description": "選擇要插入的關鍵幀組：",

@@ -1837,6 +1837,7 @@
     "bbs.ui.film.backups.title": "Film biztonsági mentések",
     "bbs.ui.film.camera.align": "Kamera igazítása a nézethez",
     "bbs.ui.film.camera.align_error": "A fő nézet már a kamerán keresztül néz. A kamera igazításához állítsd „Szabad” vagy „Pálya” módra",
+    "bbs.ui.film.camera.no_clip": "Nincs szerkeszthető kameraklip a kurzornál. Adj hozzá egyet, vagy oldd fel a zárolását",
     "bbs.ui.film.controller.control_mode-tooltip": "Nyomd meg a %s gombot, hogy kilépj a vezérlési módból…",
     "bbs.ui.film.controller.frames": "%s képkocka",
     "bbs.ui.film.controller.insert_frame-description": "Válassz egy kulcsképkocka-csoportot, amit be szeretnél illeszteni: ",
