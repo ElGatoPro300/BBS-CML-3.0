@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Roll",
     "bbs.ui.camera.panels.shake": "Shake",
     "bbs.ui.camera.panels.shake_amount": "Shake amount",
+    "bbs.ui.camera.panels.shortest_turn": "Shortest turn",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "Yaw and roll turn the short way between points. Turn it off to rotate the camera more than 180° between two points.",
     "bbs.ui.camera.panels.subtitle.alignment": "Text alignment",
     "bbs.ui.camera.panels.subtitle.anchor": "Anchor",
     "bbs.ui.camera.panels.subtitle.background": "Background",

@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "الدوران",
     "bbs.ui.camera.panels.shake": "هز",
     "bbs.ui.camera.panels.shake_amount": "كمية الهز",
+    "bbs.ui.camera.panels.shortest_turn": "أقصر دوران",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "يدور الانعطاف والدوران بين النقاط من الجهة الأقصر. أوقفه لتدوير الكاميرا أكثر من 180° بين نقطتين.",
     "bbs.ui.camera.panels.subtitle.alignment": "محاذاة النص",
     "bbs.ui.camera.panels.subtitle.anchor": "المرساة",
     "bbs.ui.camera.panels.subtitle.background": "الخلفية",

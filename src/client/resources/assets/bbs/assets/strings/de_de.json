@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Drehung",
     "bbs.ui.camera.panels.shake": "Wackeln",
     "bbs.ui.camera.panels.shake_amount": "Menge des Wackeln",
+    "bbs.ui.camera.panels.shortest_turn": "Kürzeste Drehung",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "Gierung und Drehung laufen zwischen den Punkten auf dem kürzeren Weg. Deaktiviere dies, um die Kamera zwischen zwei Punkten um mehr als 180° zu drehen.",
     "bbs.ui.camera.panels.subtitle.alignment": "Textausrichtung",
     "bbs.ui.camera.panels.subtitle.anchor": "Anker",
     "bbs.ui.camera.panels.subtitle.background": "Hintergrund",

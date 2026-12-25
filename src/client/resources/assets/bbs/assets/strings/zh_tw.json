@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "翻滾",
     "bbs.ui.camera.panels.shake": "搖晃",
     "bbs.ui.camera.panels.shake_amount": "搖晃強度",
+    "bbs.ui.camera.panels.shortest_turn": "最短旋轉",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "偏航和翻滾在各點之間沿較短方向旋轉。若要讓攝影機在兩點之間旋轉超過 180°，請將其關閉。",
     "bbs.ui.camera.panels.subtitle.alignment": "文字對齊",
     "bbs.ui.camera.panels.subtitle.anchor": "錨點",
     "bbs.ui.camera.panels.subtitle.background": "背景",

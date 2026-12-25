@@ -580,6 +580,8 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_ROLL = L10n.lang("bbs.ui.camera.panels.roll");
     public static final IKey CAMERA_PANELS_SHAKE = L10n.lang("bbs.ui.camera.panels.shake");
     public static final IKey CAMERA_PANELS_SHAKE_AMOUNT = L10n.lang("bbs.ui.camera.panels.shake_amount");
+    public static final IKey CAMERA_PANELS_SHORTEST_TURN = L10n.lang("bbs.ui.camera.panels.shortest_turn");
+    public static final IKey CAMERA_PANELS_SHORTEST_TURN_TOOLTIP = L10n.lang("bbs.ui.camera.panels.shortest_turn_tooltip");
     public static final IKey CAMERA_PANELS_SUBTITLE_ANCHOR = L10n.lang("bbs.ui.camera.panels.subtitle.anchor");
     public static final IKey CAMERA_PANELS_SUBTITLE_BACKGROUND = L10n.lang("bbs.ui.camera.panels.subtitle.background");
     public static final IKey CAMERA_PANELS_SUBTITLE_CONSTRAINT = L10n.lang("bbs.ui.camera.panels.subtitle.constraints");

@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "רול",
     "bbs.ui.camera.panels.shake": "לנער",
     "bbs.ui.camera.panels.shake_amount": "כמות לנער",
+    "bbs.ui.camera.panels.shortest_turn": "הסיבוב הקצר ביותר",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "היאוו והרול מסתובבים בין הנקודות בדרך הקצרה. כבו את האפשרות כדי לסובב את המצלמה ביותר מ-180° בין שתי נקודות.",
     "bbs.ui.camera.panels.subtitle.alignment": "יישור טקסט",
     "bbs.ui.camera.panels.subtitle.anchor": "עוגן",
     "bbs.ui.camera.panels.subtitle.background": "רקע",

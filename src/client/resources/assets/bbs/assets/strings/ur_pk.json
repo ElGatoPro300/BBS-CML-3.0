@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "رول",
     "bbs.ui.camera.panels.shake": "ہلانا",
     "bbs.ui.camera.panels.shake_amount": "ہلانے کی مقدار",
+    "bbs.ui.camera.panels.shortest_turn": "مختصر ترین گردش",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "یاؤ اور رول پوائنٹس کے درمیان مختصر سمت سے گھومتے ہیں۔ دو پوائنٹس کے درمیان کیمرے کو 180° سے زیادہ گھمانے کے لیے اسے بند کریں۔",
     "bbs.ui.camera.panels.subtitle.alignment": "متن کی سیدھ",
     "bbs.ui.camera.panels.subtitle.anchor": "اینکر",
     "bbs.ui.camera.panels.subtitle.background": "پس منظر",

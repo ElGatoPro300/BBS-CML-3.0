@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "رول",
     "bbs.ui.camera.panels.shake": "لرزش",
     "bbs.ui.camera.panels.shake_amount": "مقدار لرزش",
+    "bbs.ui.camera.panels.shortest_turn": "کوتاه‌ترین چرخش",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "زاویهٔ افقی و رول بین نقاط از سمت کوتاه‌تر می‌چرخند. برای چرخاندن دوربین بیش از 180° بین دو نقطه، آن را خاموش کنید.",
     "bbs.ui.camera.panels.subtitle.alignment": "تراز متن",
     "bbs.ui.camera.panels.subtitle.anchor": "الصاق",
     "bbs.ui.camera.panels.subtitle.background": "پس‌زمینه",

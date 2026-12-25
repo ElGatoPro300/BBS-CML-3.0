@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Balanceo",
     "bbs.ui.camera.panels.shake": "Sacudida",
     "bbs.ui.camera.panels.shake_amount": "Cantidad de sacudida",
+    "bbs.ui.camera.panels.shortest_turn": "Giro más corto",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "La guiñada y el balanceo giran por el lado corto entre los puntos. Desactívalo para girar la cámara más de 180° entre dos puntos.",
     "bbs.ui.camera.panels.subtitle.alignment": "Alineación del texto",
     "bbs.ui.camera.panels.subtitle.anchor": "Anclaje",
     "bbs.ui.camera.panels.subtitle.background": "Fondo",

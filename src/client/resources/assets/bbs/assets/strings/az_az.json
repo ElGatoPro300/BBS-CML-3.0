@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Əyilmə (Sağ & Sol)",
     "bbs.ui.camera.panels.shake": "Sarsıntı",
     "bbs.ui.camera.panels.shake_amount": "Sarsıntı miqdarı",
+    "bbs.ui.camera.panels.shortest_turn": "Ən qısa dönüş",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "Sapma və əyilmə nöqtələr arasında qısa tərəfdən dönür. Kameranı iki nöqtə arasında 180°-dən çox döndərmək üçün bunu söndürün.",
     "bbs.ui.camera.panels.subtitle.alignment": "Mətnin düzləndirilməsi",
     "bbs.ui.camera.panels.subtitle.anchor": "Mərkəz nöqtəsi",
     "bbs.ui.camera.panels.subtitle.background": "Arxa plan",

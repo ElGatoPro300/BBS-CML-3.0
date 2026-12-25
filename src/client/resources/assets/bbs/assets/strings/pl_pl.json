@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Obrót",
     "bbs.ui.camera.panels.shake": "Wstrząs",
     "bbs.ui.camera.panels.shake_amount": "Ilość wstrząsów",
+    "bbs.ui.camera.panels.shortest_turn": "Najkrótszy obrót",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "Odchylenie i obrót (roll) zmieniają się między punktami krótszą drogą. Wyłącz, aby obrócić kamerę o więcej niż 180° między dwoma punktami.",
     "bbs.ui.camera.panels.subtitle.alignment": "Wyrównanie tekstu",
     "bbs.ui.camera.panels.subtitle.anchor": "Punkt odniesienia",
     "bbs.ui.camera.panels.subtitle.background": "Tło",

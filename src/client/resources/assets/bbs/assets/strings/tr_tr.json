@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Eğim (Sağ & Sol)",
     "bbs.ui.camera.panels.shake": "Sarsıntı",
     "bbs.ui.camera.panels.shake_amount": "Sarsıntı miktarı",
+    "bbs.ui.camera.panels.shortest_turn": "En kısa dönüş",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "Sapma ve eğim, noktalar arasında kısa yönden döner. Kamerayı iki nokta arasında 180°'den fazla döndürmek için bunu kapatın.",
     "bbs.ui.camera.panels.subtitle.alignment": "Metin hizalama",
     "bbs.ui.camera.panels.subtitle.anchor": "Merkez noktası",
     "bbs.ui.camera.panels.subtitle.background": "Arka plan",

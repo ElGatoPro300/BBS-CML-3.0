@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "กลิ้ง",
     "bbs.ui.camera.panels.shake": "สั่น",
     "bbs.ui.camera.panels.shake_amount": "ปริมาณการสั่น",
+    "bbs.ui.camera.panels.shortest_turn": "หมุนทางสั้นที่สุด",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "มุมหันและมุมกลิ้งจะหมุนไปทางด้านที่สั้นกว่าระหว่างจุด ปิดตัวเลือกนี้หากต้องการหมุนกล้องเกิน 180° ระหว่างสองจุด",
     "bbs.ui.camera.panels.subtitle.alignment": "การจัดแนวข้อความ",
     "bbs.ui.camera.panels.subtitle.anchor": "จุดยึด",
     "bbs.ui.camera.panels.subtitle.background": "พื้นหลัง",

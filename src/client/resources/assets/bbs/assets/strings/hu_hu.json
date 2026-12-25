@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Gördülés",
     "bbs.ui.camera.panels.shake": "Rázás",
     "bbs.ui.camera.panels.shake_amount": "Rázás értéke",
+    "bbs.ui.camera.panels.shortest_turn": "Legrövidebb fordulás",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "Az elfordulás és a gördülés a rövidebb irányban fordul a pontok között. Kapcsold ki, ha a kamerát 180°-nál többet szeretnéd forgatni két pont között.",
     "bbs.ui.camera.panels.subtitle.alignment": "Szöveg igazítása",
     "bbs.ui.camera.panels.subtitle.anchor": "Horgony",
     "bbs.ui.camera.panels.subtitle.background": "Háttér",

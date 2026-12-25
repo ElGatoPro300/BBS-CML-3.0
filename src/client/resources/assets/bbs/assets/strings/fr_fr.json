@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Inclinaison",
     "bbs.ui.camera.panels.shake": "Tremblement",
     "bbs.ui.camera.panels.shake_amount": "Quantité de tremblement",
+    "bbs.ui.camera.panels.shortest_turn": "Rotation la plus courte",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "L'angle horizontal et l'inclinaison tournent du côté le plus court entre les points. Désactivez cette option pour tourner la caméra de plus de 180° entre deux points.",
     "bbs.ui.camera.panels.subtitle.alignment": "Alignement du texte",
     "bbs.ui.camera.panels.subtitle.anchor": "Ancre",
     "bbs.ui.camera.panels.subtitle.background": "Fond d'écran",

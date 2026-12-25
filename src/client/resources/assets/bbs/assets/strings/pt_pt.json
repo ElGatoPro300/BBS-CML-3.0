@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Girar",
     "bbs.ui.camera.panels.shake": "Tremer",
     "bbs.ui.camera.panels.shake_amount": "Shake quantia",
+    "bbs.ui.camera.panels.shortest_turn": "Rotação mais curta",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "O yaw e o roll rodam pelo lado mais curto entre os pontos. Desative para rodar a câmara mais de 180° entre dois pontos.",
     "bbs.ui.camera.panels.subtitle.alignment": "Alinhamento do texto",
     "bbs.ui.camera.panels.subtitle.anchor": "Âncora",
     "bbs.ui.camera.panels.subtitle.background": "Fundo",

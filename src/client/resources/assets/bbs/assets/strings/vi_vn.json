@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Góc cuộn",
     "bbs.ui.camera.panels.shake": "Rung",
     "bbs.ui.camera.panels.shake_amount": "Lượng rung",
+    "bbs.ui.camera.panels.shortest_turn": "Hướng xoay ngắn nhất",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "Yaw và roll xoay theo hướng ngắn hơn giữa các điểm. Tắt tùy chọn này để xoay máy quay hơn 180° giữa hai điểm.",
     "bbs.ui.camera.panels.subtitle.alignment": "Căn chỉnh văn bản",
     "bbs.ui.camera.panels.subtitle.anchor": "Mỏ neo",
     "bbs.ui.camera.panels.subtitle.background": "Nền",

@@ -1509,6 +1509,8 @@
     "bbs.ui.camera.panels.roll": "Gulung",
     "bbs.ui.camera.panels.shake": "Goyang",
     "bbs.ui.camera.panels.shake_amount": "Jumlah goyangan",
+    "bbs.ui.camera.panels.shortest_turn": "Putaran terpendek",
+    "bbs.ui.camera.panels.shortest_turn_tooltip": "Yaw dan roll berputar lewat sisi terpendek di antara titik. Nonaktifkan untuk memutar kamera lebih dari 180° di antara dua titik.",
     "bbs.ui.camera.panels.subtitle.alignment": "Perataan teks",
     "bbs.ui.camera.panels.subtitle.anchor": "Jangkar",
     "bbs.ui.camera.panels.subtitle.background": "Latar belakang",
