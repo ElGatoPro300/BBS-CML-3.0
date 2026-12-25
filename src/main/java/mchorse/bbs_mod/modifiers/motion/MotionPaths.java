@@ -27,7 +27,13 @@ public final class MotionPaths
 
     public MotionPath get(MotionSettings settings)
     {
-        Key key = new Key(settings.reach(), settings.frame(), settings.cutDistance());
+        return this.get(settings, settings.reach());
+    }
+
+    /** @param window how far back to look instead of the one of the settings, in ticks */
+    public MotionPath get(MotionSettings settings, float window)
+    {
+        Key key = new Key(window, settings.frame(), settings.cutDistance());
 
         return this.paths.computeIfAbsent(key, (k) -> new MotionPath(this.source.samples(k.window()), k.frame(), k.cutDistance(), this.facing));
     }

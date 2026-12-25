@@ -5,10 +5,12 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryEffect;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTarget;
 import mchorse.bbs_mod.modifiers.geometry.IGeometryModifier;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.motion.MotionEntry;
 import mchorse.bbs_mod.modifiers.motion.MotionModifier;
 import mchorse.bbs_mod.modifiers.motion.MotionSettings;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -25,6 +27,11 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     public static final float MIN_NOISE_SCALE = 0.25F;
     public static final float MAX_BLOCK_SIZE = 64F;
     public static final float MAX_SEED = 1000000F;
+    public static final float MAX_ENTRY = 40F;
+
+    /** How many moments are looked at to find when the modifier was switched on, and how many times the time between two of them is halved. */
+    private static final int ENTRY_MOMENTS = 8;
+    private static final int ENTRY_HALVES = 6;
 
     /** How it is stretched ({@link SmearMode}). Stored, not keyed. */
     public final ValueString mode = new ValueString("mode", SmearMode.SIMPLE.id);
@@ -36,6 +43,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     public final ValueFloat lead = new ValueFloat("lead", 0F, 0F, 1F);
     /** How much it gets thinner to keep its volume. */
     public final ValueFloat squash = new ValueFloat("squash", 0F, 0F, 1F);
+    /** Ticks it takes to be complete since a limb starts to move or the modifier is switched on; meanwhile and after it does not go behind where that motion started. 0 is at once. */
+    public final ValueFloat entryTime = new ValueFloat("entry_time", 0F, 0F, MAX_ENTRY);
     /** Curved: how much shorter some parts of its end are, and how wide they are in texels. */
     public final ValueFloat noise = new ValueFloat("noise", 0F, 0F, 1F);
     public final ValueFloat noiseScale = new ValueFloat("noise_scale", 2F, MIN_NOISE_SCALE, 256F);
@@ -54,6 +63,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         this.add(this.maxLength);
         this.add(this.lead);
         this.add(this.squash);
+        this.add(this.entryTime);
         this.add(this.noise);
         this.add(this.noiseScale);
         this.add(this.dissolve);
@@ -86,7 +96,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     private GeometryEffect effect(String prefix, ModifierEnv env, PieceReach reach, float strength)
     {
         MotionSettings motion = this.motion(env);
-        SmearEffect all = this.effect(env, null, motion, strength);
+        MotionEntry entry = this.entry(env);
+        SmearEffect all = this.effect(env, null, motion, strength, entry);
         ModifierOverrides overrides = env.overrides();
 
         if (overrides == null || overrides.isEmpty())
@@ -98,12 +109,12 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
 
         for (String bone : reach.limbs().keySet())
         {
-            limbs.put(bone, this.effect(env, prefix + LimbTarget.LIMB_SEGMENT + "/" + bone, motion, strength));
+            limbs.put(bone, this.effect(env, prefix + LimbTarget.LIMB_SEGMENT + "/" + bone, motion, strength, entry));
         }
 
         if (reach.self() > 0F)
         {
-            limbs.put(LimbTarget.SELF_SEGMENT, this.effect(env, prefix + LimbTarget.SELF_SEGMENT, motion, strength));
+            limbs.put(LimbTarget.SELF_SEGMENT, this.effect(env, prefix + LimbTarget.SELF_SEGMENT, motion, strength, entry));
         }
 
         limbs.values().removeIf(all::equals);
@@ -112,7 +123,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     }
 
     /** @param limb the target id of the limb whose values are read, or {@code null} for the ones of the modifier */
-    private SmearEffect effect(ModifierEnv env, String limb, MotionSettings motion, float strength)
+    private SmearEffect effect(ModifierEnv env, String limb, MotionSettings motion, float strength, MotionEntry entry)
     {
         return new SmearEffect(
             motion,
@@ -123,8 +134,61 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
             this.part(env, limb, this.squash),
             this.noise(env),
             this.dissolve(env, limb),
-            strength
+            strength,
+            entry
         );
+    }
+
+    private MotionEntry entry(ModifierEnv env)
+    {
+        float ticks = Math.min(MAX_ENTRY, this.keyedFloat(env, "entry_time", this.entryTime.get()));
+
+        return ticks > 0F ? new MotionEntry(ticks, this.activeFor(env, ticks)) : MotionEntry.NONE;
+    }
+
+    /** @return how long the modifier has been on without a stop, in ticks, looking back only as far as it matters */
+    private float activeFor(ModifierEnv env, float ticks)
+    {
+        float on = 0F;
+
+        for (int i = 1; i <= ENTRY_MOMENTS; i++)
+        {
+            float age = ticks * i / ENTRY_MOMENTS;
+
+            if (this.isOn(env, age))
+            {
+                on = age;
+
+                continue;
+            }
+
+            float off = age;
+
+            for (int half = 0; half < ENTRY_HALVES; half++)
+            {
+                float middle = (on + off) * 0.5F;
+
+                if (this.isOn(env, middle))
+                {
+                    on = middle;
+                }
+                else
+                {
+                    off = middle;
+                }
+            }
+
+            return on;
+        }
+
+        return ticks;
+    }
+
+    private boolean isOn(ModifierEnv env, float age)
+    {
+        ModifierEnv then = env.withTick(env.tick() - age);
+
+        return ModifierGate.open(this, then) && this.strengthAt(then) > 0F;
     }
 
     /** One of {@link SmearVariables#LIMB}: what the modifier has, and what the rules make of it on a limb. */

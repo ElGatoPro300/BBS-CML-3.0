@@ -18,7 +18,20 @@ record SmearByLimb(SmearEffect all, Map<String, SmearEffect> limbs) implements G
     @Override
     public float motionWindow()
     {
-        return this.all.motionWindow();
+        float window = this.all.motionWindow();
+
+        for (SmearEffect limb : this.limbs.values())
+        {
+            window = Math.max(window, limb.motionWindow());
+        }
+
+        return window;
+    }
+
+    @Override
+    public float motionDetail()
+    {
+        return this.all.motionDetail();
     }
 
     @Override

@@ -31,6 +31,7 @@ public final class SmearVariables
         variables.add(variable("max_length", ValueType.FLOAT, defaults.maxLength.get(), PREFIX + "max_length"));
         variables.add(variable("lead", ValueType.FLOAT, defaults.lead.get(), PREFIX + "lead"));
         variables.add(variable("squash", ValueType.FLOAT, defaults.squash.get(), PREFIX + "squash"));
+        variables.add(variable("entry_time", ValueType.FLOAT, defaults.entryTime.get(), PREFIX + "entry_time"));
         variables.add(variable("noise", ValueType.FLOAT, defaults.noise.get(), PREFIX + "noise"));
         variables.add(variable("noise_scale", ValueType.FLOAT, defaults.noiseScale.get(), PREFIX + "noise_scale"));
         variables.add(variable("dissolve", ValueType.FLOAT, defaults.dissolve.get(), PREFIX + "dissolve"));

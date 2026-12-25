@@ -32,6 +32,7 @@ In a straight movement both are the same. A turn is never drawn longer than half
 | **Maximum length** | In blocks. 0 is no limit. |
 | **Lead** | 0 leaves it all behind; 1 puts it all in front. |
 | **Squash** | How much thinner it gets as it stretches. |
+| **Entry time** | Ticks the smear of each limb takes to grow since it starts to move, or since the modifier is switched on. With it, the smear never goes behind where that motion started. 0 is at once. A punch looks good with 2 to 4. |
 
 ## When it smears
 

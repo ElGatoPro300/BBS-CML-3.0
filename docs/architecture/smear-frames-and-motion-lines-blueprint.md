@@ -553,6 +553,7 @@ billboard that faces the camera takes only the travel of its centre as motion, o
 | `max_length` | float, keyed | 2 | Blocks; 0 is no limit |
 | `lead` | float, keyed | 0 | 0 all behind, 1 all in front |
 | `squash` | float, keyed | 0 | 0 to 1 |
+| `entry_time` | float, keyed | 0 | Ticks, 0 to 40; 0 is at once (SF13) |
 | `tolerance_by` | stored | Speed | Speed, Rotation, Either (SF1c) |
 | `min_turn`, `turn_fade` | float, keyed | 10, 10 | Degrees per tick, for Rotation and Either (SF1c) |
 | `min_speed` | float, keyed | 0.3 | *Tolerance* in the panel, in blocks per tick |
@@ -702,6 +703,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF11b** ✅ | The cuts of those meshes, for the coarse ones (the simple emoticons): buffers of their own, the ranges by bone, the alpha by vertex, and the edges between the materials of a scene | **High** · reasoning high |
 | **SF12** ✅ | Review of the limits, how-to page (with how to write a geometry modifier), in-game checklist | **Low** · reasoning low |
 | **SF12b** ✅ | A body part follows the curve of the limb it hangs from, as the held items do | **Medium** · reasoning high |
+| **SF13** ✅ | **Entry time**: the smear of each limb comes in little by little and does not go behind where its motion started (section 33) | **Medium** · reasoning high |
 | **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
 | **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
 | **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
@@ -752,6 +754,8 @@ For the author. Put together in SF12 from the notes of every phase, by what has 
 - [ ] The same frame reached by playing, by dragging and in an exported video. A film that opens paused far from its start.
 - [ ] A Step Interpolation of 2 and of 5 ticks: the smear stays for the whole hold. A teleport and the first tick make none.
 - [ ] A film from before the series looks the same. The models, items, images and mobs with no smear too, with and without a shader pack.
+
+- [ ] **SF13, Entry time:** a fast punch in Curved with *Amount* 2 or 3. With 0 the smear starts whole and goes behind the shoulder side; with 3 or 4 it grows, and never goes behind where the arm was. The same when the paused film is dragged, and with *Enabled* keyed in the middle of the punch.
 
 **Session 2: the other forms, in Curved and with Dissolve**
 
@@ -1413,3 +1417,31 @@ Found in the game: Smear Frames on a simple emoticon, with the whole form as its
 - **Why the game stopped.** The error of a form is caught (`FormUtilsClient#render`), but what the form had pushed was left in the stack, and nothing was written in the log. Now `FormRenderingContext#keep` puts the stacks back, and the error is written once for each place. The form that fails is not drawn, and the game goes on.
 - **The other forms** were asked in every scope, alone and as a body part: cubic models, mobs with bones and without them, and the forms without bones. None fails.
 - **Why the checks did not see it.** They made the chains of a skinned model with a source of their own. Now there is one with the real models of the emoticons, their armor and their outline.
+
+## 33. SF13 ✅: the entry time
+
+Asked for after the first tests in the game: a smear was whole in the first frame of a motion, and a limb that goes very fast could be seen behind the place it came from.
+
+**Measured before** (Simple, a dash that starts at 1 block a tick, window 2, no maximum length): with an `amount` of 1 its end is where the dash started; with 2 it is up to 2 blocks behind it, and with 4 up to 6. In Curved, a punch at 40 degrees a tick went 81 degrees behind with an `amount` of 2.
+
+| Decision | Why |
+|---|---|
+| One value for the whole form, and a clock for each limb | With one clock, a body that is moving already would have spent the entry, and its punch would come in at once |
+| It counts since the limb started to move, or since the modifier was switched on when that is later | In a modifier that is always on, only the first one says anything |
+| A change of direction, or a stop of up to a tick, does not start it again; a rest of 3 ticks does, and in between it is in part | An arm that comes and goes would have no smear |
+| It never goes behind where that motion started, also after the entry is over | A short entry with a big `amount` would still go behind it |
+| 0 is exactly as before, and looks no further back | |
+
+**In the code.** `MotionEntry` has the two times, and says how far back to look. `MotionSpells` reads from the way since when a limb moves and how far it came: nothing is counted, so a frame is the same when it is played, dragged or exported. `SmearStart` gives that to each pull. Motion Lines can use the first two.
+
+- **The moments of the past** are the ones of the window, as always, and others further apart behind it (`GeometryEffect#motionDetail`): one long window would have left the curve with fewer moments.
+- **Each spell of motion brings its own part**, by how far it went in the window, so an old smear does not vanish when the limb starts again.
+- **The switch** is found with the keys of `enabled` and of the envelope. A weight of the scope that is keyed is gradual by itself.
+- **By hand** there is no motion: only the switch counts.
+
+**Limits.**
+
+- With an entry, a smear is never longer than what the limb came in the window plus the entry time, or plus 10 ticks when that is more. It only shows with a very big `amount`.
+- Two motions that are added up (a dash and the punch of the arm chosen in it) are one for the limb that was chosen: if the dash is over the minimum speed, the entry counts since the dash.
+
+**Checked outside of the game:** 473 cases of dashes, punches, swings, slow starts, stops of all lengths and a late switch, in both modes: nothing goes behind the start, nothing jumps, and once it is in it is the same as without an entry. The four emoticons with it too.

@@ -15,6 +15,12 @@ public interface GeometryEffect
         return -1F;
     }
 
+    /** How much of that it needs to know in detail, in ticks: what is behind is only looked at from afar, and there are not as many moments of it. */
+    default float motionDetail()
+    {
+        return this.motionWindow();
+    }
+
     /**
      * What it asks for on the pieces that are there because of a limb, when that one has values of its own.
      *

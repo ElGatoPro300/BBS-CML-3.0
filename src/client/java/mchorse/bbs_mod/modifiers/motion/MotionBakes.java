@@ -17,6 +17,7 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiConsumer;
 
@@ -137,10 +138,36 @@ public final class MotionBakes
     public static Collection<Double> moments(Form root, MotionScene scene, float window)
     {
         TreeSet<Double> moments = new TreeSet<>();
+        Set<Float> windows = details(root);
 
-        walk(root, (form, bake) -> motion(form, scene).collect(window, scene.holds(form).timeline().isEmpty() ? List.of() : FormUtilsClient.getBones(form), moments));
+        windows.add(window);
+        walk(root, (form, bake) ->
+        {
+            FormMotion motion = motion(form, scene);
+            List<String> bones = scene.holds(form).timeline().isEmpty() ? List.of() : FormUtilsClient.getBones(form);
+
+            windows.forEach((each) -> motion.collect(each, bones, moments));
+        });
 
         return moments;
+    }
+
+    /** What the effects of a tree need to know in detail, in ticks: a longer window has its moments further apart. */
+    private static Set<Float> details(Form root)
+    {
+        Set<Float> details = new TreeSet<>();
+
+        walk(root, (form, bake) ->
+        {
+            GeometryTable table = ModifierFrameTables.of(form).get(GeometryTable.CAPABILITY);
+
+            if (table != null)
+            {
+                table.entries().stream().filter((entry) -> entry.effect().motionDetail() < entry.effect().motionWindow()).forEach((entry) -> details.add(entry.effect().motionDetail()));
+            }
+        });
+
+        return details;
     }
 
     /** Whether what was drawn is enough to go back to a moment. */

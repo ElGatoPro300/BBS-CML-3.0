@@ -23,7 +23,7 @@ public class SmearModifierType implements IModifierType
 {
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
-        "amount", "max_length", "lead", "squash", "noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed",
+        "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed",
         MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
 

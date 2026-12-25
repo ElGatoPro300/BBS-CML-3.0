@@ -17,6 +17,8 @@ public final class MotionPace
     private final MotionTolerance tolerance;
     /** How much the motion of each step counts. */
     private final Map<GeometryPiece.Part, float[]> known = new IdentityHashMap<>();
+    /** How fast it goes in each step, in blocks per tick. */
+    private final Map<GeometryPiece.Part, float[]> speeds = new IdentityHashMap<>();
 
     public MotionPace(MotionPath path, MotionTolerance tolerance)
     {
@@ -45,9 +47,26 @@ public final class MotionPace
         return most;
     }
 
+    /** @return how fast the one that goes the fastest is in a step, in blocks per tick */
+    float speed(Iterable<GeometryPiece.Part> parts, int step)
+    {
+        float most = 0F;
+
+        for (GeometryPiece.Part part : parts)
+        {
+            this.known.computeIfAbsent(part, this::measure);
+            most = Math.max(most, this.speeds.get(part)[step]);
+        }
+
+        return most;
+    }
+
     private float[] measure(GeometryPiece.Part part)
     {
         float[] factors = new float[this.path.end() + 1];
+        float[] speeds = new float[factors.length];
+
+        this.speeds.put(part, speeds);
 
         if (this.path.isStill(part.bone()))
         {
@@ -71,6 +90,7 @@ public final class MotionPace
                 move = Math.max(move, this.path.blocks(to.sub(from)));
             }
 
+            speeds[step] = move > 0F ? move / time : 0F;
             factors[step] = move > 0F ? this.tolerance.factor(move / time, this.tolerance.looksAtTurn() ? this.path.turnOf(part.bone(), step) / time : 0F) : 0F;
         }
 

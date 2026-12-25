@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.motion.MotionPace;
 import mchorse.bbs_mod.modifiers.motion.MotionPath;
+import mchorse.bbs_mod.modifiers.motion.MotionSpells;
 import mchorse.bbs_mod.modifiers.motion.PieceMotion;
 
 import org.joml.Matrix4f;
@@ -31,14 +32,15 @@ final class SmearLimbs implements GeometryDeform
     private final Map<String, GeometryDeform> made = new HashMap<>();
 
     /**
-     * @param mesh whether it is drawn as faces that can be cut and moved
+     * @param longer the way further back than the window, for one that comes in little by little, or {@code null}
+     * @param mesh   whether it is drawn as faces that can be cut and moved
      * @return the deform, or {@code null} when nothing of the piece moves enough
      */
-    static GeometryDeform of(SmearEffect effect, GeometryPiece piece, MotionPath path, boolean mesh)
+    static GeometryDeform of(SmearEffect effect, GeometryPiece piece, MotionPath path, MotionPath longer, boolean mesh)
     {
         SmearLimbs limbs = new SmearLimbs(effect, piece, mesh);
 
-        limbs.prepare(path);
+        limbs.prepare(path, longer);
 
         return limbs.pulls.isEmpty() ? null : limbs;
     }
@@ -51,7 +53,7 @@ final class SmearLimbs implements GeometryDeform
         this.mesh = mesh;
     }
 
-    private void prepare(MotionPath path)
+    private void prepare(MotionPath path, MotionPath longer)
     {
         Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
 
@@ -68,7 +70,7 @@ final class SmearLimbs implements GeometryDeform
 
         hanging.forEach((limb, parts) ->
         {
-            MotionPath way = limb.equals(this.top) ? path : path.within(this.piece.parents().getOrDefault(limb, this.top));
+            MotionPath way = this.wayOf(limb, path);
 
             if (!way.isStill(limb))
             {
@@ -81,17 +83,34 @@ final class SmearLimbs implements GeometryDeform
         /* The limbs of a runner are fast because he runs: how fast they are is seen from what they all go with */
         MotionPace own = new MotionPace(path.within(this.top), this.effect.motion().tolerance());
         MotionPace seen = new MotionPace(path, this.effect.motion().tolerance());
+        MotionPace ownLonger = longer == null ? null : new MotionPace(longer.within(this.top), this.effect.motion().tolerance());
+        MotionPace seenLonger = longer == null ? null : new MotionPace(longer, this.effect.motion().tolerance());
 
         moved.forEach((limb, piece) ->
         {
             boolean isTop = limb.equals(this.top);
-            List<SmearPull> pulls = this.effect.pulls(piece, limb, legs.get(limb), isTop ? seen : own, isTop ? piece.parts() : hanging.get(limb), longest.get(limb));
+            List<GeometryPiece.Part> parts = isTop ? piece.parts() : hanging.get(limb);
+            SmearStart start = longer == null ? null : this.startOf(piece, this.wayOf(limb, path), this.wayOf(limb, longer), isTop ? seenLonger : ownLonger, parts);
+            List<SmearPull> pulls = this.effect.pulls(piece, limb, legs.get(limb), isTop ? seen : own, parts, longest.get(limb), start);
 
             if (!pulls.isEmpty())
             {
                 this.pulls.put(limb, pulls);
             }
         });
+    }
+
+    /** What a limb does next to the one it hangs from. */
+    private MotionPath wayOf(String limb, MotionPath path)
+    {
+        return limb.equals(this.top) ? path : path.within(this.piece.parents().getOrDefault(limb, this.top));
+    }
+
+    private SmearStart startOf(GeometryPiece limb, MotionPath way, MotionPath longer, MotionPace pace, List<GeometryPiece.Part> parts)
+    {
+        MotionSpells spells = new MotionSpells(longer, pace, parts, this.effect.motion().reach());
+
+        return new SmearStart(way, spells.grown(this.effect.entry()), spells.before(PieceMotion.legs(limb, longer)));
     }
 
     /** How long, in blocks, the motions that are added up are for the one that goes the furthest among what hangs from each limb. */
