@@ -232,6 +232,14 @@ public final class OutlineHullLayout
         }
     }
 
+    /** @return the triangle of the mesh a triangle of the hull goes around: itself, the one it is a copy of, or the one its wall stands on */
+    public int triangleOf(int triangle)
+    {
+        int walls = triangle - this.base / 3;
+
+        return triangle < this.count / 3 ? triangle : walls < 0 ? this.backs[triangle - this.count / 3] : this.walls[walls / 2] / 3;
+    }
+
     /**
      * Leaves without area what goes around some triangles: they are not drawn, and neither are their copies and their walls.
      *
@@ -242,10 +250,7 @@ public final class OutlineHullLayout
     {
         for (int i = 0; i < this.total / 3; i++)
         {
-            int walls = i - this.base / 3;
-            int triangle = i < this.count / 3 ? i : walls < 0 ? this.backs[i - this.count / 3] : this.walls[walls / 2] / 3;
-
-            if (!kept[triangle])
+            if (!kept[this.triangleOf(i)])
             {
                 System.arraycopy(out, i * 9, out, i * 9 + 3, 3);
                 System.arraycopy(out, i * 9, out, i * 9 + 6, 3);

@@ -68,6 +68,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class ModelInstance implements IModelInstance
@@ -215,6 +216,18 @@ public class ModelInstance implements IModelInstance
                 hull.pose(keys);
             }
         }
+    }
+
+    /** @return what runs a draw that is made later with the shape keys the hulls have now: other forms of the model are drawn before it */
+    public Consumer<Runnable> captureHullKeys()
+    {
+        ShapeKeys keys = this.meshHullKeys == null ? null : this.meshHullKeys.copy();
+
+        return (draw) ->
+        {
+            this.poseMeshHulls(keys);
+            draw.run();
+        };
     }
 
     /** @return the hull of the meshes of a group of the cubic model (made on the first request), or {@code null} when the group has none; render thread only */

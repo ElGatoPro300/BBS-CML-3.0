@@ -1,6 +1,6 @@
 # Outline (Geometry) on every mesh of a scene model — blueprint
 
-> **Status:** approved by the author, on `master-for-smart`. SM1 ✅ (compiled and checked outside of the game, not seen in it yet). One phase per request; each one is marked ✅ here when it lands.
+> **Status:** approved by the author, on `master-for-smart`. SM1 ✅ and SM2 ✅ (compiled and checked outside of the game, not seen in it yet). One phase per request; each one is marked ✅ here when it lands.
 > Related: [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (the BOBJ hull), [outline-geometry-obj-meshes-blueprint.md](outline-geometry-obj-meshes-blueprint.md) (the same for OBJ parts).
 
 ## 1. Problem
@@ -45,7 +45,7 @@ Not a hull for each mesh. The vertices of all of them go into **one** `OutlineHu
 | `OutlineHullSource` (new) | Client | Joins the parts: arrays at rest, the pose, the normals of the light, and which mesh each triangle is of |
 | `OutlineBobjHull` | Client | Draws; its ranges also end where a mesh does |
 | `OutlineHullImages` (new, out of `OutlineBobjHull`) | Client | The image of each range: the one of the bone, or the one of the material |
-| `SceneModel#imageOf` (out of `render`) | Client | The one rule of which image a mesh is drawn with, for the body and for the hull |
+| `SceneModel#getMeshImages`, with the rule taken out of `render` | Client | The one rule of which image a mesh is drawn with, for the body and for the hull |
 | `ModelColorBounds` | Client | The box of all the parts at rest, half turned as they are drawn |
 | `ModelFormShellPass` | Client | The three places that ask `getVao()` ask all of them |
 
@@ -56,7 +56,7 @@ The normals of the light: a plain BOBJ keeps its way (averaged at rest, then ski
 | Phase | What | To test in game |
 |---|---|---|
 | **SM1** ✅ | One hull for all the meshes, each with its palette; shape keys; the box of the gradients | An FBX or glTF of several materials: whole outline, no line between materials, gradient along the whole height, an animation, a shape key |
-| **SM2** | The image of each material in every pass (color, silhouette, glow, glint, with and without a pack), the texture of a limb, the Material modifier; hidden and translucent limbs | A material with transparent texels, glow and glint over the outline, with and without shaders |
+| **SM2** ✅ | The image of each material in every pass (color, silhouette, glow, glint, with and without a pack), the texture of a limb, the Material modifier; hidden and translucent limbs | A material with transparent texels, glow and glint over the outline, with and without shaders |
 | **SM3** | With a geometry modifier: review of the cuts (the code came with SM1, see 4.1) with the dissolve and the queues. Limits and docs of the Smear Frames | Smear Frames, Curved and Dissolve, on the same models |
 | **SM4** | The rest of what looks at the first mesh only (section 7) | A color, a glint and an Outline (Visual) on one limb of the same models |
 
@@ -78,6 +78,23 @@ Checked outside of the game with the real classes:
 | The same, twisted (336 triangles cut into 2,656) | No walls and no corner opens between two materials |
 
 Not checked: the image, and the shape keys of a real file (they need the graphics card).
+
+### 4.2 SM2 ✅, as it is in the code
+
+- **`OutlineBobjShells.Part`** is a range of one bone **and of one mesh**, its copies and its walls included. The ones that follow one another with the same image are still one draw.
+- **`OutlineBoneTextures.Images`** has what the form draws its body with: the textures of the bones, the image of each mesh, the texture of the form and its materials. A bone with a texture gives it to whole meshes in a scene, as the body does.
+- **`OutlineHullImages`** puts the image of each part where the draw has the one of the form. Under a shader pack and in the glow that is a silhouette, or white when the image has no transparent texel. It was found by the id of the silhouette, so with an opaque
+  first material nothing was cut; now `OutlineLayerPaint` says it. The textures of the bones of a BOBJ model had the same fault, and an opaque one next to a transparent form was drawn black.
+- **The gradient** goes by the colors of the vertices under a pack as soon as one of the images is transparent, or its texture would take the place of the silhouettes.
+- **The glint** of a pack is cut by each image too (`GlintAlphaMask#cutBy`).
+- **The silhouettes tile** as the images they are made of: the UV of an imported model often go out of the image.
+- **The silhouette of the body** (`ModelFormShellPass#bodySilhouette`) is drawn with the materials of the form, on every model, and hidden or translucent limbs are asked of every mesh.
+- **What is drawn after the shader pack** (`ModelFormShellPass#poseOf`) keeps the images, the shape keys of the form and the weights of the animation.
+
+Checked outside of the game: every triangle of the hull, its copies and its walls is in one part of its own mesh (1, 2, 3 and 5 materials, with cuts and with open edges), and the image of each mesh with a texture on a node, on a material and on the form. What is bound
+in each pass needs the graphics card and is for the game.
+
+An outline whose style names an image goes on using that one on all the meshes.
 
 ## 5. Cost
 
@@ -101,3 +118,5 @@ A hull is made once and pushed out again when the pose changes. Measured outside
 `ColorLimbDraw`, `GlintModelPass` and `OutlineCaptureGroup` also restrict only the first mesh when a color, a glint or an Outline (Visual) goes to one limb. It is the same cause in other modifiers. The author wants it at the end.
 
 `BOBJModel#boneHasWeightOf` too: a limb that only moves other meshes is not offered as one with geometry.
+
+The glint over the **body** is cut by the texture of the form on every mesh (`GlintModelPass`), and not by the one of its material.

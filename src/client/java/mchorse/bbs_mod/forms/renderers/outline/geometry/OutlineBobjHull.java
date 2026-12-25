@@ -1,25 +1,19 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -67,12 +61,13 @@ public final class OutlineBobjHull
      * @param faces the color of each side (four floats a side) to give the vertices, or {@code null} for the one color of the draw
      * @param painted the gradient for a program that only reads the color of the vertices (a shader pack, an effect): the coordinate of each vertex along it as the UV (the texture of the gradient
      *                gives the exact color of each pixel) or its color, or {@code null}
+     * @param images the image of each part of the hull, or {@code null} when all of it has the one that is bound
      */
-    public void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted, boolean walls)
+    void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted, boolean walls, OutlineHullImages images)
     {
         OutlineBobjShells shells = this.posed();
         OutlineBobjShells.Shell shell = shells.shell(width);
-        List<BoneTextureRanges.Range> ranges = shells.ranges();
+        List<OutlineBobjShells.Part> parts = shells.parts();
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
@@ -94,71 +89,73 @@ public final class OutlineBobjHull
         }
 
         boolean[] active = this.model.getVao() == null ? null : this.model.getVao().getBoneFilter();
-        BoneImages images = BoneImages.of(OutlineBoneTextures.bones(), OutlineBoneTextures.base());
 
-        /* The ranges that follow one another and are drawn alike (the same alpha, the same texture) are one draw: a hull of a thousand ranges was a thousand draws a pass, each with its uniforms */
+        /* The parts that follow one another and are drawn alike (the same alpha, the same image) are one draw: a hull of a thousand parts was a thousand draws a pass, each with its uniforms */
         int first = -1;
         int count = 0;
         float runAlpha = 0F;
-        Link runTexture = null;
-        String runBone = null;
+        Link runImage = null;
+
+        if (images != null)
+        {
+            images.begin();
+        }
 
         try
         {
-            for (int i = 0; i < ranges.size(); i++)
+            for (int i = 0; i < parts.size(); i++)
             {
-                BoneTextureRanges.Range range = ranges.get(i);
+                OutlineBobjShells.Part part = parts.get(i);
 
-                /* The walls are the last ranges: a layer that does not ask for them is done */
-                if (!walls && i >= shells.firstWallRange())
+                /* The walls are the last parts: a layer that does not ask for them is done */
+                if (!walls && i >= shells.firstWall())
                 {
                     break;
                 }
 
-                if (bones != null && !(range.bone() >= 0 && range.bone() < bones.length && bones[range.bone()]))
+                if (bones != null && !(part.bone() >= 0 && part.bone() < bones.length && bones[part.bone()]))
                 {
                     continue;
                 }
 
                 /* The bones the body is restricted to at this moment (the limbs with the same color effects, a Limb layer of the glint, the limbs the camera is inside of) */
-                if (active != null && !(range.bone() >= 0 && range.bone() < active.length && active[range.bone()]))
+                if (active != null && !(part.bone() >= 0 && part.bone() < active.length && active[part.bone()]))
                 {
                     continue;
                 }
 
-                boolean known = range.bone() >= 0 && range.bone() < armature.size();
-                float alpha = a * (known ? armature.get(range.bone()).alpha : 1F);
+                boolean known = part.bone() >= 0 && part.bone() < armature.size();
+                float alpha = a * (known ? armature.get(part.bone()).alpha : 1F);
 
                 if (alpha <= 0F)
                 {
                     continue;
                 }
 
-                String bone = known ? armature.get(range.bone()).name : null;
-                Link texture = images == null ? null : images.textureOf(bone);
+                String bone = known ? armature.get(part.bone()).name : null;
+                Link image = images == null ? null : images.of(part.mesh(), bone);
 
-                if (count > 0 && first + count == range.first() && runAlpha == alpha && Objects.equals(runTexture, texture))
+                if (count > 0 && first + count == part.first() && runAlpha == alpha && Objects.equals(runImage, image))
                 {
-                    count += range.count();
+                    count += part.count();
 
                     continue;
                 }
 
                 if (count > 0)
                 {
-                    this.drawRun(program, shell, stack, images, runBone, r, g, b, runAlpha, light, overlay, first, count);
+                    this.drawRun(program, shell, stack, images, runImage, r, g, b, runAlpha, light, overlay, first, count);
                 }
 
-                first = range.first();
-                count = range.count();
+                first = part.first();
+                count = part.count();
                 runAlpha = alpha;
-                runTexture = texture;
-                runBone = bone;
+                runImage = image;
             }
 
             if (count > 0)
             {
-                this.drawRun(program, shell, stack, images, runBone, r, g, b, runAlpha, light, overlay, first, count);
+                this.drawRun(program, shell, stack, images, runImage, r, g, b, runAlpha, light, overlay, first, count);
             }
         }
         finally
@@ -181,92 +178,14 @@ public final class OutlineBobjHull
         }
     }
 
-    private void drawRun(ShaderProgram program, OutlineBobjShells.Shell shell, MatrixStack stack, BoneImages images, String bone, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
+    private void drawRun(ShaderProgram program, OutlineBobjShells.Shell shell, MatrixStack stack, OutlineHullImages images, Link image, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
     {
         if (images != null)
         {
-            images.bind(bone);
+            images.bind(image);
         }
 
         ModelVAORenderer.renderRange(program, shell.vao, stack, r, g, b, alpha, light, overlay, first, count);
-    }
-
-    /**
-     * The image each bone of the hull is drawn with. The slots that hold the texture of the form (the first one, where the program of the outline or of
-     * a pack reads the image it cuts and paints by, or its silhouette; the second one, the mask of the glint) get the texture of the bone instead, and
-     * only those: a slot that holds anything else (the pattern of the glint, a white image, a gradient) is left as it is.
-     */
-    private static final class BoneImages
-    {
-        private final Map<String, Link> textures;
-        private final int[] original = {RenderSystem.getShaderTexture(0), RenderSystem.getShaderTexture(1)};
-        private final int base;
-        private final int silhouette;
-        private String bound;
-
-        private BoneImages(Map<String, Link> textures, Link base)
-        {
-            this.textures = textures;
-            this.base = BBSModClient.getTextures().getTexture(base).id;
-            this.silhouette = OutlineSilhouette.of(base);
-        }
-
-        /** @return the images, or {@code null} when no bone has a texture of its own or the texture of the form is not known */
-        static BoneImages of(Map<String, Link> textures, Link base)
-        {
-            if (textures.isEmpty() || base == null || BBSModClient.getTextures().getTexture(base) == null)
-            {
-                return null;
-            }
-
-            return new BoneImages(textures, base);
-        }
-
-        /** @return the texture of its own a bone has, or {@code null} */
-        Link textureOf(String bone)
-        {
-            return bone == null ? null : this.textures.get(bone);
-        }
-
-        void bind(String bone)
-        {
-            if (Objects.equals(bone, this.bound))
-            {
-                return;
-            }
-
-            this.bound = bone;
-
-            Link texture = bone == null ? null : this.textures.get(bone);
-            Texture image = texture == null ? null : BBSModClient.getTextures().getTexture(texture);
-
-            if (image == null)
-            {
-                this.restore();
-
-                return;
-            }
-
-            if (this.original[0] == this.base)
-            {
-                RenderSystem.setShaderTexture(0, image.id);
-            }
-            else if (this.silhouette != 0 && this.original[0] == this.silhouette)
-            {
-                RenderSystem.setShaderTexture(0, OutlineSilhouette.of(texture));
-            }
-
-            if (this.original[1] == this.base)
-            {
-                RenderSystem.setShaderTexture(1, image.id);
-            }
-        }
-
-        void restore()
-        {
-            RenderSystem.setShaderTexture(0, this.original[0]);
-            RenderSystem.setShaderTexture(1, this.original[1]);
-        }
     }
 
     /** The hull in the pose the model has now, made again when it changed. */

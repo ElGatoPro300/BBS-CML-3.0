@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -74,16 +75,24 @@ final class ModelFormMeshPass
         return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials, materials);
     }
 
-    /** The draw of the mesh, with the textures of the bones known to the outline (Geometry) while it runs (see OutlineBoneTextures). */
+    /** The images the body of a form is drawn with, for its outline (Geometry). */
+    static OutlineBoneTextures.Images imagesOf(ModelInstance model, Map<String, Link> textures, boolean originalMaterials, Link form, MaterialDrawSettings materials)
+    {
+        List<Link> meshes = model.model instanceof SceneModel scene ? scene.getMeshImages(textures, originalMaterials, materials) : List.of();
+
+        return new OutlineBoneTextures.Images(textures, meshes, form, materials);
+    }
+
+    /** The draw of the mesh, with the images of the form known to the outline (Geometry) while it runs (see OutlineBoneTextures). */
     ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials)
     {
         OutlineGroupShells.Frame group = outlineTable == null ? null : OutlineGroupShells.current();
         ModelFormSoftDraw.MeshDraw body = this.meshDrawBody(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, outlineTable, shellTexture, elements, materials);
-        ModelFormSoftDraw.MeshDraw inner = outlineTable == null || textures.isEmpty() ? body : (geometry) ->
+        ModelFormSoftDraw.MeshDraw inner = outlineTable == null ? body : (geometry) ->
         {
             Runnable draw = body.wrap(geometry);
 
-            return () -> OutlineBoneTextures.with(textures, shellTexture, draw);
+            return () -> OutlineBoneTextures.with(imagesOf(model, textures, originalMaterials, shellTexture, materials), draw);
         };
 
         OutlineGradientAnchor anchor = outlineTable == null ? null : OutlineGradientAnchor.current();

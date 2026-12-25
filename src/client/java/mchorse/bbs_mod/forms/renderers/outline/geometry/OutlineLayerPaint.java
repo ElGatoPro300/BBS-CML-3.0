@@ -67,6 +67,8 @@ final class OutlineLayerPaint
     private final Matrix4f base;
     /** Whether the shells are the hull of a BOBJ mesh: it is the whole mesh pushed out, so no geometry cuts it to the texels of the image (a shell of cubes is cut by its geometry). */
     private final boolean hull;
+    /** The images of the parts of the hull that do not have the texture of the form, or {@code null}. */
+    private OutlineHullImages images;
     /** Whether the glow is the redraw of an effect of the form (the tint of the glow of the layer is not in it: the effect brings its own color). */
     private boolean effect;
     /** The gradient the VAO of the layer being drawn gives its vertices, or {@code null}; set by {@link #drawLayer} for the length of one draw. */
@@ -90,6 +92,27 @@ final class OutlineLayerPaint
         this.gameTexture = gameTexture;
         this.base = base;
         this.hull = hull;
+    }
+
+    /** Sets the images of the parts of the hull, or {@code null} when all of it has the texture of the form. */
+    void setImages(OutlineHullImages images)
+    {
+        this.images = images;
+    }
+
+    /** @return whether the layer cuts each part of the hull by an image of its own, and one of them has something to cut */
+    private boolean cutsByImages(OutlineGeometryStyle style)
+    {
+        return this.images != null && style.alphaMask() && style.texture() == null && this.images.isTransparent();
+    }
+
+    /** Tells the images of the hull whether the draw has the silhouette of the texture of the form where they have to put their own. */
+    private void silhouettes(boolean silhouettes)
+    {
+        if (this.images != null)
+        {
+            this.images.setSilhouettes(silhouettes);
+        }
     }
 
     /** @return this painter, for the redraw of an effect of the form (a glow or a luminous paint that a mask or a limb restricts) */
@@ -340,7 +363,7 @@ final class OutlineLayerPaint
          * hull would be painted over every layer the image leaves empty (the invisible overlay layers, the hoods) */
         Link silhouetteImage = this.imageOf(style);
 
-        if (byTexture && this.pack && this.hull && style.alphaMask() && silhouetteImage != null && OutlineSilhouette.of(silhouetteImage) != 0)
+        if (byTexture && this.pack && this.hull && (this.cutsByImages(style) || style.alphaMask() && silhouetteImage != null && OutlineSilhouette.of(silhouetteImage) != 0))
         {
             byTexture = false;
         }
@@ -365,6 +388,8 @@ final class OutlineLayerPaint
         float[] faces = null;
         boolean image = this.hasImage(style);
 
+        this.silhouettes(false);
+
         /* An effect that brings its own textures (the glint) keeps them: the shell gives it the opacity of the layer and nothing else */
         if (this.redraw == OutlineGeometryRenderer.Redraw.PLAIN)
         {
@@ -387,6 +412,9 @@ final class OutlineLayerPaint
             float tb = this.tint.b * (this.effect ? 1F : (style.glowTint() & 255) / 255F);
             /* The glow leaves out the texels the texture leaves transparent, as the color does: the silhouette (white with the alpha of the atlas) is the image of the draw */
             int cut = this.glowSilhouette(style);
+            boolean cutsByImages = this.cutsByImages(style);
+
+            this.silhouettes(cutsByImages);
 
 
             ShaderProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
@@ -400,7 +428,7 @@ final class OutlineLayerPaint
                 {
                     OutlineGeometryPaint.noTexture(capture);
 
-                    if (cut != 0)
+                    if (cut != 0 || cutsByImages)
                     {
                         OutlineGeometryPaint.clip(capture);
                     }
@@ -463,6 +491,7 @@ final class OutlineLayerPaint
         }
 
         this.bindImage(style);
+        this.silhouettes(this.pack && style.textureMode() == OutlineTextureMode.REPLACE && this.cutsByImages(style));
         this.vertices = this.gradientVertices(stack, style, inflate, opacity, image);
         boolean ownColors = false;
 

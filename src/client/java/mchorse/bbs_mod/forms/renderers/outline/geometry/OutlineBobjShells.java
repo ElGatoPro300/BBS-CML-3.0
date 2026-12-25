@@ -21,9 +21,9 @@ final class OutlineBobjShells
 
     /** The vertices of the hull and how they are made (see {@link OutlineHullLayout}): the mesh, the copies of the sheets with an open edge and the walls. */
     private final OutlineHullLayout layout;
-    private final List<BoneTextureRanges.Range> ranges;
-    /** The first range of the walls (they come last, so a layer without them stops there). */
-    private final int firstWallRange;
+    private final List<Part> parts;
+    /** The first part of the walls (they come last, so a layer without them stops there). */
+    private final int firstWall;
     /** The positions of a width, made again for each width and pose: kept so a frame does not allocate them. */
     private final float[] extruded;
     /** The side each vertex is on (the order of the faces of a cube), from the dominant axis of its normal in the rest pose. */
@@ -35,6 +35,14 @@ final class OutlineBobjShells
     /** The triangles of the mesh that are drawn, or {@code null} when all of them are. */
     private boolean[] kept;
     private int pose;
+
+    /**
+     * Vertices of the hull that follow one another, of one bone and of one mesh.
+     *
+     * @param mesh the mesh of the model, by its order in it
+     */
+    record Part(int first, int count, int bone, int mesh)
+    {}
 
     /** One width of the hull: its VAO, and the pose it was made for. */
     static final class Shell
@@ -53,30 +61,59 @@ final class OutlineBobjShells
 
     /**
      * @param mesh   the ranges of the triangles of the mesh, which are the ones the body is drawn with
+     * @param firsts the first triangle of each mesh of the model
      * @param places which vertices are lit as one, or {@code null} when the normals of a pose already are
      */
-    OutlineBobjShells(OutlineHullLayout layout, List<BoneTextureRanges.Range> mesh, int[] places)
+    OutlineBobjShells(OutlineHullLayout layout, List<BoneTextureRanges.Range> mesh, int[] firsts, int[] places)
     {
         this.layout = layout;
         this.places = places;
         this.extruded = new float[layout.total() * 3];
         this.sides = OutlineFaceSelection.sidesOf(layout.restNormals());
 
-        List<BoneTextureRanges.Range> all = new ArrayList<>(mesh);
+        List<Part> all = new ArrayList<>();
 
-        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(layout.backBones(), layout.backWeights()))
+        this.addParts(mesh, 0, firsts, all);
+        this.addParts(BoneTextureRanges.compile(layout.backBones(), layout.backWeights()), layout.count(), firsts, all);
+        this.firstWall = all.size();
+        this.addParts(BoneTextureRanges.compile(layout.wallBones(), layout.wallWeights()), layout.base(), firsts, all);
+        this.parts = List.copyOf(all);
+    }
+
+    /** Adds the parts of some ranges, which also end where a mesh of the model does. */
+    private void addParts(List<BoneTextureRanges.Range> ranges, int offset, int[] firsts, List<Part> out)
+    {
+        for (BoneTextureRanges.Range range : ranges)
         {
-            all.add(new BoneTextureRanges.Range(range.first() + layout.count(), range.count(), range.bone()));
+            int start = offset + range.first();
+            int end = start + range.count();
+            int mesh = this.meshOf(start, firsts);
+
+            for (int vertex = start + 3; vertex <= end; vertex += 3)
+            {
+                int next = vertex == end ? -1 : this.meshOf(vertex, firsts);
+
+                if (next != mesh)
+                {
+                    out.add(new Part(start, vertex - start, range.bone(), mesh));
+                    start = vertex;
+                    mesh = next;
+                }
+            }
+        }
+    }
+
+    private int meshOf(int vertex, int[] firsts)
+    {
+        int triangle = this.layout.triangleOf(vertex / 3);
+        int mesh = firsts.length - 1;
+
+        while (firsts[mesh] > triangle)
+        {
+            mesh -= 1;
         }
 
-        this.firstWallRange = all.size();
-
-        for (BoneTextureRanges.Range range : BoneTextureRanges.compile(layout.wallBones(), layout.wallWeights()))
-        {
-            all.add(new BoneTextureRanges.Range(range.first() + layout.base(), range.count(), range.bone()));
-        }
-
-        this.ranges = List.copyOf(all);
+        return mesh;
     }
 
     OutlineHullLayout layout()
@@ -84,14 +121,14 @@ final class OutlineBobjShells
         return this.layout;
     }
 
-    List<BoneTextureRanges.Range> ranges()
+    List<Part> parts()
     {
-        return this.ranges;
+        return this.parts;
     }
 
-    int firstWallRange()
+    int firstWall()
     {
-        return this.firstWallRange;
+        return this.firstWall;
     }
 
     /**
@@ -139,13 +176,13 @@ final class OutlineBobjShells
     private ModelVAO create()
     {
         ModelVAO vao = new ModelVAO(new ModelVAOData(this.layout.restPositions().clone(), this.layout.restNormals().clone(), new float[this.layout.total() * 4], this.layout.restTexCoords().clone()));
-        int[] first = new int[this.ranges.size()];
-        int[] size = new int[this.ranges.size()];
+        int[] first = new int[this.parts.size()];
+        int[] size = new int[this.parts.size()];
 
         for (int i = 0; i < first.length; i++)
         {
-            first[i] = this.ranges.get(i).first();
-            size[i] = this.ranges.get(i).count();
+            first[i] = this.parts.get(i).first();
+            size[i] = this.parts.get(i).count();
         }
 
         vao.setPieces(first, size, new float[first.length * 3]);

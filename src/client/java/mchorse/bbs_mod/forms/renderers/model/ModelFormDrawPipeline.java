@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
@@ -264,7 +265,12 @@ public final class ModelFormDrawPipeline
         if (stencilMap == null)
         {
             ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials, materials);
-            ModelOutlineRenderer.get().captureShells(model, newStack, shelled ? shells : null, shellTexture, light, () -> ModelFormShellPass.bodySilhouette(model, newStack, overlay, this.form.shapeKeys.get(), textures, originalMaterials));
+
+            if (shelled)
+            {
+                OutlineBoneTextures.with(ModelFormMeshPass.imagesOf(model, textures, originalMaterials, shellTexture, materials), () ->
+                    ModelOutlineRenderer.get().captureShells(model, newStack, shells, shellTexture, light, () -> ModelFormShellPass.bodySilhouette(model, newStack, overlay, this.form.shapeKeys.get(), textures, originalMaterials)));
+            }
         }
 
         if (stencilMap == null && this.form != null && model.model != null)

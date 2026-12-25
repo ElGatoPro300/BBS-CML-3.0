@@ -225,7 +225,14 @@ final class OutlineHullSource
     /** The hull of the mesh with nothing cut. */
     OutlineBobjShells whole()
     {
-        return this.shells(new OutlineHullLayout(this.restPositions, this.restNormals, this.texCoords, this.bones, this.weights), this.ranges());
+        int[] firsts = new int[this.meshes.size()];
+
+        for (int i = 1; i < firsts.length; i++)
+        {
+            firsts[i] = firsts[i - 1] + this.meshes.get(i - 1).triangles();
+        }
+
+        return this.shells(new OutlineHullLayout(this.restPositions, this.restNormals, this.texCoords, this.bones, this.weights), this.ranges(), firsts);
     }
 
     private List<BoneTextureRanges.Range> ranges()
@@ -233,9 +240,10 @@ final class OutlineHullSource
         return BoneTextureRanges.compile(this.bones, this.weights);
     }
 
-    private OutlineBobjShells shells(OutlineHullLayout layout, List<BoneTextureRanges.Range> ranges)
+    /** @param firsts the first triangle of each mesh */
+    private OutlineBobjShells shells(OutlineHullLayout layout, List<BoneTextureRanges.Range> ranges, int[] firsts)
     {
-        return new OutlineBobjShells(layout, ranges, this.joined ? OutlineWeld.number(layout.restPositions(), null, layout.count()) : null);
+        return new OutlineBobjShells(layout, ranges, firsts, this.joined ? OutlineWeld.number(layout.restPositions(), null, layout.count()) : null);
     }
 
     /** The hull of the mesh with its faces cut by a geometry modifier. */
@@ -247,6 +255,7 @@ final class OutlineHullSource
         List<int[]> bones = new ArrayList<>();
         List<float[]> weights = new ArrayList<>();
         int[] firsts = new int[this.bones.length / 12 + 1];
+        int[] meshFirsts = new int[cuts.size()];
         int triangle = 0;
         int made = 0;
 
@@ -272,12 +281,13 @@ final class OutlineHullSource
                 firsts[triangle + t] = made + (cut == null ? t : cut.first(t));
             }
 
+            meshFirsts[i] = made;
             triangle += count;
             made += pulls.bones().length / 12;
         }
 
         firsts[triangle] = made;
 
-        return this.shells(new OutlineHullLayout(join(positions), join(normals), join(texCoords), joinBones(bones), join(weights)), BoneTextureRanges.cut(this.ranges(), (t) -> firsts[t]));
+        return this.shells(new OutlineHullLayout(join(positions), join(normals), join(texCoords), joinBones(bones), join(weights)), BoneTextureRanges.cut(this.ranges(), (t) -> firsts[t]), meshFirsts);
     }
 }

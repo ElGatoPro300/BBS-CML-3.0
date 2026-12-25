@@ -777,6 +777,7 @@ public final class OutlineGeometryRenderer
         private void renderBobj(MatrixStack stack, BOBJModel bobj)
         {
             OutlineBobjHull hull = this.instance.getBobjHull(bobj);
+            OutlineHullImages images = OutlineHullImages.current();
             List<BOBJBone> bones = bobj.getArmature().orderedBones;
             Map<OutlineGeometryLayer, boolean[]> reached = new LinkedHashMap<>();
 
@@ -791,6 +792,7 @@ public final class OutlineGeometryRenderer
             List<Map.Entry<OutlineGeometryLayer, boolean[]>> order = new ArrayList<>(reached.entrySet());
 
             order.sort((a, b) -> Float.compare(b.getKey().inflate(), a.getKey().inflate()));
+            this.painter.setImages(images);
 
             for (Map.Entry<OutlineGeometryLayer, boolean[]> entry : order)
             {
@@ -803,7 +805,7 @@ public final class OutlineGeometryRenderer
 
                 boolean[] filter = entry.getValue();
 
-                this.painter.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.painter.vertices() : null, layer.style().walls()), true, layer.style(), layer.inflate(), ShellOpacity.of(layer.membership(), this.opacity));
+                this.painter.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.painter.vertices() : null, layer.style().walls(), images), true, layer.style(), layer.inflate(), ShellOpacity.of(layer.membership(), this.opacity));
             }
         }
 

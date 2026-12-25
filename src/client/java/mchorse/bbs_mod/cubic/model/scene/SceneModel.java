@@ -35,6 +35,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** Imported scenes share the native pose/attachment interfaces and draw one primitive per material. */
@@ -160,8 +161,16 @@ public final class SceneModel extends BOBJModel
 
     public Runnable snapshotMorphs(Runnable draw)
     {
+        Consumer<Runnable> snapshot = this.captureMorphs();
+
+        return () -> snapshot.accept(draw);
+    }
+
+    /** @return what runs a draw with the weights the animation gives the shape keys now */
+    public Consumer<Runnable> captureMorphs()
+    {
         float[][] snapshot = this.rig.captureWeights();
-        return () ->
+        return (draw) ->
         {
             float[][] previous = this.rig.captureWeights();
             this.rig.restoreWeights(snapshot);
@@ -210,6 +219,31 @@ public final class SceneModel extends BOBJModel
     {
         int index = this.materialNames.indexOf(name);
         return index < 0 ? null : this.textures.get(index);
+    }
+
+    /** @return the image each mesh is drawn with, in their order, or {@code null} for the texture that is bound; the arguments are the ones of the draw */
+    public List<Link> getMeshImages(Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
+    {
+        List<Link> images = new ArrayList<>();
+
+        for (SceneMeshCompiler.Mesh mesh : this.meshes) images.add(this.imageOf(mesh, overrides, originalMaterials, settings));
+
+        return images;
+    }
+
+    /** The texture a form gives the node, then the one it gives the material, then the material's own, then the one of the form. */
+    private Link imageOf(SceneMeshCompiler.Mesh mesh, Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
+    {
+        Link node = overrides.get(this.rig.bone(mesh.source().node()).name);
+
+        if (node != null) return node;
+
+        int material = mesh.source().material();
+        Link chosen = material < 0 ? null : settings.get(this.materialNames.get(material)).texture();
+
+        if (chosen != null) return chosen;
+
+        return material >= 0 && originalMaterials ? this.textures.get(material) : settings.baseTexture();
     }
 
     @Override
@@ -277,20 +311,7 @@ public final class SceneModel extends BOBJModel
                 String materialName = material < 0 ? "" : this.materialNames.get(material);
                 String boneName = this.rig.bone(mesh.source().node()).name;
                 MaterialDrawSettings.Entry entry = material < 0 ? new MaterialDrawSettings.Entry(null, settings.normal(), settings.specular()) : settings.get(materialName);
-                Link nodeTexture = overrides.get(boneName);
-                Link activeTexture = nodeTexture;
-
-                if (activeTexture == null)
-                {
-                    if (material >= 0 && originalMaterials || entry.texture() != null)
-                    {
-                        activeTexture = entry.texture() == null ? this.textures.get(material) : entry.texture();
-                    }
-                    else
-                    {
-                        activeTexture = settings.baseTexture();
-                    }
-                }
+                Link activeTexture = this.imageOf(mesh, overrides, originalMaterials, settings);
 
                 if (activeTexture != null)
                 {
