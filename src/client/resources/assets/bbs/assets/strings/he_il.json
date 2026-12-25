@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "הפורמט של מרקמי ה-specular‏ (_s) שחבילת השיידרים קוראת; משמש רק כשהמוד אינו יכול לזהות אותו מהחבילה. המוד קורא תחילה את האפשרות RP_MODE של משפחת Complementary ואת שם חבילות SEUS. ‏LabPBR שומר את הפליטה בערוץ האלפא של ה-_s, ו-SEUS שומר אותה בערוץ הכחול. רלוונטי רק עם חבילת שיידרים.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "צורות מעוקלות: רמת פירוט",
+    "bbs.config.modifiers.geometry_detail-comment": "עד כמה דק אפשר לחתוך צורות עם פאות רבות כשמשנה כמו Smear Frames מעקל אותן: 1 הוא הפירוט הרגיל, ו-2 מאפשר פי שניים פאות. ערכים גבוהים יותר שומרים על קווצות דקות ועיקולים חלקים בצורות גדולות, אך הם איטיים יותר וצורכים יותר זיכרון: העלו את הערך לפני רינדור סרטון. ערכים נמוכים יותר נותנים יותר פריימים לשנייה.",
     "bbs.config.modifiers.geometry_max_vertices": "צורות מעוקלות: קודקודים של צורה",
     "bbs.config.modifiers.geometry_max_vertices-comment": "מספר הקודקודים המרבי שיכול להיות למבנה או לבלוק חוזר כדי שמשנה כמו Smear Frames יעקל או ימוסס אותו. צורה גדולה יותר נמתחת בשלמותה, ולוח המשנה מודיע על כך. ערכים גבוהים יותר מאפשרים צורות גדולות יותר, והציור שלהן בזמן תנועה אורך יותר זמן.",
     "bbs.config.modifiers.geometry_min_weight": "משקל מינימלי לגפיים עם גאומטריה",

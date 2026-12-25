@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "Формат спекулярних текстур (_s), який читає шейдерпак; використовується лише тоді, коли мод не може визначити його за паком. Спочатку мод читає опцію RP_MODE родини Complementary та назву паків SEUS. LabPBR зберігає емісію в альфа-каналі _s, SEUS — у синьому. Має значення лише з шейдерпаком.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Вигнуті форми: деталізація",
+    "bbs.config.modifiers.geometry_detail-comment": "Наскільки дрібно можна ділити форми з багатьма гранями, коли їх вигинає модифікатор на зразок Smear Frames: 1 — звичайна деталізація, 2 дозволяє вдвічі більше граней. Вищі значення зберігають тонкі пасма й плавні вигини на великих формах, але працюють повільніше й займають більше пам'яті: збільште перед рендером відео. Нижчі значення дають більше кадрів за секунду.",
     "bbs.config.modifiers.geometry_max_vertices": "Вигнуті форми: вершини форми",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Найбільша кількість вершин у структури або повтореного блока, за якої модифікатор на зразок Smear Frames може вигнути чи розчинити їх. Більша форма розтягується цілком, про що повідомляє панель модифікатора. Вищі значення дозволяють більші форми, але малювати їх у русі довше.",
     "bbs.config.modifiers.geometry_min_weight": "Мінімальна вага для кінцівок із геометрією",

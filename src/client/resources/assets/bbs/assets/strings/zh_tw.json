@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "光影包讀取的高光貼圖（_s）格式，僅在模組無法從光影包判斷時使用。模組會先讀取 Complementary 系列的 RP_MODE 選項以及 SEUS 光影包的名稱。LabPBR 將自發光存放在 _s 的 Alpha 通道，SEUS 則存放在藍色通道。僅在使用光影包時有效。",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "彎曲形狀：細節",
+    "bbs.config.modifiers.geometry_detail-comment": "Smear Frames 之類的修改器彎曲面數較多的形態時，可以將其切分得多細：1 為一般的細節，2 允許兩倍的面數。較高的數值能在大型形態上保留細小的條束和平滑的曲線，但速度較慢，佔用記憶體較多：算繪影片前可將其調高。較低的數值可提高每秒影格數。",
     "bbs.config.modifiers.geometry_max_vertices": "彎曲形狀：形態的頂點數",
     "bbs.config.modifiers.geometry_max_vertices-comment": "結構或重複方塊最多可以有多少個頂點，才能讓 Smear Frames 之類的修改器將其彎曲或溶解。更大的形態會整體拉伸，修改器面板會給出提示。數值越高，允許的形態越大，移動時繪製所需的時間也越長。",
     "bbs.config.modifiers.geometry_min_weight": "帶幾何體肢體的最小權重",

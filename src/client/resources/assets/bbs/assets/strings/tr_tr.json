@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "Shader paketinin okuduğu speküler dokuların (_s) biçimi; yalnızca mod bunu paketten çıkaramadığında kullanılır. Mod önce Complementary ailesinin RP_MODE seçeneğini ve SEUS paketlerinin adını okur. LabPBR emisyonu _s'nin alfa kanalında, SEUS ise mavi kanalında tutar. Yalnızca bir shader paketiyle önemlidir.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Eğri şekiller: ayrıntı",
+    "bbs.config.modifiers.geometry_detail-comment": "Smear Frames gibi bir değiştirici çok yüzlü formları eğerken bunların ne kadar ince bölünebileceği: 1 olağan ayrıntıdır, 2 iki kat fazla yüze izin verir. Yüksek değerler büyük formlarda ince tutamları ve pürüzsüz eğrileri korur, ancak daha yavaştır ve daha çok bellek kullanır: video render etmeden önce yükseltin. Düşük değerler saniyede daha fazla kare sağlar.",
     "bbs.config.modifiers.geometry_max_vertices": "Eğri şekiller: bir formun köşe noktaları",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Smear Frames gibi bir değiştiricinin eğebilmesi veya dağıtabilmesi için bir yapının ya da tekrarlanan bloğun sahip olabileceği en fazla köşe noktası. Daha büyüğü bütün olarak gerilir ve değiştiricinin paneli bunu bildirir. Yüksek değerler daha büyük formlara izin verir, ancak hareket ederken çizilmeleri daha uzun sürer.",
     "bbs.config.modifiers.geometry_min_weight": "Geometrili uzuvlar için en düşük ağırlık",

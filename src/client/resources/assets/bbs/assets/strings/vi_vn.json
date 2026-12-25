@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "Định dạng của texture specular (_s) mà shader pack đọc; chỉ dùng khi mod không thể suy ra từ pack. Trước tiên mod đọc tùy chọn RP_MODE của họ Complementary và tên các pack SEUS. LabPBR lưu độ phát sáng trong kênh alpha của _s, còn SEUS lưu trong kênh xanh lam. Chỉ có ý nghĩa khi dùng shader pack.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Hình cong: độ chi tiết",
+    "bbs.config.modifiers.geometry_detail-comment": "Các form có nhiều mặt được cắt mịn đến mức nào khi modifier như Smear Frames uốn cong chúng: 1 là độ chi tiết thông thường, 2 cho phép gấp đôi số mặt. Giá trị cao hơn giữ được các sợi mảnh và đường cong mượt trên form lớn, nhưng chậm hơn và tốn nhiều bộ nhớ hơn: hãy tăng trước khi render video. Giá trị thấp hơn cho nhiều khung hình mỗi giây hơn.",
     "bbs.config.modifiers.geometry_max_vertices": "Hình cong: số đỉnh của một form",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Số đỉnh nhiều nhất mà một cấu trúc hoặc khối lặp lại có thể có để modifier như Smear Frames uốn cong hoặc làm tan nó. Form lớn hơn được kéo giãn nguyên khối và bảng của modifier sẽ báo điều đó. Giá trị cao hơn cho phép form lớn hơn nhưng vẽ lâu hơn khi chúng chuyển động.",
     "bbs.config.modifiers.geometry_min_weight": "Trọng số tối thiểu cho chi có hình học",

@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "A shader pack által olvasott spekuláris textúrák (_s) formátuma; csak akkor használatos, ha a mod nem tudja megállapítani a packből. A mod először a Complementary család RP_MODE beállítását és a SEUS packek nevét olvassa. A LabPBR az emissziót az _s alfa csatornájában, a SEUS a kékben tárolja. Csak shader pack mellett számít.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Hajlított formák: részletesség",
+    "bbs.config.modifiers.geometry_detail-comment": "Milyen finomra vághatók a sok lapból álló formák, amikor egy olyan módosító, mint a Smear Frames, meghajlítja őket: az 1 a szokásos részletesség, a 2 kétszer annyi lapot enged meg. A magasabb érték megőrzi a vékony tincseket és a sima íveket a nagy formákon, de lassabb és több memóriát igényel: videó renderelése előtt növeld meg. Az alacsonyabb érték több képkockát ad másodpercenként.",
     "bbs.config.modifiers.geometry_max_vertices": "Hajlított formák: egy forma csúcsai",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Legfeljebb ennyi csúcsa lehet egy szerkezetnek vagy ismételt blokknak, hogy egy olyan módosító, mint a Smear Frames, meghajlíthassa vagy feloldhassa. A nagyobb egészben nyúlik meg, és ezt a módosító panelje jelzi. A magasabb érték nagyobb formákat enged meg, amelyek kirajzolása mozgás közben tovább tart.",
     "bbs.config.modifiers.geometry_min_weight": "Minimális súly a geometriás végtagokhoz",

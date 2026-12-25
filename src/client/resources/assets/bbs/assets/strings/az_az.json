@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "Shader paketinin oxuduğu spekulyar teksturların (_s) formatı; yalnız mod onu paketdən müəyyən edə bilmədikdə istifadə olunur. Mod əvvəlcə Complementary ailəsinin RP_MODE seçimini və SEUS paketlərinin adını oxuyur. LabPBR emissiyanı _s-in alfa kanalında, SEUS isə mavi kanalda saxlayır. Yalnız shader paketi ilə əhəmiyyət daşıyır.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Əyri formalar: təfərrüat",
+    "bbs.config.modifiers.geometry_detail-comment": "Smear Frames kimi bir modifikator çoxüzlü formaları əyəndə onların nə qədər xırda bölünə biləcəyi: 1 adi təfərrüatdır, 2 iki dəfə çox üzə icazə verir. Yüksək dəyərlər böyük formalarda nazik telləri və hamar əyriləri saxlayır, lakin daha yavaşdır və daha çox yaddaş tələb edir: video render etməzdən əvvəl artırın. Aşağı dəyərlər saniyədəki kadr sayını artırır.",
     "bbs.config.modifiers.geometry_max_vertices": "Əyri formalar: formanın təpələri",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Smear Frames kimi bir modifikatorun əyə və ya əridə bilməsi üçün strukturun və ya təkrarlanan blokun malik ola biləcəyi ən çox təpə sayı. Daha böyüyü bütöv şəkildə dartılır və modifikatorun paneli bunu bildirir. Yüksək dəyərlər daha böyük formalara icazə verir, lakin hərəkət edərkən çəkilməsi daha uzun çəkir.",
     "bbs.config.modifiers.geometry_min_weight": "Həndəsəsi olan üzvlər üçün minimum çəki",

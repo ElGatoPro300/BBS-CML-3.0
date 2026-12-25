@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "Format tekstur spekular (_s) yang dibaca shader pack; hanya dipakai ketika mod tidak dapat menentukannya dari pack. Mod lebih dulu membaca opsi RP_MODE dari keluarga Complementary dan nama pack SEUS. LabPBR menyimpan emisi di alfa _s, SEUS menyimpannya di biru. Hanya berpengaruh dengan shader pack.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Bentuk melengkung: detail",
+    "bbs.config.modifiers.geometry_detail-comment": "Seberapa halus form dengan banyak sisi boleh dipotong saat modifier seperti Smear Frames melengkungkannya: 1 adalah detail biasa, dan 2 mengizinkan sisi dua kali lebih banyak. Nilai lebih tinggi mempertahankan helai tipis dan lengkungan halus pada form besar, tetapi lebih lambat dan memakai lebih banyak memori: naikkan sebelum merender video. Nilai lebih rendah memberi lebih banyak frame per detik.",
     "bbs.config.modifiers.geometry_max_vertices": "Bentuk melengkung: verteks sebuah form",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Jumlah verteks terbanyak yang boleh dimiliki sebuah struktur atau blok berulang agar modifier seperti Smear Frames dapat melengkungkan atau melarutkannya. Yang lebih besar diregangkan utuh, dan panel modifier memberitahukannya. Nilai lebih tinggi mengizinkan form yang lebih besar dan butuh waktu lebih lama untuk digambar saat bergerak.",
     "bbs.config.modifiers.geometry_min_weight": "Bobot minimum untuk anggota badan dengan geometri",

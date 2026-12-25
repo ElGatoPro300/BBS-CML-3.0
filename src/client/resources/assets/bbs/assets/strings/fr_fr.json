@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "Le format des textures spéculaires (_s) que lit le shader pack ; il n'est utilisé que lorsque le mod ne peut pas le déduire du pack. Le mod lit d'abord l'option RP_MODE de la famille Complementary et le nom des packs SEUS. LabPBR place l'émission dans l'alpha du _s ; SEUS la place dans le bleu. Cela ne compte qu'avec un shader pack.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Formes courbées : détail",
+    "bbs.config.modifiers.geometry_detail-comment": "La finesse avec laquelle les formes à nombreuses faces peuvent être découpées quand un modificateur comme Smear Frames les courbe : 1 est le détail habituel, 2 autorise deux fois plus de faces. Des valeurs plus élevées gardent les mèches fines et les courbes lisses sur les grandes formes, mais sont plus lentes et demandent plus de mémoire : augmentez-la avant le rendu d'une vidéo. Des valeurs plus basses donnent plus d'images par seconde.",
     "bbs.config.modifiers.geometry_max_vertices": "Formes courbées : sommets d'une forme",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Le nombre maximal de sommets qu'une structure ou un bloc répété peut avoir pour qu'un modificateur comme Smear Frames la courbe ou la dissolve. Une forme plus grande est étirée en entier, et le panneau du modificateur le signale. Des valeurs plus élevées permettent des formes plus grandes, plus longues à dessiner pendant qu'elles bougent.",
     "bbs.config.modifiers.geometry_min_weight": "Poids minimal pour les membres avec géométrie",

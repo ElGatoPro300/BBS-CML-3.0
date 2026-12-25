@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "صيغة نسيج الانعكاس (_s) الذي تقرؤه حزمة الشيدر، ولا تُستخدم إلا عندما يعجز المود عن استنتاجها من الحزمة. يقرأ المود أولاً خيار RP_MODE لعائلة Complementary واسم حزم SEUS. يحفظ LabPBR الإضاءة الذاتية في قناة ألفا للنسيج _s بينما يحفظها SEUS في القناة الزرقاء. لا يهم إلا مع حزمة شيدر.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "الأشكال المنحنية: التفاصيل",
+    "bbs.config.modifiers.geometry_detail-comment": "مدى دقة تقطيع الأشكال ذات الوجوه الكثيرة عندما يثنيها معدّل مثل Smear Frames: القيمة 1 هي التفاصيل المعتادة، و2 تسمح بضعف عدد الوجوه. القيم الأعلى تحافظ على الخصل الرفيعة والمنحنيات الناعمة في الأشكال الكبيرة، لكنها أبطأ وتستهلك ذاكرة أكبر: ارفعها قبل تصيير فيديو. القيم الأدنى تزيد عدد الإطارات في الثانية.",
     "bbs.config.modifiers.geometry_max_vertices": "الأشكال المنحنية: رؤوس الشكل",
     "bbs.config.modifiers.geometry_max_vertices-comment": "أقصى عدد من الرؤوس يمكن أن يملكه هيكل أو كتلة مكررة ليتمكن معدّل مثل Smear Frames من ثنيه أو إذابته. الشكل الأكبر يُمدَّد كاملًا، وتنبّه لوحة المعدّل إلى ذلك. القيم الأعلى تسمح بأشكال أكبر وتستغرق وقتًا أطول في الرسم أثناء حركتها.",
     "bbs.config.modifiers.geometry_min_weight": "الحد الأدنى للوزن للأطراف ذات الهندسة",

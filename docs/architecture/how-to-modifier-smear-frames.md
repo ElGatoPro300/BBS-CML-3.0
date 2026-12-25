@@ -90,6 +90,7 @@ The list is read from top to bottom.
 | Physics (hair, ropes) after a jump in the film | They cannot be worked out for the past, so they do not count until it plays. |
 | What a mob draws outside of its bones (the block of an enderman, the mushrooms of a mooshroom) | It goes with the whole form and not with a chosen limb. The line of a fishing rod is not curved. |
 | Very thin strands on a model with thousands of faces | They are drawn as asked, and cost frames per second: a 3D player with 0.25 takes about 9 ms with a common skin, and up to 57 when its outer layer is all full. A wider *Strand width* is much faster. Only a model several times bigger gets wider strands than asked. |
+| Big structures, with thin strands or tight curves | They are cut in fewer parts. *Curved shapes: detail* in the settings raises it (up to 8) before a video is rendered, or lowers it to gain frames per second. |
 | Colour masks | They are measured where each point is drawn, so on a curve they slide: a little on an arm, and a lot on something big that bends half a turn. Without a mask there is no difference. |
 | An FBX or glTF with some parts in centimetres and others in metres | Some of its big faces may stay straight in Curved. |
 | The normal emoticons, dissolved with armor | One pixel in four of the armor goes in another place than the one of the skin. |

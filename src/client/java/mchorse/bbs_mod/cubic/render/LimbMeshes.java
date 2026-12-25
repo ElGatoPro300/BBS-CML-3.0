@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.data.model.LimbSkin;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDetail;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
@@ -30,6 +31,8 @@ public final class LimbMeshes
     private final Map<ModelGroup, Limb> limbs = new HashMap<>();
     /** {@link #getGrain} by what the limbs are drawn with, from the one used longest ago to the last. */
     private final Map<List<LimbSkin>, Float> grains = limited();
+    /** The detail of the settings they were worked out with. */
+    private float detail;
 
     /** What is kept of a limb, always from the one used last to the one used longest ago. */
     private static final class Limb
@@ -169,6 +172,13 @@ public final class LimbMeshes
     {
         List<ModelGroup> groups = model.getAllGroups().stream().filter((group) -> !group.cubes.isEmpty() || !group.meshes.isEmpty()).toList();
         List<LimbSkin> drawn = groups.stream().map(skins).toList();
+
+        if (this.detail != GeometryDetail.times())
+        {
+            this.detail = GeometryDetail.times();
+            this.grains.clear();
+        }
+
         Float known = this.grains.get(drawn);
 
         if (known == null)

@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "Format tekstur specular (_s), który odczytuje shader pack; używany tylko wtedy, gdy mod nie potrafi go ustalić na podstawie packa. Mod najpierw odczytuje opcję RP_MODE rodziny Complementary oraz nazwę packów SEUS. LabPBR zapisuje emisję w kanale alfa _s, a SEUS w niebieskim. Ma znaczenie tylko z shader packiem.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Zakrzywione kształty: szczegółowość",
+    "bbs.config.modifiers.geometry_detail-comment": "Jak drobno można dzielić formy o wielu ścianach, gdy wygina je modyfikator taki jak Smear Frames: 1 to zwykła szczegółowość, a 2 pozwala na dwa razy więcej ścian. Wyższe wartości zachowują cienkie pasma i gładkie krzywe na dużych formach, ale działają wolniej i zużywają więcej pamięci: zwiększ przed renderowaniem filmu. Niższe wartości dają więcej klatek na sekundę.",
     "bbs.config.modifiers.geometry_max_vertices": "Zakrzywione kształty: wierzchołki formy",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Najwięcej wierzchołków, jakie może mieć struktura lub powtórzony blok, aby modyfikator taki jak Smear Frames mógł je wygiąć lub rozpuścić. Większa forma jest rozciągana w całości, o czym informuje panel modyfikatora. Wyższe wartości pozwalają na większe formy, których rysowanie w ruchu trwa dłużej.",
     "bbs.config.modifiers.geometry_min_weight": "Minimalna waga dla kończyn z geometrią",

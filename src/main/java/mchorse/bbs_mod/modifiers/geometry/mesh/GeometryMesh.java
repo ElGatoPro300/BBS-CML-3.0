@@ -97,9 +97,10 @@ public final class GeometryMesh
     /** @return the most parts to cut each edge into when there are that many faces: a power of 2, {@link #MAX_PARTS} for something of a usual size */
     public static int partsFor(int faces)
     {
+        int most = GeometryDetail.cells(MAX_CELLS);
         int parts = MAX_PARTS;
 
-        while (parts > 1 && (long) faces * parts * parts > MAX_CELLS)
+        while (parts > 1 && (long) faces * parts * parts > most)
         {
             parts /= 2;
         }

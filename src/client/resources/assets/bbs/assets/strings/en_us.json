@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "The format of the specular textures (_s) that the shader pack reads, used only when the mod cannot tell it from the pack. The mod first reads the RP_MODE option of the Complementary family and the name of SEUS packs. LabPBR keeps the emission in the alpha of the _s; SEUS keeps it in the blue. It only matters with a shader pack.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Curved shapes: detail",
+    "bbs.config.modifiers.geometry_detail-comment": "How finely the forms with many faces can be cut when a modifier curves them, like Smear Frames: 1 is the usual detail, and 2 allows twice as many faces. Higher values keep thin strands and smooth curves on big forms, but they are slower and take more memory: raise it before rendering a video. Lower values give more frames per second.",
     "bbs.config.modifiers.geometry_max_vertices": "Curved shapes: vertices of a form",
     "bbs.config.modifiers.geometry_max_vertices-comment": "The most vertices a structure or a repeated block can have for a modifier to curve or dissolve it, like Smear Frames. A bigger one is stretched whole, and the panel of the modifier says so. Higher values allow bigger forms and take longer to draw while they move.",
     "bbs.config.modifiers.geometry_min_weight": "Minimum weight for limbs with geometry",

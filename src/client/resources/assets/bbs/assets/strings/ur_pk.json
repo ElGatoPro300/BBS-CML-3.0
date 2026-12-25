@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "اسپیکیولر ٹیکسچرز (_s) کا فارمیٹ جو شیڈر پیک پڑھتا ہے؛ یہ صرف تب استعمال ہوتا ہے جب ماڈ اسے پیک سے معلوم نہ کر سکے۔ ماڈ پہلے Complementary خاندان کا RP_MODE آپشن اور SEUS پیکس کا نام پڑھتا ہے۔ LabPBR اخراجِ نور کو _s کے الفا چینل میں رکھتا ہے جبکہ SEUS نیلے چینل میں۔ یہ صرف شیڈر پیک کے ساتھ اہم ہے۔",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "خمیدہ شکلیں: تفصیل",
+    "bbs.config.modifiers.geometry_detail-comment": "جب Smear Frames جیسا موڈیفائر زیادہ سطحوں والے فارم کو موڑتا ہے تو انہیں کتنا باریک کاٹا جا سکتا ہے: 1 عام تفصیل ہے اور 2 دگنی سطحوں کی اجازت دیتا ہے۔ زیادہ قدریں بڑے فارم پر باریک لٹیں اور ہموار خم برقرار رکھتی ہیں، مگر سست ہیں اور زیادہ میموری لیتی ہیں: ویڈیو رینڈر کرنے سے پہلے اسے بڑھائیں۔ کم قدریں فی سیکنڈ زیادہ فریم دیتی ہیں۔",
     "bbs.config.modifiers.geometry_max_vertices": "خمیدہ شکلیں: فارم کے ورٹیکس",
     "bbs.config.modifiers.geometry_max_vertices-comment": "کسی ڈھانچے یا دہرائے گئے بلاک میں زیادہ سے زیادہ کتنے ورٹیکس ہو سکتے ہیں تاکہ Smear Frames جیسا موڈیفائر اسے موڑ یا تحلیل کر سکے۔ اس سے بڑا فارم پورا کھنچتا ہے اور موڈیفائر کا پینل یہ بتاتا ہے۔ زیادہ قدریں بڑے فارم کی اجازت دیتی ہیں اور حرکت کے دوران انہیں بنانے میں زیادہ وقت لگتا ہے۔",
     "bbs.config.modifiers.geometry_min_weight": "جیومیٹری والے اعضا کے لیے کم از کم وزن",

@@ -13,8 +13,9 @@ public final class GeometryQuadMesh
     private static final int[] CORNERS = {0, 1, 2, 0, 2, 3};
     private static final int TRIANGLES = CORNERS.length;
 
-    private final GeometryMesh mesh;
     private final int quads;
+    /** Cut into as many parts as the detail of the settings lets it. */
+    private GeometryMesh mesh;
     private Run last;
 
     /** The quads as one deform leaves them. */
@@ -96,6 +97,15 @@ public final class GeometryQuadMesh
         return triangles;
     }
 
+    private static GeometryMesh create(String bone, float[] corners, float[] normals, float[] uvs, int mostParts)
+    {
+        String[] bones = new String[corners.length / 3];
+
+        Arrays.fill(bones, bone);
+
+        return GeometryMesh.ofFaces(bones, corners, normals, uvs, List.of(new int[] {0, bones.length}), mostParts);
+    }
+
     /**
      * @param positions three for each corner, four corners for each quad
      * @param normals   the same
@@ -104,12 +114,9 @@ public final class GeometryQuadMesh
     public GeometryQuadMesh(String bone, float[] positions, float[] normals, float[] uvs)
     {
         float[] corners = triangles(positions, 3);
-        String[] bones = new String[corners.length / 3];
-
-        Arrays.fill(bones, bone);
 
         this.quads = positions.length / 12;
-        this.mesh = GeometryMesh.ofFaces(bones, corners, triangles(normals, 3), triangles(uvs, 2), List.of(new int[] {0, bones.length}), GeometryMesh.partsFor(this.quads));
+        this.mesh = create(bone, corners, triangles(normals, 3), triangles(uvs, 2), GeometryMesh.partsFor(this.quads));
     }
 
     /** @return the quads as a deform leaves them. The last ones are kept, as a form is drawn several times in a frame */
@@ -117,6 +124,13 @@ public final class GeometryQuadMesh
     {
         if (this.last == null || !this.last.key.equals(deform.key()))
         {
+            int mostParts = GeometryMesh.partsFor(this.quads);
+
+            if (this.quads > 0 && this.mesh.mostParts() != mostParts)
+            {
+                this.mesh = create(this.mesh.bone(0), this.mesh.positions(), this.mesh.normals(), this.mesh.uvs(), mostParts);
+            }
+
             this.last = new Run(this.mesh, this.quads, deform);
         }
 

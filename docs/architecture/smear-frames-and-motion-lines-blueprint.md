@@ -1529,7 +1529,7 @@ Found in the game with the film of sections 34 and 35: with *Irregularity* at 1 
 
 **Checked outside of the game:** the vertices of the tree (6 settings, 90 frames each) and of both players are the same to the last bit as with the former code, but for `steve_bends_3d` with strands of 0.25, and the buffers of the GPU have what they should. All the probes of the engine pass.
 
-**Limits.** A limb whose joint bends in each frame has new faces each time, so it does not gain from 36.2. A setting to choose the most cells is not done.
+**Limits.** A limb whose joint bends in each frame has new faces each time, so it does not gain from 36.2. The setting to choose the most cells is in section 38.
 
 ## 37. Strands of 0.25 again on the 3D players (2026-12-25)
 
@@ -1563,3 +1563,19 @@ With the limit of section 36 a 3D player had strands of 1 texel, and next to a n
 **Checked outside of the game:** pictures of three 3D players with four skins, from three sides, with and without strands and dissolve, and with every limb bent by its joint, against the ones with all the faces: 2 pixels of difference at most. The only one that changes is `alex_bends_3d` with Dissolve: her arms are 3 texels wide and the transparent layer had 4, so now the blocks fit the ones that are seen. 9,167 checks of textures: animated, transitions in each mode, layers, a file that is edited.
 
 **Limits.** The last eight shapes of a limb are kept, so a full outer layer at 0.25 takes some hundreds of MB while it moves. While more than eight 3D players with different skins smear at once, their faces are found again in each frame.
+
+## 38. The setting for the detail (2026-12-25)
+
+Asked for by the user, to keep the detail of big forms when a video is rendered, or to gain frames in a heavy scene: *Curved shapes: detail* (`geometry_detail`), from 0.125 to 8, 1 by default.
+
+**It multiplies, as each kind of form has a limit of its own** (`GeometryDetail`):
+
+| Kind | Cells with 1 |
+|---|---|
+| Cubic models and mobs, for the strands | 262,144 |
+| Structures, blocks, forms that are one thing and skinned models | 32,768 |
+| Flat images and texts | 16,384 |
+
+- **It changes at once**: it is in the key of every deform (`BoneDeform`), and the meshes that keep their limit make it again.
+- **The other setting stays apart.** *Curved shapes: vertices of a form* says which structures are too big to be curved at all.
+- **What does not change:** an edge has 16 parts at the most, so a form that has them already looks the same with more.

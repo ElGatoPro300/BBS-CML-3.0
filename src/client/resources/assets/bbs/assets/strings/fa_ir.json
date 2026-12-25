@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "قالب بافت‌های اسپکیولار (_s) که شیدر پک می‌خواند؛ فقط وقتی استفاده می‌شود که مود نتواند آن را از پک تشخیص دهد. مود ابتدا گزینه RP_MODE خانواده Complementary و نام پک‌های SEUS را می‌خواند. LabPBR نورافشانی را در کانال آلفای _s نگه می‌دارد و SEUS در کانال آبی. فقط با شیدر پک اهمیت دارد.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "شکل‌های خمیده: جزئیات",
+    "bbs.config.modifiers.geometry_detail-comment": "وقتی اصلاح‌گری مانند Smear Frames فرم‌های پروجه را خم می‌کند، تا چه حد ریز بریده شوند: ۱ جزئیات معمول است و ۲ دو برابر وجه را مجاز می‌کند. مقدارهای بالاتر رشته‌های نازک و خم‌های نرم را در فرم‌های بزرگ حفظ می‌کنند، اما کندترند و حافظهٔ بیشتری می‌گیرند: پیش از رندر ویدیو آن را بالا ببرید. مقدارهای پایین‌تر فریم بر ثانیهٔ بیشتری می‌دهند.",
     "bbs.config.modifiers.geometry_max_vertices": "شکل‌های خمیده: رأس‌های یک فرم",
     "bbs.config.modifiers.geometry_max_vertices-comment": "بیشترین تعداد رأسی که یک سازه یا بلوک تکرارشده می‌تواند داشته باشد تا اصلاح‌گری مانند Smear Frames آن را خم یا محو کند. فرم بزرگ‌تر به‌صورت یکپارچه کشیده می‌شود و پنل اصلاح‌گر این را اعلام می‌کند. مقدارهای بالاتر فرم‌های بزرگ‌تر را ممکن می‌کنند و هنگام حرکت، رسم آن‌ها بیشتر طول می‌کشد.",
     "bbs.config.modifiers.geometry_min_weight": "حداقل وزن برای اندام‌های دارای هندسه",

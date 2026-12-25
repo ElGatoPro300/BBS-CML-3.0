@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "셰이더 팩이 읽는 스페큘러 텍스처(_s)의 형식이며, 모드가 팩에서 이를 알아낼 수 없을 때만 사용됩니다. 모드는 먼저 Complementary 계열의 RP_MODE 옵션과 SEUS 팩의 이름을 확인합니다. LabPBR은 발광을 _s의 알파 채널에, SEUS는 파란색 채널에 저장합니다. 셰이더 팩을 사용할 때만 의미가 있습니다.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "곡선 형태: 세밀도",
+    "bbs.config.modifiers.geometry_detail-comment": "Smear Frames 같은 수정자가 면이 많은 폼을 구부릴 때 얼마나 잘게 나눌 수 있는지 정합니다. 1은 기본 세밀도이고 2는 면을 두 배까지 허용합니다. 값이 높을수록 큰 폼에서도 얇은 가닥과 부드러운 곡선이 유지되지만 더 느리고 메모리를 더 많이 사용합니다. 동영상을 렌더링하기 전에 높이세요. 값이 낮을수록 초당 프레임 수가 늘어납니다.",
     "bbs.config.modifiers.geometry_max_vertices": "곡선 형태: 폼의 정점 수",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Smear Frames 같은 수정자가 구조물이나 반복된 블록을 구부리거나 흩어지게 할 수 있는 최대 정점 수입니다. 더 큰 폼은 통째로 늘어나며 수정자 패널에 표시됩니다. 값이 높을수록 더 큰 폼을 허용하지만 움직이는 동안 그리는 시간이 길어집니다.",
     "bbs.config.modifiers.geometry_min_weight": "지오메트리가 있는 부위의 최소 가중치",

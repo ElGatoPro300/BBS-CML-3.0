@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "Das Format der Specular-Texturen (_s), die das Shader-Pack liest; es wird nur verwendet, wenn der Mod es nicht aus dem Pack ableiten kann. Der Mod liest zuerst die Option RP_MODE der Complementary-Familie und den Namen von SEUS-Packs. LabPBR legt die Emission im Alpha-Kanal des _s ab, SEUS im Blaukanal. Es spielt nur mit einem Shader-Pack eine Rolle.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Gebogene Formen: Detailgrad",
+    "bbs.config.modifiers.geometry_detail-comment": "Wie fein Formen mit vielen Flächen zerlegt werden dürfen, wenn ein Modifikator wie Smear Frames sie biegt: 1 ist der normale Detailgrad, 2 erlaubt doppelt so viele Flächen. Höhere Werte erhalten dünne Strähnen und glatte Kurven an großen Formen, sind aber langsamer und brauchen mehr Speicher: vor dem Rendern eines Videos erhöhen. Niedrigere Werte bringen mehr Bilder pro Sekunde.",
     "bbs.config.modifiers.geometry_max_vertices": "Gebogene Formen: Eckpunkte einer Form",
     "bbs.config.modifiers.geometry_max_vertices-comment": "Wie viele Eckpunkte eine Struktur oder ein wiederholter Block höchstens haben darf, damit ein Modifikator wie Smear Frames sie biegt oder auflöst. Eine größere wird als Ganzes gestreckt, und das Panel des Modifikators weist darauf hin. Höhere Werte erlauben größere Formen und brauchen länger zum Zeichnen, während sie sich bewegen.",
     "bbs.config.modifiers.geometry_min_weight": "Mindestgewicht für Glieder mit Geometrie",

@@ -65,9 +65,10 @@ public final class GeometryGrain
     /** @param cells how many there are with a size */
     private static float of(DoubleToLongFunction cells)
     {
+        int most = GeometryDetail.cells(MAX_CELLS);
         float size = SMALLEST;
 
-        for (int i = 0; i < DOUBLES && cells.applyAsLong(size) > MAX_CELLS; i++)
+        for (int i = 0; i < DOUBLES && cells.applyAsLong(size) > most; i++)
         {
             size *= 2F;
         }

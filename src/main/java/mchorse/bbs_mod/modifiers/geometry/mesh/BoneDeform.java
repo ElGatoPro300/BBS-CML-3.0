@@ -38,7 +38,7 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
 
         Matrix4f toBody = new Matrix4f(body.matrix()).invert();
         AABB box = body.box();
-        GeometryKey key = new GeometryKey().add(toRoot).add(chain.matrix() == null).add(body.matrix())
+        GeometryKey key = new GeometryKey().add(GeometryDetail.times()).add(toRoot).add(chain.matrix() == null).add(body.matrix())
             .add((float) box.x).add((float) box.y).add((float) box.z).add((float) box.w).add((float) box.h).add((float) box.d);
 
         for (GeometryDeform deform : chain.deforms())

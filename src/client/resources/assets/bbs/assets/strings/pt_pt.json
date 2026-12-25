@@ -692,6 +692,8 @@
     "bbs.config.modifiers.framebuffer_pbr_format_fallback-comment": "O formato das texturas especulares (_s) que o shader pack lê; só é usado quando o mod não o consegue deduzir do pack. Primeiro o mod lê a opção RP_MODE da família Complementary e o nome dos packs SEUS. O LabPBR guarda a emissão no alfa do _s; o SEUS guarda-a no azul. Só importa com um shader pack.",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr": "LabPBR",
     "bbs.config.modifiers.framebuffer_pbr_format_fallback.seus": "SEUS",
+    "bbs.config.modifiers.geometry_detail": "Formas curvas: detalhe",
+    "bbs.config.modifiers.geometry_detail-comment": "Com que finura as formas com muitas faces podem ser cortadas quando um modificador como o Smear Frames as curva: 1 é o detalhe normal, e 2 permite o dobro das faces. Valores mais altos mantêm madeixas finas e curvas suaves em formas grandes, mas são mais lentos e gastam mais memória: aumente-o antes de renderizar um vídeo. Valores mais baixos dão mais fotogramas por segundo.",
     "bbs.config.modifiers.geometry_max_vertices": "Formas curvas: vértices de uma forma",
     "bbs.config.modifiers.geometry_max_vertices-comment": "O máximo de vértices que uma estrutura ou um bloco repetido pode ter para que um modificador como o Smear Frames a curve ou dissolva. Uma maior é esticada por inteiro, e o painel do modificador avisa. Valores mais altos permitem formas maiores e demoram mais a desenhar enquanto elas se movem.",
     "bbs.config.modifiers.geometry_min_weight": "Peso mínimo para membros com geometria",

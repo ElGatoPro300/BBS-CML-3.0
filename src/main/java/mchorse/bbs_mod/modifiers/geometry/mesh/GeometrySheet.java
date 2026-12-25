@@ -196,7 +196,9 @@ public final class GeometrySheet
         int across = chooses ? this.blocks(deform, asked, whole, true) : 0;
         int down = chooses ? this.blocks(deform, asked, whole, false) : 0;
 
-        while (across * down > MAX_CELLS)
+        int cells = GeometryDetail.cells(MAX_CELLS);
+
+        while ((long) across * down > cells)
         {
             across = (across + 1) / 2;
             down = (down + 1) / 2;
@@ -206,7 +208,7 @@ public final class GeometrySheet
         float[] partXs = this.parts(deform, asked, most, true);
         float[] partYs = this.parts(deform, asked, most, false);
 
-        while (most > 1 && partXs.length * partYs.length > MAX_CELLS)
+        while (most > 1 && (long) partXs.length * partYs.length > cells)
         {
             most /= 2;
             partXs = this.parts(deform, asked, most, true);
@@ -396,7 +398,7 @@ public final class GeometrySheet
             blocks = Math.max(blocks, each.choosesBlocks() ? Math.min(each.blocks(asks), GeometryMesh.MAX_PARTS) : 0);
         }
 
-        return Math.min(MAX_CELLS, Math.round(blocks * times));
+        return Math.min(GeometryDetail.cells(MAX_CELLS), Math.round(blocks * times));
     }
 
     /** @return where each one of some equal parts of a side starts, and where the last one ends */
