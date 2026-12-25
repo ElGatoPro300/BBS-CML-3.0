@@ -112,6 +112,35 @@ final class SkinnedGeometrySource extends LimbGeometrySource
         return back.isFinite() ? new GeometryPiece.Part(bone, AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z), first) : parts.get(0);
     }
 
+    /**
+     * What the points a bone pulls are of. One that pulls some without being the main one of any (the twist of a forearm) has no faces: it takes the ones of the closest bone it hangs from,
+     * or of the first one that hangs from it, or its part of those points would stay out of the curve.
+     */
+    private GeometryPiece.Part bodyOf(BOBJBone bone)
+    {
+        GeometryPiece.Part body = this.faces(bone.name);
+
+        if (body != null || !this.skinned.boneDeformsMesh(bone.index))
+        {
+            return body;
+        }
+
+        for (BOBJBone parent = bone.parentBone; parent != null && body == null; parent = parent.parentBone)
+        {
+            body = this.faces(parent.name);
+        }
+
+        for (BOBJBone other : this.skinned.getArmature().orderedBones)
+        {
+            for (BOBJBone parent = other.parentBone; parent != null && body == null; parent = parent.parentBone)
+            {
+                body = parent == bone ? this.faces(other.name) : null;
+            }
+        }
+
+        return body;
+    }
+
     @Override
     void shape(FormGeometry geometry)
     {
@@ -119,7 +148,7 @@ final class SkinnedGeometrySource extends LimbGeometrySource
         {
             GeometryChain chain = geometry.chain(bone.name);
             /* The vertices are in the space of the armature once they are posed */
-            BoneDeform deform = chain == null || !chain.needsMesh() ? null : BoneDeform.of(chain, TURN, this.faces(bone.name));
+            BoneDeform deform = chain == null || !chain.needsMesh() ? null : BoneDeform.of(chain, TURN, this.bodyOf(bone));
             Matrix4f matrix = deform != null && deform.moves() ? null : geometry.bone(bone.name);
 
             /* Half a turn is its own way back */

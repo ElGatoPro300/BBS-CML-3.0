@@ -1,0 +1,96 @@
+# How to use the Smear Frames modifier
+
+> Operator guide. Design, phases and findings: [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). To write another modifier of this kind: [how-to-geometry-modifier.md](how-to-geometry-modifier.md).
+
+What moves fast is **stretched back along the way it came**, as in hand-drawn animation. The motion is read from the film (or from the live form), so there is nothing to draw: add the modifier, and a punch or a dash smears by itself. It goes away when the movement ends.
+
+It is in the **Deform** category, for films, animation states and the form editor.
+
+## Quick start
+
+1. Add **Smear Frames** to a replay. A dash already smears.
+2. For a punch, set the scope to **Limbs** and tick the arm. What hangs from it (the forearm, the item, the armor, its body parts) goes along.
+3. Change **Mode** to **Curved** if the arm swings: it leaves an arc.
+4. Key **Enabled** or the **Envelope** if you only want it in some moments.
+
+For several limbs with values of their own, use **Add smear by limb...** in the menu of the timeline or of the list of modifiers: mark the bones, and it makes the Smear, a Variables modifier and a track for each limb.
+
+## The two modes
+
+| Mode | What it does | Use it for |
+|---|---|---|
+| **Simple** (default) | The whole piece is stretched in one direction | Dashes, falls, projectiles, short hits |
+| **Curved** | Each point follows its own path. The shoulder stays and the hand is the last one | Swings, spins |
+
+In a straight movement both are the same. A turn is never drawn longer than half a turn.
+
+## Shape
+
+| Parameter | What it does |
+|---|---|
+| **Amount** | Times the length of the way it travelled. |
+| **Maximum length** | In blocks. 0 is no limit. |
+| **Lead** | 0 leaves it all behind; 1 puts it all in front. |
+| **Squash** | How much thinner it gets as it stretches. |
+
+## When it smears
+
+| Parameter | What it does |
+|---|---|
+| **Time window** | How many ticks back it looks. More ticks, a longer smear. |
+| **Measured by** | What has to be fast: the **speed**, the **rotation** or **either**. |
+| **Minimum speed**, **Speed range** | It starts at the first one and is complete when the second one is added. In blocks per tick: walking is about 0.22 and sprinting 0.28. |
+| **Minimum rotation**, **Rotation range** | The same in degrees per tick. |
+| **Motion that counts** | *World*: everything. *Follow position*: all but the travel of the actor (a spin on a moving horse). *Follow rotation*: only what moves inside the actor (a sword swing while running). *Own motion*: only what the form does from where it hangs. |
+| **Manual direction** | A vector instead of the motion. It works on a still pose too. |
+| **Separate bones** | Each bone goes by itself, and so do the body parts. For something big that hangs from a limb, as a tree in the hands. |
+
+A teleport or a cut makes no smear, and neither does the way before a sharp change of direction: a ball that bounces smears from the bounce on.
+
+## Ragged ends
+
+| Parameter | What it does |
+|---|---|
+| **Irregularity**, **Strand width** | Curved only. Some parts of the end are shorter, and how wide they are. |
+| **Dissolve** | The end goes away in pixels. |
+| **Dissolve start** | How far along the smear it begins. |
+| **Pixel block** | The side of what goes away, in pixels of the texture. |
+| **Seed** | Another pattern. Key it to make it flicker. |
+
+## With other modifiers
+
+The list is read from top to bottom.
+
+| Order | Result |
+|---|---|
+| Smear, then Trail or Array | Each copy has the smear of its own moment |
+| Trail or Array, then Smear | The same, with the values the Smear has now |
+| Smear and Step Interpolation, in any order | It goes from the previous held pose to the new one, and stays while the pose is held |
+| Smear and Shake | The shake counts as motion |
+| Two Smears on one limb | They add up |
+
+## Examples
+
+1. **A punch.** Limbs, the arm; Curved; window 2. Amount from 1 to 2.
+2. **A sword swing while running.** The same, with *Motion that counts* in Follow rotation.
+3. **A dash that vanishes.** Form; Simple; amount 2; Dissolve 1.
+4. **Animation in steps.** Step Interpolation of 2 or 3 ticks and a Smear: a smear frame in each step.
+5. **A spin of a head.** Limbs, the head; Curved; *Measured by* Rotation.
+6. **A pose for a picture.** Manual direction, with Z at 1.
+
+## Limits
+
+| Limit | What happens |
+|---|---|
+| Particles, lights, anchors and trails | They have no shape to stretch. Their body parts do smear. |
+| A body part on a limb in **Curved** | It is stretched straight, as in Simple, and stays on its limb. Held items and armor do follow the curve. In the **Form** scope the body part has a curve of its own. |
+| A structure or a repeated block that is very big | Over the limit in the settings (*Curved shapes: vertices of a form*, 100,000) it is stretched whole. The panel says so. |
+| A form that moves straight towards its own flat face | An image has no thickness, so nothing trails behind. |
+| The first person arm | It does not smear. |
+| Physics (hair, ropes) after a jump in the film | They cannot be worked out for the past, so they do not count until it plays. |
+| What a mob draws outside of its bones (the block of an enderman, the mushrooms of a mooshroom) | It goes with the whole form and not with a chosen limb. The line of a fishing rod is not curved. |
+| Colour masks | They are measured where each point is drawn, so on a curve they may slide a little. |
+| An outline (Geometry) on an FBX or glTF of several meshes | It goes around the first one, with or without a smear. |
+| The normal emoticons, dissolved with armor | One pixel in four of the armor goes in another place than the one of the skin. |
+| The ground | A smear can go through blocks. |
+| The hitbox, the shadow on the ground and the name | They do not stretch. The shadow of a shader pack does. |

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.smear.SmearMode;
@@ -71,7 +72,8 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
      */
     private static Rigid rigidOf(Form form)
     {
-        if (form == null || form instanceof ModelForm || form instanceof MobForm)
+        /* One with no body is not stretched at all: only what hangs from it is */
+        if (form == null || form instanceof ModelForm || form instanceof MobForm || !FormCapabilitiesBuilder.from(form).hasBody())
         {
             return null;
         }

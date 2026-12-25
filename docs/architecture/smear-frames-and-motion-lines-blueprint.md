@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8, SF8b, SF8c, SF9, SF10, SF11 and SF11b done** (2026-12-25): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
+> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8, SF8b, SF8c, SF9, SF10, SF11, SF11b and SF12 done** (2026-12-25): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
 > [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -483,8 +483,8 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - **The shared points are written out per corner** (`DeformedMesh`), so the soft queue and the sides of the shells go on with their ranges. The gain is kept on the CPU and given up in the data that is sent.
 - **`BoneDeform`** is what a limb takes to its draw: the chain, where the bone is and the key. It is in `GroupShape`, next to the matrix of Simple, so the poses that wait in a queue have it. When the chain has a matrix and also chooses cells, the mesh is only cut and the matrix does the rest (SF8).
 - **`LimbMeshes`** answers `ModelInstance#getDrawVao`, the box of a limb and the draw without a buffer: first the joint, then the deforms. It keeps the last 8 shapes of each limb, as the joints did, and finds them by their key and not by who asks, so the passes of a frame share one and a queued draw finds its own or makes it again.
-- **`GeometrySource#hasMesh`** says who can move points: only the cubic model for now. The effects read it in `GeometryContext#mesh`.
-- A twist or a taper later writes `move` and `cuts` and works in every form at once. That is the test of the design.
+- **`GeometrySource#hasMesh`** says who can move points: since SF11, everything that is not over the size limit. The effects read it in `GeometryContext#mesh`.
+- A twist or a taper later writes `move` and `cuts` and works in every form at once. That is the test of the design. **Passed in SF12** (section 30.2).
 - A bevel does not fit here and should not: it is of the **Edit** family. What it asks of these phases is in section 22.
 - **Measured outside the game:** a limb of 12 faces cut into 432 triangles, 35 µs; one that bends and is deformed but not cut, 80 µs; the same with 3,104 triangles, 420 µs; 2,048 triangles with no cuts, 280 µs; a face of 1,800 triangles whose shape key moves, 620 µs. The tangents and the sending are not in it.
 
@@ -511,7 +511,7 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 - **The same quads in one draw are worked out once.** An enchanted armor writes them again for its glint.
 - **Measured outside the game:** a sleeve in a wide swing 65 µs, and 150 µs for five passes of it; a sword of 100 quads, 120 µs.
 
-**Openness.** The contract is internal until a second geometry modifier has used it. Then it is documented for addons, which already register modifier types.
+**Openness.** The contract is internal until a second geometry modifier of the mod has used it. How to write one is in [how-to-geometry-modifier.md](how-to-geometry-modifier.md) since SF12, whose example is written outside of the packages of the mod, as an addon would.
 
 A deform with a matrix that keeps every cell costs nothing per vertex, which is how Simple works in every form. `GeometryTable` is filled by the walk that already
 exists; no new walk and no `instanceof` in a renderer.
@@ -700,7 +700,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF10** ✅ | Curved on flat forms (`FlatMesh`), extruded and fluid; the curve of the billboard reaches its outline and glint | **High** · reasoning medium. Many passes take the four corners |
 | **SF11** ✅ | Curved on BOBJ, emoticons and scene models, with no cuts: the hook after the skinning, shared points, the hull of the outline, the armor. Enough for a dense mesh | **Medium** · reasoning medium |
 | **SF11b** ✅ | The cuts of those meshes, for the coarse ones (the simple emoticons): buffers of their own, the ranges by bone, the alpha by vertex, and the edges between the materials of a scene | **High** · reasoning high |
-| **SF12** | Review of the limits, how-to page (with how to write a geometry modifier), in-game checklist | **Low** · reasoning low |
+| **SF12** ✅ | Review of the limits, how-to page (with how to write a geometry modifier), in-game checklist | **Low** · reasoning low |
 | **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
 | **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
 | **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
@@ -736,58 +736,61 @@ checked with throwaway fixtures, kept out of the commit:
 - `source(form)` has its bones only once they are posed. The chains are made after that, in `ModelFormWorldDraw`, where they are recorded.
 - The outline around every cube (`ModelFormCubeShells`, from `master`) draws the cubes by itself, so it is one more reader of section 7.
 
-In the game (the author, or on request):
+### 13.1 In the game
 
-- [ ] The panel in the form editor and in a film: each option, its tip, `Ctrl+Z`, the rows that come and go, and the tracks that follow them. Some other languages, one of them from right to left.
-- [ ] The numbers by default: a walk and a sprint without a smear, a punch and a dash with it.
-- [ ] A mob: a walk, a hit with an item in the hand, armor, a chosen arm (with its sleeve, for a player), *Separate bones*, half transparent, with an outline (Geometry). A boat and a minecart.
-- [ ] A BOBJ model, an emoticon with armor and an FBX or glTF one: whole and by limbs, with and without a shader pack; the joints stay closed.
-- [ ] An item, a block, a chest, a structure, an extruded image, a fluid and a label that move fast. A billboard that faces the camera: it stretches the way it moves, and does nothing when only the camera turns.
-- [ ] A Trail and an Array: each copy with its own smear, playing, after a jump and paused; a radial Array; the three kinds of frozen copy; on a form that is worn too.
-- [ ] A jump of the playhead in a long film: the same smear as playing (but for the physics), and no stutter while dragging it.
-- [ ] With the onion skin on, and while recording a replay that has a smear: the same smear as without them.
-- [ ] Open a film that is paused far from its start: the limbs smear from the first frame.
-- [ ] Pause, edit a key and move it: the smear follows. Step Interpolation of 2 and 5 ticks: the smear stays for the whole hold.
-- [ ] A form that is worn, an actor with no film, a model block that looks at the player and a projectile.
-- [ ] An outline (Geometry) around the form and around every cube, with a long smear: as thick as without it.
-- [ ] **After the second test:** the arm that turns 254 degrees in 2 ticks, in Simple and in Curved. The arm bends and keeps its thickness, the shoulder stays, nothing odd behind it, and it catches up little by little when it stops. The same going back and forth, while running, and with a sword.
-- [ ] **Curved** on a model with cubes, an OBJ and one whose limbs bend: a sword swing, a spin of the whole body, a head that turns. The leading side stays and the other one leaves an arc.
-- [ ] Curved with an outline (Geometry) around the form and around every cube, a gradient, glint, a colour mask, half transparent, and with a shader pack: nothing comes off the limb nor opens.
-- [ ] Curved with a sword, a block, a shield and a trident in the hand; armor with a trim, dyed and enchanted; elytra; a skull and a block on the head. They follow the curve of their limb, and the skin does not show through the armor.
-- [ ] The same half transparent, with a Glint modifier, with a shader pack, and with Sodium.
-- [ ] From Simple to Curved and back in the panel, the ragged ends, the notice on a mob, `Ctrl+Z`, and the tracks that come and go.
-- [ ] After SF6, with no smear: a model with cubes, an OBJ, one with shape keys and one whose limbs bend look as before, with and without a shader pack. The outline (Geometry) of a block, an item with volume (a block item) and a structure with a long smear is as thick as without it.
-- [ ] A body part with physics, a particle emitter and a rope on a limb that smears: they do not jump.
-- [ ] Two body parts on different bones, with an outline (Geometry) only on the first one: the second one stays on its bone, and the items keep their smear. The same with a translucent form.
-- [ ] A label that faces the camera, and a framebuffer with particles inside, on a limb that smears.
-- [ ] A model with several materials, with *Separate bones*. Elytra, a skull and a spyglass in use.
-- [ ] An arm swing with an item and armor, alone and while running, with the three options of motion.
-- [ ] The same frame reached by playing, by scrubbing and in an exported video.
-- [ ] **After the third test:** drag the paused film over the swing, forwards and backwards, slowly and fast, with an amount of 1 and of 5.1. The limb keeps its size in both modes, and each tick looks as it does when the film plays.
-- [ ] **SF8b:** two arms in one Smear with a different amount each, by rules; a limb no rule names keeps the value of the modifier; the bone of a body part; a copy of a Trail.
-- [ ] **SF8:** the swing with *Dissolve* at 1 and at 0.5, in Simple and in Curved: the shoulder is whole, the hand goes in pixels as big as the ones of the skin, and it comes together when it stops. With *Dissolve start* and *Pixel block*; with a sword, with armor, with an Outline (Geometry), with a glint, with a half transparent form and with a shader pack; dragging the paused film.
-- [ ] **SF8, after the review:** a dissolve on an arm with armor and with leggings, still and turning the camera: the holes of the armor are over the ones of the skin and nothing flickers. The same while the elbow bends.
-- [ ] **SF10, with no smear:** an image, a video, a framebuffer, an extruded image, a label, a sword in the hand and a fluid look as before, with and without a shader pack, and so do their glint and both outlines. A billboard with a curve now has its glint and its outlines curved too.
-- [ ] **SF11:** an emoticon (normal and simple), a BOBJ and an FBX or glTF one, in Curved and with *Dissolve*, whole and by limbs: the joints stay closed, the armor and what is held go along, and so does the outline. With and without a shader pack, and with half the opacity.
-- [ ] **SF11b:** a **simple** emoticon and its armor, in Curved and with *Dissolve*: the limbs bend smoothly and go away in pixels, and so does their outline. With a texture of its own for a limb, with a limb at half the opacity, with the glint and with the trim of an armor.
-- [ ] **SF11b:** an FBX or glTF model with several materials: no gap opens where two of them meet.
-- [ ] **SF11, with no smear:** the same models look as before.
-- [ ] **SF10, after the review:** a label with an outline that swings and dissolves: nothing shows in front of the letters, and the holes of both are in the same place. A sword and an extruded image that dissolve can be seen through.
-- [ ] **SF10, with a smear:** the same forms in Curved and with *Dissolve*, with an outline, with *Walls in flat parts* and with a glint. The outline stays as wide and does not come apart from the image. Also with half the opacity.
-- [ ] **SF8c:** make a Smear for two arms with the menu, key both variables and play it. Open it again, take one bone out and add another: the keys of the one that stays are there. Undo and redo in one step. The same in the form editor, in a film and in an animation state.
-- [ ] **SF9, Curved and dissolved:** a zombie that hits with a sword and wears armor; a player skin; a sheep with wool; an enderman with a block; a boat. A sword, a block, a chest and a shield as forms. A structure with stairs, glass, water and a chest. A repeated block. A label with a background, a shadow and an outline, facing the camera too.
-- [ ] **SF9, the rest:** the same half transparent, with No shading, with a glint, with both outlines (around the form and around every cube), with a shader pack and its shadow, and with Sodium. A structure over the limit: the notice of the panel, and the frame rate of a big one.
-- [ ] Under a Step of 4 ticks, and above and below a Trail and an Array.
-- [ ] A teleport and the first tick of a film.
-- [ ] Manual on a still pose, in the form editor and in a model block.
-- [ ] Each form of section 8, whole and as a body part, on a moving horse too.
-- [ ] Glint, both outlines, colour mask, soft opacity and No shading on a smeared limb.
-- [ ] Iris off and on with a pack: normals, normal maps and shadows.
-- [ ] Sodium on: mobs, items and blocks in Curved.
-- [ ] The dissolve on a skin of 64 and one of 128, on two arms that share their texture, with an outline and in the shadow.
-- [ ] A curved billboard with glint and both outlines, still and smeared.
-- [ ] Twenty actors that smear at once: frame time against the modifier off.
-- [ ] A film from before the series looks the same.
+For the author. Put together in SF12 from the notes of every phase, by what has to be on the screen. **The first two sessions say if it can go to `master`**; the rest can be done little by little.
+
+**Already confirmed by the author** (2026-12-24): the arm that turns 254 degrees in 2 ticks, in Simple and in Curved, and dragging the paused film over it.
+
+**Session 1: a film with a player (cubic model)**
+
+- [ ] With the values by default: a walk and a sprint without a smear, a punch and a dash with it.
+- [ ] The swing going back and forth, while running, with a sword and with armor. The arm bends and keeps its thickness, the shoulder stays, and it catches up little by little when it stops.
+- [ ] A spin of the whole body, and a head that turns. The three options of *Motion that counts* in a swing while running.
+- [ ] *Dissolve* at 1 and at 0.5, in both modes, with *Dissolve start* and *Pixel block*: the shoulder is whole, the holes of the armor are over the ones of the skin, and nothing flickers when only the camera turns or the elbow bends.
+- [ ] The same frame reached by playing, by dragging and in an exported video. A film that opens paused far from its start.
+- [ ] A Step Interpolation of 2 and of 5 ticks: the smear stays for the whole hold. A teleport and the first tick make none.
+- [ ] A film from before the series looks the same. The models, items, images and mobs with no smear too, with and without a shader pack.
+
+**Session 2: the other forms, in Curved and with Dissolve**
+
+- [ ] **Emoticons**, normal and **simple**, with armor and an item, whole and by limbs: the joints stay closed, and the simple ones bend smoothly and go away in pixels. A texture of its own on a limb, a limb at half the opacity, a glint, and a trim on the armor.
+- [ ] **A BOBJ, an FBX and a glTF model**, one of them with several materials: no gap where two of them meet. None of the last two was tried outside the game.
+- [ ] **OBJ**, a model with shape keys, one whose limbs bend, and one with several materials and *Separate bones*.
+- [ ] **Mobs:** a zombie with a sword and armor, a player skin with its sleeve, a sheep, an enderman with a block, a boat and a minecart.
+- [ ] **Items and blocks:** a sword, a block, a chest, a shield, a trident; in the hand and as forms. Elytra, a skull and a spyglass in use.
+- [ ] **A structure** with stairs, glass, water and a chest, and a repeated block. One over the limit: the notice of the panel, and the frame rate of a big one.
+- [ ] **Flat ones:** an image, a video, a framebuffer, an extruded image, a label with a background and a shadow, and a fluid. A billboard with a curve. One that faces the camera does nothing when only the camera turns.
+
+**Session 3: how it is drawn**
+
+- [ ] Both outlines (around the form and around every cube), with a long smear: as thick as without it, with the same holes as the form, also with *Walls in flat parts* and on a label. No jerk with an image of 1024 pixels.
+- [ ] Two body parts with an outline only on the first one: the second one stays on its bone.
+- [ ] Glint, colour mask, gradient, half transparent and No shading.
+- [ ] A shader pack on and off: normals, normal maps, the shadow, and the parallax of an item.
+- [ ] Sodium on: mobs, items and blocks.
+- [ ] The dissolve on a skin of 64 and one of 128 pixels.
+
+**Session 4: with the rest of the mod**
+
+- [ ] A Trail and an Array, above and below the Smear: playing, after a jump and paused; a radial Array; the three kinds of frozen copy.
+- [ ] *Smear by limb*: make one for two arms, key both variables and play it; open it again, take one bone out and add another. Undo and redo in one step. In the form editor, in a film and in an animation state.
+- [ ] Two arms with a different amount by rules; the bone of a body part; a copy of a Trail.
+- [ ] Physics, a rope, a particle emitter, a label that faces the camera and a framebuffer with particles, on a limb that smears: they do not jump.
+- [ ] A form that is worn, an actor with no film, a model block that looks at the player, a projectile, and all of it on a moving horse.
+- [ ] The onion skin on, and while recording a replay that has a smear.
+
+**Session 5: the panel**
+
+- [ ] Each option, its tip, `Ctrl+Z`, the rows and tracks that come and go. From Simple to Curved and back. *Manual direction* on a still pose and in a model block.
+- [ ] A form with no body (particles, a light) with a body part: no notice about its faces.
+- [ ] Some other languages, one of them from right to left.
+
+**Session 6: how long it takes** (with the profiler, line *motion evaluations*)
+
+- [ ] Twenty actors that smear at once, against the modifier off.
+- [ ] A jump in a long film with a long Trail: no stutter while dragging it.
+- [ ] A mesh of many triangles, and a coarse FBX with an outline.
 
 ## 14. Risks and limits
 
@@ -797,8 +800,8 @@ In the game (the author, or on request):
 - **Structures.** 100,000 vertices are about 10 ms per frame and not the 2 of section 16.4, which left out the normals and writing the faces. Hence the limit, that the user can lower.
 - **Sodium** writes vertices by a fast path (`RecolorVertexSodiumConsumer` exists for that). The deforming consumer does not take part in it, so the slow path is used while it smears, as with the recorder of `MobQuadSorter`.
 - **Shader packs** that keep the previous position of each vertex (motion blur, temporal antialiasing) do not know about the smear.
-- **A fast turn.** A window that covers more than half a turn folds the fan over itself. The path is cut at 180 degrees.
-- **A body part that goes along with a curved limb** (Limb scope) is stretched as in Simple: it is a form with its own way of being drawn. In the Form scope it has a curve of its own.
+- **A fast turn.** A smear is never longer than half a turn, or it would fold over itself. The limb may have turned more: 254 degrees in 2 ticks were tried in the game.
+- **A body part that goes along with a curved limb** (Limb scope) is stretched as in Simple: it is a form with its own way of being drawn. In the Form scope it has a curve of its own. How it could follow the limb is in section 30.3.
 - **The parallax of a shader pack on a curved item or armor** can be off: the pack works out the middle of the texture of each quad by itself, and the quads are cut.
 - **An elbow that bends a lot while the shoulder swings** can still leave some ring thinner (in about one of 14 random cases outside the game).
 - **A sharp change of direction** would fold the mesh over itself with no turn at all, a known fault of the method of SMEAR (section 19.3). The path ends there (section 5.1). What is lost, the part before a bounce, goes away little by little (D-SF29).
@@ -1076,7 +1079,7 @@ Cutting the eyes as a cube would make about 5,100 points where 816 are enough. N
 ### 21.3 What it asks for
 
 - **In a dense mesh the cost is the repeated points, not the cuts.** The skinned meshes keep three corners per triangle with nothing shared: 15,000 for the emoticon, when a closed mesh has about a sixth of different places. It is why SF11 shares them.
-- **It leaves the skinning on the GPU while it smears** (it is used from 2,048 corners on), so a dense model pays that too. To measure in SF11 with the 5,000 triangles of the emoticon and with an FBX of 50,000.
+- **It leaves the skinning on the GPU while it smears** (it is used from 2,048 corners on), so a dense model pays that too. Measured in SF11: 1.2 ms for 5,000 triangles and 9.6 ms for 80,000 (section 28.2).
 - **No size limit for models** (D-SF20). A dense model in Curved stays in Curved, whatever it costs. SF11 measures it to make it cheaper, not to decide for the user.
 - **The hull of the outline** of a BOBJ (`OutlineBobjHull`) does a skinning of its own, so it needs the same hook, or the outline would stay behind.
 - **The edges between materials.** Each material of a scene is a mesh apart that knows nothing of its neighbour. The rule by edge is what keeps them together, as long as both look at the place at rest and not at the order of the corners.
@@ -1344,3 +1347,35 @@ A model of 500 to 3,000 **big** faces (scenery, more than a character) takes abo
 
 - **The normal emoticons** have faces of about a texel that are not on the grid of the texels, so their armor and their skin lose the same texels in 3 of 4 places. In the simple ones it is more than 9 of 10.
 - **The outline of a scene model** goes around its first mesh only, as before.
+
+## 30. SF12 ✅: review of the limits, guides and checklist
+
+### 30.1 Every limit, looked at again in the code
+
+| Limit | Now |
+|---|---|
+| A form with no body and with body parts said that it was stretched as in Simple | **Fixed.** It is not stretched: only its body parts are, and there is no notice |
+| Skinned models: a bone that pulls some points without being the main one of any (the twist of a forearm) took part with the matrix of Simple and not with the curve | **Fixed** (`SkinnedGeometrySource#bodyOf`). Found with the example of the guide: 37 vertices of Steve were up to 0.025 blocks off, now under 0.0001. In a rig with twist bones it would have been a pinch |
+| "Only the cubic model can move its points", "the path is cut at 180 degrees" and others | They were out of date, and are corrected in their sections |
+| A body part on a curved limb is stretched straight | It can be done and is worth it. It is a phase of its own (section 30.3) |
+| The outline (Geometry) of an FBX or glTF of several meshes goes around the first one, and the box of its gradients is the one of that mesh | Older than the Smear and there without it. It is of the outlines, and apart |
+| Colour masks slide a little on a curved form | It stays, and it is so on **every** form, cubic models too: the shader measures them where a point is drawn (`bbsColorViewPosition`). The place at rest would have to go with each vertex through all the programs. The gradient of an outline on a cubic model is measured at rest and does not slide |
+| The mushrooms of a mooshroom, the block of an enderman, the line of a fishing rod | They stay. The game draws them with no bone, or with no faces |
+| Physics after a jump, collision with the ground, the first person arm | They stay, as decided |
+
+### 30.2 The guides
+
+- [how-to-modifier-smear-frames.md](how-to-modifier-smear-frames.md), for who uses it.
+- [how-to-geometry-modifier.md](how-to-geometry-modifier.md), for who writes another one. **Its example is a twist, and it is the test of the design** (section 7): three small classes from outside the mod. The very code of the guide was compiled and run through the limb mesh, the vertex stream, the flat grid and
+  the skinned mesh, 200 random boxes and two emoticons turned up to 500 degrees. No gap, and each point within 0.0001 blocks of where the maths says; a flat form, which is a grid, within 0.06 while it turns 200 degrees.
+
+### 30.3 Proposed: a body part that follows the curve of its limb (SF12b)
+
+**Not decided.** Today `FormGeometry#bodyParts` gives the nearest matrix, and it goes in the stack. A model or a sword that is a **body part** of the hand is a common way to work, and next to a curved arm it is seen straight.
+
+- `GeometryAbove` would take the **chain** of the limb and the matrix from the root of the body part to the root of the form it hangs from.
+- `GeometryChains` puts it at the end of the chain of every bone of the body part, as a deform that takes the points to that other space, runs the ones of the limb there and brings them back. `cuts`, `keeps` and the key go through the same matrix.
+- It is one place, before the four adapters, so they need nothing. A form that cannot move its points goes on taking the matrix.
+- **What to look at:** what follows a place and not a face (physics, ropes, particles, `posedMatrix`), a form that faces the camera, the body parts of a body part, and the outline of a group.
+
+It is of the size of SF7b.

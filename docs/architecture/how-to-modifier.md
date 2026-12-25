@@ -14,7 +14,9 @@
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md)  
 > **Clip workspace / `CLIP` scope (Landed C0–C5):**
 > [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) ·
-> [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)
+> [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
+> **A modifier that changes the shape of a form (Deform):**
+> [how-to-geometry-modifier.md](how-to-geometry-modifier.md)
 
 This guide is for **core contributors and addon authors** who want to introduce a
 new modifier type: data model, evaluation behavior, editor UI, and (when needed)
