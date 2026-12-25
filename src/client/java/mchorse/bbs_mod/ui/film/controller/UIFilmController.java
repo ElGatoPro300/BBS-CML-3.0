@@ -4,10 +4,12 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.api.client.events.EditorViewportEvents;
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.CameraPreviewTimeline;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.FilmActorHistory;
 import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -275,10 +277,11 @@ public class UIFilmController extends UIElement
         this.editorController = new FilmEditorController(this.panel.getData(), this);
         this.editorController.createEntities();
 
-        IntObjectMap<IEntity> entities = this.panel.getRunner().getContext().entities;
+        CameraClipContext context = this.panel.getRunner().getContext();
 
-        entities.clear();
-        entities.putAll(this.editorController.getEntities());
+        context.entities.clear();
+        context.entities.putAll(this.editorController.getEntities());
+        context.history = new FilmActorHistory(this.editorController);
     }
 
     public IntObjectMap<IEntity> getEntities()

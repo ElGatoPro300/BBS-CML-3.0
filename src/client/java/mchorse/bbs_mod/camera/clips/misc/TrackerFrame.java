@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
+import mchorse.bbs_mod.camera.clips.ActorPose;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
@@ -17,6 +18,8 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import io.netty.util.collection.IntObjectMap;
+
+import java.util.function.Function;
 
 /**
  * The frame of reference of a tracked bone: everything {@link TrackerClientClip}
@@ -62,21 +65,23 @@ public class TrackerFrame
     private final Matrix3d angleDelta = new Matrix3d();
 
     /**
-     * Resolve the frame of the given bone (attachment group) of the given entity.
+     * Resolve the frame of the given bone (attachment group) of the given actor. When the actor is followed
+     * from the past, its body is placed where it was, but the bones have the pose of now.
      *
+     * @param bones collects the bones of the form of the actor at its live transition
      * @param cx camera position X the resulting matrices are relative to
      * @return {@code null} when the entity has no form, or the form has no such group
      */
-    public static TrackerFrame resolve(IntObjectMap<IEntity> entities, IEntity entity, String group, double cx, double cy, double cz, float transition)
+    public static TrackerFrame resolve(IntObjectMap<IEntity> entities, ActorPose actor, Function<ActorPose, MatrixCache> bones, String group, double cx, double cy, double cz)
     {
-        Form form = entity == null ? null : entity.getForm();
+        Form form = actor == null ? null : actor.live().getForm();
 
         if (form == null)
         {
             return null;
         }
 
-        MatrixCache map = FormUtilsClient.collectMatrices(form, entity, transition);
+        MatrixCache map = bones.apply(actor);
         String resolvedGroup = group == null ? "" : group;
 
         /* Different morphs don't share bone names — fall back so target blends
@@ -97,8 +102,8 @@ public class TrackerFrame
             }
         }
 
-        Matrix4f formTransform = BaseFilmController.getMatrixForRenderWithRotation(entity, cx, cy, cz, transition);
-        Pair<Matrix4f, Float> totalMatrix = BaseFilmController.getTotalMatrix(entities, form.anchor.get(), formTransform, cx, cy, cz, transition, 0);
+        Matrix4f formTransform = BaseFilmController.getMatrixForRenderWithRotation(actor.entity(), cx, cy, cz, actor.transition());
+        Pair<Matrix4f, Float> totalMatrix = BaseFilmController.getTotalMatrix(entities, form.anchor.get(), formTransform, cx, cy, cz, actor.liveTransition(), 0);
 
         if (totalMatrix.a != null)
         {
@@ -111,6 +116,12 @@ public class TrackerFrame
         }
 
         return new TrackerFrame(cx, cy, cz, formTransform);
+    }
+
+    /** The bones of the form of an actor as they are now. */
+    public static MatrixCache collectBones(ActorPose actor)
+    {
+        return FormUtilsClient.collectMatrices(actor.live().getForm(), actor.live(), actor.liveTransition());
     }
 
     private TrackerFrame(double cx, double cy, double cz, Matrix4f boneTransform)

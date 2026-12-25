@@ -105,11 +105,11 @@ public class DragClip extends ComponentClip
 
         this.original.copy(position);
 
-        if (!context.applyUnderneath(offset + (int) start, start % 1F, this.current) && first > 0)
+        if (!context.applyUnderneathAt(offset + (int) start, start % 1F, this.current) && first > 0)
         {
             /* Nothing plays there: what it held comes from the clips before */
             first = 0;
-            context.applyUnderneath(offset, 0F, this.current);
+            context.applyUnderneathAt(offset, 0F, this.current);
         }
 
         position.copy(this.current);
@@ -120,7 +120,7 @@ public class DragClip extends ComponentClip
             {
                 float tick = i / rate;
 
-                context.applyUnderneath(offset + (int) tick, tick % 1F, this.current);
+                context.applyUnderneathAt(offset + (int) tick, tick % 1F, this.current);
                 this.follow(position, factor);
             }
 
@@ -129,7 +129,7 @@ public class DragClip extends ComponentClip
 
             if (rest > 0.0001F)
             {
-                context.applyUnderneath(context.ticks, context.transition, this.current);
+                context.applyUnderneathAt(context.ticks, context.transition, this.current);
                 this.follow(position, 1F - (float) Math.pow(1F - factor, rest));
             }
         }

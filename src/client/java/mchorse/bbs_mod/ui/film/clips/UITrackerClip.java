@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.clips;
 
+import mchorse.bbs_mod.camera.clips.ActorPose;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.TrackerFrame;
 import mchorse.bbs_mod.camera.data.Angle;
@@ -343,8 +344,10 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
         }
 
         IntObjectMap<IEntity> entities = panel.getController().getEntities();
-        TrackerFrame frame = TrackerFrame.resolve(entities, entities.get(selector), group,
-            position.point.x, position.point.y, position.point.z, context.getTransition());
+        IEntity entity = entities.get(selector);
+        ActorPose actor = entity == null ? null : ActorPose.live(entity, context.getTransition());
+        TrackerFrame frame = TrackerFrame.resolve(entities, actor, TrackerFrame::collectBones, group,
+            position.point.x, position.point.y, position.point.z);
 
         if (frame != null && this.clip.relative.get())
         {

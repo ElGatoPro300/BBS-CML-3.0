@@ -55,6 +55,9 @@ public abstract class BaseFilmController
     public boolean paused;
     public int exception = -1;
 
+    /** The tick the entities were last moved to. */
+    private int entityTick;
+
     private final FilmReplayMotionFx motionFx = new FilmReplayMotionFx();
     private final FilmRopeSounds ropeSounds = new FilmRopeSounds();
     private final FishingParticlePlayback fishingParticles = new FishingParticlePlayback();
@@ -170,8 +173,22 @@ public abstract class BaseFilmController
         this.updateEntities(this.getTick());
     }
 
+    /** The time of the film the entities are shown at. */
+    protected double getEntityTime(float transition)
+    {
+        return this.entityTick - 1D + transition;
+    }
+
+    /** Whether the keyframes tell where the entity was. */
+    protected boolean hasActorHistory(IEntity entity)
+    {
+        return true;
+    }
+
     protected void updateEntities(int ticks)
     {
+        this.entityTick = ticks;
+
         FilmEvents.TICK_BEFORE.invoker().onFilmTick(this, ticks);
         MorphMountSync.assignMountTargets(this.entities, this.film.replays.getList(), ticks);
 

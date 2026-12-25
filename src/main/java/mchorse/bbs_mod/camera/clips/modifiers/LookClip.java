@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.camera.clips.modifiers;
 
+import mchorse.bbs_mod.camera.clips.ActorPose;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
@@ -9,8 +10,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.interps.Lerps;
-
-import java.util.List;
 
 /**
  * Look modifier
@@ -43,12 +42,12 @@ public class LookClip extends EntityClip
     @Override
     public void applyClip(ClipContext context, Position position)
     {
-        List<IEntity> entities = this.getEntities(context);
+        ActorPose actor = this.getActor(context);
 
         boolean atBlock = this.atBlock.get();
         boolean forward = this.forward.get();
 
-        if (entities.isEmpty() && !(atBlock || forward))
+        if (actor == null && !(atBlock || forward))
         {
             return;
         }
@@ -80,14 +79,11 @@ public class LookClip extends EntityClip
         }
         else
         {
-            double size = entities.size();
+            IEntity entity = actor.entity();
 
-            for (IEntity entity : entities)
-            {
-                x += Lerps.lerp(entity.getPrevX(), entity.getX(), context.transition) / size;
-                y += Lerps.lerp(entity.getPrevY(), entity.getY(), context.transition) / size;
-                z += Lerps.lerp(entity.getPrevZ(), entity.getZ(), context.transition) / size;
-            }
+            x = Lerps.lerp(entity.getPrevX(), entity.getX(), actor.transition());
+            y = Lerps.lerp(entity.getPrevY(), entity.getY(), actor.transition());
+            z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), actor.transition());
         }
 
         Point point = this.offset.get();
@@ -198,7 +194,7 @@ public class LookClip extends EntityClip
     {
         int tick = (int) Math.floor(time);
 
-        if (!context.applyUnderneath(tick, (float) (time - tick), this.sample))
+        if (!context.applyUnderneathAt(tick, (float) (time - tick), this.sample))
         {
             return false;
         }

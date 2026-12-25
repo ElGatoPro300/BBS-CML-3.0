@@ -14,7 +14,18 @@ import java.util.function.Predicate;
 
 public class CameraClipContext extends ClipContext<CameraClip, Position>
 {
+    /** Ticks under which the actors are considered to be in the present. */
+    private static final double PRESENT = 1E-4D;
+
     public IntObjectMap<IEntity> entities = new IntObjectHashMap<>();
+
+    /** Where the {@link #entities} were. Without it the clips only follow their present. */
+    public ActorHistory history;
+
+    /** How many ticks ago the actors are followed, see {@link #applyUnderneathAt}. */
+    private double actorLag;
+    private float liveTransition;
+
     private Position lastPosition = new Position();
     private Map<Clip, Position> snapshots = new HashMap<>();
     private boolean captureSnapshots;
@@ -33,8 +44,53 @@ public class CameraClipContext extends ClipContext<CameraClip, Position>
     public ClipContext setup(int ticks, int relativeTick, float transition, int currentLayer)
     {
         this.snapshots.clear();
+        this.actorLag = 0D;
+        this.liveTransition = transition;
 
         return super.setup(ticks, relativeTick, transition, currentLayer);
+    }
+
+    /** Whether the clips are being evaluated for another time than the one shown. */
+    public boolean isPast()
+    {
+        return Math.abs(this.actorLag) > PRESENT;
+    }
+
+    /** Where to follow the actor of the replay at the index, {@code null} when there isn't one. */
+    public ActorPose getActor(int index)
+    {
+        IEntity entity = index < 0 ? null : this.entities.get(index);
+
+        if (entity == null)
+        {
+            return null;
+        }
+
+        if (!this.isPast())
+        {
+            return ActorPose.live(entity, this.transition);
+        }
+
+        ActorPose pose = this.history == null ? null : this.history.sample(index, this.actorLag, this.liveTransition);
+
+        return pose == null ? ActorPose.live(entity, this.liveTransition) : pose;
+    }
+
+    @Override
+    public boolean applyUnderneathAt(int ticks, float transition, Position position)
+    {
+        double lag = this.actorLag;
+
+        this.actorLag += (double) this.ticks - ticks + this.transition - transition;
+
+        try
+        {
+            return super.applyUnderneathAt(ticks, transition, position);
+        }
+        finally
+        {
+            this.actorLag = lag;
+        }
     }
 
     @Override

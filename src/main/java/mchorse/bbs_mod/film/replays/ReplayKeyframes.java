@@ -809,52 +809,12 @@ public class ReplayKeyframes extends ValueGroup
 
         if (position)
         {
-            float tx = time.of("x", tick);
-            float ty = time.of("y", tick);
-            float tz = time.of("z", tick);
-
-            entity.setVelocity(this.vX.interpolate(tx).floatValue(), this.vY.interpolate(ty).floatValue(), this.vZ.interpolate(tz).floatValue());
-            entity.setPreviousVelocity(this.vX.interpolate(time.of("x", tick - 1)).floatValue(), this.vY.interpolate(time.of("y", tick - 1)).floatValue(), this.vZ.interpolate(time.of("z", tick - 1)).floatValue());
-            entity.setFallDistance(this.fall.interpolate(tick).floatValue());
-
-            KeyframeSegment<Double> x = this.x.findSegment(tx);
-            Vector2d xx = this.getPrev(x, this.x.interpolate(time.of("x", tick - 1)), tx);
-            KeyframeSegment<Double> y = this.y.findSegment(ty);
-            Vector2d yy = this.getPrev(y, this.y.interpolate(time.of("y", tick - 1)), ty);
-            KeyframeSegment<Double> z = this.z.findSegment(tz);
-            Vector2d zz = this.getPrev(z, this.z.interpolate(time.of("z", tick - 1)), tz);
-
-            entity.setPosition(xx.x, yy.x, zz.x);
-            entity.setPrevX(xx.y);
-            entity.setPrevY(yy.y);
-            entity.setPrevZ(zz.y);
+            this.applyPosition(tick, entity, time);
         }
 
         if (rotation)
         {
-            float tYaw = time.of("yaw", tick);
-            float tPitch = time.of("pitch", tick);
-            float tHead = time.of("headYaw", tick);
-            float tBody = time.of("bodyYaw", tick);
-
-            KeyframeSegment<Double> yaw = this.yaw.findSegment(tYaw);
-            Vector2d yyaw = this.getPrev(yaw, this.yaw.interpolate(time.of("yaw", tick - 1)), tYaw);
-            KeyframeSegment<Double> pitch = this.pitch.findSegment(tPitch);
-            Vector2d ppitch = this.getPrev(pitch, this.pitch.interpolate(time.of("pitch", tick - 1)), tPitch);
-            KeyframeSegment<Double> headYaw = this.headYaw.findSegment(tHead);
-            Vector2d hheadYaw = this.getPrev(headYaw, this.headYaw.interpolate(time.of("headYaw", tick - 1)), tHead);
-            KeyframeSegment<Double> bodyYaw = this.bodyYaw.findSegment(tBody);
-            Vector2d bbodyYaw = this.getPrev(bodyYaw, this.bodyYaw.interpolate(time.of("bodyYaw", tick - 1)), tBody);
-
-            entity.setYaw((float) yyaw.x);
-            entity.setPitch((float) ppitch.x);
-            entity.setHeadYaw((float) hheadYaw.x);
-            entity.setBodyYaw((float) bbodyYaw.x);
-
-            entity.setPrevYaw((float) yyaw.y);
-            entity.setPrevPitch((float) ppitch.y);
-            entity.setPrevHeadYaw((float) hheadYaw.y);
-            entity.setPrevBodyYaw((float) bbodyYaw.y);
+            this.applyRotation(tick, entity, time);
         }
 
         /* Motion and fall distance */
@@ -922,6 +882,63 @@ public class ReplayKeyframes extends ValueGroup
     public HandBobbingTimeline.Frame getHandBobbing(int tick)
     {
         return this.playerAnimation.getHandBobbing(tick);
+    }
+
+    /** Places the entity where the replay is at the tick, without its actions, items and the rest of its channels. */
+    public void applyMovement(int tick, IEntity entity, ChannelTime time)
+    {
+        this.applyPosition(tick, entity, time);
+        this.applyRotation(tick, entity, time);
+    }
+
+    private void applyPosition(int tick, IEntity entity, ChannelTime time)
+    {
+        float tx = time.of("x", tick);
+        float ty = time.of("y", tick);
+        float tz = time.of("z", tick);
+
+        entity.setVelocity(this.vX.interpolate(tx).floatValue(), this.vY.interpolate(ty).floatValue(), this.vZ.interpolate(tz).floatValue());
+        entity.setPreviousVelocity(this.vX.interpolate(time.of("x", tick - 1)).floatValue(), this.vY.interpolate(time.of("y", tick - 1)).floatValue(), this.vZ.interpolate(time.of("z", tick - 1)).floatValue());
+        entity.setFallDistance(this.fall.interpolate(tick).floatValue());
+
+        KeyframeSegment<Double> x = this.x.findSegment(tx);
+        Vector2d xx = this.getPrev(x, this.x.interpolate(time.of("x", tick - 1)), tx);
+        KeyframeSegment<Double> y = this.y.findSegment(ty);
+        Vector2d yy = this.getPrev(y, this.y.interpolate(time.of("y", tick - 1)), ty);
+        KeyframeSegment<Double> z = this.z.findSegment(tz);
+        Vector2d zz = this.getPrev(z, this.z.interpolate(time.of("z", tick - 1)), tz);
+
+        entity.setPosition(xx.x, yy.x, zz.x);
+        entity.setPrevX(xx.y);
+        entity.setPrevY(yy.y);
+        entity.setPrevZ(zz.y);
+    }
+
+    private void applyRotation(int tick, IEntity entity, ChannelTime time)
+    {
+        float tYaw = time.of("yaw", tick);
+        float tPitch = time.of("pitch", tick);
+        float tHead = time.of("headYaw", tick);
+        float tBody = time.of("bodyYaw", tick);
+
+        KeyframeSegment<Double> yaw = this.yaw.findSegment(tYaw);
+        Vector2d yyaw = this.getPrev(yaw, this.yaw.interpolate(time.of("yaw", tick - 1)), tYaw);
+        KeyframeSegment<Double> pitch = this.pitch.findSegment(tPitch);
+        Vector2d ppitch = this.getPrev(pitch, this.pitch.interpolate(time.of("pitch", tick - 1)), tPitch);
+        KeyframeSegment<Double> headYaw = this.headYaw.findSegment(tHead);
+        Vector2d hheadYaw = this.getPrev(headYaw, this.headYaw.interpolate(time.of("headYaw", tick - 1)), tHead);
+        KeyframeSegment<Double> bodyYaw = this.bodyYaw.findSegment(tBody);
+        Vector2d bbodyYaw = this.getPrev(bodyYaw, this.bodyYaw.interpolate(time.of("bodyYaw", tick - 1)), tBody);
+
+        entity.setYaw((float) yyaw.x);
+        entity.setPitch((float) ppitch.x);
+        entity.setHeadYaw((float) hheadYaw.x);
+        entity.setBodyYaw((float) bbodyYaw.x);
+
+        entity.setPrevYaw((float) yyaw.y);
+        entity.setPrevPitch((float) ppitch.y);
+        entity.setPrevHeadYaw((float) hheadYaw.y);
+        entity.setPrevBodyYaw((float) bbodyYaw.y);
     }
 
     /**
