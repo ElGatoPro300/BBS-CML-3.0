@@ -465,6 +465,12 @@ public final class GeometrySurface
         }
     }
 
+    /** The same for one whose key is not known: it is what the mesh itself is. */
+    public void add(DeformedMesh mesh, Matrix4f toRoot)
+    {
+        this.add(mesh, toRoot, new GeometryKey().add(Arrays.hashCode(mesh.rest())).add(Arrays.hashCode(mesh.positions())));
+    }
+
     public boolean isEmpty()
     {
         return this.limbs.isEmpty();

@@ -163,7 +163,23 @@ public final class CarriedDeform implements MeshDeform
         Vector3f away = new Vector3f();
 
         System.arraycopy(over, 0, both, positions.length, over.length);
-        GeometryDriver.run(new GeometryPoints(points.bone(), both, null, this.there(points.deform())), this.chain);
+
+        /* A point and the one it is over are in the same place of the patterns: thin strands change in the little there is between them */
+        BoneDeform limb = this.there(points.deform()).limb();
+        float[] rests = new float[both.length];
+
+        for (int i = 0; i < over.length; i += 3)
+        {
+            limb.rest(away.set(over[i], over[i + 1], over[i + 2]), null);
+
+            for (int axis = 0; axis < 3; axis++)
+            {
+                rests[i + axis] = away.get(axis);
+                rests[over.length + i + axis] = away.get(axis);
+            }
+        }
+
+        GeometryDriver.run(new GeometryPoints(points.bone(), both, null, limb, rests), this.chain);
 
         for (int i = 0; i < positions.length; i += 3)
         {

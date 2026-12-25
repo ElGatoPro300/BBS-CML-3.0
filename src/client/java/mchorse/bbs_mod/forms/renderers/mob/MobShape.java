@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.QuadRoute;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
@@ -212,7 +213,11 @@ public final class MobShape
             }
         }
 
-        return whole == null && bones.isEmpty() && points.isEmpty() ? null : new MobShape(whole, bones, points);
+        MobShape shape = whole == null && bones.isEmpty() && points.isEmpty() ? null : new MobShape(whole, bones, points);
+
+        source.setShape(shape);
+
+        return shape;
     }
 
     /**
@@ -394,6 +399,25 @@ public final class MobShape
     private static boolean isInStack()
     {
         return current == null || current.item || current.shape.whole != null;
+    }
+
+    /** @return the parts of the mob as they were drawn, for what is stuck to them; empty when they were not yet, or a matrix does some of it */
+    GeometrySurface surface()
+    {
+        GeometrySurface surface = new GeometrySurface();
+
+        if (this.whole == null && this.bones.isEmpty())
+        {
+            this.parts.values().forEach((placed) ->
+            {
+                if (placed.stream() != null)
+                {
+                    placed.stream().addTo(surface);
+                }
+            });
+        }
+
+        return surface;
     }
 
     private MobShape(Matrix4f whole, Map<String, Matrix4f> bones, Map<String, Points> points)

@@ -4,6 +4,8 @@ import org.joml.Math;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import java.util.Arrays;
+
 /** CPU deformation of immutable mesh data, independent of the graphics backend. */
 public final class BOBJSkinning
 {
@@ -67,6 +69,27 @@ public final class BOBJSkinning
     public boolean updatePose(Matrix4f[] matrices)
     {
         return this.updatePose(matrices, null);
+    }
+
+    /** Whether the pose there is now is this one. */
+    public boolean isPosed(Matrix4f[] matrices)
+    {
+        if (!this.initialized || this.palette.length != matrices.length * 16)
+        {
+            return false;
+        }
+
+        float[] matrix = new float[16];
+
+        for (int bone = 0; bone < matrices.length; bone++)
+        {
+            if (!Arrays.equals(matrices[bone].get(matrix), 0, 16, this.palette, bone * 16, bone * 16 + 16))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @param shapes what of each matrix changes the shape of its bone ({@link BOBJArmature#shapes}), as the normals do not follow it like the points do */

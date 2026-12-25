@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -25,6 +26,9 @@ public final class MobGeometrySource implements GeometrySource
     private final Supplier<List<GeometryPiece.Part>> bodyParts;
     /** {@link #grain}, or 0 when nobody asked for it. */
     private float grain;
+    /** What is done to it, and its parts as they were drawn, once they are. */
+    private MobShape shape;
+    private GeometrySurface surface;
 
     /**
      * @param skeleton  {@code null} for an entity without bones
@@ -43,6 +47,23 @@ public final class MobGeometrySource implements GeometrySource
     public Collection<String> bones()
     {
         return this.skeleton == null ? List.of() : this.skeleton.getParts().keySet();
+    }
+
+    void setShape(MobShape shape)
+    {
+        this.shape = shape;
+    }
+
+    /** All that hangs from a mob hangs from the whole of it, whatever part it is over. */
+    @Override
+    public GeometrySurface surface(String bone)
+    {
+        if (this.surface == null || this.surface.isEmpty())
+        {
+            this.surface = this.shape == null ? null : this.shape.surface();
+        }
+
+        return this.surface;
     }
 
     /** @return the bones, and the name of what is drawn with none of them */

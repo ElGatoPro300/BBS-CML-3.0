@@ -53,7 +53,8 @@ A teleport or a cut makes no smear, and neither does the way before a sharp chan
 **Stick body parts** (in Shape, not animated, on by default) is for what is put on the skin: an image or a framebuffer over the eyes, a badge, glasses. They follow the surface they hang from with the same strands and the same holes.
 
 - It is for what is near: all of it inside of the box of the limb, made twice as big. Something bigger or further (a tree, a sword) smears by itself.
-- Any *Strand width* works on the models of BBS and of Blockbench. On mobs and on emoticons use 2 or more, or the face goes through the image.
+- Any *Strand width* works, on models, emoticons and mobs.
+- It follows the closest layer: an image right over the skin goes with the skin, and one over the hat goes with the hat.
 - Leave the image a little in front of the skin, about 0.1 pixels. Much further, and it moves away in a curve.
 - What a body part does by itself does not smear then.
 

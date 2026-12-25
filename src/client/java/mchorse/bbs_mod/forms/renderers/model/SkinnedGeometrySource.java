@@ -9,6 +9,8 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -17,7 +19,9 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 
 /**
@@ -30,6 +34,7 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     private static final Matrix4f TURN = new Matrix4f().rotateY(MathUtils.PI);
 
     private final BOBJModel skinned;
+    private final Map<String, GeometrySurface> surfaces = new HashMap<>();
 
     SkinnedGeometrySource(ModelInstance model, BOBJModel skinned, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
     {
@@ -117,6 +122,30 @@ final class SkinnedGeometrySource extends LimbGeometrySource
         AABB box = faces.box();
 
         return new GeometryPiece.Part(bone, new AABB(-box.x - box.w, box.y, -box.z - box.d, box.w, box.h, box.d), new Matrix4f(faces.matrix()).mul(TURN));
+    }
+
+    /** It is made once: a body part with the same model poses it in another way. */
+    @Override
+    public GeometrySurface surface(String bone)
+    {
+        BOBJBone at = this.skinned.getArmature().bones.get(bone);
+
+        return at == null ? null : this.surfaces.computeIfAbsent(bone, (name) ->
+        {
+            GeometrySurface surface = new GeometrySurface();
+
+            for (BOBJModelVAO mesh : this.skinned.getVaos())
+            {
+                DeformedMesh faces = mesh.facesOf(at.index);
+
+                if (faces != null)
+                {
+                    surface.add(faces, TURN);
+                }
+            }
+
+            return surface;
+        });
     }
 
     private static GeometryPiece.Part together(String bone, List<GeometryPiece.Part> parts)

@@ -1628,7 +1628,7 @@ Asked for by the user after section 39: strands under 1 texel too, and the optio
 | Strands of 0.5 | 62 % → 6 % | 63 % → 3 % |
 | Strands of 0.25 | 69 % → 11 % | 64 % → 3 % |
 
-**Who has it.** The cubic models, as their mesh is made before the body parts are drawn (`GeometrySource#surface`). It is taken before any of them, as one with the same model would pose it in another way. Mobs, skinned models and forms without bones go on with the maths of section 39, but for the finer cut of the limb: there, strands of 1 or less do not match.
+**Who has it.** The cubic models, as their mesh is made before the body parts are drawn (`GeometrySource#surface`). It is taken before any of them, as one with the same model would pose it in another way. Mobs and skinned models have it since section 41. Forms without bones go on with the maths of section 39, but for the finer cut of the limb: there, strands of 1 or less do not match.
 
 **What is stuck and what is not.** With the option on for everybody, a tree in the hands of a player cannot be taken for a badge. A body part is stuck when all of it is inside of the box of the faces it hangs from, made twice as big (`FormGeometry#isOver`). The rest goes as it did before section 39. `GeometryChains` has what is done to both.
 
@@ -1644,3 +1644,38 @@ Asked for by the user after section 39: strands under 1 texel too, and the optio
 - **Faces that are not rectangles**, as the ones of a mesh head, were looked for by the rectangle around them, and the image jumped from one to another. Now by their outline. In a ball of triangles, with strands of 0.5 and a dash, the longest cell goes from 67 times to 15; it is 13 with the maths alone.
 - **A structure was not loaded when it was measured for the first time**, so a big one was stuck in its first frame.
 - **What hangs from something stuck** is cut as fine as it, and the faces are only prepared when something has changed.
+
+## 41. The real faces of mobs and skinned models, and a dash with a spin (2026-12-25)
+
+Asked for by the user: the two limits that section 40 left.
+
+**Skinned models.** `BOBJModelVAO` keeps what the modifiers left (`SkinnedMesh.Shape`, with `posed`, where the vertices were before), and `SkinnedMesh#facesOf` takes out the triangles that go with a bone the most. It is only used when the mesh still has the pose and the deforms of the armature: a draw that waits in a queue has not made it yet, and then the maths of section 39 are used.
+
+**Mobs.** What the game writes is cut quad by quad, and each `GeometryStream` still has it after the draw (`GeometryQuads.Run#faces`). `MobShape#surface` puts together all the parts, as a body part of a mob hangs from the whole of it. A translucent mob that waits in a queue uses the maths too.
+
+**The pattern is read once.** A point of an image and the one of the skin under it took the strands from two places, 0.08 texels apart. In front of the box of the limb both were taken to its side, but the skin under a hat is inside of that box. With thin strands they moved apart. Now both have the place of the skin (`CarriedDeform#follow`). It was wrong in the cubic models too.
+
+**A dash and a spin at once.**
+
+- With strands of more than 2 texels the image was cut into too few parts. Now it is cut as if they were of 2.
+- More than half of what was left was not lost at all: the smear turns the face around and it is seen from inside, where an image that is outside has to be hidden. The measurements of this section only count what is seen from outside.
+- Taking the image out along the normal of each triangle was tried, and it was worse (from 6 % to 44 % with strands of 1).
+
+**Hidden by the face, before and now**, for an image 0.08 texels over it, in the Form scope with a dash and a spin at once, the worst case:
+
+| Strands | Emoticon with joints, skin under the hat | Simple emoticon, the same | Mob |
+|---|---|---|---|
+| None | 20 % → 6 % | 4 % → 5 % | 8 % → 12 % |
+| 2 | 51 % → 3 % | 71 % → 2 % | 66 % → 3 % |
+| 1 | 42 % → 2 % | 61 % → 5 % | 10 % → 1 % |
+| 0.5 | 32 % → 1 % | 59 % → 4 % | 47 % → 15 % |
+| 0.25 | 52 % → 1 % | 91 % → 9 % | 78 % → 9 % |
+
+A cubic head goes from 1 % to 16 % in the same measurement, wherever the image is.
+
+**Limits.**
+
+- **The holes of *Dissolve* on a mob** are not the ones of its skin: an image measures them on the box of the whole mob, and each part on its own. The image is not torn, but it can miss where the skin is, and the other way.
+- **Forms without bones** (an item, a block, a structure) go on with the maths.
+
+**Checked outside of the game:** the emoticons with the real files of two models and their own buffers; the mobs with parts of the game written through `MobShape`, where every vertex that was written is one of the surface; and all the probes of the engine.

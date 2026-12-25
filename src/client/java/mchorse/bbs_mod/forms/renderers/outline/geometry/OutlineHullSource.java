@@ -78,7 +78,7 @@ final class OutlineHullSource
 
             if (deforms == null || body == null)
             {
-                return new SkinnedMesh.Shape(this.positions, this.normals, null, null);
+                return new SkinnedMesh.Shape(this.positions, this.normals, null, null, null);
             }
 
             this.skin = this.skin == null ? body.createSkin(this.lit) : this.skin;

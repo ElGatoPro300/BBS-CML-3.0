@@ -85,6 +85,34 @@ public final class GeometryQuads
             moved.writeQuads(sink);
         }
 
+        /**
+         * @return where all the quads that were written were and are, with nothing left out, or {@code null} when there is none. It is not for drawing
+         */
+        public DeformedMesh faces()
+        {
+            List<DeformedMesh> meshes = this.moved.values().stream().map((moved) -> moved.write().whole()).toList();
+            int corners = meshes.stream().mapToInt(DeformedMesh::corners).sum();
+            float[] positions = new float[corners * 3];
+            float[] rest = new float[corners * 3];
+            int[] sources = new int[corners / 3];
+            int at = 0;
+
+            for (int i = 0; i < meshes.size(); i++)
+            {
+                DeformedMesh mesh = meshes.get(i);
+
+                System.arraycopy(mesh.positions(), 0, positions, at * 3, mesh.positions().length);
+                System.arraycopy(mesh.rest(), 0, rest, at * 3, mesh.rest().length);
+                /* A quad is one face */
+                Arrays.fill(sources, at / 3, (at + mesh.corners()) / 3, i);
+                at += mesh.corners();
+            }
+
+            float[] none = new float[0];
+
+            return corners == 0 ? null : new DeformedMesh(positions, rest, none, none, none, sources, new int[] {0}, new int[] {corners}, null);
+        }
+
         /** @return the matrix that does the most alike around a point of the space of the faces */
         public Matrix4f near(Vector3f point)
         {

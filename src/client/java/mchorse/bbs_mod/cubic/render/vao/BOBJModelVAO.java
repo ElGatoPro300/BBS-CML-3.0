@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
@@ -69,6 +70,8 @@ public class BOBJModelVAO
     /** The mesh for the geometry modifiers that move its points, made the first time one does, and what they did to the one that is there now. */
     private SkinnedMesh skin;
     private GeometryKey deformKey;
+    /** What they left, with nothing left out, while the mesh has the pose it was made for; {@code null} when they moved nothing. */
+    private SkinnedMesh.Shape moved;
     private boolean tangentsValid;
     private BOBJGpuSkinning gpuSkinning;
     private boolean gpuAttempted;
@@ -165,6 +168,7 @@ public class BOBJModelVAO
             this.gpuSkinning.deform(this.armature.matrices, this.whole.positions(), this.whole.normals());
             this.drawn = this.whole;
             this.cut = null;
+            this.moved = null;
             this.geometryOnGPU = true;
             this.geometryDirty = false;
             this.tangentsValid = false;
@@ -185,7 +189,7 @@ public class BOBJModelVAO
             this.tangentsValid = false;
         }
 
-        SkinnedMesh.Shape shape = deforms == null || !updateGeometry ? new SkinnedMesh.Shape(this.tmpVertices, this.tmpNormals, null, null) : this.deform(this.skin(), deforms, shapes, this.tmpVertices, this.tmpNormals);
+        SkinnedMesh.Shape shape = deforms == null || !updateGeometry ? new SkinnedMesh.Shape(this.tmpVertices, this.tmpNormals, null, null, null) : this.deform(this.skin(), deforms, shapes, this.tmpVertices, this.tmpNormals);
 
         if (updateGeometry)
         {
@@ -200,14 +204,34 @@ public class BOBJModelVAO
 
         if (updateGeometry)
         {
+            this.moved = shape.posed() == null ? null : shape;
+
             if (shape.kept() != null)
             {
+                if (this.moved != null)
+                {
+                    this.moved = new SkinnedMesh.Shape(shape.positions().clone(), shape.normals(), shape.kept(), shape.cut(), shape.posed());
+                }
+
                 SkinnedMesh.leaveOut(shape.kept(), shape.positions());
             }
 
             this.drawn.uploadPose(shape.positions(), shape.normals());
             this.geometryDirty = false;
         }
+    }
+
+    /** @return the faces of a bone as they were drawn, a copy, or {@code null} when nothing moved them, or what is there now is not the pose of the armature: the draw waits, or was another one */
+    public DeformedMesh facesOf(int bone)
+    {
+        BoneDeform[] deforms = this.armature.deforms();
+
+        if (this.moved == null || deforms == null || !this.skinning.isPosed(this.armature.matrices) || !Objects.equals(this.deformKey, SkinnedMesh.key(deforms)))
+        {
+            return null;
+        }
+
+        return this.skin().facesOf(bone, this.moved.cut(), this.moved.posed(), this.moved.positions());
     }
 
     /** Draws from now on the mesh with its faces cut, or the one of the file for {@code null}. */

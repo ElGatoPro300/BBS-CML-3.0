@@ -35,8 +35,9 @@ public final class SkinnedMesh
      * @param positions three for each vertex
      * @param kept      whether each triangle is drawn, or {@code null} when all of them are. The others are still there, see {@link SkinnedMesh#leaveOut}
      * @param cut       what the vertices are, when they are not the ones of the file any more; {@code null} when they are
+     * @param posed     the vertices before the modifiers moved them, or {@code null} when they did not
      */
-    public record Shape(float[] positions, float[] normals, boolean[] kept, SkinnedCut cut)
+    public record Shape(float[] positions, float[] normals, boolean[] kept, SkinnedCut cut, float[] posed)
     {}
 
     private final float[] rest;
@@ -51,6 +52,8 @@ public final class SkinnedMesh
     /** The other triangle of the same face for each one, or itself. */
     private final int[] partners;
     private final SkinnedCut whole;
+    /** The bone each triangle goes with the most; made when it is asked for. */
+    private int[] strongest;
     private SkinnedCutter cutter;
 
     /** @return what the mesh depends on besides its pose, or {@code null} when nothing is done to its points */
@@ -418,15 +421,60 @@ public final class SkinnedMesh
         float[] moved = cut == this.whole ? positions : cut.mix(positions, 3);
         float[] turned = cut == this.whole ? normals : cut.mix(normals, 3);
 
+        float[] before = moves ? moved.clone() : null;
+
         if (moves)
         {
-            float[] before = moved.clone();
 
             cut.move(deforms, this.rest, scales, cut == this.whole ? before : positions, moved);
             cut.turn(before, moved, turned);
         }
 
-        return new Shape(moved, turned, kept, cut == this.whole ? null : cut);
+        return new Shape(moved, turned, kept, cut == this.whole ? null : cut, before);
+    }
+
+    /**
+     * The triangles that go with a bone more than with any other, for what is stuck to them.
+     *
+     * @param cut       the one of the {@link Shape}
+     * @param posed     the same
+     * @param positions the same, before any triangle is left out
+     * @return a mesh with only where its triangles were and are: it is not for drawing
+     */
+    public DeformedMesh facesOf(int bone, SkinnedCut cut, float[] posed, float[] positions)
+    {
+        SkinnedCut now = cut == null ? this.whole : cut;
+        int[] sources = new int[posed.length / 9];
+        float[] rest = new float[posed.length];
+        float[] moved = new float[posed.length];
+        int count = 0;
+
+        if (this.strongest == null)
+        {
+            this.strongest = new int[this.partners.length];
+
+            Arrays.setAll(this.strongest, this::strongest);
+        }
+
+        for (int triangle = 0; triangle < this.partners.length; triangle++)
+        {
+            if (this.strongest[triangle] != bone)
+            {
+                continue;
+            }
+
+            for (int i = now.first(triangle); i < now.first(triangle + 1); i++)
+            {
+                System.arraycopy(posed, i * 9, rest, count * 9, 9);
+                System.arraycopy(positions, i * 9, moved, count * 9, 9);
+                sources[count] = Math.min(triangle, this.partners[triangle]);
+                count += 1;
+            }
+        }
+
+        float[] none = new float[0];
+
+        return new DeformedMesh(Arrays.copyOf(moved, count * 9), Arrays.copyOf(rest, count * 9), none, none, none, Arrays.copyOf(sources, count), new int[] {0}, new int[] {count * 3}, null);
     }
 
     private SkinnedCutter cutter()

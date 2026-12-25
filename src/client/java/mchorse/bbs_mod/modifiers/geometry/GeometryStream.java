@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 
 import net.minecraft.client.render.VertexConsumer;
 
@@ -127,6 +129,17 @@ public final class GeometryStream
         BoneDeform deform = this.within(matrix);
 
         return deform == null ? null : of(this.source, deform, matrix);
+    }
+
+    /** Adds all that was written until now, for what is stuck to it. */
+    public void addTo(GeometrySurface surface)
+    {
+        DeformedMesh faces = this.quads.faces();
+
+        if (faces != null)
+        {
+            surface.add(faces, this.deform.toRoot());
+        }
     }
 
     GeometryQuads.Run quads()

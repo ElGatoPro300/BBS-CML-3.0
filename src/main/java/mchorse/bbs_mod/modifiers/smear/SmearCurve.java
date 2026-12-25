@@ -38,6 +38,8 @@ public final class SmearCurve implements MeshDeform
     private static final int SIZE = 12;
     /** How many times finer than its strands something stuck to a limb is cut: its edges are not where the ones of the limb are, and between them one would go through the other. */
     private static final int STUCK = 16;
+    /** Wide strands need cells as small as the ones of 2 texels do: what they have to follow are the faces. */
+    private static final float WIDE = 2F / GeometryEdge.TEXELS;
 
     /** The way of each motion, from the one of the limb itself to the one of what everything hangs from. */
     private final Way[] ways;
@@ -256,7 +258,7 @@ public final class SmearCurve implements MeshDeform
             return cuts;
         }
 
-        float finer = stuck ? this.noise.size() / STUCK : this.noise.size();
+        float finer = stuck ? Math.min(this.noise.size(), WIDE) / STUCK : this.noise.size();
 
         return Math.max(cuts, GeometryGrain.parts(edge.length(), Math.max(finer, this.grain)));
     }

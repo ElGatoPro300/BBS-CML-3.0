@@ -209,3 +209,7 @@ if it does not, the panel of the Smear says that it is only stretched. A rendere
 - A joint that bends, a limb with half its weight, and two of your modifiers one after the other, in both orders.
 - A cubic model, an emoticon, a mob, an image and a block. With an outline (Geometry), half transparent and with a shader pack.
 - The time of it with a model of many triangles.
+
+## What is stuck to a limb
+
+`GeometryEffect#sticksBodyParts` takes along the body parts that are over a limb (`FormGeometry#isOver`), in every scope, and `MeshDeform#sticks` makes them follow the faces as they are drawn (`GeometrySurface`) instead of the same maths. Every deform of the chain has to stick for that. A renderer gives those faces with `GeometrySource#surface`; without them, a deform that measures something on the limb asks for it with `GeometryPoints#ofLimb`. `SmearCurve` is the example.
