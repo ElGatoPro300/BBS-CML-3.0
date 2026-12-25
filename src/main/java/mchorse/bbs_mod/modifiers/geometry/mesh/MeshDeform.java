@@ -71,6 +71,12 @@ public interface MeshDeform extends GeometryDeform
         return 0;
     }
 
+    /** Whether what is stuck to a limb loses the blocks the faces of the limb lose under it, and not the ones it would by itself. */
+    default boolean sticksBlocks()
+    {
+        return false;
+    }
+
     /** Whether a block is drawn. */
     default boolean keeps(GeometryBlock block, BoneDeform bone)
     {

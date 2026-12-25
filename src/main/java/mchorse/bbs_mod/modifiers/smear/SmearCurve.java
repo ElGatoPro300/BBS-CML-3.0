@@ -270,6 +270,12 @@ public final class SmearCurve implements MeshDeform
     }
 
     @Override
+    public boolean sticksBlocks()
+    {
+        return this.sticks;
+    }
+
+    @Override
     public boolean choosesBlocks()
     {
         return this.tip != null;

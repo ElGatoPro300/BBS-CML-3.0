@@ -155,6 +155,24 @@ final class CutRest
         return this.whole.at(pick(positions, this.cornerPlaces), pick(normals, this.cornerNormals));
     }
 
+    /** @return the same mesh with nothing left out, which says what would be */
+    DeformedMesh writeWhole(float[] positions, float[] normals, boolean[] kept)
+    {
+        DeformedMesh mesh = this.write(positions, normals, null);
+        boolean[] drawn = new boolean[mesh.sources().length];
+
+        for (int cell = 0, triangle = 0; cell < this.cut.cellCount(); cell++)
+        {
+            for (int second = 1; second + 1 < this.cut.pointsOf(cell).length; second++)
+            {
+                drawn[triangle] = kept[cell];
+                triangle += 1;
+            }
+        }
+
+        return mesh.drawn(drawn);
+    }
+
     private void gatherCorners()
     {
         int count = 0;

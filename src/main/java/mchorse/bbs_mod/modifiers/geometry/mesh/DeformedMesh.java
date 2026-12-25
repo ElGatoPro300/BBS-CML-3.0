@@ -13,9 +13,10 @@ import java.util.function.Supplier;
  * @param sources   for each triangle, the one it was cut from
  * @param first     the first corner of each piece
  * @param count     the corners of each piece; 0 for one that is all left out
+ * @param drawn     for each triangle of a mesh with nothing left out, whether it is really drawn; {@code null} when all of them are
  * @param unholed   gives the same mesh with nothing left out, or {@code null} when it is this one ({@link #whole})
  */
-public record DeformedMesh(float[] positions, float[] rest, float[] normals, float[] uvs, float[] middles, int[] sources, int[] first, int[] count, Supplier<DeformedMesh> unholed)
+public record DeformedMesh(float[] positions, float[] rest, float[] normals, float[] uvs, float[] middles, int[] sources, int[] first, int[] count, boolean[] drawn, Supplier<DeformedMesh> unholed)
 {
     /** Takes the triangles in the order of their pieces. */
     static final class Writer
@@ -79,7 +80,7 @@ public record DeformedMesh(float[] positions, float[] rest, float[] normals, flo
         {
             return new DeformedMesh(
                 Arrays.copyOf(this.positions, this.corners * 3), Arrays.copyOf(this.rest, this.corners * 3), Arrays.copyOf(this.normals, this.corners * 3),
-                Arrays.copyOf(this.uvs, this.corners * 2), Arrays.copyOf(this.middles, this.corners * 2), Arrays.copyOf(this.sources, this.corners / 3), this.first, this.count, null
+                Arrays.copyOf(this.uvs, this.corners * 2), Arrays.copyOf(this.middles, this.corners * 2), Arrays.copyOf(this.sources, this.corners / 3), this.first, this.count, null, null
             );
         }
     }
@@ -87,15 +88,34 @@ public record DeformedMesh(float[] positions, float[] rest, float[] normals, flo
     /** The same triangles somewhere else; the rest is shared. */
     DeformedMesh at(float[] positions, float[] normals)
     {
-        return new DeformedMesh(positions, this.rest, normals, this.uvs, this.middles, this.sources, this.first, this.count, this.unholed);
+        return new DeformedMesh(positions, this.rest, normals, this.uvs, this.middles, this.sources, this.first, this.count, this.drawn, this.unholed);
     }
 
     DeformedMesh holed(Supplier<DeformedMesh> unholed)
     {
-        return new DeformedMesh(this.positions, this.rest, this.normals, this.uvs, this.middles, this.sources, this.first, this.count, unholed);
+        return new DeformedMesh(this.positions, this.rest, this.normals, this.uvs, this.middles, this.sources, this.first, this.count, null, unholed);
     }
 
-    /** @return the mesh with the blocks that are left out too, for what follows its surface: it goes on over the holes */
+    /** A mesh with only where its triangles were and are, for what is stuck to them: it is not for drawing. */
+    static DeformedMesh surface(float[] positions, float[] rest, int[] sources, boolean[] drawn)
+    {
+        float[] none = new float[0];
+
+        return new DeformedMesh(positions, rest, none, none, none, sources, new int[] {0}, new int[] {positions.length / 3}, drawn, null);
+    }
+
+    DeformedMesh drawn(boolean[] drawn)
+    {
+        return new DeformedMesh(this.positions, this.rest, this.normals, this.uvs, this.middles, this.sources, this.first, this.count, drawn, this.unholed);
+    }
+
+    /** Whether there is something of it, drawn or not. */
+    boolean hasFaces()
+    {
+        return this.unholed != null || this.positions.length > 0;
+    }
+
+    /** @return the mesh with the blocks that are left out too, and which ones they are ({@link #drawn()}), for what follows its surface: it goes on over the holes */
     public DeformedMesh whole()
     {
         return this.unholed == null ? this : this.unholed.get();

@@ -425,7 +425,6 @@ public final class SkinnedMesh
 
         if (moves)
         {
-
             cut.move(deforms, this.rest, scales, cut == this.whole ? before : positions, moved);
             cut.turn(before, moved, turned);
         }
@@ -436,17 +435,17 @@ public final class SkinnedMesh
     /**
      * The triangles that go with a bone more than with any other, for what is stuck to them.
      *
-     * @param cut       the one of the {@link Shape}
-     * @param posed     the same
-     * @param positions the same, before any triangle is left out
-     * @return a mesh with only where its triangles were and are: it is not for drawing
+     * @param shape what was done to the mesh, with its positions before any triangle is left out
      */
-    public DeformedMesh facesOf(int bone, SkinnedCut cut, float[] posed, float[] positions)
+    public DeformedMesh facesOf(int bone, Shape shape)
     {
-        SkinnedCut now = cut == null ? this.whole : cut;
+        SkinnedCut now = shape.cut() == null ? this.whole : shape.cut();
+        float[] positions = shape.positions();
+        float[] posed = shape.posed() == null ? positions : shape.posed();
         int[] sources = new int[posed.length / 9];
         float[] rest = new float[posed.length];
         float[] moved = new float[posed.length];
+        boolean[] drawn = new boolean[sources.length];
         int count = 0;
 
         if (this.strongest == null)
@@ -468,13 +467,12 @@ public final class SkinnedMesh
                 System.arraycopy(posed, i * 9, rest, count * 9, 9);
                 System.arraycopy(positions, i * 9, moved, count * 9, 9);
                 sources[count] = Math.min(triangle, this.partners[triangle]);
+                drawn[count] = shape.kept() == null || shape.kept()[i];
                 count += 1;
             }
         }
 
-        float[] none = new float[0];
-
-        return new DeformedMesh(Arrays.copyOf(moved, count * 9), Arrays.copyOf(rest, count * 9), none, none, none, Arrays.copyOf(sources, count), new int[] {0}, new int[] {count * 3}, null);
+        return DeformedMesh.surface(Arrays.copyOf(moved, count * 9), Arrays.copyOf(rest, count * 9), Arrays.copyOf(sources, count), Arrays.copyOf(drawn, count));
     }
 
     private SkinnedCutter cutter()

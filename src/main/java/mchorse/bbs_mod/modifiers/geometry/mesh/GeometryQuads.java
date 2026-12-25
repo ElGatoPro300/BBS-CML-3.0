@@ -95,6 +95,7 @@ public final class GeometryQuads
             float[] positions = new float[corners * 3];
             float[] rest = new float[corners * 3];
             int[] sources = new int[corners / 3];
+            boolean[] drawn = new boolean[sources.length];
             int at = 0;
 
             for (int i = 0; i < meshes.size(); i++)
@@ -105,12 +106,17 @@ public final class GeometryQuads
                 System.arraycopy(mesh.rest(), 0, rest, at * 3, mesh.rest().length);
                 /* A quad is one face */
                 Arrays.fill(sources, at / 3, (at + mesh.corners()) / 3, i);
+                Arrays.fill(drawn, at / 3, (at + mesh.corners()) / 3, true);
+
+                if (mesh.drawn() != null)
+                {
+                    System.arraycopy(mesh.drawn(), 0, drawn, at / 3, mesh.drawn().length);
+                }
+
                 at += mesh.corners();
             }
 
-            float[] none = new float[0];
-
-            return corners == 0 ? null : new DeformedMesh(positions, rest, none, none, none, sources, new int[] {0}, new int[] {corners}, null);
+            return corners == 0 ? null : DeformedMesh.surface(positions, rest, sources, drawn);
         }
 
         /** @return the matrix that does the most alike around a point of the space of the faces */

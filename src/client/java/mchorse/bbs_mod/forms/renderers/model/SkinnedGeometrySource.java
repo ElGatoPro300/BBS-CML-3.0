@@ -34,6 +34,8 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     private static final Matrix4f TURN = new Matrix4f().rotateY(MathUtils.PI);
 
     private final BOBJModel skinned;
+    /** The faces of each bone before anything is done to it: the matrices of the mesh have it once the model is drawn. */
+    private final Map<String, List<GeometryPiece.Part>> posed = new HashMap<>();
     private final Map<String, GeometrySurface> surfaces = new HashMap<>();
 
     SkinnedGeometrySource(ModelInstance model, BOBJModel skinned, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
@@ -42,6 +44,11 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
         this.skinned = skinned;
         this.skinned.poseMeshes();
+
+        for (BOBJBone bone : skinned.getArmature().orderedBones)
+        {
+            this.posed.put(bone.name, this.facesOf(bone));
+        }
     }
 
     @Override
@@ -64,22 +71,21 @@ final class SkinnedGeometrySource extends LimbGeometrySource
         return true;
     }
 
+    /** What goes with no bone is asked for too, when the whole form is one piece. */
+    @Override
+    protected void addFaces(String bone, List<GeometryPiece.Part> out)
+    {
+        out.addAll(this.posed.getOrDefault(bone, List.of()));
+    }
+
     /**
      * The faces of a bone in each mesh, at rest, in blocks and turned as the mesh is drawn: the front of a limb is then on the same side of its box as in a cubic
      * model, and a limb that spins in place smears the same way.
      */
-    @Override
-    protected void addFaces(String bone, List<GeometryPiece.Part> out)
+    private List<GeometryPiece.Part> facesOf(BOBJBone bone)
     {
-        BOBJBone at = this.skinned.getArmature().bones.get(bone);
-
-        /* What goes with no bone is asked for too, when the whole form is one piece */
-        if (at == null)
-        {
-            return;
-        }
-
-        int index = at.index;
+        List<GeometryPiece.Part> faces = new ArrayList<>();
+        int index = bone.index;
 
         for (BOBJModelVAO mesh : this.skinned.getVaos())
         {
@@ -90,11 +96,13 @@ final class SkinnedGeometrySource extends LimbGeometrySource
                 float unit = mesh.unitOf(index);
 
                 DrawnParts.add(
-                    out, bone, new AABB((-box.x - box.w) * unit, box.y * unit, (-box.z - box.d) * unit, box.w * unit, box.h * unit, box.d * unit),
+                    faces, bone.name, new AABB((-box.x - box.w) * unit, box.y * unit, (-box.z - box.d) * unit, box.w * unit, box.h * unit, box.d * unit),
                     new Matrix4f(TURN).mul(mesh.armature.matrices[index]).mul(TURN).scale(1F / unit)
                 );
             }
         }
+
+        return faces;
     }
 
     /** All the meshes of a bone are one thing, in the space of the first of them. */
@@ -140,7 +148,8 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
                 if (faces != null)
                 {
-                    surface.add(faces, TURN);
+                    /* A matrix that does all of it is in the pose already, and the root is where nothing was done */
+                    surface.add(faces, at.shape == null ? TURN : new Matrix4f(TURN).mul(new Matrix4f(at.shape).invert()));
                 }
             }
 

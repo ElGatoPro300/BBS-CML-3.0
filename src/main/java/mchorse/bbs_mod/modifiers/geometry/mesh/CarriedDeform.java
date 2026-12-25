@@ -24,6 +24,8 @@ public final class CarriedDeform implements MeshDeform
     private static final int FINE = 64;
     /** How many times further from the surface a point can be than it was. */
     private static final float SPIKE = 4F;
+    /** How many parts something is cut into for each block of the faces: its edges are not where theirs are. */
+    private static final int BLOCK = 8;
 
     private final GeometryChain chain;
     private final Matrix4f toLimb;
@@ -33,11 +35,16 @@ public final class CarriedDeform implements MeshDeform
     private final Matrix4f toBody;
     /** The faces of the limb as they are drawn, when all that is done to it is done to what is stuck to it too, or {@code null}. */
     private final GeometrySurface surface;
+    /** The same faces, when the blocks they lose are the ones what is stuck loses, or {@code null}. */
+    private final GeometrySurface holes;
+    /** The faces as they were given, for the same deform with other limits. */
+    private final GeometrySurface drawn;
     private final Matrix4f matrix;
     private final Matrix4f nearest;
     private final List<MeshDeform> asked;
     /** The bones it was asked about, as the deforms of the limb see them: they are asked edge by edge, and one edge can be of two. */
     private final Map<BoneDeform, BoneDeform> seen = new IdentityHashMap<>();
+    private final Map<BoneDeform, GeometrySurface.Under> under = new IdentityHashMap<>();
 
     /**
      * @param chain  what is done to the limb
@@ -69,7 +76,25 @@ public final class CarriedDeform implements MeshDeform
 
         boolean sticks = this.asked.size() == chain.deforms().size() && this.asked.stream().allMatch(MeshDeform::sticks);
 
-        this.surface = known && sticks && surface != null && !surface.isEmpty() ? surface : null;
+        List<MeshDeform> choosing = this.asked.stream().filter(MeshDeform::choosesBlocks).toList();
+        GeometrySurface drawn = known && surface != null && !surface.isEmpty() ? surface : null;
+
+        this.surface = sticks ? drawn : null;
+        this.holes = !choosing.isEmpty() && choosing.stream().allMatch(MeshDeform::sticksBlocks) ? drawn : null;
+        this.drawn = drawn;
+    }
+
+    private static float[] corners(GeometryPiece.Part body)
+    {
+        float[] corners = new float[24];
+        Vector3f corner = new Vector3f();
+
+        for (int i = 0; i < corners.length; i++)
+        {
+            corners[i] = body.corner(i / 3, corner).get(i % 3);
+        }
+
+        return corners;
     }
 
     private Matrix4f carry(Matrix4f matrix)
@@ -107,7 +132,7 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public GeometryDeform grained(DoubleSupplier grain)
     {
-        return this.asked.isEmpty() ? this : new CarriedDeform(this.chain.grained(grain), this.toLimb, this.back, this.limb, this.surface);
+        return this.asked.isEmpty() ? this : new CarriedDeform(this.chain.grained(grain), this.toLimb, this.back, this.limb, this.drawn);
     }
 
     @Override
@@ -119,6 +144,7 @@ public final class CarriedDeform implements MeshDeform
         for (MeshDeform deform : this.asked)
         {
             most = Math.max(most, deform.cuts(edge, there));
+            most = this.holes != null && deform.choosesBlocks() ? Math.max(most, deform.blocks(edge) * BLOCK) : most;
         }
 
         return most;
@@ -127,7 +153,7 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public int mostParts()
     {
-        return this.surface == null ? this.asked.stream().mapToInt(MeshDeform::mostParts).max().orElse(GeometryMesh.MAX_PARTS) : FINE;
+        return this.surface == null && this.holes == null ? this.asked.stream().mapToInt(MeshDeform::mostParts).max().orElse(GeometryMesh.MAX_PARTS) : FINE;
     }
 
     @Override
@@ -206,6 +232,12 @@ public final class CarriedDeform implements MeshDeform
     {
         int most = 0;
 
+        /* Each part is there or not as what is under it */
+        if (this.holes != null)
+        {
+            return most;
+        }
+
         for (MeshDeform deform : this.asked)
         {
             most = deform.choosesBlocks() ? Math.max(most, deform.blocks(edge)) : most;
@@ -218,6 +250,11 @@ public final class CarriedDeform implements MeshDeform
     public boolean keeps(GeometryBlock block, BoneDeform bone)
     {
         BoneDeform there = this.there(bone);
+
+        if (this.holes != null)
+        {
+            return this.under.computeIfAbsent(there, (key) -> this.holes.under(corners(key.body()))).isDrawn(there.toRoot().transformPosition(block.centre(), new Vector3f()));
+        }
 
         for (MeshDeform deform : this.asked)
         {
@@ -233,11 +270,11 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public void key(GeometryKey key)
     {
-        key.add(this.toLimb).add(this.limb != null).add(this.surface != null);
+        key.add(this.toLimb).add(this.limb != null).add(this.surface != null).add(this.holes != null);
 
-        if (this.surface != null)
+        if (this.surface != null || this.holes != null)
         {
-            key.add(this.surface.key());
+            key.add(this.drawn.key());
         }
 
         if (this.limb != null)

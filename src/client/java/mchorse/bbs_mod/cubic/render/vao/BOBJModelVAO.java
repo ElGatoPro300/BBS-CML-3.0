@@ -70,7 +70,7 @@ public class BOBJModelVAO
     /** The mesh for the geometry modifiers that move its points, made the first time one does, and what they did to the one that is there now. */
     private SkinnedMesh skin;
     private GeometryKey deformKey;
-    /** What they left, with nothing left out, while the mesh has the pose it was made for; {@code null} when they moved nothing. */
+    /** What they left, with nothing left out, while the mesh has the pose it was made for; {@code null} when they did nothing to its points. */
     private SkinnedMesh.Shape moved;
     private boolean tangentsValid;
     private BOBJGpuSkinning gpuSkinning;
@@ -204,14 +204,11 @@ public class BOBJModelVAO
 
         if (updateGeometry)
         {
-            this.moved = shape.posed() == null ? null : shape;
+            this.moved = shape.posed() == null && shape.kept() == null ? null : shape;
 
             if (shape.kept() != null)
             {
-                if (this.moved != null)
-                {
-                    this.moved = new SkinnedMesh.Shape(shape.positions().clone(), shape.normals(), shape.kept(), shape.cut(), shape.posed());
-                }
+                this.moved = new SkinnedMesh.Shape(shape.positions().clone(), shape.normals(), shape.kept(), shape.cut(), shape.posed());
 
                 SkinnedMesh.leaveOut(shape.kept(), shape.positions());
             }
@@ -231,7 +228,7 @@ public class BOBJModelVAO
             return null;
         }
 
-        return this.skin().facesOf(bone, this.moved.cut(), this.moved.posed(), this.moved.positions());
+        return this.skin().facesOf(bone, this.moved);
     }
 
     /** Draws from now on the mesh with its faces cut, or the one of the file for {@code null}. */

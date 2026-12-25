@@ -18,6 +18,12 @@ record SmearCells(Matrix4f matrix, SmearTip tip) implements MeshDeform
     }
 
     @Override
+    public boolean sticksBlocks()
+    {
+        return this.tip.sticks();
+    }
+
+    @Override
     public int blocks(GeometryEdge edge)
     {
         return this.tip.blocks(edge);

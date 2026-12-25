@@ -1675,7 +1675,31 @@ A cubic head goes from 1 % to 16 % in the same measurement, wherever the image i
 
 **Limits.**
 
-- **The holes of *Dissolve* on a mob** are not the ones of its skin: an image measures them on the box of the whole mob, and each part on its own. The image is not torn, but it can miss where the skin is, and the other way.
+- **The holes of *Dissolve* on a mob** were not the ones of its skin. Solved in section 42.
 - **Forms without bones** (an item, a block, a structure) go on with the maths.
 
 **Checked outside of the game:** the emoticons with the real files of two models and their own buffers; the mobs with parts of the game written through `MobShape`, where every vertex that was written is one of the surface; and all the probes of the engine.
+
+## 42. The holes of the skin in what is stuck (2026-12-25)
+
+Asked for by the user, for the mobs. An image worked out its own holes on the box of what it hangs from, and in a mob that is all of it, while each part of the mob has its own. Emoticons were as bad.
+
+**Now nothing is worked out again.** The mesh with nothing left out says which of its triangles are not drawn (`DeformedMesh#drawn`), and each cell of what is stuck is drawn when the triangle under it is (`GeometrySurface.Under`). It is cut into 8 parts for each block of the skin, as its edges are not at the same places. A deform says it wants this with `MeshDeform#sticksBlocks`. The Simple mode has it too (`SmearCells`): there the matrix does all the moving, and the surface is only asked for its holes.
+
+**Found on the way:** `SkinnedGeometrySource` read the box of a bone from the matrices of the mesh, and in the Simple mode those have the smear once the model is drawn. So a body part of an emoticon was compared with a place that was not where it hangs, and could be taken for something far away. The boxes are now taken before anything is done.
+
+**With *Dissolve* at 0.5 and an image 0.08 texels over the face**, how much of it is missing where there is skin, and how much there is over a hole, as parts of the skin that is seen. Form scope, a dash, strands of 2:
+
+| | Missing | Over a hole |
+|---|---|---|
+| Mob, Curved | 8 % → 1 % | 2 % → 2 % |
+| Mob, Simple | 5 % → 1 % | 2 % → 2 % |
+| Emoticon with joints, Curved | 78 % → 2 % | 84 % → 3 % |
+| Emoticon with joints, Simple | 23 % → 2 % | 49 % → 2 % |
+| Simple emoticon, Curved | 27 % → 3 % | 25 % → 6 % |
+
+With a dash and a spin at once in the Curved mode, a mob goes from 36 % missing and 47 % over a hole to 7 % and 9 % with strands of 2, and from 85 % and 41 % to 10 % and 12 % with strands of 0.25. With no irregularity it stays at 38 % and 41 %: the face is seen almost from its side, and there is little of it.
+
+**Limits.** Forms without bones, and a translucent draw that waits in its queue, go on with their own holes.
+
+**Checked outside of the game** in the same way as section 41, and with all the probes of the engine.

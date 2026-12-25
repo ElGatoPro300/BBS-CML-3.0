@@ -348,6 +348,23 @@ public final class GeometrySurface
          */
         private void find(Vector3f point, float[] positions, Vector3f now)
         {
+            int triangle = this.at(point);
+
+            point.zero();
+            now.zero();
+
+            for (int k = 0; k < 3; k++)
+            {
+                int at = (triangle + k) * 3;
+
+                point.add(this.rest[at] * this.best[k], this.rest[at + 1] * this.best[k], this.rest[at + 2] * this.best[k]);
+                now.add(positions[at] * this.best[k], positions[at + 1] * this.best[k], positions[at + 2] * this.best[k]);
+            }
+        }
+
+        /** @return the first corner of the triangle that has the closest point of the face; {@link #best} gets how much of each of its corners that point is */
+        private int at(Vector3f point)
+        {
             if (this.buckets == null)
             {
                 this.fill();
@@ -382,17 +399,12 @@ public final class GeometrySurface
                 sum = 1F;
             }
 
-            point.zero();
-            now.zero();
-
             for (int k = 0; k < 3; k++)
             {
-                float weight = Math.max(0F, this.best[k]) / sum;
-                int at = (triangle + k) * 3;
-
-                point.add(this.rest[at] * weight, this.rest[at + 1] * weight, this.rest[at + 2] * weight);
-                now.add(positions[at] * weight, positions[at + 1] * weight, positions[at + 2] * weight);
+                this.best[k] = Math.max(0F, this.best[k]) / sum;
             }
+
+            return triangle;
         }
 
         /** @return the least of the three weights: from 0 up the point is inside of the triangle */
@@ -416,6 +428,52 @@ public final class GeometrySurface
             this.weights[2] = 1F - this.weights[0] - this.weights[1];
 
             return Math.min(this.weights[0], Math.min(this.weights[1], this.weights[2]));
+        }
+    }
+
+    /** The faces that can be under some points, to ask for one at a time. */
+    final class Under
+    {
+        private final List<List<Face>> near;
+
+        /** @param points corners of a box that has the points inside, three numbers for each one, in the space of the root */
+        private Under(float[] points)
+        {
+            this.near = GeometrySurface.this.limbs.stream().map((limb) -> GeometrySurface.this.near(limb, points)).toList();
+        }
+
+        /** @return whether the triangle under a point, which is in the space of the root, is drawn */
+        boolean isDrawn(Vector3f point)
+        {
+            Vector3f there = new Vector3f();
+            float nearest = Float.MAX_VALUE;
+            boolean drawn = true;
+
+            for (int i = 0; i < this.near.size(); i++)
+            {
+                Limb limb = GeometrySurface.this.limbs.get(i);
+                Face face = null;
+
+                limb.toFaces.transformPosition(point, there);
+
+                for (Face each : this.near.get(i))
+                {
+                    float distance = each.distance(there);
+
+                    if (distance < nearest)
+                    {
+                        nearest = distance;
+                        face = each;
+                    }
+                }
+
+                if (face != null)
+                {
+                    drawn = limb.mesh.drawn() == null || limb.mesh.drawn()[face.at(there) / 3];
+                }
+            }
+
+            return drawn;
         }
     }
 
@@ -458,7 +516,7 @@ public final class GeometrySurface
     {
         Limb limb = new Limb(mesh, toRoot);
 
-        if (limb.toFaces.isFinite() && mesh.corners() > 0)
+        if (limb.toFaces.isFinite() && mesh.hasFaces())
         {
             this.limbs.add(limb);
             this.key.add(key).add(toRoot).add(mesh.corners());
@@ -468,12 +526,17 @@ public final class GeometrySurface
     /** The same for one whose key is not known: it is what the mesh itself is. */
     public void add(DeformedMesh mesh, Matrix4f toRoot)
     {
-        this.add(mesh, toRoot, new GeometryKey().add(Arrays.hashCode(mesh.rest())).add(Arrays.hashCode(mesh.positions())));
+        this.add(mesh, toRoot, new GeometryKey().add(Arrays.hashCode(mesh.rest())).add(Arrays.hashCode(mesh.positions())).add(Arrays.hashCode(mesh.drawn())));
     }
 
     public boolean isEmpty()
     {
         return this.limbs.isEmpty();
+    }
+
+    Under under(float[] points)
+    {
+        return new Under(points);
     }
 
     GeometryKey key()

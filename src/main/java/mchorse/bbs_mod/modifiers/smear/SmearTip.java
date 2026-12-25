@@ -35,6 +35,11 @@ final class SmearTip
         return this.dissolve;
     }
 
+    boolean sticks()
+    {
+        return this.sticks;
+    }
+
     int blocks(GeometryEdge edge)
     {
         return this.dissolve.blocks(edge);

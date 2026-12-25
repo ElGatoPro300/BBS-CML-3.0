@@ -193,7 +193,7 @@ final class ModelGeometrySource extends LimbGeometrySource
             for (Drawn limb : this.drawn.getOrDefault(name, List.of()))
             {
                 BoneDeform deform = limb.group().shape == null ? null : limb.group().shape.faces();
-                LimbMesh mesh = deform == null || !deform.moves() ? null : this.model.getLimbMesh(limb.group());
+                LimbMesh mesh = deform == null ? null : this.model.getLimbMesh(limb.group());
 
                 if (mesh != null && mesh.getDeformed() != null)
                 {

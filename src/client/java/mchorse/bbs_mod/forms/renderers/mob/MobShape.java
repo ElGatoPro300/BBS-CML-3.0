@@ -401,20 +401,17 @@ public final class MobShape
         return current == null || current.item || current.shape.whole != null;
     }
 
-    /** @return the parts of the mob as they were drawn, for what is stuck to them; empty when they were not yet, or a matrix does some of it */
+    /** @return the parts of the mob as they were drawn, for what is stuck to them; empty when they were not yet */
     GeometrySurface surface()
     {
         GeometrySurface surface = new GeometrySurface();
 
-        if (this.whole == null && this.bones.isEmpty())
+        for (Placed placed : this.parts.values())
         {
-            this.parts.values().forEach((placed) ->
+            if (placed.stream() != null)
             {
-                if (placed.stream() != null)
-                {
-                    placed.stream().addTo(surface);
-                }
-            });
+                placed.stream().addTo(surface);
+            }
         }
 
         return surface;
