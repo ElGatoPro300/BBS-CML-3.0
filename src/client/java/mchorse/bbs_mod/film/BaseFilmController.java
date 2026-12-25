@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.pov.PovAnchorPlayback;
 import mchorse.bbs_mod.film.pov.PovParticlePlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -675,15 +676,22 @@ public abstract class BaseFilmController
     {
         PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getTickDelta(false));
 
-        if (pov != null && pov.film() == this.film && pov.hides(replay)
-            && !BBSRendering.isIrisShadowPass())
+        if (pov != null && pov.film() == this.film && !BBSRendering.isIrisShadowPass())
         {
-            if (pov.ropes())
+            if (pov.hides(replay))
             {
-                this.renderFirstPersonRopes(context, replay, entity);
+                if (pov.ropes())
+                {
+                    this.renderFirstPersonRopes(context, replay, entity);
+                }
+
+                return;
             }
 
-            return;
+            if (PovAnchorPlayback.shouldRenderInHandPass(pov, this.entities, replay))
+            {
+                return;
+            }
         }
 
         if (!replay.actor.get())

@@ -37,6 +37,12 @@ public final class AnchorResolver
     private AnchorResolver()
     {}
 
+    public static boolean isActive(Anchor anchor)
+    {
+        return anchor != null && (anchor.world || anchor.replay != Anchor.NO_ATTACHMENT
+            || (anchor.previous != null && (anchor.previous.world || anchor.previous.replay != Anchor.NO_ATTACHMENT)));
+    }
+
     public static Result resolve(Source source, Anchor anchor, Matrix4f fallback)
     {
         return resolve(source, anchor, fallback, Anchor.NO_ATTACHMENT);
