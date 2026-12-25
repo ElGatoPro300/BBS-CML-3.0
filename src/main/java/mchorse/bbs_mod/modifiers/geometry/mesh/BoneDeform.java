@@ -43,21 +43,26 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
 
         for (GeometryDeform deform : chain.deforms())
         {
-            key.add(deform.getClass().getName());
-
-            if (deform instanceof MeshDeform mesh)
-            {
-                mesh.key(key);
-            }
-
-            /* What comes after one that moves the points is written on them too, and so is its matrix */
-            if (chain.matrix() == null && deform.matrix() != null)
-            {
-                key.add(deform.matrix());
-            }
+            key(key, deform, chain.matrix() == null);
         }
 
         return new BoneDeform(chain, new Matrix4f(toRoot), toBody.isFinite() ? toBody : toFaces, body, key);
+    }
+
+    /** @param moves whether some deform of its chain moves the points: what comes after it is written on them too, and so is its matrix */
+    static void key(GeometryKey key, GeometryDeform deform, boolean moves)
+    {
+        key.add(deform.getClass().getName());
+
+        if (deform instanceof MeshDeform mesh)
+        {
+            mesh.key(key);
+        }
+
+        if (moves && deform.matrix() != null)
+        {
+            key.add(deform.matrix());
+        }
     }
 
     /**

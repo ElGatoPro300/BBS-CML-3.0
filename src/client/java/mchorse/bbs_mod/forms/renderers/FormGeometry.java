@@ -33,6 +33,8 @@ public class FormGeometry
     private GeometryChains chains;
     private Collection<String> bones = List.of();
     private GeometrySource source;
+    /** Where the form is, without what the geometry modifiers do; {@code null} when it does not turn to the camera. */
+    private Matrix4f placed;
     /** What was needed to cut the faces of a form without bones. */
     private GeometryQuads quads;
 
@@ -51,7 +53,7 @@ public class FormGeometry
     public boolean isAsked(FormRenderingContext context)
     {
         return (!context.isPicking() || context.maskPass)
-            && (!context.geometryAbove.apart().isEmpty() || ModifierFrameTables.of(this.form).get(GeometryTable.CAPABILITY) != null);
+            && (!context.geometryAbove.apart().isEmpty() || context.geometryAbove.along() != null || ModifierFrameTables.of(this.form).get(GeometryTable.CAPABILITY) != null);
     }
 
     /**
@@ -65,6 +67,7 @@ public class FormGeometry
 
         this.source = source;
         this.bones = source.bones();
+        this.placed = facing ? context.posedMatrix() : null;
         this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), new MotionPaths(MotionBakes.source(this.form), facing)), context.geometryAbove);
     }
 
@@ -73,6 +76,7 @@ public class FormGeometry
         this.chains = null;
         this.source = null;
         this.bones = List.of();
+        this.placed = null;
     }
 
     /** @return what puts back what there is now, for a draw of the form in the middle of its own */
@@ -81,12 +85,14 @@ public class FormGeometry
         GeometryChains chains = this.chains;
         Collection<String> bones = this.bones;
         GeometrySource source = this.source;
+        Matrix4f placed = this.placed;
 
         return () ->
         {
             this.chains = chains;
             this.bones = bones;
             this.source = source;
+            this.placed = placed;
         };
     }
 
@@ -172,10 +178,29 @@ public class FormGeometry
         return this.placedBy(whole);
     }
 
-    /** @return the matrix that goes before the one of the bone for the body parts that go along with it, or {@code null} */
+    /**
+     * @return the matrix that goes before the one of the bone for the body parts that go along with it, or {@code null} when there is none, or when it is not all there is to do: then each
+     *         one takes it by itself ({@link #along})
+     */
     public final Matrix4f bodyParts(String bone)
     {
-        return this.chains == null ? null : matrixOf(this.chains.bodyParts(this.limbOf(bone)));
+        GeometryChain chain = this.chains == null ? null : this.chains.bodyParts(this.limbOf(bone));
+
+        return chain == null || chain.needsMesh() ? null : chain.matrix();
+    }
+
+    /** @return what is done to the points of the body parts that go along with a bone, or {@code null} when a matrix is enough ({@link #bodyParts}) */
+    public final GeometryChain along(String bone)
+    {
+        GeometryChain chain = this.chains == null ? null : this.chains.bodyParts(this.limbOf(bone));
+
+        return chain == null || !chain.needsMesh() ? null : chain;
+    }
+
+    /** @return from where a form without bones left the stack for its body parts to its root: a form that turned to the camera leaves it turned */
+    public final Matrix4f hold(FormRenderingContext context)
+    {
+        return this.placed == null ? new Matrix4f() : new Matrix4f(this.placed).invert().mul(context.posedMatrix());
     }
 
     /** @return what a body part that hangs from a bone has to know, or {@code null} when nothing changes the shape of this form */

@@ -9,15 +9,28 @@ import java.util.Set;
  * @param handled the modifiers, by instance id, that already count on it through the limb it hangs from. The body part does not do them again when it, or
  *                a limb of it, was chosen too: a limb chosen inside another joins it
  * @param apart   the effects it takes from that limb as a piece of its own
+ * @param along   what is done to the points of that limb, and to its own after everything else, or {@code null}. When a matrix is all there is to do, it is in front of the one that places it
+ *                and not here
  */
-public record GeometryAbove(Set<String> handled, List<GeometryTable.Entry> apart)
+public record GeometryAbove(Set<String> handled, List<GeometryTable.Entry> apart, GeometryDeform along)
 {
     /** For a form that hangs from none, or from one that draws it in an image of its own. */
-    public static final GeometryAbove NONE = new GeometryAbove(Set.of(), List.of());
+    public static final GeometryAbove NONE = new GeometryAbove(Set.of(), List.of(), null);
 
     public GeometryAbove
     {
         handled = Set.copyOf(handled);
         apart = List.copyOf(apart);
+    }
+
+    public GeometryAbove with(GeometryDeform along)
+    {
+        return along == this.along ? this : new GeometryAbove(this.handled, this.apart, along);
+    }
+
+    /** Whether it has nothing to say, so a body part with no geometry modifier of its own is drawn as it is. */
+    public boolean isNone()
+    {
+        return this.handled.isEmpty() && this.along == null;
     }
 }

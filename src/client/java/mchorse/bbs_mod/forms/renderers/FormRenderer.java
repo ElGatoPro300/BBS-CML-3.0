@@ -20,8 +20,10 @@ import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
+import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
+import mchorse.bbs_mod.modifiers.geometry.mesh.CarriedDeform;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
@@ -629,13 +631,13 @@ public abstract class FormRenderer <T extends Form>
 
         try
         {
-            context.geometryAbove = this.geometryAbove(part, above);
             context.entity = part.useTarget.get() ? oldEntity : part.getEntity();
 
             if (part.getForm() != null)
             {
                 Transform transform = this.bodyPartTransform(part);
 
+                context.geometryAbove = this.geometryAbove(part, transform, context);
                 context.stack.push();
                 context.world.push();
                 MatrixStackUtils.applyTransform(context.stack, transform);
@@ -667,18 +669,37 @@ public abstract class FormRenderer <T extends Form>
     /**
      * What a body part has to know of the geometry modifiers of the forms above it.
      *
-     * @param above what this form was told itself
+     * @param transform what places it on what it hangs from
+     * @param context   the draw, with the stack at what the body part hangs from and what this form was told itself
      */
-    protected GeometryAbove geometryAbove(BodyPart part, GeometryAbove above)
+    protected GeometryAbove geometryAbove(BodyPart part, Transform transform, FormRenderingContext context)
     {
-        GeometryAbove own = this.geometry.above(part.bone.get());
+        GeometryAbove above = context.geometryAbove;
+        GeometryAbove own = this.partsGeometry().above(part.bone.get());
+        GeometryChain along = this.partsGeometry().along(part.bone.get());
 
-        if (own != null)
+        if (own == null)
         {
-            return own;
+            /* A form that is not drawn does nothing by itself, but it hangs too */
+            own = above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of(), above.along());
+            along = above.along() == null ? null : GeometryChain.of(above.along());
         }
 
-        return above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of());
+        FormRenderer<?> renderer = along == null ? null : FormUtilsClient.getRenderer(part.getForm());
+
+        return own.with(renderer == null ? null : CarriedDeform.of(along, renderer.motionRoot(this.holdOf(part, context).mul(transform.createMatrix()))));
+    }
+
+    /** What the geometry modifiers do in the draw in course to what the body parts hang from. */
+    protected FormGeometry partsGeometry()
+    {
+        return this.geometry;
+    }
+
+    /** @return from what a body part hangs from to the root of the form, a new one */
+    protected Matrix4f holdOf(BodyPart part, FormRenderingContext context)
+    {
+        return this.geometry.hold(context);
     }
 
     /**

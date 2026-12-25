@@ -158,7 +158,7 @@ public record TwistDeform(float x, float z, float bottom, float turn, Matrix4f n
 }
 ```
 
-That is all of it. The engine cuts the faces, turns the normals, keeps the joints closed and takes the shape to every pass: glint, colours, both outlines, armor, held items, half transparent draws and the shadow of a shader pack. The example is compiled and run through
+That is all of it. The engine cuts the faces, turns the normals, keeps the joints closed, takes the body parts of a limb along (`CarriedDeform`) and gives the shape to every pass: glint, colours, both outlines, armor, held items, half transparent draws and the shadow of a shader pack. The example is compiled and run through
 the four ways a form is drawn.
 
 **The type has to name the table** in its constructor, or the first draw has no effect:
@@ -181,7 +181,7 @@ It also returns `ModifierUiCategory.DEFORM`, the scopes Form and Limb, and in `e
 | **Never read what another modifier did** | The boxes of a piece are the ones of the pose, before any deform. The order of the stack does the rest |
 | **An effect and a deform never change** once made | All the passes of a frame share them, and the draws that wait in a queue use them later. Records are the easy way |
 | **Multiply by `piece.weight()`** | It is how a limb that is keyed comes in little by little |
-| **Give `nearest()`** when there is no matrix | A body part hung from a limb takes it. Without it, the body part stays where it was |
+| **Give `nearest()`** when there is no matrix | What cannot move its points (a light or particles hung from a limb, a structure that is too big) takes it. Without it, it stays where it was |
 | **A deform is `null` when it does nothing** | Then nothing is cut nor kept |
 | **Do not make small arrays inside of the loop of the points** | Java 25 crashed the game while it optimized one |
 | **Do not count on the vertices of the file** | The cuts add some, and an edit will add more. A point is known by its place: `GeometryPoints#rest` is where it is on the body with nothing done to it |

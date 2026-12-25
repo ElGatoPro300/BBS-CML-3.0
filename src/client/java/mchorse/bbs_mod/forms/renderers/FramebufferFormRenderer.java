@@ -36,6 +36,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
@@ -441,7 +442,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     /** In the image nothing was done to them yet. */
     @Override
-    protected GeometryAbove geometryAbove(BodyPart part, GeometryAbove above)
+    protected GeometryAbove geometryAbove(BodyPart part, Transform transform, FormRenderingContext context)
     {
         return GeometryAbove.NONE;
     }

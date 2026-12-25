@@ -34,7 +34,6 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
-import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -560,11 +559,15 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {}
 
     @Override
-    protected GeometryAbove geometryAbove(BodyPart part, GeometryAbove above)
+    protected FormGeometry partsGeometry()
     {
-        GeometryAbove own = this.drawPipeline.getGeometry().above(part.bone.get());
+        return this.drawPipeline.getGeometry();
+    }
 
-        return own == null ? super.geometryAbove(part, above) : own;
+    @Override
+    protected Matrix4f holdOf(BodyPart part, FormRenderingContext context)
+    {
+        return new Matrix4f(this.holdOf(part));
     }
 
     @Override

@@ -36,6 +36,17 @@ public final class GeometryPoints
         this.deform = deform;
     }
 
+    /** The very same points, for deforms that see them in another space. */
+    GeometryPoints as(BoneDeform deform)
+    {
+        return new GeometryPoints(this.bone, this.positions, this.cells, deform, this.rests);
+    }
+
+    BoneDeform deform()
+    {
+        return this.deform;
+    }
+
     public String bone()
     {
         return this.bone;

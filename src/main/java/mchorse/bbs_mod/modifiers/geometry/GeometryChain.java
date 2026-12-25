@@ -27,6 +27,12 @@ public final class GeometryChain
         this.nearest = nearest(before, deform);
     }
 
+    /** What is done to something that has only one thing done to it. */
+    public static GeometryChain of(GeometryDeform deform)
+    {
+        return new GeometryChain(null, deform);
+    }
+
     private static Matrix4f nearest(GeometryChain before, GeometryDeform deform)
     {
         Matrix4f nearest = deform.nearest();

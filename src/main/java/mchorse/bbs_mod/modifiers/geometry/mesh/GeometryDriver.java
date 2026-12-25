@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
+import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 
 import org.joml.Matrix3f;
@@ -225,16 +226,18 @@ public final class GeometryDriver
 
     static List<MeshDeform> meshDeforms(BoneDeform deform)
     {
+        return deform == null ? List.of() : meshDeforms(deform.chain());
+    }
+
+    static List<MeshDeform> meshDeforms(GeometryChain chain)
+    {
         List<MeshDeform> deforms = new ArrayList<>();
 
-        if (deform != null)
+        for (GeometryDeform each : chain.deforms())
         {
-            for (GeometryDeform each : deform.chain().deforms())
+            if (each instanceof MeshDeform mesh)
             {
-                if (each instanceof MeshDeform mesh)
-                {
-                    deforms.add(mesh);
-                }
+                deforms.add(mesh);
             }
         }
 
@@ -406,8 +409,14 @@ public final class GeometryDriver
     private static void moveAll(GeometryPoints points, BoneDeform deform)
     {
         transform(points.positions(), deform.toRoot());
+        run(points, deform.chain());
+        transform(points.positions(), new Matrix4f(deform.toRoot()).invert());
+    }
 
-        for (GeometryDeform each : deform.chain().deforms())
+    /** Runs a chain over some points that are in the space it works in. */
+    static void run(GeometryPoints points, GeometryChain chain)
+    {
+        for (GeometryDeform each : chain.deforms())
         {
             Matrix4f matrix = each.matrix();
 
@@ -420,11 +429,9 @@ public final class GeometryDriver
                 mesh.move(points);
             }
         }
-
-        transform(points.positions(), new Matrix4f(deform.toRoot()).invert());
     }
 
-    private static void transform(float[] positions, Matrix4f matrix)
+    static void transform(float[] positions, Matrix4f matrix)
     {
         Vector3f point = new Vector3f();
 

@@ -9,7 +9,7 @@ It is in the **Deform** category, for films, animation states and the form edito
 ## Quick start
 
 1. Add **Smear Frames** to a replay. A dash already smears.
-2. For a punch, set the scope to **Limbs** and tick the arm. What hangs from it (the forearm, the item, the armor, its body parts) goes along.
+2. For a punch, set the scope to **Limbs** and tick the arm. What hangs from it (the forearm, the item, the armor, its body parts) goes along, on the same curve.
 3. Change **Mode** to **Curved** if the arm swings: it leaves an arc.
 4. Key **Enabled** or the **Envelope** if you only want it in some moments.
 
@@ -83,7 +83,6 @@ The list is read from top to bottom.
 | Limit | What happens |
 |---|---|
 | Particles, lights, anchors and trails | They have no shape to stretch. Their body parts do smear. |
-| A body part on a limb in **Curved** | It is stretched straight, as in Simple, and stays on its limb. Held items and armor do follow the curve. In the **Form** scope the body part has a curve of its own. |
 | A structure or a repeated block that is very big | Over the limit in the settings (*Curved shapes: vertices of a form*, 100,000) it is stretched whole. The panel says so. |
 | A form that moves straight towards its own flat face | An image has no thickness, so nothing trails behind. |
 | The first person arm | It does not smear. |
