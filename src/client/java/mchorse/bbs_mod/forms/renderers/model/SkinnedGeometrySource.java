@@ -60,8 +60,8 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     }
 
     /**
-     * The faces of a bone in each mesh, at rest and turned as the mesh is drawn: the front of a limb is then on the same side of its box as in a cubic model,
-     * and a limb that spins in place smears the same way.
+     * The faces of a bone in each mesh, at rest, in blocks and turned as the mesh is drawn: the front of a limb is then on the same side of its box as in a cubic
+     * model, and a limb that spins in place smears the same way.
      */
     @Override
     protected void addFaces(String bone, List<GeometryPiece.Part> out)
@@ -74,7 +74,12 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
             if (box != null)
             {
-                DrawnParts.add(out, bone, new AABB(-box.x - box.w, box.y, -box.z - box.d, box.w, box.h, box.d), new Matrix4f(TURN).mul(mesh.armature.matrices[index]).mul(TURN));
+                float unit = mesh.unitOf(index);
+
+                DrawnParts.add(
+                    out, bone, new AABB((-box.x - box.w) * unit, box.y * unit, (-box.z - box.d) * unit, box.w * unit, box.h * unit, box.d * unit),
+                    new Matrix4f(TURN).mul(mesh.armature.matrices[index]).mul(TURN).scale(1F / unit)
+                );
             }
         }
     }

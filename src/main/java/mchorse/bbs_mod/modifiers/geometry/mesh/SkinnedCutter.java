@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -224,6 +225,27 @@ final class SkinnedCutter
         return true;
     }
 
+    /**
+     * The bones as an edge has to see them: it is measured with no pose, and its bone may have grown since then. The matrix of the vertices does not say so, as they are posed already.
+     */
+    private static BoneDeform[] grown(BoneDeform[] deforms)
+    {
+        BoneDeform[] grown = deforms.clone();
+
+        for (int bone = 0; bone < grown.length; bone++)
+        {
+            BoneDeform deform = grown[bone];
+            float size = deform == null ? 1F : (float) Math.cbrt(Math.abs(deform.body().matrix().determinant3x3()));
+
+            if (size > 0F && Math.abs(size - 1F) > ALIKE && Float.isFinite(size))
+            {
+                grown[bone] = new BoneDeform(deform.chain(), new Matrix4f(deform.toRoot()).scale(size), deform.toBody(), deform.body(), deform.key());
+            }
+        }
+
+        return grown;
+    }
+
     /** How many faces can be cut. */
     int faceCount()
     {
@@ -248,11 +270,12 @@ final class SkinnedCutter
         List<Integer> key = new ArrayList<>();
         int[] parts = new int[this.topology.edgePlaces.size()];
         int[] blocks = new int[parts.length];
+        BoneDeform[] grown = grown(deforms);
         boolean cuts = false;
 
         for (int i = 0; i < parts.length; i++)
         {
-            parts[i] = this.partsOf(i, deforms, asked, choosing, posed, most, blocks);
+            parts[i] = this.partsOf(i, grown, asked, choosing, posed, most, blocks);
             cuts |= parts[i] > 1;
             key.add(parts[i] * (GeometryMesh.MAX_PARTS + 1) + blocks[i]);
         }

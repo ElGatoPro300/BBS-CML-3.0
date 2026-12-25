@@ -116,7 +116,7 @@ public final class SceneModel extends BOBJModel
 
         try
         {
-            for (SceneMeshCompiler.Mesh mesh : this.meshes) this.vaos.add(new ScenePrimitiveVAO(mesh, this.vaos));
+            for (int index = 0; index < this.meshes.size(); index++) this.vaos.add(new ScenePrimitiveVAO(this.meshes.get(index), this.parts.get(index), this.vaos));
         }
         catch (RuntimeException exception)
         {

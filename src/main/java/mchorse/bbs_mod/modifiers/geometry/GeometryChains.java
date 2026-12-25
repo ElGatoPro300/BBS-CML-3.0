@@ -177,8 +177,8 @@ public final class GeometryChains
     }
 
     /**
-     * What a body part is drawn with besides its own modifiers, which act before: it goes in front of the matrix that places it. A modifier they
-     * do not go along with is not in it.
+     * What is done to a body part besides its own modifiers, which act before, in the space of the root of this form: a matrix goes in front of the one that
+     * places it, and its points go through the rest by themselves ({@link GeometryAbove#along}). A modifier they do not go along with is not in it.
      *
      * @param bone the bone it hangs from, or {@link PieceReach#FORM} for none
      */

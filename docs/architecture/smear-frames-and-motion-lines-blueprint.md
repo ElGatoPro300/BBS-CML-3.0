@@ -490,7 +490,7 @@ order → the pass draws the bone. The two steps are apart because the walk is p
 
 **Curved on cubic models (as it is in the code, SF7):**
 
-- **`GeometryDeform#nearest`** is the matrix that is the most alike, and `GeometryChain#nearest` joins them. A body part hung from a curved limb, and any form that cannot move its points, takes it: the one of Simple. So nothing comes off its limb, and a form that never gets a mesh is right as it is.
+- **`GeometryDeform#nearest`** is the matrix that is the most alike, and `GeometryChain#nearest` joins them. What cannot move its points takes it: the one of Simple. Until SF12b a body part hung from a curved limb took it too. So nothing comes off its limb, and a form that never gets a mesh is right as it is.
 - **The shells of the outline follow the points** (`DeformedVaos`, over what `BentVaos` gives). Each point of a shell goes with the one of the limb it is in front of (`ShellSpace`), and stays as far from the faces there as it was (`GeometryDriver#runShell`): it is `GroupShape#around` for a deform that is not a matrix, and gives the same for one that is.
 - **The walls of a flat bone** are split in 4 by 4 parts, each with a plane of its own (`GeometryDriver#near`), as once it is curved each part is seen from another side.
 - **The colours of a gradient are measured at rest** (`DeformedMesh#rest`), so they do not slide.
@@ -757,6 +757,7 @@ For the author. Put together in SF12 from the notes of every phase, by what has 
 
 - [ ] **Emoticons**, normal and **simple**, with armor and an item, whole and by limbs: the joints stay closed, and the simple ones bend smoothly and go away in pixels. A texture of its own on a limb, a limb at half the opacity, a glint, and a trim on the armor.
 - [ ] **A BOBJ, an FBX and a glTF model**, one of them with several materials: no gap where two of them meet. None of the last two was tried outside the game.
+- [ ] **An FBX in centimetres or millimetres**, with something thin and with armor or an item: it bends smoothly, the holes of the dissolve go right through, and it is not slower than another one.
 - [ ] **OBJ**, a model with shape keys, one whose limbs bend, and one with several materials and *Separate bones*.
 - [ ] **Mobs:** a zombie with a sword and armor, a player skin with its sleeve, a sheep, an enderman with a block, a boat and a minecart.
 - [ ] **Items and blocks:** a sword, a block, a chest, a shield, a trident; in the hand and as forms. Elytra, a skull and a spyglass in use.
@@ -1302,7 +1303,7 @@ two patterns of something thin. Two more were bounded: the texture of the silhou
   `shape`, and goes to the queues with the pose. The skinning is on the CPU while it smears.
 - **The outline** (`OutlineBobjHull`) does the same with its own normals, before it is pushed out, so it is as wide as without the smear.
 - **The dissolve** leaves out whole faces: a triangle, or two that make a parallelogram. They lose their area and the number of vertices is the same. The tangents are worked out before. The pattern goes by the place of the face in the file, in
-  blocks whatever the file is measured in (`SkinnedMesh#scaleOf`), so it does not slide while a joint bends.
+  blocks whatever the file is measured in (`BOBJMeshPart#units`, section 31), so it does not slide while a joint bends.
 
 ### 28.2 Measured (outside the game, with the emoticons of the mod)
 
@@ -1349,8 +1350,7 @@ A model of 500 to 3,000 **big** faces (scenery, more than a character) takes abo
 
 - **The normal emoticons** have faces of about a texel that are not on the grid of the texels, so their armor and their skin lose the same texels in 3 of 4 places. In the simple ones it is more than 9 of 10.
 - **The outline of a scene model** went around its first mesh only. **Fixed** apart: [outline-geometry-scene-meshes-blueprint.md](outline-geometry-scene-meshes-blueprint.md), with the hulls of the cuts joined.
-- **A scene that mixes units** (a node in centimetres next to one in metres, each with its mesh) is cut with the unit of the first bone that is deformed (`SkinnedMesh#scaleOf`), so the big faces of the other may be left whole and are seen straight where they should curve.
-  Seen outside of the game: of two equal tubes the one in metres is not cut when the one in centimetres goes first. **To do**: a unit for each mesh, with the edges two materials share still cut alike.
+- **A scene that mixes units** was cut with the unit of the first bone that is deformed. **Fixed** in the review of 2026-12-25 (section 31).
 
 ## 30. SF12 ✅: review of the limits, guides and checklist
 
@@ -1386,3 +1386,21 @@ Until now the limb gave it the matrix that was the most alike, in front of the o
 
 **Checked outside the game:** 400 random body parts, in Curved and in Simple with a dissolve, against the same faces given to the limb as a held item: mesh, vertex stream, flat grid, skinned mesh and a body part of the body part, all within 0.0001 blocks, with the same cuts and the same blocks left out. A box takes 11 to 14
 microseconds, as a held item. The real `renderBodyPart` was run in 60 random places, half of them under a form that faces the camera.
+
+## 31. Review of SF12b and of the units (2026-12-25)
+
+SF12b was read again and nothing was found wrong in it. The checks have three cases more: the shells of an outline around a body part, a flat body part that only dissolves, and one with a curve of its own besides the one of its limb.
+
+**The unit of a file was wrong in three places**, all of them in models that are not in blocks (an FBX in centimetres). Each one was seen outside of the game before it was touched:
+
+| What | Before | Now |
+|---|---|---|
+| Two equal tubes, one in centimetres and one in metres | The second one was left with 12 triangles and seen straight | 68 in both, in the same place |
+| Something thin that dissolves, in centimetres | Each side lost other pixels (54 of 79 alike) | The same ones (80 of 80) |
+| What is worn over a limb in centimetres | Half a block measured 50, so it was cut as much as it can be | Half a block |
+
+- **Why:** the unit was guessed from the first bone that was deformed, as it was posed in that moment, and the box of a limb was in the units of the file.
+- **Now each mesh says its own**, with no pose (`BOBJMeshPart#units`), and the boxes and the edges are in blocks (`SkinnedGeometrySource`, `SkinnedMesh`). Two meshes are compared where they are drawn with no pose, so an edge between two materials is cut alike.
+- **A node with a very small scale** can be a file in millimetres, or something that is hidden until an animation shows it. It is the second one when what it pulls is smaller than a texel (`BOBJMeshPart#sized`).
+- **A limb that grows with its pose** is cut as one that is that big, the same as in a cubic model (576 triangles in both at three times the size), and its pattern does not slide. It went by powers of two.
+- Emoticons and BOBJ models are in blocks, and give the same as before.

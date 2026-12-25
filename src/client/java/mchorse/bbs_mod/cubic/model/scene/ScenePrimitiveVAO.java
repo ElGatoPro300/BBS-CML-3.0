@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.model.scene;
 
+import mchorse.bbs_mod.bobj.BOBJMeshPart;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneMeshCompiler;
@@ -14,14 +15,19 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
     private final SceneMeshCompiler.Mesh mesh;
     /** The meshes of the scene, this one included: what is one surface may be several, with a material each. */
     private final List<ScenePrimitiveVAO> scene;
+    /** The mesh with no pose. */
+    private final BOBJMeshPart part;
+    private final float[] units;
     private final float[] residentWeights;
     private int shapeVersion;
 
-    public ScenePrimitiveVAO(SceneMeshCompiler.Mesh mesh, List<ScenePrimitiveVAO> scene)
+    public ScenePrimitiveVAO(SceneMeshCompiler.Mesh mesh, BOBJMeshPart part, List<ScenePrimitiveVAO> scene)
     {
         super(mesh.data());
         this.mesh = mesh;
         this.scene = scene;
+        this.part = part;
+        this.units = part.units();
         this.residentWeights = new float[mesh.morphs().size()];
     }
 
@@ -94,21 +100,21 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
     }
 
     @Override
-    protected int facesToCut(float scale)
+    protected int facesToCut()
     {
         int faces = 0;
 
         for (ScenePrimitiveVAO each : this.scene)
         {
-            faces += each.ownFacesToCut(scale);
+            faces += each.ownFacesToCut();
         }
 
         return faces;
     }
 
-    private int ownFacesToCut(float scale)
+    private int ownFacesToCut()
     {
-        return super.facesToCut(scale);
+        return super.facesToCut();
     }
 
     /** The shape keys are written over the mesh. */
@@ -122,6 +128,18 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
     protected float[] bindNormals()
     {
         return this.mesh.bindNormals();
+    }
+
+    @Override
+    protected float[] placedPositions()
+    {
+        return this.part.sized().positions();
+    }
+
+    @Override
+    protected float[] units()
+    {
+        return this.units;
     }
 
     @Override

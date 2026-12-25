@@ -40,6 +40,10 @@ public final class SkinnedMesh
     {}
 
     private final float[] rest;
+    /** Where the vertices are when the model has no pose, in blocks: only there can two meshes of one model be compared. */
+    private final float[] placed;
+    /** How big a unit of the file is in blocks, by the bone; {@code null} for a file in blocks. */
+    private final float[] units;
     private final float[] normals;
     private final float[] uvs;
     private final int[] bones;
@@ -48,7 +52,6 @@ public final class SkinnedMesh
     private final int[] partners;
     private final SkinnedCut whole;
     private SkinnedCutter cutter;
-    private float cutterScale;
 
     /** @return what the mesh depends on besides its pose, or {@code null} when nothing is done to its points */
     public static GeometryKey key(BoneDeform[] deforms)
@@ -84,30 +87,10 @@ public final class SkinnedMesh
         }
     }
 
-    /** @return how big a unit of the mesh at rest is in blocks, for the faces that are cut: the same for all the meshes of a model */
-    public static float scaleOf(BoneDeform[] deforms)
+    /** A mesh whose file is in blocks, as it is drawn with no pose. */
+    public SkinnedMesh(float[] positions, float[] normals, float[] lit, float[] uvs, int[] bones, float[] weights)
     {
-        for (BoneDeform deform : deforms)
-        {
-            if (deform != null)
-            {
-                return scaleOf(deform.body().matrix());
-            }
-        }
-
-        return 1F;
-    }
-
-    /**
-     * How big a unit of the mesh at rest is, in blocks: some files are in centimetres. Only by powers of two, so the patterns that are measured with it do not
-     * slide over a limb that grows a little.
-     */
-    private static float scaleOf(Matrix4f matrix)
-    {
-        double size = Math.cbrt(Math.abs(matrix.determinant3x3()));
-        double scale = Math.pow(2D, Math.rint(Math.log(size) / Math.log(2D)));
-
-        return scale > 0D && scale < Float.MAX_VALUE ? (float) scale : 1F;
+        this(positions, normals, lit, uvs, bones, weights, positions, null);
     }
 
     /**
@@ -117,11 +100,16 @@ public final class SkinnedMesh
      * @param uvs       two for each vertex
      * @param bones     four for each vertex; the ones without weight say nothing
      * @param weights   the same
+     * @param placed    the vertices as they are drawn when the model has no pose, in blocks
+     * @param units     how big a unit of the file is in blocks, by the index of the bone; {@code null} for a file in blocks. It does not go with the pose, or the patterns would slide over a
+     *                  limb that grows
      */
-    public SkinnedMesh(float[] positions, float[] normals, float[] lit, float[] uvs, int[] bones, float[] weights)
+    public SkinnedMesh(float[] positions, float[] normals, float[] lit, float[] uvs, int[] bones, float[] weights, float[] placed, float[] units)
     {
         /* The shape keys of a scene are written over them */
         this.rest = positions.clone();
+        this.placed = placed.clone();
+        this.units = units;
         this.normals = normals.clone();
         this.uvs = uvs;
         this.bones = bones;
@@ -394,10 +382,10 @@ public final class SkinnedMesh
         return strongest;
     }
 
-    /** @return how many faces are big enough to be cut, see {@link #scaleOf(BoneDeform[])} */
-    public int facesToCut(float scale)
+    /** @return how many faces are big enough to be cut */
+    public int facesToCut()
     {
-        return this.cutter(scale).faceCount();
+        return this.cutter().faceCount();
     }
 
     /**
@@ -421,11 +409,11 @@ public final class SkinnedMesh
 
             asked.add(GeometryDriver.meshDeforms(deform));
             choosing.add(asked.get(bone).stream().filter(MeshDeform::choosesBlocks).toList());
-            scales[bone] = deform == null ? 1F : scaleOf(deform.body().matrix());
+            scales[bone] = this.units == null ? 1F : this.units[bone];
             moves |= deform != null && deform.moves();
         }
 
-        SkinnedCut cut = this.cutter(scaleOf(deforms)).cut(deforms, asked, choosing, positions, GeometryMesh.partsFor(faces));
+        SkinnedCut cut = this.cutter().cut(deforms, asked, choosing, positions, GeometryMesh.partsFor(faces));
         boolean[] kept = choosing.stream().allMatch(List::isEmpty) ? null : cut.kept(choosing, deforms, shapes, scales, this.rest, this.bones, this.weights, positions);
         float[] moved = cut == this.whole ? positions : cut.mix(positions, 3);
         float[] turned = cut == this.whole ? normals : cut.mix(normals, 3);
@@ -441,20 +429,11 @@ public final class SkinnedMesh
         return new Shape(moved, turned, kept, cut == this.whole ? null : cut);
     }
 
-    /** @param scale how big a unit of the file is, in blocks: an edge is cut by how long it is */
-    private SkinnedCutter cutter(float scale)
+    private SkinnedCutter cutter()
     {
-        if (this.cutter == null || this.cutterScale != scale)
+        if (this.cutter == null)
         {
-            float[] rest = this.rest.clone();
-
-            for (int i = 0; i < rest.length; i++)
-            {
-                rest[i] *= scale;
-            }
-
-            this.cutter = new SkinnedCutter(rest, this.normals, this.uvs, this.bones, this.weights, this.whole, this.partners);
-            this.cutterScale = scale;
+            this.cutter = new SkinnedCutter(this.placed, this.normals, this.uvs, this.bones, this.weights, this.whole, this.partners);
         }
 
         return this.cutter;

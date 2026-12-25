@@ -284,7 +284,7 @@ public final class SkinnedCut
      * Moves the vertices with every bone that has something to do with them.
      *
      * @param rest      the ones of the file with no pose
-     * @param scales    for each bone, how big a unit of the file is in blocks
+     * @param scales    for each bone, how big a unit of the file is in blocks with no pose
      * @param posed     the ones of the file as the bones pose them
      * @param positions the ones there are now, posed. They are changed in place
      */

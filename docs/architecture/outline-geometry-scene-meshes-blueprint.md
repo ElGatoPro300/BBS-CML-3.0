@@ -120,7 +120,7 @@ What waits in a queue has the deform with the pose (`BobjPoseSnapshot`), and sin
 
 **Limit.** A model of 100,000 triangles with a curve and an outline is still slow while its cut changes. Without a smear, or with the Simple mode, nothing is cut.
 
-A scene that mixes units is not cut well by the smear. It is of the body, and noted in the blueprint of the Smear Frames (section 29.3).
+A scene that mixes units was not cut well by the smear. It was of the body, and it is fixed there (blueprint of the Smear Frames, section 31).
 
 ### 4.4 SM4 ✅, as it is in the code
 

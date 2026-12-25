@@ -280,19 +280,38 @@ public class BOBJModelVAO
     /** @param normals the ones the geometry modifiers turn: something that is drawn over the mesh has its own, and is cut as the mesh is */
     public SkinnedMesh createSkin(float[] normals)
     {
-        return new SkinnedMesh(this.bindPositions(), this.bindNormals(), normals, this.data.texData, this.data.boneIndexData, this.data.weightData);
+        return new SkinnedMesh(this.bindPositions(), this.bindNormals(), normals, this.data.texData, this.data.boneIndexData, this.data.weightData, this.placedPositions(), this.units());
     }
 
     /** Does what the geometry modifiers do to the points of a mesh made with {@link #createSkin}. */
     public SkinnedMesh.Shape deform(SkinnedMesh skin, BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals)
     {
-        return skin.deform(deforms, shapes, positions, normals, this.facesToCut(SkinnedMesh.scaleOf(deforms)));
+        return skin.deform(deforms, shapes, positions, normals, this.facesToCut());
     }
 
     /** How many faces are cut in all that is drawn with this mesh, see {@link SkinnedMesh#facesToCut}. */
-    protected int facesToCut(float scale)
+    protected int facesToCut()
     {
-        return this.skin().facesToCut(scale);
+        return this.skin().facesToCut();
+    }
+
+    /** The vertices as they are drawn when the model has no pose, in blocks. */
+    protected float[] placedPositions()
+    {
+        return this.bindPositions();
+    }
+
+    /** How big a unit of the mesh is in blocks with no pose, by the index of the bone, or {@code null} when it is a block. */
+    protected float[] units()
+    {
+        return null;
+    }
+
+    public final float unitOf(int bone)
+    {
+        float[] units = this.units();
+
+        return units == null || bone < 0 || bone >= units.length ? 1F : units[bone];
     }
 
     /** The mesh of the file, whatever is written over it afterwards. */
