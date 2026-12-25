@@ -74,8 +74,22 @@ public final class OutlineWeld
      */
     public static float[] smooth(float[] positions, float[] normals)
     {
-        int count = positions.length / 3;
-        int[] numbers = number(positions, null, count);
+        float[] smooth = normals.clone();
+
+        average(number(positions, null, positions.length / 3), smooth);
+
+        return smooth;
+    }
+
+    /**
+     * Gives the vertices of each place the average of their normals. A vertex with no usable normal keeps its own.
+     *
+     * @param numbers the place of each vertex (see {@link #number})
+     * @param normals three floats for each vertex, changed in place
+     */
+    public static void average(int[] numbers, float[] normals)
+    {
+        int count = numbers.length;
         int places = 0;
 
         for (int number : numbers)
@@ -92,8 +106,6 @@ public final class OutlineWeld
             sums[numbers[i] * 3 + 2] += normals[i * 3 + 2];
         }
 
-        float[] smooth = new float[normals.length];
-
         for (int i = 0; i < count; i++)
         {
             float x = sums[numbers[i] * 3];
@@ -103,18 +115,10 @@ public final class OutlineWeld
 
             if (length > 1.0E-6F)
             {
-                smooth[i * 3] = x / length;
-                smooth[i * 3 + 1] = y / length;
-                smooth[i * 3 + 2] = z / length;
-            }
-            else
-            {
-                smooth[i * 3] = normals[i * 3];
-                smooth[i * 3 + 1] = normals[i * 3 + 1];
-                smooth[i * 3 + 2] = normals[i * 3 + 2];
+                normals[i * 3] = x / length;
+                normals[i * 3 + 1] = y / length;
+                normals[i * 3 + 2] = z / length;
             }
         }
-
-        return smooth;
     }
 }

@@ -29,6 +29,8 @@ final class OutlineBobjShells
     /** The side each vertex is on (the order of the faces of a cube), from the dominant axis of its normal in the rest pose. */
     private final byte[] sides;
     private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(8, 0.75F, true);
+    /** Which vertices of the mesh are lit as one, by the place they are at, or {@code null} when their normals are already the same. */
+    private final int[] places;
     private float[] positions;
     /** The triangles of the mesh that are drawn, or {@code null} when all of them are. */
     private boolean[] kept;
@@ -49,10 +51,14 @@ final class OutlineBobjShells
         }
     }
 
-    /** @param mesh the ranges of the triangles of the mesh, which are the ones the body is drawn with */
-    OutlineBobjShells(OutlineHullLayout layout, List<BoneTextureRanges.Range> mesh)
+    /**
+     * @param mesh   the ranges of the triangles of the mesh, which are the ones the body is drawn with
+     * @param places which vertices are lit as one, or {@code null} when the normals of a pose already are
+     */
+    OutlineBobjShells(OutlineHullLayout layout, List<BoneTextureRanges.Range> mesh, int[] places)
     {
         this.layout = layout;
+        this.places = places;
         this.extruded = new float[layout.total() * 3];
         this.sides = OutlineFaceSelection.sidesOf(layout.restNormals());
 
@@ -90,7 +96,7 @@ final class OutlineBobjShells
 
     /**
      * @param positions the vertices of the mesh as they are posed. They are read when a width is made, until the next pose
-     * @param normals   the ones of the light
+     * @param normals   the ones of the light. They are changed in place when the vertices of one place do not have the same
      * @param kept      whether each triangle of the mesh is drawn, or {@code null} when all of them are
      */
     void pose(float[] positions, float[] normals, boolean[] kept)
@@ -99,6 +105,12 @@ final class OutlineBobjShells
         this.kept = kept;
         this.pose++;
         this.layout.pose(positions);
+
+        if (this.places != null)
+        {
+            OutlineWeld.average(this.places, normals);
+        }
+
         this.layout.light(normals);
     }
 

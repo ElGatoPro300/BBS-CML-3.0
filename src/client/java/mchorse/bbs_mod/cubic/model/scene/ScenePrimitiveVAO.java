@@ -15,6 +15,7 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
     /** The meshes of the scene, this one included: what is one surface may be several, with a material each. */
     private final List<ScenePrimitiveVAO> scene;
     private final float[] residentWeights;
+    private int shapeVersion;
 
     public ScenePrimitiveVAO(SceneMeshCompiler.Mesh mesh, List<ScenePrimitiveVAO> scene)
     {
@@ -22,6 +23,12 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
         this.mesh = mesh;
         this.scene = scene;
         this.residentWeights = new float[mesh.morphs().size()];
+    }
+
+    /** How many times the shape keys changed the mesh. */
+    int getShapeVersion()
+    {
+        return this.shapeVersion;
     }
 
     public void morph(ShapeKeys keys, float[] animated)
@@ -37,6 +44,7 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
         }
 
         if (!changed) return;
+        this.shapeVersion += 1;
         System.arraycopy(this.mesh.bindPositions(), 0, this.data.posData, 0, this.data.posData.length);
         System.arraycopy(this.mesh.bindNormals(), 0, this.data.normData, 0, this.data.normData.length);
         index = 0;

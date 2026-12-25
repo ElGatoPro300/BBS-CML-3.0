@@ -1,0 +1,103 @@
+# Outline (Geometry) on every mesh of a scene model — blueprint
+
+> **Status:** approved by the author, on `master-for-smart`. SM1 ✅ (compiled and checked outside of the game, not seen in it yet). One phase per request; each one is marked ✅ here when it lands.
+> Related: [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (the BOBJ hull), [outline-geometry-obj-meshes-blueprint.md](outline-geometry-obj-meshes-blueprint.md) (the same for OBJ parts).
+
+## 1. Problem
+
+A scene model (FBX, glTF, SNB) has one mesh for each material, each with a palette of its own. `OutlineBobjHull` is made from `BOBJModel#getMeshData()`, which is the first mesh. Read in the code:
+
+| # | What happens | Why |
+|---|---|---|
+| 1 | Only the first mesh has an outline | `SceneModel` gives its parent `compiled.getFirst().data()` |
+| 2 | **The outline of that first mesh can be in another place and of another size** | The hull takes `armature.matrices` (the pose without the rest pose). The body takes `SceneMeshCompiler.updatePalette` (the whole pose, or the pose with the inverse bind of its skin). They are only equal when a skin was bound in the pose of rest |
+| 3 | It does not follow the shape keys, or it keeps the ones of another actor | `ScenePrimitiveVAO#morph` runs in the draw of the body, after the outline, and the hull only looks at the matrices |
+| 4 | It is cut by the texture of the form, not by the one of its material | `OutlineBoneTextures` knows of bones, not of materials |
+| 5 | The box of the gradients is the one of the first mesh, in the units of the file | `ModelColorBounds` reads the same data |
+| 6 | The outline treats a model with hidden or translucent limbs by its first mesh | `ModelFormShellPass` asks `getVao()` in three places |
+
+Measured outside of the game, with a box split in two materials in a node of scale 0.01 raised one block:
+
+| | Result |
+|---|---|
+| Body of the first mesh | from (0, 1, 0) to (1, 2, 1) |
+| Its hull today | from (0, 0, 0) to (100, 100, 100) |
+| Open edges with a hull for each mesh | 8 + 8: a wall in the middle of the surface |
+| Open edges with one hull for all | 0, and none of its 8 corners opens when it is pushed out |
+
+## 2. The idea: one hull for all the meshes
+
+Not a hull for each mesh. The vertices of all of them go into **one** `OutlineHullLayout`, and each mesh is posed by its own palette into its part of the array.
+
+- `OutlineBobjMiter` joins the vertices by their place at rest and the bone that pulls them the most, and works out the push with the vertices already posed. So an edge between two materials is an inner edge, with no wall and no line, without a rule of its own.
+- The places at rest are the ones **drawn** at rest (each mesh through its palette of the rest pose), or two meshes of different units would not meet.
+- Two objects that only touch (other nodes) are still two, as two limbs are today.
+- A BOBJ model or an emoticon is a list of one mesh, whose rest is the file as it is: the same numbers as now.
+
+## 3. Pieces
+
+| Piece | Layer | What |
+|---|---|---|
+| `SceneMeshCompiler.restPalette` | Domain | The palette of a mesh in the rest pose (`boneMat` of each node, times the inverse bind of its skin) |
+| `BOBJMeshPart` (new) | Domain | What a hull needs of one mesh: places, normals, UV, bones and weights of the file, the palette of now and the one at rest |
+| `BOBJModel#getMeshParts()`, and the one of `SceneModel` | Client | One part, or one for each mesh |
+| `BOBJModel#shapeMeshes(ShapeKeys)`, next to `poseMeshes()` | Client | Writes the shape keys of the form over every mesh, and says when they changed. The outline calls it before the body does; what is already so costs nothing |
+| `OutlineHullSource` (new) | Client | Joins the parts: arrays at rest, the pose, the normals of the light, and which mesh each triangle is of |
+| `OutlineBobjHull` | Client | Draws; its ranges also end where a mesh does |
+| `OutlineHullImages` (new, out of `OutlineBobjHull`) | Client | The image of each range: the one of the bone, or the one of the material |
+| `SceneModel#imageOf` (out of `render`) | Client | The one rule of which image a mesh is drawn with, for the body and for the hull |
+| `ModelColorBounds` | Client | The box of all the parts at rest, half turned as they are drawn |
+| `ModelFormShellPass` | Client | The three places that ask `getVao()` ask all of them |
+
+The normals of the light: a plain BOBJ keeps its way (averaged at rest, then skinned). A scene averages them once posed, by the same places, since its meshes do not share a space before that.
+
+## 4. Phases
+
+| Phase | What | To test in game |
+|---|---|---|
+| **SM1** ✅ | One hull for all the meshes, each with its palette; shape keys; the box of the gradients | An FBX or glTF of several materials: whole outline, no line between materials, gradient along the whole height, an animation, a shape key |
+| **SM2** | The image of each material in every pass (color, silhouette, glow, glint, with and without a pack), the texture of a limb, the Material modifier; hidden and translucent limbs | A material with transparent texels, glow and glint over the outline, with and without shaders |
+| **SM3** | With a geometry modifier: review of the cuts (the code came with SM1, see 4.1) with the dissolve and the queues. Limits and docs of the Smear Frames | Smear Frames, Curved and Dissolve, on the same models |
+| **SM4** | The rest of what looks at the first mesh only (section 7) | A color, a glint and an Outline (Visual) on one limb of the same models |
+
+### 4.1 SM1 ✅, as it is in the code
+
+- `OutlineHullSource` joins the meshes and `OutlineBobjHull` only draws. A BOBJ model is a list of one mesh and its arrays are used as they are.
+- **The cuts of a geometry modifier came with it.** A model of one mesh had them, and an outline that did not follow the smear of the others would have been worse than before. Each mesh is cut by its body and `OutlineBobjShells` are kept by the cut of all of them.
+- The places at rest are rounded to 2^-20 blocks, so two meshes that reach one place with other matrices are welded.
+- A draw that waits in a queue puts the shape keys of its form back (`ModelFormMeshPass#runMeshDraw`), as another form of the model may have been drawn since. It reaches the OBJ parts too.
+- The box of a scene is half turned, as it is drawn. The one of a BOBJ model stays as it was.
+
+Checked outside of the game with the real classes:
+
+| | Result |
+|---|---|
+| Four emoticons, five random poses | The same as before, to the last bit |
+| A tube of 1, 2, 3 and 5 materials, with a skin or without, in a node of scale 0.01, bent | No walls, exactly where the body is, no corner opens |
+| Its box | The same one, whatever the number of materials |
+| The same, twisted (336 triangles cut into 2,656) | No walls and no corner opens between two materials |
+
+Not checked: the image, and the shape keys of a real file (they need the graphics card).
+
+## 5. Cost
+
+A hull is made once and pushed out again when the pose changes. Measured outside of the game, for one width, without the skinning or the upload:
+
+| Triangles | Made once | Each pose |
+|---|---|---|
+| 5,000 | 33 ms | 0.3 ms |
+| 51,200 | 75 ms | 1.2 ms |
+| 100,352 | 118 ms | 2.5 ms |
+
+## 6. Risks
+
+- **Gradients and color masks of the scene models that are already in a film can move**, since the box they are measured in was wrong. It is the right place, but it is a change that is seen.
+- A mirrored node (a negative scale) turns its triangles inside out, in the body as well. The hull follows the body.
+- Two materials whose vertices do not match along the edge (an exporter that moved them) keep a wall there: they are open in the file.
+- With no FBX or glTF in the repository, what is checked here is the maths; the image is for the author to see.
+
+## 7. SM4: what else looks at the first mesh only
+
+`ColorLimbDraw`, `GlintModelPass` and `OutlineCaptureGroup` also restrict only the first mesh when a color, a glint or an Outline (Visual) goes to one limb. It is the same cause in other modifiers. The author wants it at the end.
+
+`BOBJModel#boneHasWeightOf` too: a limb that only moves other meshes is not offered as one with geometry.

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.model.bobj;
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.bobj.BOBJMeshPart;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.MolangHelper;
 import mchorse.bbs_mod.cubic.RigBone;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelSimpleVAO;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -114,6 +116,22 @@ public class BOBJModel implements IModel
     public BOBJLoader.CompiledData getMeshData()
     {
         return this.meshData;
+    }
+
+    /** Every mesh the model is drawn with, in the order of {@link #getVaos()}. */
+    public List<BOBJMeshPart> getMeshParts()
+    {
+        return this.meshData == null ? List.of() : List.of(new BOBJMeshPart(this.meshData, this.armature, this.meshData.posData, this.meshData.normData, null));
+    }
+
+    /**
+     * Writes the shape keys of a form over the meshes, and what the animation of the actor gives the ones it does not have.
+     *
+     * @return a number that changes when the meshes did
+     */
+    public int shapeMeshes(ShapeKeys keys)
+    {
+        return 0;
     }
 
     /** Leaves in the armature of every mesh the matrices it is drawn with, for the pose the bones have now. */

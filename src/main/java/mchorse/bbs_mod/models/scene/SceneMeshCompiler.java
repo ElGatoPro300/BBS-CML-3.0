@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.models.scene;
 
 import mchorse.bbs_mod.bobj.BOBJArmature;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 
 import org.joml.Matrix4f;
@@ -8,6 +9,7 @@ import org.joml.Vector3f;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Function;
 
 /** Expands material primitives once; frame updates reuse the resulting arrays. */
 public final class SceneMeshCompiler
@@ -74,7 +76,25 @@ public final class SceneMeshCompiler
     {
         Matrix4f[] palette = mesh.data().mesh.armature.matrices;
 
-        for (int node = 0; node < scene.nodes().size(); node++) palette[rig.bone(node).index].set(rig.bone(node).mat);
+        fillPalette(palette, mesh, scene, rig, bone -> bone.mat);
+
+        for (int node = 0; node < scene.nodes().size(); node++) rig.bone(node).shape(palette[rig.bone(node).index]);
+    }
+
+    /** The palette of a mesh with no pose. */
+    public static Matrix4f[] restPalette(Mesh mesh, ModelScene scene, SceneRig rig)
+    {
+        Matrix4f[] palette = new Matrix4f[scene.nodes().size()];
+
+        for (int bone = 0; bone < palette.length; bone++) palette[bone] = new Matrix4f();
+        fillPalette(palette, mesh, scene, rig, bone -> bone.boneMat);
+
+        return palette;
+    }
+
+    private static void fillPalette(Matrix4f[] palette, Mesh mesh, ModelScene scene, SceneRig rig, Function<BOBJBone, Matrix4f> pose)
+    {
+        for (int node = 0; node < scene.nodes().size(); node++) palette[rig.bone(node).index].set(pose.apply(rig.bone(node)));
 
         if (mesh.source().skin() >= 0)
         {
@@ -83,11 +103,9 @@ public final class SceneMeshCompiler
             for (int joint = 0; joint < skin.joints().length; joint++)
             {
                 int node = skin.joints()[joint];
-                palette[rig.bone(node).index].set(rig.bone(node).mat).mul(skin.inverseBind()[joint]);
+                palette[rig.bone(node).index].set(pose.apply(rig.bone(node))).mul(skin.inverseBind()[joint]);
             }
         }
-
-        for (int node = 0; node < scene.nodes().size(); node++) rig.bone(node).shape(palette[rig.bone(node).index]);
     }
 
     public static float[] normals(float[] positions)

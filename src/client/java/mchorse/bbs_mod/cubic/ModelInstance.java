@@ -184,6 +184,7 @@ public class ModelInstance implements IModelInstance
         if (this.bobjHull == null)
         {
             this.bobjHull = new OutlineBobjHull(bobj);
+            this.bobjHull.shape(this.meshHullKeys);
         }
 
         return this.bobjHull;
@@ -195,12 +196,17 @@ public class ModelInstance implements IModelInstance
     }
 
     /**
-     * Poses the hulls of the meshes with the shape keys of the form about to be drawn (see OutlineMeshHull#pose), before the outline of its meshes is drawn. The instance is shared by the forms of
+     * Poses the hulls of the meshes with the shape keys of the form about to be drawn (see OutlineMeshHull#pose and OutlineBobjHull#shape), before the outline of its meshes is drawn. The instance is shared by the forms of
      * a model, so each form poses them for itself.
      */
     public void poseMeshHulls(ShapeKeys keys)
     {
         this.meshHullKeys = keys;
+
+        if (this.bobjHull != null)
+        {
+            this.bobjHull.shape(keys);
+        }
 
         for (OutlineMeshHull hull : this.meshHulls.values())
         {

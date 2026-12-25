@@ -151,6 +151,12 @@ final class ModelFormMeshPass
 
     private void runMeshDraw(UnaryOperator<Runnable> geometry, ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials, boolean bodyOff, boolean splitColor)
     {
+        /* From a queue, other forms of the model may have been drawn since */
+        if (outlineTable != null)
+        {
+            model.poseMeshHulls(shapeKeys);
+        }
+
         List<ColorElementPlans.Group> groups = elements.groups();
         float shellAlpha = elements.lowestShellOpacity(color.a);
         boolean anyColoured = groups.stream().anyMatch((group) -> !group.plan().shaderSteps().isEmpty());

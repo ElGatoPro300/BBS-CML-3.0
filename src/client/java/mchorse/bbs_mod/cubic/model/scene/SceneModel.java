@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.model.scene;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.bobj.BOBJMeshPart;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
@@ -28,6 +29,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -42,6 +44,7 @@ public final class SceneModel extends BOBJModel
     private final SceneRig rig;
     private final List<SceneMeshCompiler.Mesh> meshes = new ArrayList<>();
     private final List<ScenePrimitiveVAO> vaos = new ArrayList<>();
+    private final List<BOBJMeshPart> parts = new ArrayList<>();
     private final List<Link> textures;
     private final Set<String> shapeNames = new HashSet<>();
     private final Set<Integer> deformingBones = new HashSet<>();
@@ -85,6 +88,7 @@ public final class SceneModel extends BOBJModel
         for (SceneMeshCompiler.Mesh mesh : compiled)
         {
             this.meshes.add(mesh);
+            this.parts.add(new BOBJMeshPart(mesh.data(), mesh.data().mesh.armature, mesh.bindPositions(), mesh.bindNormals(), SceneMeshCompiler.restPalette(mesh, scene, rig)));
             this.shapeNames.addAll(mesh.morphs().keySet());
 
             for (int slot = 0; slot < mesh.data().boneIndexData.length; slot++)
@@ -116,6 +120,28 @@ public final class SceneModel extends BOBJModel
     public BOBJModelVAO getVao()
     {
         return this.vaos.isEmpty() ? null : this.vaos.getFirst();
+    }
+
+    @Override
+    public List<BOBJMeshPart> getMeshParts()
+    {
+        return Collections.unmodifiableList(this.parts);
+    }
+
+    @Override
+    public int shapeMeshes(ShapeKeys keys)
+    {
+        int version = 0;
+
+        for (int index = 0; index < this.vaos.size(); index++)
+        {
+            ScenePrimitiveVAO vao = this.vaos.get(index);
+
+            vao.morph(keys, this.rig.weights(this.meshes.get(index).source().node()));
+            version += vao.getShapeVersion();
+        }
+
+        return version;
     }
 
     @Override
