@@ -495,7 +495,7 @@ public class UIFilmPreview extends UIElement
                 return true;
             }
 
-            return this.panel.replayEditor.clickViewport(context, area);
+            return this.panel.getViewNavigation().mouseClicked(context) || this.panel.replayEditor.clickViewport(context, area);
         }
 
         return super.subMouseClicked(context);
@@ -511,6 +511,7 @@ public class UIFilmPreview extends UIElement
         Area area = this.getViewport();
         Camera camera = this.panel.getCamera();
 
+        this.panel.getViewNavigation().update(context, area);
         this.panel.copyViewportCamera(camera);
         context.batcher.flush();
 
@@ -694,8 +695,16 @@ public class UIFilmPreview extends UIElement
     }
 
     @Override
+    protected boolean subMouseScrolled(UIContext context)
+    {
+        return this.getViewport().isInside(context) && this.panel.getViewNavigation().mouseScrolled(context) || super.subMouseScrolled(context);
+    }
+
+    @Override
     protected boolean subMouseReleased(UIContext context)
     {
+        this.panel.getViewNavigation().mouseReleased(context);
+
         if (this.placementGizmo.mouseReleased(context))
         {
             return true;

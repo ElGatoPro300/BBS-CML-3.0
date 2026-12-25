@@ -8,6 +8,7 @@ import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
@@ -23,6 +24,9 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.gl.Framebuffer;
+
+import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import java.util.function.Consumer;
 
@@ -47,6 +51,9 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     private int width = 640;
     private int height = 360;
     private final ViewCameraLock lock;
+    private final ViewNavigator navigator = new ViewNavigator();
+    /** Where the view was when Shift started to move it down, which it does before a pan too. */
+    private Vector3d beforeDescent;
 
     public static UIFreeCameraPanel getNavigationOwner(UIContext context)
     {
@@ -112,6 +119,16 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         UIElement toolbar = FreeViewToolbar.create(this, this.enabled, reset, align, this.lock.createButton(), quality);
 
         this.add(toolbar);
+
+        IKey category = UIKeys.FILM_FREE_VIEW_TITLE;
+
+        ViewKeybinds.register(this.keys(), category, true, this::isActive, (side) ->
+        {
+            /* The view leaves the camera, it doesn't turn it */
+            this.lock.unlock();
+            this.navigator.look(this.navigation.orbit, side);
+        }, this::frameSelected);
+        ViewKeybinds.setup(this.keys().register(Keys.VIEW_CAMERA, this::resetCamera), category, true, this::isActive);
     }
 
     public SecondarySceneView getView()
@@ -210,9 +227,41 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         this.height = aspect >= 1F ? Math.max(1, Math.round(size / aspect)) : size;
     }
 
+    private void frameSelected()
+    {
+        ViewTarget target = ViewTarget.find(this.film);
+
+        if (target != null)
+        {
+            this.navigator.frame(this.navigation.orbit, target.point(), target.radius(), (float) this.width / this.height);
+        }
+    }
+
+    /** The middle button moves around, and with Alt it changes the lens: the FOV, or the roll with Ctrl too. */
+    private void startMiddleDrag(UIContext context)
+    {
+        Vector3i velocity = this.navigation.orbit.getVelocityPosition();
+
+        if (Window.isShiftPressed() && this.beforeDescent != null && velocity.equals(0, -1, 0))
+        {
+            this.navigation.orbit.position.set(this.beforeDescent);
+        }
+
+        this.navigation.orbit.reset();
+
+        if (Window.isAltPressed())
+        {
+            this.navigation.orbit.start(Window.isCtrlPressed() ? 1 : 2, context.mouseX, context.mouseY);
+        }
+        else
+        {
+            this.navigator.start(context.mouseX, context.mouseY);
+        }
+    }
+
     private void navigate(UIContext context)
     {
-        boolean moving = this.navigation.orbit.isMoving();
+        boolean moving = this.navigation.orbit.isMoving() || this.navigator.isMoving();
         Position place = this.lock.follow(moving);
 
         if (place != null)
@@ -221,6 +270,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         }
 
         this.navigation.render(context);
+        this.navigator.drag(this.navigation.orbit, context.mouseX, context.mouseY, this.viewport.h);
         this.navigation.orbit.fov = MathUtils.clamp(this.navigation.orbit.fov, MIN_FOV, MAX_FOV);
 
         if (moving)
@@ -254,8 +304,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         if (context.mouseButton == 2)
         {
-            /* The same drags as in flight: the roll and the FOV */
-            this.navigation.orbit.start(Window.isCtrlPressed() ? 1 : 2, context.mouseX, context.mouseY);
+            this.startMiddleDrag(context);
 
             return true;
         }
@@ -268,6 +317,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     protected boolean subMouseReleased(UIContext context)
     {
         this.navigation.mouseReleased(context);
+        this.navigator.stop();
         this.interaction.mouseReleased(context);
 
         return false;
@@ -281,7 +331,22 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
             return true;
         }
 
-        return this.enabled.getValue() && this.navigation.mouseScrolled(context) != null;
+        if (!this.enabled.getValue() || !this.viewport.isInside(context))
+        {
+            return false;
+        }
+
+        if (this.navigation.orbit.isMoving())
+        {
+            /* Like in flight, the wheel is the speed while moving */
+            this.navigation.mouseScrolled(context);
+        }
+        else
+        {
+            this.navigator.scroll(this.navigation.orbit, (float) context.mouseWheel);
+        }
+
+        return true;
     }
 
     @Override
@@ -294,7 +359,21 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         if (this.capturesNavigation(context))
         {
-            return this.navigation.orbit.keyPressed(context);
+            if (this.navigator.isDragging())
+            {
+                return false;
+            }
+
+            Vector3d position = new Vector3d(this.navigation.orbit.position);
+            boolean still = !this.navigation.orbit.isMoving();
+            boolean changed = this.navigation.orbit.keyPressed(context);
+
+            if (changed && still)
+            {
+                this.beforeDescent = position;
+            }
+
+            return changed;
         }
 
         this.navigation.orbit.reset();
@@ -317,7 +396,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         if (this.enabled.getValue() && this.film.getData() != null)
         {
-            if (!this.viewport.isInside(context) && !this.navigation.orbit.isDragging())
+            if (!this.viewport.isInside(context) && !this.navigation.orbit.isDragging() && !this.navigator.isDragging())
             {
                 this.navigation.orbit.reset();
             }
@@ -335,7 +414,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
             context.batcher.clip(this.viewport, context);
 
             if (this.view.getStatus() == SecondarySceneView.Status.READY && this.view.getLastImage() != null
-                && !this.navigation.orbit.isDragging())
+                && !this.navigation.orbit.isDragging() && !this.navigator.isDragging())
             {
                 this.interaction.render(context);
             }
@@ -407,6 +486,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     {
         this.navigation.orbit.reset();
         this.navigation.orbit.release();
+        this.navigator.stop();
         this.lock.release();
         this.interaction.close();
 

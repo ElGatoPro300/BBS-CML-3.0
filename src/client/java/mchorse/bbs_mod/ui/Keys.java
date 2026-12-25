@@ -43,6 +43,14 @@ public class Keys
     public static final KeyCombo CLIP_SELECT_BEFORE = new KeyCombo("clip_select_before", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_SELECT_BEFORE, GLFW.GLFW_KEY_COMMA, GLFW.GLFW_KEY_LEFT_CONTROL).categoryKey("camera");
     public static final KeyCombo FLIGHT = new KeyCombo("flight", UIKeys.CAMERA_EDITOR_KEYS_MODES_FLIGHT, GLFW.GLFW_KEY_F).categoryKey("camera");
     public static final KeyCombo CAMERA_ALIGN = new KeyCombo("camera_align", UIKeys.FILM_CAMERA_ALIGN, GLFW.GLFW_KEY_KP_0, GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_LEFT_ALT).categoryKey("camera");
+    public static final KeyCombo VIEW_CAMERA = new KeyCombo("view_camera", UIKeys.FILM_VIEW_CAMERA, GLFW.GLFW_KEY_KP_0).categoryKey("camera");
+    public static final KeyCombo VIEW_FRAME = new KeyCombo("view_frame", UIKeys.FILM_VIEW_FRAME, GLFW.GLFW_KEY_KP_DECIMAL).categoryKey("camera");
+    public static final KeyCombo VIEW_FRONT = new KeyCombo("view_front", UIKeys.FILM_VIEW_FRONT, GLFW.GLFW_KEY_KP_1).categoryKey("camera");
+    public static final KeyCombo VIEW_BACK = new KeyCombo("view_back", UIKeys.FILM_VIEW_BACK, GLFW.GLFW_KEY_KP_1, GLFW.GLFW_KEY_LEFT_CONTROL).categoryKey("camera");
+    public static final KeyCombo VIEW_RIGHT = new KeyCombo("view_right", UIKeys.FILM_VIEW_RIGHT, GLFW.GLFW_KEY_KP_3).categoryKey("camera");
+    public static final KeyCombo VIEW_LEFT = new KeyCombo("view_left", UIKeys.FILM_VIEW_LEFT, GLFW.GLFW_KEY_KP_3, GLFW.GLFW_KEY_LEFT_CONTROL).categoryKey("camera");
+    public static final KeyCombo VIEW_TOP = new KeyCombo("view_top", UIKeys.FILM_VIEW_TOP, GLFW.GLFW_KEY_KP_7).categoryKey("camera");
+    public static final KeyCombo VIEW_BOTTOM = new KeyCombo("view_bottom", UIKeys.FILM_VIEW_BOTTOM, GLFW.GLFW_KEY_KP_7, GLFW.GLFW_KEY_LEFT_CONTROL).categoryKey("camera");
     public static final KeyCombo LOOPING = new KeyCombo("looping", UIKeys.CAMERA_EDITOR_KEYS_MODES_LOOPING, GLFW.GLFW_KEY_L).categoryKey("camera");
     public static final KeyCombo LOOPING_SET_MAX = new KeyCombo("looping_set_max", UIKeys.CAMERA_EDITOR_KEYS_LOOPING_SET_MAX, GLFW.GLFW_KEY_RIGHT_BRACKET).categoryKey("camera");
     public static final KeyCombo LOOPING_SET_MIN = new KeyCombo("looping_set_min", UIKeys.CAMERA_EDITOR_KEYS_LOOPING_SET_MIN, GLFW.GLFW_KEY_LEFT_BRACKET).categoryKey("camera");

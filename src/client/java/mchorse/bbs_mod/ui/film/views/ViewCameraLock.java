@@ -47,6 +47,11 @@ final class ViewCameraLock
         return button;
     }
 
+    void unlock()
+    {
+        this.enabled = false;
+    }
+
     /**
      * Called every frame before the view moves.
      *
