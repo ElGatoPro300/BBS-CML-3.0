@@ -21,14 +21,14 @@ final class FreeViewToolbar
 {
     static final int HEIGHT = 24;
 
-    static UIElement create(UIFreeCameraPanel panel, UIToggle toggle, UIIcon reset, UIIcon quality)
+    static UIElement create(UIFreeCameraPanel panel, UIToggle toggle, UIIcon reset, UIIcon align, UIIcon lock, UIIcon quality)
     {
         UIScrollView row = new UIScrollView(ScrollDirection.HORIZONTAL);
 
         row.scroll.noScrollbar();
         row.row(0).scroll().height(20);
         row.relative(panel).x(0.5F).y(1F, -2).anchor(0.5F, 1F).w(1F, -4).h(20);
-        row.getFlex().w.max = 148;
+        row.getFlex().w.max = 188;
 
         UIIcon activation = new UIIcon(Icons.CAMERA, pressed -> panel.setActive(!toggle.getValue()))
         {
@@ -56,6 +56,8 @@ final class FreeViewToolbar
         row.add(
             activation,
             reset,
+            align,
+            lock,
             quality,
             divider,
             mode(Icons.ALL_DIRECTIONS, GizmoDrawMode.TRANSLATE, UIKeys.FILM_GIZMO_MOVE),

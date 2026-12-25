@@ -160,6 +160,12 @@ public class OrbitCamera
         this.dragging = -1;
     }
 
+    /** Whether the mouse or the keys are moving the camera. */
+    public boolean isMoving()
+    {
+        return this.isDragging() || this.velocityPosition.lengthSquared() > 0 || this.velocityAngle.lengthSquared() > 0;
+    }
+
     public boolean isDragging()
     {
         return this.dragging >= 0;

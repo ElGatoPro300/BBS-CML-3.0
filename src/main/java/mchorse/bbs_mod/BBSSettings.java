@@ -307,6 +307,8 @@ public class BBSSettings {
 	public static ValueBoolean editorClipAutoName;
 	public static ValueBoolean editorClipTypeLabels;
 	public static ValueBoolean editorShowBlueCamera;
+	public static ValueInt editorFreeViewSize;
+	public static ValueInt editorFreeViewFps;
 	public static ValueString editorCml2Migration;
 	public static ValueBoolean modelDiskCache;
 	public static ValueBoolean preloadModels;
@@ -996,6 +998,10 @@ public class BBSSettings {
 		editorPreviewResolutionScale = builder.getFloat("preview_resolution_scale", 2F, 1F, 3F);
 		editorShowBlueCamera = builder.getBoolean("show_blue_camera", false);
 		editorShowBlueCamera.invisible();
+		editorFreeViewSize = builder.getInt("free_view_size", 640, 160, 1280);
+		editorFreeViewSize.invisible();
+		editorFreeViewFps = builder.getInt("free_view_fps", 30, 1, 60);
+		editorFreeViewFps.invisible();
 		editorCml2Migration = builder.getString("cml2_migration", "");
 		modelDiskCache = builder.getBoolean("model_disk_cache", true);
 		preloadModels = builder.getBoolean("preload_models", true);

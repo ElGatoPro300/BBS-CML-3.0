@@ -3567,6 +3567,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_FLUID_TEXTURE = L10n.lang("bbs.ui.forms.editors.fluid.texture");
 
     public static final IKey FILM_CAMERA_ALIGN = L10n.lang("bbs.ui.film.camera.align");
+    public static final IKey FILM_CAMERA_LOCK = L10n.lang("bbs.ui.film.camera.lock");
     public static final IKey FILM_CAMERA_NO_CLIP = L10n.lang("bbs.ui.film.camera.no_clip");
     public static final IKey FILM_CAMERA_ALIGN_ERROR = L10n.lang("bbs.ui.film.camera.align_error");
     public static final IKey FILM_FREE_VIEW_TITLE = L10n.lang("bbs.ui.film.free_view.title");

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.gl.Framebuffer;
@@ -31,6 +33,9 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 {
     public static final String ID = "free_camera";
 
+    private static final float MIN_FOV = MathUtils.toRad(1F);
+    private static final float MAX_FOV = MathUtils.toRad(170F);
+
     private final UIFilmPanel film;
     private final UIOrbitCamera navigation = new UIOrbitCamera();
     private final Position pose = new Position();
@@ -41,7 +46,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     private SecondarySceneView view;
     private int width = 640;
     private int height = 360;
-    private int fps = 30;
+    private final ViewCameraLock lock;
 
     public static UIFreeCameraPanel getNavigationOwner(UIContext context)
     {
@@ -59,6 +64,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     {
         this.film = film;
         this.interaction = new FreeViewInteraction(film, this.viewport);
+        this.lock = new ViewCameraLock(film);
 
         PreparedFilmScene prepared = new PreparedFilmScene(film);
 
@@ -82,18 +88,28 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         UIIcon quality = new UIIcon(Icons.GEAR, button -> this.getContext().replaceContextMenu(menu ->
         {
-            menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_LOW, this.width == 640, () -> this.setQuality(640, 360));
-            menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_HIGH, this.width == 1280, () -> this.setQuality(1280, 720));
-            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_LOW, this.fps == 15, () -> this.fps = 15);
-            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_HIGH, this.fps == 30, () -> this.fps = 30);
-            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_60, this.fps == 60, () -> this.fps = 60);
+            menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_LOW, BBSSettings.editorFreeViewSize.get() == 640, () -> BBSSettings.editorFreeViewSize.set(640));
+            menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_HIGH, BBSSettings.editorFreeViewSize.get() == 1280, () -> BBSSettings.editorFreeViewSize.set(1280));
+            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_LOW, BBSSettings.editorFreeViewFps.get() == 15, () -> BBSSettings.editorFreeViewFps.set(15));
+            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_HIGH, BBSSettings.editorFreeViewFps.get() == 30, () -> BBSSettings.editorFreeViewFps.set(30));
+            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_60, BBSSettings.editorFreeViewFps.get() == 60, () -> BBSSettings.editorFreeViewFps.set(60));
             menu.action(Icons.CAMERA, UIKeys.FILM_FREE_VIEW_SHOW_CAMERA, BBSSettings.editorShowBlueCamera.get(),
                 () -> BBSSettings.editorShowBlueCamera.toggle());
         }));
 
         quality.tooltip(UIKeys.FILM_FREE_VIEW_TITLE);
 
-        UIElement toolbar = FreeViewToolbar.create(this, this.enabled, reset, quality);
+        UIIcon align = new UIIcon(Icons.FRUSTUM, button ->
+        {
+            if (this.isActive() && !this.film.isRunning())
+            {
+                this.film.getCameraRig().alignTo(this.getPosition().copy());
+            }
+        });
+
+        align.tooltip(UIKeys.FILM_CAMERA_ALIGN);
+
+        UIElement toolbar = FreeViewToolbar.create(this, this.enabled, reset, align, this.lock.createButton(), quality);
 
         this.add(toolbar);
     }
@@ -184,10 +200,33 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         }
     }
 
-    public void setQuality(int width, int height)
+    /** The picture has the shape of the video, and the quality is the size of its longest side. */
+    private void updateSize()
     {
-        this.width = width;
-        this.height = height;
+        int size = BBSSettings.editorFreeViewSize.get();
+        float aspect = (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight();
+
+        this.width = aspect >= 1F ? size : Math.max(1, Math.round(size * aspect));
+        this.height = aspect >= 1F ? Math.max(1, Math.round(size / aspect)) : size;
+    }
+
+    private void navigate(UIContext context)
+    {
+        boolean moving = this.navigation.orbit.isMoving();
+        Position place = this.lock.follow(moving);
+
+        if (place != null)
+        {
+            this.setPosition(place);
+        }
+
+        this.navigation.render(context);
+        this.navigation.orbit.fov = MathUtils.clamp(this.navigation.orbit.fov, MIN_FOV, MAX_FOV);
+
+        if (moving)
+        {
+            this.lock.move(this.getPosition());
+        }
     }
 
     public boolean capturesNavigation(UIContext context)
@@ -209,6 +248,14 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         if (context.mouseButton == 1)
         {
             this.navigation.orbit.start(0, context.mouseX, context.mouseY);
+
+            return true;
+        }
+
+        if (context.mouseButton == 2)
+        {
+            /* The same drags as in flight: the roll and the FOV */
+            this.navigation.orbit.start(Window.isCtrlPressed() ? 1 : 2, context.mouseX, context.mouseY);
 
             return true;
         }
@@ -258,6 +305,8 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     @Override
     public void render(UIContext context)
     {
+        this.updateSize();
+
         int available = Math.max(1, this.area.h - FreeViewToolbar.HEIGHT);
         float scale = Math.min((float) this.area.w / this.width, (float) available / this.height);
         int w = Math.max(1, (int) (this.width * scale));
@@ -273,7 +322,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
                 this.navigation.orbit.reset();
             }
 
-            this.navigation.render(context);
+            this.navigate(context);
 
             if (this.view == null || this.view.getStatus() == SecondarySceneView.Status.CLOSED)
             {
@@ -281,7 +330,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
             }
 
             this.view.overlay = this::renderFilmCameraMarker;
-            this.view.requestFrame(this.getPosition(), this.width, this.height, this.fps, this.scene);
+            this.view.requestFrame(this.getPosition(), this.width, this.height, BBSSettings.editorFreeViewFps.get(), this.scene);
             this.renderImage(context);
             context.batcher.clip(this.viewport, context);
 
@@ -358,6 +407,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     {
         this.navigation.orbit.reset();
         this.navigation.orbit.release();
+        this.lock.release();
         this.interaction.close();
 
         if (this.view != null)
