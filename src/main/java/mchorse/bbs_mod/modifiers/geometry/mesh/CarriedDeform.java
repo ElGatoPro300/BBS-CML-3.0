@@ -127,7 +127,7 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public int mostParts()
     {
-        return this.surface == null ? GeometryMesh.MAX_PARTS : FINE;
+        return this.surface == null ? this.asked.stream().mapToInt(MeshDeform::mostParts).max().orElse(GeometryMesh.MAX_PARTS) : FINE;
     }
 
     @Override

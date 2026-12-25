@@ -1637,3 +1637,10 @@ Asked for by the user after section 39: strands under 1 texel too, and the optio
 **Cost.** In a head of 6 faces, under 1 ms for an image with 4,096 cells. In a limb with 384 faces 5.5 ms, and 25 ms with 2,400.
 
 **Checked outside of the game:** 39,225 checks of the surface, with limbs of 6, 384 and 2,400 faces; 29 of what is stuck and what is not (eyes, glasses, a hat, a tree, a sword, something far); and all the probes of the engine.
+
+**Found in a review right after:**
+
+- **Holes of *Dissolve*.** Over a hole a point went to any corner of the face, and the image had spikes (cells 65 to 480 times longer, and not 3 to 29). What is stuck now follows the face as if nothing was left out (`DeformedMesh#whole`), and its own blocks make its holes. With holes it is as smooth as without them.
+- **Faces that are not rectangles**, as the ones of a mesh head, were looked for by the rectangle around them, and the image jumped from one to another. Now by their outline. In a ball of triangles, with strands of 0.5 and a dash, the longest cell goes from 67 times to 15; it is 13 with the maths alone.
+- **A structure was not loaded when it was measured for the first time**, so a big one was stuck in its first frame.
+- **What hangs from something stuck** is cut as fine as it, and the faces are only prepared when something has changed.

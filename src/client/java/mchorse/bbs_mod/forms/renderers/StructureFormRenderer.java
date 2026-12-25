@@ -498,6 +498,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
+        /* It is measured before its first draw, and one without a size would be taken for something small */
+        this.ensureData();
+
         if (this.data != null)
         {
             DrawnParts.add(out, bone, this.surfaceBounds(), new Matrix4f(root).translate(this.getOffset()));

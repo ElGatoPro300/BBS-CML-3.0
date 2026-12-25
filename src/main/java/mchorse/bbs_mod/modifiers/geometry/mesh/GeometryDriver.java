@@ -53,7 +53,9 @@ public final class GeometryDriver
     {
         DeformedMesh write()
         {
-            return this.rest.write(this.positions, this.normals, this.kept);
+            DeformedMesh mesh = this.rest.write(this.positions, this.normals, this.kept);
+
+            return this.kept == null ? mesh : mesh.holed(() -> this.rest.write(this.positions, this.normals, null));
         }
 
         void writeQuads(QuadSink sink)

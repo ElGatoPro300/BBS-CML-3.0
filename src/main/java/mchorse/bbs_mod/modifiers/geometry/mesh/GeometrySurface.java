@@ -5,6 +5,8 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -16,6 +18,8 @@ public final class GeometrySurface
     /** Each side of a face is looked at in as many parts, to find a triangle of it. */
     private static final int BUCKETS = 16;
     private static final float NOTHING = 1.0E-9F;
+    /** How much of the rectangle around it a face fills to be that rectangle. */
+    private static final float FILLED = 0.999F;
 
     private final GeometryKey key = new GeometryKey();
     private final List<Limb> limbs = new ArrayList<>();
@@ -23,18 +27,31 @@ public final class GeometrySurface
     /** One of the meshes, with its way to the root of the form and back. */
     private static final class Limb
     {
-        private final DeformedMesh mesh;
+        /** Without its holes from when its faces are asked for. */
+        private DeformedMesh mesh;
         private final Matrix4f toRoot;
         private final Matrix4f toFaces;
-        private final List<Face> faces = new ArrayList<>();
+        /** Made when they are asked for: what is stuck often has not changed since the last draw. */
+        private List<Face> faces;
 
         private Limb(DeformedMesh mesh, Matrix4f toRoot)
         {
             this.mesh = mesh;
             this.toRoot = new Matrix4f(toRoot);
             this.toFaces = new Matrix4f(toRoot).invert();
+        }
 
-            int[] sources = mesh.sources();
+        private List<Face> faces()
+        {
+            if (this.faces != null)
+            {
+                return this.faces;
+            }
+
+            this.faces = new ArrayList<>();
+            this.mesh = this.mesh.whole();
+
+            int[] sources = this.mesh.sources();
 
             for (int first = 0; first < sources.length;)
             {
@@ -45,7 +62,7 @@ public final class GeometrySurface
                     end += 1;
                 }
 
-                Face face = new Face(mesh.rest(), first * 3, end * 3);
+                Face face = new Face(this.mesh.rest(), first * 3, end * 3);
 
                 if (face.normal.isFinite())
                 {
@@ -54,6 +71,8 @@ public final class GeometrySurface
 
                 first = end;
             }
+
+            return this.faces;
         }
     }
 
@@ -73,6 +92,11 @@ public final class GeometrySurface
         private float minB;
         private float maxA;
         private float maxB;
+        /** Two for each corner around the face, or {@code null} for a rectangle, as the ones of a cube. */
+        private final float[] outline;
+        /** The place on the plane of the closest point that was asked for last. */
+        private float closestA;
+        private float closestB;
         private List<List<Integer>> buckets;
         /** Used over and over: small arrays made in the loop of the points crashed Java 25 once. */
         private final float[] weights = new float[3];
@@ -88,6 +112,7 @@ public final class GeometrySurface
 
             Vector3f widest = new Vector3f();
             List<Vector3f> sides = List.of();
+            float area = 0F;
 
             for (int i = first; i < end; i += 3)
             {
@@ -98,6 +123,8 @@ public final class GeometrySurface
 
                 this.min.min(point(rest, i, from)).min(point(rest, i + 1, from)).min(point(rest, i + 2, from));
                 this.max.max(point(rest, i, from)).max(point(rest, i + 1, from)).max(point(rest, i + 2, from));
+
+                area += out.length() / 2F;
 
                 if (out.lengthSquared() > widest.lengthSquared())
                 {
@@ -123,10 +150,9 @@ public final class GeometrySurface
                 }
             }
 
-            if (best != null)
-            {
-                this.measure(best);
-            }
+            float all = best == null ? 0F : this.measure(best);
+
+            this.outline = area > all * FILLED ? null : this.around();
         }
 
         /**
@@ -155,6 +181,100 @@ public final class GeometrySurface
             return (this.maxA - this.minA) * (this.maxB - this.minB);
         }
 
+        /** The corners that go around all of its points, each one to the left of the one before. */
+        private float[] around()
+        {
+            List<float[]> points = new ArrayList<>();
+            Vector3f point = new Vector3f();
+
+            for (int i = this.first; i < this.end; i++)
+            {
+                point(this.rest, i, point);
+                points.add(new float[] {this.a(point), this.b(point)});
+            }
+
+            points.sort(Comparator.<float[]>comparingDouble((each) -> each[0]).thenComparingDouble((each) -> each[1]));
+
+            List<float[]> around = new ArrayList<>();
+
+            for (int way = 0; way < 2; way++)
+            {
+                int start = around.size();
+
+                for (float[] each : points)
+                {
+                    while (around.size() - start >= 2 && turn(around.get(around.size() - 2), around.get(around.size() - 1), each) <= NOTHING)
+                    {
+                        around.remove(around.size() - 1);
+                    }
+
+                    around.add(each);
+                }
+
+                /* The other way begins with it */
+                around.remove(around.size() - 1);
+                Collections.reverse(points);
+            }
+
+            float[] outline = new float[around.size() * 2];
+
+            for (int i = 0; i < outline.length; i++)
+            {
+                outline[i] = around.get(i / 2)[i % 2];
+            }
+
+            return outline;
+        }
+
+        private static float turn(float[] from, float[] to, float[] next)
+        {
+            return (to[0] - from[0]) * (next[1] - from[1]) - (to[1] - from[1]) * (next[0] - from[0]);
+        }
+
+        /** Finds the point of the face that is the closest one to a place on its plane. */
+        private void closest(float a, float b)
+        {
+            this.closestA = Math.max(this.minA, Math.min(this.maxA, a));
+            this.closestB = Math.max(this.minB, Math.min(this.maxB, b));
+
+            if (this.outline == null)
+            {
+                return;
+            }
+
+            float nearest = Float.MAX_VALUE;
+            boolean inside = true;
+
+            for (int i = 0, last = this.outline.length - 2; i < this.outline.length; last = i, i += 2)
+            {
+                float fromA = this.outline[last];
+                float fromB = this.outline[last + 1];
+                float sideA = this.outline[i] - fromA;
+                float sideB = this.outline[i + 1] - fromB;
+                float part = ((a - fromA) * sideA + (b - fromB) * sideB) / Math.max(sideA * sideA + sideB * sideB, Float.MIN_NORMAL);
+
+                part = Math.max(0F, Math.min(1F, part));
+                inside &= sideA * (b - fromB) - sideB * (a - fromA) >= 0F;
+
+                float onA = fromA + sideA * part;
+                float onB = fromB + sideB * part;
+                float distance = (a - onA) * (a - onA) + (b - onB) * (b - onB);
+
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    this.closestA = onA;
+                    this.closestB = onB;
+                }
+            }
+
+            if (inside)
+            {
+                this.closestA = a;
+                this.closestB = b;
+            }
+        }
+
         private float a(Vector3f point)
         {
             return (point.x - this.origin.x) * this.along.x + (point.y - this.origin.y) * this.along.y + (point.z - this.origin.z) * this.along.z;
@@ -171,8 +291,11 @@ public final class GeometrySurface
             float out = (point.x - this.origin.x) * this.normal.x + (point.y - this.origin.y) * this.normal.y + (point.z - this.origin.z) * this.normal.z;
             float a = this.a(point);
             float b = this.b(point);
-            float asideA = a - Math.max(this.minA, Math.min(this.maxA, a));
-            float asideB = b - Math.max(this.minB, Math.min(this.maxB, b));
+
+            this.closest(a, b);
+
+            float asideA = a - this.closestA;
+            float asideB = b - this.closestB;
 
             return (out * out + asideA * asideA + asideB * asideB) * (out < 0F ? 1.01F : 1F);
         }
@@ -220,7 +343,7 @@ public final class GeometrySurface
         }
 
         /**
-         * @param point goes to the closest one of the face
+         * @param point goes to the closest one of the face: both are always the same one, or what is stuck would be torn away
          * @param now   gets where that one is
          */
         private void find(Vector3f point, float[] positions, Vector3f now)
@@ -230,13 +353,14 @@ public final class GeometrySurface
                 this.fill();
             }
 
-            float a = Math.max(this.minA, Math.min(this.maxA, this.a(point)));
-            float b = Math.max(this.minB, Math.min(this.maxB, this.b(point)));
+            this.closest(this.a(point), this.b(point));
+
+            float a = this.closestA;
+            float b = this.closestB;
             float inside = -Float.MAX_VALUE;
             int triangle = this.first;
 
             Arrays.fill(this.best, 0F);
-            point.set(this.origin).fma(a, this.along).fma(b, this.across);
 
             for (int i : this.buckets.get(this.bucket(b, this.minB, this.maxB) * BUCKETS + this.bucket(a, this.minA, this.maxA)))
             {
@@ -258,6 +382,7 @@ public final class GeometrySurface
                 sum = 1F;
             }
 
+            point.zero();
             now.zero();
 
             for (int k = 0; k < 3; k++)
@@ -265,6 +390,7 @@ public final class GeometrySurface
                 float weight = Math.max(0F, this.best[k]) / sum;
                 int at = (triangle + k) * 3;
 
+                point.add(this.rest[at] * weight, this.rest[at + 1] * weight, this.rest[at + 2] * weight);
                 now.add(positions[at] * weight, positions[at + 1] * weight, positions[at + 2] * weight);
             }
         }
@@ -332,7 +458,7 @@ public final class GeometrySurface
     {
         Limb limb = new Limb(mesh, toRoot);
 
-        if (limb.toFaces.isFinite() && !limb.faces.isEmpty())
+        if (limb.toFaces.isFinite() && mesh.corners() > 0)
         {
             this.limbs.add(limb);
             this.key.add(key).add(toRoot).add(mesh.corners());
@@ -415,14 +541,14 @@ public final class GeometrySurface
 
         float reach = Float.MAX_VALUE;
 
-        for (Face face : limb.faces)
+        for (Face face : limb.faces())
         {
             reach = Math.min(reach, apart(min, max, face.min, face.max, true));
         }
 
         List<Face> near = new ArrayList<>();
 
-        for (Face face : limb.faces)
+        for (Face face : limb.faces())
         {
             if (apart(min, max, face.min, face.max, false) <= reach)
             {
