@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -36,11 +38,11 @@ public final class OutlineWeld
      */
     public static int[] number(float[] positions, int[] owners, int vertices)
     {
-        Map<Integer, Map<Long, Integer>> byOwner = new HashMap<>();
+        Map<Integer, Long2IntOpenHashMap> byOwner = new HashMap<>();
         int[] numbers = new int[vertices];
         int next = 0;
         int lastOwner = Integer.MIN_VALUE;
-        Map<Long, Integer> places = null;
+        Long2IntOpenHashMap places = null;
 
         for (int v = 0; v < vertices; v++)
         {
@@ -48,21 +50,15 @@ public final class OutlineWeld
 
             if (places == null || owner != lastOwner)
             {
-                places = byOwner.computeIfAbsent(owner, (k) -> new HashMap<>());
+                places = byOwner.computeIfAbsent(owner, (k) -> new Long2IntOpenHashMap());
+                places.defaultReturnValue(-1);
                 lastOwner = owner;
             }
 
-            Integer found = places.putIfAbsent(key(positions, v), next);
+            int found = places.putIfAbsent(key(positions, v), next);
 
-            if (found == null)
-            {
-                numbers[v] = next;
-                next += 1;
-            }
-            else
-            {
-                numbers[v] = found;
-            }
+            numbers[v] = found < 0 ? next : found;
+            next += found < 0 ? 1 : 0;
         }
 
         return numbers;

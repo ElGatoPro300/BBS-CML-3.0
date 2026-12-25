@@ -1316,7 +1316,7 @@ How the vertices are joined is found once, the first time it smears: 4 ms for St
 ### 28.3 Limits
 
 - **Nothing was cut** until SF11b (section 29).
-- **The outline of a scene model** (FBX, glTF) with several meshes goes around the first one, as before the smear.
+- **The outline of a scene model** (FBX, glTF) with several meshes went around the first one. **Fixed** apart: [outline-geometry-scene-meshes-blueprint.md](outline-geometry-scene-meshes-blueprint.md).
 
 ## 29. SF11b ✅: the cuts of the skinned models, as it is in the code
 
@@ -1346,7 +1346,9 @@ A model of 500 to 3,000 **big** faces (scenery, more than a character) takes abo
 ### 29.3 Limits
 
 - **The normal emoticons** have faces of about a texel that are not on the grid of the texels, so their armor and their skin lose the same texels in 3 of 4 places. In the simple ones it is more than 9 of 10.
-- **The outline of a scene model** goes around its first mesh only, as before.
+- **The outline of a scene model** went around its first mesh only. **Fixed** apart: [outline-geometry-scene-meshes-blueprint.md](outline-geometry-scene-meshes-blueprint.md), with the hulls of the cuts joined.
+- **A scene that mixes units** (a node in centimetres next to one in metres, each with its mesh) is cut with the unit of the first bone that is deformed (`SkinnedMesh#scaleOf`), so the big faces of the other may be left whole and are seen straight where they should curve.
+  Seen outside of the game: of two equal tubes the one in metres is not cut when the one in centimetres goes first. **To do**: a unit for each mesh, with the edges two materials share still cut alike.
 
 ## 30. SF12 ✅: review of the limits, guides and checklist
 
@@ -1358,7 +1360,7 @@ A model of 500 to 3,000 **big** faces (scenery, more than a character) takes abo
 | Skinned models: a bone that pulls some points without being the main one of any (the twist of a forearm) took part with the matrix of Simple and not with the curve | **Fixed** (`SkinnedGeometrySource#bodyOf`). Found with the example of the guide: 37 vertices of Steve were up to 0.025 blocks off, now under 0.0001. In a rig with twist bones it would have been a pinch |
 | "Only the cubic model can move its points", "the path is cut at 180 degrees" and others | They were out of date, and are corrected in their sections |
 | A body part on a curved limb is stretched straight | It can be done and is worth it. It is a phase of its own (section 30.3) |
-| The outline (Geometry) of an FBX or glTF of several meshes goes around the first one, and the box of its gradients is the one of that mesh | Older than the Smear and there without it. It is of the outlines, and apart |
+| The outline (Geometry) of an FBX or glTF of several meshes went around the first one, and the box of its gradients was the one of that mesh | **Fixed**, apart: [outline-geometry-scene-meshes-blueprint.md](outline-geometry-scene-meshes-blueprint.md) |
 | Colour masks slide a little on a curved form | It stays, and it is so on **every** form, cubic models too: the shader measures them where a point is drawn (`bbsColorViewPosition`). The place at rest would have to go with each vertex through all the programs. The gradient of an outline on a cubic model is measured at rest and does not slide |
 | The mushrooms of a mooshroom, the block of an enderman, the line of a fishing rod | They stay. The game draws them with no bone, or with no faces |
 | Physics after a jump, collision with the ground, the first person arm | They stay, as decided |

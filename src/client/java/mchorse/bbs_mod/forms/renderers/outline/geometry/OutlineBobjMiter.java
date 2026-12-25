@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -104,9 +104,7 @@ public final class OutlineBobjMiter
         this.open = this.openEdges(position, rest);
         this.groupOf = new int[this.vertices];
 
-        List<int[]> groups = this.groups(position, rest);
-
-        this.constraints = groups.toArray(new int[0][]);
+        this.constraints = this.groups(position, rest);
         this.groupDirections = new float[this.constraints.length * 3];
         this.backs = this.backTriangles();
         this.wallEdges = this.wallEdgesOf(position);
@@ -187,8 +185,12 @@ public final class OutlineBobjMiter
     /** The edges that no other face continues, by {@code triangle * 3 + edge} (the edge goes from corner {@code edge} to the next one). */
     private boolean[] openEdges(int[] position, float[] rest)
     {
-        Map<Long, List<Integer>> edges = new HashMap<>();
+        /* The last edge there is between two places, and the one before each */
+        Long2IntOpenHashMap edges = new Long2IntOpenHashMap(this.triangles * 3 / 2);
+        int[] before = new int[this.triangles * 3];
         boolean[] open = new boolean[this.triangles * 3];
+
+        edges.defaultReturnValue(-1);
 
         for (int t = 0; t < this.triangles; t++)
         {
@@ -202,28 +204,25 @@ public final class OutlineBobjMiter
                 long a = position[t * 3 + e];
                 long b = position[t * 3 + (e + 1) % 3];
 
-                edges.computeIfAbsent(Math.min(a, b) << 32 | Math.max(a, b), (k) -> new ArrayList<>()).add(t * 3 + e);
+                before[t * 3 + e] = edges.put(Math.min(a, b) << 32 | Math.max(a, b), t * 3 + e);
             }
         }
 
-        for (List<Integer> sides : edges.values())
+        for (int last : edges.values())
         {
             boolean continued = false;
 
-            for (int i = 0; i < sides.size() && !continued; i++)
+            for (int i = last; i >= 0 && !continued; i = before[i])
             {
-                for (int j = i + 1; j < sides.size() && !continued; j++)
+                for (int j = before[i]; j >= 0 && !continued; j = before[j])
                 {
-                    continued = dot(rest, sides.get(i) / 3, sides.get(j) / 3) > EDGE_DOT;
+                    continued = dot(rest, i / 3, j / 3) > EDGE_DOT;
                 }
             }
 
-            if (!continued)
+            for (int i = last; i >= 0 && !continued; i = before[i])
             {
-                for (int side : sides)
-                {
-                    open[side] = true;
-                }
+                open[i] = true;
             }
         }
 
@@ -236,76 +235,60 @@ public final class OutlineBobjMiter
     }
 
     /** Groups the faces that meet at each position, and gives every group its constraints. */
-    private List<int[]> groups(int[] position, float[] rest)
+    private int[][] groups(int[] position, float[] rest)
     {
-        Map<Integer, List<List<Integer>>> byPosition = new HashMap<>();
-        List<List<Integer>> all = new ArrayList<>();
+        /* The groups of a position, one after another, and the vertices of a group the same way: a mesh has hundreds of thousands of them */
+        int[] firstGroups = new int[Arrays.stream(position).max().orElse(-1) + 1];
+        int[] nextGroups = new int[this.vertices];
+        int[] firsts = new int[this.vertices];
+        int[] lasts = new int[this.vertices];
+        int[] nexts = new int[this.vertices];
+        int count = 0;
+
+        Arrays.fill(firstGroups, -1);
 
         for (int v = 0; v < this.vertices; v++)
         {
             this.groupOf[v] = -1;
+            nexts[v] = -1;
 
             if (!this.valid[v / 3])
             {
                 continue;
             }
 
-            List<List<Integer>> clusters = byPosition.computeIfAbsent(position[v], (k) -> new ArrayList<>());
-            List<Integer> found = null;
+            int group = firstGroups[position[v]];
+            int previous = -1;
 
-            for (List<Integer> cluster : clusters)
+            while (group >= 0 && !this.fits(v, firsts[group], nexts, rest))
             {
-                boolean fits = true;
+                previous = group;
+                group = nextGroups[group];
+            }
 
-                for (int member : cluster)
+            if (group >= 0)
+            {
+                nexts[lasts[group]] = v;
+            }
+            else
+            {
+                group = count;
+                count += 1;
+                firsts[group] = v;
+                nextGroups[group] = -1;
+
+                if (previous < 0)
                 {
-                    fits &= member / 3 == v / 3 || dot(rest, member / 3, v / 3) > GROUP_DOT;
+                    firstGroups[position[v]] = group;
                 }
-
-                if (fits)
+                else
                 {
-                    found = cluster;
-
-                    break;
+                    nextGroups[previous] = group;
                 }
             }
 
-            if (found == null)
-            {
-                found = new ArrayList<>();
-                clusters.add(found);
-                all.add(found);
-            }
-
-            found.add(v);
-        }
-
-        List<int[]> result = new ArrayList<>();
-
-        for (List<Integer> cluster : all)
-        {
-            List<Integer> codes = new ArrayList<>();
-
-            for (int v : cluster)
-            {
-                int t = v / 3;
-                int slot = v % 3;
-
-                this.groupOf[v] = result.size();
-                codes.add(t * 4);
-
-                if (this.open[t * 3 + slot])
-                {
-                    codes.add(t * 4 + 1 + slot);
-                }
-
-                if (this.open[t * 3 + (slot + 2) % 3])
-                {
-                    codes.add(t * 4 + 1 + (slot + 2) % 3);
-                }
-            }
-
-            result.add(codes.stream().mapToInt(Integer::intValue).toArray());
+            lasts[group] = v;
+            this.groupOf[v] = group;
         }
 
         /* A vertex of a face with no area follows the first group at its position, or stays where it is */
@@ -313,16 +296,66 @@ public final class OutlineBobjMiter
         {
             if (this.groupOf[v] < 0)
             {
-                List<List<Integer>> clusters = byPosition.get(position[v]);
-
-                if (clusters != null && !clusters.isEmpty())
-                {
-                    this.groupOf[v] = this.groupOf[clusters.get(0).get(0)];
-                }
+                this.groupOf[v] = firstGroups[position[v]];
             }
         }
 
-        return result;
+        int[][] constraints = new int[count][];
+
+        for (int group = 0; group < count; group++)
+        {
+            constraints[group] = this.constraintsOf(firsts[group], nexts);
+        }
+
+        return constraints;
+    }
+
+    /** @return whether the face of a vertex looks away from none of the ones of a group, whose vertices follow one another from the first */
+    private boolean fits(int vertex, int first, int[] nexts, float[] rest)
+    {
+        for (int member = first; member >= 0; member = nexts[member])
+        {
+            if (member / 3 != vertex / 3 && dot(rest, member / 3, vertex / 3) <= GROUP_DOT)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private int[] constraintsOf(int first, int[] nexts)
+    {
+        int size = 0;
+
+        for (int v = first; v >= 0; v = nexts[v])
+        {
+            size += 3;
+        }
+
+        int[] codes = new int[size];
+        int count = 0;
+
+        for (int v = first; v >= 0; v = nexts[v])
+        {
+            int t = v / 3;
+            int slot = v % 3;
+            int other = (slot + 2) % 3;
+
+            codes[count++] = t * 4;
+
+            if (this.open[t * 3 + slot])
+            {
+                codes[count++] = t * 4 + 1 + slot;
+            }
+
+            if (this.open[t * 3 + other])
+            {
+                codes[count++] = t * 4 + 1 + other;
+            }
+        }
+
+        return Arrays.copyOf(codes, count);
     }
 
     /** The faces that get a second copy: the ones that have a corner in a group with an open edge. */

@@ -90,7 +90,7 @@ The list is read from top to bottom.
 | Physics (hair, ropes) after a jump in the film | They cannot be worked out for the past, so they do not count until it plays. |
 | What a mob draws outside of its bones (the block of an enderman, the mushrooms of a mooshroom) | It goes with the whole form and not with a chosen limb. The line of a fishing rod is not curved. |
 | Colour masks | They are measured where each point is drawn, so on a curve they may slide a little. |
-| An outline (Geometry) on an FBX or glTF of several meshes | It goes around the first one, with or without a smear. |
+| An FBX or glTF with some parts in centimetres and others in metres | Some of its big faces may stay straight in Curved. |
 | The normal emoticons, dissolved with armor | One pixel in four of the armor goes in another place than the one of the skin. |
 | The ground | A smear can go through blocks. |
 | The hitbox, the shadow on the ground and the name | They do not stretch. The shadow of a shader pack does. |

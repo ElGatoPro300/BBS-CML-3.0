@@ -1,6 +1,6 @@
 # Outline (Geometry) on every mesh of a scene model — blueprint
 
-> **Status:** approved by the author, on `master-for-smart`. SM1 ✅ and SM2 ✅ (compiled and checked outside of the game, not seen in it yet). One phase per request; each one is marked ✅ here when it lands.
+> **Status:** approved by the author, on `master-for-smart`. SM1 ✅, SM2 ✅ and SM3 ✅ (compiled and checked outside of the game, not seen in it yet). One phase per request; each one is marked ✅ here when it lands.
 > Related: [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (the BOBJ hull), [outline-geometry-obj-meshes-blueprint.md](outline-geometry-obj-meshes-blueprint.md) (the same for OBJ parts).
 
 ## 1. Problem
@@ -57,7 +57,7 @@ The normals of the light: a plain BOBJ keeps its way (averaged at rest, then ski
 |---|---|---|
 | **SM1** ✅ | One hull for all the meshes, each with its palette; shape keys; the box of the gradients | An FBX or glTF of several materials: whole outline, no line between materials, gradient along the whole height, an animation, a shape key |
 | **SM2** ✅ | The image of each material in every pass (color, silhouette, glow, glint, with and without a pack), the texture of a limb, the Material modifier; hidden and translucent limbs | A material with transparent texels, glow and glint over the outline, with and without shaders |
-| **SM3** | With a geometry modifier: review of the cuts (the code came with SM1, see 4.1) with the dissolve and the queues. Limits and docs of the Smear Frames | Smear Frames, Curved and Dissolve, on the same models |
+| **SM3** ✅ | With a geometry modifier: review of the cuts (the code came with SM1, see 4.1) with the dissolve and the queues. Limits and docs of the Smear Frames | Smear Frames, Curved and Dissolve, on the same models |
 | **SM4** | The rest of what looks at the first mesh only (section 7) | A color, a glint and an Outline (Visual) on one limb of the same models |
 
 ### 4.1 SM1 ✅, as it is in the code
@@ -95,6 +95,32 @@ Checked outside of the game: every triangle of the hull, its copies and its wall
 in each pass needs the graphics card and is for the game.
 
 An outline whose style names an image goes on using that one on all the meshes.
+
+### 4.3 SM3 ✅, as it is in the code
+
+**The review.** The meshes of a scene were made without the graphics card, and the hull was compared with what `BOBJModelVAO` does in six random poses, with 1, 2 and 5 materials, with a skin and without:
+
+| | Result |
+|---|---|
+| Nothing, a curve, and a curve with a dissolve | The hull starts from the very places of the body, to the last bit, and loses the same triangles |
+| What is left out | Its copies and its walls go too |
+| The edges between materials | No walls, and no corner opens |
+| Shape keys, with the ones of another actor left in the meshes | The ones of the form that is drawn |
+
+What waits in a queue has the deform with the pose (`BobjPoseSnapshot`), and since SM2 its images and its shape keys.
+
+**The cost of a new cut.** A curve cuts the faces again in many frames, and the hull of the whole model is made again. Most of that time was in finding the open edges and grouping the faces: `OutlineBobjMiter` does it with arrays now. It serves every hull
+(BOBJ, OBJ parts, blocks, items and structures) and gives the same: compared field by field in four emoticons and 4,000 random meshes full of sheets, open edges and faces with no area.
+
+| Triangles | A new cut, before | Now |
+|---|---|---|
+| 4,952 | 5 ms | 3 ms |
+| 24,432 | 22 ms | 10 ms |
+| 101,552 | 109 ms | 43 ms |
+
+**Limit.** A model of 100,000 triangles with a curve and an outline is still slow while its cut changes. Without a smear, or with the Simple mode, nothing is cut.
+
+A scene that mixes units is not cut well by the smear. It is of the body, and noted in the blueprint of the Smear Frames (section 29.3).
 
 ## 5. Cost
 
