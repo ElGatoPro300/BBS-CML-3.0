@@ -277,6 +277,12 @@ public class ModelInstance implements IModelInstance
         return this.limbMeshes.get(group, null);
     }
 
+    /** How small something stuck to the surface of the model can be, in blocks, or 0 for any size. */
+    public float getGrain()
+    {
+        return this.model instanceof Model cubic ? this.limbMeshes.getGrain(cubic) : 0F;
+    }
+
     /** The box around the faces of a limb as its joint leaves it, whatever the geometry modifiers do, in the space they are drawn in; {@code null} for one without faces. */
     public AABB getLimbBox(ModelGroup group)
     {

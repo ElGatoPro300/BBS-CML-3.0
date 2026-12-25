@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.cubic.render;
 
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
@@ -23,6 +25,8 @@ public final class LimbMeshes
     private final BentLimbCache bends = new BentLimbCache();
     private final UnaryOperator<String> names;
     private final Map<ModelGroup, Limb> limbs = new HashMap<>();
+    /** {@link #getGrain}, or 0 when nobody asked for it. */
+    private float grain;
 
     /** What is kept of a limb, always from the one used last to the one used longest ago. */
     private static final class Limb
@@ -132,6 +136,27 @@ public final class LimbMeshes
         return limb.shape(limb.bent, deform);
     }
 
+    /** @return how small something stuck to the surface of the model can be, in blocks ({@link GeometryGrain}) */
+    public float getGrain(Model model)
+    {
+        if (this.grain <= 0F)
+        {
+            List<GeometryMesh> faces = new ArrayList<>();
+
+            for (ModelGroup group : model.getAllGroups())
+            {
+                if (!group.cubes.isEmpty() || !group.meshes.isEmpty())
+                {
+                    faces.add(this.limbs.computeIfAbsent(group, (key) -> new Limb()).rest(group, this.names.apply(group.id), null));
+                }
+            }
+
+            this.grain = GeometryGrain.ofMeshes(faces);
+        }
+
+        return this.grain;
+    }
+
     /** @return the limb as its joint bends it, or {@code null} when it is straight */
     public LimbMesh getBent(ModelGroup group)
     {
@@ -143,5 +168,6 @@ public final class LimbMeshes
         this.bends.delete();
         this.limbs.values().forEach((limb) -> limb.shapes.forEach(DeformedLimb::delete));
         this.limbs.clear();
+        this.grain = 0F;
     }
 }

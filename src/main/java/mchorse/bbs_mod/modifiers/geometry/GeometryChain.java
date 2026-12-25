@@ -4,6 +4,7 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.DoubleSupplier;
 
 /**
  * Everything the stack does to the shape of a bone in one draw, in order. It belongs to a bone and not to a piece, as two modifiers can group the same
@@ -54,6 +55,19 @@ public final class GeometryChain
         }
 
         return before.matrix == null ? null : new Matrix4f(matrix).mul(before.matrix);
+    }
+
+    /** @return the same with each deform as {@link GeometryDeform#grained} gives it */
+    public GeometryChain grained(DoubleSupplier grain)
+    {
+        GeometryChain chain = null;
+
+        for (GeometryDeform deform : this.deforms)
+        {
+            chain = new GeometryChain(chain, deform.grained(grain));
+        }
+
+        return chain;
     }
 
     /** @return the deforms, in the order they act; there is at least one */

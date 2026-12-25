@@ -18,6 +18,12 @@ final class CutRest
     private int[] measured;
     private float[] leaning;
     private List<GeometryCell> cells;
+    /** All the cells written at rest: only where they are and how they are lit changes from one pose to another. With it, the place and the normal of each corner. */
+    private DeformedMesh whole;
+    private int[] cornerPlaces;
+    private int[] cornerNormals;
+    /** Whether it was written before: a limb that bends has another one in each frame, which is not worth it. */
+    private boolean written;
 
     /** A mix of two lights is shorter than them. */
     private static void normalize(float[] values, int at)
@@ -28,6 +34,23 @@ final class CutRest
         {
             values[i] /= length;
         }
+    }
+
+    /** @return the three numbers of each one that is asked for */
+    private static float[] pick(float[] values, int[] indices)
+    {
+        float[] picked = new float[indices.length * 3];
+
+        for (int i = 0, to = 0; i < indices.length; i++, to += 3)
+        {
+            int from = indices[i];
+
+            picked[to] = values[from];
+            picked[to + 1] = values[from + 1];
+            picked[to + 2] = values[from + 2];
+        }
+
+        return picked;
     }
 
     CutRest(GeometryMesh mesh, CutMesh cut)
@@ -115,6 +138,49 @@ final class CutRest
      * @param kept      whether each cell is drawn, or {@code null} for all of them
      */
     DeformedMesh write(float[] positions, float[] normals, boolean[] kept)
+    {
+        if (kept != null || !this.written)
+        {
+            this.written = kept == null;
+
+            return this.writeCells(positions, normals, kept);
+        }
+
+        if (this.whole == null)
+        {
+            this.whole = this.writeCells(this.positions, this.normals, null);
+            this.gatherCorners();
+        }
+
+        return this.whole.at(pick(positions, this.cornerPlaces), pick(normals, this.cornerNormals));
+    }
+
+    private void gatherCorners()
+    {
+        int count = 0;
+
+        this.cornerPlaces = new int[this.whole.corners()];
+        this.cornerNormals = new int[this.whole.corners()];
+
+        for (int cell = 0; cell < this.cut.cellCount(); cell++)
+        {
+            int[] corners = this.cut.pointsOf(cell);
+
+            for (int second = 1; second + 1 < corners.length; second++)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    int point = corners[i == 0 ? 0 : second + i - 1];
+
+                    this.cornerPlaces[count] = this.cut.placeOf(point) * 3;
+                    this.cornerNormals[count] = this.cut.normalOf(point) * 3;
+                    count += 1;
+                }
+            }
+        }
+    }
+
+    private DeformedMesh writeCells(float[] positions, float[] normals, boolean[] kept)
     {
         DeformedMesh.Writer writer = new DeformedMesh.Writer(this.mesh.pieces(), this.cut.cellCount() * 2);
         float[] middle = new float[2];

@@ -32,6 +32,17 @@ public interface GeometrySource
         return false;
     }
 
+    /**
+     * How small something stuck to the surface can be, for the faces not to be cut into too many cells ({@link mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain}). It can take a while the
+     * first time, so it is only asked when there is something like that.
+     *
+     * @return in blocks at rest, or 0 for any size, when who draws the form has a limit of its own
+     */
+    default float grain()
+    {
+        return 0F;
+    }
+
     /** @return the body parts that hang from a bone, as they are posed; empty when there are none */
     default List<GeometryPiece.Part> bodyParts(String bone)
     {

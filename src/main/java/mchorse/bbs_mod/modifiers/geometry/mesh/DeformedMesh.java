@@ -82,6 +82,12 @@ public record DeformedMesh(float[] positions, float[] rest, float[] normals, flo
         }
     }
 
+    /** The same triangles somewhere else; the rest is shared. */
+    DeformedMesh at(float[] positions, float[] normals)
+    {
+        return new DeformedMesh(positions, this.rest, normals, this.uvs, this.middles, this.sources, this.first, this.count);
+    }
+
     public int corners()
     {
         return this.positions.length / 3;

@@ -39,6 +39,12 @@ public record SmearNoise(float amount, float size, int seed)
         return !(this.amount > 0F);
     }
 
+    /** The same with parts that are not narrower than a size. */
+    SmearNoise atLeast(float size)
+    {
+        return size > this.size ? new SmearNoise(this.amount, size, this.seed) : this;
+    }
+
     /** @return how much of its length a point keeps, 0 to 1, by its place on the limb at rest */
     public float keep(float x, float y, float z)
     {

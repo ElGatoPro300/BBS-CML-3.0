@@ -107,6 +107,27 @@ public final class GeometryMesh
         return parts;
     }
 
+    /** How many cells there are when every edge is cut into parts of a size, in blocks at rest. */
+    long cells(float size)
+    {
+        int[] parts = new int[this.topology.edgeLengths.size()];
+        long cells = 0L;
+
+        for (int i = 0; i < parts.length; i++)
+        {
+            parts[i] = GeometryGrain.cuts(this.topology.edgeLengths.get(i), size, this.topology.mostParts);
+        }
+
+        for (int[] edges : this.topology.faceEdges)
+        {
+            FaceGrid grid = FaceGrid.of(Arrays.stream(edges).map((edge) -> parts[edge]).toArray());
+
+            cells += (long) grid.rows() * grid.columns();
+        }
+
+        return cells;
+    }
+
     /** The most parts one of its edges is cut into. */
     int mostParts()
     {

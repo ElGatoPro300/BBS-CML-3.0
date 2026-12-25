@@ -2,6 +2,8 @@ package mchorse.bbs_mod.modifiers.geometry;
 
 import org.joml.Matrix4f;
 
+import java.util.function.DoubleSupplier;
+
 /** What one effect does to one piece in one draw. Zero-UI. */
 public interface GeometryDeform
 {
@@ -27,6 +29,16 @@ public interface GeometryDeform
      * @return {@code null} when the bone stays as it is. Two bones it does the same to get the same one
      */
     default GeometryDeform of(String bone)
+    {
+        return this;
+    }
+
+    /**
+     * The same for the faces of one form, with nothing stuck to them that is smaller than they can show. A body part takes what is done to what it hangs from, and has a size of its own.
+     *
+     * @param grain {@link GeometrySource#grain}; only asked when there is something like that
+     */
+    default GeometryDeform grained(DoubleSupplier grain)
     {
         return this;
     }

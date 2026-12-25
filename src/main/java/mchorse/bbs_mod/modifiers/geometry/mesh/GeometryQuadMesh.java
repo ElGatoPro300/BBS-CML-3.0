@@ -47,6 +47,12 @@ public final class GeometryQuadMesh
             }
         }
 
+        /** @return whether it gives as many corners as another one, in the same order and with the same weights: only where they are is not the same */
+        public boolean isCutAs(Run other)
+        {
+            return this.moved.rest() == other.moved.rest() && this.moved.kept() == null && other.moved.kept() == null;
+        }
+
         /** Gives what is left of a quad as quads. The weights are of its four corners. */
         public void write(int quad, QuadSink sink)
         {

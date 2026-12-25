@@ -25,26 +25,21 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
 
         for (int i = 0; i < pieces.size(); i++)
         {
-            float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
-            float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
-
             first[i] = pieces.get(i)[0];
             count[i] = pieces.get(i)[1];
 
-            for (int v = first[i]; v < first[i] + count[i]; v++)
-            {
-                for (int axis = 0; axis < 3; axis++)
-                {
-                    float value = vertices[v * 3 + axis];
-
-                    min[axis] = Math.min(min[axis], value);
-                    max[axis] = Math.max(max[axis], value);
-                }
-            }
-
             for (int axis = 0; axis < 3; axis++)
             {
-                centers[i * 3 + axis] = (min[axis] + max[axis]) / 2F;
+                float min = Float.MAX_VALUE;
+                float max = -Float.MAX_VALUE;
+
+                for (int v = first[i] * 3 + axis; v < (first[i] + count[i]) * 3; v += 3)
+                {
+                    min = Math.min(min, vertices[v]);
+                    max = Math.max(max, vertices[v]);
+                }
+
+                centers[i * 3 + axis] = (min + max) / 2F;
             }
         }
 

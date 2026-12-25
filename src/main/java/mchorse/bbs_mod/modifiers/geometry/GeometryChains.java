@@ -9,6 +9,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 
 /**
@@ -57,17 +58,21 @@ public final class GeometryChains
         }
     }
 
-    private static void append(Map<String, GeometryChain> chains, List<String> bones, GeometryDeform deform)
+    /** @param grain for the faces of the form itself; {@code null} for its body parts, as each one has its own */
+    private static void append(Map<String, GeometryChain> chains, List<String> bones, GeometryDeform deform, DoubleSupplier grain)
     {
         /* The bones that went through the same deforms until now go on sharing one chain */
         Map<GeometryDeform, Map<GeometryChain, GeometryChain>> longer = new IdentityHashMap<>();
+        Map<GeometryDeform, GeometryDeform> grained = new IdentityHashMap<>();
 
         for (String bone : bones)
         {
-            GeometryDeform own = deform.of(bone);
+            GeometryDeform given = deform.of(bone);
 
-            if (own != null)
+            if (given != null)
             {
+                GeometryDeform own = grain == null ? given : grained.computeIfAbsent(given, (key) -> key.grained(grain));
+
                 chains.put(bone, longer.computeIfAbsent(own, (key) -> new IdentityHashMap<>()).computeIfAbsent(chains.get(bone), (before) -> new GeometryChain(before, own)));
             }
         }
@@ -124,7 +129,7 @@ public final class GeometryChains
 
                 if (deform != null)
                 {
-                    this.add(reached, deform);
+                    this.add(reached, deform, source::grain);
                 }
             }
         }
@@ -142,8 +147,8 @@ public final class GeometryChains
 
             /* All of it hangs from the limb, and so does what hangs from it */
             bones.add(PieceReach.FORM);
-            append(this.bones, bones, this.above.along());
-            append(this.bodyParts, bones, this.above.along());
+            append(this.bones, bones, this.above.along(), source::grain);
+            append(this.bodyParts, bones, this.above.along(), null);
         }
     }
 
@@ -167,13 +172,13 @@ public final class GeometryChains
         }
     }
 
-    private void add(PieceReach.Piece piece, GeometryDeform deform)
+    private void add(PieceReach.Piece piece, GeometryDeform deform, DoubleSupplier grain)
     {
-        append(this.bones, piece.bones(), deform);
+        append(this.bones, piece.bones(), deform, grain);
 
         if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
         {
-            append(this.bodyParts, piece.bones(), deform);
+            append(this.bodyParts, piece.bones(), deform, null);
         }
     }
 

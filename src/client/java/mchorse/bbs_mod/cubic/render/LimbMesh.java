@@ -16,8 +16,9 @@ public abstract class LimbMesh
     private ModelVAO vao;
     /** The middles the buffer has. */
     private float[] middles;
-    /** Whether the buffer still has a former shape. */
+    /** Whether the buffer still has a former shape, and whether it has other UVs too. */
     private boolean stale;
+    private boolean staleUvs;
 
     /** Two for each corner: the middle on the texture of the whole face it is of. */
     protected abstract float[] getMiddles();
@@ -28,8 +29,15 @@ public abstract class LimbMesh
     /** The geometry is another one now. */
     protected final void change()
     {
+        this.change(true);
+    }
+
+    /** @param uvs whether the UVs are others as well */
+    protected final void change(boolean uvs)
+    {
         this.box = null;
         this.stale = true;
+        this.staleUvs |= uvs;
     }
 
     public final int getVertexCount()
@@ -84,7 +92,11 @@ public abstract class LimbMesh
             else
             {
                 this.vao.updateGeometry(this.positions, this.normals, tangents);
-                this.vao.setTexCoords(this.uvs);
+
+                if (this.staleUvs)
+                {
+                    this.vao.setTexCoords(this.uvs);
+                }
             }
 
             if (this.middles != this.getMiddles())
@@ -96,6 +108,7 @@ public abstract class LimbMesh
             CubicVAOBuilderRenderer.setPieces(this.vao, this.getPieces(), this.positions);
 
             this.stale = false;
+            this.staleUvs = false;
         }
 
         return this.vao;

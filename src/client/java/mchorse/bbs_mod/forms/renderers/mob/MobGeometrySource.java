@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -22,6 +23,8 @@ public final class MobGeometrySource implements GeometrySource
     private final MobMeasure measure;
     private final ColorBounds body;
     private final Supplier<List<GeometryPiece.Part>> bodyParts;
+    /** {@link #grain}, or 0 when nobody asked for it. */
+    private float grain;
 
     /**
      * @param skeleton  {@code null} for an entity without bones
@@ -75,6 +78,18 @@ public final class MobGeometrySource implements GeometrySource
     public boolean hasMesh()
     {
         return true;
+    }
+
+    /** Its cubes and what it holds: the faces are only known when they are drawn. */
+    @Override
+    public float grain()
+    {
+        if (this.grain <= 0F)
+        {
+            this.grain = GeometryGrain.ofBoxes(this.places().stream().flatMap((place) -> this.parts(place).stream()).map(GeometryPiece.Part::box).toList());
+        }
+
+        return this.grain;
     }
 
     /** @return what the faces of a bone are of: its own cubes, without what it wears, or all of the mob for what goes with none */

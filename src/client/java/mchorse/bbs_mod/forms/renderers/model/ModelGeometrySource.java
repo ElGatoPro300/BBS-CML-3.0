@@ -91,6 +91,12 @@ final class ModelGeometrySource extends LimbGeometrySource
     }
 
     @Override
+    public float grain()
+    {
+        return this.model.getGrain();
+    }
+
+    @Override
     public String parent(String bone)
     {
         ModelGroup parent = this.limbs.get(bone).parent;

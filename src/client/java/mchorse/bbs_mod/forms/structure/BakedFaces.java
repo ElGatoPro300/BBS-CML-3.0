@@ -76,6 +76,14 @@ public final class BakedFaces
             this.data = allocate(source.vertexCount());
         }
 
+        /** @param last what the source was cut into, when it is cut alike now: the rest of each vertex is in it already */
+        private Writer(BakedBuffer source, BakedBuffer last)
+        {
+            this.source = source.data();
+            this.data = allocate(last.vertexCount());
+            this.data.put(0, last.data(), 0, last.vertexCount() * BakedBuffer.STRIDE);
+        }
+
         private static ByteBuffer allocate(int vertices)
         {
             return ByteBuffer.allocate(vertices * BakedBuffer.STRIDE).order(ByteOrder.nativeOrder());
@@ -94,7 +102,8 @@ public final class BakedFaces
 
             int at = this.count * BakedBuffer.STRIDE;
 
-            this.data.putFloat(at, x).putFloat(at + 4, y).putFloat(at + 8, z);
+            this.place(at, x, y, z, normalX, normalY, normalZ);
+            this.count += 1;
 
             for (int offset = COLOR; offset < COLOR + 4; offset++)
             {
@@ -131,11 +140,21 @@ public final class BakedFaces
 
                 this.data.putShort(at + offset, (short) Math.round(value));
             }
+        }
 
+        /** The same for a corner that has everything else. */
+        private void move(float x, float y, float z, float normalX, float normalY, float normalZ, float[] weights)
+        {
+            this.place(this.count * BakedBuffer.STRIDE, x, y, z, normalX, normalY, normalZ);
+            this.count += 1;
+        }
+
+        private void place(int at, float x, float y, float z, float normalX, float normalY, float normalZ)
+        {
+            this.data.putFloat(at, x).putFloat(at + 4, y).putFloat(at + 8, z);
             this.data.put(at + NORMAL, (byte) Math.round(normalX * NORMAL_SIZE));
             this.data.put(at + NORMAL + 1, (byte) Math.round(normalY * NORMAL_SIZE));
             this.data.put(at + NORMAL + 2, (byte) Math.round(normalZ * NORMAL_SIZE));
-            this.count += 1;
         }
 
         /** Where a corner of the quad that is being written is in the source. */
@@ -193,18 +212,21 @@ public final class BakedFaces
 
         List<BakedBuffer> moved = new ArrayList<>();
         List<int[]> starts = new ArrayList<>();
+        boolean alike = this.last != null && run.isCutAs(this.last);
         int first = 0;
 
-        for (BakedBuffer buffer : this.buffers)
+        for (int i = 0; i < this.buffers.size(); i++)
         {
+            BakedBuffer buffer = this.buffers.get(i);
             int quads = vertices(buffer) / 4;
             int[] start = new int[quads + 1];
-            Writer writer = buffer == null ? null : new Writer(buffer);
+            Writer writer = buffer == null ? null : alike ? new Writer(buffer, this.moved.buffers().get(i)) : new Writer(buffer);
+            QuadSink sink = alike && writer != null ? writer::move : writer;
 
             for (int quad = 0; quad < quads; quad++)
             {
                 writer.quad = quad;
-                run.write(first + quad, writer);
+                run.write(first + quad, sink);
                 start[quad + 1] = writer.count;
             }
 

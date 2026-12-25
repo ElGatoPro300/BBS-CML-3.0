@@ -194,6 +194,7 @@ A point sent to something that is not a number stays where it was, and any numbe
 - **To follow the motion**: extend `MotionModifier`, which has its parameters and its panel, say how many ticks back in `GeometryEffect#motionWindow`, and ask `context.motion()`. See `SmearEffect`.
 - **Other values for some limbs** (by a rule): `GeometryEffect#of(limb)`. See `SmearByLimb`.
 - **Another deform for each bone of a piece**: `GeometryDeform#of(bone)`. See `SmearLimbs`.
+- **Something small stuck to the surface** (strands): give a copy with a bigger size in `GeometryDeform#grained`, and ask for the cuts with `GeometryGrain.parts`. In a model with thousands of faces it would need millions of cells. See `SmearCurve`.
 - **To move the cells apart** (`splits`): only on cubic models and on what the game draws (mobs, items, blocks, text, armor). Flat forms and skinned models go on sharing their points. Nobody uses it yet: it is for a Build modifier.
 
 ## A new form, or one of an addon

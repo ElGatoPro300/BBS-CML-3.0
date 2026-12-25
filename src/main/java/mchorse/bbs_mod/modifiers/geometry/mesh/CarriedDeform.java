@@ -9,6 +9,7 @@ import org.joml.Matrix4f;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleSupplier;
 
 /**
  * What is done to a limb, done to a body part that hangs from it: its points are taken to the root of the form the limb is of, go through the deforms of the limb there, and come back. So a
@@ -74,6 +75,12 @@ public final class CarriedDeform implements MeshDeform
     public Matrix4f nearest()
     {
         return this.nearest;
+    }
+
+    @Override
+    public GeometryDeform grained(DoubleSupplier grain)
+    {
+        return this.asked.isEmpty() ? this : new CarriedDeform(this.chain.grained(grain), this.toLimb, this.back);
     }
 
     @Override

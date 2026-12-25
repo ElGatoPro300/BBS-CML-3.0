@@ -1497,3 +1497,36 @@ Found in the game with the film of section 34, which was saved with a `max_lengt
 - **What is needed:** that the form above has a geometry modifier too. A Smear Frames of the body part alone has its own limit.
 
 **Checked outside of the game** with 2,784 cases: a structure, a block, a sheet, a sword, a text and a speck, in both modes, hung from a form and from another body part, with random turns, limits and amounts. It does not look at the kind of form, so it is the same for all of them.
+
+## 36. The cost of thin strands (2026-12-25)
+
+Found in the game with the film of sections 34 and 35: with *Irregularity* at 1 and *Strand width* at 0.25, big spikes. It looked like the tree, and most of it was the player who carries it. `steve_bends_3d` has 1,634 cubes, 9,804 faces, and each edge was cut into parts of a quarter of a texel.
+
+| Each frame, once the code is warm | Before | Now |
+|---|---|---|
+| `steve_bends_3d`, no irregularity | about 11 ms, 201,288 vertices | about 7 ms, the same |
+| `steve_bends_3d`, strands of 0.25 | about 390 ms, 3,893,760 vertices | about 7 ms, 201,288 |
+| The first of them | 915 ms | 6 ms |
+| The tree, strands of 0.25 | about 5.5 ms | about 3.6 ms |
+| A mob of 110 cubes, strands of 0.25 | 39 ms | 13 ms |
+
+(Taken with the game open on the same computer, so they are good to compare and not to quote. The upload to the GPU is in the ones of the player.) The former one also ran out of 2 GB of memory in the probe, as eight shapes are kept of each limb.
+
+### 36.1 The narrowest strand a form can show
+
+- **`GeometryGrain`** says how small something stuck to the surface can be: from 1/256 of a block it is doubled until the faces are cut into 49,152 cells at most. It goes by the faces at rest and by the whole form, so it is the same in every frame, for each limb, for its outline and for what it wears.
+- **Who draws a form gives it** (`GeometrySource#grain`): the cubic models and the mobs. The others have a limit of their own already: structures and forms that are one thing cut in fewer parts when they have many faces, and skinned models have the one of section 29.
+- **`GeometryChains` gives it to the deforms** (`GeometryDeform#grained`) where they meet the faces of a form. What a limb does to its body parts is passed on as it was asked, and each one has its own.
+- **The strands get wider, and the cut follows.** The first try only cut in fewer parts. The outline of a limb would have shown strands the limb did not have.
+
+**What looks different:** only a form with too many faces for the strands that are asked for. In `steve_bends_3d` they are 1 texel wide at least. The normal player, the tree and a mob of 20 cubes have the ones they had.
+
+### 36.2 Less to do in each frame
+
+- **A limb that is cut as in the last frame** only writes where its vertices are and how they are lit (`CutRest#write`). The UVs are not sent to the GPU again.
+- **A structure that is cut as in the last frame** keeps the color, the light and the UV of each vertex (`BakedFaces`), which was 42 % of its time.
+- **An edge that measures 2.0000001 strands** was cut into 4 parts and not into 2. Now a tenth of a strand is let go.
+
+**Checked outside of the game:** the vertices of the tree (6 settings, 90 frames each) and of both players are the same to the last bit as with the former code, but for `steve_bends_3d` with strands of 0.25, and the buffers of the GPU have what they should. All the probes of the engine pass.
+
+**Limits.** A limb whose joint bends in each frame has new faces each time, so it does not gain from 36.2. A setting to choose the 49,152 is not done.

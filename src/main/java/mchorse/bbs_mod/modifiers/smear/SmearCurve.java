@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.modifiers.smear;
 
+import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryPoints;
@@ -17,6 +19,7 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleSupplier;
 
 /**
  * The Curved smear: each point is left behind along the way it came. In a turn, what is far from the joint is left behind the most, so the limb bends: it is as
@@ -190,6 +193,24 @@ public final class SmearCurve implements MeshDeform
         this.nearest = nearest;
     }
 
+    private SmearCurve(SmearCurve curve, SmearNoise noise)
+    {
+        this.ways = curve.ways;
+        this.lead = curve.lead;
+        this.squash = curve.squash;
+        this.noise = noise;
+        this.tip = curve.tip;
+        this.nearest = curve.nearest;
+    }
+
+    @Override
+    public GeometryDeform grained(DoubleSupplier grain)
+    {
+        SmearNoise noise = this.noise.isNone() ? this.noise : this.noise.atLeast((float) grain.getAsDouble());
+
+        return noise == this.noise ? this : new SmearCurve(this, noise);
+    }
+
     @Override
     public Matrix4f nearest()
     {
@@ -216,7 +237,7 @@ public final class SmearCurve implements MeshDeform
         /* What is almost a whole number is that number */
         int cuts = (int) Math.min(GeometryMesh.MAX_PARTS, Math.ceil(parts - 0.01F));
 
-        return this.noise.isNone() ? cuts : Math.max(cuts, (int) Math.ceil(edge.length() / this.noise.size()));
+        return this.noise.isNone() ? cuts : Math.max(cuts, GeometryGrain.parts(edge.length(), this.noise.size()));
     }
 
     @Override

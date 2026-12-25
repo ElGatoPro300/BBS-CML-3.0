@@ -30,7 +30,6 @@ final class DeformedLimb extends LimbMesh
         this.mesh = GeometryDriver.run(source, deform);
         this.positions = this.mesh.positions();
         this.normals = this.mesh.normals();
-        this.uvs = this.mesh.uvs();
         this.pieces.clear();
 
         for (int i = 0; i < this.mesh.first().length; i++)
@@ -38,7 +37,9 @@ final class DeformedLimb extends LimbMesh
             this.pieces.add(new int[] {this.mesh.first()[i], this.mesh.count()[i]});
         }
 
-        this.change();
+        /* A limb that is cut alike has the very same ones */
+        this.change(this.uvs != this.mesh.uvs());
+        this.uvs = this.mesh.uvs();
     }
 
     @Override
