@@ -18,6 +18,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import net.minecraft.world.World;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,10 +32,25 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     private final Film film;
     private final float tick;
     private final World world;
+    private final Vector3d origin = new Vector3d();
     private final Map<Integer, Sample> samples = new HashMap<>();
     private final Map<Integer, MatrixCache> attachments = new HashMap<>();
 
-    public FilmAnchorSampler(Film film, float tick, World world)
+    /** Its matrices are relative to where the owner stands, so they stay exact far from the origin of the world. */
+    public FilmAnchorSampler(Film film, float tick, World world, int owner)
+    {
+        this(film, tick, world);
+
+        if (owner >= 0 && owner < film.replays.getList().size())
+        {
+            Replay replay = film.replays.getList().get(owner);
+            float local = this.localTick(replay);
+
+            this.origin.set(replay.keyframes.x.interpolate(local), replay.keyframes.y.interpolate(local), replay.keyframes.z.interpolate(local));
+        }
+    }
+
+    private FilmAnchorSampler(Film film, float tick, World world)
     {
         this.film = film;
         this.tick = Math.max(0F, tick);
@@ -60,6 +76,12 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         {
             FilmModifierPlayback.clearTree(form);
         }
+    }
+
+    @Override
+    public Vector3d origin()
+    {
+        return new Vector3d(this.origin);
     }
 
     @Override
@@ -146,8 +168,9 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         FilmModifierPlayback.apply(form, replay, local);
         Set<String> tracks = FilmModifierPlayback.entityTransformTracks(replay);
         FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, local, tracks);
-        Matrix4f matrix = new Matrix4f().translation((float) this.channel(replay, "x", replay.keyframes.x, time, tracks, local),
-            (float) this.channel(replay, "y", replay.keyframes.y, time, tracks, local), (float) this.channel(replay, "z", replay.keyframes.z, time, tracks, local))
+        Matrix4f matrix = new Matrix4f().translation((float) (this.channel(replay, "x", replay.keyframes.x, time, tracks, local) - this.origin.x),
+            (float) (this.channel(replay, "y", replay.keyframes.y, time, tracks, local) - this.origin.y),
+            (float) (this.channel(replay, "z", replay.keyframes.z, time, tracks, local) - this.origin.z))
             .rotateY(MathUtils.toRad((float) -this.channel(replay, "bodyYaw", replay.keyframes.bodyYaw, time, tracks, local)));
         return new Sample(new AnchorResolver.Node(matrix, form.anchor.get()), entity, fraction);
     }

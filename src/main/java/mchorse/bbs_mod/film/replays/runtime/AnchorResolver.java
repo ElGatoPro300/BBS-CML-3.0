@@ -6,6 +6,7 @@ import mchorse.bbs_mod.utils.joml.Matrices;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.HashSet;
@@ -35,9 +36,16 @@ public final class AnchorResolver
             return null;
         }
 
-        default Matrix4f worldToRender(Matrix4f world)
+        /** The point of the world the matrices of this source are relative to. */
+        default Vector3d origin()
         {
-            return new Matrix4f(world);
+            return new Vector3d();
+        }
+
+        /** The matrix of something that stands at a position of the world; only the rotation and the scale of the basis are used. */
+        default Matrix4f worldToRender(Matrix4f basis, Vector3d position)
+        {
+            return new Matrix4f(basis).setTranslation(new Vector3d(position).sub(this.origin()).get(new Vector3f()));
         }
     }
 
@@ -114,7 +122,7 @@ public final class AnchorResolver
     {
         if (anchor.world)
         {
-            Matrix4f matrix = source.worldToRender(anchor.offset);
+            Matrix4f matrix = source.worldToRender(anchor.offset, anchor.position);
             return matrix.isFinite() ? new Result(matrix, 1F, Status.UNATTACHED) : failure(fallback, Status.SINGULAR);
         }
         if (anchor.replay == Anchor.NO_ATTACHMENT)

@@ -37,6 +37,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -621,11 +622,15 @@ public final class PovAnchorPlayback
         }
 
         @Override
-        public Matrix4f worldToRender(Matrix4f world)
+        public Vector3d origin()
         {
-            return new Matrix4f(this.viewRotation)
-                .translate((float) -this.cameraX, (float) -this.cameraY, (float) -this.cameraZ)
-                .mul(world);
+            return new Vector3d(this.cameraX, this.cameraY, this.cameraZ);
+        }
+
+        @Override
+        public Matrix4f worldToRender(Matrix4f basis, Vector3d position)
+        {
+            return new Matrix4f(this.viewRotation).mul(AnchorResolver.Source.super.worldToRender(basis, position));
         }
 
         @Override

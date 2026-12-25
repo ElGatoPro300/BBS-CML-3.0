@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -35,9 +36,9 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
     }
 
     @Override
-    public Matrix4f worldToRender(Matrix4f world)
+    public Vector3d origin()
     {
-        return new Matrix4f().translation((float) -this.cameraX, (float) -this.cameraY, (float) -this.cameraZ).mul(world);
+        return new Vector3d(this.cameraX, this.cameraY, this.cameraZ);
     }
 
     @Override
