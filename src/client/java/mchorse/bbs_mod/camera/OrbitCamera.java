@@ -29,6 +29,9 @@ public class OrbitCamera
     /** The flight keys move 5 steps per tick, so a gamepad with the stick all the way does too. */
     private static final float FLIGHT_STEPS_PER_SECOND = 100F;
 
+    /** The turning keys turn one step per frame at 60 FPS, which are 3 frames per tick. */
+    private static final float TURN_STEPS_PER_TICK = 3F;
+
     public Vector3d position = new Vector3d();
     public Vector3f rotation = new Vector3f();
     public final Factor speed = new Factor(20, 1, 40, (x) ->
@@ -349,21 +352,20 @@ public class OrbitCamera
         }
 
         boolean changed = false;
+        float lastFrameDuration = MinecraftClient.getInstance().getRenderTickCounter().getLastFrameDuration();
 
         if (this.velocityPosition.lengthSquared() > 0)
         {
-            float lastFrameDuration = MinecraftClient.getInstance().getRenderTickCounter().getLastFrameDuration() * 5F;
-
             this.position.add(this.rotateVector(this.velocityPosition.x, 0, this.velocityPosition.z)
                 .add(0, this.velocityPosition.y, 0)
-                .mul(this.getSpeed() * lastFrameDuration));
+                .mul(this.getSpeed() * lastFrameDuration * 5F));
 
             changed = true;
         }
 
         if (this.velocityAngle.lengthSquared() > 0)
         {
-            float angleSpeed = -this.getAngleSpeed() * (this.getSpeed() * (1F / this.normal));
+            float angleSpeed = -this.getAngleSpeed() * (this.getSpeed() * (1F / this.normal)) * lastFrameDuration * TURN_STEPS_PER_TICK;
 
             this.rotation.x += this.velocityAngle.x * angleSpeed;
             this.rotation.y += this.velocityAngle.y * angleSpeed;
