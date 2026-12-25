@@ -1630,7 +1630,7 @@ Asked for by the user after section 39: strands under 1 texel too, and the optio
 
 **Who has it.** The cubic models, as their mesh is made before the body parts are drawn (`GeometrySource#surface`). It is taken before any of them, as one with the same model would pose it in another way. Mobs and skinned models have it since section 41. Forms without bones go on with the maths of section 39, but for the finer cut of the limb: there, strands of 1 or less do not match.
 
-**What is stuck and what is not.** With the option on for everybody, a tree in the hands of a player cannot be taken for a badge. A body part is stuck when all of it is inside of the box of the faces it hangs from, made twice as big (`FormGeometry#isOver`). The rest goes as it did before section 39. `GeometryChains` has what is done to both.
+**What is stuck and what is not.** With the option on for everybody, a tree in the hands of a player cannot be taken for a badge. A body part is stuck when all of it is inside of the box of the faces it hangs from, made twice as big (`FormGeometry#isOver`), or flat and along one of its sides (section 46). The rest goes as it did before section 39. `GeometryChains` has what is done to both.
 
 **A film saved before the option** has it on too: its small body parts change a little, and its big ones do not.
 
@@ -1764,3 +1764,23 @@ Found in the game by the user: a player spins fast with a tree in front. The pla
 **Limit.** Something small that is held far from the pivot goes around almost in a line, and it still smears more from its leading side to the trailing one than from where it is held.
 
 **Checked outside of the game:** drawn from above in four scenes, and with 563 checks (the tip, a dash that is as it was, no place behind one that is further in, and the keys).
+
+## 46. A framebuffer on a face was not stuck (2026-12-25)
+
+Found in the game by the user: a framebuffer placed 0.001 blocks in front of the face of a player, and the faces of the head went through it.
+
+**Why.** It was not stuck at all. A framebuffer measures 1 by 1 block with its default values and is placed by its middle, and the origin of a head is at the neck. So it reached 0.5 blocks under the head, and what is stuck had to be inside of the box of the head made twice as big, which ends 0.25 under it. Sections 39 to 44 were measured with smaller images, or without asking `FormGeometry#isOver`.
+
+**Now something flat that lies along a side of the box is stuck too**, up to 4 times the longest side of the box from its middle (2 blocks for a head): most of an image can be empty. It has to be on the side and in front of some of it. What goes through the box (a sword in a hand), what is far and what is thick are as they were. What is past the edge of the face goes along with that edge.
+
+| Faces of the head that go through the image, with the values of that film | Not stuck | Stuck |
+|---|---|---|
+| 0.8 radians a tick | 49 % | 0.5 % |
+| 2.5 | 49 % | 1.1 % |
+| 6 | 55 % | 2.9 % |
+
+**Tried and left out:** to cut the image by the triangles under it, instead of with a grid. With thin strands it left more of the face in sight (1.5 % to 6.8 %, the grid 0.2 % to 1.7 %): lifted over each triangle, its pieces come apart where the face folds.
+
+**Limit.** Two faces that cross each other by themselves, in very thin strands at a high speed, cross the image too.
+
+**Checked outside of the game:** 49 checks of what is stuck and what is not, the scene of the film on both players with images of 1 and 2 blocks, and all the probes of the engine.

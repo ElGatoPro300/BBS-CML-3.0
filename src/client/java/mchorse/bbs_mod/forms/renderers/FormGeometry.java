@@ -32,6 +32,13 @@ import java.util.List;
  */
 public class FormGeometry
 {
+    /** The most something flat measures across, as a part of its longest side. */
+    private static final float FLAT = 0.1F;
+    /** How far from the middle of a box something flat is on its side, as a part of the way to that side. */
+    private static final float ON_SIDE = 0.9F;
+    /** How far from the middle of a box something flat on its side can go, in halves of the longest side of the box. */
+    private static final float FLAT_REACH = 8F;
+
     protected final Form form;
     private GeometryChains chains;
     private Collection<String> bones = List.of();
@@ -254,21 +261,61 @@ public class FormGeometry
         AABB box = skin.box();
         Vector3f half = new Vector3f((float) box.w, (float) box.h, (float) box.d).mul(0.5F);
         Vector3f middle = new Vector3f((float) box.x, (float) box.y, (float) box.z).add(half);
-        Vector3f corner = new Vector3f();
-
         /* Half of the box more on each side, and as much for a flat one */
-        half.add(half.x, half.y, half.z).max(new Vector3f(half.get(half.maxComponent()) * 0.5F));
+        Vector3f reach = new Vector3f(half).mul(2F).max(new Vector3f(half.get(half.maxComponent())));
+        Vector3f corner = new Vector3f();
+        Vector3f min = new Vector3f();
+        Vector3f max = new Vector3f();
 
         for (GeometryPiece.Part part : parts)
         {
+            min.set(Float.MAX_VALUE);
+            max.set(-Float.MAX_VALUE);
+
             for (int i = 0; i < 8; i++)
             {
-                toSkin.transformPosition(part.corner(i, corner)).sub(middle).absolute();
+                toSkin.transformPosition(part.corner(i, corner)).sub(middle);
+                min.min(corner);
+                max.max(corner);
+            }
 
-                if (corner.x > half.x || corner.y > half.y || corner.z > half.z)
-                {
-                    return false;
-                }
+            if (!isInside(min, max, reach) && !liesOn(min, max, half, reach))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static boolean isInside(Vector3f min, Vector3f max, Vector3f reach)
+    {
+        return furthest(min, max, 0) <= reach.x && furthest(min, max, 1) <= reach.y && furthest(min, max, 2) <= reach.z;
+    }
+
+    private static float furthest(Vector3f min, Vector3f max, int axis)
+    {
+        return Math.max(-min.get(axis), max.get(axis));
+    }
+
+    /** Whether something flat is in front of a side of the box, along it. An image is placed by its middle and has empty borders, so it can go far past the side and still be on it. */
+    private static boolean liesOn(Vector3f min, Vector3f max, Vector3f half, Vector3f reach)
+    {
+        Vector3f size = new Vector3f(max).sub(min);
+        int axis = size.minComponent();
+        float most = half.get(half.maxComponent()) * FLAT_REACH;
+
+        /* What goes through the box, as a sword in a hand, is not on any side of it */
+        if (size.get(axis) > size.get(size.maxComponent()) * FLAT || Math.abs(min.get(axis) + max.get(axis)) * 0.5F < half.get(axis) * ON_SIDE || furthest(min, max, axis) > reach.get(axis))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (i != axis && (min.get(i) >= half.get(i) || max.get(i) <= -half.get(i) || furthest(min, max, i) > most))
+            {
+                return false;
             }
         }
 
