@@ -657,6 +657,13 @@ public abstract class BaseFilmController
         RenderSystem.enableDepthTest();
         Gizmo.INSTANCE.forgetPlacement();
 
+        this.entities.drawPass(() -> this.renderEntities(context));
+
+        FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
+    }
+
+    private void renderEntities(WorldRenderContext context)
+    {
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
             int i = entry.getKey();
@@ -670,8 +677,6 @@ public abstract class BaseFilmController
 
             this.renderEntity(context, replay, entity);
         }
-
-        FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
     }
 
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)

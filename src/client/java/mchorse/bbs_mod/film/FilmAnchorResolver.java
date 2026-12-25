@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
@@ -73,6 +72,6 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
             return null;
         }
         return this.attachments.computeIfAbsent(replay, key ->
-            FormUtilsClient.collectMatrices(form, entity, this.transition)).get(path).attachment();
+            FilmEntities.matrices(this.entities, replay, this.transition)).get(path).attachment();
     }
 }

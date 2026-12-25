@@ -2228,6 +2228,9 @@ public class UIKeys
     public static final IKey ANCHOR_POSITION_ONLY = L10n.lang("bbs.ui.generic_keyframes.anchor.position_only");
     public static final IKey ANCHOR_IGNORE_SCALE = L10n.lang("bbs.ui.generic_keyframes.anchor.ignore_scale");
     public static final IKey ANCHOR_INVALID = L10n.lang("bbs.ui.generic_keyframes.anchor.invalid");
+    public static final IKey ANCHOR_MISSING_ATTACHMENT = L10n.lang("bbs.ui.generic_keyframes.anchor.missing_attachment");
+    public static final IKey ANCHOR_CYCLE = L10n.lang("bbs.ui.generic_keyframes.anchor.cycle");
+    public static final IKey ANCHOR_SINGULAR = L10n.lang("bbs.ui.generic_keyframes.anchor.singular");
     public static final IKey ANCHOR_ROOT = L10n.lang("bbs.ui.generic_keyframes.anchor.root");
     public static final IKey ANCHOR_SNAP = L10n.lang("bbs.ui.generic_keyframes.anchor.snap");
     public static final IKey ANCHOR_GRAB = L10n.lang("bbs.ui.generic_keyframes.anchor.grab");
