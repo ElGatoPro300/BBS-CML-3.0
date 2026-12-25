@@ -51,9 +51,15 @@ public final class FlatMesh
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
 
+        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true, false);
+    }
+
+    /** The same for the image a form is, and not for its outline: what is stuck to the form is stuck to it. */
+    public static FlatMesh ofForm(MatrixStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
+    {
+        FlatMesh mesh = of(stack, quadXY, uvXY, curve);
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
-        BoneDeform deform = within(matrix);
-        FlatMesh mesh = new FlatMesh(matrix, ShapedStack.stretchOf(stack), deform, quadXY, uvXY, curve, true, false);
+        BoneDeform deform = within(stack.peek().getPositionMatrix());
 
         if (deform != null)
         {

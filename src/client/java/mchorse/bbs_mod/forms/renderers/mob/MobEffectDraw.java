@@ -153,12 +153,12 @@ public final class MobEffectDraw
         }
     }
 
-    /** Works out where the points of a mob that is drawn later are, for what is stuck to it. The later draw does not have to do it again. */
+    /** Works out where the points of a mob that is drawn later are, for what is stuck to it. The later draw does not have to do it again. A mob can be drawn in several, with some bones each. */
     public void prepareShape(MobDrawSpec draw)
     {
-        Runnable pass = () -> OutlineMobShells.without(() -> this.withEntityState(draw, () -> this.dispatch(draw, (layer) -> DiscardingVertexConsumer.INSTANCE, draw.light())));
+        Runnable pass = () -> OutlineMobShells.without(() -> this.withEntityState(draw, () -> this.dispatch(draw, (layer) -> DiscardingVertexConsumer.create(), draw.light())));
 
-        if (draw.shape() == null || !draw.shape().isWaiting())
+        if (draw.shape() == null || !draw.shape().movesPoints())
         {
             return;
         }
@@ -270,7 +270,7 @@ public final class MobEffectDraw
         MobMeasure measure = new MobMeasure();
         Runnable pass = () -> measure.during(() -> this.withEntityState(draw, measure, () -> MobDispatch.draw(
             this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
-            (layer) -> DiscardingVertexConsumer.INSTANCE, draw.light()
+            (layer) -> DiscardingVertexConsumer.create(), draw.light()
         )));
 
         if (draw.limbs() == null)

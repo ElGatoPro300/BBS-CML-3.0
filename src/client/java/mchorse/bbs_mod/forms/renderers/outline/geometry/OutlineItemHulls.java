@@ -106,7 +106,7 @@ public final class OutlineItemHulls
         OutlineTriangleRecorder recorder = new OutlineTriangleRecorder(mesh, true);
 
         /* The glint writes the item again into its own layers: those are not the item */
-        VertexConsumerProvider provider = (layer) -> layer.toString().contains("glint") ? DiscardingVertexConsumer.INSTANCE : recorder;
+        VertexConsumerProvider provider = (layer) -> layer.toString().contains("glint") ? DiscardingVertexConsumer.create() : recorder;
 
         try
         {

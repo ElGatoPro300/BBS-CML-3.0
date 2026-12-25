@@ -182,7 +182,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     {
         if (this.tracing)
         {
-            return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? DiscardingVertexConsumer.INSTANCE : this.stream.wrap(DiscardingVertexConsumer.INSTANCE);
+            return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? DiscardingVertexConsumer.create() : this.stream.wrap(DiscardingVertexConsumer.create());
         }
 
         /* Asking for another layer closes (draws) the buffer of the previous one: what a translucent mob has recorded for it must be written first. */
@@ -199,7 +199,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
             if (mapped == null)
             {
-                return DiscardingVertexConsumer.INSTANCE;
+                return DiscardingVertexConsumer.create();
             }
 
             renderLayer = mapped;

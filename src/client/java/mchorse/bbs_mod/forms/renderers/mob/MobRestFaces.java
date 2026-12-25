@@ -85,7 +85,7 @@ public final class MobRestFaces
 
                 if (texture == null || layer.getDrawMode() != VertexFormat.DrawMode.QUADS || !MobDefaultTextureResolver.isEntitySkinLayer(layer))
                 {
-                    return DiscardingVertexConsumer.INSTANCE;
+                    return DiscardingVertexConsumer.create();
                 }
 
                 Link link = new Link(texture.getNamespace(), texture.getPath());
@@ -95,7 +95,7 @@ public final class MobRestFaces
                     main[0] = link;
                 }
 
-                return main[0].equals(link) ? recorder : DiscardingVertexConsumer.INSTANCE;
+                return main[0].equals(link) ? recorder : DiscardingVertexConsumer.create();
             }, LightmapTextureManager.MAX_LIGHT_COORDINATE);
         }
         catch (RuntimeException e)

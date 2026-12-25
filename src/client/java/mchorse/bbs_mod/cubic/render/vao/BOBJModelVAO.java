@@ -223,7 +223,7 @@ public class BOBJModelVAO
     {
         BoneDeform[] deforms = this.armature.deforms();
 
-        if (this.moved == null || deforms == null || !this.skinning.isPosed(this.armature.matrices) || !Objects.equals(this.deformKey, SkinnedMesh.key(deforms)))
+        if (this.moved == null || this.geometryDirty || deforms == null || !this.skinning.isPosed(this.armature.matrices) || !Objects.equals(this.deformKey, SkinnedMesh.key(deforms)))
         {
             return null;
         }

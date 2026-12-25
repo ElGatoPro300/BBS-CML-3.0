@@ -75,7 +75,7 @@ public final class TexturedQuadPass
         MatrixStack drawStack = SoftFlatDraw.copyOf(spec.matrices());
         Form form = spec.form();
         Texture texture = spec.texture();
-        FlatMesh surface = FlatMesh.of(drawStack, spec.quadXY(), spec.uvXY(), spec.curve());
+        FlatMesh surface = FlatMesh.ofForm(drawStack, spec.quadXY(), spec.uvXY(), spec.curve());
         Color color = spec.color();
         boolean ui = spec.ui();
         boolean picking = spec.picking();

@@ -401,10 +401,10 @@ public final class MobShape
         return current == null || current.item || current.shape.whole != null;
     }
 
-    /** Whether its points are going to be moved and they were not yet. */
-    boolean isWaiting()
+    /** Whether some of its points are moved, and not all of it by a matrix. */
+    boolean movesPoints()
     {
-        return !this.points.isEmpty() && this.parts.isEmpty();
+        return !this.points.isEmpty();
     }
 
     /** @return the parts of the mob as they were drawn, for what is stuck to them; empty when they were not yet */

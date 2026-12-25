@@ -281,7 +281,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, transition))
         {
-            renderer.render(living, 0F, transition, stack, (layer) -> DiscardingVertexConsumer.INSTANCE, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            renderer.render(living, 0F, transition, stack, (layer) -> DiscardingVertexConsumer.create(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
         }
         finally
         {

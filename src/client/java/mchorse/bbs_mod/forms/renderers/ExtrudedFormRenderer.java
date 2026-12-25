@@ -198,7 +198,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
             GeometryStream stream = FormUtilsClient.getProvider().getStream();
             BoneDeform deform = stream == null ? null : stream.within(drawStack.peek().getPositionMatrix());
-            FlatMesh surface = FlatMesh.of(drawStack, quadXY, uvXY, null);
+            FlatMesh surface = FlatMesh.ofForm(drawStack, quadXY, uvXY, null);
 
             /* The contour of an Outline (Visual): the silhouette of the image in the middle plane, as the outline (Geometry) takes it, and the shells of that outline */
             if (!picking && image != null)

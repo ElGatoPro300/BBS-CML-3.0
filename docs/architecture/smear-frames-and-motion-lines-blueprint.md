@@ -1735,3 +1735,11 @@ Asked for by the user: the last limit of section 43.
 **Labels.** A translucent label waits too, and it leaves its letters, their shadow and its background traced (`LabelFormRenderer#foresee`). Between two letters with no background there is nothing to be stuck to, and an image goes with the closest one, as over a label that is not translucent. The size of a label is known now when it goes to the queue, and not only after its first draw.
 
 **Checked outside of the game:** a place of a fluid against the triangles it is drawn with, what is foreseen (only when asked, once, with its stream, and nothing without one), and all the probes of the engine. The items, blocks and structures in the queue need the game: they were only compiled.
+
+**Found in a review right after:**
+
+- **Something enchanted could close the game.** It joins the buffers of two layers (`VertexConsumers.union`) and does not take the same one twice, and a draw that shows nothing gave the same one for all. A mob with enchanted elytra, or a trident as a mob, broke when it was measured for a geometry modifier. It comes from before sections 41 to 44. `DiscardingVertexConsumer#create` gives another one each time.
+- **The outline of an item was part of its surface**: a rectangle in the middle of its sprite, also where it is transparent. Only the image of the form is now (`FlatMesh#ofForm`).
+- **A mob that waits and is drawn in several groups** (a Step, or a limb with its own opacity) only had the faces of the first one.
+- **A mesh whose shape keys changed while it waits** gave the faces of the expression before.
+- A limb with *Dissolve* made its whole mesh again for each thing that is stuck to it.

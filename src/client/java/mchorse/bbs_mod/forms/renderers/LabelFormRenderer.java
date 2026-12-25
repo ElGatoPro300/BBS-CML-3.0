@@ -465,7 +465,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             context.stack.push();
             context.stack.translate(0F, 0F, BACKGROUND_DEPTH);
-            this.writeBackground(consumers.getStream().wrap(DiscardingVertexConsumer.INSTANCE), context.stack.peek().getPositionMatrix(), layout.x(), layout.y(), layout.w(), layout.h(), this.form.background.get());
+            this.writeBackground(consumers.getStream().wrap(DiscardingVertexConsumer.create()), context.stack.peek().getPositionMatrix(), layout.x(), layout.y(), layout.w(), layout.h(), this.form.background.get());
             context.stack.pop();
         }
     }

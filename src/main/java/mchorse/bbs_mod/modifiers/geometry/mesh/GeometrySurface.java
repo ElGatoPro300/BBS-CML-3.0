@@ -674,7 +674,10 @@ public final class GeometrySurface
     {
         if (mesh.hasFaces())
         {
-            this.add((min, max) -> mesh.whole(), toRoot, key);
+            DeformedMesh[] whole = {null};
+
+            /* Made once for all that is stuck to it */
+            this.add((min, max) -> whole[0] = whole[0] == null ? mesh.whole() : whole[0], toRoot, key);
         }
     }
 
