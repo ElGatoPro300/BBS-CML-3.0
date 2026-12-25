@@ -318,6 +318,15 @@ public class BakedStructure
         return this.world != null && this.world.hasSkyOcclusion();
     }
 
+    /** Says where the faces go for a draw that comes later, see {@link CustomVertexConsumerProvider#foresee}. */
+    public void trace(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers)
+    {
+        if (consumers.getStream() != null)
+        {
+            this.moving(entry, consumers, () -> {});
+        }
+    }
+
     /** Runs a draw of the structure with its points where the geometry modifiers leave them. All of them are moved at once here, and not one face after another by the provider. */
     private void moving(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, Runnable draw)
     {

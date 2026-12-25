@@ -454,22 +454,30 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false);
             this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, tintColor, formOpacity, false, color, tickDelta, entityFilter);
         };
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        Runnable trace = () -> baked.trace(drawStack.peek(), consumers);
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
 
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
             () -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, drawStack, light, tint, true,
                 () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color, () -> {}, meshFilter))))
         {
-            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-
+            consumers.foresee(trace);
             this.renderBlockEntities(context.stack, consumers, light, tintColor, formOpacity, false, color, tickDelta, entityFilter);
             consumers.draw();
 
             return true;
         }
 
-        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance,
+        boolean deferred = SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance,
             () -> this.softDraw.draw(baked, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter));
+
+        if (deferred)
+        {
+            consumers.foresee(trace);
+        }
+
+        return deferred;
     }
 
     @Override

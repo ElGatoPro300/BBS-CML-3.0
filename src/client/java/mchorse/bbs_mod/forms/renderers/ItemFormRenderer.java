@@ -155,6 +155,8 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
                 () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
             {
+                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay);
+
                 return;
             }
 
@@ -163,12 +165,25 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             {
                 this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
+            else
+            {
+                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay);
+            }
         }
         finally
         {
             context.stack.pop();
             RenderSystem.enableDepthTest();
         }
+    }
+
+    /** The item waits in a queue: what is stuck to it can ask where its faces are. */
+    private void foresee(LivingEntity user, ItemStack stack, ModelTransformationMode mode, boolean leftHanded, World world, MatrixStack matrices, int light, int overlay)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        consumers.foresee(() -> CastRod.during(CastRod.of(this.form, stack, null), () ->
+            MinecraftClient.getInstance().getItemRenderer().renderItem(user, stack, mode, leftHanded, matrices, consumers, world, light, overlay, 0)));
     }
 
     private int resolveLight(int contextLight)

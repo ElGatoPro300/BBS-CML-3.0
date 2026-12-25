@@ -156,7 +156,7 @@ public final class MobEffectDraw
     /** Works out where the points of a mob that is drawn later are, for what is stuck to it. The later draw does not have to do it again. */
     public void prepareShape(MobDrawSpec draw)
     {
-        Runnable pass = () -> this.withEntityState(draw, () -> this.dispatch(draw, (layer) -> DiscardingVertexConsumer.INSTANCE, draw.light()));
+        Runnable pass = () -> OutlineMobShells.without(() -> this.withEntityState(draw, () -> this.dispatch(draw, (layer) -> DiscardingVertexConsumer.INSTANCE, draw.light())));
 
         if (draw.shape() == null || !draw.shape().isWaiting())
         {

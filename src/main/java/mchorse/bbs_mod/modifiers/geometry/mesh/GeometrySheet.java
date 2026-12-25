@@ -253,8 +253,17 @@ public final class GeometrySheet
         return this;
     }
 
-    /** @return where its cells were and are, with nothing left out, for what is stuck to them, or {@code null} when nothing was done to it */
+    /** The cells of an image, which are cut from their lowest corner to the highest one. */
     public DeformedMesh faces()
+    {
+        return this.faces(false);
+    }
+
+    /**
+     * @param across whether each cell is drawn as two triangles cut from the end of its first row to the start of the next one, and not from its lowest corner to the highest
+     * @return where its cells were and are, with nothing left out, for what is stuck to them, or {@code null} when nothing was done to it
+     */
+    public DeformedMesh faces(boolean across)
     {
         if (this.before == null)
         {
@@ -271,7 +280,8 @@ public final class GeometrySheet
         for (int cell = 0; cell < cells; cell++)
         {
             int first = cell / columns * this.xs.length + cell % columns;
-            int[] corners = {first, first + 1, first + this.xs.length + 1, first, first + this.xs.length + 1, first + this.xs.length};
+            int next = first + this.xs.length;
+            int[] corners = across ? new int[] {first, first + 1, next, first + 1, next + 1, next} : new int[] {first, first + 1, next + 1, first, next + 1, next};
 
             for (int i = 0; i < corners.length; i++)
             {

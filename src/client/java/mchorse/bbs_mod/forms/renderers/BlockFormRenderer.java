@@ -150,6 +150,8 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
                 () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, transition, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
             {
+                this.foresee(state, drawStack, light, overlay, transition);
+
                 return;
             }
 
@@ -158,12 +160,24 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             {
                 this.drawBlock(state, context.stack, tint, light, overlay, transition, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
+            else
+            {
+                this.foresee(state, drawStack, light, overlay, transition);
+            }
         }
         finally
         {
             context.stack.pop();
             RenderSystem.enableDepthTest();
         }
+    }
+
+    /** The block waits in a queue: what is stuck to it can ask where its faces are. */
+    private void foresee(BlockState state, MatrixStack matrices, int light, int overlay, float transition)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        consumers.foresee(() -> this.meshDrawer.draw(this.form, state, matrices, consumers, light, overlay, transition, false));
     }
 
     private int resolveLight(int contextLight)

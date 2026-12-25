@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -57,6 +58,36 @@ public final class FluidMeshRenderer
     private FluidMeshRenderer()
     {}
 
+    private static void note(GeometrySheet moved, BoneDeform deform)
+    {
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+
+        if (stream != null)
+        {
+            stream.note(FluidMeshRenderer.class, (surface) ->
+            {
+                DeformedMesh faces = moved.faces(true);
+
+                if (faces != null)
+                {
+                    surface.add(faces, deform.toRoot());
+                }
+            });
+        }
+    }
+
+    /** Says where the surface goes for a draw that comes later, for what is stuck to it. */
+    public static void trace(FluidSurface surface, MatrixStack stack)
+    {
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+        BoneDeform deform = stream == null ? null : stream.within(stack.peek().getPositionMatrix());
+
+        if (deform != null)
+        {
+            note(surface.sheet().moved(deform, false, false), deform);
+        }
+    }
+
     /** The surface as the geometry modifiers leave its points. */
     private static void deformed(BufferBuilder builder, Paint paint, GeometrySheet rest, BoneDeform deform, boolean sphere)
     {
@@ -64,7 +95,10 @@ public final class FluidMeshRenderer
         Vector3f normal = new Vector3f();
         Vector3f before = new Vector3f();
 
-        rest.moved(deform, false, false).write(WHOLE, 0F, 0F, 1F, (quad) ->
+        GeometrySheet moved = rest.moved(deform, false, false);
+
+        note(moved, deform);
+        moved.write(WHOLE, 0F, 0F, 1F, (quad) ->
         {
             for (int corner : sphere ? SPHERE : PLANE)
             {

@@ -1718,6 +1718,20 @@ Asked for by the user: what sections 41 and 42 left.
 
 **Over a wall of 6 faces, one of 216 and one of 5,400**, an image missing in a dash: 18 % → 0 %, 17 % → 0 % and 24 % → 0 % with strands of 2; 26 % → 1 %, 45 % → 1 % and 28 % → 0 % with strands of 0.5.
 
-**Limits.** An item, a block or a structure that is translucent and waits in its queue goes on with the maths, and so does a fluid.
+**Limits.** An item, a block or a structure that is translucent and waits in its queue went on with the maths, and so did a fluid. Solved in section 44.
 
 **Checked outside of the game:** the surface made of near faces against all of them (6,000 points), what is noted of a part and of a flat form against what is drawn, the emoticons with nothing drawn before, and all the probes of the engine. Writing a mob to nowhere needs the game: it was only compiled.
+
+## 44. Fluids, and translucent items, blocks and structures (2026-12-25)
+
+Asked for by the user: the last limit of section 43.
+
+**What waits says where it is going to be.** A translucent form goes to a queue and is drawn after what hangs from it, so its faces were not known. When it goes to the queue it leaves a draw that shows nothing (`CustomVertexConsumerProvider#foresee`, `GeometryStream#foresee`). It is only run if something stuck asks for the faces, and once. Items and blocks keep what was worked out for their real draw, and so does a structure (`BakedStructure#trace`).
+
+**Fluids** give the grid of their surface (`GeometrySheet#faces`), cut along the other diagonal than an image, as they are drawn. They are always translucent, so they always wait.
+
+**Found on the way:** a draw that shows nothing could add its cuboids to an *Outline (Geometry)* that was open, also in the one of the mobs of section 43. `OutlineMobShells#without` keeps them out.
+
+**Limits.** A translucent label goes on with the maths.
+
+**Checked outside of the game:** a place of a fluid against the triangles it is drawn with, what is foreseen (only when asked, once, with its stream, and nothing without one), and all the probes of the engine. The items, blocks and structures in the queue need the game: they were only compiled.

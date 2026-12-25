@@ -168,6 +168,26 @@ public final class OutlineMobShells
         return active;
     }
 
+    /** Runs a draw that shows nothing, so its cuboids are of no outline: they would be there twice. */
+    public static void without(Runnable draw)
+    {
+        Scope previous = active;
+        Scope previousMask = maskScope;
+
+        active = null;
+        maskScope = null;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            active = previous;
+            maskScope = previousMask;
+        }
+    }
+
     /**
      * Called when a part of a mob draws one of its cuboids: keeps it, once, for the form that is being drawn.
      *

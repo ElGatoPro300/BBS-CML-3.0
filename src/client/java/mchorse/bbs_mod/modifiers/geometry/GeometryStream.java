@@ -35,8 +35,16 @@ public final class GeometryStream
     private final Matrix3f normalToDraw;
     private final Matrix3f normalToFaces;
     private final List<DeformingVertexConsumer> writing = new ArrayList<>();
-    /** What was drawn with it and with the ones made of it, for what is stuck to that; by whoever draws it, as it can be drawn several times. */
-    private final Map<Object, Consumer<GeometrySurface>> notes;
+    private final Notes notes;
+
+    /**
+     * What was drawn with a stream and with the ones made of it, for what is stuck to that.
+     *
+     * @param drawn    by whoever draws it, as it can be drawn several times
+     * @param foreseen what waits in a queue: each one says where its points go without drawing them
+     */
+    private record Notes(Map<Object, Consumer<GeometrySurface>> drawn, List<Runnable> foreseen)
+    {}
 
     /**
      * @param toDraw from the space of the faces of the limb to the one the vertices are written in
@@ -44,20 +52,20 @@ public final class GeometryStream
      */
     public static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw)
     {
-        return of(quads, deform, toDraw, new LinkedHashMap<>());
+        return of(quads, deform, toDraw, new Notes(new LinkedHashMap<>(), new ArrayList<>()));
     }
 
-    private static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw, Map<Object, Consumer<GeometrySurface>> notes)
+    private static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw, Notes notes)
     {
         Matrix4f toFaces = new Matrix4f(toDraw).invert();
 
         return toFaces.isFinite() ? new GeometryStream(deform, quads, toDraw, toFaces, notes) : null;
     }
 
-    private GeometryStream(BoneDeform deform, GeometryQuads quads, Matrix4f toDraw, Matrix4f toFaces, Map<Object, Consumer<GeometrySurface>> notes)
+    private GeometryStream(BoneDeform deform, GeometryQuads quads, Matrix4f toDraw, Matrix4f toFaces, Notes notes)
     {
         this.notes = notes;
-        this.notes.put(this, this::addTo);
+        this.notes.drawn.put(this, this::addTo);
         this.deform = deform;
         this.source = quads;
         this.quads = quads.run(deform);
@@ -146,15 +154,24 @@ public final class GeometryStream
     /** @param drawn who draws something that is moved by itself ({@link #within}), and how it adds it to what others are stuck to */
     public void note(Object drawn, Consumer<GeometrySurface> faces)
     {
-        this.notes.put(drawn, faces);
+        this.notes.drawn.put(drawn, faces);
     }
 
-    /** @return all that was drawn with it until now, for what is stuck to it */
+    /** @param trace says where the points of a draw that waits go; it is only run when something is stuck to them */
+    public void foresee(Runnable trace)
+    {
+        this.notes.foreseen.add(trace);
+    }
+
+    /** @return all that was drawn with it until now, and what is going to be, for what is stuck to it */
     public GeometrySurface surface()
     {
         GeometrySurface surface = new GeometrySurface();
+        List<Runnable> foreseen = new ArrayList<>(this.notes.foreseen);
 
-        this.notes.values().forEach((each) -> each.accept(surface));
+        this.notes.foreseen.clear();
+        foreseen.forEach(Runnable::run);
+        this.notes.drawn.values().forEach((each) -> each.accept(surface));
 
         return surface;
     }

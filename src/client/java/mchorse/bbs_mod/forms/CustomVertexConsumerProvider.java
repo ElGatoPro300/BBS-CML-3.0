@@ -36,6 +36,8 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     private Function<RenderLayer, RenderLayer> layerSubstitute;
     private GeometryStream stream;
     private boolean ui;
+    /** Whether the draw in progress only says where its points go ({@link #foresee}). */
+    private boolean tracing;
 
     public static void drawLayer(RenderLayer layer)
     {
@@ -127,6 +129,38 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
     }
 
+    /**
+     * For a draw that went to a queue: what is stuck to it is drawn before, and has to know where its points are going to be. The draw is made with nothing written, and only when something asks;
+     * what is worked out serves for the one that waits too.
+     *
+     * @param draw writes the same points to this provider, with no state of its own
+     */
+    public void foresee(Runnable draw)
+    {
+        GeometryStream stream = this.stream;
+
+        if (stream != null)
+        {
+            stream.foresee(() -> this.trace(stream, draw));
+        }
+    }
+
+    private void trace(GeometryStream stream, Runnable draw)
+    {
+        boolean previous = this.tracing;
+
+        this.tracing = true;
+
+        try
+        {
+            OutlineMobShells.without(() -> this.deforming(stream, draw));
+        }
+        finally
+        {
+            this.tracing = previous;
+        }
+    }
+
     /** @return what is done to the points of the draw in progress, for one that is going to wait in a queue, or {@code null} */
     public GeometryStream getStream()
     {
@@ -146,6 +180,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     @Override
     public VertexConsumer getBuffer(RenderLayer renderLayer)
     {
+        if (this.tracing)
+        {
+            return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? DiscardingVertexConsumer.INSTANCE : this.stream.wrap(DiscardingVertexConsumer.INSTANCE);
+        }
+
         /* Asking for another layer closes (draws) the buffer of the previous one: what a translucent mob has recorded for it must be written first. */
         MobQuadSorter.flushActive();
 
@@ -189,6 +228,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         if (this.stream != null)
         {
             this.stream.close();
+        }
+
+        if (this.tracing)
+        {
+            return;
         }
 
         super.draw();

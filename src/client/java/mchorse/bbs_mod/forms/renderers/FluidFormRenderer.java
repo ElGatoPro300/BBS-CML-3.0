@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.FluidForm;
@@ -335,6 +336,8 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
             if (SoftFlatDraw.tryDeferTranslucent(color.a, ui, false, () -> SoftFlatDraw.eyeDistanceSq(held),
                 () -> FluidMeshRenderer.draw(snapshot, held, shader, overlay, light, texture, color, sphere, false, true)))
             {
+                FormUtilsClient.getProvider().foresee(() -> FluidMeshRenderer.trace(snapshot, held));
+
                 return;
             }
         }
