@@ -40,7 +40,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
 
 import java.util.List;
@@ -51,7 +50,7 @@ public abstract class BaseFilmController
 {
     public final Film film;
 
-    protected IntObjectMap<IEntity> entities = new IntObjectHashMap<>();
+    protected final FilmEntities entities = new FilmEntities();
 
     public boolean paused;
     public int exception = -1;
@@ -435,6 +434,8 @@ public abstract class BaseFilmController
     {
         Map<String, Integer> actors = this.getActors();
 
+        this.entities.startFrame();
+
         /* 4k-a: clear-all-then-rearm so skipped/paused replays leave no stale
          * FILM_REPLAY frame (including nested body-part forms). */
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
@@ -443,6 +444,7 @@ public abstract class BaseFilmController
             IEntity entity = entry.getValue();
             Replay replay = this.film.replays.getList().get(i);
 
+            this.entities.setGroupTransform(i, GroupApplication.transform(replay, replay.getTick(this.getTick()) + this.getTransition(entity, transition)));
             FilmModifierPlayback.clearTree(entity.getForm());
             this.clearActorOrMorphPlayback(actors, replay);
         }

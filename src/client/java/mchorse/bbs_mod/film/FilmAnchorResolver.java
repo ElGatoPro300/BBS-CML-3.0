@@ -57,6 +57,12 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
     }
 
     @Override
+    public Matrix4f groupTransform(int replay)
+    {
+        return FilmEntities.groupTransform(this.entities, replay);
+    }
+
+    @Override
     public Matrix4f attachment(int replay, String path)
     {
         IEntity entity = this.entities.get(replay);

@@ -29,6 +29,12 @@ public final class AnchorResolver
         Node node(int replay);
         Matrix4f attachment(int replay, String path);
 
+        /** What the groups of a replay put on it after its own anchor, or null for nothing. */
+        default Matrix4f groupTransform(int replay)
+        {
+            return null;
+        }
+
         default Matrix4f worldToRender(Matrix4f world)
         {
             return new Matrix4f(world);
@@ -138,6 +144,11 @@ public final class AnchorResolver
                 return failure(fallback, Status.MISSING_ATTACHMENT);
             }
             Matrix4f matrix = new Matrix4f(parent.matrix);
+            Matrix4f group = source.groupTransform(anchor.replay);
+            if (group != null)
+            {
+                matrix.mul(group);
+            }
             if (attachment != null)
             {
                 matrix.mul(attachment);

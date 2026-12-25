@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.FilmEntities;
 import mchorse.bbs_mod.film.FilmReplayPlaces;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.GroupApplication;
@@ -650,6 +651,13 @@ public final class PovAnchorPlayback
 
                 return new AnchorResolver.Node(matrix, form == null ? new Anchor() : form.anchor.get());
             });
+        }
+
+        /** The arms of the point of view are not moved by the groups of its replay. */
+        @Override
+        public Matrix4f groupTransform(int replay)
+        {
+            return replay == this.povIndex ? null : FilmEntities.groupTransform(this.entities, replay);
         }
 
         @Override

@@ -48,7 +48,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         FilmAnchorSampler sampler = new FilmAnchorSampler(null, tick, world);
         Sample sample = sampler.create(replay);
         Form form = sample.entity().getForm();
-        float local = replay.looping.get() > 0 ? sampler.tick % replay.looping.get() : sampler.tick;
+        float local = sampler.localTick(replay);
 
         FilmModifierPlayback.apply(form, replay, local);
 
@@ -70,6 +70,13 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     }
 
     @Override
+    public Matrix4f groupTransform(int replay)
+    {
+        Replay member = this.film.replays.getList().get(replay);
+        return GroupApplication.transform(member, this.localTick(member));
+    }
+
+    @Override
     public Matrix4f attachment(int replay, String path)
     {
         Sample sample = this.sample(replay);
@@ -78,6 +85,11 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
             return null;
         }
         return this.attachments.computeIfAbsent(replay, index -> FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition())).get(path).attachment();
+    }
+
+    private float localTick(Replay replay)
+    {
+        return replay.looping.get() > 0 ? this.tick % replay.looping.get() : this.tick;
     }
 
     private Sample sample(int index)
@@ -117,7 +129,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
             }
         }
         replay.keyframes.apply(replay.getTick(whole + (fraction > 0F ? 1 : 0)), entity);
-        float local = replay.looping.get() > 0 ? this.tick % replay.looping.get() : this.tick;
+        float local = this.localTick(replay);
         replay.properties.applyProperties(form, local);
         if (fraction == 0F)
         {
