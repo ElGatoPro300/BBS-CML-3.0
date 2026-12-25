@@ -32,9 +32,6 @@ public class OrbitCamera
     /** The turning keys turn one step per frame at 60 FPS, which are 3 frames per tick. */
     private static final float TURN_STEPS_PER_TICK = 3F;
 
-    /** The least a tilted camera is slowed down by its pitch, so looking straight up or down doesn't spin it. */
-    private static final float MIN_PITCH_SCALE = 0.25F;
-
     public Vector3d position = new Vector3d();
     public Vector3f rotation = new Vector3f();
     public final Factor speed = new Factor(20, 1, 40, (x) ->
@@ -46,6 +43,8 @@ public class OrbitCamera
         return (x - 30) * 10D;
     });
     public float fov;
+
+    private final CameraHead head = new CameraHead();
 
     protected int dragging = -1;
     protected int lastX;
@@ -219,23 +218,20 @@ public class OrbitCamera
     }
 
     /**
-     * Turns the camera by an amount measured on the screen, so a tilted camera follows the mouse as a level one
-     * does. The roll stays as it is, and a level camera turns by exactly these amounts.
+     * Turns the camera by an amount measured on the screen, see {@link CameraHead}.
      *
      * @param right radians to turn towards the right side of the screen
      * @param down radians to turn towards the bottom of the screen
      */
     public void turn(float right, float down)
     {
-        float sin = (float) Math.sin(this.rotation.z);
-        float cos = (float) Math.cos(this.rotation.z);
-        /* The yaw moves the picture less the more the camera looks up or down */
-        float scale = Math.max(Math.abs((float) Math.cos(this.rotation.x)), MIN_PITCH_SCALE);
-        float x = right * (float) Math.hypot(cos * scale, sin);
-        float y = down * (float) Math.hypot(cos, sin * scale);
+        this.head.turn(this.rotation, right, down, this.getPitchLimit());
+    }
 
-        this.rotation.y += (cos * x - sin * y) / scale;
-        this.rotation.x += sin * x + cos * y;
+    /** How much it can look up or down: over the vertical everything would be upside down. */
+    protected float getPitchLimit()
+    {
+        return MathUtils.PI / 2F;
     }
 
     /** The movement for the given directions of the screen: left and up are tilted with the camera. */

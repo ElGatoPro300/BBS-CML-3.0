@@ -142,10 +142,8 @@ public final class ViewNavigator
     private void orbit(OrbitCamera camera, float right, float down)
     {
         Vector3d pivot = this.getPivot(camera);
-        float limit = Math.max(MathUtils.PI / 2F, Math.abs(camera.rotation.x));
 
         camera.turn(right, down);
-        camera.rotation.x = MathUtils.clamp(camera.rotation.x, -limit, limit);
         this.placeAround(camera, pivot);
     }
 
