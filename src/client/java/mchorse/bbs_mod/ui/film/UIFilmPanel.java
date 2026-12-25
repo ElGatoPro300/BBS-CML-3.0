@@ -48,9 +48,9 @@ import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
+import mchorse.bbs_mod.ui.film.views.FreeViews;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
-import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -98,7 +98,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIElement editArea;
     public UIFilmRecorder recorder;
     public UIFilmPreview preview;
-    public UIFreeCameraPanel freeCamera;
+    private FreeViews freeViews;
     public UIFilmCommitsView commitsView;
 
     public UIIcon duplicateFilm;
@@ -184,7 +184,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.main = new UIElement();
         this.editArea = FilmPanelChrome.createEditArea();
         this.preview = new UIFilmPreview(this);
-        this.freeCamera = new UIFreeCameraPanel(this);
+        this.freeViews = new FreeViews(this);
         this.commitsView = new UIFilmCommitsView(() -> this.data == null ? "" : this.data.getId());
         this.panelById.put(PANEL_MAIN_ID, this.main);
         this.panelById.put(PANEL_PREVIEW_ID, this.preview);
@@ -210,7 +210,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.panelById.put(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList);
         this.panelById.put(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties);
-        this.panelById.put(UIFreeCameraPanel.ID, this.freeCamera);
+        this.freeViews.register(this.panelById);
         this.panelById.put(UIFilmCommitsView.ID, this.commitsView);
         this.dock = new FilmDockLayout(this);
 
@@ -722,9 +722,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.undoHandler;
     }
 
-    public UIFreeCameraPanel getFreeCamera()
+    public FreeViews getFreeViews()
     {
-        return this.freeCamera;
+        return this.freeViews;
     }
 
     /** The camera of the film as an object of the scene. */
@@ -819,9 +819,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         CollabFilmSnapshotClient.onFilmClosed(this, this.data);
         AssetLockClient.setCurrentFilm(null);
 
-        if (this.freeCamera != null)
+        if (this.freeViews != null)
         {
-            this.freeCamera.close();
+            this.freeViews.close();
         }
 
         this.closingPanel = true;
@@ -844,9 +844,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         CollabFilmSnapshotClient.onFilmDisappear(this);
 
-        if (this.freeCamera != null)
+        if (this.freeViews != null)
         {
-            this.freeCamera.close();
+            this.freeViews.close();
         }
 
         super.disappear();
@@ -1262,9 +1262,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.controller.renderFrame(context);
 
-        if (this.freeCamera != null && this.freeCamera.getView() != null)
+        if (this.freeViews != null && this.freeViews.isDrawing())
         {
-            SecondarySceneRenderer.get().capturePrimaryOverlay(FilmSceneAdapter.wrap(context), new Position(this.getWorldCamera()), this.freeCamera::renderMarker);
+            SecondarySceneRenderer.get().capturePrimaryOverlay(FilmSceneAdapter.wrap(context), new Position(this.getWorldCamera()), this.freeViews::renderMarkers);
         }
     }
 

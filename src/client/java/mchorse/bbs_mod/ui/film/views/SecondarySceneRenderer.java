@@ -239,7 +239,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
         this.camera.configure(view.pose);
 
         Matrix4f projection = RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov),
-            (float) view.width / view.height, 0.05F, client.options.getViewDistance().getValue() * 32F);
+            (float) view.width / view.height, view.near, client.options.getViewDistance().getValue() * 32F + view.near);
         Matrix4f modelView = SceneRenderBackend.cameraView(this.camera, view.pose.angle.roll);
 
         RenderBackend.disableScissor();
@@ -252,7 +252,20 @@ public final class SecondarySceneRenderer implements AutoCloseable
         RenderBackend.depthFunc(GL11.GL_LEQUAL);
         RenderBackend.depthMask(true);
         SceneRenderBackend.frustum(this.camera, modelView, projection);
-        SceneRenderBackend.renderWorld(this.camera, modelView, projection);
+
+        boolean culling = client.chunkCullingEnabled;
+
+        /* A flat view is far behind what it shows, often inside of the ground, from where nothing would be visible */
+        client.chunkCullingEnabled = culling && view.near <= FlatView.NEAR;
+
+        try
+        {
+            SceneRenderBackend.renderWorld(this.camera, modelView, projection);
+        }
+        finally
+        {
+            client.chunkCullingEnabled = culling;
+        }
 
         if (view.overlay != null && view.frame != null)
         {

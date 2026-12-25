@@ -77,6 +77,16 @@ public class Film extends ValueGroup
         }
     };
 
+    /** The places to look at the scene from that were saved. */
+    public final ValueList<FilmView> views = new ValueList<>("views")
+    {
+        @Override
+        protected FilmView create(String id)
+        {
+            return new FilmView(id);
+        }
+    };
+
     public Film()
     {
         super("");
@@ -106,6 +116,7 @@ public class Film extends ValueGroup
         this.add(this.createdAt);
         this.add(this.timeSpentActive);
         this.add(this.contributors);
+        this.add(this.views);
     }
 
     @Override

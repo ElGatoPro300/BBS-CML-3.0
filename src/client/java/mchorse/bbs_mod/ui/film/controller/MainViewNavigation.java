@@ -5,11 +5,13 @@ import mchorse.bbs_mod.camera.OrbitCamera;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.views.SavedViews;
 import mchorse.bbs_mod.ui.film.views.ViewNavigator;
 import mchorse.bbs_mod.ui.film.views.ViewTarget;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 
 import java.util.function.Consumer;
 
@@ -103,6 +105,12 @@ public final class MainViewNavigation
         {
             this.move((camera) -> this.navigator.frame(camera, target.point(), target.radius(), (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight()));
         }
+    }
+
+    /** The places to look from that were saved with the film. */
+    public void fillSavedViews(ContextMenuManager menu)
+    {
+        SavedViews.fill(menu, this.panel.getContext(), this.panel, () -> new Position(this.panel.getWorldCamera()), (position) -> this.move((camera) -> camera.from(position)));
     }
 
     /** Looks through the camera, or goes back to where the free view was. */

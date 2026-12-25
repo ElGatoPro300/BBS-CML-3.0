@@ -487,6 +487,14 @@ public class UIMenuBar extends UIElement
 
         this.submenu(menu, Icons.WRENCH, UIKeys.MENU_TOOLS_EDITOR, this::editorToolsMenu);
         this.submenu(menu, Icons.LAYOUT, UIKeys.MENU_TOOLS_GUIDES, this::guidesToolsMenu);
+        this.submenu(menu, Icons.FRUSTUM, UIKeys.FILM_GUIDES_FRAME_MASK, this::frameMaskMenu);
+        this.film((film) ->
+        {
+            if (film.getData() != null)
+            {
+                this.submenu(menu, Icons.BOOKMARK, UIKeys.FILM_VIEW_SAVED, film.getViewNavigation()::fillSavedViews);
+            }
+        });
         this.submenu(menu, Icons.TIME, UIKeys.MENU_TOOLS_HISTORY, this::historyToolsMenu);
         this.submenu(menu, Icons.GLOBE, UIKeys.MENU_TOOLS_COLLABORATION, this::collabToolsMenu);
     }
@@ -501,14 +509,15 @@ public class UIMenuBar extends UIElement
             () -> FilmViewportStrip.toggleGuide(BBSSettings.editorCrosshair));
         this.checkRow(menu, BBSSettings.editorSafeMargins::get, UIKeys.FILM_GUIDES_SAFE_MARGINS,
             () -> FilmViewportStrip.toggleGuide(BBSSettings.editorSafeMargins));
-        this.submenu(menu, Icons.FRUSTUM, UIKeys.FILM_GUIDES_FRAME_MASK, (masks) ->
+    }
+
+    private void frameMaskMenu(ContextMenuManager menu)
+    {
+        for (FrameMask mask : FRAME_MASKS)
         {
-            for (FrameMask mask : FRAME_MASKS)
-            {
-                this.checkRow(masks, () -> BBSSettings.editorFrameMask.get() == mask.aspect(), IKey.constant(mask.name()),
-                    () -> FilmViewportStrip.toggleFrameMask(mask.aspect()));
-            }
-        });
+            this.checkRow(menu, () -> BBSSettings.editorFrameMask.get() == mask.aspect(), IKey.constant(mask.name()),
+                () -> FilmViewportStrip.toggleFrameMask(mask.aspect()));
+        }
     }
 
     private record FrameMask(String name, float aspect)

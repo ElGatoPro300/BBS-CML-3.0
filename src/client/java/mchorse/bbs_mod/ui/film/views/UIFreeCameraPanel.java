@@ -24,6 +24,7 @@ import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 
 import org.joml.Vector3d;
@@ -55,6 +56,8 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     private int height = 360;
     private final ViewCameraLock lock;
     private final ViewNavigator navigator = new ViewNavigator();
+    /** Whether it is orthographic. */
+    private boolean flat;
     /** Where the view was when Shift started to move it down, which it does before a pan too. */
     private Vector3d beforeDescent;
 
@@ -62,9 +65,9 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     {
         if (context.menu instanceof UIDashboard dashboard && !dashboard.orbit.isDragging()
             && dashboard.getPanels().panel instanceof UIFilmPanel film
-            && film.getDockPanels().get(ID) instanceof UIFreeCameraPanel panel && panel.capturesNavigation(context))
+            && film.getFreeViews() != null)
         {
-            return panel;
+            return film.getFreeViews().getNavigated(context);
         }
 
         return null;
@@ -119,7 +122,24 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         align.tooltip(UIKeys.FILM_CAMERA_ALIGN);
 
-        UIElement toolbar = FreeViewToolbar.create(this, this.enabled, reset, align, this.lock.createButton(), quality);
+        UIIcon flat = new UIIcon(Icons.BLOCK, button -> this.toggleFlat())
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                this.active(UIFreeCameraPanel.this.isFlat());
+                super.render(context);
+            }
+        };
+
+        flat.tooltip(UIKeys.FILM_VIEW_ORTHOGRAPHIC);
+
+        UIIcon saved = new UIIcon(Icons.BOOKMARK, button -> this.getContext().replaceContextMenu(menu ->
+            SavedViews.fill(menu, this.getContext(), this.film, this::getPosition, this::goTo)));
+
+        saved.tooltip(UIKeys.FILM_VIEW_SAVED);
+
+        UIElement toolbar = FreeViewToolbar.create(this, this.enabled, reset, align, this.lock.createButton(), flat, saved, quality);
 
         this.add(toolbar);
 
@@ -131,6 +151,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
             this.lock.unlock();
             this.navigator.look(this.navigation.orbit, side);
         }, this::frameSelected);
+        ViewKeybinds.setup(this.keys().register(Keys.VIEW_ORTHOGRAPHIC, this::toggleFlat), category, true, this::isActive);
         ViewKeybinds.setup(this.keys().register(Keys.VIEW_CAMERA, this::resetCamera), category, true, this::isActive);
     }
 
@@ -146,15 +167,45 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         return this.pose;
     }
 
+    private void goTo(Position position)
+    {
+        this.lock.unlock();
+        this.setPosition(position);
+    }
+
+    /** Through the camera of the film the view is always the one of its lens. */
+    private boolean isFlat()
+    {
+        return this.flat && !this.lock.isEnabled();
+    }
+
+    private void toggleFlat()
+    {
+        this.flat = !this.isFlat();
+        this.lock.unlock();
+    }
+
     private boolean hasPassepartout()
     {
         return this.lock.isEnabled() && BBSSettings.editorPassepartoutOpacity.get() > 0F;
     }
 
-    /** What is drawn: through the camera it also shows what is around the picture. */
+    /** What is drawn: flat, or with what is around the picture when it goes through the camera. */
     private Position getShownPosition()
     {
         Position position = this.getPosition();
+
+        this.view.near = FlatView.NEAR;
+
+        if (this.isFlat())
+        {
+            Position flat = position.copy();
+
+            /* Farther than half of what is loaded, the fog and the missing chunks would show */
+            this.view.near = FlatView.apply(flat, this.navigator.getDistance(), MinecraftClient.getInstance().options.getViewDistance().getValue() * 8F);
+
+            return flat;
+        }
 
         if (!this.hasPassepartout())
         {

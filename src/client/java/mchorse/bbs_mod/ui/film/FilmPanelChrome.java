@@ -6,7 +6,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
-import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
+import mchorse.bbs_mod.ui.film.views.FreeViews;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -91,10 +91,14 @@ final class FilmPanelChrome
 
     static Icon getDockPanelIcon(String panelId)
     {
+        if (FreeViews.isView(panelId))
+        {
+            return Icons.CAMERA;
+        }
+
         switch (panelId)
         {
             case UIFilmPanel.PANEL_PREVIEW_ID: return Icons.VIDEO_CAMERA;
-            case UIFreeCameraPanel.ID: return Icons.CAMERA;
             case UIFilmCommitsView.ID: return Icons.GRAPH;
             case UIFilmPanel.PANEL_EDIT_AREA_ID: return Icons.EDITOR;
             case UIFilmPanel.PANEL_REPLAYS_LIST_ID: return Icons.LIST;

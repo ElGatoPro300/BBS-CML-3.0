@@ -3581,6 +3581,10 @@ public class UIKeys
     public static final IKey FILM_CAMERA_ALIGN = L10n.lang("bbs.ui.film.camera.align");
     public static final IKey FILM_VIEW_CAMERA = L10n.lang("bbs.ui.film.view.camera");
     public static final IKey FILM_VIEW_FRAME = L10n.lang("bbs.ui.film.view.frame");
+    public static final IKey FILM_VIEW_ORTHOGRAPHIC = L10n.lang("bbs.ui.film.view.orthographic");
+    public static final IKey FILM_VIEW_SAVED = L10n.lang("bbs.ui.film.view.saved");
+    public static final IKey FILM_VIEW_SAVE = L10n.lang("bbs.ui.film.view.save");
+    public static final IKey FILM_VIEW_SAVE_NAME = L10n.lang("bbs.ui.film.view.save_name");
     public static final IKey FILM_VIEW_FRONT = L10n.lang("bbs.ui.film.view.front");
     public static final IKey FILM_VIEW_BACK = L10n.lang("bbs.ui.film.view.back");
     public static final IKey FILM_VIEW_RIGHT = L10n.lang("bbs.ui.film.view.right");
@@ -3591,6 +3595,7 @@ public class UIKeys
     public static final IKey FILM_CAMERA_NO_CLIP = L10n.lang("bbs.ui.film.camera.no_clip");
     public static final IKey FILM_CAMERA_ALIGN_ERROR = L10n.lang("bbs.ui.film.camera.align_error");
     public static final IKey FILM_FREE_VIEW_TITLE = L10n.lang("bbs.ui.film.free_view.title");
+    public static final IKey FILM_FREE_VIEW_TITLE_NUMBER = L10n.lang("bbs.ui.film.free_view.title_number");
     public static final IKey FILM_FREE_VIEW_ENABLE = L10n.lang("bbs.ui.film.free_view.enable");
     public static final IKey FILM_FREE_VIEW_HELP = L10n.lang("bbs.ui.film.free_view.help");
     public static final IKey FILM_FREE_VIEW_RESET = L10n.lang("bbs.ui.film.free_view.reset");

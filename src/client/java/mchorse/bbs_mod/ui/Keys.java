@@ -45,6 +45,7 @@ public class Keys
     public static final KeyCombo CAMERA_ALIGN = new KeyCombo("camera_align", UIKeys.FILM_CAMERA_ALIGN, GLFW.GLFW_KEY_KP_0, GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_LEFT_ALT).categoryKey("camera");
     public static final KeyCombo VIEW_CAMERA = new KeyCombo("view_camera", UIKeys.FILM_VIEW_CAMERA, GLFW.GLFW_KEY_KP_0).categoryKey("camera");
     public static final KeyCombo VIEW_FRAME = new KeyCombo("view_frame", UIKeys.FILM_VIEW_FRAME, GLFW.GLFW_KEY_KP_DECIMAL).categoryKey("camera");
+    public static final KeyCombo VIEW_ORTHOGRAPHIC = new KeyCombo("view_orthographic", UIKeys.FILM_VIEW_ORTHOGRAPHIC, GLFW.GLFW_KEY_KP_5).categoryKey("camera");
     public static final KeyCombo VIEW_FRONT = new KeyCombo("view_front", UIKeys.FILM_VIEW_FRONT, GLFW.GLFW_KEY_KP_1).categoryKey("camera");
     public static final KeyCombo VIEW_BACK = new KeyCombo("view_back", UIKeys.FILM_VIEW_BACK, GLFW.GLFW_KEY_KP_1, GLFW.GLFW_KEY_LEFT_CONTROL).categoryKey("camera");
     public static final KeyCombo VIEW_RIGHT = new KeyCombo("view_right", UIKeys.FILM_VIEW_RIGHT, GLFW.GLFW_KEY_KP_3).categoryKey("camera");

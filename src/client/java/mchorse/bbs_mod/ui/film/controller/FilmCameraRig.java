@@ -20,6 +20,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.effects.CameraFocus;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.views.FreeCameraMarker;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -210,9 +211,16 @@ public final class FilmCameraRig
 
         boolean outside = this.getMode() != UIFilmController.CAMERA_MODE_CAMERA;
 
-        if (this.panel.getFreeCamera().isActive() && (!outside || this.panel.getFreeCamera().isHovered()))
+        UIFreeCameraPanel view = this.panel.getFreeViews().getHovered();
+
+        if (view == null && !outside)
         {
-            this.alignTo(this.panel.getFreeCamera().getPosition().copy());
+            view = this.panel.getFreeViews().getActive();
+        }
+
+        if (view != null)
+        {
+            this.alignTo(view.getPosition().copy());
         }
         else if (outside)
         {
@@ -281,7 +289,7 @@ public final class FilmCameraRig
             this.selection = null;
         }
 
-        return this.selection != null && (this.isShown(true) || this.panel.getFreeCamera().isActive());
+        return this.selection != null && (this.isShown(true) || this.panel.getFreeViews().getActive() != null);
     }
 
     /** Whether the camera is drawn in the main view, or in the secondary one. */

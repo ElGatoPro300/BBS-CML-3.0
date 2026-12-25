@@ -30,6 +30,8 @@ public final class SecondarySceneView implements AutoCloseable
     int width = 640;
     int height = 360;
     int fps = 30;
+    /** How close things are drawn. */
+    float near = FlatView.NEAR;
     private Status status = Status.IDLE;
     private long frames;
     private long renderNanos;
