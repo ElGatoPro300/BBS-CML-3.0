@@ -13,8 +13,8 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * The image each part of the hull of a skinned model ({@link OutlineBobjHull}) is drawn with: the one its bone has, or the one its mesh is drawn with when the model is an imported scene, which has
- * a material for each mesh. It takes the place of the texture of the form wherever a draw has it: the image the outline is cut and painted by, its silhouette, and the mask of the glint. A slot
+ * The image each part of the hull of a skinned model ({@link OutlineBobjHull}) is drawn with, as in the body: the one its bone has, or else the one of its mesh when the model is an imported scene,
+ * which has a material for each. It takes the place of the texture of the form wherever a draw has it: the image the outline is cut and painted by, its silhouette, and the mask of the glint. A slot
  * that holds anything else (the pattern of the glint, an image the style names, a gradient) is left as it is. Render thread only.
  */
 final class OutlineHullImages
@@ -43,7 +43,7 @@ final class OutlineHullImages
         Map<String, Link> bones = OutlineBoneTextures.bones();
         List<Link> meshes = OutlineBoneTextures.meshes();
         Link form = OutlineBoneTextures.base();
-        boolean own = meshes.isEmpty() ? !bones.isEmpty() : meshes.stream().anyMatch((image) -> image != null && !image.equals(form));
+        boolean own = !bones.isEmpty() || meshes.stream().anyMatch((image) -> image != null && !image.equals(form));
 
         return !own || form == null || BBSModClient.getTextures().getTexture(form) == null ? null : new OutlineHullImages(bones, meshes, form);
     }
@@ -51,8 +51,12 @@ final class OutlineHullImages
     /** @return the image of a part of the hull, or {@code null} for the one of the form */
     Link of(int mesh, String bone)
     {
-        /* The texture a bone gives to a scene is already in the one of the mesh: the body gives it to whole meshes */
-        Link image = this.meshes.isEmpty() ? bone == null ? null : this.bones.get(bone) : this.meshes.get(mesh);
+        Link image = bone == null ? null : this.bones.get(bone);
+
+        if (image == null && !this.meshes.isEmpty())
+        {
+            image = this.meshes.get(mesh);
+        }
 
         return image == null || image.equals(this.form) ? null : image;
     }
@@ -62,7 +66,7 @@ final class OutlineHullImages
     {
         if (this.transparent == null)
         {
-            Stream<Link> images = this.meshes.isEmpty() ? this.bones.values().stream() : this.meshes.stream().filter(Objects::nonNull);
+            Stream<Link> images = Stream.concat(this.bones.values().stream(), this.meshes.stream()).filter(Objects::nonNull);
 
             this.transparent = Stream.concat(Stream.of(this.form), images).distinct().anyMatch((image) -> OutlineSilhouette.of(image) != 0);
         }

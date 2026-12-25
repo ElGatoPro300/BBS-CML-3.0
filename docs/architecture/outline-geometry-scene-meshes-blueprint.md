@@ -1,6 +1,6 @@
 # Outline (Geometry) on every mesh of a scene model — blueprint
 
-> **Status:** approved by the author, on `master-for-smart`. SM1 ✅, SM2 ✅ and SM3 ✅ (compiled and checked outside of the game, not seen in it yet). One phase per request; each one is marked ✅ here when it lands.
+> **Status:** approved by the author, on `master-for-smart`. SM1 ✅ to SM4 ✅ (compiled and checked outside of the game). **The series is closed**; what is left is the test in the game (section 8).
 > Related: [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (the BOBJ hull), [outline-geometry-obj-meshes-blueprint.md](outline-geometry-obj-meshes-blueprint.md) (the same for OBJ parts).
 
 ## 1. Problem
@@ -58,7 +58,7 @@ The normals of the light: a plain BOBJ keeps its way (averaged at rest, then ski
 | **SM1** ✅ | One hull for all the meshes, each with its palette; shape keys; the box of the gradients | An FBX or glTF of several materials: whole outline, no line between materials, gradient along the whole height, an animation, a shape key |
 | **SM2** ✅ | The image of each material in every pass (color, silhouette, glow, glint, with and without a pack), the texture of a limb, the Material modifier; hidden and translucent limbs | A material with transparent texels, glow and glint over the outline, with and without shaders |
 | **SM3** ✅ | With a geometry modifier: review of the cuts (the code came with SM1, see 4.1) with the dissolve and the queues. Limits and docs of the Smear Frames | Smear Frames, Curved and Dissolve, on the same models |
-| **SM4** | The rest of what looks at the first mesh only (section 7) | A color, a glint and an Outline (Visual) on one limb of the same models |
+| **SM4** ✅ | The rest of what looks at the first mesh only (section 7) | A color, a glint and an Outline (Visual) on one limb of the same models |
 
 ### 4.1 SM1 ✅, as it is in the code
 
@@ -82,7 +82,7 @@ Not checked: the image, and the shape keys of a real file (they need the graphic
 ### 4.2 SM2 ✅, as it is in the code
 
 - **`OutlineBobjShells.Part`** is a range of one bone **and of one mesh**, its copies and its walls included. The ones that follow one another with the same image are still one draw.
-- **`OutlineBoneTextures.Images`** has what the form draws its body with: the textures of the bones, the image of each mesh, the texture of the form and its materials. A bone with a texture gives it to whole meshes in a scene, as the body does.
+- **`OutlineBoneTextures.Images`** has what the form draws its body with: the textures of the bones, the image of each mesh, the texture of the form and its materials. A node with a texture gives it to its meshes, and a bone to the triangles it pulls the most, as in the body (the second since SM4).
 - **`OutlineHullImages`** puts the image of each part where the draw has the one of the form. Under a shader pack and in the glow that is a silhouette, or white when the image has no transparent texel. It was found by the id of the silhouette, so with an opaque
   first material nothing was cut; now `OutlineLayerPaint` says it. The textures of the bones of a BOBJ model had the same fault, and an opaque one next to a transparent form was drawn black.
 - **The gradient** goes by the colors of the vertices under a pack as soon as one of the images is transparent, or its texture would take the place of the silhouettes.
@@ -122,6 +122,19 @@ What waits in a queue has the deform with the pose (`BobjPoseSnapshot`), and sin
 
 A scene that mixes units is not cut well by the smear. It is of the body, and noted in the blueprint of the Smear Frames (section 29.3).
 
+### 4.4 SM4 ✅, as it is in the code
+
+- **`BOBJModel#withBones`** restricts every mesh to some bones and puts back what each one had. A color, a glint and an Outline (Visual) on a limb, and the limbs the camera is inside of, go through it: there were four copies, and three of them reached the
+  first mesh alone, so the rest of the model was drawn whole in each of the restricted draws.
+- **`BOBJModel#boneHasWeightOf`** asks every mesh, so a limb that only moves the second one is offered as one with geometry.
+- **The glint over the body** is cut by the image of each mesh, and of each bone that has one (`GlintModelPass#withCut`), with the program of the mod and with the one of a pack. The first texture of a glint is its pattern, so the images do not take its place.
+- **A mistake of SM2, corrected**: the hull took the texture of a bone only for whole meshes. The body also draws with it the triangles the bone pulls the most.
+
+Checked outside of the game: the restriction in every mesh, also when it is nested or the draw fails; the order of the images (the bone, the mesh, the form); and the limbs of four emoticons, which are the ones of before.
+
+**Limits.** Under a pack the size of the pattern of a glint with the UV mapping is worked out from the texture of the form, so it changes in a mesh whose image has another size. In a BOBJ model the glint of the body is still cut by the texture of the form
+in a bone with a texture of its own, as it was.
+
 ## 5. Cost
 
 A hull is made once and pushed out again when the pose changes. Measured outside of the game, for one width, without the skinning or the upload:
@@ -139,10 +152,21 @@ A hull is made once and pushed out again when the pose changes. Measured outside
 - Two materials whose vertices do not match along the edge (an exporter that moved them) keep a wall there: they are open in the file.
 - With no FBX or glTF in the repository, what is checked here is the maths; the image is for the author to see.
 
-## 7. SM4: what else looks at the first mesh only
+## 7. SM4: what else looked at the first mesh only
 
-`ColorLimbDraw`, `GlintModelPass` and `OutlineCaptureGroup` also restrict only the first mesh when a color, a glint or an Outline (Visual) goes to one limb. It is the same cause in other modifiers. The author wants it at the end.
+`ColorLimbDraw`, `GlintModelPass` and `OutlineCaptureGroup` restricted only the first mesh when a color, a glint or an Outline (Visual) goes to one limb; `BOBJModel#boneHasWeightOf` read only its weights; and the glint over the body was cut by the texture of the
+form on every mesh. All of it is in 4.4.
 
-`BOBJModel#boneHasWeightOf` too: a limb that only moves other meshes is not offered as one with geometry.
+## 8. To test in the game
 
-The glint over the **body** is cut by the texture of the form on every mesh (`GlintModelPass`), and not by the one of its material.
+With an FBX or a glTF of several materials, without shaders and with a pack:
+
+1. Outline (Geometry): around all of it, with no line between two materials, also in an animation and with a shape key.
+2. A gradient along the whole height.
+3. A material with transparent texels: only there is the outline cut, in the color, in the glow and in the glint over it.
+4. Another texture on a material, and on a bone.
+5. A translucent limb and a hidden one.
+6. Smear Frames in Simple, in Curved and with *Dissolve*: the holes of the outline are the ones of the body.
+7. A color, a glint and an Outline (Visual) on **one limb**: the rest of the model does not change.
+8. A glint over the body, on a material with transparent texels.
+9. An emoticon with an outline, a glint and a color on a limb, which has to be as before.

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -313,7 +314,10 @@ public final class SceneModel extends BOBJModel
                 MaterialDrawSettings.Entry entry = material < 0 ? new MaterialDrawSettings.Entry(null, settings.normal(), settings.specular()) : settings.get(materialName);
                 Link activeTexture = this.imageOf(mesh, overrides, originalMaterials, settings);
 
-                if (activeTexture != null)
+                /* A glint keeps its pattern: the image of the mesh cuts it */
+                boolean glint = GlintModelPass.isDrawing();
+
+                if (activeTexture != null && !glint)
                 {
                     FormPbrBinder.bindTexture(activeTexture, settings.table(), settings.tableOwner(), materialName, boneName);
                 }
@@ -331,7 +335,7 @@ public final class SceneModel extends BOBJModel
                 ShaderProgram program = shader.get();
                 try (MaterialUniformScope uniforms = new MaterialUniformScope(program, entry.normal(), entry.specular()))
                 {
-                    vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides);
+                    GlintModelPass.withCut(glint ? activeTexture : null, () -> vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides));
                 }
 
                 if (this.emissiveMaterials.contains(material) && picking == null && !BBSRendering.isIrisShadersEnabled() && program == BBSShaders.getModel()

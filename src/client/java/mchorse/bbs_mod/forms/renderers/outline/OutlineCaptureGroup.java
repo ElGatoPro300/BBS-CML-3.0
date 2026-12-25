@@ -1,12 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
-import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -109,27 +107,7 @@ final class OutlineCaptureGroup
         }
         else if (model.model instanceof BOBJModel bobj && bobj.getVao() != null)
         {
-            BOBJModelVAO vao = bobj.getVao();
-            boolean[] filter = new boolean[bobj.getArmature().orderedBones.size()];
-
-            for (BOBJBone bone : bobj.getArmature().orderedBones)
-            {
-                if (bone.index >= 0 && bone.index < filter.length)
-                {
-                    filter[bone.index] = entry.reaches(LimbTarget.boneId(bone.name));
-                }
-            }
-
-            vao.setBoneFilter(filter);
-
-            try
-            {
-                full.run();
-            }
-            finally
-            {
-                vao.setBoneFilter(null);
-            }
+            bobj.withBones(bobj.selectBones((bone) -> entry.reaches(LimbTarget.boneId(bone.name))), full);
         }
         else if (entry.only == null)
         {

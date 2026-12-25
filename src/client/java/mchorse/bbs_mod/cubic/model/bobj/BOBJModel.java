@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public class BOBJModel implements IModel
 {
@@ -93,10 +94,10 @@ public class BOBJModel implements IModel
         {
             this.strongestWeights = new float[this.armature.orderedBones.size()];
 
-            if (this.meshData != null && this.meshData.boneIndexData != null && this.meshData.weightData != null)
+            for (BOBJMeshPart part : this.getMeshParts())
             {
-                int[] indices = this.meshData.boneIndexData;
-                float[] weights = this.meshData.weightData;
+                int[] indices = part.data().boneIndexData;
+                float[] weights = part.data().weightData;
 
                 for (int i = 0; i < indices.length; i++)
                 {
@@ -148,6 +149,43 @@ public class BOBJModel implements IModel
     public List<BOBJModelVAO> getVaos()
     {
         return this.vao == null ? List.of() : List.of(this.vao);
+    }
+
+    /** @return whether each bone is one of the chosen ones, by its index, for {@link #withBones} */
+    public boolean[] selectBones(Predicate<BOBJBone> chosen)
+    {
+        boolean[] bones = new boolean[this.armature.orderedBones.size()];
+
+        for (BOBJBone bone : this.armature.orderedBones)
+        {
+            if (bone.index >= 0 && bone.index < bones.length)
+            {
+                bones[bone.index] = chosen.test(bone);
+            }
+        }
+
+        return bones;
+    }
+
+    /** Runs a draw in which every mesh of the model only has the vertices of these bones (indexed by bone). */
+    public void withBones(boolean[] bones, Runnable draw)
+    {
+        List<BOBJModelVAO> vaos = this.getVaos();
+        List<boolean[]> previous = vaos.stream().map(BOBJModelVAO::getBoneFilter).toList();
+
+        vaos.forEach((vao) -> vao.setBoneFilter(bones));
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            for (int i = 0; i < vaos.size(); i++)
+            {
+                vaos.get(i).setBoneFilter(previous.get(i));
+            }
+        }
     }
 
     public void delete()

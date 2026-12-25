@@ -69,6 +69,19 @@ final class ModelFormMeshPass
         }
     }
 
+    /** The body of the form for its glint, which is cut by the texture of the form. The meshes of a scene have an image each, and say it themselves. */
+    private static void renderGlintBody(ModelInstance model, MatrixStack stack, Supplier<ShaderProgram> selected, Color tint, int illumination, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    {
+        if (model.model instanceof SceneModel)
+        {
+            model.render(stack, selected, tint, illumination, overlay, null, shapeKeys, textures, originalMaterials, materials);
+        }
+        else
+        {
+            model.render(stack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false);
+        }
+    }
+
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
     Runnable stampDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
@@ -191,7 +204,7 @@ final class ModelFormMeshPass
 
         if (SoftReplay.isSurfacesOnly())
         {
-            this.renderSurfacesOnly(geometry, model, newStack, program, color, light, overlay, colorPlan, colorBounds, glintTable, shapeKeys, modelTexture, draw);
+            this.renderSurfacesOnly(geometry, model, newStack, program, color, light, overlay, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, materials, modelTexture, draw);
 
             OutlineGeometryTable overBody = ModelFormCubeShells.of(resolveShellsWithGlow(outlineTable, colorPlan, groups, outlineTable != null && shellPlain, splitColor));
 
@@ -341,7 +354,7 @@ final class ModelFormMeshPass
             shellDepth.run();
         }
 
-        this.renderBodyGlint(geometry, model, newStack, color, light, overlay, glintTable, shapeKeys, shells, shellTexture, elements, shellAlpha, modelTexture, bodyOff, shellGlint);
+        this.renderBodyGlint(geometry, model, newStack, color, light, overlay, glintTable, shapeKeys, textures, originalMaterials, materials, shells, shellTexture, elements, shellAlpha, modelTexture, bodyOff, shellGlint);
 
         if (cubes != null)
         {
@@ -380,7 +393,7 @@ final class ModelFormMeshPass
         return glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, ModelFormShellPass.packTint(glowColor, glowIntensity)) : outlineTable;
     }
 
-    private void renderSurfacesOnly(UnaryOperator<Runnable> geometry, ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, int modelTexture, ModelSurfaceColorPass.Draw draw)
+    private void renderSurfacesOnly(UnaryOperator<Runnable> geometry, ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, int modelTexture, ModelSurfaceColorPass.Draw draw)
     {
         ColorLimbDraw.run(model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
             ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw, draw));
@@ -388,7 +401,7 @@ final class ModelFormMeshPass
         if (glintTable != null)
         {
             Runnable nearGlint = () -> GlintModelPass.render(GlintElementViews.baseOf(glintTable), color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-                geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
+                geometry.apply(() -> renderGlintBody(model, newStack, selected, tint, illumination, overlay, shapeKeys, textures, originalMaterials, materials)).run());
 
             if (model.model instanceof BOBJModel)
             {
@@ -577,7 +590,7 @@ final class ModelFormMeshPass
         }
     }
 
-    private void renderBodyGlint(UnaryOperator<Runnable> geometry, ModelInstance model, MatrixStack newStack, Color color, int light, int overlay, GlintTable glintTable, ShapeKeys shapeKeys, OutlineGeometryTable shells, Link shellTexture, ColorElementPlans elements, float shellAlpha, int modelTexture, boolean bodyOff, boolean shellGlint)
+    private void renderBodyGlint(UnaryOperator<Runnable> geometry, ModelInstance model, MatrixStack newStack, Color color, int light, int overlay, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, OutlineGeometryTable shells, Link shellTexture, ColorElementPlans elements, float shellAlpha, int modelTexture, boolean bodyOff, boolean shellGlint)
     {
         if (bodyOff)
         {
@@ -589,7 +602,7 @@ final class ModelFormMeshPass
         Runnable glint = views.isWhole() ? () -> GlintModelPass.render(glintTable, color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
             geometry.apply(() ->
             {
-                model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false);
+                renderGlintBody(model, newStack, selected, tint, illumination, overlay, shapeKeys, textures, originalMaterials, materials);
 
                 if (shellInGlint)
                 {
@@ -599,7 +612,7 @@ final class ModelFormMeshPass
             : () ->
             {
                 GlintModelPass.render(views.base(), color.a, GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-                    geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, null, shapeKeys, Map.of(), false)).run());
+                    geometry.apply(() -> renderGlintBody(model, newStack, selected, tint, illumination, overlay, shapeKeys, textures, originalMaterials, materials)).run());
 
                 if (shellInGlint)
                 {

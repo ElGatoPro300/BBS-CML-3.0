@@ -1,14 +1,12 @@
 package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
@@ -22,6 +20,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -97,6 +96,10 @@ public final class GlintModelPass
     private static boolean beforeBody;
     /* The texture of the silhouette of the body that the own program discards by, or 0: the glint of an outline drawn after the pack */
     private static int bodyMask;
+    /* The texture whose alpha cuts what is being drawn (see withCut), and whether a glint is being drawn, with which program */
+    private static int cut;
+    private static boolean drawing;
+    private static boolean drawingOwn;
 
     private GlintModelPass()
     {}
@@ -360,6 +363,75 @@ public final class GlintModelPass
         }
     }
 
+    /** @return whether the geometry of a glint is being drawn, whatever its program is: the first texture is its pattern and must stay */
+    public static boolean isDrawing()
+    {
+        return drawing;
+    }
+
+    /**
+     * Runs a draw of a part of the model whose glint is cut by another image than the texture of the form (a material, a bone).
+     *
+     * @param image the image of the part, or {@code null} for the one there is
+     */
+    public static void withCut(Link image, Runnable draw)
+    {
+        Texture texture = !drawing || image == null ? null : BBSModClient.getTextures().getTexture(image);
+
+        if (texture == null)
+        {
+            draw.run();
+
+            return;
+        }
+
+        int previous = cut;
+
+        cutBy(texture.id);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            cutBy(previous);
+        }
+    }
+
+    private static void cutBy(int texture)
+    {
+        cut = texture;
+
+        if (drawingOwn)
+        {
+            RenderSystem.setShaderTexture(1, texture);
+        }
+        else
+        {
+            GlintAlphaMask.cutBy(texture);
+        }
+    }
+
+    /** Draws the geometry of a glint, cut by the texture of the model until a part of it says otherwise. */
+    private static void drawGeometry(boolean own, int modelTexture, Runnable draw)
+    {
+        cut = modelTexture;
+        drawing = true;
+        drawingOwn = own;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            cut = 0;
+            drawing = false;
+            drawingOwn = false;
+        }
+    }
+
     public static boolean isFormUv()
     {
         return formUv;
@@ -466,27 +538,7 @@ public final class GlintModelPass
         }
         else if (model instanceof BOBJModel bobj && bobj.getVao() != null)
         {
-            BOBJModelVAO vao = bobj.getVao();
-            boolean[] previous = vao.getBoneFilter();
-            boolean[] bones = new boolean[bobj.getArmature().orderedBones.size()];
-
-            for (BOBJBone bone : bobj.getArmature().orderedBones)
-            {
-                if (bone.index >= 0 && bone.index < bones.length && limbs.contains(LimbTarget.boneId(bone.name)))
-                {
-                    bones[bone.index] = true;
-                }
-            }
-
-            try
-            {
-                vao.setBoneFilter(bones);
-                draw.run();
-            }
-            finally
-            {
-                vao.setBoneFilter(previous);
-            }
+            bobj.withBones(bobj.selectBones((bone) -> limbs.contains(LimbTarget.boneId(bone.name))), draw);
         }
     }
 
@@ -573,7 +625,7 @@ public final class GlintModelPass
 
             try
             {
-                ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false);
+                drawGeometry(false, modelTexture, () -> ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false));
             }
             finally
             {
@@ -682,7 +734,7 @@ public final class GlintModelPass
 
             try
             {
-                ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light));
+                drawGeometry(true, modelTexture, () -> ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light)));
             }
             finally
             {
