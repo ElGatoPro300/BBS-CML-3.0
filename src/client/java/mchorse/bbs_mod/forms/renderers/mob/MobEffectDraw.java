@@ -153,6 +153,26 @@ public final class MobEffectDraw
         }
     }
 
+    /** Works out where the points of a mob that is drawn later are, for what is stuck to it. The later draw does not have to do it again. */
+    public void prepareShape(MobDrawSpec draw)
+    {
+        Runnable pass = () -> this.withEntityState(draw, () -> this.dispatch(draw, (layer) -> DiscardingVertexConsumer.INSTANCE, draw.light()));
+
+        if (draw.shape() == null || !draw.shape().isWaiting())
+        {
+            return;
+        }
+
+        if (draw.limbs() == null)
+        {
+            pass.run();
+        }
+        else
+        {
+            MobLimbFilter.during(draw.limbs(), pass);
+        }
+    }
+
     public boolean deferPieces(MobDrawSpec draw)
     {
         boolean pieces = BBSSettings.mobPieceSorting == null || BBSSettings.mobPieceSorting.get();

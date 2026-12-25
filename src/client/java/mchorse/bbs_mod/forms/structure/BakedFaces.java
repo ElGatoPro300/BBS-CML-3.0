@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuadMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.QuadSink;
@@ -198,6 +199,14 @@ public final class BakedFaces
     private static int vertices(BakedBuffer buffer)
     {
         return buffer == null ? 0 : buffer.vertexCount() / 4 * 4;
+    }
+
+    /** Says to what is drawn what was done to the faces the last time, for what is stuck to them. */
+    public void note(GeometryStream stream, BoneDeform deform)
+    {
+        GeometryQuadMesh.Run run = this.last;
+
+        stream.note(this, (surface) -> run.addTo(surface, deform.toRoot()));
     }
 
     /** @return the buffers as a deform leaves them; the last ones are kept, for the other passes of the draw */

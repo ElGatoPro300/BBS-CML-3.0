@@ -966,6 +966,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             if (SoftFlatDraw.tryDeferPostComposite(groupTint.a, true, context.ui, false, true, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.effectDraw.replayWithBbsProgram(draw)))
             {
+                this.prepareStuck(draw);
+
                 return;
             }
         }
@@ -988,6 +990,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             if (SoftFlatDraw.tryDefer(groupTint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.effectDraw.replay(draw)))
             {
+                this.prepareStuck(draw);
+
                 return;
             }
         }
@@ -1000,6 +1004,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         );
 
         ModelOutlineRenderer.get().opacity(outlineFactor, () -> this.effectDraw.drawMob(live));
+    }
+
+    /** What hangs from the mob is drawn before it, and has to know where its faces are. */
+    private void prepareStuck(MobDrawSpec draw)
+    {
+        if (!this.form.parts.getAllTyped().isEmpty())
+        {
+            this.effectDraw.prepareShape(draw);
+        }
     }
 
     private boolean shellsShow(float formOpacity, float bodyOpacity)

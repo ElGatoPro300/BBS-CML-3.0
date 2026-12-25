@@ -12,7 +12,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * What the geometry modifiers do to the points of something the game writes vertex by vertex (an item, an armor). Each quad is taken back to the limb it goes
@@ -32,6 +35,8 @@ public final class GeometryStream
     private final Matrix3f normalToDraw;
     private final Matrix3f normalToFaces;
     private final List<DeformingVertexConsumer> writing = new ArrayList<>();
+    /** What was drawn with it and with the ones made of it, for what is stuck to that; by whoever draws it, as it can be drawn several times. */
+    private final Map<Object, Consumer<GeometrySurface>> notes;
 
     /**
      * @param toDraw from the space of the faces of the limb to the one the vertices are written in
@@ -39,13 +44,20 @@ public final class GeometryStream
      */
     public static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw)
     {
-        Matrix4f toFaces = new Matrix4f(toDraw).invert();
-
-        return toFaces.isFinite() ? new GeometryStream(deform, quads, toDraw, toFaces) : null;
+        return of(quads, deform, toDraw, new LinkedHashMap<>());
     }
 
-    private GeometryStream(BoneDeform deform, GeometryQuads quads, Matrix4f toDraw, Matrix4f toFaces)
+    private static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw, Map<Object, Consumer<GeometrySurface>> notes)
     {
+        Matrix4f toFaces = new Matrix4f(toDraw).invert();
+
+        return toFaces.isFinite() ? new GeometryStream(deform, quads, toDraw, toFaces, notes) : null;
+    }
+
+    private GeometryStream(BoneDeform deform, GeometryQuads quads, Matrix4f toDraw, Matrix4f toFaces, Map<Object, Consumer<GeometrySurface>> notes)
+    {
+        this.notes = notes;
+        this.notes.put(this, this::addTo);
         this.deform = deform;
         this.source = quads;
         this.quads = quads.run(deform);
@@ -128,7 +140,23 @@ public final class GeometryStream
     {
         BoneDeform deform = this.within(matrix);
 
-        return deform == null ? null : of(this.source, deform, matrix);
+        return deform == null ? null : of(this.source, deform, matrix, this.notes);
+    }
+
+    /** @param drawn who draws something that is moved by itself ({@link #within}), and how it adds it to what others are stuck to */
+    public void note(Object drawn, Consumer<GeometrySurface> faces)
+    {
+        this.notes.put(drawn, faces);
+    }
+
+    /** @return all that was drawn with it until now, for what is stuck to it */
+    public GeometrySurface surface()
+    {
+        GeometrySurface surface = new GeometrySurface();
+
+        this.notes.values().forEach((each) -> each.accept(surface));
+
+        return surface;
     }
 
     /** Adds all that was written until now, for what is stuck to it. */

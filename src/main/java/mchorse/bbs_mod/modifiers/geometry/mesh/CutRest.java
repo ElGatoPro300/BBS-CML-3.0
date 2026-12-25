@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 /** A mesh with one of its cuts, before anything is moved: where its points are, how they are lit and where they are on the texture. Zero-UI. */
 final class CutRest
@@ -171,6 +172,52 @@ final class CutRest
         }
 
         return mesh.drawn(drawn);
+    }
+
+    /** @return only where the triangles of some faces were and are, with nothing left out, or {@code null} for none */
+    DeformedMesh writeFaces(float[] positions, boolean[] kept, IntPredicate faces)
+    {
+        int count = 0;
+
+        for (int cell = 0; cell < this.cut.cellCount(); cell++)
+        {
+            count += faces.test(this.cut.faceOf(cell)) ? Math.max(0, this.cut.pointsOf(cell).length - 2) : 0;
+        }
+
+        float[] moved = new float[count * 9];
+        float[] rest = new float[count * 9];
+        int[] sources = new int[count];
+        boolean[] drawn = new boolean[count];
+        int triangle = 0;
+
+        for (int cell = 0; cell < this.cut.cellCount() && triangle < count; cell++)
+        {
+            int face = this.cut.faceOf(cell);
+
+            if (!faces.test(face))
+            {
+                continue;
+            }
+
+            int[] corners = this.cut.pointsOf(cell);
+
+            for (int second = 1; second + 1 < corners.length; second++)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    int place = this.cut.placeOf(corners[i == 0 ? 0 : second + i - 1]) * 3;
+
+                    System.arraycopy(positions, place, moved, triangle * 9 + i * 3, 3);
+                    System.arraycopy(this.positions, place, rest, triangle * 9 + i * 3, 3);
+                }
+
+                sources[triangle] = face;
+                drawn[triangle] = kept == null || kept[cell];
+                triangle += 1;
+            }
+        }
+
+        return count == 0 ? null : DeformedMesh.surface(moved, rest, sources, drawn);
     }
 
     private void gatherCorners()

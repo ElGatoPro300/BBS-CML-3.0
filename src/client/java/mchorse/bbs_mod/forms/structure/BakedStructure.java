@@ -331,6 +331,11 @@ public class BakedStructure
 
         this.moved = deform == null ? null : this.faces.run(deform);
 
+        if (deform != null)
+        {
+            this.faces.note(consumers.getStream(), deform);
+        }
+
         try
         {
             consumers.deforming(null, draw);

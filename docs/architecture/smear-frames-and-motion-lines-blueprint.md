@@ -1676,7 +1676,7 @@ A cubic head goes from 1 % to 16 % in the same measurement, wherever the image i
 **Limits.**
 
 - **The holes of *Dissolve* on a mob** were not the ones of its skin. Solved in section 42.
-- **Forms without bones** (an item, a block, a structure) go on with the maths.
+- **Forms without bones** (an item, a block, a structure) went on with the maths. Solved in section 43.
 
 **Checked outside of the game:** the emoticons with the real files of two models and their own buffers; the mobs with parts of the game written through `MobShape`, where every vertex that was written is one of the surface; and all the probes of the engine.
 
@@ -1700,6 +1700,24 @@ Asked for by the user, for the mobs. An image worked out its own holes on the bo
 
 With a dash and a spin at once in the Curved mode, a mob goes from 36 % missing and 47 % over a hole to 7 % and 9 % with strands of 2, and from 85 % and 41 % to 10 % and 12 % with strands of 0.25. With no irregularity it stays at 38 % and 41 %: the face is seen almost from its side, and there is little of it.
 
-**Limits.** Forms without bones, and a translucent draw that waits in its queue, go on with their own holes.
+**Limits.** Forms without bones, and a translucent draw that waits in its queue, went on with their own holes. Solved in section 43, but for the translucent forms without bones.
 
 **Checked outside of the game** in the same way as section 41, and with all the probes of the engine.
+
+## 43. Forms without bones, draws that wait, and how far something is (2026-12-25)
+
+Asked for by the user: what sections 41 and 42 left.
+
+**A dash and a spin with no irregularity (38 % missing).** It was not a wrong place: with the image at 0.016 texels and not at 0.08 it is 10 %, and at 0.003 it is 4 %. The face is seen almost from its side, and there any distance is seen. But half of that distance was ours: where a face gets longer, what was in front of it moved away as much, up to twice as far. Now it is **never further than it was at rest** (`CarriedDeform#follow`), and it is 20 %. Less than what the user left would be better in the numbers, and in the game the image would flicker against the skin.
+
+**Forms without bones.** `GeometryStream` keeps what is drawn with it, by who draws it (`note`), and `FormGeometry` asks it for a surface once the form is drawn: the quads the game writes (items, blocks), the ones of a grid of blocks and of a structure (`BakedFaces`), and the plane of a flat form (`GeometrySheet#faces`). An extruded form has the plane in its middle.
+
+**Only the faces that are near.** A structure has thousands. `GeometrySurface.Source` is asked for the ones that can be the closest to the box of the body part, and only those are made. An image costs about 3 ms over 6 faces and over 5,400.
+
+**Draws that wait.** The mesh of an emoticon is posed when it is asked for, and again in its draw only if another one came before. A mob that waits was known already when its pieces are sorted, as it is recorded before (section 41 said it was not); without that, or with *No shading*, it is now written once to nowhere (`MobEffectDraw#prepareShape`), and its later draw uses the same.
+
+**Over a wall of 6 faces, one of 216 and one of 5,400**, an image missing in a dash: 18 % → 0 %, 17 % → 0 % and 24 % → 0 % with strands of 2; 26 % → 1 %, 45 % → 1 % and 28 % → 0 % with strands of 0.5.
+
+**Limits.** An item, a block or a structure that is translucent and waits in its queue goes on with the maths, and so does a fluid.
+
+**Checked outside of the game:** the surface made of near faces against all of them (6,000 points), what is noted of a part and of a flat form against what is drawn, the emoticons with nothing drawn before, and all the probes of the engine. Writing a mob to nowhere needs the game: it was only compiled.

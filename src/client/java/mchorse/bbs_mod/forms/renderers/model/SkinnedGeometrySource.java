@@ -146,6 +146,14 @@ final class SkinnedGeometrySource extends LimbGeometrySource
             {
                 DeformedMesh faces = mesh.facesOf(at.index);
 
+                if (faces == null && mesh.armature.deforms() != null)
+                {
+                    /* The draw waits in a queue: it is posed now, and again then if another one came before */
+                    this.skinned.poseMeshes();
+                    mesh.updateMesh(null);
+                    faces = mesh.facesOf(at.index);
+                }
+
                 if (faces != null)
                 {
                     /* A matrix that does all of it is in the pose already, and the root is where nothing was done */

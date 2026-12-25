@@ -58,6 +58,34 @@ public final class GeometryDriver
             return this.kept == null ? mesh : mesh.holed(() -> this.rest.writeWhole(this.positions, this.normals, this.kept));
         }
 
+        /** @return the faces that can be the closest ones to something in a box, as {@link GeometrySurface.Source} wants them */
+        DeformedMesh near(GeometryMesh mesh, Vector3f min, Vector3f max)
+        {
+            List<GeometryFace> faces = mesh.faces();
+            GeometrySurface.Reach reach = new GeometrySurface.Reach(min, max, faces.size());
+            Vector3f corner = new Vector3f();
+
+            for (int i = 0; i < faces.size(); i++)
+            {
+                Vector3f low = new Vector3f(Float.MAX_VALUE);
+                Vector3f high = new Vector3f(-Float.MAX_VALUE);
+
+                for (int each : faces.get(i).corners())
+                {
+                    corner.set(mesh.positions()[each * 3], mesh.positions()[each * 3 + 1], mesh.positions()[each * 3 + 2]);
+                    low.min(corner);
+                    high.max(corner);
+                }
+
+                /* Flat along two axes is a line */
+                Vector3f size = new Vector3f(high).sub(low);
+
+                reach.add(i, low, high, size.x * size.y + size.y * size.z + size.z * size.x <= 0F);
+            }
+
+            return this.rest.writeFaces(this.positions, this.kept, reach::has);
+        }
+
         void writeQuads(QuadSink sink)
         {
             this.rest.writeQuads(this.positions, this.normals, this.kept, sink);

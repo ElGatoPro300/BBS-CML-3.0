@@ -38,6 +38,9 @@ public class FormGeometry
     private GeometrySource source;
     /** Where the form is, without what the geometry modifiers do; {@code null} when it does not turn to the camera. */
     private Matrix4f placed;
+    /** What a form without bones is drawn with, and its faces once they are asked for. */
+    private GeometryStream stream;
+    private GeometrySurface surface;
     /** What was needed to cut the faces of a form without bones. */
     private GeometryQuads quads;
 
@@ -80,6 +83,8 @@ public class FormGeometry
         this.source = null;
         this.bones = List.of();
         this.placed = null;
+        this.stream = null;
+        this.surface = null;
     }
 
     /** Whether something is done to the shape of the form in this draw. */
@@ -95,6 +100,8 @@ public class FormGeometry
         Collection<String> bones = this.bones;
         GeometrySource source = this.source;
         Matrix4f placed = this.placed;
+        GeometryStream stream = this.stream;
+        GeometrySurface surface = this.surface;
 
         return () ->
         {
@@ -102,6 +109,8 @@ public class FormGeometry
             this.bones = bones;
             this.source = source;
             this.placed = placed;
+            this.stream = stream;
+            this.surface = surface;
         };
     }
 
@@ -165,7 +174,10 @@ public class FormGeometry
             this.quads = new GeometryQuads(PieceReach.FORM, mostParts);
         }
 
-        return GeometryStream.of(this.quads, faces, new Matrix4f(root).mul(whole.drawn()));
+        this.stream = GeometryStream.of(this.quads, faces, new Matrix4f(root).mul(whole.drawn()));
+        this.surface = null;
+
+        return this.stream;
     }
 
     /** @return the matrix that is the same for all of the form, or {@code null} when there is none, or some bones have another one */
@@ -216,7 +228,12 @@ public class FormGeometry
     /** @return the same faces as they are drawn, or {@code null} when that is not known */
     public final GeometrySurface surfaceOf(String bone)
     {
-        return this.source == null ? null : this.source.surface(this.limbOf(bone));
+        if (this.stream != null && this.surface == null)
+        {
+            this.surface = this.stream.surface();
+        }
+
+        return this.stream != null ? this.surface : this.source == null ? null : this.source.surface(this.limbOf(bone));
     }
 
     /**

@@ -22,8 +22,6 @@ public final class CarriedDeform implements MeshDeform
 {
     /** The most parts a block of something flat is cut into over a surface: it has corners where the faces of the limb have none, and has to turn where they do. */
     private static final int FINE = 64;
-    /** How many times further from the surface a point can be than it was. */
-    private static final float SPIKE = 4F;
     /** How many parts something is cut into for each block of the faces: its edges are not where theirs are. */
     private static final int BLOCK = 8;
 
@@ -117,6 +115,12 @@ public final class CarriedDeform implements MeshDeform
         });
     }
 
+    /** The faces that can be under a bone of the body part, for all that is asked about it. */
+    private GeometrySurface.Under underOf(BoneDeform there)
+    {
+        return this.under.computeIfAbsent(there, (key) -> this.drawn.under(corners(key.body())));
+    }
+
     @Override
     public Matrix4f matrix()
     {
@@ -179,19 +183,23 @@ public final class CarriedDeform implements MeshDeform
         GeometryDriver.transform(points.positions(), this.back);
     }
 
-    /** Each point goes with the one of the surface it is over, and stays as far from it, turned as the limb is there. */
+    /**
+     * Each point goes with the one of the surface it is over, turned as the limb is there. It is never further from it than it was: something that is a little in front of a face that gets longer
+     * would move away, and it would be seen when the face is almost on its side.
+     */
     private void follow(GeometryPoints points)
     {
         float[] positions = points.positions();
         float[] over = positions.clone();
-        float[] now = this.surface.follow(over);
+        BoneDeform there = this.there(points.deform());
+        float[] now = this.underOf(there).follow(over);
         float[] both = Arrays.copyOf(positions, positions.length * 2);
         Vector3f away = new Vector3f();
 
         System.arraycopy(over, 0, both, positions.length, over.length);
 
         /* A point and the one it is over are in the same place of the patterns: thin strands change in the little there is between them */
-        BoneDeform limb = this.there(points.deform()).limb();
+        BoneDeform limb = there.limb();
         float[] rests = new float[both.length];
 
         for (int i = 0; i < over.length; i += 3)
@@ -210,7 +218,7 @@ public final class CarriedDeform implements MeshDeform
         for (int i = 0; i < positions.length; i += 3)
         {
             int at = positions.length + i;
-            float most = away.set(positions[i] - over[i], positions[i + 1] - over[i + 1], positions[i + 2] - over[i + 2]).length() * SPIKE;
+            float most = away.set(positions[i] - over[i], positions[i + 1] - over[i + 1], positions[i + 2] - over[i + 2]).length();
 
             away.set(both[i] - both[at], both[i + 1] - both[at + 1], both[i + 2] - both[at + 2]);
             away.mul(Math.min(1F, most / Math.max(away.length(), Float.MIN_NORMAL)));
@@ -253,7 +261,7 @@ public final class CarriedDeform implements MeshDeform
 
         if (this.holes != null)
         {
-            return this.under.computeIfAbsent(there, (key) -> this.holes.under(corners(key.body()))).isDrawn(there.toRoot().transformPosition(block.centre(), new Vector3f()));
+            return this.underOf(there).isDrawn(there.toRoot().transformPosition(block.centre(), new Vector3f()));
         }
 
         for (MeshDeform deform : this.asked)

@@ -104,6 +104,8 @@ public class BakedBlockGrid
         /* All of them are moved at once, and not one face after another by the provider */
         List<BakedBuffer> moved = this.faces.run(deform).buffers();
 
+        this.faces.note(stream, deform);
+
         consumers.deforming(null, () -> this.draw(moved.get(0), moved.get(1), matrices.peek(), consumers, light, overlay));
     }
 

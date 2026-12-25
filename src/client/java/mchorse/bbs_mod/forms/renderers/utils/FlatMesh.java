@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 
 import net.minecraft.client.util.math.MatrixStack;
@@ -50,7 +51,24 @@ public final class FlatMesh
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
 
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true, false);
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+        BoneDeform deform = within(matrix);
+        FlatMesh mesh = new FlatMesh(matrix, ShapedStack.stretchOf(stack), deform, quadXY, uvXY, curve, true, false);
+
+        if (deform != null)
+        {
+            stream.note(FlatMesh.class, (surface) ->
+            {
+                DeformedMesh faces = mesh.sheet.faces();
+
+                if (faces != null)
+                {
+                    surface.add(faces, deform.toRoot());
+                }
+            });
+        }
+
+        return mesh;
     }
 
     /** The same for what a text is on, in pixels of the font: it is not one image, so its blocks are as small as the ones of each letter. */

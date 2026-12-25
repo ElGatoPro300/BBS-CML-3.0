@@ -38,6 +38,8 @@ public final class GeometrySheet
     private final boolean[] kept;
     private final float stretchX;
     private final float stretchY;
+    /** The same grid before it was moved, or {@code null} when it was not. */
+    private GeometrySheet before;
 
     /** Takes what a quad of the plane is now, one quad at a time. */
     @FunctionalInterface
@@ -236,12 +238,56 @@ public final class GeometrySheet
 
         if (!deform.moves())
         {
-            return new GeometrySheet(xs, ys, points, normals, kept, 1F, 1F);
+            return new GeometrySheet(xs, ys, points, normals, kept, 1F, 1F).after(rest);
         }
 
         float[] moved = GeometryDriver.move(deform.body().bone(), points, deform);
 
-        return new GeometrySheet(xs, ys, moved, rest.turned(moved), kept, rest.stretched(moved, true), rest.stretched(moved, false));
+        return new GeometrySheet(xs, ys, moved, rest.turned(moved), kept, rest.stretched(moved, true), rest.stretched(moved, false)).after(rest);
+    }
+
+    private GeometrySheet after(GeometrySheet before)
+    {
+        this.before = before;
+
+        return this;
+    }
+
+    /** @return where its cells were and are, with nothing left out, for what is stuck to them, or {@code null} when nothing was done to it */
+    public DeformedMesh faces()
+    {
+        if (this.before == null)
+        {
+            return null;
+        }
+
+        int columns = this.xs.length - 1;
+        int cells = columns * (this.ys.length - 1);
+        float[] moved = new float[cells * 18];
+        float[] rest = new float[moved.length];
+        int[] sources = new int[cells * 2];
+        boolean[] drawn = new boolean[sources.length];
+
+        for (int cell = 0; cell < cells; cell++)
+        {
+            int first = cell / columns * this.xs.length + cell % columns;
+            int[] corners = {first, first + 1, first + this.xs.length + 1, first, first + this.xs.length + 1, first + this.xs.length};
+
+            for (int i = 0; i < corners.length; i++)
+            {
+                System.arraycopy(this.points, corners[i] * 3, moved, cell * 18 + i * 3, 3);
+                System.arraycopy(this.before.points, corners[i] * 3, rest, cell * 18 + i * 3, 3);
+            }
+
+            for (int i = cell * 2; i < cell * 2 + 2; i++)
+            {
+                /* Each triangle by itself, as the surface can be curved */
+                sources[i] = i;
+                drawn[i] = this.kept == null || this.kept[cell];
+            }
+        }
+
+        return DeformedMesh.surface(moved, rest, sources, drawn);
     }
 
     /** @return the normals once the points are somewhere else: each one turns as the surface does around it */

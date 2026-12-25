@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
+import org.joml.Matrix4f;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -46,6 +48,12 @@ public final class GeometryQuadMesh
             {
                 this.cells[quad] = Math.max(this.cells[quad], this.cells[quad - 1]);
             }
+        }
+
+        /** Adds the quads for what is stuck to them. */
+        public void addTo(GeometrySurface surface, Matrix4f toRoot)
+        {
+            surface.add((min, max) -> this.moved.near(this.mesh, min, max), toRoot, new GeometryKey().add(this.key).add(Arrays.hashCode(this.mesh.positions())));
         }
 
         /** @return whether it gives as many corners as another one, in the same order and with the same weights: only where they are is not the same */

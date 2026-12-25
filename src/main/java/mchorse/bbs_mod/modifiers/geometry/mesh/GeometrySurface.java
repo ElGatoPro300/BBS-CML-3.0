@@ -24,55 +24,179 @@ public final class GeometrySurface
     private final GeometryKey key = new GeometryKey();
     private final List<Limb> limbs = new ArrayList<>();
 
-    /** One of the meshes, with its way to the root of the form and back. */
-    private static final class Limb
+    /** Something that can give only some of its faces, as all of them can be a lot. */
+    @FunctionalInterface
+    public interface Source
     {
-        /** Without its holes from when its faces are asked for. */
-        private DeformedMesh mesh;
-        private final Matrix4f toRoot;
-        private final Matrix4f toFaces;
-        /** Made when they are asked for: what is stuck often has not changed since the last draw. */
-        private List<Face> faces;
+        /** @return a mesh with nothing left out ({@link DeformedMesh#whole}) that has at least the faces that can be the closest ones to something in a box, or {@code null} for none */
+        DeformedMesh near(Vector3f min, Vector3f max);
+    }
 
-        private Limb(DeformedMesh mesh, Matrix4f toRoot)
+    /** One of the meshes, with its way to the root of the form and back. */
+    private record Limb(Source source, Matrix4f toRoot, Matrix4f toFaces)
+    {}
+
+    /** The faces of a mesh that can be under some points. */
+    private static final class Near
+    {
+        private final Limb limb;
+        private final DeformedMesh mesh;
+        private final List<Face> faces;
+        /** The one the last point was over: the next one often is too, and then the others are soon known to be further. */
+        private Face last;
+
+        private Near(Limb limb, DeformedMesh mesh, List<Face> faces)
         {
+            this.limb = limb;
             this.mesh = mesh;
-            this.toRoot = new Matrix4f(toRoot);
-            this.toFaces = new Matrix4f(toRoot).invert();
+            this.faces = faces;
         }
 
-        private List<Face> faces()
+        private static Near of(Limb limb, float[] points)
         {
-            if (this.faces != null)
+            Vector3f min = new Vector3f(Float.MAX_VALUE);
+            Vector3f max = new Vector3f(-Float.MAX_VALUE);
+            Vector3f point = new Vector3f();
+
+            for (int i = 0; i < points.length / 3; i++)
             {
-                return this.faces;
+                limb.toFaces.transformPosition(point(points, i, point));
+                min.min(point);
+                max.max(point);
             }
 
-            this.faces = new ArrayList<>();
-            this.mesh = this.mesh.whole();
+            DeformedMesh mesh = limb.source.near(min, max);
 
-            int[] sources = this.mesh.sources();
-
-            for (int first = 0; first < sources.length;)
+            if (mesh == null)
             {
-                int end = first + 1;
-
-                while (end < sources.length && sources[end] == sources[first])
-                {
-                    end += 1;
-                }
-
-                Face face = new Face(this.mesh.rest(), first * 3, end * 3);
-
-                if (face.normal.isFinite())
-                {
-                    this.faces.add(face);
-                }
-
-                first = end;
+                return new Near(limb, null, List.of());
             }
 
-            return this.faces;
+            /* Where each face starts, and the end of the last one */
+            int[] sources = mesh.sources();
+            int[] firsts = new int[sources.length + 1];
+            int count = 0;
+
+            for (int i = 0; i < sources.length; i++)
+            {
+                if (i == 0 || sources[i] != sources[i - 1])
+                {
+                    firsts[count] = i * 3;
+                    count += 1;
+                }
+            }
+
+            firsts[count] = sources.length * 3;
+
+            Reach reach = new Reach(min, max, count);
+
+            for (int face = 0; face < count; face++)
+            {
+                reach.add(face, mesh.rest(), firsts[face], firsts[face + 1]);
+            }
+
+            List<Face> faces = new ArrayList<>();
+
+            for (int face = 0; face < count; face++)
+            {
+                if (reach.has(face))
+                {
+                    faces.add(new Face(mesh.rest(), firsts[face], firsts[face + 1]));
+                }
+            }
+
+            return new Near(limb, mesh, faces);
+        }
+
+        /** @return the closest face to a point, or {@code null} when none is closer than something else */
+        private Face closest(Vector3f point, float nearest)
+        {
+            Face closest = null;
+
+            if (this.last != null)
+            {
+                float distance = this.last.distance(point);
+
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    closest = this.last;
+                }
+            }
+
+            for (Face face : this.faces)
+            {
+                if (face == this.last || face.isFurther(point, nearest))
+                {
+                    continue;
+                }
+
+                float distance = face.distance(point);
+
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    closest = face;
+                }
+            }
+
+            this.last = closest == null ? this.last : closest;
+
+            return closest;
+        }
+    }
+
+    /** Tells the faces that can be the closest one to something in a box: no closer than all of the box is from another. */
+    static final class Reach
+    {
+        private final Vector3f min;
+        private final Vector3f max;
+        private final float[] nearest;
+        private float reach = Float.MAX_VALUE;
+
+        Reach(Vector3f min, Vector3f max, int faces)
+        {
+            this.min = min;
+            this.max = max;
+            this.nearest = new float[faces];
+        }
+
+        /** Adds a face made of triangles, from one corner to another that is not of it. One without area is nowhere. */
+        void add(int face, float[] corners, int first, int end)
+        {
+            Vector3f low = new Vector3f(Float.MAX_VALUE);
+            Vector3f high = new Vector3f(-Float.MAX_VALUE);
+            Vector3f corner = new Vector3f();
+            boolean empty = true;
+
+            for (int i = first; i < end; i++)
+            {
+                low.min(point(corners, i, corner));
+                high.max(corner);
+                empty &= (i - first) % 3 != 0 || !hasArea(corners, i);
+            }
+
+            this.add(face, low, high, empty);
+        }
+
+        void add(int face, Vector3f low, Vector3f high, boolean empty)
+        {
+            this.nearest[face] = empty ? Float.MAX_VALUE : apart(this.min, this.max, low, high, false);
+            this.reach = empty ? this.reach : Math.min(this.reach, apart(this.min, this.max, low, high, true));
+        }
+
+        boolean has(int face)
+        {
+            return this.nearest[face] <= this.reach && this.nearest[face] < Float.MAX_VALUE;
+        }
+
+        private static boolean hasArea(float[] corners, int i)
+        {
+            Vector3f from = point(corners, i, new Vector3f());
+            Vector3f a = point(corners, i + 1, new Vector3f()).sub(from);
+            Vector3f normal = a.cross(point(corners, i + 2, new Vector3f()).sub(from)).normalize();
+
+            return normal.isFinite();
         }
     }
 
@@ -300,6 +424,16 @@ public final class GeometrySurface
             return (out * out + asideA * asideA + asideB * asideB) * (out < 0F ? 1.01F : 1F);
         }
 
+        /** Whether all of the box around it is further from a point than something else is: it is known sooner than how far it is. */
+        private boolean isFurther(Vector3f point, float nearest)
+        {
+            float x = Math.max(0F, Math.max(this.min.x - point.x, point.x - this.max.x));
+            float y = Math.max(0F, Math.max(this.min.y - point.y, point.y - this.max.y));
+            float z = Math.max(0F, Math.max(this.min.z - point.z, point.z - this.max.z));
+
+            return x * x + y * y + z * z > nearest;
+        }
+
         private int bucket(float value, float min, float max)
         {
             return Math.max(0, Math.min(BUCKETS - 1, (int) ((value - min) / Math.max(max - min, NOTHING) * BUCKETS)));
@@ -431,15 +565,14 @@ public final class GeometrySurface
         }
     }
 
-    /** The faces that can be under some points, to ask for one at a time. */
-    final class Under
+    /** The faces that can be under something, for all that is asked about it. */
+    static final class Under
     {
-        private final List<List<Face>> near;
+        private final List<Near> near;
 
-        /** @param points corners of a box that has the points inside, three numbers for each one, in the space of the root */
-        private Under(float[] points)
+        private Under(List<Near> near)
         {
-            this.near = GeometrySurface.this.limbs.stream().map((limb) -> GeometrySurface.this.near(limb, points)).toList();
+            this.near = near;
         }
 
         /** @return whether the triangle under a point, which is in the space of the root, is drawn */
@@ -449,31 +582,56 @@ public final class GeometrySurface
             float nearest = Float.MAX_VALUE;
             boolean drawn = true;
 
-            for (int i = 0; i < this.near.size(); i++)
+            for (Near each : this.near)
             {
-                Limb limb = GeometrySurface.this.limbs.get(i);
-                Face face = null;
+                each.limb.toFaces.transformPosition(point, there);
 
-                limb.toFaces.transformPosition(point, there);
-
-                for (Face each : this.near.get(i))
-                {
-                    float distance = each.distance(there);
-
-                    if (distance < nearest)
-                    {
-                        nearest = distance;
-                        face = each;
-                    }
-                }
+                Face face = each.closest(there, nearest);
 
                 if (face != null)
                 {
-                    drawn = limb.mesh.drawn() == null || limb.mesh.drawn()[face.at(there) / 3];
+                    nearest = face.distance(there);
+                    drawn = each.mesh.drawn() == null || each.mesh.drawn()[face.at(there) / 3];
                 }
             }
 
             return drawn;
+        }
+
+        /**
+         * @param points three for each point, in the space of the root, with nothing done to the limb. Each one goes to the closest one of the faces
+         * @return where those are now
+         */
+        float[] follow(float[] points)
+        {
+            float[] now = points.clone();
+            Vector3f point = new Vector3f();
+            Vector3f there = new Vector3f();
+            Vector3f found = new Vector3f();
+
+            for (int i = 0; i < points.length / 3; i++)
+            {
+                float nearest = Float.MAX_VALUE;
+
+                point(points, i, point);
+
+                for (Near each : this.near)
+                {
+                    each.limb.toFaces.transformPosition(point, there);
+
+                    Face face = each.closest(there, nearest);
+
+                    if (face != null)
+                    {
+                        nearest = face.distance(there);
+                        face.find(there, each.mesh.positions(), found);
+                        put(points, i, each.limb.toRoot.transformPosition(there));
+                        put(now, i, each.limb.toRoot.transformPosition(found));
+                    }
+                }
+            }
+
+            return now;
         }
     }
 
@@ -514,12 +672,9 @@ public final class GeometrySurface
      */
     public void add(DeformedMesh mesh, Matrix4f toRoot, GeometryKey key)
     {
-        Limb limb = new Limb(mesh, toRoot);
-
-        if (limb.toFaces.isFinite() && mesh.hasFaces())
+        if (mesh.hasFaces())
         {
-            this.limbs.add(limb);
-            this.key.add(key).add(toRoot).add(mesh.corners());
+            this.add((min, max) -> mesh.whole(), toRoot, key);
         }
     }
 
@@ -529,102 +684,31 @@ public final class GeometrySurface
         this.add(mesh, toRoot, new GeometryKey().add(Arrays.hashCode(mesh.rest())).add(Arrays.hashCode(mesh.positions())).add(Arrays.hashCode(mesh.drawn())));
     }
 
+    /** The same for one that is only made of what is near. */
+    public void add(Source source, Matrix4f toRoot, GeometryKey key)
+    {
+        Limb limb = new Limb(source, new Matrix4f(toRoot), new Matrix4f(toRoot).invert());
+
+        if (limb.toFaces.isFinite())
+        {
+            this.limbs.add(limb);
+            this.key.add(key).add(toRoot);
+        }
+    }
+
     public boolean isEmpty()
     {
         return this.limbs.isEmpty();
     }
 
+    /** @param points three numbers for each point: all of what is asked about has to be between them, as the corners of a box are. In the space of the root */
     Under under(float[] points)
     {
-        return new Under(points);
+        return new Under(this.limbs.stream().map((limb) -> Near.of(limb, points)).toList());
     }
 
     GeometryKey key()
     {
         return this.key;
-    }
-
-    /**
-     * @param points three for each point, in the space of the root, with nothing done to the limb. Each one goes to the closest one of the faces
-     * @return where those are now
-     */
-    float[] follow(float[] points)
-    {
-        int count = points.length / 3;
-        float[] now = new float[points.length];
-        float[] nearest = new float[count];
-        float[] there = points.clone();
-        Vector3f point = new Vector3f();
-        Vector3f found = new Vector3f();
-
-        Arrays.fill(nearest, Float.MAX_VALUE);
-
-        for (Limb limb : this.limbs)
-        {
-            List<Face> near = this.near(limb, points);
-
-            for (int i = 0; i < count; i++)
-            {
-                limb.toFaces.transformPosition(point(points, i, point));
-
-                Face face = null;
-
-                for (Face each : near)
-                {
-                    float distance = each.distance(point);
-
-                    if (distance < nearest[i])
-                    {
-                        nearest[i] = distance;
-                        face = each;
-                    }
-                }
-
-                if (face != null)
-                {
-                    face.find(point, limb.mesh.positions(), found);
-                    put(there, i, limb.toRoot.transformPosition(point));
-                    put(now, i, limb.toRoot.transformPosition(found));
-                }
-            }
-        }
-
-        System.arraycopy(there, 0, points, 0, points.length);
-
-        return now;
-    }
-
-    /** The faces that can be the closest one to some of the points. */
-    private List<Face> near(Limb limb, float[] points)
-    {
-        Vector3f min = new Vector3f(Float.MAX_VALUE);
-        Vector3f max = new Vector3f(-Float.MAX_VALUE);
-        Vector3f point = new Vector3f();
-
-        for (int i = 0; i < points.length / 3; i++)
-        {
-            limb.toFaces.transformPosition(point(points, i, point));
-            min.min(point);
-            max.max(point);
-        }
-
-        float reach = Float.MAX_VALUE;
-
-        for (Face face : limb.faces())
-        {
-            reach = Math.min(reach, apart(min, max, face.min, face.max, true));
-        }
-
-        List<Face> near = new ArrayList<>();
-
-        for (Face face : limb.faces())
-        {
-            if (apart(min, max, face.min, face.max, false) <= reach)
-            {
-                near.add(face);
-            }
-        }
-
-        return near;
     }
 }
