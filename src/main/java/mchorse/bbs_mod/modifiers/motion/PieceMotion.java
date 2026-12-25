@@ -92,6 +92,12 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
         return legs;
     }
 
+    /** @return how far the corner that moved the most went in all the way, in blocks */
+    public static float longest(List<GeometryPiece.Part> parts, MotionPath path)
+    {
+        return fastest(parts, path, path.end(), new float[path.end() + 1]);
+    }
+
     /** @return the place that tells the way of a piece, at each step, or {@code null} when it does not move */
     private static Vector3f[] wayOf(GeometryPiece piece, MotionPath path)
     {
@@ -100,7 +106,7 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
             return null;
         }
 
-        float corner = fastest(piece, path, path.end(), new float[path.end() + 1]);
+        float corner = fastest(piece.parts(), path, path.end(), new float[path.end() + 1]);
 
         if (!(corner > STILL))
         {
@@ -128,7 +134,7 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
     private static PieceMotion of(GeometryPiece piece, MotionPath path, Vector3f[] way, int end, float window)
     {
         float[] clock = new float[end + 1];
-        float longest = fastest(piece, path, end, clock);
+        float longest = fastest(piece.parts(), path, end, clock);
 
         if (!(longest > STILL))
         {
@@ -169,18 +175,18 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
     }
 
     /**
-     * The longest way of the corners of the piece, in blocks.
+     * The longest way of the corners of some parts, in blocks.
      *
      * @param clock takes how much of the way of all of them each step is at, 0 to 1
      */
-    private static float fastest(GeometryPiece piece, MotionPath path, int end, float[] clock)
+    private static float fastest(List<GeometryPiece.Part> parts, MotionPath path, int end, float[] clock)
     {
         Vector3f corner = new Vector3f();
         Vector3f from = new Vector3f();
         Vector3f to = new Vector3f();
         float longest = 0F;
 
-        for (GeometryPiece.Part part : piece.parts())
+        for (GeometryPiece.Part part : parts)
         {
             for (int i = 0; i < 8; i++)
             {

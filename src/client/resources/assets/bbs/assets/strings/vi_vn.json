@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Số tick để vệt nhòe của mỗi chi lớn dần kể từ khi nó bắt đầu chuyển động hoặc từ khi bật modifier. Nó không bao giờ vượt ra sau điểm bắt đầu của chuyển động đó. 0 là ngay lập tức.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Cường độ của vệt nhòe: 0 là không có, 1 là toàn bộ.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Bao nhiêu phần vệt nhòe nằm phía trước: 0 để tất cả phía sau, 1 đưa tất cả lên trước.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Độ dài lớn nhất của vệt nhòe, tính bằng khối. 0 là không giới hạn. Khi có giới hạn, một vật lớn đang xoay hầu như không cong: đầu xa của nó đi một quãng đường dài.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Độ dài lớn nhất của vệt nhòe, tính bằng khối. 0 là không giới hạn. Khi có giới hạn, một hình lớn đang xoay hầu như không cong. Thứ gắn vào một hình cong nhiều bằng chính hình đó.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Đơn giản kéo dài cả phần theo một hướng. Cong khiến mỗi điểm đi theo đường riêng của nó, nên một cú vung để lại một vòng cung.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Một số phần ở đầu vệt ngắn đi bao nhiêu. 0 cho đầu vệt đều.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Độ rộng của mỗi phần ở đầu vệt, tính bằng pixel của kết cấu.",

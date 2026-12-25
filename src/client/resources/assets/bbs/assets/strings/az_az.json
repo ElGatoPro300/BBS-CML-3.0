@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Hər üzvün yaxmasının hərəkət başlayandan və ya modifikator açılandan sonra neçə tikə böyüdüyü. Heç vaxt həmin hərəkətin başladığı yerdən arxaya keçmir. 0 dərhal deməkdir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Yaxmanın gücü: 0 heç, 1 tam.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Yaxmanın nə qədərinin öndə olduğu: 0 hamısını arxada saxlayır, 1 hamısını önə qoyur.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Yaxmanın ən böyük uzunluğu, blokla. 0 məhdudiyyətsizdir. Məhdudiyyət olduqda fırlanan böyük bir şey demək olar əyilmir: onun uzaq tərəfi çox yol gedir.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Yaxmanın ən böyük uzunluğu, blokla. 0 məhdudiyyətsizdir. Məhdudiyyət olduqda fırlanan böyük forma demək olar əyilmir. Formadan asılan hissə həmin forma qədər əyilir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Sadə bütün hissəni bir istiqamətdə uzadır. Əyri rejimdə hər nöqtə öz yolu ilə gedir, ona görə yellənmə qövs buraxır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Ucun bəzi hissələrinin nə qədər qısaldığı. 0 hamar uc saxlayır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Ucun hər hissəsinin eni, tekstura pikselləri ilə.",

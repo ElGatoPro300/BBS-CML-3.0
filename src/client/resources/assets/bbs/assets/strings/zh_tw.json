@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "每個肢體從開始運動或修改器開啟起，塗抹完全展開所需的刻數。它不會超出該運動起點的後方。0 表示立即出現。",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "塗抹的強度：0 為無，1 為完整。",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "塗抹有多少位於前方：0 全部留在後方，1 全部置於前方。",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "塗抹的最大長度，單位為方塊。0 表示不限制。設定限制時，旋轉的大型物體幾乎不會彎曲：它的遠端移動的距離很長。",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "塗抹的最大長度，單位為方塊。0 表示不限制。設定限制時，旋轉的大型形態幾乎不會彎曲。掛在某個形態上的部分與該形態彎曲的程度相同。",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "「簡單」將整個部分沿一個方向拉伸。「彎曲」讓每個點沿各自的路徑移動，因此揮動會留下弧線。",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "末端某些部分縮短的程度。0 為整齊的末端。",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "末端每一部分的寬度，以紋理像素為單位。",

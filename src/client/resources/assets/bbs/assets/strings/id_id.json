@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Berapa tick yang dibutuhkan olesan tiap anggota tubuh untuk tumbuh sejak mulai bergerak atau sejak modifier diaktifkan. Tidak pernah melewati belakang titik awal gerakan itu. 0 berarti seketika.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Kekuatan olesan: 0 tidak ada, 1 sepenuhnya.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Seberapa banyak olesan berada di depan: 0 semuanya di belakang, 1 semuanya di depan.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Panjang terbesar olesan, dalam blok. 0 berarti tanpa batas. Dengan batas, sesuatu yang besar dan berputar hampir tidak melengkung: ujung jauhnya menempuh jarak yang panjang.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Panjang terbesar olesan, dalam blok. 0 berarti tanpa batas. Dengan batas, bentuk besar yang berputar hampir tidak melengkung. Yang tergantung pada suatu bentuk melengkung sebesar bentuk itu.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Sederhana meregangkan seluruh bagian ke satu arah. Melengkung membuat setiap titik mengikuti jalurnya sendiri, sehingga ayunan meninggalkan busur.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Seberapa pendek beberapa bagian ujungnya. 0 membuat ujung rata.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Lebar setiap bagian ujung, dalam piksel tekstur.",

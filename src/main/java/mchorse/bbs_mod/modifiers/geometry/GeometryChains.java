@@ -23,6 +23,8 @@ public final class GeometryChains
     private final Map<String, Set<String>> handled = new HashMap<>();
     private final Map<String, List<GeometryTable.Entry>> apart = new HashMap<>();
     private final GeometryAbove above;
+    /** The form as what its body parts hang from. One with nothing to draw takes nothing along by itself. */
+    private GeometryCarrier carrier;
 
     /**
      * @param table  the table of the form, or {@code null} when it has none
@@ -39,7 +41,7 @@ public final class GeometryChains
 
         GeometryChains chains = new GeometryChains(above);
 
-        chains.prepare(table == null ? List.of() : table.entries(), source, context);
+        chains.prepare(table == null ? List.of() : table.entries(), source, context.with(above.carrier()));
 
         return chains;
     }
@@ -74,6 +76,7 @@ public final class GeometryChains
     private GeometryChains(GeometryAbove above)
     {
         this.above = above;
+        this.carrier = above.carrier();
     }
 
     private void prepare(List<GeometryTable.Entry> own, GeometrySource source, GeometryContext context)
@@ -126,14 +129,21 @@ public final class GeometryChains
             }
         }
 
+        List<GeometryPiece.Part> all = parts.values().stream().flatMap(List::stream).toList();
+
+        if (!all.isEmpty() && context.motion() != null)
+        {
+            this.carrier = new GeometryCarrier(context.motion(), all, context.carrier());
+        }
+
         if (this.above.along() != null)
         {
-            List<String> all = new ArrayList<>(source.bones());
+            List<String> bones = new ArrayList<>(source.bones());
 
             /* All of it hangs from the limb, and so does what hangs from it */
-            all.add(PieceReach.FORM);
-            append(this.bones, all, this.above.along());
-            append(this.bodyParts, all, this.above.along());
+            bones.add(PieceReach.FORM);
+            append(this.bones, bones, this.above.along());
+            append(this.bodyParts, bones, this.above.along());
         }
     }
 
@@ -190,6 +200,6 @@ public final class GeometryChains
     /** @return what a body part that hangs from a bone has to know when its own chains are made */
     public GeometryAbove above(String bone)
     {
-        return new GeometryAbove(this.handled.getOrDefault(bone, this.above.handled()), this.apart.getOrDefault(bone, List.of()), null);
+        return new GeometryAbove(this.handled.getOrDefault(bone, this.above.handled()), this.apart.getOrDefault(bone, List.of()), null, this.carrier);
     }
 }

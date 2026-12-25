@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Ile ticków rośnie smuga każdej kończyny od chwili, gdy zacznie się poruszać lub gdy modyfikator zostanie włączony. Nigdy nie sięga za miejsce, w którym zaczął się ten ruch. 0 oznacza od razu.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Siła rozmazania: 0 to brak, 1 to pełne.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Jaka część smugi wychodzi do przodu: 0 zostawia całą z tyłu, 1 daje całą z przodu.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Największa długość smugi, w blokach. 0 oznacza brak limitu. Z limitem coś dużego, co się obraca, prawie się nie wygina: jego daleki koniec pokonuje długą drogę.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Największa długość smugi, w blokach. 0 oznacza brak limitu. Z limitem duża forma, która się obraca, prawie się nie wygina. To, co jest do formy przyczepione, wygina się tak samo jak ona.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Prosty rozciąga całą część w jednym kierunku. W zakrzywionym każdy punkt podąża własną drogą, więc zamach zostawia łuk.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "O ile krótsze stają się niektóre części końca. 0 daje równy koniec.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Szerokość każdej części końca w pikselach tekstury.",

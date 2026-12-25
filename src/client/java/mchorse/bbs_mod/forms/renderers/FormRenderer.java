@@ -681,7 +681,7 @@ public abstract class FormRenderer <T extends Form>
         if (own == null)
         {
             /* A form that is not drawn does nothing by itself, but it hangs too */
-            own = above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of(), above.along());
+            own = above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of(), above.along(), above.carrier());
             along = above.along() == null ? null : GeometryChain.of(above.along());
         }
 

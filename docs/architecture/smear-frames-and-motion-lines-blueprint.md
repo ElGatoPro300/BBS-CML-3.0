@@ -755,7 +755,7 @@ For the author. Put together in SF12 from the notes of every phase, by what has 
 - [ ] A Step Interpolation of 2 and of 5 ticks: the smear stays for the whole hold. A teleport and the first tick make none.
 - [ ] A film from before the series looks the same. The models, items, images and mobs with no smear too, with and without a shader pack.
 
-- [ ] **Something big that spins** (section 34): the player with the tree, *Maximum length* at 0. The tree bends up to half a turn, and does the same playing, paused and at few frames in a second.
+- [ ] **Something big that spins** (section 34): the player with the tree, *Maximum length* at 0 and at 2. The tree bends as much as the player, up to half a turn, and does the same playing, paused and at few frames in a second.
 - [ ] **The shade of a structure**, with no pack: the same with a smear, with a clip, with 99 % of opacity, with a tint, and without any of them.
 - [ ] **SF13, Entry time:** a fast punch in Curved with *Amount* 2 or 3. With 0 the smear starts whole and goes behind the shoulder side; with 3 or 4 it grows, and never goes behind where the arm was. The same when the paused film is dragged, and with *Enabled* keyed in the middle of the punch.
 
@@ -1126,6 +1126,8 @@ What is expected: the tree smears along its arc around the player, who is the ce
 | Player and tree as one piece (the first D-SF22) | **1.46 blocks** | 1.60 |
 | Each one by itself (D-SF23) | 0.05 | 1.63 |
 
+That was with a `max_length` of 2 on each one. Since section 35 the tree is measured on the player, and goes further with that limit.
+
 Simple has one direction and one length for a piece. The tree is much bigger, so it decided both, and the player was dragged along. Apart, the tree does the same as before and the player stays. A sword does not come off either: a piece only gets longer backwards, from its own
 leading side, and running they both have the same direction and length. When only the arm swings it is better too: the sword smears for its own speed, and the body does not have to.
 
@@ -1476,3 +1478,22 @@ with less than 100 % of opacity, and in the pictures of the interface.
 - **Tint, paint, grade, glow, alpha and glint with no mask** are right: they go through the same moved faces, and with the layers of the entities already.
 - **A mask or a gradient measured on the form is not.** The programs place it where a point is drawn. On an arm that bends a little it slides a little. On a tree that bends half a turn, the far side is on the other side of the player, and so out of the box of the mask.
 - **To do, if it is wanted:** give each vertex its place at rest. In the programs of BBS it fits in the overlay coordinates, which a structure does not use, with 10 or 11 bits for each axis. The packs need their own patch (`ColorMaskShaderTransformer`), and the models their own attribute. It is a phase of its own.
+
+## 35. The maximum length of a body part (2026-12-25)
+
+Found in the game with the film of section 34, which was saved with a `max_length` of 2: the player went on bending, and the tree in front of him stopped at an `amount` of 0.04. Its far side goes about 50 blocks in the window, and 2 of 50 is that.
+
+| 240 degrees a tick, limit of 2 | `amount` 0.04 | 0.1 | 1 |
+|---|---|---|---|
+| The player | 19 degrees | 48 | 180 |
+| The tree, before | 19 | 19 | 19 |
+| The tree, now | 21 | 53 | 192 |
+
+**The maximum length of a body part is measured on the form it hangs from, plus what the body part moves by itself** (`GeometryCarrier`). Both are then the same part of the turn. A form gives itself to its body parts with what it says about them (`GeometryAbove#carrier`), and one hung from another counts from the first one.
+
+- **A dash is as it was**, as both go as far. So is something that spins by itself in the hands of who stands still: only its own motion counts there.
+- **A form of the actor** has the limit as it is written, however big it is.
+- **A limb that was chosen** and what hangs from it are one piece, as before, and the limit is for the one that goes the furthest.
+- **What is needed:** that the form above has a geometry modifier too. A Smear Frames of the body part alone has its own limit.
+
+**Checked outside of the game** with 2,784 cases: a structure, a block, a sheet, a sword, a text and a speck, in both modes, hung from a form and from another body part, with random turns, limits and amounts. It does not look at the kind of form, so it is the same for all of them.

@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Ticks que tarda en crecer el barrido de cada miembro desde que empieza a moverse o desde que se activa el modificador. Nunca pasa por detrás de donde empezó ese movimiento. 0 es de golpe.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Fuerza del barrido: 0 es nada, 1 es todo.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Cuánto del barrido va por delante: 0 lo deja todo detrás, 1 lo pone todo delante.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Lo más largo que llega a ser el barrido, en bloques. 0 es sin límite. Con un límite, algo grande que gira apenas se curva: su extremo recorre mucha distancia.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Lo más largo que llega a ser el barrido, en bloques. 0 es sin límite. Con un límite, una forma grande que gira apenas se curva. Lo que cuelga de una forma se curva tanto como ella.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Simple estira toda la pieza en una dirección. Curvo hace que cada punto siga su propio camino, así que un giro deja un arco.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Cuánto se acortan algunas partes de la punta. 0 deja una punta uniforme.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Cuánto mide de ancho cada parte de la punta, en píxeles de la textura.",

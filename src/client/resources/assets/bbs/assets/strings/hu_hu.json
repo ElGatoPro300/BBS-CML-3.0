@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Hány tick alatt nő meg az egyes végtagok elkenése a mozgásuk kezdetétől vagy a módosító bekapcsolásától. Soha nem nyúlik annak a mozgásnak a kiindulópontja mögé. A 0 azonnali.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Az elkenés erőssége: 0 semmi, 1 a teljes.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Az elkenés mekkora része kerül előre: 0 mindet hátul hagyja, 1 mindet előre teszi.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Az elkenés legnagyobb hossza, blokkokban. A 0 korlátlan. Korláttal egy nagy, forgó dolog alig hajlik meg: a távoli vége nagy utat tesz meg.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Az elkenés legnagyobb hossza, blokkokban. A 0 korlátlan. Korláttal egy nagy, forgó alak alig hajlik meg. Ami egy alakon függ, ugyanannyira hajlik meg, mint az az alak.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "Az Egyszerű az egész részt egy irányba nyújtja. Íveltben minden pont a saját útját követi, így egy lendítés ívet hagy maga után.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Mennyivel lesznek rövidebbek a vég egyes részei. 0 esetén a vég egyenletes.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "A vég egyes részeinek szélessége, a textúra képpontjaiban.",

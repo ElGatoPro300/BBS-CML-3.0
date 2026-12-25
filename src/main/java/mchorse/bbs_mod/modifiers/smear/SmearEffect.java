@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.smear;
 
+import mchorse.bbs_mod.modifiers.geometry.GeometryCarrier;
 import mchorse.bbs_mod.modifiers.geometry.GeometryContext;
 import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 import mchorse.bbs_mod.modifiers.geometry.GeometryEffect;
@@ -22,7 +23,8 @@ import java.util.List;
  * A Smear Frames with its parameters already read. Zero-UI.
  *
  * @param amount    how many times the way of the piece the smear is long
- * @param maxLength the longest it gets, in blocks; 0 is no limit
+ * @param maxLength the longest it gets, in blocks; 0 is no limit. A body part is measured on what it hangs from ({@link GeometryCarrier}), or something big that a form takes around would hardly
+ *                  bend next to it
  * @param noise     how ragged its end is; only of the Curved mode
  * @param strength  how strong the modifier is, 0 to 1
  * @param entry     how it comes in since the motion starts
@@ -64,7 +66,14 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
     {
         MotionPath path = context.motion().get(this.motion);
 
-        return this.motion.manual() == null ? SmearLimbs.of(this, piece, path, this.entry.isNone() ? null : context.motion().get(this.motion, this.motionWindow()), context.mesh()) : this.byHand(piece, path, context.mesh());
+        return this.motion.manual() == null ? SmearLimbs.of(this.carried(piece, context), piece, path, this.entry.isNone() ? null : context.motion().get(this.motion, this.motionWindow()), context.mesh()) : this.byHand(piece, path, context.mesh());
+    }
+
+    private SmearEffect carried(GeometryPiece piece, GeometryContext context)
+    {
+        float times = this.maxLength > 0F ? GeometryCarrier.times(this.motion, context.motion(), piece.parts(), context.carrier()) : 1F;
+
+        return times == 1F ? this : new SmearEffect(this.motion, this.mode, this.amount, this.maxLength * times, this.lead, this.squash, this.noise, this.dissolve, this.strength, this.entry);
     }
 
     /** The vector is what is left behind. */

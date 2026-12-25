@@ -3274,7 +3274,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.entry_time": "Wie viele Ticks der Schmiereffekt jeder Gliedmaße zum Wachsen braucht, seit sie sich bewegt oder der Modifikator eingeschaltet wurde. Er reicht nie hinter den Punkt zurück, an dem diese Bewegung begann. 0 ist sofort.",
     "bbs.ui.forms.editors.modifiers.smear.tip.envelope": "Stärke des Schmiereffekts: 0 ist keiner, 1 ist der volle.",
     "bbs.ui.forms.editors.modifiers.smear.tip.lead": "Wie viel des Schmiereffekts nach vorn geht: 0 lässt alles hinten, 1 legt alles nach vorn.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Wie lang der Schmiereffekt höchstens wird, in Blöcken. 0 ist unbegrenzt. Mit einer Grenze biegt sich etwas Großes, das sich dreht, kaum: Sein äußeres Ende legt einen weiten Weg zurück.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.max_length": "Wie lang der Schmiereffekt höchstens wird, in Blöcken. 0 ist unbegrenzt. Mit einer Grenze biegt sich eine große Form, die sich dreht, kaum. Was an einer Form hängt, biegt sich so stark wie diese.",
     "bbs.ui.forms.editors.modifiers.smear.tip.mode": "„Einfach“ streckt das ganze Teil in eine Richtung. Bei „Gebogen“ folgt jeder Punkt seinem eigenen Weg, sodass ein Schwung einen Bogen hinterlässt.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise": "Wie viel kürzer manche Teile des Endes werden. 0 ergibt ein gleichmäßiges Ende.",
     "bbs.ui.forms.editors.modifiers.smear.tip.noise_scale": "Wie breit jeder Teil des Endes ist, in Pixeln der Textur.",
