@@ -223,6 +223,12 @@ public final class BendMesh
         return this.middles;
     }
 
+    /** Four per triangle: the box of the UV of the face it was cut from, its least u and v and its most. They slide in it while the limb bends. */
+    public float[] getBounds()
+    {
+        return this.bounds;
+    }
+
     /** The triangle each triangle was cut from, for a mesh that was given as triangles. */
     public int[] getSources()
     {

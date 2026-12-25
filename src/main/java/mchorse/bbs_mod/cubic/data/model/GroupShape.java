@@ -16,17 +16,19 @@ import org.joml.Vector3f;
  * @param position for its points, in the space of its faces (blocks)
  * @param normal   for its normals, which do not keep their length
  * @param faces    what is done to its faces before that, point by point, or {@code null}
+ * @param skin     what the limb is drawn with, for {@code faces} to be done only to the ones that can be seen
  */
-public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces)
+public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, LimbSkin skin)
 {
     /**
      * @param chain    what is done to the limb, or {@code null}
      * @param position from the space of its faces to the root, as it is drawn
      * @param normal   the same for its normals
      * @param body     its faces, as they were measured
+     * @param skin     what it is drawn with
      * @return the shape, or {@code null} for nothing
      */
-    public static GroupShape of(GeometryChain chain, Matrix4f position, Matrix3f normal, GeometryPiece.Part body)
+    public static GroupShape of(GeometryChain chain, Matrix4f position, Matrix3f normal, GeometryPiece.Part body, LimbSkin skin)
     {
         BoneDeform faces = BoneDeform.of(chain, position, body);
         GroupShape shape = chain == null || chain.matrix() == null ? null : of(chain.matrix(), position, normal);
@@ -36,7 +38,7 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces)
             return shape;
         }
 
-        return shape == null ? new GroupShape(new Matrix4f(), new Matrix3f(), faces) : new GroupShape(shape.position, shape.normal, faces);
+        return shape == null ? new GroupShape(new Matrix4f(), new Matrix3f(), faces, skin) : new GroupShape(shape.position, shape.normal, faces, skin);
     }
 
     /**
@@ -55,7 +57,7 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces)
 
     public GroupShape(Matrix4f position, Matrix3f normal)
     {
-        this(position, normal, null);
+        this(position, normal, null, LimbSkin.UNKNOWN);
     }
 
     /**
@@ -83,6 +85,6 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces)
 
         Matrix4f shell = new Matrix4f(this.position).translate(centre).scale(scale).translate(centre.negate());
 
-        return shell.isFinite() ? new GroupShape(shell, this.normal, this.faces) : this;
+        return shell.isFinite() ? new GroupShape(shell, this.normal, this.faces, this.skin) : this;
     }
 }

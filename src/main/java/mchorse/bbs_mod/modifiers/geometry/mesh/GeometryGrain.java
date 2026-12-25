@@ -13,12 +13,15 @@ import java.util.function.DoubleToLongFunction;
 public final class GeometryGrain
 {
     /** The most cells a form is cut into for it, about. The ones its shape needs are apart. */
-    private static final int MAX_CELLS = 49152;
+    private static final int MAX_CELLS = 65536;
     /** The smallest size, in blocks, and how many times it can be doubled. */
     private static final float SMALLEST = 1F / 256F;
     private static final int DOUBLES = 16;
-    /** Parts of a cell an edge can be longer by without one more: a layer that is a little bigger than the limb it covers is cut as the limb. */
-    private static final float SPARE = 0.1F;
+    /**
+     * How many times its size a cell can be: a layer that is a little bigger than the limb it covers is cut as the limb. As the parts are a power of 2, one cell
+     * more was twice as many along each side.
+     */
+    private static final float LOOSE = 1.2F;
 
     private GeometryGrain()
     {}
@@ -75,7 +78,7 @@ public final class GeometryGrain
     /** How many parts of a size an edge needs. */
     public static int parts(float length, float size)
     {
-        return (int) Math.ceil(length / size - SPARE);
+        return (int) Math.ceil(length / size / LOOSE);
     }
 
     /** How many parts an edge is really cut into for a size. */

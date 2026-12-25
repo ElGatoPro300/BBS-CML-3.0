@@ -20,6 +20,7 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
 import mchorse.bbs_mod.utils.keyframes.texture.WaveSilhouette;
 import mchorse.bbs_mod.utils.resources.Pixels;
+import mchorse.bbs_mod.utils.resources.TextureOpacity;
 
 import org.joml.Vector3f;
 
@@ -42,6 +43,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private final TextureRuntimeSlots slots = new TextureRuntimeSlots();
     private final TextureFrames frames = new TextureFrames(this.sourceCache, this.slots);
     private final WaveSilhouettes silhouettes = new WaveSilhouettes(this.sourceCache, this.frames);
+    private final TextureOpacities opacities = new TextureOpacities(this.sourceCache, this.frames, this.slots);
     private final MobGeometries mobs = new MobGeometries();
     private final ModelTextureCoordinateCache coordinateCache = new ModelTextureCoordinateCache(this.mobs);
     private final TextureWaveSpaces spaces = new TextureWaveSpaces(this.mobs);
@@ -391,6 +393,16 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         return this.silhouettes.of(image);
     }
 
+    /**
+     * Which texels of a texture can be seen. A transition gives the ones of its images, so they do not change from one step to the next.
+     *
+     * @return one for each image it shows, or an empty list when it cannot be told
+     */
+    public List<TextureOpacity> getOpacities(Link texture)
+    {
+        return this.opacities.of(texture);
+    }
+
     private Pixels nothing()
     {
         if (this.nothing == null)
@@ -410,6 +422,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         this.sourceCache.invalidate(link);
         this.silhouettes.invalidate(link);
+        this.opacities.invalidate(link);
         this.sourceCache.invalidate(TextureTweenPbr.companionLink(link, "_n"));
         this.sourceCache.invalidate(TextureTweenPbr.companionLink(link, "_s"));
         this.composer.invalidate(link);
@@ -430,6 +443,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         this.composer.clear();
         this.frames.clear();
         this.silhouettes.clear();
+        this.opacities.clear();
         this.slots.clear();
     }
 }

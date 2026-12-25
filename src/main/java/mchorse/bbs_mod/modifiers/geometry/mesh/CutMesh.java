@@ -83,6 +83,31 @@ final class CutMesh
     private final Map<OnEdge, Integer> edgePlaces = new HashMap<>();
     private final Map<Lit, Integer> knownNormals = new HashMap<>();
 
+    /** Each value once, in the order they come. */
+    private static int[] distinct(int[] values)
+    {
+        int[] once = new int[values.length];
+        int count = 0;
+
+        for (int value : values)
+        {
+            boolean known = false;
+
+            for (int i = 0; i < count; i++)
+            {
+                known |= once[i] == value;
+            }
+
+            if (!known)
+            {
+                once[count] = value;
+                count += 1;
+            }
+        }
+
+        return Arrays.copyOf(once, count);
+    }
+
     CutMesh(MeshTopology topology, int[] parts, boolean split)
     {
         this.topology = topology;
@@ -137,7 +162,7 @@ final class CutMesh
         }
 
         this.cells.add(new int[] {face, row, column});
-        this.cellPoints.add(Arrays.stream(around).distinct().toArray());
+        this.cellPoints.add(distinct(around));
     }
 
     /** @param points the ones the face has already, or -1 */

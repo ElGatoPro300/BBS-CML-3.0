@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.bend.BendDeformer;
 import mchorse.bbs_mod.cubic.bend.BendRest;
 import mchorse.bbs_mod.cubic.data.model.GroupShape;
+import mchorse.bbs_mod.cubic.data.model.LimbSkin;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
@@ -27,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * The limbs of a cubic model. The groups an importer made of the materials of a limb are that limb, as they
@@ -42,10 +44,13 @@ final class ModelGeometrySource extends LimbGeometrySource
     private final Map<String, ModelGroup> limbs = new LinkedHashMap<>();
     private final Map<String, List<Drawn>> drawn = new HashMap<>();
     private final Map<String, GeometryPiece.Part> faces = new HashMap<>();
+    private final Function<ModelGroup, LimbSkin> skins;
 
-    ModelGeometrySource(ModelInstance model, Model cubic, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
+    ModelGeometrySource(ModelInstance model, Model cubic, Function<ModelGroup, LimbSkin> skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
     {
         super(model, equipment, bodyParts);
+
+        this.skins = skins;
 
         for (ModelGroup group : cubic.topGroups)
         {
@@ -93,7 +98,7 @@ final class ModelGeometrySource extends LimbGeometrySource
     @Override
     public float grain()
     {
-        return this.model.getGrain();
+        return this.model.getGrain(this.skins);
     }
 
     @Override
@@ -182,7 +187,7 @@ final class ModelGeometrySource extends LimbGeometrySource
 
             if (chain != null)
             {
-                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal(), this.faces(bone)));
+                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal(), this.faces(bone), this.skins.apply(limb.group())));
             }
         });
     }

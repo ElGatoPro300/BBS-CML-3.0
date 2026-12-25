@@ -15,6 +15,7 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -131,6 +132,60 @@ public record LimbTriangles(float[] positions, float[] normals, float[] uvs, Lis
         return new LimbTriangles(
             CollectionUtils.toArray(gatherer.positions), CollectionUtils.toArray(gatherer.normals), CollectionUtils.toArray(gatherer.uvs), gatherer.pieces
         );
+    }
+
+    /** @return the values of the triangles that are kept, or the same ones when {@code kept} is {@code null} */
+    static float[] pick(float[] values, boolean[] kept)
+    {
+        if (kept == null || kept.length == 0)
+        {
+            return values;
+        }
+
+        int size = values.length / kept.length;
+        float[] picked = new float[values.length];
+        int count = 0;
+
+        for (int i = 0; i < kept.length; i++)
+        {
+            if (kept[i])
+            {
+                System.arraycopy(values, i * size, picked, count, size);
+                count += size;
+            }
+        }
+
+        return Arrays.copyOf(picked, count);
+    }
+
+    /**
+     * @param kept for each triangle whether it stays, or {@code null} for all of them
+     * @return the same without the others. The pieces are as many: one can have nothing left
+     */
+    LimbTriangles only(boolean[] kept)
+    {
+        if (kept == null)
+        {
+            return this;
+        }
+
+        List<int[]> pieces = new ArrayList<>();
+        int first = 0;
+
+        for (int[] piece : this.pieces)
+        {
+            int count = 0;
+
+            for (int i = piece[0] / 3; i < (piece[0] + piece[1]) / 3; i++)
+            {
+                count += kept[i] ? 3 : 0;
+            }
+
+            pieces.add(new int[] {first, count});
+            first += count;
+        }
+
+        return new LimbTriangles(pick(this.positions, kept), pick(this.normals, kept), pick(this.uvs, kept), pieces);
     }
 
     public boolean isEmpty()

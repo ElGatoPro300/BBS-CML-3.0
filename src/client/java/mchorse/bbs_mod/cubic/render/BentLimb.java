@@ -2,12 +2,15 @@ package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.cubic.bend.BendDeformer;
 import mchorse.bbs_mod.cubic.bend.BendMesh;
+import mchorse.bbs_mod.cubic.data.model.LimbSkin;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
 import org.joml.Vector3f;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** The geometry of a limb bent by one angle. */
 public final class BentLimb extends LimbMesh
@@ -15,7 +18,8 @@ public final class BentLimb extends LimbMesh
     private final Vector3f angle = new Vector3f();
     private ShapeKeys keys;
     private BendMesh mesh;
-    private GeometryMesh faces;
+    /** For the geometry modifiers, by what the limb is drawn with. */
+    private final Map<LimbSkin, GeometryMesh> faces = new HashMap<>();
 
     boolean matches(Vector3f angle, ShapeKeys keys)
     {
@@ -35,32 +39,28 @@ public final class BentLimb extends LimbMesh
 
         this.angle.set(angle);
         this.keys = keys == null ? null : keys.copy();
-        this.faces = null;
+        this.faces.clear();
         this.change();
 
         mesh.deform(deformer, this.positions, this.normals, this.uvs);
     }
 
     /**
-     * The same geometry for the geometry modifiers, made when one asks for it.
+     * The same geometry for the geometry modifiers, made when one asks for it, with only the faces that can be seen.
      *
-     * @param last the one of another angle, which most of the time has the same faces, or {@code null}
+     * @param last the one of another angle with the same skin, which most of the time has the same faces, or {@code null}
      */
-    GeometryMesh getFaces(String bone, GeometryMesh last, int textureWidth, int textureHeight)
+    GeometryMesh getFaces(String bone, GeometryMesh last, LimbSkin skin, int textureWidth, int textureHeight)
     {
-        if (this.faces == null)
+        return this.faces.computeIfAbsent(skin, (key) ->
         {
-            float[] rest = this.mesh.createRest();
+            boolean[] seen = SeenFaces.of(this.mesh.getBounds(), skin);
+            LimbTriangles bent = new LimbTriangles(this.positions, this.normals, this.uvs, this.getPieces()).only(seen);
+            float[] rest = LimbTriangles.pick(this.mesh.createRest(), seen);
+            GeometryMesh faces = last == null ? null : last.reshape(bent.positions(), bent.normals(), bent.uvs(), rest);
 
-            this.faces = last == null ? null : last.reshape(this.positions, this.normals, this.uvs, rest);
-
-            if (this.faces == null)
-            {
-                this.faces = GeometryMesh.ofTriangles(bone, this.positions, this.normals, this.uvs, this.getPieces(), rest, textureWidth, textureHeight);
-            }
-        }
-
-        return this.faces;
+            return faces == null ? GeometryMesh.ofTriangles(bone, bent.positions(), bent.normals(), bent.uvs(), bent.pieces(), rest, textureWidth, textureHeight) : faces;
+        });
     }
 
     @Override
@@ -81,7 +81,7 @@ public final class BentLimb extends LimbMesh
         super.delete();
 
         this.mesh = null;
-        this.faces = null;
+        this.faces.clear();
         this.keys = null;
     }
 }

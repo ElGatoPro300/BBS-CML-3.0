@@ -1514,12 +1514,12 @@ Found in the game with the film of sections 34 and 35: with *Irregularity* at 1 
 
 ### 36.1 The narrowest strand a form can show
 
-- **`GeometryGrain`** says how small something stuck to the surface can be: from 1/256 of a block it is doubled until the faces are cut into 49,152 cells at most. It goes by the faces at rest and by the whole form, so it is the same in every frame, for each limb, for its outline and for what it wears.
+- **`GeometryGrain`** says how small something stuck to the surface can be: from 1/256 of a block it is doubled until the faces are cut into 65,536 cells at most (49,152 until section 37). It goes by the faces at rest and by the whole form, so it is the same in every frame, for each limb, for its outline and for what it wears.
 - **Who draws a form gives it** (`GeometrySource#grain`): the cubic models and the mobs. The others have a limit of their own already: structures and forms that are one thing cut in fewer parts when they have many faces, and skinned models have the one of section 29.
 - **`GeometryChains` gives it to the deforms** (`GeometryDeform#grained`) where they meet the faces of a form. What a limb does to its body parts is passed on as it was asked, and each one has its own.
 - **The strands get wider, and the cut follows.** The first try only cut in fewer parts. The outline of a limb would have shown strands the limb did not have.
 
-**What looks different:** only a form with too many faces for the strands that are asked for. In `steve_bends_3d` they are 1 texel wide at least. The normal player, the tree and a mob of 20 cubes have the ones they had.
+**What looks different:** only a form with too many faces for the strands that are asked for. In `steve_bends_3d` they were 1 texel wide at least, until section 37. The normal player, the tree and a mob of 20 cubes have the ones they had.
 
 ### 36.2 Less to do in each frame
 
@@ -1529,4 +1529,36 @@ Found in the game with the film of sections 34 and 35: with *Irregularity* at 1 
 
 **Checked outside of the game:** the vertices of the tree (6 settings, 90 frames each) and of both players are the same to the last bit as with the former code, but for `steve_bends_3d` with strands of 0.25, and the buffers of the GPU have what they should. All the probes of the engine pass.
 
-**Limits.** A limb whose joint bends in each frame has new faces each time, so it does not gain from 36.2. A setting to choose the 49,152 is not done.
+**Limits.** A limb whose joint bends in each frame has new faces each time, so it does not gain from 36.2. A setting to choose the most cells is not done.
+
+## 37. Strands of 0.25 again on the 3D players (2026-12-25)
+
+With the limit of section 36 a 3D player had strands of 1 texel, and next to a normal one it could be seen from near. Asked whether that is as far as it goes. **It is not: nearly all of the work was for faces nobody sees.**
+
+`steve_bends_3d` has a cube for each texel of the outer layer of the skin, and most of a skin is transparent there. With strands of 0.25 it asked for 643,648 cells:
+
+| Skin | In transparent texels | That can be seen |
+|---|---|---|
+| The one of the model | 622,272 (97 %) | 21,376 |
+| The one of the user | 553,152 (86 %) | 90,496 |
+
+- **The faces whose texels are all transparent are not worked out** (`SeenFaces`, in `LimbMeshes`). Every program multiplies the opacity of the texel, so they were never drawn.
+- **What a limb is drawn with goes with its shape** (`GroupShape#skin`), worked out before the draw by the same rules (`LimbSkins`): the texture of the form, the one the pose gives a bone, and the one of its material. When a pass could use one or another, a face counts as seen if any of them shows it.
+- **A transition or some layers** give the images they are made from, so nothing changes from one step to the next (`TextureOpacities`). An animated texture gives what shows in any of its frames.
+- **When it cannot be told** (a file that is not there, a smooth texture) all the faces count, as before.
+- **A cell can be a fifth bigger than a strand.** The texels of the outer layer measure 1.1, and as the parts are a power of 2 they were cut into 8 and not into 4.
+
+| Each frame, once the code is warm | Section 36 | Now |
+|---|---|---|
+| The skin of the user, no irregularity | 7 ms, 201,288 vertices | about 3 ms, 31,224 |
+| The same, strands of 0.25 | 7 ms, with 1 texel | about 9 ms, with 0.25 |
+| The outer layer half full | 7 ms, with 1 texel | about 7 ms, with 0.5 |
+| The outer layer all full | 7 ms, with 1 texel | about 14 ms, with 0.5 |
+
+**0.5 is what a normal player shows at the most** too: an edge has 16 parts, and a head measures 8 texels.
+
+**Tried and left out: the faces between two opaque texels.** In the skin of the user they were almost half of what is left. At rest nobody can see them, but irregular strands fold the surface and some show: up to 3.5 % of the pixels. A translucent form shows them as well.
+
+**Checked outside of the game:** pictures of three 3D players with four skins, from three sides, with and without strands and dissolve, and with every limb bent by its joint, against the ones with all the faces: 2 pixels of difference at most. The only one that changes is `alex_bends_3d` with Dissolve: her arms are 3 texels wide and the transparent layer had 4, so now the blocks fit the ones that are seen. 9,167 checks of textures: animated, transitions in each mode, layers, a file that is edited.
+
+**Limits.** A skin with a very full outer layer has strands of 0.5. While more than eight 3D players with different skins smear at once, their faces are found again in each frame.
