@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Lokal",
     "bbs.ui.film.backups.source_server": "Welt",
     "bbs.ui.film.backups.title": "Filmsicherungen",
+    "bbs.ui.film.camera.align": "Kamera an Ansicht ausrichten",
+    "bbs.ui.film.camera.align_error": "Die Hauptansicht blickt bereits durch die Kamera. Stelle sie auf „Frei“ oder „Orbit“, um die Kamera auszurichten",
     "bbs.ui.film.controller.control_mode-tooltip": "Drücke %s um den Kontroll-Modus zu verlassen...",
     "bbs.ui.film.controller.frames": "%s Frames",
     "bbs.ui.film.controller.insert_frame-description": "Wähle eine Keyframe-Gruppe die du einfügen möchtest:",

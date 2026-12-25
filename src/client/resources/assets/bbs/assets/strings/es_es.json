@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Local",
     "bbs.ui.film.backups.source_server": "Mundo",
     "bbs.ui.film.backups.title": "Copias de seguridad de la película",
+    "bbs.ui.film.camera.align": "Alinear cámara a la vista",
+    "bbs.ui.film.camera.align_error": "La vista principal ya mira por la cámara. Cámbiala a «Libre» u «Órbita» para alinear la cámara",
     "bbs.ui.film.controller.control_mode-tooltip": "Presiona %s para salir del modo de control...",
     "bbs.ui.film.controller.frames": "%s fotogramas",
     "bbs.ui.film.controller.insert_frame-description": "Elije un grupo de fotogramas clave que desees insertar:",

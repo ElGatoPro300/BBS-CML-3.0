@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Локально",
     "bbs.ui.film.backups.source_server": "Світ",
     "bbs.ui.film.backups.title": "Резервні копії фільму",
+    "bbs.ui.film.camera.align": "Вирівняти камеру за виглядом",
+    "bbs.ui.film.camera.align_error": "Основний вигляд уже показує картинку з камери. Перемкніть його на «Вільний» або «Орбіта», щоб вирівняти камеру",
     "bbs.ui.film.controller.control_mode-tooltip": "Натисніть %s щоб вимкнути контроль...",
     "bbs.ui.film.controller.frames": "%s кадр.",
     "bbs.ui.film.controller.insert_frame-description": "Виберіть групу ключових кадрів, які ви хочете вставити:",

@@ -19,15 +19,26 @@ import org.joml.Vector3f;
 /**
  * Editor-only camera body and a short field-of-view pyramid.
  */
-final class FreeCameraMarker
+public final class FreeCameraMarker
 {
+    /** Closer than this the marker would be drawn over the whole view. */
+    private static final double NEAREST = 0.5D;
+
+    private FreeCameraMarker()
+    {}
+
     static void render(SceneContext context, Position pose, float aspect)
     {
         render(context, pose, aspect, 0xff66e6ff);
     }
 
-    static void render(SceneContext context, Position pose, float aspect, int color)
+    public static void render(SceneContext context, Position pose, float aspect, int color)
     {
+        if (SceneRenderBackend.cameraPosition(context.camera()).squaredDistanceTo(pose.point.x, pose.point.y, pose.point.z) < NEAREST * NEAREST)
+        {
+            return;
+        }
+
         float red = (color >> 16 & 255) / 255F;
         float green = (color >> 8 & 255) / 255F;
         float blue = (color & 255) / 255F;

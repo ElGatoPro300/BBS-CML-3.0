@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "本地",
     "bbs.ui.film.backups.source_server": "存档",
     "bbs.ui.film.backups.title": "影片备份",
+    "bbs.ui.film.camera.align": "将相机对齐到视图",
+    "bbs.ui.film.camera.align_error": "主视图已经是相机视角。请切换到“自由”或“绕对象旋转”后再对齐相机",
     "bbs.ui.film.controller.control_mode-tooltip": "按下 %s 退出控制模式...",
     "bbs.ui.film.controller.frames": "%s帧",
     "bbs.ui.film.controller.insert_frame-description": "选择要插入的关键帧组：",

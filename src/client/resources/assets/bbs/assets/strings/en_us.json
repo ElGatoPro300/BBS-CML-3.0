@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Local",
     "bbs.ui.film.backups.source_server": "World",
     "bbs.ui.film.backups.title": "Film backups",
+    "bbs.ui.film.camera.align": "Align camera to view",
+    "bbs.ui.film.camera.align_error": "The main view already looks through the camera. Switch it to \"Free\" or \"Orbit\" to align the camera",
     "bbs.ui.film.controller.control_mode-tooltip": "Press %s to exit control mode...",
     "bbs.ui.film.controller.frames": "%s frames",
     "bbs.ui.film.controller.insert_frame-description": "Pick a keyframe group that you want to insert:",

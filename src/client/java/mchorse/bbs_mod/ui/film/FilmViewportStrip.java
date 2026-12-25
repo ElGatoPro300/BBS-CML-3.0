@@ -84,6 +84,7 @@ public final class FilmViewportStrip
         this.buttons.put(ValueViewportToolbar.FLIGHT, preview.flight);
         this.buttons.put(ValueViewportToolbar.CONTROL, preview.control);
         this.buttons.put(ValueViewportToolbar.PERSPECTIVE, preview.perspective);
+        this.buttons.put(ValueViewportToolbar.ALIGN_CAMERA, preview.alignCamera);
         this.buttons.put(ValueViewportToolbar.RECORD_REPLAY, preview.recordReplay);
         this.buttons.put(ValueViewportToolbar.RECORD_VIDEO, preview.recordVideo);
         this.buttons.put(ValueViewportToolbar.RENDER_QUEUE, preview.renderQueue);

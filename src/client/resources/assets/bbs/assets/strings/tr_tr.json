@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Yerel",
     "bbs.ui.film.backups.source_server": "Dünya",
     "bbs.ui.film.backups.title": "Film yedekleri",
+    "bbs.ui.film.camera.align": "Kamerayı görünüme hizala",
+    "bbs.ui.film.camera.align_error": "Ana görünüm zaten kameradan bakıyor. Kamerayı hizalamak için \"Serbest\" veya \"Yörünge\" moduna geçirin",
     "bbs.ui.film.controller.control_mode-tooltip": "Kontrol modundan çıkmak için %s tuşuna bas...",
     "bbs.ui.film.controller.frames": "%s kare",
     "bbs.ui.film.controller.insert_frame-description": "Eklemek istediğiniz bir keyframe grubu seçin:",

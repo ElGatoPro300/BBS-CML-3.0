@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Local",
     "bbs.ui.film.backups.source_server": "Monde",
     "bbs.ui.film.backups.title": "Sauvegardes du film",
+    "bbs.ui.film.camera.align": "Aligner la caméra sur la vue",
+    "bbs.ui.film.camera.align_error": "La vue principale regarde déjà à travers la caméra. Passez-la en « Libre » ou « Orbite » pour aligner la caméra",
     "bbs.ui.film.controller.control_mode-tooltip": "Appuyez sur %s pour quitter le mode \"contrôle\"...",
     "bbs.ui.film.controller.frames": "%s images",
     "bbs.ui.film.controller.insert_frame-description": "Choisissez un groupe d'image clé que vous voulez insérer:",

@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Lokal",
     "bbs.ui.film.backups.source_server": "Dunia",
     "bbs.ui.film.backups.title": "Cadangan film",
+    "bbs.ui.film.camera.align": "Sejajarkan kamera dengan tampilan",
+    "bbs.ui.film.camera.align_error": "Tampilan utama sudah melihat melalui kamera. Ubah ke \"Bebas\" atau \"Orbit\" untuk menyejajarkan kamera",
     "bbs.ui.film.controller.control_mode-tooltip": "Press %s to exit control mode...",
     "bbs.ui.film.controller.frames": "%s bingkai",
     "bbs.ui.film.controller.insert_frame-description": "Pilih grup keyframe yang ingin Anda sisipkan:",

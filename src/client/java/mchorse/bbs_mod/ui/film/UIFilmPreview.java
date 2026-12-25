@@ -78,6 +78,7 @@ public class UIFilmPreview extends UIElement
     public UIIcon flight;
     public UIIcon control;
     public UIIcon perspective;
+    public UIIcon alignCamera;
     public UIIcon recordReplay;
     public UIIcon recordVideo;
     public UIIcon renderQueue;
@@ -163,6 +164,8 @@ public class UIFilmPreview extends UIElement
         this.control.tooltip(UIKeys.FILM_CONTROLLER_KEYS_TOGGLE_CONTROL);
         this.perspective = new UIIcon(this.panel.getController()::getOrbitModeIcon, (b) -> this.panel.getController().toggleOrbitMode());
         this.perspective.tooltip(UIKeys.FILM_CONTROLLER_KEYS_CHANGE_CAMERA_MODE);
+        this.alignCamera = new UIIcon(Icons.FRUSTUM, (b) -> this.panel.getCameraRig().alignToView());
+        this.alignCamera.tooltip(UIKeys.FILM_CAMERA_ALIGN);
         this.recordReplay = new UIIcon(Icons.SPHERE, (b) -> this.panel.getController().pickRecording());
         this.recordReplay.tooltip(UIKeys.FILM_REPLAY_RECORD);
         this.recordReplay.context((menu) ->

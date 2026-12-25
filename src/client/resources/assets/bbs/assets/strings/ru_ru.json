@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Локально",
     "bbs.ui.film.backups.source_server": "Мир",
     "bbs.ui.film.backups.title": "Резервные копии фильма",
+    "bbs.ui.film.camera.align": "Выровнять камеру по виду",
+    "bbs.ui.film.camera.align_error": "Основной вид уже показывает картинку с камеры. Переключите его на «Свободная» или «Орбита», чтобы выровнять камеру",
     "bbs.ui.film.controller.control_mode-tooltip": "Нажмите на %s чтобы отключить контроль...",
     "bbs.ui.film.controller.frames": "%s кадр.",
     "bbs.ui.film.controller.insert_frame-description": "Выберите ключевую группу которую Вы хотите вставить:",

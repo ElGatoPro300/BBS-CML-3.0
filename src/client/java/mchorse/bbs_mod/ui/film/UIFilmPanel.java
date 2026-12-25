@@ -42,6 +42,7 @@ import mchorse.bbs_mod.ui.dock.DockLayoutHost;
 import mchorse.bbs_mod.ui.dock.DockStackInfo;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
+import mchorse.bbs_mod.ui.film.controller.FilmCameraRig;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
@@ -128,6 +129,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     /* Entity control */
     UIFilmController controller = new UIFilmController(this);
+    private final FilmCameraRig cameraRig = new FilmCameraRig(this);
     UIFilmUndoHandler undoHandler;
 
     public final Matrix4f lastView = new Matrix4f();
@@ -716,6 +718,17 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIFilmUndoHandler getUndoHandler()
     {
         return this.undoHandler;
+    }
+
+    public UIFreeCameraPanel getFreeCamera()
+    {
+        return this.freeCamera;
+    }
+
+    /** The camera of the film as an object of the scene. */
+    public FilmCameraRig getCameraRig()
+    {
+        return this.cameraRig;
     }
 
     public RunnerCameraController getRunner()

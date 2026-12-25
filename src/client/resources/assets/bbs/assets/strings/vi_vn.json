@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Cục bộ",
     "bbs.ui.film.backups.source_server": "Thế giới",
     "bbs.ui.film.backups.title": "Bản sao lưu phim",
+    "bbs.ui.film.camera.align": "Căn camera theo khung nhìn",
+    "bbs.ui.film.camera.align_error": "Khung nhìn chính đang nhìn qua camera. Hãy chuyển sang \"Tự do\" hoặc \"Quỹ đạo\" để căn camera",
     "bbs.ui.film.controller.control_mode-tooltip": "Nhấn %s để thoát khỏi chế độ điều khiển...",
     "bbs.ui.film.controller.frames": "%s khung hình",
     "bbs.ui.film.controller.insert_frame-description": "Chọn nhóm keyframe mà bạn muốn chèn:",

@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "محلي",
     "bbs.ui.film.backups.source_server": "العالم",
     "bbs.ui.film.backups.title": "النسخ الاحتياطية للفيلم",
+    "bbs.ui.film.camera.align": "محاذاة الكاميرا مع العرض",
+    "bbs.ui.film.camera.align_error": "العرض الرئيسي ينظر بالفعل عبر الكاميرا. بدّله إلى «حر» أو «مدار» لمحاذاة الكاميرا",
     "bbs.ui.film.controller.control_mode-tooltip": "اضغط %s للخروج من وضع التحكم...",
     "bbs.ui.film.controller.frames": "%s إطارات",
     "bbs.ui.film.controller.insert_frame-description": "اختر مجموعة الإطارات الرئيسية التي تريد إدخالها:",

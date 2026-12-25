@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "ในเครื่อง",
     "bbs.ui.film.backups.source_server": "โลก",
     "bbs.ui.film.backups.title": "ไฟล์สำรองของภาพยนตร์",
+    "bbs.ui.film.camera.align": "จัดกล้องให้ตรงกับมุมมอง",
+    "bbs.ui.film.camera.align_error": "มุมมองหลักมองผ่านกล้องอยู่แล้ว เปลี่ยนเป็น \"ฟรี\" หรือ \"วงโคจร\" เพื่อจัดกล้อง",
     "bbs.ui.film.controller.control_mode-tooltip": "กด %s เพื่อออกจากโหมดควบคุม...",
     "bbs.ui.film.controller.frames": "%s เฟรม",
     "bbs.ui.film.controller.insert_frame-description": "เลือกกลุ่มคีย์เฟรมที่คุณต้องการแทรก:",

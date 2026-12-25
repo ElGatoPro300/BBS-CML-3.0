@@ -133,13 +133,26 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         }
     }
 
+    public boolean isActive()
+    {
+        return this.enabled.getValue();
+    }
+
+    /** Whether the mouse is over the view, so what acts on a view acts on this one. */
+    public boolean isHovered()
+    {
+        UIContext context = this.getContext();
+
+        return this.isActive() && context != null && this.viewport.isInside(context);
+    }
+
     private void renderFilmCameraMarker(SceneContext context)
     {
         this.interaction.drawHands();
+
         if (!BBSModClient.getVideoRecorder().isRecording() && !this.film.recorder.isRecording())
         {
-            FreeCameraMarker.render(context, new Position(this.film.getWorldCamera()),
-                (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight(), 0xffffcc66);
+            this.film.getCameraRig().renderMarker(context);
         }
     }
 

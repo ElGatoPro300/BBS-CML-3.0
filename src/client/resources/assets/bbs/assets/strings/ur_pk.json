@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "مقامی",
     "bbs.ui.film.backups.source_server": "دنیا",
     "bbs.ui.film.backups.title": "فلم بیک اپس",
+    "bbs.ui.film.camera.align": "کیمرے کو منظر کے مطابق کریں",
+    "bbs.ui.film.camera.align_error": "مرکزی منظر پہلے ہی کیمرے سے دیکھ رہا ہے۔ کیمرے کو مطابق کرنے کے لیے اسے \"آزاد\" یا \"مدار\" پر کریں",
     "bbs.ui.film.controller.control_mode-tooltip": "کنٹرول موڈ سے نکلنے کے لیے %s دبائیں...",
     "bbs.ui.film.controller.frames": "%s فریم",
     "bbs.ui.film.controller.insert_frame-description": "وہ کی فریم گروپ منتخب کریں جسے آپ داخل کرنا چاہتے ہیں:",

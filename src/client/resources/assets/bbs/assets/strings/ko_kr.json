@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "로컬",
     "bbs.ui.film.backups.source_server": "월드",
     "bbs.ui.film.backups.title": "필름 백업",
+    "bbs.ui.film.camera.align": "카메라를 현재 보기에 맞추기",
+    "bbs.ui.film.camera.align_error": "기본 보기가 이미 카메라 시점입니다. 카메라를 맞추려면 \"자유\" 또는 \"궤도\"(으)로 전환하세요",
     "bbs.ui.film.controller.control_mode-tooltip": "제어 모드를 종료하려면 %s를 누르세요...",
     "bbs.ui.film.controller.frames": "%s프레임",
     "bbs.ui.film.controller.insert_frame-description": "삽입할 키프레임 그룹을 선택하세요:",

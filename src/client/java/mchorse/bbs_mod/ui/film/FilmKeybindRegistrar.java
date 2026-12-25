@@ -67,6 +67,7 @@ public final class FilmKeybindRegistrar
         panel.keys().register(Keys.UNDO, host::undo).category(editor);
         panel.keys().register(Keys.REDO, host::redo).category(editor);
         panel.keys().register(Keys.FLIGHT, host::toggleFlight).active(host::hasData).category(modes);
+        panel.keys().register(Keys.CAMERA_ALIGN, () -> panel.getCameraRig().alignToView()).active(host::hasData).category(modes);
         panel.keys().register(Keys.LOOPING, () ->
         {
             BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get());

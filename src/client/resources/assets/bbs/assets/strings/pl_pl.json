@@ -1835,6 +1835,8 @@
     "bbs.ui.film.backups.source_local": "Lokalna",
     "bbs.ui.film.backups.source_server": "Świat",
     "bbs.ui.film.backups.title": "Kopie zapasowe filmu",
+    "bbs.ui.film.camera.align": "Dopasuj kamerę do widoku",
+    "bbs.ui.film.camera.align_error": "Główny widok już patrzy przez kamerę. Przełącz go na „Wolna” lub „Orbita”, aby dopasować kamerę",
     "bbs.ui.film.controller.control_mode-tooltip": "Naciśnij %s aby wyjść z trybu kontroli...",
     "bbs.ui.film.controller.frames": "%s kl.",
     "bbs.ui.film.controller.insert_frame-description": "Wybierz grupę klatek, którą chcesz wstawić:",
