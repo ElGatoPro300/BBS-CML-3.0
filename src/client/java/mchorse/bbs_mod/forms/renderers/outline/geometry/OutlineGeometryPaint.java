@@ -350,6 +350,21 @@ final class OutlineGeometryPaint
         mask(program, false);
     }
 
+    /**
+     * Tells the programs of the outline whether the UV of what is drawn next is the plain one of a mesh. In the shells of the cubes the U carries the side of the cube on top of the one of the
+     * texture, which is between 0 and 1; the one of a mesh often goes past it, as its texture repeats.
+     */
+    static void plainUv(boolean plain)
+    {
+        for (ShaderProgram program : new ShaderProgram[] {BBSShaders.getOutlineGeometry(), BBSShaders.getOutlineGeometryCapture()})
+        {
+            if (program != null)
+            {
+                setInt(program, "PlainUv", plain ? 1 : 0);
+            }
+        }
+    }
+
     /** The program reads no texture at all (a mob, whose shell is not textured yet). */
     static void noTexture(ShaderProgram program)
     {

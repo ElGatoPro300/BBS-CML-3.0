@@ -25,6 +25,8 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -87,10 +89,15 @@ public final class SceneModel extends BOBJModel
             }
         }
 
+        Matrix4f[] open = SceneMeshCompiler.openNodes(scene, rig);
+
         for (SceneMeshCompiler.Mesh mesh : compiled)
         {
+            Matrix4f[] rest = SceneMeshCompiler.restPalette(mesh, scene, rig, null);
+
             this.meshes.add(mesh);
-            this.parts.add(new BOBJMeshPart(mesh.data(), mesh.data().mesh.armature, mesh.bindPositions(), mesh.bindNormals(), SceneMeshCompiler.restPalette(mesh, scene, rig)));
+            this.parts.add(new BOBJMeshPart(mesh.data(), mesh.data().mesh.armature, mesh.bindPositions(), mesh.bindNormals(), rest,
+                open == null ? rest : SceneMeshCompiler.restPalette(mesh, scene, rig, open)));
             this.shapeNames.addAll(mesh.morphs().keySet());
 
             for (int slot = 0; slot < mesh.data().boneIndexData.length; slot++)
@@ -315,7 +322,7 @@ public final class SceneModel extends BOBJModel
                 Link activeTexture = this.imageOf(mesh, overrides, originalMaterials, settings);
 
                 /* A glint keeps its pattern: the image of the mesh cuts it */
-                boolean glint = GlintModelPass.isDrawing();
+                boolean glint = GlintModelPass.isDrawing(shader);
 
                 if (activeTexture != null && !glint)
                 {

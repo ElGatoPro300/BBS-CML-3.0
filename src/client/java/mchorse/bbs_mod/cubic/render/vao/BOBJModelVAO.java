@@ -719,7 +719,7 @@ public class BOBJModelVAO
     private void drawRange(ShaderProgram shader, MatrixStack stack, Link texture, PbrValues bonePbr, MaterialCulling culling, String boneName, MaterialDrawSettings materials, int original, int first, int count, float alpha)
     {
         /* A glint keeps its pattern: the image of the bone cuts it */
-        if (texture != null && GlintModelPass.isDrawing())
+        if (texture != null && GlintModelPass.isDrawing(() -> shader))
         {
             GlintModelPass.withCut(texture, () -> this.drawRange(shader, stack, null, bonePbr, culling, boneName, materials, original, first, count, alpha));
 

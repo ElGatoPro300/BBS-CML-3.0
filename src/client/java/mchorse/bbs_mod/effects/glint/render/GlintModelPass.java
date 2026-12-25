@@ -96,9 +96,9 @@ public final class GlintModelPass
     private static boolean beforeBody;
     /* The texture of the silhouette of the body that the own program discards by, or 0: the glint of an outline drawn after the pack */
     private static int bodyMask;
-    /* The texture whose alpha cuts what is being drawn (see withCut), and whether a glint is being drawn, with which program */
+    /* The texture whose alpha cuts what is being drawn (see withCut), and the program of the glint that is being drawn ({@code null} for none), which may be the own one */
     private static int cut;
-    private static boolean drawing;
+    private static Supplier<ShaderProgram> drawing;
     private static boolean drawingOwn;
 
     private GlintModelPass()
@@ -363,10 +363,13 @@ public final class GlintModelPass
         }
     }
 
-    /** @return whether the geometry of a glint is being drawn, whatever its program is: the first texture is its pattern and must stay */
-    public static boolean isDrawing()
+    /**
+     * @param program the one a geometry is drawn with. Other things may be drawn while a glint is: the silhouette of a group of forms is made when a draw first reads it
+     * @return whether it is the one of the glint that is being drawn: the first texture is its pattern and must stay
+     */
+    public static boolean isDrawing(Supplier<ShaderProgram> program)
     {
-        return drawing;
+        return drawing != null && drawing.get() == program.get();
     }
 
     /**
@@ -376,7 +379,7 @@ public final class GlintModelPass
      */
     public static void withCut(Link image, Runnable draw)
     {
-        Texture texture = !drawing || image == null ? null : BBSModClient.getTextures().getTexture(image);
+        Texture texture = drawing == null || image == null ? null : BBSModClient.getTextures().getTexture(image);
 
         if (texture == null)
         {
@@ -414,10 +417,14 @@ public final class GlintModelPass
     }
 
     /** Draws the geometry of a glint, cut by the texture of the model until a part of it says otherwise. */
-    private static void drawGeometry(boolean own, int modelTexture, Runnable draw)
+    private static void drawGeometry(Supplier<ShaderProgram> program, boolean own, int modelTexture, Runnable draw)
     {
+        int previousCut = cut;
+        Supplier<ShaderProgram> previous = drawing;
+        boolean previousOwn = drawingOwn;
+
         cut = modelTexture;
-        drawing = true;
+        drawing = program;
         drawingOwn = own;
 
         try
@@ -426,9 +433,9 @@ public final class GlintModelPass
         }
         finally
         {
-            cut = 0;
-            drawing = false;
-            drawingOwn = false;
+            cut = previousCut;
+            drawing = previous;
+            drawingOwn = previousOwn;
         }
     }
 
@@ -625,7 +632,7 @@ public final class GlintModelPass
 
             try
             {
-                drawGeometry(false, modelTexture, () -> ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false));
+                drawGeometry(program, false, modelTexture, () -> ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false));
             }
             finally
             {
@@ -734,7 +741,7 @@ public final class GlintModelPass
 
             try
             {
-                drawGeometry(true, modelTexture, () -> ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light)));
+                drawGeometry(() -> program, true, modelTexture, () -> ModelSurfaceColorPass.redraw(() -> draw.render(() -> program, new Color().set(1F, 1F, 1F, 1F), light)));
             }
             finally
             {

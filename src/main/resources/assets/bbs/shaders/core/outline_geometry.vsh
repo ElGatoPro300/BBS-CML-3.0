@@ -22,6 +22,8 @@ uniform mat4 GroupToModel;
 uniform vec4 GradientRow;
 /* 1: the outline is lit like the model (the light of the world and the shade of the side); 0: luminous */
 uniform int Lit;
+/* 1: the UV is the one of a mesh as it is, which may go past 1 where the texture repeats; 0: its x carries the side of a cube (see main) */
+uniform int PlainUv;
 uniform vec3 Light0_Direction;
 uniform vec3 Light1_Direction;
 
@@ -43,7 +45,7 @@ out vec3 bbsColorViewPosition;
 void main()
 {
     vec3 viewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
-    float code = floor((UV0.x + 0.5) * 0.5);
+    float code = PlainUv != 0 ? 0.0 : floor((UV0.x + 0.5) * 0.5);
     /* The side of the cube is the code up to 7, and 8 more when the face is exact */
     float exactFace = code >= 8.0 ? 1.0 : 0.0;
     float side = code - 8.0 * exactFace;

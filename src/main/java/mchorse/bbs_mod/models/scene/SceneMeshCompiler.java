@@ -6,6 +6,7 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,6 +17,9 @@ public final class SceneMeshCompiler
 {
     public record Mesh(BOBJLoader.CompiledData data, Map<String, ModelScene.Morph> morphs,
                        float[] bindPositions, float[] bindNormals, ModelScene.Primitive source) {}
+
+    /** A node smaller than this in the file is hidden by its size, until an animation shows it. */
+    private static final float HIDDEN = 0.005F;
 
     private SceneMeshCompiler()
     {}
@@ -81,15 +85,84 @@ public final class SceneMeshCompiler
         for (int node = 0; node < scene.nodes().size(); node++) rig.bone(node).shape(palette[rig.bone(node).index]);
     }
 
-    /** The palette of a mesh with no pose. */
-    public static Matrix4f[] restPalette(Mesh mesh, ModelScene scene, SceneRig rig)
+    /**
+     * The palette of a mesh with no pose.
+     *
+     * @param open the nodes of {@link #openNodes}, or {@code null} for the ones of the file
+     */
+    public static Matrix4f[] restPalette(Mesh mesh, ModelScene scene, SceneRig rig, Matrix4f[] open)
     {
         Matrix4f[] palette = new Matrix4f[scene.nodes().size()];
 
         for (int bone = 0; bone < palette.length; bone++) palette[bone] = new Matrix4f();
-        fillPalette(palette, mesh, scene, rig, bone -> bone.boneMat);
+        fillPalette(palette, mesh, scene, rig, bone -> open == null ? bone.boneMat : open[bone.index]);
 
         return palette;
+    }
+
+    /**
+     * Where each node is with no pose, by the index of its bone, with the ones that are hidden by their size as big as what they hang from.
+     *
+     * @return {@code null} when none is hidden
+     */
+    public static Matrix4f[] openNodes(ModelScene scene, SceneRig rig)
+    {
+        Matrix4f[] locals = new Matrix4f[scene.nodes().size()];
+        boolean hidden = false;
+
+        for (int node = 0; node < locals.length; node++)
+        {
+            Matrix4f local = scene.nodes().get(node).local();
+
+            locals[node] = open(local);
+            hidden |= locals[node] != local;
+        }
+
+        if (!hidden) return null;
+
+        Matrix4f[] open = new Matrix4f[locals.length];
+
+        for (int node = 0; node < locals.length; node++)
+        {
+            Matrix4f global = new Matrix4f(locals[node]);
+
+            for (int parent = scene.nodes().get(node).parent(); parent >= 0; parent = scene.nodes().get(parent).parent()) global.mulLocal(locals[parent]);
+            open[rig.bone(node).index] = global;
+        }
+
+        return open;
+    }
+
+    /** @return the matrix with its axes that have no size made one unit long, or itself when all have */
+    private static Matrix4f open(Matrix4f local)
+    {
+        Vector3f[] axes = new Vector3f[3];
+        boolean[] lost = new boolean[3];
+        boolean hidden = false;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            axes[axis] = local.getColumn(axis, new Vector3f());
+            float length = axes[axis].length();
+
+            if (length >= HIDDEN) continue;
+            hidden = true;
+            lost[axis] = !(length > 0F);
+            if (!lost[axis]) axes[axis].normalize();
+        }
+
+        if (!hidden) return local;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (!lost[axis]) continue;
+            /* Square to the other two, so the part is not turned inside out; the one of the file is taken when they do not say */
+            Vector3f square = lost[(axis + 1) % 3] || lost[(axis + 2) % 3] ? new Vector3f() : axes[(axis + 1) % 3].cross(axes[(axis + 2) % 3], new Vector3f());
+            axes[axis] = square.lengthSquared() > 0F ? square.normalize() : new Vector3f(axis == 0 ? 1F : 0F, axis == 1 ? 1F : 0F, axis == 2 ? 1F : 0F);
+            lost[axis] = false;
+        }
+
+        return new Matrix4f(local).setColumn(0, new Vector4f(axes[0], 0F)).setColumn(1, new Vector4f(axes[1], 0F)).setColumn(2, new Vector4f(axes[2], 0F));
     }
 
     private static void fillPalette(Matrix4f[] palette, Mesh mesh, ModelScene scene, SceneRig rig, Function<BOBJBone, Matrix4f> pose)

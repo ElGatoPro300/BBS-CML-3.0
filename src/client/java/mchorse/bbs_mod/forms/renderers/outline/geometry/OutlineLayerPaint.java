@@ -208,6 +208,7 @@ final class OutlineLayerPaint
     void drawLayer(MatrixStack stack, OutlineLayerPaint.ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
     {
         this.cut = OutlineCut.of(this.mask, OutlineGeometryPaint.overBody(style));
+        OutlineGeometryPaint.plainUv(this.hull);
 
         /* The program of a shader pack or of an effect leaves out the fragments the body cuts; the one of the outline is told with the rest of the layer (see paintLayer). The mask by alpha of the glint
          * of a pack has the last texture unit, so the body goes in the one before */
@@ -231,6 +232,7 @@ final class OutlineLayerPaint
         {
             this.vertices = null;
             this.cut = OutlineCut.NONE;
+            OutlineGeometryPaint.plainUv(false);
         }
     }
 

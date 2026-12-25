@@ -31,6 +31,8 @@ final class OutlineBobjShells
     private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(8, 0.75F, true);
     /** Which vertices of the mesh are lit as one, by the place they are at, or {@code null} when their normals are already the same. */
     private final int[] places;
+    /** Which triangles of the mesh the file has in a mirrored part, whose corners go the other way around once they are drawn, or {@code null} when none is. */
+    private final boolean[] mirrored;
     private float[] positions;
     /** The triangles of the mesh that are drawn, or {@code null} when all of them are. */
     private boolean[] kept;
@@ -59,15 +61,47 @@ final class OutlineBobjShells
         }
     }
 
+    /** Swaps two corners of the mirrored triangles, so they face outwards again. */
+    static void turn(float[] values, int size, boolean[] mirrored)
+    {
+        for (int triangle = 0; triangle < mirrored.length; triangle++)
+        {
+            for (int i = 0; mirrored[triangle] && i < size; i++)
+            {
+                int at = (triangle * 3 + 1) * size + i;
+                float value = values[at];
+
+                values[at] = values[at + size];
+                values[at + size] = value;
+            }
+        }
+    }
+
+    /** @return the mesh a triangle is of, by the first triangle of each one */
+    static int meshOf(int triangle, int[] firsts)
+    {
+        int mesh = firsts.length - 1;
+
+        while (firsts[mesh] > triangle)
+        {
+            mesh -= 1;
+        }
+
+        return mesh;
+    }
+
     /**
-     * @param mesh   the ranges of the triangles of the mesh, which are the ones the body is drawn with
-     * @param firsts the first triangle of each mesh of the model
-     * @param places which vertices are lit as one, or {@code null} when the normals of a pose already are
+     * @param layout   made with the mirrored triangles already turned
+     * @param mesh     the ranges of the triangles of the mesh, which are the ones the body is drawn with
+     * @param firsts   the first triangle of each mesh of the model
+     * @param places   which vertices are lit as one, or {@code null} when the normals of a pose already are
+     * @param mirrored the triangles that have to be turned in each pose, or {@code null} for none
      */
-    OutlineBobjShells(OutlineHullLayout layout, List<BoneTextureRanges.Range> mesh, int[] firsts, int[] places)
+    OutlineBobjShells(OutlineHullLayout layout, List<BoneTextureRanges.Range> mesh, int[] firsts, int[] places, boolean[] mirrored)
     {
         this.layout = layout;
         this.places = places;
+        this.mirrored = mirrored;
         this.extruded = new float[layout.total() * 3];
         this.sides = OutlineFaceSelection.sidesOf(layout.restNormals());
 
@@ -87,11 +121,11 @@ final class OutlineBobjShells
         {
             int start = offset + range.first();
             int end = start + range.count();
-            int mesh = this.meshOf(start, firsts);
+            int mesh = meshOf(this.layout.triangleOf(start / 3), firsts);
 
             for (int vertex = start + 3; vertex <= end; vertex += 3)
             {
-                int next = vertex == end ? -1 : this.meshOf(vertex, firsts);
+                int next = vertex == end ? -1 : meshOf(this.layout.triangleOf(vertex / 3), firsts);
 
                 if (next != mesh)
                 {
@@ -101,19 +135,6 @@ final class OutlineBobjShells
                 }
             }
         }
-    }
-
-    private int meshOf(int vertex, int[] firsts)
-    {
-        int triangle = this.layout.triangleOf(vertex / 3);
-        int mesh = firsts.length - 1;
-
-        while (firsts[mesh] > triangle)
-        {
-            mesh -= 1;
-        }
-
-        return mesh;
     }
 
     OutlineHullLayout layout()
@@ -132,8 +153,8 @@ final class OutlineBobjShells
     }
 
     /**
-     * @param positions the vertices of the mesh as they are posed. They are read when a width is made, until the next pose
-     * @param normals   the ones of the light. They are changed in place when the vertices of one place do not have the same
+     * @param positions the vertices of the mesh as they are posed. They are read when a width is made, until the next pose, and changed in place in a mirrored part
+     * @param normals   the ones of the light. They are changed in place, also when the vertices of one place do not have the same
      * @param kept      whether each triangle of the mesh is drawn, or {@code null} when all of them are
      */
     void pose(float[] positions, float[] normals, boolean[] kept)
@@ -141,6 +162,13 @@ final class OutlineBobjShells
         this.positions = positions;
         this.kept = kept;
         this.pose++;
+
+        if (this.mirrored != null)
+        {
+            turn(positions, 3, this.mirrored);
+            turn(normals, 3, this.mirrored);
+        }
+
         this.layout.pose(positions);
 
         if (this.places != null)

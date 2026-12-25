@@ -135,6 +135,19 @@ Checked outside of the game: the restriction in every mesh, also when it is nest
 **Limits.** Under a pack the size of the pattern of a glint with the UV mapping is worked out from the texture of the form, so it changes in a mesh whose image has another size. In a BOBJ model the glint of the body is still cut by the texture of the form
 in a bone with a texture of its own, as it was.
 
+### 4.5 Review of the series ✅
+
+The whole change was read again once it was closed. Four faults were found and corrected:
+
+- **A mirrored part** (a node with a negative scale) had its hull inside out. Its triangles are turned as they enter the hull and in each pose, by the bone that pulls them the most, also once a geometry modifier cuts them (`OutlineBobjShells#turn`).
+- **A part that is hidden by its size in the file** (a scale of 0, or nearly) and shown by its animation had no outline. The hull is made with those nodes as big as what they hang from (`SceneMeshCompiler#openNodes`), and it is posed again by where the nodes
+  are and not by the matrices of the armature, which are not numbers for them. The box of the gradients is still the one of the rest pose.
+- **A texture that repeats** was misread without a pack: `outline_geometry.vsh` takes the side of a cube from the U. `PlainUv` tells it that the U is the one of a mesh. It is for the OBJ parts too, whose faces were only right when they had one repetition at most.
+- **The silhouette of a group of forms** could be made in the middle of a glint, and the models in it took that draw for the glint and left their textures out. `GlintModelPass#isDrawing` asks for the program of the draw.
+
+Checked outside of the game: a scene with one of its two halves mirrored, whole and cut by a curve (every triangle faces outwards, every corner keeps its texture, no walls); parts with a scale of 0, 0.0001 and 0.004 that an animation shows; and the same
+checks as before for the emoticons and the other scenes, with the same results. The shader and the glint are for the game.
+
 ## 5. Cost
 
 A hull is made once and pushed out again when the pose changes. Measured outside of the game, for one width, without the skinning or the upload:
@@ -148,7 +161,7 @@ A hull is made once and pushed out again when the pose changes. Measured outside
 ## 6. Risks
 
 - **Gradients and color masks of the scene models that are already in a film can move**, since the box they are measured in was wrong. It is the right place, but it is a change that is seen.
-- A mirrored node (a negative scale) turns its triangles inside out, in the body as well. The hull follows the body.
+- A bone that a **pose** mirrors, and the file does not, still has its hull inside out, as in a BOBJ model.
 - Two materials whose vertices do not match along the edge (an exporter that moved them) keep a wall there: they are open in the file.
 - With no FBX or glTF in the repository, what is checked here is the maths; the image is for the author to see.
 
@@ -169,4 +182,6 @@ With an FBX or a glTF of several materials, without shaders and with a pack:
 6. Smear Frames in Simple, in Curved and with *Dissolve*: the holes of the outline are the ones of the body.
 7. A color, a glint and an Outline (Visual) on **one limb**: the rest of the model does not change.
 8. A glint over the body, on a material with transparent texels.
-9. An emoticon with an outline, a glint and a color on a limb, which has to be as before.
+9. A model with a part mirrored in the file, and one with a part that its animation makes appear: both with their outline.
+10. A texture that repeats over a face, with transparent texels: the outline has the holes of the body. An OBJ part with one, too.
+11. An emoticon with an outline, a glint and a color on a limb, which has to be as before.

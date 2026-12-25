@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJMeshPart;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
@@ -38,6 +39,8 @@ final class OutlineHullSource
         private final float[] normals;
         /** The mesh for the geometry modifiers that move its points. */
         private SkinnedMesh skin;
+        /** Which bones turn the triangles of the mesh inside out in the file, or {@code null} when none does. */
+        private final boolean[] mirrored;
 
         private Mesh(BOBJMeshPart part, float[] live, float[] lit)
         {
@@ -46,6 +49,21 @@ final class OutlineHullSource
             this.skinning = new BOBJSkinning(part.data().posData, live, part.data().boneIndexData, part.data().weightData);
             this.positions = new float[part.positions().length];
             this.normals = new float[part.normals().length];
+            this.mirrored = mirrored(part.open());
+        }
+
+        private static boolean[] mirrored(Matrix4f[] rest)
+        {
+            boolean[] mirrored = new boolean[rest == null ? 0 : rest.length];
+            boolean any = false;
+
+            for (int bone = 0; bone < mirrored.length; bone++)
+            {
+                mirrored[bone] = rest[bone].determinant3x3() < 0F;
+                any |= mirrored[bone];
+            }
+
+            return any ? mirrored : null;
         }
 
         private int triangles()
@@ -80,7 +98,7 @@ final class OutlineHullSource
     private final List<Mesh> meshes = new ArrayList<>();
     /** Whether the meshes have to be joined: the only one of a BOBJ model is the hull's as it is. */
     private final boolean joined;
-    /** All the meshes, as they are drawn with no pose. */
+    /** All the meshes, as they are drawn with no pose and nothing hidden, with the corners in the order of the file. */
     private final float[] restPositions;
     private final float[] restNormals;
     private final float[] texCoords;
@@ -88,6 +106,8 @@ final class OutlineHullSource
     private final float[] weights;
     /** Follows the bones and nothing else: it says when the meshes have to be posed again. */
     private final BOBJSkinning tracker = new BOBJSkinning(new float[0], new float[0], new int[0], new float[0]);
+    /** What the matrices of the meshes of a scene are made of, for the tracker. */
+    private final Matrix4f[] nodes;
     private int shapeVersion;
     private GeometryKey deformKey;
 
@@ -97,6 +117,7 @@ final class OutlineHullSource
 
         this.model = model;
         this.joined = parts.size() > 1 || parts.getFirst().rest() != null;
+        this.nodes = !this.joined ? null : model.getArmature().orderedBones.stream().map((bone) -> new Matrix4f()).toArray(Matrix4f[]::new);
 
         if (!this.joined)
         {
@@ -110,7 +131,7 @@ final class OutlineHullSource
         }
         else
         {
-            List<BOBJMeshPart.Rest> rests = parts.stream().map(BOBJMeshPart::atRest).toList();
+            List<BOBJMeshPart.Rest> rests = parts.stream().map(BOBJMeshPart::opened).toList();
 
             /* The meshes have no space in common until they are posed: their normals are averaged there */
             parts.forEach((part) -> this.meshes.add(new Mesh(part, part.data().normData, part.normals())));
@@ -158,12 +179,33 @@ final class OutlineHullSource
 
         this.model.getArmature().setupMatrices();
 
-        boolean changed = this.tracker.updatePose(this.model.getArmature().matrices) | version != this.shapeVersion | !Objects.equals(this.deformKey, key);
+        boolean changed = this.tracker.updatePose(this.followed()) | version != this.shapeVersion | !Objects.equals(this.deformKey, key);
 
         this.shapeVersion = version;
         this.deformKey = key;
 
         return changed;
+    }
+
+    /**
+     * What the pose of the meshes depends on. The matrices of the armature go back from the rest pose of each bone, and there is no way back from one with no size: a scene, which may have
+     * them, is followed by where its nodes are.
+     */
+    private Matrix4f[] followed()
+    {
+        if (!this.joined)
+        {
+            return this.model.getArmature().matrices;
+        }
+
+        List<BOBJBone> bones = this.model.getArmature().orderedBones;
+
+        for (int i = 0; i < this.nodes.length; i++)
+        {
+            bones.get(i).shape(this.nodes[i].set(bones.get(i).mat));
+        }
+
+        return this.nodes;
     }
 
     /** The mesh in the pose the model has now. The arrays are written again by the next call. */
@@ -232,7 +274,7 @@ final class OutlineHullSource
             firsts[i] = firsts[i - 1] + this.meshes.get(i - 1).triangles();
         }
 
-        return this.shells(new OutlineHullLayout(this.restPositions, this.restNormals, this.texCoords, this.bones, this.weights), this.ranges(), firsts);
+        return this.shells(this.restPositions, this.restNormals, this.texCoords, this.bones, this.weights, this.ranges(), firsts);
     }
 
     private List<BoneTextureRanges.Range> ranges()
@@ -241,9 +283,70 @@ final class OutlineHullSource
     }
 
     /** @param firsts the first triangle of each mesh */
-    private OutlineBobjShells shells(OutlineHullLayout layout, List<BoneTextureRanges.Range> ranges, int[] firsts)
+    private OutlineBobjShells shells(float[] positions, float[] normals, float[] texCoords, int[] bones, float[] weights, List<BoneTextureRanges.Range> ranges, int[] firsts)
     {
-        return new OutlineBobjShells(layout, ranges, firsts, this.joined ? OutlineWeld.number(layout.restPositions(), null, layout.count()) : null);
+        boolean[] mirrored = this.mirrored(ranges, firsts, positions.length / 9);
+
+        if (mirrored != null)
+        {
+            positions = turned(positions, 3, mirrored);
+            normals = turned(normals, 3, mirrored);
+            texCoords = turned(texCoords, 2, mirrored);
+            weights = turned(weights, 4, mirrored);
+            bones = turned(bones, mirrored);
+        }
+
+        OutlineHullLayout layout = new OutlineHullLayout(positions, normals, texCoords, bones, weights);
+
+        return new OutlineBobjShells(layout, ranges, firsts, this.joined ? OutlineWeld.number(layout.restPositions(), null, layout.count()) : null, mirrored);
+    }
+
+    private static float[] turned(float[] values, int size, boolean[] mirrored)
+    {
+        float[] turned = values.clone();
+
+        OutlineBobjShells.turn(turned, size, mirrored);
+
+        return turned;
+    }
+
+    private static int[] turned(int[] bones, boolean[] mirrored)
+    {
+        int[] turned = bones.clone();
+
+        for (int triangle = 0; triangle < mirrored.length; triangle++)
+        {
+            if (mirrored[triangle])
+            {
+                System.arraycopy(bones, triangle * 12 + 4, turned, triangle * 12 + 8, 4);
+                System.arraycopy(bones, triangle * 12 + 8, turned, triangle * 12 + 4, 4);
+            }
+        }
+
+        return turned;
+    }
+
+    /** Which triangles are in a mirrored part, by the bone that pulls them the most, or {@code null} when none is. */
+    private boolean[] mirrored(List<BoneTextureRanges.Range> ranges, int[] firsts, int triangles)
+    {
+        if (this.meshes.stream().allMatch((mesh) -> mesh.mirrored == null))
+        {
+            return null;
+        }
+
+        boolean[] mirrored = new boolean[triangles];
+
+        for (BoneTextureRanges.Range range : ranges)
+        {
+            for (int triangle = range.first() / 3; triangle < (range.first() + range.count()) / 3; triangle++)
+            {
+                boolean[] bones = this.meshes.get(OutlineBobjShells.meshOf(triangle, firsts)).mirrored;
+
+                mirrored[triangle] = bones != null && range.bone() >= 0 && range.bone() < bones.length && bones[range.bone()];
+            }
+        }
+
+        return mirrored;
     }
 
     /** The hull of the mesh with its faces cut by a geometry modifier. */
@@ -288,6 +391,6 @@ final class OutlineHullSource
 
         firsts[triangle] = made;
 
-        return this.shells(new OutlineHullLayout(join(positions), join(normals), join(texCoords), joinBones(bones), join(weights)), BoneTextureRanges.cut(this.ranges(), (t) -> firsts[t]), meshFirsts);
+        return this.shells(join(positions), join(normals), join(texCoords), joinBones(bones), join(weights), BoneTextureRanges.cut(this.ranges(), (t) -> firsts[t]), meshFirsts);
     }
 }

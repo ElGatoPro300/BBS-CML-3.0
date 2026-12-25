@@ -122,7 +122,7 @@ public class BOBJModel implements IModel
     /** Every mesh the model is drawn with, in the order of {@link #getVaos()}. */
     public List<BOBJMeshPart> getMeshParts()
     {
-        return this.meshData == null ? List.of() : List.of(new BOBJMeshPart(this.meshData, this.armature, this.meshData.posData, this.meshData.normData, null));
+        return this.meshData == null ? List.of() : List.of(new BOBJMeshPart(this.meshData, this.armature, this.meshData.posData, this.meshData.normData, null, null));
     }
 
     /**
