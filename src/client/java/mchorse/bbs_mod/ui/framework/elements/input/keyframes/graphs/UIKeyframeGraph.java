@@ -115,6 +115,12 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         return (int) this.yAxis.to(value);
     }
 
+    /** The height of a point of a curve, not rounded to a pixel: rounded, a gentle slope is drawn as steps. */
+    protected float toCurveY(double value)
+    {
+        return (float) this.yAxis.to(value);
+    }
+
     public double fromGraphY(int mouseY)
     {
         return this.yAxis.from(mouseY);
@@ -705,7 +711,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
 
                         segment.setup(prev, frame, prev.getTick() + a * (frame.getTick() - prev.getTick()));
 
-                        float interpolate = this.toGraphY((float) this.segmentY(segment));
+                        float interpolate = this.toCurveY(this.segmentY(segment));
 
                         lineBuilder.add(Lerps.lerp(px, x, a), interpolate);
                     }
