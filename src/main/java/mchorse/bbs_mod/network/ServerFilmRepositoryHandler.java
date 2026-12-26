@@ -15,6 +15,7 @@ import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
 import mchorse.bbs_mod.collab.network.ServerCrusherPool;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
+import mchorse.bbs_mod.collab.utils.AssetPaths;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.ByteType;
 import mchorse.bbs_mod.data.types.IntType;
@@ -29,6 +30,9 @@ import mchorse.bbs_mod.utils.repos.RepositoryOperation;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Server-side film repository CRUD packet handler extracted from {@link ServerNetwork}.
@@ -120,11 +124,15 @@ final class ServerFilmRepositoryHandler
             {
                 String from = data.getString("from");
                 String to = data.getString("to");
+                Map<String, String> moved = filmsMovedWithFolder(films, from, to);
                 boolean renamed = films.renameFolder(from, to);
 
                 if (renamed)
                 {
                     AssetLockManager.renamePrefix(server, AssetLockType.FILM, from, to);
+
+                    /* Their commits, branches and unsaved edits are kept by film id, which changed with the folder */
+                    moved.forEach((oldId, newId) -> CollabFilmServer.markFilmRenamed(server, oldId, newId, player.getUuid()));
                     CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
                 }
 
@@ -150,6 +158,33 @@ final class ServerFilmRepositoryHandler
                 handleLoadBackup(player, films, data, callbackId, op);
             }
         });
+    }
+
+    /** The films that are inside a folder, from the id they have to the one they get when it is renamed. */
+    private static Map<String, String> filmsMovedWithFolder(FilmManager films, String from, String to)
+    {
+        String oldPrefix = from.endsWith("/") ? from : from + "/";
+        String newPrefix = to.endsWith("/") ? to : to + "/";
+        Map<String, String> moved = new HashMap<>();
+
+        for (String id : films.getKeys())
+        {
+            /* The ids that end with a slash are folders with no films */
+            if (id.startsWith(oldPrefix) && !id.endsWith("/"))
+            {
+                moved.put(id, newPrefix + id.substring(oldPrefix.length()));
+            }
+        }
+
+        return moved;
+    }
+
+    /** Whether the id of a film or a folder stays inside the films folder. */
+    private static boolean isInsideFilms(String id)
+    {
+        String path = id.endsWith("/") ? id.substring(0, id.length() - 1) : id;
+
+        return AssetPaths.isSafeRelative(path);
     }
 
     private static boolean checkWriteAccess(
@@ -179,8 +214,19 @@ final class ServerFilmRepositoryHandler
         };
         String destination = op == RepositoryOperation.RENAME || op == RepositoryOperation.RENAME_FOLDER ? data.getString("to") : source;
         boolean folderWrite = op == RepositoryOperation.RENAME_FOLDER || op == RepositoryOperation.DELETE_FOLDER;
+
+        if (!isInsideFilms(source) || !isInsideFilms(destination))
+        {
+            if (callbackId >= 0)
+            {
+                ServerNetwork.sendManagerData(player, callbackId, op, new ByteType(false));
+            }
+
+            return false;
+        }
+
         boolean lockAllowed = folderWrite
-            ? AssetLockManager.canWriteFilmFolder(player, source, films.getKeys())
+            ? AssetLockManager.canWriteFilmFolder(player, source, films.getKeys()) && CollabFilmWriteGuard.canWriteFolder(player, source)
             : (op == RepositoryOperation.ADD_FOLDER
                 || (AssetLockManager.canEdit(player, AssetLockType.FILM, source)
                     && (destination.equals(source) || AssetLockManager.canEdit(player, AssetLockType.FILM, destination))));
