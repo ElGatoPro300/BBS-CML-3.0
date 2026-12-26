@@ -46,6 +46,7 @@ public class ModelSettings extends ValueGroup
     /** The joints inside the bones and the bones that do not go with the bent half of their parent (see {@link BoneBends}). */
     public final ValueMap bends = new ValueMap(BoneBends.KEY);
     public final ValueMap bendFollow = new ValueMap(BoneBends.FOLLOW_KEY);
+    public final ValueMap bendGeometry = new ValueMap(BoneBends.GEOMETRY_KEY);
     /** Whether the config keeps the keys it does not write from the config below it (see {@link ModelConfigInheritance}). */
     public final ValueBoolean inheritBase = new ValueBoolean(ModelConfigInheritance.KEY, false);
     public final ValueGroup lookAt = new ValueGroup("look_at");
@@ -97,6 +98,7 @@ public class ModelSettings extends ValueGroup
         this.add(this.disabledBones);
         this.add(this.bends);
         this.add(this.bendFollow);
+        this.add(this.bendGeometry);
         this.add(this.inheritBase);
         this.lookAt.add(this.head);
         this.lookAt.add(this.pitch);

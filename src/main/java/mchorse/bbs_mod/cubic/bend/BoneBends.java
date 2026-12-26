@@ -20,9 +20,12 @@ public final class BoneBends
     public static final String KEY = "bends";
     /** Whether a bone goes with the bent half of its parent; the ones that are not there do. */
     public static final String FOLLOW_KEY = "bend_follow";
+    /** The bones whose geometry is bent by the joint of a bone above them, by the name of that bone: a pivot and its mesh can be apart. */
+    public static final String GEOMETRY_KEY = "bend_geometry";
 
     private final Map<String, BoneBend> bends = new HashMap<>();
     private final Map<String, Boolean> follow = new HashMap<>();
+    private final Map<String, String> geometry = new HashMap<>();
 
     /** The bend of a bone: the one of the file of the model with what the config writes over it, or {@code null}. */
     public static BoneBend read(ModelGroup group, MapType bends)
@@ -61,6 +64,14 @@ public final class BoneBends
         float[] range = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
 
         measure(group, new Vector3f(group.initial.pivot), bend, range);
+
+        for (ModelGroup other : group.owner.getAllGroups())
+        {
+            if (other.bendLimb == group)
+            {
+                measure(other, new Vector3f(group.initial.pivot), bend, range);
+            }
+        }
 
         return range[0] > range[1] ? 0F : (range[0] + range[1]) / 2F;
     }
@@ -122,9 +133,16 @@ public final class BoneBends
             }
         }
 
+        MapType geometry = config.getMap(GEOMETRY_KEY);
+
         for (String bone : follow.keys())
         {
             this.follow.put(bone, follow.getBool(bone, true));
+        }
+
+        for (String bone : geometry.keys())
+        {
+            this.geometry.put(bone, geometry.getString(bone));
         }
     }
 
@@ -137,6 +155,19 @@ public final class BoneBends
 
             group.joint = bend != null && bend.bends() ? bend : null;
             group.followsBend = this.follow.getOrDefault(group.id, group.importedFollow);
+            group.bendLimb = findAbove(group, this.geometry.get(group.id));
         }
+    }
+
+    private static ModelGroup findAbove(ModelGroup group, String id)
+    {
+        ModelGroup above = id == null ? null : group.parent;
+
+        while (above != null && !above.id.equals(id))
+        {
+            above = above.parent;
+        }
+
+        return above;
     }
 }

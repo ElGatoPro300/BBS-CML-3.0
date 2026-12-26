@@ -1,6 +1,6 @@
 # Mine-imator project import — blueprint (MI series)
 
-> **Status:** **Proposed (2026-12-26). MI0 ✅ written (2026-12-26), not checked in game; the rest has no code.** Read from the code of 3.0 and of `MICB-RUST-DEV` (MIT), the Rust rewrite of Mine-imator Community Build, and measured on 6 real projects and 2 real `.miobject`. MICB is the reference for the format and the maths; nothing is copied from it.
+> **Status:** **Approved (2026-12-26). MI0 and MI2 ✅ written, not checked in game; the other phases follow.** Read from the code of 3.0 and of `MICB-RUST-DEV` (MIT), the Rust rewrite of Mine-imator Community Build, and measured on 6 real projects and 2 real `.miobject`. MICB is the reference for the format and the maths; nothing is copied from it.
 
 ## 1. Problem
 
@@ -186,7 +186,7 @@ Each one compiles and is one commit.
 |---|---|---|
 | ✅ **MI0** | B1: axes of the `.miobject` state. `MineimatorAxes` | The bends of 2.2 get at rest the angle of their model; a `.mimodel` alone does not change |
 | **MI1** | Records, reader, easing, single rotation. Setting for the vanilla motion | Every sample is read; the rotation stays within 0.5° at every quarter of a frame |
-| **MI2** | B2 and B3: torso bend in Steve and Alex | At 0 the vertices are identical; at 90° the arms and the head sit where Mine-imator puts them |
+| ✅ **MI2** | B2 and B3: torso bend in Steve and Alex | At 0 the vertices are identical; at 90° the arms and the head sit where Mine-imator puts them |
 | **MI3** | Humans, `.mimodel`, hierarchy, camera, importer and report, 22 languages | `bobicraft end` opens as a film with its character and its camera |
 | **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
 | **MI5** | Mobs from the installation of Mine-imator; B4 and B5 | A project with a zombie opens |
@@ -209,6 +209,14 @@ MI0 and MI2 are useful on their own, without the importer.
 The arms, which those objects turn 13° and 14° on `ROT_Y`, now open to the sides, the same on both; before they twisted around themselves. In game it is still to be looked at.
 
 Found on the way, not fixed: the reader **adds** the rotation and position of the state to the ones of the part. Mine-imator applies them inside the rest rotation of the part, so they differ when a part has both. None of the parts moved in those two objects is affected; MI1 brings the maths to do it right.
+
+### MI2: what was written
+
+`bend_geometry` of the config gives a bone the joint of a bone above it (`ModelGroup.bendLimb`, read by `BoneBends`). `body` and what hangs from it go whole with the half that moves; `createParentBendMatrix` takes that turn back from the torso, inside the pose of the torso, and the joint bends it point by point. If a bone between them does not follow the bend there is nothing to take back.
+
+The four models (`steve`, `alex` and their `_3d`) have the joint of Mine-imator in `low_body`, with X and Z inverted because of the half turn, and their elbows and knees reach 180°. `steve_bends` and `alex_bends` are other rigs and were not touched.
+
+A temporary fixture posed the four models 200 times with random angles, through the renderer that places the bones. At 0 no matrix changes; the arms and the top of the torso are within 0.00002 px of the maths of Mine-imator, and the bottom does not move. In game it is still to be looked at: the shape of the curve, the chest armor (which now measures from the torso and not from the limb), the outline and the picking.
 
 ## 5. Risks
 
