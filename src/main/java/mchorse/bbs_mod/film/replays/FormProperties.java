@@ -35,10 +35,11 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public class FormProperties extends ValueGroup
 {
-    private static final java.util.regex.Pattern COLOR_TRACK = java.util.regex.Pattern.compile("(?:\\d+/)*color");
+    private static final Pattern COLOR_TRACK = Pattern.compile("(?:\\d+/)*color");
 
     public final Map<String, KeyframeChannel> properties = new HashMap<>();
 
@@ -666,6 +667,7 @@ public class FormProperties extends ValueGroup
 
                     newKf.getInterpolation().copy(kf.getInterpolation());
                     newKf.curves.copy(kf.curves);
+                    newKf.keys.copy(kf.keys);
                     newChannel.add(newKf);
                 }
 

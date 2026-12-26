@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Usuń kaltkę(i)",
     "bbs.ui.keyframes.context.round": "Okrągły tick klatek",
     "bbs.ui.keyframes.context.select_all": "Wybierz wszystko",
+    "bbs.ui.keyframes.context.shorten_rotations": "Poprowadź obroty najkrótszą drogą",
     "bbs.ui.keyframes.context.simplify": "Uproszcz",
     "bbs.ui.keyframes.context.spread": "Równomiernie rozłóż klatki",
     "bbs.ui.keyframes.duplicate": "Duplikuj klatki kluczowe",

@@ -82,7 +82,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         }
         else
         {
-            this.yAxis.viewOffset(minY, maxY, this.keyframes.area.h, 30);
+            this.yAxis.viewOffset(minY, maxY, this.keyframes.contentArea.h, 30);
         }
     }
 

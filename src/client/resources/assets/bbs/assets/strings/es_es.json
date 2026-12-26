@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Eliminar fotograma(s) clave",
     "bbs.ui.keyframes.context.round": "Redondear tick del fotograma clave",
     "bbs.ui.keyframes.context.select_all": "Seleccionar todo",
+    "bbs.ui.keyframes.context.shorten_rotations": "Hacer que las rotaciones vayan por el camino más corto",
     "bbs.ui.keyframes.context.simplify": "Simplificar",
     "bbs.ui.keyframes.context.spread": "Distribuir fotogramas clave por igual",
     "bbs.ui.keyframes.duplicate": "Duplicar fotograma(s) clave",

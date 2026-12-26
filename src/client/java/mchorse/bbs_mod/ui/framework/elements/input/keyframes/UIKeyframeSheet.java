@@ -149,6 +149,7 @@ public class UIKeyframeSheet extends UIKeyframeElement
             else
             {
                 keyframe.setValue(this.channel.getFactory().copy(value), dirty);
+                keyframe.keys.setAll();
             }
         }
     }

@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Retirer les clée(s) d'image",
     "bbs.ui.keyframes.context.round": "Arrondir le tick du keyframes",
     "bbs.ui.keyframes.context.select_all": "Selectionner tout",
+    "bbs.ui.keyframes.context.shorten_rotations": "Faire passer les rotations par le chemin le plus court",
     "bbs.ui.keyframes.context.simplify": "Simplifier",
     "bbs.ui.keyframes.context.spread": "Répartir les keyframes de manière égale",
     "bbs.ui.keyframes.duplicate": "Dupliquer les images clés",

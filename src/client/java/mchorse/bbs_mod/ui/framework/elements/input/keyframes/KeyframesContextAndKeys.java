@@ -125,6 +125,12 @@ final class KeyframesContextAndKeys
         {
             menu.action(Icons.CONVERT, UIKeys.KEYFRAMES_CONTEXT_SPREAD, this.operations::spreadKeyframes);
             menu.action(Icons.OUTLINE_SPHERE, UIKeys.KEYFRAMES_CONTEXT_ROUND, this.operations::roundKeyframes);
+
+            if (this.operations.canShortenRotations())
+            {
+                menu.action(Icons.REFRESH, UIKeys.KEYFRAMES_CONTEXT_SHORTEN_ROTATIONS, this.operations::shortenRotations);
+            }
+
             menu.action(Icons.REMOVE, UIKeys.KEYFRAMES_CONTEXT_REMOVE, () -> this.keyframes.getGraph().removeSelected());
         }
     }

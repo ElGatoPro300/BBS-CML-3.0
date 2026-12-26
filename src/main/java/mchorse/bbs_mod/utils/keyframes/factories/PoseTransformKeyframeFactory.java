@@ -4,7 +4,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
-import mchorse.bbs_mod.utils.keyframes.curves.TransformCurveComponent;
+import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformChannelSampler;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 public class PoseTransformKeyframeFactory implements IKeyframeFactory<PoseTransform>
@@ -57,11 +58,13 @@ public class PoseTransformKeyframeFactory implements IKeyframeFactory<PoseTransf
             return result;
         }
 
-        PoseTransform result = this.interpolate(preA.getValue(), a.getValue(), b.getValue(), postB.getValue(), interpolation, x);
+        return this.interpolate(preA.getValue(), a.getValue(), b.getValue(), postB.getValue(), interpolation, x);
+    }
 
-        TransformCurveComponent.apply(a.curves, "", a.getValue(), b.getValue(), result, x);
-
-        return result;
+    @Override
+    public void resolve(KeyframeSegment<PoseTransform> segment, PoseTransform value)
+    {
+        TransformChannelSampler.resolve(segment, value);
     }
 
     @Override

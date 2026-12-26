@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Hapus keyframe",
     "bbs.ui.keyframes.context.round": "Round keyframes' tick",
     "bbs.ui.keyframes.context.select_all": "Pilih semua",
+    "bbs.ui.keyframes.context.shorten_rotations": "Buat rotasi melalui jalur terpendek",
     "bbs.ui.keyframes.context.simplify": "Sederhanakan",
     "bbs.ui.keyframes.context.spread": "Spread keyframes equally",
     "bbs.ui.keyframes.duplicate": "Gandakan bingkai utama",

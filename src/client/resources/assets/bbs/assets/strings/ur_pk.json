@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "کی فریم(ز) ہٹائیں",
     "bbs.ui.keyframes.context.round": "کی فریمز کے ٹِک کو گول کریں",
     "bbs.ui.keyframes.context.select_all": "سب منتخب کریں",
+    "bbs.ui.keyframes.context.shorten_rotations": "گردشوں کو مختصر ترین راستے سے گزاریں",
     "bbs.ui.keyframes.context.simplify": "سادہ کریں",
     "bbs.ui.keyframes.context.spread": "کی فریمز کو برابر پھیلائیں",
     "bbs.ui.keyframes.duplicate": "کی فریمز کی نقل بنائیں",

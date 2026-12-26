@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Remover quadro(s)-chave",
     "bbs.ui.keyframes.context.round": "Aredondar tick de quadros-chaves",
     "bbs.ui.keyframes.context.select_all": "Selcionar todos",
+    "bbs.ui.keyframes.context.shorten_rotations": "Fazer as rotações seguirem o caminho mais curto",
     "bbs.ui.keyframes.context.simplify": "Simplificar",
     "bbs.ui.keyframes.context.spread": "Distribuir os quadros-chave igualmente",
     "bbs.ui.keyframes.duplicate": "Duplicar quadro(s)-chave",

@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "移除关键帧",
     "bbs.ui.keyframes.context.round": "关键帧刻数取整",
     "bbs.ui.keyframes.context.select_all": "全选",
+    "bbs.ui.keyframes.context.shorten_rotations": "使旋转沿最短路径进行",
     "bbs.ui.keyframes.context.simplify": "简化",
     "bbs.ui.keyframes.context.spread": "均匀分布关键帧",
     "bbs.ui.keyframes.duplicate": "复制关键帧",

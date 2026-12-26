@@ -6,7 +6,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
@@ -36,6 +35,29 @@ public class PoseTransform extends Transform
     {
         this.texture = LinkUtils.copy(source.texture);
         this.textureChildren = source.textureChildren;
+    }
+
+    /** Copies what the bone has besides its transform and its bend. */
+    public void copyStyle(PoseTransform source)
+    {
+        this.fix = source.fix;
+        this.visible = source.visible;
+        this.color.copy(source.color);
+        this.lighting = source.lighting;
+        this.copyTexture(source);
+        this.noshadingOpacity = source.noshadingOpacity;
+        this.armorOpacity = source.armorOpacity;
+    }
+
+    public boolean isSameStyle(PoseTransform transform)
+    {
+        return this.fix == transform.fix
+            && this.visible == transform.visible
+            && this.color.equals(transform.color)
+            && this.lighting == transform.lighting
+            && Objects.equals(this.texture, transform.texture) && this.textureChildren == transform.textureChildren
+            && this.noshadingOpacity == transform.noshadingOpacity
+            && this.armorOpacity == transform.armorOpacity;
     }
 
     @Override
@@ -111,49 +133,13 @@ public class PoseTransform extends Transform
     }
 
     @Override
-    public void autoLerp(Transform preA, Transform a, Transform b, Transform postB, float pt, float at, float bt, float qt, boolean clamped, float x)
-    {
-        super.autoLerp(preA, a, b, postB, pt, at, bt, qt, clamped, x);
-
-        if (preA instanceof PoseTransform preA1)
-        {
-            PoseTransform a1 = (PoseTransform) a;
-            PoseTransform b1 = (PoseTransform) b;
-            PoseTransform postB1 = (PoseTransform) postB;
-
-            this.visible = x < 1F ? a1.visible : b1.visible;
-            this.copyTexture(x < 1F ? a1 : b1);
-            this.fix = (float) AutoBezier.get(preA1.fix, a1.fix, b1.fix, postB1.fix, pt, at, bt, qt, clamped, x);
-            this.autoLerp(this.bend, preA1.bend, a1.bend, b1.bend, postB1.bend, pt, at, bt, qt, clamped, x);
-
-            this.color.set(
-                (float) MathUtils.clamp(AutoBezier.get(preA1.color.r, a1.color.r, b1.color.r, postB1.color.r, pt, at, bt, qt, clamped, x), 0F, 1F),
-                (float) MathUtils.clamp(AutoBezier.get(preA1.color.g, a1.color.g, b1.color.g, postB1.color.g, pt, at, bt, qt, clamped, x), 0F, 1F),
-                (float) MathUtils.clamp(AutoBezier.get(preA1.color.b, a1.color.b, b1.color.b, postB1.color.b, pt, at, bt, qt, clamped, x), 0F, 1F),
-                (float) MathUtils.clamp(AutoBezier.get(preA1.color.a, a1.color.a, b1.color.a, postB1.color.a, pt, at, bt, qt, clamped, x), 0F, 1F)
-            );
-
-            this.lighting = (float) AutoBezier.get(preA1.lighting, a1.lighting, b1.lighting, postB1.lighting, pt, at, bt, qt, clamped, x);
-            this.noshadingOpacity = x >= 0.5F ? b1.noshadingOpacity : a1.noshadingOpacity;
-            this.armorOpacity = x >= 0.5F ? b1.armorOpacity : a1.armorOpacity;
-        }
-    }
-
-    @Override
     public boolean equals(Object obj)
     {
         boolean result = super.equals(obj);
 
         if (obj instanceof PoseTransform poseTransform)
         {
-            result = result && this.fix == poseTransform.fix;
-            result = result && this.bend.equals(poseTransform.bend);
-            result = result && this.visible == poseTransform.visible;
-            result = result && this.color.equals(poseTransform.color);
-            result = result && this.lighting == poseTransform.lighting;
-            result = result && Objects.equals(this.texture, poseTransform.texture) && this.textureChildren == poseTransform.textureChildren;
-            result = result && this.noshadingOpacity == poseTransform.noshadingOpacity;
-            result = result && this.armorOpacity == poseTransform.armorOpacity;
+            result = result && this.bend.equals(poseTransform.bend) && this.isSameStyle(poseTransform);
         }
 
         return result;
@@ -192,14 +178,8 @@ public class PoseTransform extends Transform
     {
         if (transform instanceof PoseTransform poseTransform)
         {
-            this.fix = poseTransform.fix;
             this.bend.set(poseTransform.bend);
-            this.visible = poseTransform.visible;
-            this.color.copy(poseTransform.color);
-            this.lighting = poseTransform.lighting;
-            this.copyTexture(poseTransform);
-            this.noshadingOpacity = poseTransform.noshadingOpacity;
-            this.armorOpacity = poseTransform.armorOpacity;
+            this.copyStyle(poseTransform);
         }
 
         super.copy(transform);

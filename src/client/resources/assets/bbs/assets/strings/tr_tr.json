@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Keyframe'leri sil",
     "bbs.ui.keyframes.context.round": "Keyframe'lerin ticklerini yuvarla",
     "bbs.ui.keyframes.context.select_all": "Tümünü seç",
+    "bbs.ui.keyframes.context.shorten_rotations": "Dönüşleri en kısa yoldan yap",
     "bbs.ui.keyframes.context.simplify": "Sadeleştir",
     "bbs.ui.keyframes.context.spread": "Keyframe'leri eşit olarak dağıt",
     "bbs.ui.keyframes.duplicate": "Animasyon karelerini çoğalt",

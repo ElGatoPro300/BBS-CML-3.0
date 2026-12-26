@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Képkockák törlése",
     "bbs.ui.keyframes.context.round": "Kerekítsd a képkockák tickjét",
     "bbs.ui.keyframes.context.select_all": "Összes kijelölés",
+    "bbs.ui.keyframes.context.shorten_rotations": "Forgatások a legrövidebb úton",
     "bbs.ui.keyframes.context.simplify": "Egyszerűsítés",
     "bbs.ui.keyframes.context.spread": "Oszd el egyenletesen a képkockákat",
     "bbs.ui.keyframes.duplicate": "Kulcskép(ek) megkettőzése",

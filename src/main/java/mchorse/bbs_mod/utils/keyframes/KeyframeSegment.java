@@ -75,7 +75,11 @@ public class KeyframeSegment <T>
 
         if (this.isSame())
         {
-            return factory.copy(this.a.getValue());
+            T value = factory.copy(this.a.getValue());
+
+            factory.resolve(this, value);
+
+            return value;
         }
 
         IInterp interp = this.a.getInterpolation();
@@ -85,7 +89,11 @@ public class KeyframeSegment <T>
             interp = auto.at(this.preA.getTick(), this.a.getTick(), this.b.getTick(), this.postB.getTick());
         }
 
-        return factory.copy(factory.interpolate(this.preA, this.a, this.b, this.postB, interp, this.x));
+        T value = factory.interpolate(this.preA, this.a, this.b, this.postB, interp, this.x);
+
+        factory.resolve(this, value);
+
+        return factory.copy(value);
     }
 
     public boolean isSame()

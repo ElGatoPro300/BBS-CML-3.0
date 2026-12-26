@@ -499,7 +499,8 @@ final class DopeSheetGraphRenderer
                 UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, x1, my, 5, extColor);
             }
 
-            int pointOffset = toRemove ? 4 : 3;
+            /* A keyframe that holds only some components is smaller */
+            int pointOffset = toRemove ? 4 : frame.keys.isAll() ? 3 : 2;
 
             UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, x1, my, pointOffset, c);
         }
@@ -511,9 +512,10 @@ final class DopeSheetGraphRenderer
             int c = sheet.selection.has(j) ? Colors.ACTIVE : 0;
             int mx = uiKeyframes.toGraphX(frame.getTick());
             int mc = c | Colors.A100;
-            IKeyframeShapeRenderer shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, mx, my, 2, mc);
+            int inner = frame.keys.isAll() ? 2 : 1;
+            IKeyframeShapeRenderer shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, mx, my, inner, mc);
 
-            shapeResult.renderKeyframeBackground(context, builder, matrix, mx, my, 2, mc);
+            shapeResult.renderKeyframeBackground(context, builder, matrix, mx, my, inner, mc);
         }
 
         BuiltBuffer built = builder.endNullable();

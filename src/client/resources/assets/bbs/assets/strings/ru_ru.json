@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Удалить ключевой(ые) кадр(ы)",
     "bbs.ui.keyframes.context.round": "Округлить тики кадров",
     "bbs.ui.keyframes.context.select_all": "Выбрать всё",
+    "bbs.ui.keyframes.context.shorten_rotations": "Направить вращения по кратчайшему пути",
     "bbs.ui.keyframes.context.simplify": "Упростить",
     "bbs.ui.keyframes.context.spread": "Равномерно раставить ключевые кадры",
     "bbs.ui.keyframes.duplicate": "Дублировать ключевой кадр(ы)",

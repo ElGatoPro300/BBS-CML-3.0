@@ -35,6 +35,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformKeys;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
@@ -601,6 +602,7 @@ public class UIReplaysEditorUtils
                 Keyframe<PoseTransform> limbKf = limbChannel.get(index);
 
                 limbKf.getInterpolation().copy(keyframe.getInterpolation());
+                TransformKeys.extractBone(keyframe, bone, limbKf);
                 limbKf.setShape(keyframe.getShape());
                 limbKf.setColor(keyframe.getColor() != null ? keyframe.getColor().copy() : null);
                 limbKf.setDuration(keyframe.getDuration());

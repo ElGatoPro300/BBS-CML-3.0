@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "移除關鍵幀",
     "bbs.ui.keyframes.context.round": "關鍵幀刻數取整",
     "bbs.ui.keyframes.context.select_all": "全選",
+    "bbs.ui.keyframes.context.shorten_rotations": "使旋轉沿最短路徑進行",
     "bbs.ui.keyframes.context.simplify": "簡化",
     "bbs.ui.keyframes.context.spread": "均勻分佈關鍵幀",
     "bbs.ui.keyframes.duplicate": "複製關鍵幀",

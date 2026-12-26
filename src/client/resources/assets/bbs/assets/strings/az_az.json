@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Açar kadrları sil",
     "bbs.ui.keyframes.context.round": "Açar kadrların tiklərini yuvarla",
     "bbs.ui.keyframes.context.select_all": "Hamısını seç",
+    "bbs.ui.keyframes.context.shorten_rotations": "Fırlanmaları ən qısa yola keçir",
     "bbs.ui.keyframes.context.simplify": "Sadələşdir",
     "bbs.ui.keyframes.context.spread": "Açar kadrları bərabər şəkildə dağıt",
     "bbs.ui.keyframes.duplicate": "Açar kadrları çoxalt",

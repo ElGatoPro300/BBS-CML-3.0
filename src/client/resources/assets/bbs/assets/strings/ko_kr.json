@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "키프레임 제거",
     "bbs.ui.keyframes.context.round": "키프레임 틱 반올림",
     "bbs.ui.keyframes.context.select_all": "모두 선택",
+    "bbs.ui.keyframes.context.shorten_rotations": "회전을 최단 경로로 변경",
     "bbs.ui.keyframes.context.simplify": "간소화",
     "bbs.ui.keyframes.context.spread": "키프레임 균등하게 분산",
     "bbs.ui.keyframes.duplicate": "키프레임 복제",

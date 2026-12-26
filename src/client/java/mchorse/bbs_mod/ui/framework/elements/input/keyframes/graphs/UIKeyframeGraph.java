@@ -19,7 +19,6 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 import net.minecraft.client.render.BufferBuilder;
@@ -50,7 +49,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         this.keyframes = keyframes;
         this.sheet = sheet;
 
-        this.yAxis = new Scale(this.keyframes.area, ScrollDirection.VERTICAL).inverse();
+        this.yAxis = new Scale(this.keyframes.contentArea, ScrollDirection.VERTICAL).inverse();
     }
 
     @Override
@@ -100,12 +99,34 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     {
         Keyframe owner = left ? this.previous(frame) : frame;
 
-        return owner != null && owner.getInterpolation().getInterp() == Interpolations.BEZIER;
+        return owner != null && this.interpolationOf(owner) == Interpolations.BEZIER;
     }
 
     protected boolean hasCustomCurve(Keyframe frame)
     {
         return false;
+    }
+
+    protected IInterp interpolationOf(Keyframe frame)
+    {
+        return frame.getInterpolation().getInterp();
+    }
+
+    /** The keyframes that are on the graph, in order (see {@link #isShown}). */
+    protected List<Keyframe> shownKeyframes()
+    {
+        return this.sheet.channel.getKeyframes();
+    }
+
+    /** @param index of the keyframe among the shown ones */
+    protected boolean isSelected(Keyframe frame, int index)
+    {
+        return this.sheet.selection.has(index);
+    }
+
+    protected int curveColor()
+    {
+        return this.sheet.color;
     }
 
     /* Graphing */
@@ -138,8 +159,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     {
         this.yAxis.set(0, 2);
 
-        KeyframeChannel channel = current.channel;
-        List<Keyframe> keyframes = channel.getKeyframes();
+        List<Keyframe> keyframes = this.shownKeyframes();
         int c = keyframes.size();
 
         double minY = Double.POSITIVE_INFINITY;
@@ -162,7 +182,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
 
             if (c == 1)
             {
-                minY = maxY = this.pointY(channel.get(0));
+                minY = maxY = this.pointY(keyframes.get(0));
             }
         }
 
@@ -175,7 +195,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         else
         {
             /* Spread apart vertically */
-            this.yAxis.viewOffset(minY, maxY, this.keyframes.area.h, 30);
+            this.yAxis.viewOffset(minY, maxY, this.keyframes.contentArea.h, 30);
         }
     }
 
@@ -209,7 +229,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             int x = this.keyframes.toGraphX(keyframe.getTick());
             int y = this.toGraphY(this.pointY(keyframe));
 
-            if (this.isNear(x, y, mouseX, 0))
+            if (this.isShown(keyframe) && this.isNear(x, y, mouseX, 0))
             {
                 this.sheet.selection.add(i);
             }
@@ -229,7 +249,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             int x = this.keyframes.toGraphX(keyframe.getTick());
             int y = this.toGraphY(this.pointY(keyframe));
 
-            if (area.isInside(x, y))
+            if (this.isShown(keyframe) && area.isInside(x, y))
             {
                 this.sheet.selection.add(i);
             }
@@ -340,6 +360,12 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         for (int i = 0; i < keyframes.size(); i++)
         {
             Keyframe keyframe = (Keyframe) keyframes.get(i);
+
+            if (!this.isShown(keyframe))
+            {
+                continue;
+            }
+
             int x = this.keyframes.toGraphX(keyframe.getTick());
             int y = this.toGraphY(this.pointY(keyframe));
 
@@ -442,7 +468,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             {
                 if (context.mouseWheel != 0D)
                 {
-                    this.yAxis.zoomAnchor(Scale.getAnchorY(context, this.keyframes.area), Math.copySign(this.yAxis.getZoomFactor(), context.mouseWheel));
+                    this.yAxis.zoomAnchor(Scale.getAnchorY(context, this.keyframes.contentArea), Math.copySign(this.yAxis.getZoomFactor(), context.mouseWheel));
                 }
             }
         }
@@ -663,7 +689,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             return;
         }
 
-        List keyframes = sheet.channel.getKeyframes();
+        List keyframes = this.shownKeyframes();
 
         if (keyframes.isEmpty())
         {
@@ -692,7 +718,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
 
             if (prev != null)
             {
-                IInterp interp = prev.getInterpolation().getInterp();
+                IInterp interp = this.interpolationOf(prev);
                 int px = this.keyframes.toGraphX(prev.getTick());
                 int py = this.toGraphY(this.pointY(prev));
 
@@ -758,7 +784,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             }
         }
 
-        lineBuilder.render(context.batcher, SolidColorLineRenderer.get(Colors.COLOR.set(Colors.setA(sheet.color, 1F))));
+        lineBuilder.render(context.batcher, SolidColorLineRenderer.get(Colors.COLOR.set(Colors.setA(this.curveColor(), 1F))));
 
         /* Render track bars (horizontal lines) */
 
@@ -778,7 +804,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             if (x1 != x2)
             {
                 int y1 = y - 8 + (forcedIndex % 2 == 1 ? -4 : 0);
-                int color = sheet.selection.has(i) ? Colors.WHITE :  Colors.setA(Colors.mulRGB(sheet.color, 0.9F), 0.75F);
+                int color = this.isSelected(frame, i) ? Colors.WHITE :  Colors.setA(Colors.mulRGB(this.curveColor(), 0.9F), 0.75F);
 
                 context.batcher.fillRect(builder, matrix, x1, y1 - 2, 1, 5, color, color, color, color);
                 context.batcher.fillRect(builder, matrix, x2, y1 - 2, 1, 5, color, color, color, color);
@@ -795,8 +821,8 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
                 isPointHover = isPointHover || this.keyframes.getGrabbingArea(context).isInside(x1, y);
             }
 
-            int kc = frame.getColor() != null ? frame.getColor().getRGBColor() | Colors.A100 : sheet.color;
-            int c = (sheet.selection.has(i) || isPointHover ? Colors.WHITE : kc) | Colors.A100;
+            int kc = frame.getColor() != null ? frame.getColor().getRGBColor() | Colors.A100 : this.curveColor();
+            int c = (this.isSelected(frame, i) || isPointHover ? Colors.WHITE : kc) | Colors.A100;
 
             if (toRemove)
             {
@@ -831,7 +857,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             Keyframe prev = j > 0 ? (Keyframe) keyframes.get(j - 1) : null;
             int y = this.toGraphY(this.pointY(frame));
 
-            int c = sheet.selection.has(j) ? Colors.ACTIVE : 0;
+            int c = this.isSelected(frame, j) ? Colors.ACTIVE : 0;
             int mx = this.keyframes.toGraphX(frame.getTick());
             int mc = c | Colors.A100;
             IKeyframeShapeRenderer shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, mx, y, 2, mc);

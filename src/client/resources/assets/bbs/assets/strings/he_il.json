@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "הסר מסגרות מפתח",
     "bbs.ui.keyframes.context.round": "סימון מסגרות מפתח עגול",
     "bbs.ui.keyframes.context.select_all": "בחר הכל",
+    "bbs.ui.keyframes.context.shorten_rotations": "העברת הסיבובים למסלול הקצר ביותר",
     "bbs.ui.keyframes.context.simplify": "פשט",
     "bbs.ui.keyframes.context.spread": "פזר את הפריימים העיקריים באופן שווה",
     "bbs.ui.keyframes.duplicate": "שכפול פריימים מרכזיים",

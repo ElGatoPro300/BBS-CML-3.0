@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "Xóa keyframe(s)",
     "bbs.ui.keyframes.context.round": "làm tròn keyframe' tick",
     "bbs.ui.keyframes.context.select_all": "Chọn tất cả",
+    "bbs.ui.keyframes.context.shorten_rotations": "Chuyển các phép xoay sang đường ngắn nhất",
     "bbs.ui.keyframes.context.simplify": "Đơn giản hóa",
     "bbs.ui.keyframes.context.spread": "Phân phối keyframe đều",
     "bbs.ui.keyframes.duplicate": "Nhân đôi khung hình chính",

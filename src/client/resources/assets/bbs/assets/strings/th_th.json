@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "ลบคีย์เฟรม(s)",
     "bbs.ui.keyframes.context.round": "ปัดตำแหน่งคีย์เฟรมให้เป็นจำนวนเต็ม",
     "bbs.ui.keyframes.context.select_all": "เลือกทั้งหมด",
+    "bbs.ui.keyframes.context.shorten_rotations": "ให้การหมุนใช้เส้นทางที่สั้นที่สุด",
     "bbs.ui.keyframes.context.simplify": "ลดความซับซ้อน",
     "bbs.ui.keyframes.context.spread": "จัดคีย์เฟรมให้กระจายเท่า ๆ กัน",
     "bbs.ui.keyframes.duplicate": "ทำสำเนาคีย์เฟรม",

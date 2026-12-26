@@ -4422,6 +4422,7 @@
     "bbs.ui.keyframes.context.remove": "حذف فریم(های) کلیدی",
     "bbs.ui.keyframes.context.round": "گرد کردن تیک کی‌فریم‌ها",
     "bbs.ui.keyframes.context.select_all": "انتخاب همه",
+    "bbs.ui.keyframes.context.shorten_rotations": "چرخش‌ها از کوتاه‌ترین مسیر انجام شوند",
     "bbs.ui.keyframes.context.simplify": "ساده‌سازی",
     "bbs.ui.keyframes.context.spread": "پخش مساوی کی‌فریم‌ها",
     "bbs.ui.keyframes.duplicate": "تکثیر کی‌فریم(ها)",
