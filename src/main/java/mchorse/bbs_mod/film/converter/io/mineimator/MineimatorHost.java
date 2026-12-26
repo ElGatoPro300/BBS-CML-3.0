@@ -2,9 +2,11 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
@@ -14,6 +16,9 @@ import java.util.List;
 /** An object of a project that is a form: the one of a replay, or a body part of another one. */
 final class MineimatorHost
 {
+    /** The opacity up to which an object is there only for what it covers. */
+    private static final double HARDLY_SEEN = 0.1D;
+
     final MineimatorNode node;
     final Form form;
     /** The bones of a model, or {@code null}. */
@@ -33,6 +38,11 @@ final class MineimatorHost
     final Vector3d start = new Vector3d();
     boolean straight = true;
     private final Vector3d offset;
+
+    private static double getDepth(MineimatorNode node)
+    {
+        return MineimatorProjectReader.number(node.timeline.data(), "depth", 0D);
+    }
 
     MineimatorHost(MineimatorNode node, MineimatorProp prop, MineimatorSkeleton skeleton, MineimatorHost holder, MineimatorSkeleton.Bone bone, MineimatorColors colors)
     {
@@ -59,6 +69,20 @@ final class MineimatorHost
     private Matrix4d createHold()
     {
         return this.skeleton == null ? this.getPlace() : this.skeleton.createHold();
+    }
+
+    /**
+     * Whether it opens a hole in what it hangs from. Mine-imator draws first what has a lower render depth, and what can hardly be seen still
+     * covers what comes later: rigs put it over the skin of a head so the eyes behind it show.
+     */
+    boolean isHole()
+    {
+        if (this.holder == null || getDepth(this.node) >= getDepth(this.holder.node) || !(this.form instanceof ModelForm))
+        {
+            return false;
+        }
+
+        return this.tint.getKeys().stream().allMatch((key) -> key.value()[3] <= HARDLY_SEEN);
     }
 
     void record(boolean first)

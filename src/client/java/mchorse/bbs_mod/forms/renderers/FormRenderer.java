@@ -586,7 +586,7 @@ public abstract class FormRenderer <T extends Form>
 
         try
         {
-            for (BodyPart part : this.form.parts.getAllTyped())
+            for (BodyPart part : BodyPartHoles.inDrawOrder(this.form))
             {
                 if (bones == null || bones.contains(part.bone.get()))
                 {

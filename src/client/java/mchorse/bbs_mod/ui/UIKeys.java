@@ -1478,6 +1478,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_PICK_DONE = L10n.lang("bbs.ui.forms.editors.modifiers.color.pick_done");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_PICK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.color.pick_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SECTION_PAINT = L10n.lang("bbs.ui.forms.editors.modifiers.color.section_paint");
+    public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_HALO_ONLY = L10n.lang("bbs.ui.forms.editors.modifiers.color.halo_only");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_MIX = L10n.lang("bbs.ui.forms.editors.modifiers.color.mix");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_SECTION_GLOW = L10n.lang("bbs.ui.forms.editors.modifiers.color.section_glow");
     public static final IKey FORMS_EDITORS_MODIFIERS_COLOR_VAR_INTENSITY = L10n.lang("bbs.ui.forms.editors.modifiers.var.color.intensity");
@@ -2162,6 +2163,8 @@ public class UIKeys
     public static final IKey FORMS_EDITOR_STATES_CATEGORY_MODIFIERS = L10n.lang("bbs.ui.forms.editor.states.category.modifiers");
     public static final IKey FORMS_EDITOR_STATES_CATEGORY_MODIFIERS_TOOLTIP = L10n.lang("bbs.ui.forms.editor.states.category.modifiers_tooltip");
     public static final IKey FORMS_EDITOR_TOGGLE_TREE = L10n.lang("bbs.ui.forms.editor.toggle_tree");
+    public static final IKey FORMS_EDITOR_HOLE = L10n.lang("bbs.ui.forms.editor.hole");
+    public static final IKey FORMS_EDITOR_HOLE_TOOLTIP = L10n.lang("bbs.ui.forms.editor.hole_tooltip");
     public static final IKey FORMS_EDITOR_USE_TARGET = L10n.lang("bbs.ui.forms.editor.use_target");
     public static final IKey FORMS_LIST_CONTEXT_FOCUS = L10n.lang("bbs.ui.forms.list.context.focus");
     public static final IKey FORMS_LIST_EDIT = L10n.lang("bbs.ui.forms.list.edit");

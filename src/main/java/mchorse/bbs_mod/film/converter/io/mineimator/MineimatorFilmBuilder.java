@@ -295,6 +295,11 @@ public final class MineimatorFilmBuilder
         /* What it lights has its color, but it takes none from the others */
         boolean light = MineimatorLights.isLight(host.node);
 
+        if (form.getParent() instanceof BodyPart part)
+        {
+            part.hole.set(host.isHole());
+        }
+
         this.write(replay, form.transform, host.place, MineimatorTracks::createTransform);
         this.write(replay, form.visible, host.visible, (value) -> value[0] > 0D);
 

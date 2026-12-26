@@ -61,6 +61,9 @@ public final class ModelFormUiPreview
         ModelFormDrawPipeline getDrawPipeline();
 
         void renderBodyParts(FormRenderingContext context);
+
+        /** Runs the draw of the body parts now when some of them open a hole in the model. */
+        void renderPartsFirst(Runnable draw);
     }
 
     private final Host host;
@@ -110,8 +113,9 @@ public final class ModelFormUiPreview
             MatrixStackUtils.multiply(stack, uiMatrix);
             stack.scale(scale, scale, scale);
 
-            FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            this.host.renderPartsFirst(() -> this.renderBodyParts(stack, context.getTransition()));
+            FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
 
             Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? GameRenderer::getRenderTypeEntityTranslucentCullProgram
@@ -121,19 +125,24 @@ public final class ModelFormUiPreview
             {
                 this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, stack, model, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, color, true, null, context.getTransition());
 
-                stack.push();
-                stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-                stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
-
-                this.host.renderBodyParts(new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
-                    .inUI());
-
-                stack.pop();
+                this.renderBodyParts(stack, context.getTransition());
             }
             stack.pop();
 
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
         }
+    }
+
+    private void renderBodyParts(MatrixStack stack, float transition)
+    {
+        stack.push();
+        stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
+        stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+
+        this.host.renderBodyParts(new FormRenderingContext()
+            .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, transition)
+            .inUI());
+
+        stack.pop();
     }
 }

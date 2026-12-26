@@ -310,7 +310,13 @@ What is not the same:
 
 Left out: exposure, gamma and tone mapping, which balance the lights of Mine-imator; color that is only taken away (`RGB_SUB`); and these colors on a single part of a model.
 
-Checked without the game. The formulas of both sides, written apart, on 40 random cameras: 0.001 on average for the color correction (0.028 at worst), 0.008 for the vignette (0.19 at worst, when it is smaller than the picture) and 0.0009 of the width for the lens (0.038 at worst). The depth of field, bloom, aberration, grain, glow and lights were not compared. The six real projects are built, saved and read, and their places did not change. **Not checked in game, nor side by side with a render of Mine-imator**, which this phase asked for.
+Checked without the game. The formulas of both sides, written apart, on 40 random cameras: 0.001 on average for the color correction (0.028 at worst), 0.008 for the vignette (0.19 at worst, when it is smaller than the picture) and 0.0009 of the width for the lens (0.038 at worst). The depth of field, bloom, aberration, grain, glow and lights were not compared. The six real projects are built, saved and read, and their places did not change. **Not compared side by side with a render of Mine-imator**, which this phase asked for.
+
+`bobicraft end` was played in game on 1.21.1, with shaders and without them, and three things were added:
+
+- **Objects that are only their glow** (`only_render_glow`): the glow modifier has *Halo only*. These halos add up instead of covering each other.
+- **Holes.** Mine-imator draws first what has a lower render depth, and what can hardly be seen (opacity up to 0.1) still covers what comes later. Rigs use it to show the eyes behind the skin of a head. A body part has *Opens a hole*: the parts are then drawn before the model, and the hole after them leaves only its depth.
+- **Colors of the lights** of IRL CAL, in [its blueprint](mineimator-irl-lights-blueprint.md).
 
 ## 5. Risks
 

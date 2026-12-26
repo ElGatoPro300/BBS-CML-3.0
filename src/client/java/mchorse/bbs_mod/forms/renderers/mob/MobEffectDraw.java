@@ -709,7 +709,10 @@ public final class MobEffectDraw
     {
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
-        this.drawPackPass(draw, consumers, bound, sorted, MobPackColorPass.shaderSteps(plan.shaderSteps(), draw.bounds(), draw.stack()), null, draw.light());
+        if (!plan.isHaloOnly())
+        {
+            this.drawPackPass(draw, consumers, bound, sorted, MobPackColorPass.shaderSteps(plan.shaderSteps(), draw.bounds(), draw.stack()), null, draw.light());
+        }
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {
@@ -724,6 +727,11 @@ public final class MobEffectDraw
 
             ModelGlowRenderer.get().capture(glow, layers, draw.bounds(), draw.stack(), ColorShaders.ENTITY, base,
                 (selected, shade, illumination) -> this.drawShaded(draw, consumers, bound, program, sorted, selected, shade, illumination));
+
+            if (layers.isHaloOnly())
+            {
+                continue;
+            }
 
             Color emission = base.copy();
             float magnitude = Math.min(65504F, Math.max(1F, Math.abs(glow.intensity())));

@@ -103,6 +103,10 @@ public final class ModelFormWorldDraw
         default void measureBodyParts(String bone, List<GeometryPiece.Part> out)
         {}
 
+        /** Draws the body parts now when some of them open a hole in the model. */
+        default void renderPartsFirst(FormRenderingContext context)
+        {}
+
         ModelFormDrawPipeline getDrawPipeline();
 
         void renderArmParts(FormRenderingContext context, String root);
@@ -271,6 +275,7 @@ public final class ModelFormWorldDraw
             }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            this.host.renderPartsFirst(context);
 
             if (context.isPicking())
             {

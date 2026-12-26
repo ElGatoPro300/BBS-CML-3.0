@@ -15,6 +15,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.effects.material.render.MaterialModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.BodyPartHoles;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
@@ -192,6 +193,18 @@ public final class ModelFormDrawPipeline
         GlintTable glintTable = GlintModifierPlans.tableOf(this.form);
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
+        if (BodyPartHoles.isHole(this.form))
+        {
+            if (!BBSRendering.isIrisShadowPass())
+            {
+                cutHole(this.meshPass.stampDraw(model, newStack, program, Color.white(), light, overlay, shapeKeys, textures, originalMaterials, materials));
+            }
+
+            this.endGeometry(gameRenderer, model);
+
+            return;
+        }
+
         OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
 
         /* The hulls of the meshes (the OBJ parts) follow the shape keys of this form */
@@ -226,13 +239,15 @@ public final class ModelFormDrawPipeline
 
         this.shellPass.bodyHidden = hidden;
 
-        boolean queued = this.softDraw.submit(request);
+        /* A halo is drawn at once: there is no surface to sort */
+        boolean haloOnly = stencilMap == null && colorPlan.isHaloOnly();
+        boolean queued = !haloOnly && this.softDraw.submit(request);
 
         if (!queued)
         {
             ModelFormSoftDraw.MeshDraw live = this.meshPass.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, bodyShells, shellTexture, elements, materials);
 
-            if (!model.culling && !ui && stencilMap == null && SoftOpacityPolicy.isSoft(color.a) && !BBSRendering.isIrisShadowPass())
+            if (!haloOnly && !model.culling && !ui && stencilMap == null && SoftOpacityPolicy.isSoft(color.a) && !BBSRendering.isIrisShadowPass())
             {
                 SoftReplay.of(model, newStack, true).run(live);
             }
@@ -279,15 +294,39 @@ public final class ModelFormDrawPipeline
             ModelPhysicsDebug.render(newStack, model.model, this.form, target == null ? 0 : target.getAge(), "");
         }
 
+        this.endGeometry(gameRenderer, model);
+
+        if (stencilMap == null && equipment)
+        {
+            this.equipmentPass.render(target, program, stack, model, color, light, ui, transition, glintTable);
+        }
+    }
+
+    private void endGeometry(GameRenderer gameRenderer, ModelInstance model)
+    {
         gameRenderer.getLightmapTextureManager().disable();
         gameRenderer.getOverlayTexture().teardownOverlayColor();
         RenderSystem.disableBlend();
 
         this.captureMatrices(model);
+    }
 
-        if (stencilMap == null && equipment)
+    /** Leaves only the depth of the draw, pulled toward the camera so the surface it is over does not show through it. */
+    private static void cutHole(Runnable draw)
+    {
+        RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.polygonOffset(-1F, -1F);
+        RenderSystem.enablePolygonOffset();
+
+        try
         {
-            this.equipmentPass.render(target, program, stack, model, color, light, ui, transition, glintTable);
+            draw.run();
+        }
+        finally
+        {
+            RenderSystem.disablePolygonOffset();
+            RenderSystem.polygonOffset(0F, 0F);
+            RenderSystem.colorMask(true, true, true, true);
         }
     }
 }
