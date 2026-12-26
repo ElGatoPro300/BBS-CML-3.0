@@ -39,6 +39,7 @@ import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
+import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -211,6 +212,7 @@ public abstract class FormRenderer <T extends Form>
 
         context.stack.push();
         context.world.push();
+        CopyRenderer.placeBodyPart(context, this.form);
         this.applyTransforms(context.stack, false, context.getTransition());
         this.applyTransforms(context.world, false, context.getTransition());
         this.applyCopyDelta(context);

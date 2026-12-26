@@ -33,31 +33,6 @@ public final class CopyAdapters
     {
     }
 
-    /**
-     * Trails of the stack that draw copies, in evaluation order (the nesting,
-     * outermost first): enabled ones with copies, and ones that were disabled
-     * a moment ago and are still fading out.
-     */
-    public static List<CopyGenerator> active(
-        List<Modifier> ordered,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
-    )
-    {
-        List<CopyGenerator> generators = new ArrayList<>();
-
-        for (Modifier modifier : ordered)
-        {
-            if (modifier instanceof CopyGenerator generator && generator.drawsCopies(ordered, context, maps, tick))
-            {
-                generators.add(generator);
-            }
-        }
-
-        return generators;
-    }
-
     /** Factor on the opacity of every copy of a Trail (the enabled fade times the envelope); see {@link TrailFactors#master}. */
     public static double master(TrailModifier trail, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
@@ -149,19 +124,39 @@ public final class CopyAdapters
         }
     }
 
-    /** The modifiers below the Trail of the copy, for the whole tree: they are applied to the group, not inside the form. */
-    public static void setResultSide(Form root, CopyGenerator generator, List<Modifier> ordered)
+    /**
+     * The same for the copy of a source: only what is copied reads the instance of the copy, and the rest of the actor is as it was at that moment.
+     *
+     * @param ticks by modifier, of any form
+     */
+    public static void setModifierTicks(Form root, CopySource source, Map<Modifier, Float> ticks, InstanceContext instance)
     {
-        applyResultSide(root, CopyPhases.resultSide(ordered, generator.modifier()), true);
+        setModifierTicks(root, ticks, source.isRoot() ? instance : null);
+
+        if (!source.isRoot())
+        {
+            setModifierTicks(source.form(), ticks, instance);
+        }
+    }
+
+    /**
+     * The modifiers below the Trail of the copy, for the whole tree: they are applied to the group, not inside the form.
+     *
+     * @param all everything the actor has copies of: what stands after any of its generators is not in the baked poses
+     */
+    public static void setResultSide(Form root, CopySource source, List<CopySource> all)
+    {
+        applyResultSide(root, source.resultSide(), true);
+        applyResultSide(root, CopySource.resultSides(all), false);
     }
 
     /**
      * The original: the modifiers after the Trail leave its solved pose and go on top of it, like in the copies, so the bake never
      * holds them. Its Form-scope transform keeps them inside (no group frame for the original).
      */
-    public static void armPoseResultSide(Form root, CopyGenerator generator, List<Modifier> ordered)
+    public static void armPoseResultSide(Form root, List<CopySource> all)
     {
-        applyResultSide(root, CopyPhases.resultSide(ordered, generator.modifier()), false);
+        applyResultSide(root, CopySource.resultSides(all), false);
     }
 
     private static void applyResultSide(Form form, Set<Modifier> resultSide, boolean group)
@@ -451,14 +446,15 @@ public final class CopyAdapters
 
         public static ShiftedFrames shift(Form root, double offset, float fallbackTick)
         {
-            return shift(root, offset, fallbackTick, null, null);
+            return shift(root, null, offset, fallbackTick, null, null);
         }
 
         /**
+         * @param source   what the copy is of ({@code null} only without {@code ticks} and {@code instance})
          * @param ticks    the tick of each modifier of the copy, armed before the Replay overlays run (may be {@code null})
          * @param instance the instance of the copy, armed with them (may be {@code null})
          */
-        public static ShiftedFrames shift(Form root, double offset, float fallbackTick, Map<Modifier, Float> ticks, InstanceContext instance)
+        public static ShiftedFrames shift(Form root, CopySource source, double offset, float fallbackTick, Map<Modifier, Float> ticks, InstanceContext instance)
         {
             ShiftedFrames frames = new ShiftedFrames(root);
 
@@ -488,7 +484,7 @@ public final class CopyAdapters
 
             if (ticks != null || instance != null)
             {
-                setModifierTicks(root, ticks, instance);
+                setModifierTicks(root, source, ticks, instance);
             }
 
             Saved first = frames.saved.get(0);

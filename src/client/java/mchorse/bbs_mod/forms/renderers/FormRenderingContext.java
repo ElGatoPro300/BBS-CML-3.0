@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
+import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
@@ -61,6 +62,9 @@ public class FormRenderingContext
     public List<MobStepGroup> stepGroups;
     /** Trail copies in the Limb scope: what the copy shows of each form; {@code null} for everything. */
     public CopyReach reach;
+    /** Trail copies of a body part: that body part, which takes the transform of the copy, and the state of the copy; {@code null} when they are of the whole actor. */
+    public Form copied;
+    public InstanceDrawState copiedState;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
     /** What the geometry modifiers of the form a body part hangs from do about it, while it is drawn. */
@@ -113,6 +117,8 @@ public class FormRenderingContext
         this.mobStates = null;
         this.skipBodyParts = false;
         this.reach = null;
+        this.copied = null;
+        this.copiedState = null;
         this.stepGroups = null;
         this.limbDeltas = null;
         this.drawEffects = null;
@@ -198,6 +204,8 @@ public class FormRenderingContext
         copy.mobStates = this.mobStates;
         copy.stepGroups = this.stepGroups;
         copy.reach = this.reach;
+        copy.copied = this.copied;
+        copy.copiedState = this.copiedState;
         copy.skipBodyParts = this.skipBodyParts;
         copy.limbDeltas = this.limbDeltas;
         copy.drawEffects = this.drawEffects;

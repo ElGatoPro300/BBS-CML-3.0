@@ -200,7 +200,11 @@ The Variables modifier exposes no instance variables; its declared variables are
 - Freeze snapshots of an inner Trail are taken relative to the outer copy's time (approximate).
 - Distance spacing: the path is the entity position plus the form transform translation, not rotated by the entity yaw and without bones; with a Time density below 1 the history window is not stretched, so very old copies may hide.
 - Per-limb transforms on a body part have no entry in the picker (section 5), and a rule on a bone the form no longer has does nothing (its target shows as missing).
-- A Trail or an Array **inside of a body part** leaves no copies: it has to be in the form of the actor, or in the film, with that body part ticked in the Limbs scope.
+- **A Trail or an Array inside of a body part** (in its own stack, so it goes with it when the body part is saved or copied) leaves copies of that body part, where the whole actor had it. Next to one in the actor or in the film with that body part ticked in the Limbs scope:
+  - Its limbs and *Include body parts* are the ones of the body part, and the transform of each copy (the step of an Array, a rule on `transform.*`) goes along the axes of what it hangs from.
+  - *Distance* spacing and the minimum travel still go by the way of the actor. For a body part that moves by itself, use *Time* spacing, and *Measure the limbs* for *Hide when still*.
+  - The copies of one generator do not have the ones of another: a Trail on the actor copies the tree, and not the Trail of the tree.
+  - Rules on it have to be in the same body part or above it.
 - A body part that hangs from a bone with a weight between 0 and 1 is drawn whole, without that opacity. Tick its base transform instead to fade it.
 - Copies of a body part alone do not have the Motion Lines or the ropes of what holds it.
 - Resource (link) overrides exist in the override layer, but no modifier exposes a link parameter yet.

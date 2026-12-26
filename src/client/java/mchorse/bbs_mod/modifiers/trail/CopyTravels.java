@@ -92,11 +92,11 @@ public final class CopyTravels implements TrailAxisProvider
     }
 
     /** From now on they went as far as they did; one that is not known goes as the form. */
-    public void measure(Form form, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Source source)
+    public void measure(CopySource from, Form form, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Source source)
     {
         for (TrailModifier trail : this.trails)
         {
-            this.travels.put(trail, source.of(bonesOf(form, CopyLimbFilter.reach(trail, form, context, maps, tick)), trail.breakDistance.get()));
+            this.travels.put(trail, source.of(bonesOf(form, CopyLimbFilter.reach(from, trail, form, context, maps, tick)), trail.breakDistance.get()));
         }
     }
 

@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
+import mchorse.bbs_mod.modifiers.trail.CopySource;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 
 import java.util.Collection;
@@ -90,7 +91,7 @@ public final class FilmModifierPlayback
      */
     public static void apply(Form form, Replay replay, float tick)
     {
-        apply(form, replay, tick, null, null);
+        apply(form, replay, tick, null, null, null);
     }
 
     /**
@@ -180,7 +181,7 @@ public final class FilmModifierPlayback
      * on the whole tree <em>before</em> the Replay overlays run, so the modifiers after the Trail
      * read the current tick and the rules of the copy reach them.
      */
-    public static void apply(Form form, Replay replay, float tick, Map<Modifier, Float> ticks, InstanceContext instance)
+    public static void apply(Form form, Replay replay, float tick, CopySource source, Map<Modifier, Float> ticks, InstanceContext instance)
     {
         if (form == null || replay == null)
         {
@@ -191,7 +192,7 @@ public final class FilmModifierPlayback
 
         if (ticks != null || instance != null)
         {
-            CopyAdapters.setModifierTicks(form, ticks, instance);
+            CopyAdapters.setModifierTicks(form, source, ticks, instance);
         }
 
         /* Once, at the root: nested forms are walked by the overlay itself. */

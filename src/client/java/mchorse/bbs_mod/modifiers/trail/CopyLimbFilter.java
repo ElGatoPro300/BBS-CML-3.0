@@ -10,12 +10,14 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,10 +46,24 @@ public final class CopyLimbFilter
 
     private final List<Runnable> restore = new ArrayList<>();
 
-    /** @return what the copies show at a tick, or {@code null} for everything (the scope is not Limbs) */
-    public static CopyReach reach(CopyGenerator generator, Form form, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    /**
+     * @param root the form of the actor
+     * @return what the copies of a generator of a source show at a tick, or {@code null} for everything (the scope is not Limbs)
+     */
+    public static CopyReach reach(CopySource source, CopyGenerator generator, Form root, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return generator.scope(context, maps, tick) != ModifierScope.LIMB ? null : new CopyReach(form, CopyReach.chosen(generator.modifier(), context, maps, tick), BONES);
+        if (generator.scope(context, maps, tick) != ModifierScope.LIMB)
+        {
+            return source.isRoot() ? null
+                : new CopyReach(root, Map.of(source.prefix() + LimbTarget.SELF_SEGMENT, 1F), BONES, generator.copiesBodyParts(context, maps, tick) ? null : source.form());
+        }
+
+        Map<String, Float> chosen = new HashMap<>();
+
+        /* The limbs of a generator are told from the form it is in */
+        CopyReach.chosen(generator.modifier(), context, maps, tick).forEach((limb, weight) -> chosen.put(source.prefix() + limb, weight));
+
+        return new CopyReach(root, chosen, BONES);
     }
 
     private static Map<String, String> bonesOf(Form form)

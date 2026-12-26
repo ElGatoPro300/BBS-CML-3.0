@@ -141,14 +141,20 @@ public final class CopyReach
     /** @param chosen by target id, from the root ({@link #chosen}) */
     public CopyReach(Form root, Map<String, Float> chosen, Bones bones)
     {
-        this.collect(root, "", 0F, chosen, bones);
+        this(root, chosen, bones, null);
+    }
+
+    /** @param alone a form that does not bring along what hangs from it, or {@code null} for none */
+    public CopyReach(Form root, Map<String, Float> chosen, Bones bones, Form alone)
+    {
+        this.collect(root, "", 0F, chosen, bones, alone);
     }
 
     /**
      * @param brought how much of the form comes along with what it hangs from
      * @return whether something is shown of it or of what hangs from it
      */
-    private boolean collect(Form form, String prefix, float brought, Map<String, Float> chosen, Bones bones)
+    private boolean collect(Form form, String prefix, float brought, Map<String, Float> chosen, Bones bones, Form alone)
     {
         float own = chosen.getOrDefault(prefix + LimbTarget.SELF_SEGMENT, 0F);
         float whole = Math.max(brought, own);
@@ -166,9 +172,9 @@ public final class CopyReach
         {
             if (part.getForm() != null)
             {
-                float brings = weights.getOrDefault(part.bone.get(), 0F) > HIDDEN ? 1F : whole;
+                float brings = weights.getOrDefault(part.bone.get(), 0F) > HIDDEN ? 1F : form == alone ? 0F : whole;
 
-                any |= this.collect(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), brings, chosen, bones);
+                any |= this.collect(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), brings, chosen, bones, alone);
             }
         }
 

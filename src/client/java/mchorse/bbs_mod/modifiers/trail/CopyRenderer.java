@@ -139,9 +139,10 @@ public final class CopyRenderer
      *
      * @param baseColor the colour the original is drawn with (opacity and tint multiply onto it)
      * @param baked     the baked poses to draw instead of solving again, or {@code null}
+     * @param source    what the copy is of; a body part takes the transform of the copy when it is drawn ({@link #placeBodyPart})
      * @param reach     what the copy shows of each form ({@link CopyLimbFilter#reach}), or {@code null} for everything
      */
-    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked, CopyReach reach)
+    public static void configure(FormRenderingContext copy, int baseColor, CopySource source, InstanceDrawState state, Map<Form, BakedPose> baked, CopyReach reach)
     {
         int color = Colors.mulA(baseColor, (float) state.alpha());
 
@@ -153,9 +154,35 @@ public final class CopyRenderer
         copy.color = color;
         copy.bakedPoses = baked;
         copy.reach = reach;
-        copy.limbDeltas = limbDeltas(form, state);
-        copy.skipBodyParts = state.skipBodyParts();
+        copy.limbDeltas = limbDeltas(source.form(), state);
+        /* A body part without its own is told by what the copy shows */
+        copy.skipBodyParts = source.isRoot() && state.skipBodyParts();
+        copy.copied = source.isRoot() ? null : source.form();
+        copy.copiedState = source.isRoot() ? null : state;
         copy.drawEffects = state.effects().isEmpty() ? null : new ArrayList<>(state.effects());
+    }
+
+    /** Places the copy of an actor in the stack, once it is where the actor was. The one of a body part is placed later ({@link #placeBodyPart}). */
+    public static void place(MatrixStack stack, CopySource source, InstanceDrawState state)
+    {
+        if (source.isRoot())
+        {
+            applyGroupPose(stack, source.form());
+            applyLocalTransform(stack, state);
+        }
+    }
+
+    /** The same for the copy of a body part, before its own transform: it is moved along the axes of what it hangs from, and turns and grows around its own place there. */
+    public static void placeBodyPart(FormRenderingContext context, Form form)
+    {
+        if (context.copied == form && context.copiedState != null)
+        {
+            InstanceDrawState state = context.copiedState;
+
+            context.stack.translate(state.translateX(), state.translateY(), state.translateZ());
+            applyGroupPose(context.stack, form);
+            applyLocalTransform(context.stack, state);
+        }
     }
 
     /**

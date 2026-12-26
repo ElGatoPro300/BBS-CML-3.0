@@ -44,10 +44,14 @@ public final class MotionBakes
     {
         float window = drawnWindow(root);
 
-        return window < 0F && ModifiersFeatures.isEnabled() && (measures(root.modifiers) || measures(root.modifierPlayback.getContextModifiers())) ? 0F : window;
+        return window < 0F && ModifiersFeatures.isEnabled() && (measures(root) || measures(root.modifierPlayback.getContextModifiers())) ? 0F : window;
     }
 
-    /** Only the Trails of the form of the actor draw copies of it. */
+    private static boolean measures(Form form)
+    {
+        return measures(form.modifiers) || form.parts.getAllTyped().stream().anyMatch((part) -> part.getForm() != null && measures(part.getForm()));
+    }
+
     private static boolean measures(ModifierStack stack)
     {
         return stack != null && stack.getAllTyped().stream().anyMatch((modifier) -> modifier instanceof TrailModifier trail && trail.measuresLimbs());

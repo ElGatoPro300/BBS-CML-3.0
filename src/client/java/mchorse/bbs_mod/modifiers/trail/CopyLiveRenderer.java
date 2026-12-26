@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
@@ -12,7 +13,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionScene;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -61,24 +61,73 @@ public final class CopyLiveRenderer
             return;
         }
 
-        TrailLiveState state = renderer.trailLive;
-        List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, null);
         float clock = living.age + partial;
-        List<CopyGenerator> trails = CopyAdapters.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        List<CopySource> sources = CopySource.of(form, null, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
-        if (trails.isEmpty())
+        forget(form, sources);
+
+        if (sources.isEmpty())
         {
-            state.reset();
             CopyAdapters.clearBake(form);
 
             return;
         }
 
+        CopyAdapters.disarmBake(form);
+
+        double window = 0D;
+
+        for (CopySource source : sources)
+        {
+            window = Math.max(window, renderCopies(form, source, sources, base, living, stack, partial, hold));
+        }
+
+        CopyAdapters.armBake(form, clock, window);
+        MotionBakes.reach(form, window);
+        CopyAdapters.armPoseResultSide(form, sources);
+    }
+
+    /** The past of the actor is kept by each form that copies something of it, for as long as it does. */
+    private static void forget(Form form, List<CopySource> sources)
+    {
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        if (renderer != null && sources.stream().noneMatch((source) -> source.form() == form))
+        {
+            renderer.trailLive.reset();
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                forget(part.getForm(), sources);
+            }
+        }
+    }
+
+    /** @return how far back the poses of the actor are needed for them, in ticks */
+    private static double renderCopies(
+        Form form, CopySource source, List<CopySource> sources, FormRenderingContext base, LivingEntity living, MatrixStack stack, float partial, StepLiveHold.Plan hold
+    )
+    {
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(source.form());
+
+        if (renderer == null)
+        {
+            return 0D;
+        }
+
+        TrailLiveState state = renderer.trailLive;
+        List<Modifier> ordered = source.ordered();
+        List<CopyGenerator> trails = source.generators();
+        float clock = living.age + partial;
+
         /* The position the original is drawn at is the interpolation up to tick age - 1 + partial. */
         float now = living.age - 1F + partial;
-        CopyGenerator generator = trails.get(0);
+        CopyGenerator generator = source.generator();
         CopyTravels axes = new CopyTravels((t, distance) -> distance ? state.pathAxis() : constantDensity(t), trails);
-        CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(form), null);
+        CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(source.form()), null);
         List<CopyNesting.Level> levels = CopyAdapters.levels(
             trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment
         );
@@ -108,12 +157,11 @@ public final class CopyLiveRenderer
             float travel = (float) Math.min(TrailLimbTravel.MAX_WINDOW, window + TrailLimbTravel.MARGIN);
 
             /* The motion is kept on the clock of the entity, one tick ahead of the one of the copies */
-            axes.measure(form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock, (bones, cut) -> MotionBakes.travel(form, MotionScene.live(clock), travel, bones, cut, now - clock));
+            axes.measure(source, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock, (bones, cut) -> MotionBakes.travel(form, MotionScene.live(clock), travel, bones, cut, now - clock));
         }
 
         /* The first age may have moved with the record: plan with the final one. */
         levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment);
-        CopyAdapters.disarmBake(form);
 
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
@@ -129,7 +177,7 @@ public final class CopyLiveRenderer
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
         double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
-        CopyReach reach = CopyLimbFilter.reach(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        CopyReach reach = CopyLimbFilter.reach(source, generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
          * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */
@@ -165,12 +213,10 @@ public final class CopyLiveRenderer
             double z = frozen && anchor.followsPosition() ? heldZ : pose[2];
             double yaw = frozen && anchor.followsRotation() ? heldYaw : pose[3];
 
-            draw(form, base, state.held(), generator, instance, reach, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
+            draw(form, base, state.held(), source, sources, instance, reach, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
         }
 
-        CopyAdapters.armBake(form, clock, window);
-        MotionBakes.reach(form, window);
-        CopyAdapters.armPoseResultSide(form, generator, ordered);
+        return window;
     }
 
     /** The jump in the path that is a cut, not travel: the one of the Trail (a default for any other generator). */
@@ -188,11 +234,10 @@ public final class CopyLiveRenderer
         Form form,
         FormRenderingContext base,
         TrailHistory<TrailLiveState.Held> heldHistory,
-        CopyGenerator generator,
+        CopySource source,
+        List<CopySource> sources,
         CopyInstance instance,
         CopyReach reach,
-        List<Modifier> ordered,
-        List<CopyGenerator> trails,
         MatrixStack stack,
         float clock,
         double dx,
@@ -204,12 +249,12 @@ public final class CopyLiveRenderer
         boolean moves
     )
     {
-        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, clock, ModifierKeyframeContext.FORM_DEFAULTS, null);
-        CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock, ticks, instance.context());
-        CopyAdapters.setModifierTicks(form, ticks, instance.context());
-        CopyAdapters.setResultSide(form, generator, ordered);
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(source.ordered(), source.generators(), instance, clock, ModifierKeyframeContext.FORM_DEFAULTS, null);
+        CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, source, instance.context().getTimeOffset(), clock, ticks, instance.context());
+        CopyAdapters.setModifierTicks(form, source, ticks, instance.context());
+        CopyAdapters.setResultSide(form, source, sources);
         CopyLimbFilter limbs = CopyLimbFilter.apply(reach);
-        InstanceDrawState state = CopyRenderer.stateOf(generator, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        InstanceDrawState state = CopyRenderer.stateOf(source.generator(), instance, source.ordered(), source.generators(), ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         FormRenderingContext copy = CopyAdapters.copyOf(base);
 
         /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at; a copy that keeps
@@ -217,7 +262,7 @@ public final class CopyLiveRenderer
         boolean live = instance.livePose();
         double at = (live ? clock - instance.poseLag() : clock - instance.context().getTimeOffset()) + poseShift;
 
-        CopyRenderer.configure(copy, base.color, form, state, CopyAdapters.bakedAt(form, at, reach, live), reach);
+        CopyRenderer.configure(copy, base.color, source, state, CopyAdapters.bakedAt(form, at, reach, live), reach);
         copy.mobStates = CopyAdapters.mobStatesAt(form, at, live);
 
         /* The bones of a mob that a Step in the Limb scope shows at another time: the copy replays the animation of that time for them */
@@ -244,13 +289,18 @@ public final class CopyLiveRenderer
         HeldScope scope = HeldScope.open(base.entity, held);
 
         stack.push();
-        stack.translate(dx + state.translateX(), dy + state.translateY(), dz + state.translateZ());
+        stack.translate(dx, dy, dz);
+
+        if (source.isRoot())
+        {
+            stack.translate(state.translateX(), state.translateY(), state.translateZ());
+        }
+
         stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) -yaw));
 
         Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
 
-        CopyRenderer.applyGroupPose(stack, form);
-        CopyRenderer.applyLocalTransform(stack, state);
+        CopyRenderer.place(stack, source, state);
 
         /* The animated items it holds are as far behind as its pose */
         float itemShift = ItemTimeShift.begin(live ? 0F : (float) (clock - at));

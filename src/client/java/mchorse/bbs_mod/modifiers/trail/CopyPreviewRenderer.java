@@ -10,7 +10,6 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionScene;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 
 import net.minecraft.client.util.math.MatrixStack;
@@ -49,10 +48,9 @@ public final class CopyPreviewRenderer
         }
 
         float now = frame.getTick();
-        List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, null);
-        List<CopyGenerator> trails = CopyAdapters.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        List<CopySource> sources = CopySource.of(form, null, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
-        if (trails.isEmpty())
+        if (sources.isEmpty())
         {
             CopyAdapters.clearBake(form);
 
@@ -61,43 +59,47 @@ public final class CopyPreviewRenderer
 
         CopyAdapters.disarmBake(form);
 
-        CopyGenerator generator = trails.get(0);
-        List<CopyNesting.Level> levels = CopyAdapters.levels(
-            trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, now, false,
-            new CopyEnvironment(
-                (t, distance) -> t.timeDensity.get() == 1F ? null : TrailAxis.scaled(t.timeDensity.get()),
-                CopyAdapters.formSize(form),
-                null
-            )
-        );
-        List<CopyInstance> plan = CopyNesting.plan(levels, now);
-        CopyReach reach = CopyLimbFilter.reach(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
-
         MotionScene scene = MotionBakes.window(form) < 0F ? null : LiveMotion.previewScene(form);
+        double window = 0D;
 
-        for (int i = reach != null && reach.isEmpty() ? 0 : plan.size() - 1; i >= 1; i--)
+        for (CopySource source : sources)
         {
-            CopyInstance instance = plan.get(i);
+            List<CopyNesting.Level> levels = CopyAdapters.levels(
+                source.generators(), source.ordered(), ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, now, false,
+                new CopyEnvironment(
+                    (t, distance) -> t.timeDensity.get() == 1F ? null : TrailAxis.scaled(t.timeDensity.get()),
+                    CopyAdapters.formSize(source.form()),
+                    null
+                )
+            );
+            List<CopyInstance> plan = CopyNesting.plan(levels, now);
+            CopyReach reach = CopyLimbFilter.reach(source, source.generator(), form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
-            if (instance.visible() && instance.alpha() > 0.001D)
+            for (int i = reach != null && reach.isEmpty() ? 0 : plan.size() - 1; i >= 1; i--)
             {
-                draw(form, context, generator, instance, reach, ordered, trails, now, scene);
+                CopyInstance instance = plan.get(i);
+
+                if (instance.visible() && instance.alpha() > 0.001D)
+                {
+                    draw(form, context, source, sources, instance, reach, now, scene);
+                }
             }
+
+            window = Math.max(window, CopyNesting.window(levels));
         }
 
-        CopyAdapters.armBake(form, now, CopyNesting.window(levels));
-        MotionBakes.reach(form, CopyNesting.window(levels));
-        CopyAdapters.armPoseResultSide(form, generator, ordered);
+        CopyAdapters.armBake(form, now, window);
+        MotionBakes.reach(form, window);
+        CopyAdapters.armPoseResultSide(form, sources);
     }
 
     private static void draw(
         Form form,
         FormRenderingContext context,
-        CopyGenerator generator,
+        CopySource source,
+        List<CopySource> sources,
         CopyInstance instance,
         CopyReach reach,
-        List<Modifier> ordered,
-        List<CopyGenerator> trails,
         float now,
         MotionScene scene
     )
@@ -105,20 +107,20 @@ public final class CopyPreviewRenderer
         double offset = now - instance.time();
         /* A copy that is the form as it is now with its pose behind (an Array) runs its frames and its clock that far behind; a stamp keeps its age */
         double lag = instance.livePose() && !instance.frozen() ? instance.poseLag() : offset;
-        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FORM_DEFAULTS, null);
-        CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, lag, now, ticks, instance.context());
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(source.ordered(), source.generators(), instance, now, ModifierKeyframeContext.FORM_DEFAULTS, null);
+        CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, source, lag, now, ticks, instance.context());
 
-        CopyAdapters.setModifierTicks(form, ticks, instance.context());
-        CopyAdapters.setResultSide(form, generator, ordered);
+        CopyAdapters.setModifierTicks(form, source, ticks, instance.context());
+        CopyAdapters.setResultSide(form, source, sources);
         CopyLimbFilter limbs = CopyLimbFilter.apply(reach);
-        InstanceDrawState state = CopyRenderer.stateOf(generator, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        InstanceDrawState state = CopyRenderer.stateOf(source.generator(), instance, source.ordered(), source.generators(), ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         FormRenderingContext copy = CopyAdapters.copyOf(context);
         MatrixStack stack = context.stack;
 
         /* A copy that keeps only its position reads the pose and the clock of the preview as they are now */
         boolean live = instance.livePose();
 
-        CopyRenderer.configure(copy, context.color, form, state, CopyAdapters.bakedAt(form, instance.poseTime(now), reach, live), reach);
+        CopyRenderer.configure(copy, context.color, source, state, CopyAdapters.bakedAt(form, instance.poseTime(now), reach, live), reach);
         copy.mobStates = CopyAdapters.mobStatesAt(form, instance.poseTime(now), live);
 
         if (!Float.isNaN(context.previewTick))
@@ -127,12 +129,15 @@ public final class CopyPreviewRenderer
         }
 
         stack.push();
-        stack.translate(state.translateX(), state.translateY(), state.translateZ());
+
+        if (source.isRoot())
+        {
+            stack.translate(state.translateX(), state.translateY(), state.translateZ());
+        }
 
         Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
 
-        CopyRenderer.applyGroupPose(stack, form);
-        CopyRenderer.applyLocalTransform(stack, state);
+        CopyRenderer.place(stack, source, state);
 
         if (scene != null)
         {
