@@ -1,12 +1,20 @@
 package mchorse.bbs_mod.modifiers.motion;
 
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
+import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
 
 /** What the modifiers that follow the motion of a form share: how they look at it, and the way by hand. */
 public abstract class MotionModifier extends Modifier
@@ -75,6 +83,64 @@ public abstract class MotionModifier extends Modifier
             manual,
             this.manualWorld.get()
         );
+    }
+
+    /**
+     * What each limb that was chosen has when a rule gives it a value of its own.
+     *
+     * @param prefix the body-part chain from the owner of the stack to the form being drawn
+     * @param all    what the modifier has, for the rest
+     * @param own    reads it for the target id of a limb ({@link #value})
+     * @return by the name of the limb, only the ones that are not as the modifier
+     */
+    protected final <T> Map<String, T> byLimb(String prefix, ModifierEnv env, PieceReach reach, T all, Function<String, T> own)
+    {
+        ModifierOverrides overrides = env.overrides();
+
+        if (overrides == null || overrides.isEmpty())
+        {
+            return Map.of();
+        }
+
+        Map<String, T> limbs = new HashMap<>();
+
+        for (String bone : reach.limbs().keySet())
+        {
+            limbs.put(bone, own.apply(prefix + LimbTarget.LIMB_SEGMENT + "/" + bone));
+        }
+
+        if (reach.self() > 0F)
+        {
+            limbs.put(LimbTarget.SELF_SEGMENT, own.apply(prefix + LimbTarget.SELF_SEGMENT));
+        }
+
+        limbs.values().removeIf(all::equals);
+
+        return Map.copyOf(limbs);
+    }
+
+    /**
+     * A parameter that a limb can have of its own: what the modifier has, and what the rules make of it there.
+     *
+     * @param limb the target id of the limb, or {@code null} for the one of the modifier
+     */
+    protected final float value(ModifierEnv env, String limb, ValueFloat param)
+    {
+        float value = this.keyedFloat(env, param.getId(), param.get());
+
+        return limb == null ? value : ModifierTargetOverrides.applyLimb(env.maps(), this.instanceId.get(), limb, param.getId(), value);
+    }
+
+    /** The same for one that is never under 0. */
+    protected final float positive(ModifierEnv env, String limb, ValueFloat param)
+    {
+        return Math.max(0F, this.value(env, limb, param));
+    }
+
+    /** The same for one that goes from 0 to 1. */
+    protected final float part(ModifierEnv env, String limb, ValueFloat param)
+    {
+        return Math.min(1F, this.positive(env, limb, param));
     }
 
     private MotionTolerance tolerance(ModifierEnv env)

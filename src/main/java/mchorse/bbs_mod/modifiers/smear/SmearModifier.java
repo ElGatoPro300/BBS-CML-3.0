@@ -4,12 +4,9 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.geometry.GeometryEffect;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTarget;
 import mchorse.bbs_mod.modifiers.geometry.IGeometryModifier;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.motion.MotionEntry;
 import mchorse.bbs_mod.modifiers.motion.MotionModifier;
 import mchorse.bbs_mod.modifiers.motion.MotionSettings;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
-import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.resources.Link;
@@ -17,7 +14,6 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /** Smear Frames: what moves fast is stretched back along the way it came, as the smears drawn by hand do. */
@@ -102,28 +98,9 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         MotionSettings motion = this.motion(env);
         MotionEntry entry = this.entry(env);
         SmearEffect all = this.effect(env, null, motion, strength, entry);
-        ModifierOverrides overrides = env.overrides();
+        Map<String, SmearEffect> limbs = this.byLimb(prefix, env, reach, all, (limb) -> this.effect(env, limb, motion, strength, entry));
 
-        if (overrides == null || overrides.isEmpty())
-        {
-            return all;
-        }
-
-        Map<String, SmearEffect> limbs = new HashMap<>();
-
-        for (String bone : reach.limbs().keySet())
-        {
-            limbs.put(bone, this.effect(env, prefix + LimbTarget.LIMB_SEGMENT + "/" + bone, motion, strength, entry));
-        }
-
-        if (reach.self() > 0F)
-        {
-            limbs.put(LimbTarget.SELF_SEGMENT, this.effect(env, prefix + LimbTarget.SELF_SEGMENT, motion, strength, entry));
-        }
-
-        limbs.values().removeIf(all::equals);
-
-        return limbs.isEmpty() ? all : new SmearByLimb(all, Map.copyOf(limbs));
+        return limbs.isEmpty() ? all : new SmearByLimb(all, limbs);
     }
 
     /** @param limb the target id of the limb whose values are read, or {@code null} for the ones of the modifier */
@@ -132,8 +109,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         return new SmearEffect(
             motion,
             SmearMode.fromId(this.mode.get()),
-            Math.max(0F, this.value(env, limb, this.amount)),
-            Math.max(0F, this.value(env, limb, this.maxLength)),
+            this.positive(env, limb, this.amount),
+            this.positive(env, limb, this.maxLength),
             this.part(env, limb, this.lead),
             this.part(env, limb, this.squash),
             this.noise(env),
@@ -194,19 +171,6 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         ModifierEnv then = env.withTick(env.tick() - age);
 
         return ModifierGate.open(this, then) && this.strengthAt(then) > 0F;
-    }
-
-    /** One of {@link SmearVariables#LIMB}: what the modifier has, and what the rules make of it on a limb. */
-    private float value(ModifierEnv env, String limb, ValueFloat param)
-    {
-        float value = this.keyedFloat(env, param.getId(), param.get());
-
-        return limb == null ? value : ModifierTargetOverrides.applyLimb(env.maps(), this.instanceId.get(), limb, param.getId(), value);
-    }
-
-    private float part(ModifierEnv env, String limb, ValueFloat param)
-    {
-        return Math.max(0F, Math.min(1F, this.value(env, limb, param)));
     }
 
     private SmearNoise noise(ModifierEnv env)

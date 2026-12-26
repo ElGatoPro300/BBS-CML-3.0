@@ -9,20 +9,18 @@ import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.smear.SmearCopies;
 import mchorse.bbs_mod.modifiers.smear.SmearMode;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
+import mchorse.bbs_mod.modifiers.smear.SmearVariables;
+import mchorse.bbs_mod.modifiers.types.motion.MotionLimbValues;
 import mchorse.bbs_mod.modifiers.types.motion.UIMotionModifierPanel;
-import mchorse.bbs_mod.modifiers.types.variables.LimbRule;
-import mchorse.bbs_mod.modifiers.ui.panel.ModifierHeaderAction;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -181,13 +179,10 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.addTypeControl(this.raggedSection);
     }
 
-    /** Without a stack to change there is no other modifier to make. It is lit while some limb has a value of its own made there. */
     @Override
-    protected List<ModifierHeaderAction> createHeaderActions()
+    protected MotionLimbValues limbValues()
     {
-        return this.stackEditor == null ? List.of() : List.of(new ModifierHeaderAction(
-            Icons.LIMB, SmearLimbsMenu.label(), this::openLimbs, () -> this.smear != null && !LimbRule.of(this.smear, this.hostModifiers()).isEmpty()
-        ));
+        return new MotionLimbValues(SmearLabels.own("by_limb_title"), SmearLabels.own("by_limb_change"), SmearVariables.LIMB.params().stream().map(MotionLimbValues.Value::of).toList());
     }
 
     /** Without a stack to change there is no other modifier to make. */
@@ -197,25 +192,12 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         return element == this.copies ? this.stackEditor != null : super.showsTypeControl(element);
     }
 
-    private void openLimbs(UIContext context)
-    {
-        if (this.smear != null)
-        {
-            SmearLimbsMenu.open(context, this.form, this.smear, this.hostModifiers(), this.hostKeys(), this.stackEditor);
-        }
-    }
-
     private void openCopies()
     {
         if (this.smear != null && this.stackEditor != null)
         {
             SmearCopiesMenu.change(this.getContext(), this.form, this.smear, this.hostModifiers(), this.hostKeys(), this.stackEditor);
         }
-    }
-
-    private ModifierKeyframeMaps hostKeys()
-    {
-        return this.animatableSink == null ? null : this.animatableSink.getMaps();
     }
 
     private boolean isCurved()

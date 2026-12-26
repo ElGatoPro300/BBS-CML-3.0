@@ -1,13 +1,17 @@
 package mchorse.bbs_mod.modifiers.motionlines;
 
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.motion.MotionModifier;
+import mchorse.bbs_mod.modifiers.motion.MotionSettings;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+
+import java.util.Map;
 
 /** Motion Lines: streaks behind what moves fast, along the way it came. The form itself is left as it is. */
 public class MotionLinesModifier extends MotionModifier implements IMotionLinesModifier
@@ -94,29 +98,32 @@ public class MotionLinesModifier extends MotionModifier implements IMotionLinesM
             return;
         }
 
-        MotionLinesSettings settings = this.settings(env, strength);
+        MotionSettings motion = this.motion(env);
+        MotionLinesSettings all = this.settings(env, null, motion, strength);
+        Map<String, MotionLinesSettings> limbs = this.byLimb(target.prefix(), env, reach, all, (limb) -> this.settings(env, limb, motion, strength));
 
         /* Nothing to see: the past is not kept for it */
-        if (settings.count() > 0 && settings.length() > 0F && settings.width() > 0F && (settings.startColor() | settings.endColor()) >>> 24 != 0)
+        if (all.isSeen() || limbs.values().stream().anyMatch(MotionLinesSettings::isSeen))
         {
-            target.table().contribute(this.instanceId.get(), settings, reach, this.renderLayers.reach());
+            target.table().contribute(new MotionLinesTable.Entry(this.instanceId.get(), all, limbs, reach, this.renderLayers.reach()));
         }
     }
 
-    private MotionLinesSettings settings(ModifierEnv env, float strength)
+    /** @param limb the target id of the limb whose values are read, or {@code null} for the ones of the modifier */
+    private MotionLinesSettings settings(ModifierEnv env, String limb, MotionSettings motion, float strength)
     {
         return new MotionLinesSettings(
-            this.motion(env),
-            Math.round(Math.min(MAX_COUNT, this.positive(env, this.count))),
-            this.positive(env, this.length),
-            this.positive(env, this.maxLength),
-            this.part(env, this.lengthRandom),
-            this.positive(env, this.width),
-            this.part(env, this.taper),
-            this.positive(env, this.spread),
-            this.positive(env, this.gap),
-            this.keyedColor(env.keyContext(), env.maps(), "start_color_", env.tick(), this.startColorR, this.startColorG, this.startColorB, this.startColorA),
-            this.keyedColor(env.keyContext(), env.maps(), "end_color_", env.tick(), this.endColorR, this.endColorG, this.endColorB, this.endColorA),
+            motion,
+            Math.round(Math.min(MAX_COUNT, this.positive(env, limb, this.count))),
+            this.positive(env, limb, this.length),
+            this.positive(env, limb, this.maxLength),
+            this.part(env, limb, this.lengthRandom),
+            this.positive(env, limb, this.width),
+            this.part(env, limb, this.taper),
+            this.positive(env, limb, this.spread),
+            this.positive(env, limb, this.gap),
+            this.color(env, limb, this.startColorR, this.startColorG, this.startColorB, this.startColorA),
+            this.color(env, limb, this.endColorR, this.endColorG, this.endColorB, this.endColorA),
             MotionLinesColor.fromId(this.colorSource.get()) == MotionLinesColor.TEXTURE,
             Math.round(this.keyedFloat(env, "seed", this.seed.get())),
             this.luminous.get(),
@@ -124,13 +131,8 @@ public class MotionLinesModifier extends MotionModifier implements IMotionLinesM
         );
     }
 
-    private float positive(ModifierEnv env, ValueFloat param)
+    private int color(ModifierEnv env, String limb, ValueFloat r, ValueFloat g, ValueFloat b, ValueFloat a)
     {
-        return Math.max(0F, this.keyedFloat(env, param.getId(), param.get()));
-    }
-
-    private float part(ModifierEnv env, ValueFloat param)
-    {
-        return Math.min(1F, this.positive(env, param));
+        return ModifierColor.pack(this.value(env, limb, r), this.value(env, limb, g), this.value(env, limb, b), this.value(env, limb, a));
     }
 }

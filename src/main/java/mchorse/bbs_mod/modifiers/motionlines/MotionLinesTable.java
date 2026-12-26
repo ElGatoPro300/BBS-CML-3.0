@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /** The motion lines the modifiers of a form ask for in one frame, in stack order. Zero-UI. */
 public final class MotionLinesTable
@@ -21,19 +22,44 @@ public final class MotionLinesTable
 
     /**
      * @param modifier the instance id of the modifier it comes from
+     * @param all      how its lines are
+     * @param limbs    how they are on the chosen limbs that have values of their own, by the name of the limb. All of them look at the motion in the same way
      * @param reach    the pieces of the form the lines leave from
      * @param layers   the render layers the lines belong to
      */
-    public record Entry(String modifier, MotionLinesSettings settings, PieceReach reach, RenderLayerReach layers)
-    {}
+    public record Entry(String modifier, MotionLinesSettings all, Map<String, MotionLinesSettings> limbs, PieceReach reach, RenderLayerReach layers)
+    {
+        public Entry
+        {
+            limbs = Map.copyOf(limbs);
+        }
+
+        /** @param limb the one that brings a piece in ({@link PieceReach.Piece#limb}) */
+        public MotionLinesSettings settings(String limb)
+        {
+            return this.limbs.getOrDefault(limb, this.all);
+        }
+
+        /** The same without what was chosen in the Limb scope. */
+        Entry formOnly()
+        {
+            return new Entry(this.modifier, this.all, Map.of(), this.reach.formOnly(), this.layers);
+        }
+
+        /** What a body part that hangs from a piece has as one of its own. */
+        Entry apart(PieceReach.Piece piece)
+        {
+            return new Entry(this.modifier, this.settings(piece.limb()), Map.of(), PieceReach.whole(piece.weight()), this.layers);
+        }
+    }
 
     private final List<Entry> entries = new ArrayList<>();
 
-    public void contribute(String modifier, MotionLinesSettings settings, PieceReach reach, RenderLayerReach layers)
+    public void contribute(Entry entry)
     {
-        if (!reach.isNone())
+        if (!entry.reach().isNone())
         {
-            this.entries.add(new Entry(modifier, settings, reach, layers));
+            this.entries.add(entry);
         }
     }
 
@@ -54,7 +80,7 @@ public final class MotionLinesTable
 
         for (Entry entry : this.entries)
         {
-            window = Math.max(window, entry.settings().motion().reach());
+            window = Math.max(window, entry.all().motion().reach());
         }
 
         return window;

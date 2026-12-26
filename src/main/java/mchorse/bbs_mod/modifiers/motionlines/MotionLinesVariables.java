@@ -2,12 +2,13 @@ package mchorse.bbs_mod.modifiers.motionlines;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.motion.MotionVariables;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** The variables a Motion Lines exposes: every keyed parameter. Its lines are not copies of the form, so none of them has variables of its own. */
+/** The variables a Motion Lines exposes: every keyed parameter, and some of them by limb. Its lines are not copies of the form, so none of them has variables of its own. */
 public final class MotionLinesVariables
 {
     private static final String MODIFIERS = "bbs.ui.forms.editors.modifiers.";
@@ -15,6 +16,18 @@ public final class MotionLinesVariables
     private static final String TIP = PREFIX + "tip.";
 
     public static final List<ExposedVariable> ALL = all(new MotionLinesModifier());
+
+    /** What a limb can have of its own, for the pieces that are there because it was chosen. */
+    public static final ExposedVariableFamily LIMB = new ExposedVariableFamily(
+        "limb", ALL.stream().filter((variable) -> isOfLimb(variable.id())).toList(),
+        MODIFIERS + "var.shake.limb.title", MODIFIERS + "var.overlay_pose.limb.name", PREFIX + "limb_description"
+    );
+
+    /** How the lines are; how they look at the motion and their seed are the same for all. */
+    private static boolean isOfLimb(String id)
+    {
+        return id.startsWith("start_color_") || id.startsWith("end_color_") || List.of("count", "length", "max_length", "length_random", "width", "taper", "spread", "gap").contains(id);
+    }
 
     private MotionLinesVariables()
     {}

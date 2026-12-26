@@ -44,7 +44,7 @@ public final class MotionLinesRenderer
 
         for (MotionLines.Group group : lines.groups())
         {
-            MotionLinesSettings settings = group.entry().settings();
+            MotionLinesSettings settings = group.settings();
             int average = settings.textured() ? renderer.averageColor() : -1;
             int start = average < 0 ? settings.startColor() : StripDraw.tinted(settings.startColor(), 1F, Colors.opaque(average));
             int end = average < 0 ? settings.endColor() : StripDraw.tinted(settings.endColor(), 1F, Colors.opaque(average));

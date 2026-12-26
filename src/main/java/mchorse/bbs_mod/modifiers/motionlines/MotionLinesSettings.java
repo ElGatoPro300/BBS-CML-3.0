@@ -22,4 +22,10 @@ public record MotionLinesSettings(
     MotionSettings motion, int count, float length, float maxLength, float lengthRandom, float width, float taper, float spread, float gap,
     int startColor, int endColor, boolean textured, int seed, boolean luminous, float strength
 )
-{}
+{
+    /** Whether there is anything to see of the lines. */
+    public boolean isSeen()
+    {
+        return this.count > 0 && this.length > 0F && this.width > 0F && (this.startColor | this.endColor) >>> 24 != 0;
+    }
+}

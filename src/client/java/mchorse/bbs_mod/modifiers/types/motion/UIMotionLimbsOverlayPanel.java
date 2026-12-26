@@ -1,12 +1,9 @@
-package mchorse.bbs_mod.modifiers.types.smear;
+package mchorse.bbs_mod.modifiers.types.motion;
 
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.l10n.L10n;
-import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
-import mchorse.bbs_mod.modifiers.smear.SmearModifier;
-import mchorse.bbs_mod.modifiers.smear.SmearVariables;
-import mchorse.bbs_mod.modifiers.types.motion.MotionLabels;
+import mchorse.bbs_mod.modifiers.motion.MotionModifier;
 import mchorse.bbs_mod.modifiers.types.variables.LimbRulesEdit;
+import mchorse.bbs_mod.modifiers.ui.limb.ModifierLimbChooser;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -24,18 +21,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** The window of {@link SmearLimbsMenu}: which bones, which of their values, and whether they share them. */
-final class UISmearLimbsOverlayPanel extends UIOverlayPanel
+/** The window of {@link MotionLimbsMenu}: which bones, which of their values, and whether they share them. */
+final class UIMotionLimbsOverlayPanel extends UIOverlayPanel
 {
     private static final int MARGIN = 6;
     private static final int FOOTER = 32;
 
     private final Form form;
-    private final SmearLimbChooser chooser;
-    private final UIText nested = new UIText().text(SmearLabels.own("by_limb_nested")).color(Colors.ORANGE, true);
+    private final ModifierLimbChooser chooser;
+    private final UIText nested = new UIText().text(MotionLabels.own("by_limb_nested")).color(Colors.ORANGE, true);
     private final UIToggle separate;
     private final UIToggle together;
-    private final Map<String, UIToggle> params = new LinkedHashMap<>();
+    private final Map<MotionLimbValues.Value, UIToggle> values = new LinkedHashMap<>();
     private final UIButton confirm;
     private final UIScrollView rows;
     private final Consumer<Choice> callback;
@@ -44,29 +41,30 @@ final class UISmearLimbsOverlayPanel extends UIOverlayPanel
     record Choice(List<String> limbs, List<String> params, boolean together, boolean separate)
     {}
 
-    UISmearLimbsOverlayPanel(Form form, SmearModifier smear, LimbRulesEdit edit, Consumer<Choice> callback)
+    UIMotionLimbsOverlayPanel(MotionLimbValues values, Form form, MotionModifier motion, LimbRulesEdit edit, Consumer<Choice> callback)
     {
-        super(SmearLabels.own("by_limb_title"));
+        super(values.title());
 
         this.form = form;
         this.callback = callback;
-        this.chooser = new SmearLimbChooser(form, edit.limbs(), this::sync);
-        this.separate = new UIToggle(MotionLabels.own("separate_bones"), smear.separateBones.get(), (b) -> this.sync());
+        this.chooser = new ModifierLimbChooser(form, edit.limbs(), this::sync);
+        this.separate = new UIToggle(MotionLabels.own("separate_bones"), motion.separateBones.get(), (b) -> this.sync());
         this.separate.tooltip(MotionLabels.tip("separate_bones"));
-        this.together = new UIToggle(SmearLabels.own("by_limb_together"), false, null);
-        this.together.tooltip(SmearLabels.tip("by_limb_together"));
+        this.together = new UIToggle(MotionLabels.own("by_limb_together"), false, null);
+        this.together.tooltip(MotionLabels.tip("by_limb_together"));
         this.confirm = new UIButton(UIKeys.GENERAL_OK, (b) -> this.confirm());
 
         Set<String> own = edit.params();
 
-        this.rows = UI.scrollView(5, MARGIN, new UIText().text(SmearLabels.own("by_limb_intro")), this.chooser.selector, this.nested, this.separate, UI.label(SmearLabels.own("by_limb_animate")));
+        this.rows = UI.scrollView(5, MARGIN, new UIText().text(MotionLabels.own("by_limb_intro")), this.chooser.selector, this.nested, this.separate, UI.label(MotionLabels.own("by_limb_animate")));
 
-        for (ExposedVariable variable : SmearVariables.LIMB.params())
+        for (MotionLimbValues.Value value : values.values())
         {
-            UIToggle toggle = new UIToggle(L10n.lang(variable.nameKey()), own.isEmpty() ? variable.id().equals("amount") : own.contains(variable.id()), null);
+            boolean marked = own.isEmpty() ? value == values.values().get(0) : value.params().stream().anyMatch(own::contains);
+            UIToggle toggle = new UIToggle(value.name(), marked, null);
 
-            toggle.tooltip(L10n.lang(variable.descriptionKey()));
-            this.params.put(variable.id(), toggle);
+            toggle.tooltip(value.tip());
+            this.values.put(value, toggle);
             this.rows.add(toggle);
         }
 
@@ -100,11 +98,11 @@ final class UISmearLimbsOverlayPanel extends UIOverlayPanel
 
         List<String> chosen = new ArrayList<>();
 
-        this.params.forEach((param, toggle) ->
+        this.values.forEach((value, toggle) ->
         {
             if (toggle.getValue())
             {
-                chosen.add(param);
+                chosen.addAll(value.params());
             }
         });
 

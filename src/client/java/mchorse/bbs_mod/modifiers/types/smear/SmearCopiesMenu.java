@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.smear.SmearCopies;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
+import mchorse.bbs_mod.modifiers.types.motion.MotionLabels;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierStackEditor;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierCompanionFoldPolicy;
@@ -78,7 +79,7 @@ public final class SmearCopiesMenu
                 return;
             }
 
-            UIOverlay.addOverlay(context, new UIConfirmOverlayPanel(label(true), SmearLabels.own("by_limb_lose").format(String.join(", ", losses)), (confirmed) ->
+            UIOverlay.addOverlay(context, new UIConfirmOverlayPanel(label(true), MotionLabels.own("by_limb_lose").format(String.join(", ", losses)), (confirmed) ->
             {
                 if (confirmed)
                 {

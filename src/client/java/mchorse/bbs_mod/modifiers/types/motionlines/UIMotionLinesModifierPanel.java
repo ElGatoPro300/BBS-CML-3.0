@@ -3,9 +3,12 @@ package mchorse.bbs_mod.modifiers.types.motionlines;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesColor;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesModifier;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesVariables;
+import mchorse.bbs_mod.modifiers.types.motion.MotionLimbValues;
 import mchorse.bbs_mod.modifiers.types.motion.UIMotionModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierColorChannels;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
@@ -24,6 +27,9 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.function.Function;
 
 /** The inspector of {@link MotionLinesModifier}: how many lines and how long, what they look like, and then the motion they follow. */
@@ -52,6 +58,11 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
     private UIElement[] colorRows;
     private MotionLinesModifier lines;
     private boolean filling;
+
+    private static MotionLimbValues.Value colorValue(String prefix, String name)
+    {
+        return new MotionLimbValues.Value(MotionLinesLabels.own(name), MotionLinesLabels.tip(name), List.of(prefix + "r", prefix + "g", prefix + "b", prefix + "a"));
+    }
 
     public UIMotionLinesModifierPanel()
     {
@@ -129,6 +140,28 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
     protected String sectionPrefix()
     {
         return "motion_lines";
+    }
+
+    /** A color is one thing to mark, and four values. */
+    @Override
+    protected MotionLimbValues limbValues()
+    {
+        List<MotionLimbValues.Value> values = new ArrayList<>();
+
+        for (ExposedVariable variable : MotionLinesVariables.LIMB.params())
+        {
+            if (!variable.id().startsWith(START) && !variable.id().startsWith(END))
+            {
+                values.add(MotionLimbValues.Value.of(variable));
+            }
+        }
+
+        /* How long they are is the first thing to change by limb, as the amount of a smear */
+        values.sort(Comparator.comparing((value) -> !value.params().contains("length")));
+        values.add(colorValue(START, "start_color"));
+        values.add(colorValue(END, "end_color"));
+
+        return new MotionLimbValues(MotionLinesLabels.own("by_limb_title"), MotionLinesLabels.own("by_limb_change"), values);
     }
 
     @Override

@@ -133,7 +133,7 @@ public class ModifierTypeContractCheck
         GeometryTable geometry = tables.get(GeometryTable.CAPABILITY);
         String shapes = geometry == null ? "" : geometry.entries().stream().map((entry) -> entry.effect().toString()).toList().toString();
         MotionLinesTable motionLines = tables.get(MotionLinesTable.CAPABILITY);
-        String lines = motionLines == null ? "" : motionLines.entries().stream().map((entry) -> entry.settings().toString()).toList().toString();
+        String lines = motionLines == null ? "" : motionLines.entries().stream().map((entry) -> entry.all().toString()).toList().toString();
 
         return transform.translate + " " + transform.scale + " " + transform.rotate + " " + values + " " + ropes + " " + shapes + " " + lines;
     }

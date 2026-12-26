@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.motionlines;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.motion.MotionModifierType;
@@ -75,5 +76,11 @@ public class MotionLinesModifierType extends MotionModifierType
     public List<ExposedVariable> getExposedVariables()
     {
         return MotionLinesVariables.ALL;
+    }
+
+    @Override
+    public List<ExposedVariableFamily> getVariableFamilies()
+    {
+        return List.of(MotionLinesVariables.LIMB);
     }
 }

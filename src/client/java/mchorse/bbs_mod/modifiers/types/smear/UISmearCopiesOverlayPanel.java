@@ -2,6 +2,8 @@ package mchorse.bbs_mod.modifiers.types.smear;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.smear.SmearCopies;
+import mchorse.bbs_mod.modifiers.types.motion.MotionLabels;
+import mchorse.bbs_mod.modifiers.ui.limb.ModifierLimbChooser;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -30,7 +32,7 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
     private static final int MAX_COPIES = 100;
 
     private final Form form;
-    private final SmearLimbChooser chooser;
+    private final ModifierLimbChooser chooser;
     private final UIText parts = new UIText().text(SmearLabels.own("copies_parts")).color(Colors.ORANGE, true);
     private final UITrackpad copies = new UITrackpad();
     private final UITrackpad separation = new UITrackpad();
@@ -46,7 +48,7 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
         this.form = form;
         this.callback = callback;
         /* What hangs from a marked bone goes along with it, and comes back when it is applied */
-        this.chooser = new SmearLimbChooser(form, ModifierLimbTreeFiller.outermost(form, edit.limbs()), this::sync);
+        this.chooser = new ModifierLimbChooser(form, ModifierLimbTreeFiller.outermost(form, edit.limbs()), this::sync);
         this.copies.limit(1D, MAX_COPIES, true);
         this.copies.setValue(edit.copies());
         this.separation.limit(0D);
@@ -58,7 +60,7 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
             5, MARGIN, new UIText().text(SmearLabels.own("copies_intro")), this.chooser.selector, this.parts,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies),
             UI.labelRow(SmearLabels.own("copies_separation"), this.separation),
-            UI.label(SmearLabels.own("by_limb_animate"))
+            UI.label(MotionLabels.own("by_limb_animate"))
         );
 
         Set<SmearCopies.Value> animated = edit.values();

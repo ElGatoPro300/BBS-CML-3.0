@@ -1,6 +1,6 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1 and ML2 are done** (sections 50 and 51), so it can be tried in the game; ML3 is next.
+> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1, ML2 and ML2b are done** (sections 50 to 52), so it can be tried in the game; ML3 is next.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -716,6 +716,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF16** ✅ | The guided menu *Smear with copies*: create, change, one undo step, the 22 languages (section 47.3) | **Medium** · reasoning medium |
 | **ML1** ✅ | Lines: domain and drawing in the world (section 50) | **Medium** · reasoning medium |
 | **ML2** ✅ | Type registered, panel, tracks, variables, the 22 languages (section 51). **First phase of the lines that can be tried in the game** | **Medium** · reasoning low |
+| **ML2b** ✅ | Values by limb, as the Smear has, and the window that makes them, shared by both (section 52) | **Medium** · reasoning medium |
 | **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
 | **ML4** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
 
@@ -1227,7 +1228,7 @@ Asked for by the author on 2026-12-24, before SF8. It makes it easy to smear som
 - **It goes on using the same Variables modifier** when all its bones or values are changed for others, and takes it out when nothing is left in it. Until the review of 2026-12-24 it left it empty and made another one.
 - **There is no hidden state.** The two modifiers do not know they came from a menu, so they can be edited, copied and saved as a preset like any others.
 
-**Classes.** `LimbRule` and `LimbRulesEdit` (domain) do all of it and know nothing of the Smear, so Motion Lines can have the same menu in ML2. `SmearLimbsMenu` is the flow, and `ModifierStackEditor` lets an inspector change more than one modifier.
+**Classes.** `LimbRule` and `LimbRulesEdit` (domain) do all of it and know nothing of the Smear, so Motion Lines can have the same menu in ML2. `MotionLimbsMenu` (`SmearLimbsMenu` until ML2b) is the flow, and `ModifierStackEditor` lets an inspector change more than one modifier.
 
 **Limits:**
 
@@ -1972,7 +1973,7 @@ Sending the vertices is not in it, and neither is making the strips.
 - **Panel** (`UIMotionLinesModifierPanel` over `UIMotionModifierPanel`): *Lines* (count, length, maximum length, length variation, seed), *Shape* (width, taper, spread, gap), *Colors* (start, end, source, luminous), and then the shared *Motion*, *Tolerance*, *Direction* and *Separate bones*.
 - **A colour is one control and four tracks**, and one undo step. With *Average of the texture* on a form that has none (a video, a framebuffer, an image without a texture) a notice says that the lines keep their own colours.
 - **Tracks:** in the order of the panel, with the shape and each colour in groups of their own. The ones that a direction by hand or the tolerance leave without use are left out, as in the Smear.
-- **Variables:** every keyed parameter. None by limb: the Smear got them in a phase of its own (SF8b), and `LimbRulesEdit` can do the same here if they are missed.
+- **Variables:** every keyed parameter. The ones by limb came in ML2b (section 52).
 - **Texts:** 36 new ones in the 22 languages; the rest are the ones that were there.
 - **The section of the render layers is not shown yet:** the role of the type is `NONE` until ML3 makes it do something. The layer 1 by default is stored as such already, so what is made now does not change then.
 
@@ -1989,3 +1990,23 @@ Sending the vertices is not in it, and neither is making the strips.
 - [ ] Each option of the panel, `Ctrl+Z` on a colour, the tracks that come and go, *Average of the texture* and *Luminous* at night.
 - [ ] *Manual direction* in the form editor and in a model block.
 - [ ] The Leash and the Fishing line look as they did (their strips moved to a shared class in ML1), and their colours still change in one undo step.
+
+## 52. ML2b ✅: values by limb, as they are in the code (2026-12-26)
+
+Asked for by the author, to work as in the Smear (section 25): **the modifier has a value for all, and a limb can have its own**.
+
+- **What a limb can have:** `count`, `length`, `max_length`, `length_random`, `width`, `taper`, `spread`, `gap` and the two colours, as `limb.<bone>.<param>` (`MotionLinesVariables#LIMB`). The seed, the motion, the tolerance, the source of the colour and *Luminous* are the same for all.
+- **With no rule it is the value of the modifier**, with its keys, so nothing that is saved changes. What is not given to a limb goes on following the general one.
+- `MotionLinesTable.Entry` has the general settings and the ones of the limbs that are not the same. A limb that cannot be seen (0 lines) draws nothing, and one can have lines when the general value is 0.
+- **What hangs from a chosen limb goes with it**, and with *Separate bones* each one has its own; its body parts take the ones of their limb.
+
+**The window** is the one of the Smear, from an icon in the header of the panel: *Motion lines by limb*. *Length* is marked at first, and each colour is one thing to mark that makes four variables. `MotionLimbValues` says what each type offers; the rest is shared (`MotionLimbsMenu`, `UIMotionLimbsOverlayPanel`, `ModifierLimbChooser`, `MotionModifier#byLimb`), and so are their texts, now under `modifiers.motion`.
+
+The icon was an experiment of the Smear (D-SF36): with this it is in two modifiers.
+
+**Checked outside of the game** with the real rules: two limbs with values of their own next to the general ones, values out of their range, the lines each limb draws, the body parts apart, reading back and taking out; and that the Smear gives the same as before.
+
+**To see in the game**
+
+- [ ] The window from the icon: two arms with another length and another colour, their variables keyed, undo in one step, open it again and take one out.
+- [ ] The one of the Smear, which was moved: the same things.

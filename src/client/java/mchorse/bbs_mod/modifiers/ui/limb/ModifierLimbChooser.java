@@ -1,10 +1,8 @@
-package mchorse.bbs_mod.modifiers.types.smear;
+package mchorse.bbs_mod.modifiers.ui.limb;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
-import mchorse.bbs_mod.modifiers.ui.limb.UIFormTreeSelector;
-import mchorse.bbs_mod.modifiers.ui.limb.UIModifierLimbSelector;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
@@ -16,11 +14,11 @@ import java.util.TreeSet;
 import java.util.function.Predicate;
 
 /** The bones of a form and of its body parts, to mark some of them in a window. */
-final class SmearLimbChooser
+public final class ModifierLimbChooser
 {
     private static final int BONE_ROWS = 9;
 
-    final UIModifierLimbSelector selector;
+    public final UIModifierLimbSelector selector;
 
     private final Form form;
     private final UIBoneTreeList bones;
@@ -31,7 +29,7 @@ final class SmearLimbChooser
     private boolean filling;
 
     /** @param callback runs when other bones may be marked, and not before {@link #open} */
-    SmearLimbChooser(Form form, Collection<String> limbs, Runnable callback)
+    public ModifierLimbChooser(Form form, Collection<String> limbs, Runnable callback)
     {
         this.form = form;
         this.callback = callback;
@@ -43,14 +41,14 @@ final class SmearLimbChooser
     }
 
     /** Lists the bones, once the window is there. */
-    void open()
+    public void open()
     {
         this.selector.tree.setForm(this.form, "");
         this.fill(this.selector.tree.getSelected());
     }
 
     /** @return the target ids of the ones that are marked */
-    Set<String> limbs()
+    public Set<String> limbs()
     {
         return this.limbs;
     }
@@ -62,32 +60,32 @@ final class SmearLimbChooser
             @Override
             public void hiddenBones(boolean shown)
             {
-                SmearLimbChooser.this.showHidden = shown;
-                SmearLimbChooser.this.fill(SmearLimbChooser.this.selector.tree.getSelected());
+                ModifierLimbChooser.this.showHidden = shown;
+                ModifierLimbChooser.this.fill(ModifierLimbChooser.this.selector.tree.getSelected());
             }
 
             @Override
             public void selectAll()
             {
-                SmearLimbChooser.this.mark((bone) -> true, true);
+                ModifierLimbChooser.this.mark((bone) -> true, true);
             }
 
             @Override
             public void deselectAll()
             {
-                SmearLimbChooser.this.mark((bone) -> true, false);
+                ModifierLimbChooser.this.mark((bone) -> true, false);
             }
 
             @Override
             public void selectGeometry()
             {
-                SmearLimbChooser.this.mark(SmearLimbChooser.this::hasGeometry, true);
+                ModifierLimbChooser.this.mark(ModifierLimbChooser.this::hasGeometry, true);
             }
 
             @Override
             public void deselectGeometry()
             {
-                SmearLimbChooser.this.mark(SmearLimbChooser.this::hasGeometry, false);
+                ModifierLimbChooser.this.mark(ModifierLimbChooser.this::hasGeometry, false);
             }
         };
     }

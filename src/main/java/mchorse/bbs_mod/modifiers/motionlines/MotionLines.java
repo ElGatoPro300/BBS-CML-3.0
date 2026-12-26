@@ -24,9 +24,10 @@ public final class MotionLines
      * The lines of a modifier on a piece.
      *
      * @param entry where they come from; the one of the form above for a body part that goes apart
+     * @param settings how they are on that piece
      * @param lines there is at least one
      */
-    public record Group(MotionLinesTable.Entry entry, List<MotionLine> lines)
+    public record Group(MotionLinesTable.Entry entry, MotionLinesSettings settings, List<MotionLine> lines)
     {}
 
     private final PieceHandOver<MotionLinesTable.Entry> handOver;
@@ -86,16 +87,17 @@ public final class MotionLines
         for (MotionLinesTable.Entry entry : own)
         {
             /* What was chosen in the Limb scope has its lines already with the limb it hangs from */
-            entries.add(!above.handled().contains(entry.modifier()) ? entry : new MotionLinesTable.Entry(entry.modifier(), entry.settings(), entry.reach().formOnly(), entry.layers()));
+            entries.add(!above.handled().contains(entry.modifier()) ? entry : entry.formOnly());
         }
 
         for (MotionLinesTable.Entry entry : entries)
         {
             for (PieceReach.Piece piece : entry.reach().pieces(source.bones(), source::parent))
             {
+                MotionLinesSettings settings = entry.settings(piece.limb());
                 List<GeometryPiece.Part> drawn = new ArrayList<>();
 
-                this.handOver.add(piece, entry.modifier(), new MotionLinesTable.Entry(entry.modifier(), entry.settings(), PieceReach.whole(piece.weight()), entry.layers()));
+                this.handOver.add(piece, entry.modifier(), entry.apart(piece));
                 gather(piece.bones(), source::parts, parts, drawn);
 
                 if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
@@ -103,16 +105,16 @@ public final class MotionLines
                     gather(piece.bones(), source::bodyParts, hanging, drawn);
                 }
 
-                if (drawn.isEmpty())
+                if (drawn.isEmpty() || !settings.isSeen())
                 {
                     continue;
                 }
 
-                List<MotionLine> lines = MotionLineTracer.trace(entry.settings(), new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), piece.limb(), motion, above.carrier());
+                List<MotionLine> lines = MotionLineTracer.trace(settings, new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), piece.limb(), motion, above.carrier());
 
                 if (!lines.isEmpty())
                 {
-                    this.groups.add(new Group(entry, lines));
+                    this.groups.add(new Group(entry, settings, lines));
                 }
             }
         }

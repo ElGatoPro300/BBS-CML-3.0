@@ -193,7 +193,7 @@ public final class MotionBakes
 
             if (lines != null)
             {
-                lines.entries().stream().map((entry) -> entry.settings().motion().reach()).filter((detail) -> detail > 0F).forEach(details::add);
+                lines.entries().stream().map((entry) -> entry.all().motion().reach()).filter((detail) -> detail > 0F).forEach(details::add);
             }
         });
 

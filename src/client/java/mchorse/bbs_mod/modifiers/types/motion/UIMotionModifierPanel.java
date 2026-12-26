@@ -1,11 +1,14 @@
 package mchorse.bbs_mod.modifiers.types.motion;
 
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionModifier;
 import mchorse.bbs_mod.modifiers.motion.MotionTolerance;
+import mchorse.bbs_mod.modifiers.types.variables.LimbRule;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierHeaderAction;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
@@ -13,6 +16,7 @@ import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -174,6 +178,31 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
 
     /** @return what the ids of the sections of this panel start with, so each type remembers which ones are open */
     protected abstract String sectionPrefix();
+
+    /** @return what a limb can have of its own in this type */
+    protected abstract MotionLimbValues limbValues();
+
+    /** Without a stack to change there is no other modifier to make. It is lit while some limb has a value of its own made there. */
+    @Override
+    protected List<ModifierHeaderAction> createHeaderActions()
+    {
+        return this.stackEditor == null ? List.of() : List.of(new ModifierHeaderAction(
+            Icons.LIMB, this.limbValues().label(), this::openLimbs, () -> this.motion != null && !LimbRule.of(this.motion, this.hostModifiers()).isEmpty()
+        ));
+    }
+
+    private void openLimbs(UIContext context)
+    {
+        if (this.motion != null)
+        {
+            MotionLimbsMenu.open(context, this.limbValues(), this.form, this.motion, this.hostModifiers(), this.hostKeys(), this.stackEditor);
+        }
+    }
+
+    protected final ModifierKeyframeMaps hostKeys()
+    {
+        return this.animatableSink == null ? null : this.animatableSink.getMaps();
+    }
 
     /** With a direction by hand nothing looks at the motion. */
     @Override
