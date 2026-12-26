@@ -18,8 +18,8 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import java.util.List;
 
 /**
- * The guided menu <em>Smear by limb</em>: the author marks bones and values, and it makes a Smear Frames and the Variables modifier that gives each bone its own.
- * Both are ordinary modifiers. Opened on one that is there, it changes it.
+ * The guided menu <em>Smear by limb</em>: the author marks bones and values of a Smear Frames, and it makes the Variables modifier that gives each bone its own.
+ * Both are ordinary modifiers. Opened on one that has it, it changes it.
  */
 public final class SmearLimbsMenu
 {
@@ -29,18 +29,10 @@ public final class SmearLimbsMenu
     private SmearLimbsMenu()
     {}
 
-    /** The name of the entry that opens it. */
-    public static IKey label(boolean change)
+    /** The name of what opens it. */
+    static IKey label()
     {
-        return SmearLabels.own(change ? "by_limb_change" : "by_limb_create");
-    }
-
-    /** @param stack where the new modifiers go, at its end */
-    public static void create(UIContext context, Form form, ModifierStack stack, List<Modifier> host, ModifierKeyframeMaps maps, ModifierStackEditor editor)
-    {
-        SmearModifier smear = new SmearModifier();
-
-        open(context, form, smear, stack, host, maps, editor);
+        return SmearLabels.own("by_limb_change");
     }
 
     /**
@@ -48,12 +40,7 @@ public final class SmearLimbsMenu
      * @param host every modifier that runs with it
      * @param maps the keys of the host, or {@code null} without them
      */
-    public static void change(UIContext context, Form form, SmearModifier smear, List<Modifier> host, ModifierKeyframeMaps maps, ModifierStackEditor editor)
-    {
-        open(context, form, smear, null, host, maps, editor);
-    }
-
-    private static void open(UIContext context, Form form, SmearModifier smear, ModifierStack stack, List<Modifier> host, ModifierKeyframeMaps maps, ModifierStackEditor editor)
+    static void open(UIContext context, Form form, SmearModifier smear, List<Modifier> host, ModifierKeyframeMaps maps, ModifierStackEditor editor)
     {
         if (context == null || form == null)
         {
@@ -68,32 +55,27 @@ public final class SmearLimbsMenu
 
             if (losses.isEmpty())
             {
-                apply(context, smear, stack, edit, choice, editor);
+                apply(context, smear, edit, choice, editor);
 
                 return;
             }
 
-            UIOverlay.addOverlay(context, new UIConfirmOverlayPanel(label(true), SmearLabels.own("by_limb_lose").format(String.join(", ", losses)), (confirmed) ->
+            UIOverlay.addOverlay(context, new UIConfirmOverlayPanel(label(), SmearLabels.own("by_limb_lose").format(String.join(", ", losses)), (confirmed) ->
             {
                 if (confirmed)
                 {
-                    apply(context, smear, stack, edit, choice, editor);
+                    apply(context, smear, edit, choice, editor);
                 }
             }));
         }), WIDTH, HEIGHT);
     }
 
-    private static void apply(UIContext context, SmearModifier smear, ModifierStack stack, LimbRulesEdit edit, UISmearLimbsOverlayPanel.Choice choice, ModifierStackEditor editor)
+    private static void apply(UIContext context, SmearModifier smear, LimbRulesEdit edit, UISmearLimbsOverlayPanel.Choice choice, ModifierStackEditor editor)
     {
         VariablesModifier[] variables = {null};
 
         editor.write(() ->
         {
-            if (stack != null)
-            {
-                stack.addModifier(smear);
-            }
-
             /* An undo while the menu was open can have taken the modifier away */
             if (smear.getParent() instanceof ModifierStack parent && parent.findByInstanceId(smear.instanceId.get()) == smear)
             {

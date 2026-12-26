@@ -355,6 +355,18 @@ public abstract class UIModifierPanel extends UIElement
         return this.hasActorGate;
     }
 
+    /** The icons the header shows besides the common ones. */
+    final List<ModifierHeaderAction> headerActions()
+    {
+        return this.modifier == null || this.commonChromeOnly ? List.of() : this.createHeaderActions();
+    }
+
+    /** Icons of the type for the header, from left to right. They are asked for once, when the panel is filled and knows its editor. */
+    protected List<ModifierHeaderAction> createHeaderActions()
+    {
+        return List.of();
+    }
+
     public boolean hasRenderLayers()
     {
         return this.hasRenderLayers;

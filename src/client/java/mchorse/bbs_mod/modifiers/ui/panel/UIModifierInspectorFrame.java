@@ -61,8 +61,9 @@ public class UIModifierInspectorFrame extends UIElement
         this.actorsIcon.relative(this.helpRow).x(1F, -ROW_HEIGHT * (panel.hasRenderLayers() ? 3 : 2)).y(0).wh(ROW_HEIGHT, ROW_HEIGHT);
 
         /* Icon, name and id of the modifier at the left of the same row */
-        int icons = 1 + (panel.hasRenderLayers() ? 1 : 0) + (panel.hasActorGate() ? 1 : 0);
-        UIModifierTitle title = new UIModifierTitle(panel.getModifier(), ROW_HEIGHT * icons);
+        int common = 1 + (panel.hasRenderLayers() ? 1 : 0) + (panel.hasActorGate() ? 1 : 0);
+        List<ModifierHeaderAction> actions = panel.headerActions();
+        UIModifierTitle title = new UIModifierTitle(panel.getModifier(), ROW_HEIGHT * (common + actions.size()));
 
         title.relative(this.helpRow).x(0).y(0).w(1F).h(ROW_HEIGHT);
         this.helpRow.add(title, this.help);
@@ -75,6 +76,18 @@ public class UIModifierInspectorFrame extends UIElement
         if (panel.hasActorGate())
         {
             this.helpRow.add(this.actorsIcon);
+        }
+
+        /* The ones of the type go to the left of the common ones */
+        for (int i = 0; i < actions.size(); i++)
+        {
+            ModifierHeaderAction action = actions.get(i);
+            UIIcon icon = new UIIcon(action.icon(), (b) -> action.action().accept(b.getContext()));
+
+            icon.tooltip(action.tooltip());
+            icon.highlight(action.lit(), Direction.BOTTOM);
+            icon.relative(this.helpRow).x(1F, -ROW_HEIGHT * (common + actions.size() - i)).y(0).wh(ROW_HEIGHT, ROW_HEIGHT);
+            this.helpRow.add(icon);
         }
 
         this.column(4).vertical().stretch();

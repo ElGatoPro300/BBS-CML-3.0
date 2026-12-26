@@ -707,7 +707,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF12** ✅ | Review of the limits, how-to page (with how to write a geometry modifier), in-game checklist | **Low** · reasoning low |
 | **SF12b** ✅ | A body part follows the curve of the limb it hangs from, as the held items do | **Medium** · reasoning high |
 | **SF13** ✅ | **Entry time**: the smear of each limb comes in little by little and does not go behind where its motion started (section 33) | **Medium** · reasoning high |
-| **SF14** | *Smear by limb* as an icon in the header of the Smear, over a hook any inspector can use (section 47.1) | **Low** · reasoning low |
+| **SF14** ✅ | *Smear by limb* as an icon in the header of the Smear, over a hook any inspector can use (section 47.1) | **Low** · reasoning low |
 | **SF15** | The Trail can measure the way of its limbs, so the copies of an arm hide when the arm is still and not when the actor is (section 47.2) | **Medium** · reasoning high. It changes the Trail, which films already use |
 | **SF16** | The guided menu *Smear with copies*: create, change, one undo step, the 22 languages (section 47.3) | **Medium** · reasoning medium |
 | **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
@@ -1231,7 +1231,7 @@ Asked for by the author on 2026-12-24, before SF8. It makes it easy to smear som
 - A Smear whose **scope is keyed** in the film goes on with those keys: the menu writes the stored scope.
 - A variable starts as the Smear is, without what a rule of the author does to the whole modifier.
 
-**Planned (SF14):** the button becomes an icon in the header, and its entries in the two menus go (section 47.1).
+**Since SF14** it is an icon in the header of the Smear and nothing else: the button and the entries of the two menus are gone, so it always works on a Smear that is there (section 47.1).
 
 **Why there.** After SF8, so the dissolve is among the values from the start; before SF9, because it helps what can be used today and does not depend on the other forms. SF8b goes first: without it the menu would have to make one Smear for each bone.
 
@@ -1796,15 +1796,15 @@ Found in the game by the user: a framebuffer placed 0.001 blocks in front of the
 
 ## 47. The smear with copies, and Smear by limb in the header (planned, 2026-12-25)
 
-Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** with a **Variables** modifier that links what goes together. Nothing here is built yet. Three phases, before ML1.
+Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** with a **Variables** modifier that links what goes together. SF14 is built; the other two are not. Three phases, before ML1.
 
-### 47.1 SF14: Smear by limb is an icon in the header
+### 47.1 SF14 ✅: Smear by limb is an icon in the header
 
 - **Where.** `UIModifierInspectorFrame`, the row with the title, the "?", the render layers and the switch of the actors. The new icon goes to their left, and the width `UIModifierTitle` keeps free counts it.
-- **A hook and not a case for the Smear:** the panel tells the icons of its own it wants in the header (icon, tooltip, action, and whether it is lit), and by default none. Only `UISmearModifierPanel` gives one, so to try it in another modifier is to return it there.
-- **`Icons.LIMB`**, with the text of the button as its tooltip. It is lit while some limb has values of its own (`LimbRule.of` is not empty), so it also tells at a glance that there are.
+- **A hook and not a case for the Smear:** `UIModifierPanel#createHeaderActions` gives the icons of the type for the header (`ModifierHeaderAction`: icon, tooltip, action, and whether it is lit), and by default none. Only `UISmearModifierPanel` gives one, so to try it in another modifier is to return it there.
+- **`Icons.LIMB`**, with the text of the button as its tooltip. It is lit while some limb has values of its own (`LimbRule.of` is not empty), so it also tells at a glance that there are. A rule by limb written by hand in another way does not light it, as the window does not change it either.
 - It is only there when the editor can change more than one modifier (`stackEditor`), as the button was. Both editors give it before they make the frame.
-- **What goes:** the button of the panel, and the entries *Add smear by limb* and *Change smear by limb* of the menus of the timeline and of the list. Two entries that look alike would confuse, and the icon does the same on a new Smear. The window, its rules and what films already have stay as they are.
+- **What goes:** the button of the panel, and the entries *Add smear by limb* and *Change smear by limb* of the menus of the timeline and of the list. Two entries that look alike would confuse, and the icon does the same on a new Smear. The window, its rules and what films already have stay as they are; its text no longer says that it makes a Smear.
 - **To have it in other modifiers later** the window has to stop being of the Smear: `UISmearLimbsOverlayPanel` and its texts name it, while `LimbRulesEdit` does not. The Shake and the Array have values by limb already. Not part of this phase.
 
 ### 47.2 SF15: a Trail that looks at the way of its limbs

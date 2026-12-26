@@ -24,8 +24,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.presets.ModifierPreset;
 import mchorse.bbs_mod.modifiers.presets.ModifierPresetGaps;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
-import mchorse.bbs_mod.modifiers.smear.SmearModifier;
-import mchorse.bbs_mod.modifiers.types.smear.SmearLimbsMenu;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
@@ -135,13 +133,6 @@ final class ModifierTimelineContextActions
         if (!clipWorkspace && hasBodyPartForms(form))
         {
             menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_BODY_PART, () -> this.openBodyPartPicker(form)).order(ADD_ORDER);
-        }
-
-        if (!clipWorkspace && this.canOpenAddPicker(form) && this.host.getTypeFilter().test(ModifierRegistry.INSTANCE.get(SmearModifier.ID)))
-        {
-            menu.action(Icons.ONION_SKIN, SmearLimbsMenu.label(false), () -> SmearLimbsMenu.create(
-                this.view.getContext(), form, this.host.getContextModifierStack(), this.trackModel.getAllModifiers(), this.host.getModifierKeyframes(), this.view.stackEditor
-            )).order(ADD_ORDER);
         }
 
         if (rootFolders != null)

@@ -13,7 +13,7 @@ It is in the **Deform** category, for films, animation states and the form edito
 3. Change **Mode** to **Curved** if the arm swings: it leaves an arc.
 4. Key **Enabled** or the **Envelope** if you only want it in some moments.
 
-For several limbs with values of their own, use **Add smear by limb...** in the menu of the timeline or of the list of modifiers: mark the bones, and it makes the Smear, a Variables modifier and a track for each limb.
+For several limbs with values of their own, add a Smear Frames and use the limb icon in the header of its panel (**Change smear by limb...**): mark the bones, and it makes a Variables modifier and a track for each limb. The icon is lit while some limb has values made there.
 
 ## The two modes
 
