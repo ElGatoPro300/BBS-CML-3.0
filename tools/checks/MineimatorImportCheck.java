@@ -70,13 +70,51 @@ public final class MineimatorImportCheck
         18 camera 0.9131 0.3789 0.1504 -0.3137 0.4174 0.8529 -41.9847 -81.3797 34.2020
         """;
 
+    /** The objects that take something from others that are not their parents. The rest of the project is the same. */
+    private static final String LINKS = """
+        {"id":"goal","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":0,"default_values":{},"keyframes":{"0":{"POS_X":-14,"POS_Y":9,"POS_Z":16},"24":{"POS_X":-9,"POS_Z":30}}},
+        {"id":"pole","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":1,"default_values":{},"keyframes":{"0":{"POS_X":-30,"POS_Y":-40,"POS_Z":20}}},
+        {"id":"model","type":"model","name":"","temp":"M","parent":"root","parent_tree_index":2,"parts":["body","arm","hand"],"default_values":{},"keyframes":{"0":{"ROT_Z":15}}},
+        {"id":"body","type":"bodypart","name":"","temp":"M","parent":"model","parent_tree_index":0,"part_of":"model","model_part_name":"body","default_values":{},"keyframes":{}},
+        {"id":"arm","type":"bodypart","name":"","temp":"M","parent":"body","parent_tree_index":0,"part_of":"model","model_part_name":"arm","default_values":{},"keyframes":{"0":{"ROT_X":-20,"IK_TARGET":"goal","IK_TARGET_ANGLE":"pole","IK_ANGLE_OFFSET":10}}},
+        {"id":"hand","type":"bodypart","name":"","temp":"M","parent":"arm","parent_tree_index":0,"part_of":"model","model_part_name":"hand","default_values":{},"keyframes":{}},
+        {"id":"twins","type":"model","name":"","temp":"M","parent":"model","parent_tree_index":9,"parts":["twin"],"inherit":{"pose":true},"default_values":{},"keyframes":{"0":{"POS_X":40}}},
+        {"id":"twin","type":"bodypart","name":"","temp":"M","parent":"twins","parent_tree_index":0,"part_of":"twins","model_part_name":"body","default_values":{},"keyframes":{"0":{"ROT_Y":10}}},
+        {"id":"path","type":"path","name":"","temp":"null","parent":"root","parent_tree_index":3,"path":{"closed":false,"smooth":true,"detail":6},"default_values":{},"keyframes":{"0":{"POS_Z":8,"ROT_X":20}}},
+        {"id":"a","type":"pathpoint","name":"","temp":"null","parent":"path","parent_tree_index":0,"default_values":{},"keyframes":{"0":{"POS_X":0}}},
+        {"id":"b","type":"pathpoint","name":"","temp":"null","parent":"path","parent_tree_index":1,"default_values":{},"keyframes":{"0":{"POS_X":40,"POS_Y":10,"PATH_POINT_ANGLE":30}}},
+        {"id":"c","type":"pathpoint","name":"","temp":"null","parent":"path","parent_tree_index":2,"default_values":{},"keyframes":{"0":{"POS_X":50,"POS_Y":60,"POS_Z":20}}},
+        {"id":"rider","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":4,"default_values":{},"keyframes":{"0":{"PATH_OBJ":"path","PATH_OFFSET":5},"24":{"PATH_OBJ":"path","PATH_OFFSET":80}}},
+        {"id":"copy","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":5,"default_values":{},"keyframes":{"0":{"ROT_Z":30,"POS_X":4,"POS_TARGET":"hand","COPY_POS_BLEND":0.75,"ROT_TARGET":"pole","COPY_ROT_OFFSET_X":40,"COPY_ROT_BLEND":0.5}}},
+        {"id":"look","type":"camera","name":"","temp":"null","parent":"root","parent_tree_index":6,"default_values":{},"keyframes":{"0":{"POS_X":50,"POS_Y":-60,"POS_Z":25,"LOOK_AT_TARGET":"rider"}}},
+        {"id":"shake","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":7,"default_values":{},"keyframes":{"0":{"MODIFIER_SHAKE_POSITION_INTENSITY_X":10,"MODIFIER_SHAKE_ROTATION_INTENSITY_Z":0.2,"MODIFIER_WAVE_POSITION_FREQUENCY_Z":0.4,"MODIFIER_WAVE_POSITION_AMPLITUDE_Z":6}}}
+        """;
+
+    private static final String LINKED_PLACES = """
+        0 arm 0.3490 -0.3624 -0.8642 0.7432 -0.4547 0.4908 -4.9149 3.4415 22.0000
+        0 hand 0.3490 -0.3624 -0.8642 0.7432 -0.4547 0.4908 -11.7760 8.8021 16.9811
+        0 twin 0.8067 -0.5649 0.1736 -0.1422 0.0996 0.9848 38.6370 -10.3528 12.0000
+        0 rider 0.3181 -0.9242 0.2112 0.0088 0.2257 0.9742 5.7061 1.5936 7.5246
+        0 copy 0.9659 -0.2588 0.0000 0.0885 0.3304 0.9397 -6.7850 5.5143 10.1432
+        0 look 0.8119 0.5838 -0.0000 -0.1311 0.1822 0.9745 50.0000 -60.0000 25.0000
+        0 shake 1.0000 0.0000 0.0000 0.0000 0.0000 1.0000 -0.0000 -0.0000 -0.0000
+        18 arm -0.6567 0.2380 -0.7156 0.4270 0.8995 -0.0927 -4.9149 3.4415 22.0000
+        18 hand -0.6567 0.2380 -0.7156 0.6045 -0.4011 -0.6882 -9.7992 3.1346 26.3805
+        18 twin 0.8067 -0.5649 0.1736 -0.1422 0.0996 0.9848 38.6370 -10.3528 12.0000
+        18 rider 0.9725 -0.1851 0.1413 -0.1445 -0.0043 0.9895 45.6199 39.6462 5.5312
+        18 copy 0.9659 -0.2588 0.0000 0.0885 0.3304 0.9397 -8.3196 3.0650 17.6386
+        18 look 0.9990 0.0439 -0.0000 -0.0084 0.1914 0.9815 50.0000 -60.0000 25.0000
+        18 shake 1.0000 0.0001 0.0000 0.0000 0.0000 1.0000 -2.1982 -0.0000 5.7063
+        """;
+
     public static void main(String[] args) throws Exception
     {
         MineimatorProject project = MineimatorProjectReader.read(PROJECT, "file");
 
         checkReader(project);
         checkEasings();
-        checkPlaces(project);
+        checkPlaces(project, PLACES);
+        checkPlaces(MineimatorProjectReader.read(PROJECT.substring(0, PROJECT.indexOf("{\"id\":\"folder\"")) + LINKS + "]}", "file"), LINKED_PLACES);
         checkBones(MineimatorProjectReader.read(PROJECT.replace("\"SCA_X\":2", "\"SCA_X\":1"), "file"), true);
         /* The folder stretches what turns inside of it, which a bone cannot say */
         checkBones(project, false);
@@ -112,11 +150,11 @@ public final class MineimatorImportCheck
         require(MineimatorEasing.of("bezier", new float[] {1F, 0F, 0F, 1F}).at(0.3D) < 0.1D, "A bezier that starts slowly");
     }
 
-    private static void checkPlaces(MineimatorProject project)
+    private static void checkPlaces(MineimatorProject project, String places)
     {
         MineimatorScene scene = new MineimatorScene(project, Map.of("M", MineimatorRig.read(MODEL)), Map.of("C", MineimatorPivots.of(project.templates().get("C"), null)));
 
-        for (String line : PLACES.strip().split("\n"))
+        for (String line : places.strip().split("\n"))
         {
             String[] words = line.trim().split(" ");
 

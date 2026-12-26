@@ -31,10 +31,14 @@ public final class MineimatorView
         return this.recording;
     }
 
-    /** Saves the view at the frame the scene is at. */
-    public void record()
+    /**
+     * Saves the view at the frame the scene is at.
+     *
+     * @param seconds the time of the frame
+     */
+    public void record(double seconds)
     {
-        Matrix4d matrix = MineimatorPlacement.toFile(this.node.matrix);
+        Matrix4d matrix = MineimatorPlacement.toFile(this.shake(seconds));
         Vector3d back = matrix.getColumn(2, new Vector3d()).normalize().negate();
         Vector3d up = matrix.getColumn(1, new Vector3d());
         Vector3d right = up.cross(back, new Vector3d()).normalize();
@@ -70,6 +74,24 @@ public final class MineimatorView
 
         value[6] = Math.max(1D, this.node.get(MineimatorValue.CAM_FOV));
         this.recording.add(value);
+    }
+
+    /** A camera shakes apart from the objects: what hangs from it stays. */
+    private Matrix4d shake(double seconds)
+    {
+        Matrix4d matrix = this.node.getMatrix();
+
+        if (!this.node.is(MineimatorValue.CAM_SHAKE))
+        {
+            return matrix;
+        }
+
+        Vector3d speed = this.node.vector(MineimatorValue.CAM_SHAKE_SPEED_X).mul(seconds);
+        Vector3d shake = new Vector3d(MineimatorNoise.at(speed.x), MineimatorNoise.at(speed.y, 1000D), MineimatorNoise.at(speed.z, 2000D));
+
+        shake.mul(this.node.vector(MineimatorValue.CAM_SHAKE_STRENGTH_X));
+
+        return this.node.is(MineimatorValue.CAM_SHAKE_MODE) ? matrix.translate(shake) : MineimatorMath.rotate(matrix, shake);
     }
 
     private static double getDistance(double[] angles, double[] last)

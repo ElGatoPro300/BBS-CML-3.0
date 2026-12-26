@@ -25,26 +25,27 @@ final class MineimatorMath
     /** The turn of a matrix without scale in degrees, the one of its two solutions that turns less. */
     static Vector3d getRotation(Matrix4d matrix)
     {
-        double sine = Math.max(-1D, Math.min(1D, matrix.m12()));
-        double pitch = Math.toDegrees(-Math.asin(sine));
-        double roll;
-        double yaw;
-
-        if (Math.abs(sine) > 0.9999999D)
-        {
-            roll = 0D;
-            yaw = Math.toDegrees(-Math.atan2(matrix.m01(), matrix.m00()));
-        }
-        else
-        {
-            roll = Math.toDegrees(Math.atan2(matrix.m02(), matrix.m22()));
-            yaw = Math.toDegrees(Math.atan2(matrix.m10(), matrix.m11()));
-        }
-
-        Vector3d first = new Vector3d(pitch, roll, yaw);
-        Vector3d second = new Vector3d(wrap(180D - pitch), wrap(roll + 180D), wrap(yaw + 180D));
+        Vector3d first = getRotation(matrix, 1D);
+        Vector3d second = getRotation(matrix, -1D);
 
         return size(second) < size(first) ? second : first;
+    }
+
+    private static Vector3d getRotation(Matrix4d matrix, double side)
+    {
+        /* The first angles of a skewed matrix are not what the closest turn has, which is what Mine-imator takes */
+        return extract(rotate(new Matrix4d(), extract(matrix, side)), side);
+    }
+
+    private static Vector3d extract(Matrix4d matrix, double side)
+    {
+        double pitch = Math.atan2(side * matrix.m21(), side * matrix.m22());
+        double roll = Math.atan2(-matrix.m20(), side * Math.hypot(matrix.m00(), matrix.m10()));
+        double sine = Math.sin(pitch);
+        double cosine = Math.cos(pitch);
+        double yaw = Math.atan2(sine * matrix.m02() - cosine * matrix.m01(), cosine * matrix.m11() - sine * matrix.m12());
+
+        return new Vector3d(Math.toDegrees(roll), Math.toDegrees(pitch), Math.toDegrees(yaw));
     }
 
     private static double size(Vector3d angles)

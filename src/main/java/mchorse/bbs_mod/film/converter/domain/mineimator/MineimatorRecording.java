@@ -149,6 +149,12 @@ public final class MineimatorRecording
 
         collect(node.parent, nodes);
         nodes.addAll(node.layers);
+        collect(node.twin, nodes);
+
+        if (node.timeline.is("path"))
+        {
+            nodes.addAll(node.children);
+        }
 
         for (MineimatorNode target : node.targets)
         {

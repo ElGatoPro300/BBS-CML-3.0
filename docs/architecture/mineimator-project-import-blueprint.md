@@ -190,7 +190,7 @@ Each one compiles and is one commit.
 | ✅ **MI3** | Humans, `.mimodel`, hierarchy, camera, importer and report, 22 languages | `bobicraft end` opens as a film with its character and its camera |
 | ✅ **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
 | ✅ **MI5** | Mobs from the installation of Mine-imator; B4 and B5 | A project with a zombie opens |
-| **MI6** | Baked: paths, look-at, copies, IK (B6), shake, wave, partial `inherit` | Sampled positions match the maths of MICB within 0.05 px |
+| ✅ **MI6** | Baked: paths, look-at, copies, IK (B6), shake, wave, partial `inherit` | Sampled positions match the maths of MICB within 0.05 px |
 | **MI7** | Approximate: camera effects, glow, lights | Compared side by side with a render of Mine-imator |
 
 MI0 and MI2 are useful on their own, without the importer.
@@ -275,6 +275,17 @@ Left out: sceneries taken from a world (only their cache is in the project), rep
 - **B5** was already there: the scene adds the bend of the parent and the bone takes the sum.
 
 Checked without the game, with the 98 models of the installation posed at random: every part at 1.05 px of its place at worst, in the ender dragon, and at 0.46 px in the ones that are smaller. The 748 values of their states load, with no texture missing. **Not checked in game**.
+
+### MI6: what was written
+
+- `MineimatorSolver` goes over the objects as many times as Mine-imator does: places, IK, poses, copies, IK again, and then what follows a path. `MineimatorPass` places one object.
+- `MineimatorIk` (B6), `MineimatorCopies` (turn, place, scale, look-at), `MineimatorPath`, `MineimatorModifiers` (shake and wave) and `MineimatorNoise`. The shake of a camera is in `MineimatorView`.
+- Everything is baked: a limb with IK is a bone and a bend with keyframes, and what follows a path has its own keyframes.
+- An animation layer adds only what differs from the usual value. MICB adds the usual value too, so there a shake with a layer goes at double speed.
+
+Left out: the physics (they depend on how fast the project is played) and the audio visualizer.
+
+Checked against MICB with 60 random projects of each kind (IK, paths, copies, shake and wave, poses, all together), with linear transitions: 0.0005 units at worst, and 0.06 with paths. It differs in three cases with no single answer: objects that follow each other in a circle, closed paths of two points, and something that looks straight up or down with a part of its own turn. In the films made from random projects without skew most places are at less than 0.5 px of the scene; a path turns some objects in a way that is a skew, and those are approximate. The five real projects did not change. **Not checked in game**.
 
 ## 5. Risks
 

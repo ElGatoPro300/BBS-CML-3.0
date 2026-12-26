@@ -1,12 +1,18 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.models.mineimator.MineimatorAxes;
+
+import org.joml.Matrix4d;
+import org.joml.Vector3d;
+
 /** The values an object takes from its parents: colors, opacity and bend. */
 final class MineimatorInheritance
 {
     private MineimatorInheritance()
     {}
 
-    static void apply(MineimatorNode node)
+    /** @param bend what else bends it */
+    static void apply(MineimatorNode node, Vector3d bend)
     {
         node.alpha = node.get(MineimatorValue.ALPHA);
         node.visible = node.is(MineimatorValue.VISIBLE) && !node.timeline.hidden();
@@ -17,13 +23,19 @@ final class MineimatorInheritance
         node.mixAmount = node.get(MineimatorValue.MIX_PERCENT);
         node.glow = node.color(MineimatorValue.GLOW_COLOR);
         node.emissive = node.get(MineimatorValue.EMISSIVE);
-        node.bend.set(node.vector(MineimatorValue.BEND_ANGLE_X));
 
         boolean alpha = true;
         boolean color = true;
         boolean glow = true;
         boolean visible = true;
-        boolean bend = true;
+        boolean bends = true;
+        double solved = getSolved(node);
+        double parentSolved = node.parent == null ? 0D : getSolved(node.parent);
+
+        /* What reaches for something bends as much as it needs instead of what its keyframes say */
+        node.bend.set(node.vector(MineimatorValue.BEND_ANGLE_X)).mul(1D - solved);
+        copyBend(node);
+        node.bend.add(bend);
 
         for (MineimatorNode at = node; at.parent != null; at = at.parent)
         {
@@ -34,7 +46,7 @@ final class MineimatorInheritance
             color &= timeline.inherits("color");
             glow &= timeline.inherits("glow_color");
             visible &= timeline.inherits("visibility");
-            bend &= timeline.inherits("bend");
+            bends &= timeline.inherits("bend");
 
             if (alpha)
             {
@@ -60,10 +72,57 @@ final class MineimatorInheritance
                 node.visible &= parent.is(MineimatorValue.VISIBLE);
             }
 
-            if (bend)
+            if (bends)
             {
-                node.bend.add(parent.vector(MineimatorValue.BEND_ANGLE_X));
+                inheritBend(node, parent, parentSolved);
             }
+        }
+
+        if (solved != 0D)
+        {
+            node.bend.x += node.jointBend * solved;
+        }
+    }
+
+    /** How much it bends to reach for something, or 0. */
+    private static double getSolved(MineimatorNode node)
+    {
+        return node.isSolved() ? node.get(MineimatorValue.IK_BLEND) : 0D;
+    }
+
+    /** Bends it so its half that moves is turned like another object. */
+    private static void copyBend(MineimatorNode node)
+    {
+        MineimatorNode target = node.getTarget(MineimatorValue.BEND_IK_TARGET);
+
+        if (target == null || !node.bends())
+        {
+            return;
+        }
+
+        Matrix4d turn = node.matrix.invert(new Matrix4d()).mul(MineimatorMath.removePosition(MineimatorMath.removeScale(target.matrix)));
+        Vector3d angles = MineimatorMath.getRotation(turn).mul(node.get(MineimatorValue.BEND_IK_INFLUENCE));
+
+        for (int i = 0; i < 3; i++)
+        {
+            node.bend.setComponent(i, node.part.bend().isInverted(MineimatorAxes.toModel(i)) ? -angles.get(i) : angles.get(i));
+        }
+    }
+
+    private static void inheritBend(MineimatorNode node, MineimatorNode parent, double solved)
+    {
+        if (node.parent.isSolved())
+        {
+            node.bend.x += parent.joint == null ? 0D : parent.jointBend * solved;
+        }
+        else
+        {
+            node.bend.add(parent.vector(MineimatorValue.BEND_ANGLE_X));
+        }
+
+        if (parent.getTarget(MineimatorValue.BEND_IK_TARGET) != null)
+        {
+            node.bend.add(parent.bend);
         }
     }
 }

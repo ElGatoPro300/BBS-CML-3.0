@@ -3,7 +3,6 @@ package mchorse.bbs_mod.film.converter.domain.mineimator;
 import mchorse.bbs_mod.models.mineimator.MineimatorAxes;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
 
-import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
 import java.util.ArrayDeque;
@@ -28,6 +27,7 @@ public final class MineimatorScene
     private final List<MineimatorNode> roots = new ArrayList<>();
     /** Every object after its parent. */
     private final List<MineimatorNode> order = new ArrayList<>();
+    private final MineimatorSolver solver;
 
     /**
      * @param rigs the model of each template that has parts, by the id of the template
@@ -46,7 +46,7 @@ public final class MineimatorScene
             MineimatorRig.Part part = rig == null || !timeline.is("bodypart") ? null : rig.parts().get(timeline.part());
             Vector3d pivot = timeline.pivot() == null ? pivots.getOrDefault(timeline.template(), new Vector3d()) : timeline.pivot();
 
-            this.nodes.put(timeline.id(), new MineimatorNode(timeline, part, timeline.partOf() != null && timeline.pivot() == null ? new Vector3d() : pivot));
+            this.nodes.put(timeline.id(), new MineimatorNode(timeline, this.nodes, part, timeline.partOf() != null && timeline.pivot() == null ? new Vector3d() : pivot));
         }
 
         for (MineimatorTimeline timeline : project.timelines())
@@ -55,7 +55,13 @@ public final class MineimatorScene
             this.link(this.nodes.get(timeline.id()), rigs.get(timeline.template()));
         }
 
+        for (MineimatorNode node : this.nodes.values())
+        {
+            node.twin = this.getTwin(node);
+        }
+
         this.sort();
+        this.solver = new MineimatorSolver(this.order, project.tempo());
         this.update(0D);
     }
 
@@ -131,6 +137,27 @@ public final class MineimatorScene
         }
     }
 
+    /** The part a model takes the pose of a part from: the one with its name in the model it hangs from. */
+    private MineimatorNode getTwin(MineimatorNode node)
+    {
+        MineimatorNode other = node.owner == null || !node.owner.timeline.inherits("pose") ? null : node.owner.parent;
+
+        if (other == null)
+        {
+            return null;
+        }
+
+        for (MineimatorTimeline timeline : this.project.timelines())
+        {
+            if (other.timeline.id().equals(timeline.partOf()) && timeline.part().equals(node.timeline.part()))
+            {
+                return this.nodes.get(timeline.id());
+            }
+        }
+
+        return null;
+    }
+
     private void sort()
     {
         Comparator<MineimatorNode> byTree = Comparator.comparingInt((node) -> node.timeline.order());
@@ -190,107 +217,6 @@ public final class MineimatorScene
             node.track.evaluate(frame);
         }
 
-        this.pass(frame);
-    }
-
-    private void pass(double frame)
-    {
-        for (MineimatorNode node : this.order)
-        {
-            if (!node.timeline.is("animationlayer"))
-            {
-                this.place(node, frame);
-                MineimatorInheritance.apply(node);
-            }
-        }
-    }
-
-    private void place(MineimatorNode node, double frame)
-    {
-        Matrix4d holder = this.createHolder(node);
-        Vector3d ownPosition = node.vector(MineimatorValue.POS_X);
-        Vector3d ownRotation = node.getTurn();
-        Vector3d ownScale = node.vector(MineimatorValue.SCA_X);
-        Vector3d position = new Vector3d(ownPosition);
-        Vector3d rotation = new Vector3d(ownRotation);
-
-        node.local.set(MineimatorMath.build(position, rotation, ownScale));
-
-        Vector3d place = holder.transformPosition(position, new Vector3d());
-        Matrix4d around = MineimatorMath.removePosition(holder);
-
-        for (MineimatorNode layer : node.layers)
-        {
-            around.mulLocal(MineimatorMath.rotate(new Matrix4d(), layer.getTurn()));
-        }
-
-        Matrix4d matrix = new Matrix4d(around).mul(MineimatorMath.removePosition(node.local)).setTranslation(place);
-        boolean turned = node.timeline.inherits("rotation");
-
-        if (!turned)
-        {
-            matrix = MineimatorMath.rotate(MineimatorMath.removeRotation(matrix), ownRotation);
-        }
-
-        if (node.timeline.scaleResize() || !node.timeline.inherits("scale"))
-        {
-            matrix = resize(node, around, rotation, turned).setTranslation(place);
-        }
-
-        if (!node.timeline.inherits("position"))
-        {
-            matrix.setTranslation(ownPosition);
-        }
-
-        if (node.timeline.is("camera") && node.is(MineimatorValue.CAM_ROTATE))
-        {
-            orbit(node, matrix);
-        }
-
-        node.matrix.set(matrix);
-    }
-
-    /** What the place of an object is measured from. */
-    private Matrix4d createHolder(MineimatorNode node)
-    {
-        Matrix4d holder = new Matrix4d();
-        MineimatorNode parent = node.parent;
-
-        if (parent != null)
-        {
-            holder.set(node.timeline.inherits("rot_point") ? parent.getDrawn() : parent.matrix);
-
-            if (parent.bends() && node.timeline.lockBend())
-            {
-                holder.mul(parent.createBend(parent.bend));
-            }
-        }
-
-        return holder.mul(node.rest);
-    }
-
-    /** The turn with the scales of its parents along its own axes, so a stretched parent does not skew it. */
-    private static Matrix4d resize(MineimatorNode node, Matrix4d around, Vector3d rotation, boolean turned)
-    {
-        Vector3d scale = node.vector(MineimatorValue.SCA_X);
-
-        for (MineimatorNode at = node; at.parent != null && at.timeline.inherits("scale"); at = at.parent)
-        {
-            scale.mul(at.parent.vector(MineimatorValue.SCA_X));
-        }
-
-        Matrix4d holder = turned ? MineimatorMath.removeScale(around) : new Matrix4d();
-
-        return MineimatorMath.rotate(holder, rotation).scale(scale);
-    }
-
-    /** A camera that turns around its place. */
-    private static void orbit(MineimatorNode node, Matrix4d matrix)
-    {
-        double distance = node.get(MineimatorValue.CAM_ROTATE_DISTANCE);
-        double around = Math.toRadians(node.get(MineimatorValue.CAM_ROTATE_ANGLE_XY) + 90D);
-        double up = Math.toRadians(node.get(MineimatorValue.CAM_ROTATE_ANGLE_Z));
-
-        matrix.translateLocal(distance * Math.cos(around) * Math.cos(up), -distance * Math.sin(around) * Math.cos(up), distance * Math.sin(up));
+        this.solver.update(frame);
     }
 }

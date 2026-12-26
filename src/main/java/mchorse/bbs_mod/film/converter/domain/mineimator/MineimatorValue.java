@@ -243,7 +243,13 @@ public enum MineimatorValue
             && (name.contains("_TARGET") || name.startsWith("COPY_") || this == PATH_OBJ || this == CAM_ROTATE || this == CAM_SHAKE);
     }
 
-    /** The value of another axis (0 to 2) of the vector this one is the X of. */
+    /** Whether a shake or a wave only moves something with this one. */
+    boolean isMoving()
+    {
+        return this.name().startsWith("MODIFIER_") && (this.name().contains("_INTENSITY_") || this.name().contains("_FREQUENCY_"));
+    }
+
+    /** The value of another axis (0 to 2) of the vector this one is the X of; three more are the next vector. */
     MineimatorValue axis(int axis)
     {
         return values()[this.ordinal() + axis];

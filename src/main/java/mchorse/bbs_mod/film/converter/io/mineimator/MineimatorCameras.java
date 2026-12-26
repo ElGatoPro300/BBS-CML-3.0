@@ -45,7 +45,7 @@ final class MineimatorCameras
 
         for (MineimatorView view : this.views)
         {
-            view.record();
+            view.record(this.seen.size() / this.project.tempo());
             seen = view.getNode().isShown() ? view : seen;
         }
 

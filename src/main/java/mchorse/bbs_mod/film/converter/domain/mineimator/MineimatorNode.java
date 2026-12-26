@@ -8,8 +8,10 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** An object of the scene with where it is at the frame the scene is at. */
@@ -19,6 +21,9 @@ public final class MineimatorNode
         MineimatorValue.SCA_X, MineimatorValue.SCA_Y, MineimatorValue.SCA_Z, MineimatorValue.ALPHA, MineimatorValue.VISIBLE,
         MineimatorValue.RGB_MUL, MineimatorValue.HSB_MUL, MineimatorValue.GLOW_COLOR
     );
+
+    /** What a shake or a wave needs to move something. */
+    private static final Set<MineimatorValue> MODIFIERS = EnumSet.copyOf(Arrays.stream(MineimatorValue.values()).filter(MineimatorValue::isMoving).toList());
 
     public final MineimatorTimeline timeline;
     /** The part of the model it moves, or {@code null}. */
@@ -32,15 +37,29 @@ public final class MineimatorNode
     final List<MineimatorNode> children = new ArrayList<>();
     /** The objects its keyframes point at: something to follow, to look at... */
     final List<MineimatorNode> targets = new ArrayList<>();
+    /** Every object of the scene by its id. */
+    private final Map<String, MineimatorNode> scene;
+    private final boolean modified;
     MineimatorNode parent;
     /** The model a part belongs to. */
     MineimatorNode owner;
+    /** The part of another model whose pose it takes, or {@code null}. */
+    MineimatorNode twin;
     /** From what holds the part to where the part is at rest. */
     Matrix4d rest = new Matrix4d();
 
     /** Its place, turn and scale in the world, in units and in the axes of the project. */
     final Matrix4d matrix = new Matrix4d();
     final Matrix4d local = new Matrix4d();
+    /** Its matrix before it reaches for its target. */
+    final Matrix4d unsolved = new Matrix4d();
+    /** The turn that makes it reach for its target, or {@code null} before the first time. */
+    Matrix4d joint;
+    double jointBend;
+    /** The curve of a path, or {@code null}. */
+    MineimatorPath path;
+    /** Whether it has to be placed again. */
+    boolean stale;
     /** What the bend adds to what hangs from it. */
     final Vector3d bend = new Vector3d();
     double alpha = 1D;
@@ -53,12 +72,14 @@ public final class MineimatorNode
     int glow = 0xFFFFFF;
     double emissive;
 
-    MineimatorNode(MineimatorTimeline timeline, MineimatorRig.Part part, Vector3d pivot)
+    MineimatorNode(MineimatorTimeline timeline, Map<String, MineimatorNode> scene, MineimatorRig.Part part, Vector3d pivot)
     {
         this.timeline = timeline;
         this.part = part;
         this.pivot = pivot;
         this.track = new MineimatorTrack(timeline);
+        this.scene = scene;
+        this.modified = MODIFIERS.stream().anyMatch(this.track::uses);
     }
 
     public MineimatorNode getParent()
@@ -130,6 +151,39 @@ public final class MineimatorNode
         }
 
         return text;
+    }
+
+    /** The object a value points at, or {@code null}. */
+    MineimatorNode getTarget(MineimatorValue value)
+    {
+        String id = this.text(value);
+
+        return id.isEmpty() ? null : this.scene.get(id);
+    }
+
+    /** The same without its layers. */
+    MineimatorNode getOwnTarget(MineimatorValue value)
+    {
+        String id = this.track.text(value);
+
+        return id.isEmpty() ? null : this.scene.get(id);
+    }
+
+    /** Whether something shakes it or waves it at some frame. */
+    boolean isModified()
+    {
+        return this.modified || this.layers.stream().anyMatch(MineimatorNode::isModified);
+    }
+
+    /** Whether it reaches for something. */
+    boolean isSolved()
+    {
+        return this.joint != null && this.getTarget(MineimatorValue.IK_TARGET) != null;
+    }
+
+    Vector3d getPosition()
+    {
+        return this.matrix.getTranslation(new Vector3d());
     }
 
     Vector3d vector(MineimatorValue x)
