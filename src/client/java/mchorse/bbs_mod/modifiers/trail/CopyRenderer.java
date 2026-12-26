@@ -156,7 +156,7 @@ public final class CopyRenderer
     }
 
     /**
-     * The same, for a Trail in the Limb scope: a copy of a mob shows only the bones the trail reaches.
+     * The same, for a Trail in the Limb scope: a copy shows only the body parts of the bones the trail reaches, and the one of a mob only those bones.
      *
      * @param weights the weights of the bones of the root form ({@link CopyLimbFilter#weights}), or {@code null}
      */
@@ -164,7 +164,8 @@ public final class CopyRenderer
     {
         configure(copy, baseColor, form, state, baked);
 
-        copy.limbBones = form instanceof MobForm ? CopyLimbFilter.reached(weights) : null;
+        copy.partBones = CopyLimbFilter.reached(weights);
+        copy.limbBones = form instanceof MobForm ? copy.partBones : null;
     }
 
     /**

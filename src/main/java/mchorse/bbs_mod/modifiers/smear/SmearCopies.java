@@ -56,9 +56,10 @@ public final class SmearCopies
      * All that is asked for.
      *
      * @param limbs  the target ids of the limbs, or none for the whole form
+     * @param copied the ones of the form with everything that hangs from them: a Smear takes a limb whole, and a Trail only the bones it is told
      * @param scaled the ones of the form that hang from no other of them: one inside of another would change its size twice
      */
-    public record Choice(Set<String> limbs, Set<String> scaled, int copies, float separation, Set<Value> values)
+    public record Choice(Set<String> limbs, Set<String> copied, Set<String> scaled, int copies, float separation, Set<Value> values)
     {}
 
     /** Something a rule writes. */
@@ -276,7 +277,7 @@ public final class SmearCopies
         {
             TrailModifier trail = this.trail == null ? this.addTrail(stack) : this.trail;
 
-            this.scope(trail, choice.limbs());
+            this.scope(trail, choice.limbs(), choice.copied());
             trail.copies.set(choice.copies());
 
             List<RuleLink> leaving = this.leaving(choice.values());
@@ -333,7 +334,7 @@ public final class SmearCopies
         modifier.runsAfter.set(this.smear.runsAfter.get());
     }
 
-    private void scope(TrailModifier trail, Set<String> limbs)
+    private void scope(TrailModifier trail, Set<String> limbs, Set<String> copied)
     {
         if (limbs.isEmpty())
         {
@@ -343,12 +344,8 @@ public final class SmearCopies
             return;
         }
 
-        Set<String> own = new HashSet<>(limbs);
-
-        /* A Trail only copies the limbs of its form */
-        own.removeIf((limb) -> !isOwn(limb));
         new ModifierLimbChoice(this.smear, this.maps).choose(limbs);
-        new ModifierLimbChoice(trail, this.maps).choose(own);
+        new ModifierLimbChoice(trail, this.maps).choose(copied);
     }
 
     /** Whether a limb is a bone of the form, and not of a body part. */

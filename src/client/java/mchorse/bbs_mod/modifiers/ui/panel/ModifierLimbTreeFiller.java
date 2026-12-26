@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
@@ -270,6 +271,30 @@ public final class ModifierLimbTreeFiller
     public static boolean isNested(Form owner, Set<String> targets)
     {
         return owner != null && isNested(owner, "", targets);
+    }
+
+    /** @return the chosen bones of a form, without the ones of its body parts, and the ones in its list that hang from them */
+    public static Set<String> whole(Form form, Set<String> targets)
+    {
+        Set<String> whole = new LinkedHashSet<>();
+        ModelInstance instance = modelOf(form);
+
+        for (String bone : FormUtilsClient.getBones(form))
+        {
+            boolean chosen = targets.contains(LimbTarget.boneId(bone));
+
+            for (RigBone above = instance == null ? null : instance.model.getBone(bone); above != null && !chosen; above = above.getParentBone())
+            {
+                chosen = targets.contains(LimbTarget.boneId(above.getBoneName()));
+            }
+
+            if (chosen)
+            {
+                whole.add(LimbTarget.boneId(bone));
+            }
+        }
+
+        return whole;
     }
 
     /** @return the chosen bones of a form, without the ones of its body parts, that hang from no other chosen one */

@@ -60,6 +60,8 @@ public class FormRenderingContext
     public List<MobStepGroup> stepGroups;
     /** Trail copies in the Limb scope: the bones of a mob form that the copy shows; {@code null} for all of them or for any other form. */
     public Set<String> limbBones;
+    /** Trail copies in the Limb scope: the bones of the root form whose body parts the copy shows; {@code null} for all of them. */
+    public Set<String> partBones;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
     /** What the geometry modifiers of the form a body part hangs from do about it, while it is drawn. */
@@ -110,6 +112,7 @@ public class FormRenderingContext
         this.mobStates = null;
         this.skipBodyParts = false;
         this.limbBones = null;
+        this.partBones = null;
         this.stepGroups = null;
         this.limbDeltas = null;
         this.drawEffects = null;
@@ -188,6 +191,7 @@ public class FormRenderingContext
         copy.mobStates = this.mobStates;
         copy.stepGroups = this.stepGroups;
         copy.limbBones = this.limbBones;
+        copy.partBones = this.partBones;
         copy.skipBodyParts = this.skipBodyParts;
         copy.limbDeltas = this.limbDeltas;
         copy.drawEffects = this.drawEffects;

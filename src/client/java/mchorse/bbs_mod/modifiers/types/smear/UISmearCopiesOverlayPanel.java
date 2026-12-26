@@ -118,7 +118,7 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
 
         Set<String> limbs = new TreeSet<>(this.chooser.limbs());
         SmearCopies.Choice choice = new SmearCopies.Choice(
-            limbs, ModifierLimbTreeFiller.outermost(this.form, limbs), (int) this.copies.getValue(), (float) this.separation.getValue(), chosen
+            limbs, ModifierLimbTreeFiller.whole(this.form, limbs), ModifierLimbTreeFiller.outermost(this.form, limbs), (int) this.copies.getValue(), (float) this.separation.getValue(), chosen
         );
 
         this.close();

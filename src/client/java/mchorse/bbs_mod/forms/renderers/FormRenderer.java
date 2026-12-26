@@ -64,6 +64,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -555,7 +556,7 @@ public abstract class FormRenderer <T extends Form>
             return;
         }
 
-        for (BodyPart part : this.form.parts.getAllTyped())
+        this.eachBodyPart(context, (part) ->
         {
             Matrix4f matrix = this.geometry.bodyParts(PieceReach.FORM, this.isOver(part, context));
 
@@ -563,7 +564,7 @@ public abstract class FormRenderer <T extends Form>
             {
                 this.renderBodyPart(part, context);
 
-                continue;
+                return;
             }
 
             Matrix4f undeformed = context.getUndeformed();
@@ -573,6 +574,29 @@ public abstract class FormRenderer <T extends Form>
             this.renderBodyPart(part, context);
             context.undeform(undeformed);
             context.stack.pop();
+        });
+    }
+
+    /** Goes through the body parts a draw shows: a copy of some limbs only has what hangs from them. What they have themselves is not chosen by the bones of this form. */
+    protected final void eachBodyPart(FormRenderingContext context, Consumer<BodyPart> draw)
+    {
+        Set<String> bones = context.partBones;
+
+        context.partBones = null;
+
+        try
+        {
+            for (BodyPart part : this.form.parts.getAllTyped())
+            {
+                if (bones == null || bones.contains(part.bone.get()))
+                {
+                    draw.accept(part);
+                }
+            }
+        }
+        finally
+        {
+            context.partBones = bones;
         }
     }
 

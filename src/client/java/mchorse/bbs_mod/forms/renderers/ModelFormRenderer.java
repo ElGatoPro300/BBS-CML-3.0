@@ -531,17 +531,17 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         ModelFormGeometry geometry = this.drawPipeline.getGeometry();
 
         /* Before any of them poses the model in another way */
-        for (BodyPart part : this.form.parts.getAllTyped())
+        this.eachBodyPart(context, (part) ->
         {
             if (this.isOver(part, context) && geometry.along(part.bone.get(), true) != null)
             {
                 geometry.surfaceOf(part.bone.get());
             }
-        }
+        });
 
         context.stack.push();
 
-        for (BodyPart part : this.form.parts.getAllTyped())
+        this.eachBodyPart(context, (part) ->
         {
             context.stack.push();
 
@@ -551,7 +551,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             this.renderBodyPart(part, context);
             context.undeform(undeformed);
             context.stack.pop();
-        }
+        });
 
         this.bones.clear();
         context.stack.pop();

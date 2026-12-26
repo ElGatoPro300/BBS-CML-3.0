@@ -35,7 +35,7 @@ The Modifiers timeline lists modifiers in evaluation order. A modifier receives 
 | Transition / Entry curve / Exit curve | Fixed copies (Freeze on) fade in when they are created and fade out over the last part of their life, instead of appearing at full opacity and vanishing at the minimum. **Transition** is the length (ticks, or blocks with Distance spacing; 0 = off). Each curve is any interpolation (with its arguments, Bezier included) or, with the **Keyframes** switch, a keyframed curve drawn over the progress (x 0 to 100, y the opacity factor), like the envelope of a clip. |
 | Enabled fade | With a keyed **Enabled**, the whole Trail fades in after it is switched on and out after it is switched off over the **Enabled fade** length (ticks, own parameter, 0 = plain switch), using the entry and exit curves. Only the last change counts; without keys it is a plain switch. |
 | Include body parts | Scope Form: the copies also draw the body parts of the form. |
-| Scope Limbs | The copies show only the selected bones; the limb weight scales each bone's opacity. |
+| Scope Limbs | The copies show only the selected bones and the body parts that hang from them; the limb weight scales each bone's opacity. |
 
 ### 2.1 Distance spacing and slow motion
 

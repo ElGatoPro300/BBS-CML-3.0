@@ -1,9 +1,13 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.cubic.IModel;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
@@ -57,11 +61,10 @@ public final class CopyLimbFilter
         Pose pose = model.pose.get();
         CopyLimbFilter filter = new CopyLimbFilter(pose, new HashMap<>(), new ArrayList<>());
 
-        for (String bone : FormUtilsClient.getBones(form))
+        for (Map.Entry<String, Float> entry : weights(generator, form, context, maps, tick).entrySet())
         {
-            float weight = ModifierTargetWeights.resolve(
-                context, maps, generator.modifier().instanceId.get(), LimbTarget.boneId(bone), tick, generator.modifier().targetFilter.targets.get()
-            );
+            String bone = entry.getKey();
+            float weight = entry.getValue();
             PoseTransform transform = pose.transforms.get(bone);
 
             if (transform == null)
@@ -108,12 +111,35 @@ public final class CopyLimbFilter
             ));
         }
 
+        ModelInstance instance = form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
+
+        if (instance != null && instance.model != null)
+        {
+            inherit(instance.model, weights);
+        }
+
         return weights;
     }
 
+    /** Gives the bones that are not in the list of the form (the ones a model hides from it, as the parts of a limb) the weight of the bone they hang from: nobody could choose them. */
+    static void inherit(IModel model, Map<String, Float> weights)
+    {
+        for (String bone : model.getGroupKeysInHierarchyOrder())
+        {
+            RigBone above = weights.containsKey(bone) ? null : model.getBone(bone);
+
+            while (above != null && !weights.containsKey(above.getBoneName()))
+            {
+                above = above.getParentBone();
+            }
+
+            weights.putIfAbsent(bone, above == null ? 0F : weights.get(above.getBoneName()));
+        }
+    }
+
     /**
-     * @param weights the weights of the bones of a mob form ({@link #weights})
-     * @return the bones a copy of a mob shows (a weight above zero; a mob has no opacity per bone), or {@code null} for all of them
+     * @param weights the weights of the bones of a form ({@link #weights})
+     * @return the bones a copy shows (a weight above zero), or {@code null} for all of them
      */
     public static Set<String> reached(Map<String, Float> weights)
     {

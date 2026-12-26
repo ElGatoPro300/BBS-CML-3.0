@@ -229,6 +229,8 @@ public class ModelGroup implements IMapSerializable, RigBone
 
     public void reset()
     {
+        /* The copies of a Trail hide some, and every form that is drawn with the model shares it */
+        this.visible = true;
         this.lighting = 0F;
         this.noshadingOpacity = false;
         this.armorOpacity = false;

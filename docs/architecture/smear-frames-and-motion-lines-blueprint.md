@@ -1841,7 +1841,7 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 
 | Piece | Content |
 |---|---|
-| A **Trail** | The same scope and limbs, the copies and the separation, with *Measure the limbs* on |
+| A **Trail** | The same scope, the limbs with everything that hangs from them (`ModifierLimbTreeFiller#whole`), the copies and the separation, with *Measure the limbs* on |
 | The **Smear Frames**, right **under** it | The one that is there, or a new one in Simple |
 | A **Variables**, under both | The variables and the rules of the table below. The one of *Smear by limb* is used when there is one |
 
@@ -1879,3 +1879,19 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 - The copies are translucent, so shader packs draw them as they do the ones of any Trail.
 - Between two copies the smear covers the way at an even speed. In a sudden start or stop a gap can be seen.
 - In the form editor there are no keys at hand, so it does not ask about the ones a film has for a variable that is taken out. Undo brings them back.
+
+## 48. The limbs that were gone until the game was started again (2026-12-26)
+
+Found in the game by the user, with `steve_bends_3d` and the tree: a copy of the left arm made with the menu of section 47 and undone. All the limbs were gone but some of the composite ones, for the rest of the session, and there was also a copy of the tree. The lag had nothing to do with it, and the undo only made it stay.
+
+| Fault | Why | Now |
+|---|---|---|
+| **Limbs that never come back** | A copy of a Trail in the Limb scope hides the other bones on the model, which every form that uses it shares. `ModelGroup#reset` did not show them again (`BOBJBone#reset` does). With one copy of the arm, 1 bone of 42 was left | A reset shows them, so every draw starts with all of them |
+| **Parts of other limbs in the copy** | The bones a model hides from its list (`disabledBones`: the torso, the armor) were not in the weights of the Trail, so they were left as they were. They are also the ones that were still seen | They have the weight of the bone they hang from (`CopyLimbFilter#inherit`) |
+| **A copy of the tree** | In the Limb scope the copies had every body part of the form | Only the ones that hang from a chosen bone (`FormRenderingContext#partBones`) |
+
+The three come from before the menu: any Trail in the Limb scope on a model of cubes had them. The menu also told the Trail only the marked bone, so an arm would have been copied without its forearm.
+
+**It changes** films with a Trail in the Limb scope: their copies no longer have the body parts of the other limbs.
+
+**Checked outside of the game:** the fault was reproduced with that model before the change; after it, 132 checks with copies of the arm, the body and the head, and the pose that is kept for the next copies.
