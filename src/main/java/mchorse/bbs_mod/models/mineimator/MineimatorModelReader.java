@@ -63,7 +63,7 @@ public final class MineimatorModelReader
         Vector3f scale = MineimatorValues.vector(document, "scale", 1F);
         JsonObject rootState = states.getOrDefault("", new JsonObject());
         scale.mul(stateVector(rootState, "SCA", 1F));
-        Frame root = new Frame(null, new Vector3f(), MineimatorValues.rotation(stateVector(rootState,"ROT",0F)));
+        Frame root = new Frame(null, new Vector3f(), MineimatorValues.rotation(stateVector(rootState,"ROT",0F)), stateVector(rootState,"SCA",1F));
 
         for (JsonElement part : MineimatorValues.array(document, "parts")) model.topGroups.add(reader.group(part.getAsJsonObject(), scale, root, Color.white(), true, material));
         model.initialize();
@@ -83,10 +83,12 @@ public final class MineimatorModelReader
         MineimatorTexture material = MineimatorTexture.resolve(part, inherited, this.images);
         String originalName = part.has("name") ? part.get("name").getAsString() : "part";
         JsonObject state = this.states.getOrDefault(originalName, new JsonObject());
-        Vector3f position = MineimatorValues.vector(part, "position", 0F).add(stateVector(state,"POS",0F)).mul(parentScale);
-        Vector3f scale = MineimatorValues.vector(part,"scale",1F).mul(parentScale).mul(stateVector(state,"SCA",1F));
-        Vector3f rotation = MineimatorValues.vector(part,"rotation",0F).add(stateVector(state,"ROT",0F));
-        Frame frame = new Frame(parent, position, MineimatorValues.rotation(rotation));
+        Vector3f stateScale = stateVector(state,"SCA",1F);
+        Vector3f scale = MineimatorValues.vector(part,"scale",1F).mul(parentScale).mul(stateScale);
+        Matrix4f rest = MineimatorValues.rotation(MineimatorValues.vector(part,"rotation",0F));
+        /* The state moves and turns the part from where the file left it, turned: its place takes the scale of the states above, not the one of the file */
+        Vector3f position = rest.transformPosition(stateVector(state,"POS",0F).mul(parent.stateScale())).add(MineimatorValues.vector(part,"position",0F).mul(parentScale));
+        Frame frame = new Frame(parent, position, rest.mul(MineimatorValues.rotation(stateVector(state,"ROT",0F))), stateScale.mul(parent.stateScale()));
         Color color = color(part, parentColor);
         color.a *= MineimatorValues.number(state,"ALPHA",1F);
         boolean visible = parentVisible && MineimatorValues.flag(part,"visible",true) && MineimatorValues.flag(state,"VISIBLE",true);
@@ -164,7 +166,7 @@ public final class MineimatorModelReader
     }
 
     /** Where a part is in the file, whose axes are the native ones turned half a turn around Y. */
-    private record Frame(Frame parent, Vector3f position, Matrix4f rotation)
+    private record Frame(Frame parent, Vector3f position, Matrix4f rotation, Vector3f stateScale)
     {
         Vector3f apply(Vector3f point)
         {

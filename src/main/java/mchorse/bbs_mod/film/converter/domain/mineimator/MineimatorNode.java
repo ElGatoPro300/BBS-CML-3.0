@@ -1,0 +1,192 @@
+package mchorse.bbs_mod.film.converter.domain.mineimator;
+
+import mchorse.bbs_mod.models.mineimator.MineimatorAxes;
+import mchorse.bbs_mod.models.mineimator.MineimatorRig;
+
+import org.joml.Matrix4d;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+/** An object of the scene with where it is at the frame the scene is at. */
+public final class MineimatorNode
+{
+    private static final Set<MineimatorValue> MULTIPLIED = EnumSet.of(
+        MineimatorValue.SCA_X, MineimatorValue.SCA_Y, MineimatorValue.SCA_Z, MineimatorValue.ALPHA, MineimatorValue.VISIBLE,
+        MineimatorValue.RGB_MUL, MineimatorValue.HSB_MUL, MineimatorValue.GLOW_COLOR
+    );
+
+    public final MineimatorTimeline timeline;
+    /** The part of the model it moves, or {@code null}. */
+    public final MineimatorRig.Part part;
+    /** Where its geometry starts from its place (X, depth, height). */
+    public final Vector3d pivot;
+
+    final MineimatorTrack track;
+    /** The animation layers that are not hidden. */
+    final List<MineimatorNode> layers = new ArrayList<>();
+    final List<MineimatorNode> children = new ArrayList<>();
+    MineimatorNode parent;
+    /** The model a part belongs to. */
+    MineimatorNode owner;
+    /** From what holds the part to where the part is at rest. */
+    Matrix4d rest = new Matrix4d();
+
+    /** Its place, turn and scale in the world, in units and in the axes of the project. */
+    final Matrix4d matrix = new Matrix4d();
+    final Matrix4d local = new Matrix4d();
+    /** What the bend adds to what hangs from it. */
+    final Vector3d bend = new Vector3d();
+    double alpha = 1D;
+    boolean visible = true;
+    int multiply = 0xFFFFFF;
+    int add;
+    int subtract;
+    int mix;
+    double mixAmount;
+    int glow = 0xFFFFFF;
+    double emissive;
+
+    MineimatorNode(MineimatorTimeline timeline, MineimatorRig.Part part, Vector3d pivot)
+    {
+        this.timeline = timeline;
+        this.part = part;
+        this.pivot = pivot;
+        this.track = new MineimatorTrack(timeline);
+    }
+
+    public MineimatorNode getParent()
+    {
+        return this.parent;
+    }
+
+    public List<MineimatorNode> getChildren()
+    {
+        return this.children;
+    }
+
+    public MineimatorNode getOwner()
+    {
+        return this.owner;
+    }
+
+    /** A number with what the animation layers of the object do to it. */
+    double get(MineimatorValue value)
+    {
+        double number = this.track.get(value);
+
+        for (MineimatorNode layer : this.layers)
+        {
+            double other = layer.track.get(value);
+
+            if (MULTIPLIED.contains(value))
+            {
+                number = value.kind == MineimatorValue.Kind.COLOR ? MineimatorMath.multiply((int) number, (int) other) : number * other;
+            }
+            else if (value.kind == MineimatorValue.Kind.COLOR)
+            {
+                number = MineimatorMath.add((int) number, (int) other);
+            }
+            else if (value.kind == MineimatorValue.Kind.REAL)
+            {
+                number += other - value.fallback;
+            }
+            else if (layer.track.uses(value))
+            {
+                number = other;
+            }
+        }
+
+        return number;
+    }
+
+    boolean is(MineimatorValue value)
+    {
+        return this.get(value) > 0D;
+    }
+
+    int color(MineimatorValue value)
+    {
+        return (int) this.get(value);
+    }
+
+    /** {@code ""} when it is not set. */
+    String text(MineimatorValue value)
+    {
+        String text = this.track.text(value);
+
+        for (MineimatorNode layer : this.layers)
+        {
+            if (!layer.track.text(value).isEmpty())
+            {
+                text = layer.track.text(value);
+            }
+        }
+
+        return text;
+    }
+
+    Vector3d vector(MineimatorValue x)
+    {
+        return new Vector3d(this.get(x), this.get(x.axis(1)), this.get(x.axis(2)));
+    }
+
+    /** The turn of its own keyframes: the layers turn it apart. */
+    Vector3d getTurn()
+    {
+        return new Vector3d(this.track.get(MineimatorValue.ROT_X), this.track.get(MineimatorValue.ROT_Y), this.track.get(MineimatorValue.ROT_Z));
+    }
+
+    /** Its place, turn and scale in the world, in units and in the axes of the project (X, depth, height). */
+    public Matrix4d getMatrix()
+    {
+        return new Matrix4d(this.matrix);
+    }
+
+    boolean bends()
+    {
+        return this.part != null && this.part.bend() != null;
+    }
+
+    /** The place its geometry is drawn from. */
+    Matrix4d getDrawn()
+    {
+        return new Matrix4d(this.matrix).translate(-this.pivot.x, -this.pivot.y, -this.pivot.z);
+    }
+
+    /** The turn of the half that moves for some angles, from the axes of the part to the ones of what hangs from it. */
+    Matrix4d createBend(Vector3d angles)
+    {
+        Vector3d turn = new Vector3d();
+        Vector3d joint = new Vector3d();
+
+        for (int i = 0; i < 3; i++)
+        {
+            int component = MineimatorAxes.toModel(i);
+
+            if (this.part.bend().isEnabled(component) && angles.get(i) != 0D)
+            {
+                turn.setComponent(i, this.part.bend().limit(component, (float) angles.get(i)));
+            }
+        }
+
+        joint.setComponent(MineimatorAxes.toModel(this.part.bend().axis), this.part.bend().offset);
+
+        return MineimatorMath.build(joint, turn, new Vector3d(1D));
+    }
+
+    /** Where the part is in its model at rest, from the origin of the part that holds it. */
+    static Matrix4d createRest(MineimatorRig.Part part)
+    {
+        return MineimatorMath.build(toProject(part.position()), toProject(part.rotation()), new Vector3d(1D));
+    }
+
+    static Vector3d toProject(Vector3f vector)
+    {
+        return new Vector3d(vector.x, vector.z, vector.y);
+    }
+}

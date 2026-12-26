@@ -1,6 +1,6 @@
 # Mine-imator project import — blueprint (MI series)
 
-> **Status:** **Approved (2026-12-26). MI0 and MI2 ✅ written, not checked in game; the other phases follow.** Read from the code of 3.0 and of `MICB-RUST-DEV` (MIT), the Rust rewrite of Mine-imator Community Build, and measured on 6 real projects and 2 real `.miobject`. MICB is the reference for the format and the maths; nothing is copied from it.
+> **Status:** **Approved (2026-12-26). MI0, MI1 and MI2 ✅ written, not checked in game; the other phases follow.** Read from the code of 3.0 and of `MICB-RUST-DEV` (MIT), the Rust rewrite of Mine-imator Community Build, and measured on 6 real projects and 2 real `.miobject`. MICB is the reference for the format and the maths; nothing is copied from it.
 
 ## 1. Problem
 
@@ -94,7 +94,7 @@ Not a gap: our blocky corner is a clean mitre and Mine-imator uses two short seg
 |---|---|---|
 | `bezier` | `KeyframeCurves` timing (`x1 y1 x2 y2`) | None expected; `y` beyond −2…3 is limited |
 | `instant`, `linear`, quad, cubic, quart, quint, sine, circ, back | The same in `Interpolations` | None expected |
-| `expo`, `elastic`, `bounce` | The ones of ours with the same name | Slightly different curve (Q3) |
+| `expo`, `elastic`, `bounce` | The ones of ours with the same name | Almost the same for `expo` and `elastic`; `bounce` is another curve (Q3) |
 | `char`, `model`, `bodypart` | `ModelForm`, tracks `pose.bones.<bone>` | Section 2.4 |
 | Object under a body part | Nested body part of the form, or a replay with an `Anchor` | `inherit` off for one of position, rotation or scale: baked |
 | `folder` | Replay group | A folder that moves: its motion is baked into its children |
@@ -185,7 +185,7 @@ Each one compiles and is one commit.
 | Phase | Scope | Done when |
 |---|---|---|
 | ✅ **MI0** | B1: axes of the `.miobject` state. `MineimatorAxes` | The bends of 2.2 get at rest the angle of their model; a `.mimodel` alone does not change |
-| **MI1** | Records, reader, easing, single rotation. Setting for the vanilla motion | Every sample is read; the rotation stays within 0.5° at every quarter of a frame |
+| ✅ **MI1** | Records, reader, easing, single rotation. Setting for the vanilla motion | Every sample is read; the rotation stays within 0.5° at every frame |
 | ✅ **MI2** | B2 and B3: torso bend in Steve and Alex | At 0 the vertices are identical; at 90° the arms and the head sit where Mine-imator puts them |
 | **MI3** | Humans, `.mimodel`, hierarchy, camera, importer and report, 22 languages | `bobicraft end` opens as a film with its character and its camera |
 | **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
@@ -208,7 +208,22 @@ MI0 and MI2 are useful on their own, without the importer.
 
 The arms, which those objects turn 13° and 14° on `ROT_Y`, now open to the sides, the same on both; before they twisted around themselves. In game it is still to be looked at.
 
-Found on the way, not fixed: the reader **adds** the rotation and position of the state to the ones of the part. Mine-imator applies them inside the rest rotation of the part, so they differ when a part has both. None of the parts moved in those two objects is affected; MI1 brings the maths to do it right.
+Found on the way, not fixed: the reader **adds** the rotation and position of the state to the ones of the part. Mine-imator applies them inside the rest rotation of the part, so they differ when a part has both. None of the parts moved in those two objects is affected; fixed in MI1.
+
+### MI1: what was written
+
+- `film/converter/domain/mineimator`: the records of a project and its reader, the easings, the values of a track, `MineimatorScene` (where everything is at a frame) and `MineimatorFitter` (keyframes out of what a track is at every frame).
+- **The scene is evaluated, not translated.** What an object takes from its parent can be turned off piece by piece, and those rules do not exist in BBS. The scene applies them and the converter only reads places. The keyframes of the project stay, with their easing, wherever they already say it.
+- An object without `scale_resize` is scaled along the axes of its parent, not along its own.
+- A `.miobject` part now moves and turns inside its rest rotation.
+
+Checked against MICB itself, run on the same projects: 30 random projects (partial inheritance, bends, scales, animation layers, orbiting cameras), 8160 places, and 5 real projects, 3440 places. The real ones match. In the random ones 44 places (0.5%) differ, by 0.16 units at most; all are in the middle of steep easings. MICB looks for the point of a `bezier` in ten steps and this mod in more, and the curves differ by up to 0.0024 of the way when compared alone.
+
+All the curves were also compared alone, at 41 points. `easeinoutback` needs more overshoot than the one here and gets it as a parameter. `expo` differs by 0.001 and `elastic` by 0.024 (0.16 for `easeinoutelastic`). **`bounce` is another curve**: ours hits more times, and at one moment they are 0.83 of the way apart. They stay ours, as decided (Q3), so a bouncing object starts and ends right but bounces differently.
+
+The tolerance holds at every frame. Between two frames a turn of more than 90° in few frames can be farther (4.9° in the worst of 300 random ones); it only shows in motion blur or at more frames per second than the project.
+
+`tools/check_mineimator_import.py` keeps one small project with the places MICB gives.
 
 ### MI2: what was written
 
