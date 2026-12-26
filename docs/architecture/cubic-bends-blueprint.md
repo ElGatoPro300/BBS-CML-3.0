@@ -217,6 +217,8 @@ Not verified in game: the layout of the fields and switching the language.
 - The importer makes the geometry straight. `BoneBend.frame` keeps the rest rotation, which stays baked in the vertices, so
   "along the limb" is still an axis of the part. `lock_bend` is `importedFollow` of the child; a shape with `"bend": false` is a
   cube with `rigid`, which stays with the half that does not move.
+- The states of a `.miobject` were read with Y and Z swapped until 2026-12-26, and the fixture below could not see it: the old import had the
+  same mistake (MI0 of [mineimator-project-import-blueprint.md](mineimator-project-import-blueprint.md)).
 - `inherit_bend` is `BoneBend.inherit`: `ModelGroup.getBendAngle` adds the angle of the parent (its rest and its pose) at the
   moment of drawing, so it follows an animation. It has no control in the model editor; the config key is `inherit`.
 - A temporary fixture compared the 6 real files, at rest, with their `.miobject` and with forced bends, against the baked import:

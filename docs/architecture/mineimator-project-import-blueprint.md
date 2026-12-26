@@ -1,0 +1,229 @@
+# Mine-imator project import — blueprint (MI series)
+
+> **Status:** **Proposed (2026-12-26). MI0 ✅ written (2026-12-26), not checked in game; the rest has no code.** Read from the code of 3.0 and of `MICB-RUST-DEV` (MIT), the Rust rewrite of Mine-imator Community Build, and measured on 6 real projects and 2 real `.miobject`. MICB is the reference for the format and the maths; nothing is copied from it.
+
+## 1. Problem
+
+3.0 opens Mine-imator models (`.mimodel`, `.miobject`) but not projects (`.miproject`). Goal: turn a project into a **new film** with editable keyframes, and name in a report whatever is lost.
+
+Out of scope: the renderer of Mine-imator, exporting to Mine-imator, `.miframes`, projects older than format 35.
+
+## 2. Findings
+
+### 2.1 The format
+
+- JSON: `project`, `render`, `background`, `templates`, `timelines`, `resources`. The 6 sample projects are format 35, the one MICB writes.
+- A timeline is an object, a body part, a camera, a sound… It has a `parent`, `default_values` and `keyframes` by frame.
+- **A keyframe holds only what differs from the defaults of its timeline.** A missing value is the default, not the value of the keyframe before.
+- One easing for each keyframe, shared by all its values, up to the next one.
+- 16 units are one block. Time is in frames of `project.tempo` (24 in every sample): `tick = frame * 20 / tempo`. The tick of a `Keyframe` is a float, so no frame is rounded.
+
+### 2.2 Axes: the height is Z in a project, Y in a model
+
+| | Height | Depth |
+|---|---|---|
+| `.mimodel` (`position`, `rotation`, bend `axis`) | `y` | `z` |
+| `.miproject`, `.miobject` (`POS_*`, `ROT_*`, `SCA_*`, `BEND_ANGLE_*`) | `Z` | `Y` |
+
+So `ROT_Z` is the yaw and `ROT_Y` the roll. `rot_point` is an exception: it is saved X, Z, Y.
+
+**This was a bug in 3.0, fixed in MI0.** `MineimatorModelReader.stateVector` and `MineimatorBend.readAngles` read the state of a `.miobject` with the axes of a `.mimodel`, so Y and Z were swapped. Measured on the parts whose bend has different Y and Z angles in the model, where the state can be told apart:
+
+| `.miobject` | State `Y` is model `z`, and `Z` is `y` | State `Y` is model `y` |
+|---|---|---|
+| `EvilNeuroModel_IMPORT` | 57 | 0 |
+| `NeuroSamaModel_IMPORT` | 58 | 0 |
+
+The BD5 fixture could not see it: it compared the new import against the old one, which had the same mistake.
+
+### 2.3 One rotation is enough
+
+Mine-imator turns yaw, pitch, roll (Y·X·Z in model axes); `Transform.rotate` is Z·Y·X. `rotate2` is **not needed**: every orientation has a Z·Y·X euler. What differs is only the path *between* two keyframes, and only with several axes:
+
+- One axis, or yaw and pitch without roll: the same path, exact.
+- Otherwise: convert each keyframe, pick the euler nearest to the one before, and add keyframes only where the path leaves the original by more than a tolerance.
+
+Measured with a scratch script:
+
+| Case | Largest error without extra keyframes | Extra keyframes at 0.5° |
+|---|---|---|
+| `bobicraft end` (the only sample with animation; 6 segments turn on several axes) | 0.17° | 0 |
+| Random keyframes within ±20° on the three axes | median 1.0°, p95 3.5° | median 1, p95 3 |
+| Random within ±45° | median 4.9°, p95 15.5° | median 3, p95 7 |
+| Random within ±90° (a hard case) | median 22°, p95 83° | median 8, p95 19 |
+
+This also covers parts with a **rest rotation** (127 of the 343 parts of `EvilNeuroModel`). The reader bakes that rotation in the vertices, so the turn of the project becomes `rest · turn · rest⁻¹`: the same conversion, with the same cost.
+
+Cost: an eased segment that needs extra keyframes becomes linear pieces, because one easing cannot be cut in parts. The film never gets an `r2`.
+
+### 2.4 `human` is our Steve and Alex
+
+`type=wide` → `player/steve`, `type=slim` → `player/alex`. The skin goes in `ModelForm.texture`. Compared piece by piece:
+
+| Mine-imator | Ours | Difference | Conversion |
+|---|---|---|---|
+| `body` (pivot at 12) | `low_body` (pivot at 12) | None: torso, arms and head hang from it in both | Rename. Not `torso` nor `body`, whose pivot is at 24 |
+| `head` | `head` | None | Same name |
+| `hat` (pivot at 24) | `headwear` (pivot at 28) | 4 px of pivot | Constant `pivot` in the pose |
+| `right_arm`, `left_arm` | Same names | Alex: the pivot is at 6 and not at 5.5 | Constant `pivot` in the pose of Alex |
+| `right_leg`, `left_leg` | Same names | None | Same name |
+| Height 32 px | `scale` 0.9375 in the config | 6.25 % smaller | Scale of the form × 1.0667 |
+| No motion of its own | `procedural: true` | Ours adds the vanilla idle, walk and head look | Turned off for the replay (section 3.4) |
+| Bend of `body` | The torso has none | **Gap**, section 2.5 | MI2 |
+
+The other mobs of Mine-imator are `.mimodel` files in the `Data/Minecraft/<version>.zip` of its installation. They are read from there, never bundled: the package has textures of Minecraft.
+
+### 2.5 Bends: what matches and what does not
+
+Already the same: turn order (Y·X·Z), the fold eased in the middle and the even twist, limits, inversion, `inherit_bend`, `lock_bend`, and children that go with the half that moves.
+
+| # | Gap | Fix |
+|---|---|---|
+| **B1** | Y and Z swapped in the state of a `.miobject` (2.2) | Read the state with its own axes |
+| **B2** | The torso of Steve and Alex does not bend. In Mine-imator it curves on X, Y and Z: joint 6 px above the waist, size 10, and the arms and the head go along | The pivot (`low_body`) and the geometry (`torso`) are different groups, with `body` between them. Needs "this geometry bends with the joint of that ancestor" |
+| **B3** | Elbows and knees stop at 150°, in Mine-imator at 180° | Limits of the config to 180. Below 150 nothing changes; an existing pose above it will fold further |
+| **B4** | `render.bend_style: realistic` makes joints without a `size` a 4 px curve. We always import as blocky | Import the model with `smooth` and `size: 4` in its config. The 6 samples are blocky |
+| **B5** | `inherit.bend` of a timeline: it takes the bend of its parent only in that project. Ours belongs to the model | Add both angles in the keyframes; `MineimatorBend` already covers it for a `.miobject` |
+| **B6** | IK that folds the elbow by itself | Bake the angle it gives (MI6). A solver of our own is another series |
+
+Not a gap: our blocky corner is a clean mitre and Mine-imator uses two short segments with a widened middle. Chosen on purpose (section 19 of the bends blueprint), it differs only right at the corner.
+
+### 2.6 What becomes what
+
+| Mine-imator | 3.0 | Loss |
+|---|---|---|
+| `bezier` | `KeyframeCurves` timing (`x1 y1 x2 y2`) | None expected; `y` beyond −2…3 is limited |
+| `instant`, `linear`, quad, cubic, quart, quint, sine, circ, back | The same in `Interpolations` | None expected |
+| `expo`, `elastic`, `bounce` | The ones of ours with the same name | Slightly different curve (Q3) |
+| `char`, `model`, `bodypart` | `ModelForm`, tracks `pose.bones.<bone>` | Section 2.4 |
+| Object under a body part | Nested body part of the form, or a replay with an `Anchor` | `inherit` off for one of position, rotation or scale: baked |
+| `folder` | Replay group | A folder that moves: its motion is baked into its children |
+| `camera` | `KeyframeClip`; `CAM_ROTATE` baked | The FOV has to be compared in game |
+| Active camera (switches by keyframes) | One clip for each stretch | None expected |
+| `audio` (`SOUND_START`, `SOUND_END`, volume, pitch) | `AudioClip` | Volume and pitch: to confirm |
+| `block`, `item`, `text`, `surface` | `BlockForm`, `ItemForm`, `LabelForm`, `BillboardForm` | Item sheets by slot; text outline |
+| `cube`, `sphere`, `cone`, `cylinder`, `torus` | Generated model in the folder of the import | None expected |
+| `scenery` from a file | `StructureForm` | Orientation: to confirm |
+| `scenery` from a world (`fromworld`) | None: 3.0 has no reader of region files | Reported |
+| `RGB_MUL`, `ALPHA`, `VISIBLE` | `color`, `visible` | None expected |
+| `MIX_COLOR`, `RGB_ADD`, `HSB_*`, `EMISSIVE`, glow | Color and glow modifiers | Approximate |
+| DOF, bloom, vignette, grain, aberration, color, VHS | `EffectsClip` | Approximate: different units |
+| Point and spot lights | `LightForm` (level and radius only) | Color, cone and shadows |
+| Paths, look-at, copies, IK, shake, wave | Baked keyframes | Editability |
+| Volumes, liquid, subsurface, physics, particles, plugins | None | Reported |
+
+### 2.7 What is not known
+
+- Only `bobicraft end` has animation (181 keyframes up to frame 302). It has no bends, no IK and no `bezier`.
+- `bobicraft end` takes its scenery from a world in the folder of another user.
+- FOV, scenery orientation and the look of the effects have not been compared side by side.
+
+## 3. Design
+
+### 3.1 Flow
+
+```
+MineimatorProjectImporter (client, drop of a .miproject)
+  → MineimatorProjectIO      reads the file and its folder, copies assets
+  → MineimatorProjectReader  JSON → records
+  → MineimatorFilmConverter  records → MapType of a 3.0 film
+  → new film + report
+```
+
+- The film is **always new**; the project is never written. `FilmDetector` and the in-place converter are not touched: this is an import, not a migration of a saved film.
+- Same idea as `FilmProjectImporter`: everything is prepared in a temporary folder and installed only if it all worked.
+- Resources go to a folder of the import (`mineimator/<project>/`) in textures, models and audio. File names from a project are checked so they cannot leave that folder. `.mp3` goes through `ToWAVImporter`.
+- `MigrationContext` is reused for the report and for its limit on baked samples.
+
+### 3.2 Classes
+
+New package `film/converter/domain/mineimator`, pure Java, without imports of the game:
+
+| Class | Role |
+|---|---|
+| `MineimatorProject`, `MineimatorTimeline`, `MineimatorKeyframe` | Records of what the file says, with the defaults already filled in |
+| `MineimatorProjectReader` | JSON → records; rejects other formats with a clear message |
+| `MineimatorAxes` (in `models/mineimator`, exists since MI0) | **The only place** that turns the axes of a project into the ones of a model file. The `.miobject` reader uses it; it has to become public for the importer |
+| `MineimatorEasing` | Easing → interpolation or timing curve |
+| `MineimatorRotation` | Y·X·Z → one Z·Y·X euler, with the rest rotation, continuous angles and extra keyframes |
+| `MineimatorHierarchy` | Which objects are replays, nested parts, anchors or groups |
+| `MineimatorBones` | Part → bone, with the pivot correction; table for Steve and Alex |
+| `MineimatorFormBuilder` | Template → form |
+| `MineimatorTrackBuilder` | Keyframes → channels |
+| `MineimatorCameraBuilder`, `MineimatorAudioBuilder` | Clips |
+| `MineimatorFilmConverter` | Orchestrator |
+
+`film/converter/io/MineimatorProjectIO` reads and copies files. `importers/types/MineimatorProjectImporter` is the entry. Limits of 800 lines for each class and 150 for each method.
+
+### 3.3 Bends (B2)
+
+`BoneBends` gets an optional key next to `bends` and `bend_follow`:
+
+```json
+"bends": { "low_body": { "offset": 6, "size": 10, "smooth": true, "positive": true, "x": true, "y": true, "z": true } },
+"bend_geometry": { "torso": "low_body" }
+```
+
+- `ModelGroup.getLimb()` returns the named ancestor, as `limbPart` already does for the direct parent. The deformer, the armor, the outline and the picking go through that method.
+- `body` and `head` go with the half that moves, so the arms do too. `torso` must then take only the deformation and not also the turn its parent `body` received: that is the delicate point, since `limbPart` assumes the parent holds the joint.
+- With the bend at 0 nothing may change: same vertices, same pivots.
+- The control must appear on `low_body`, and the chest armor has to bend with the torso.
+
+### 3.4 Vanilla motion
+
+`procedural` belongs to the model and is shared, so it cannot be turned off in its config. Order of preference:
+
+1. A setting that already exists on the form or on the replay (to look for in MI1).
+2. A new boolean on `ModelForm`, on by default, saved only when off.
+
+The root motion of the project goes in the transform of the form and not in `x`, `y`, `z` or `yaw`, so nothing takes it for a walk.
+
+## 4. Phases
+
+Each one compiles and is one commit.
+
+| Phase | Scope | Done when |
+|---|---|---|
+| ✅ **MI0** | B1: axes of the `.miobject` state. `MineimatorAxes` | The bends of 2.2 get at rest the angle of their model; a `.mimodel` alone does not change |
+| **MI1** | Records, reader, easing, single rotation. Setting for the vanilla motion | Every sample is read; the rotation stays within 0.5° at every quarter of a frame |
+| **MI2** | B2 and B3: torso bend in Steve and Alex | At 0 the vertices are identical; at 90° the arms and the head sit where Mine-imator puts them |
+| **MI3** | Humans, `.mimodel`, hierarchy, camera, importer and report, 22 languages | `bobicraft end` opens as a film with its character and its camera |
+| **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
+| **MI5** | Mobs from the installation of Mine-imator; B4 and B5 | A project with a zombie opens |
+| **MI6** | Baked: paths, look-at, copies, IK (B6), shake, wave, partial `inherit` | Sampled positions match the maths of MICB within 0.05 px |
+| **MI7** | Approximate: camera effects, glow, lights | Compared side by side with a render of Mine-imator |
+
+MI0 and MI2 are useful on their own, without the importer.
+
+**Checks.** One plain Java fixture, `tools/check_mineimator_import.py`: axes, easings, rotation, absent values and references. It is kept because a wrong axis is silent. Its project is hand-made: the real ones have personal files and paths. `./gradlew compileClientJava` after each phase. In game only on request.
+
+### MI0: what was checked
+
+`MineimatorObjectState` turns every state into the axes of the model once, when it reads it, so the readers after it did not change. A temporary fixture read both real pairs with the importer, before and after:
+
+| Model | Bends with different Y and Z angles | Same as in the model, after | Before |
+|---|---|---|---|
+| `EvilNeuroModel` | 106 | 106 | 55 |
+| `NeuroModel` | 101 | 101 | 49 |
+
+The arms, which those objects turn 13° and 14° on `ROT_Y`, now open to the sides, the same on both; before they twisted around themselves. In game it is still to be looked at.
+
+Found on the way, not fixed: the reader **adds** the rotation and position of the state to the ones of the part. Mine-imator applies them inside the rest rotation of the part, so they differ when a part has both. None of the parts moved in those two objects is affected; MI1 brings the maths to do it right.
+
+## 5. Risks
+
+- **Scenes that exist.** MI0 changed how a `.miobject` with Y or Z angles looks: it goes from wrong to right, but poses made on top of it to compensate will be off.
+- **B2 touches the core of the bends**, which still has its own in-game list pending (section 18 of that blueprint). It is safer to go through that list first.
+- **Mirrored axes.** A project has another handedness than a model file. All of it goes through `MineimatorAxes`, checked against the pivots of Steve.
+- **Large rigs.** `New Project` has 571 body parts. Only the bones that are posed get a track.
+- **Few animated samples.** See Q4.
+
+## 6. Questions
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | Tolerance of the single rotation? | 0.5°. At 0.1° a film gets more keyframes for a difference that is not seen |
+| Q2 | Should the torso bend (B2) be on for every Steve and Alex, or only for the imported ones? | For all: it is a new control and changes nothing at 0 |
+| Q3 | `expo`, `elastic`, `bounce`: use ours, or bake them to be identical? | Ours: they stay editable |
+| Q4 | Can you save 2 or 3 small projects? | Needed for MI2 to MI6: bends on the torso and the limbs; `bezier`; a path, a look-at and IK |
+| Q5 | A `human` with another vanilla skin (`zuri`, `noor`…)? | The texture of Minecraft itself, `minecraft:textures/entity/player/<type>/<name>.png` |
