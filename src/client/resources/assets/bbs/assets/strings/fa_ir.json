@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "انجام شد: برای متحرک کردن هم‌زمان کشیدگی و نسخه‌هایش، به متغیرهای «%s» کلیدفریم بدهید.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "از جاهایی که فرم بوده نسخه‌هایی به جا می‌گذارد، هرکدام با کشیدگی خودش. یک Trail و یک اصلاح‌گر متغیرها می‌سازد که هر دو را حرکت می‌دهد. برای کپی‌کردن فقط چند استخوان آن‌ها را علامت بزنید، یا برای کل فرم هیچ‌کدام را.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "ماتی آخرین نسخه",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "فقط استخوان‌های خود فرم نسخه به جا می‌گذارند. آنچه از اجزای بدن یا تبدیل پایهٔ آن علامت بخورد کشیده می‌شود ولی کپی نمی‌شود.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "فقط استخوان‌های خود فرم نسخه به جا می‌گذارند، نه استخوان‌های اجزای بدن آن و نه تبدیل پایه‌اش.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "اندازهٔ آخرین نسخه",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "فاصله",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "قدرت",

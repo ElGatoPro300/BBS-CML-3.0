@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Xong: đặt khung hình chính cho các biến của \"%s\" để hoạt họa vệt nhòe cùng các bản sao.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Để lại các bản sao ở nơi form từng đứng, mỗi bản có vệt nhòe riêng. Thao tác này tạo một Trail và một modifier Biến điều khiển cả hai. Đánh dấu vài xương để chỉ sao chép chúng, hoặc không đánh dấu gì cho cả form.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Độ mờ đục của bản sao cuối",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Chỉ xương của chính form mới để lại bản sao. Những gì được đánh dấu ở các bộ phận cơ thể, hoặc biến đổi gốc, được làm nhòe nhưng không được sao chép.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Chỉ xương của chính form mới để lại bản sao, không phải xương của các bộ phận cơ thể hay biến đổi gốc.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Kích thước của bản sao cuối",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Khoảng cách",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Độ mạnh",

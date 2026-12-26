@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "完成：為「%s」的變數加入關鍵影格，即可同時為塗抹及其副本製作動畫。",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "在形態經過的位置留下副本，每個副本都有自己的塗抹。這會建立一個 Trail 和一個同時驅動兩者的變數修改器。勾選一些骨骼則只複製它們，不勾選則複製整個形態。",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "最後一個副本的不透明度",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "只有形態自身的骨骼會留下副本。在其身體部件或基礎變換中勾選的內容會被塗抹，但不會被複製。",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "只有形態自身的骨骼會留下副本，其身體部件的骨骼和基礎變換不會。",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "最後一個副本的大小",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "間隔",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "力度",

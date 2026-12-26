@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Done: key the variables of \"%s\" to animate the smear and its copies together.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Leaves copies of where the form was, each one with its own smear. It makes a Trail and a Variables modifier that moves both. Mark some bones to copy only them, or none for the whole form.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Opacity of the last copy",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Only the bones of the form itself leave copies. What is marked of its body parts, or its base transform, is smeared but not copied.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Only the bones of the form itself leave copies, not the ones of its body parts nor its base transform.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Size of the last copy",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Separation",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Strength",

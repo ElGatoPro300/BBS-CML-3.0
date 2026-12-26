@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "완료: \"%s\"의 변수에 키프레임을 넣어 스미어와 복사본을 함께 애니메이션하세요.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "폼이 있던 자리에 각각 자신만의 스미어를 가진 복사본을 남깁니다. Trail과, 둘을 함께 움직이는 변수 수정자를 만듭니다. 일부 뼈만 복사하려면 표시하고, 폼 전체라면 아무것도 표시하지 마세요.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "마지막 복사본의 불투명도",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "폼 자체의 뼈만 복사본을 남깁니다. 신체 부위나 기본 변형에서 표시한 것은 스미어되지만 복사되지는 않습니다.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "폼 자체의 뼈만 복사본을 남기며, 신체 부위의 뼈나 기본 변형은 남기지 않습니다.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "마지막 복사본의 크기",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "간격",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "세기",

@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Hazırdır: yaxmanı və nüsxələrini birlikdə canlandırmaq üçün \"%s\" dəyişənlərinə açar kadrlar qoyun.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Formanın olduğu yerlərin nüsxələrini, hər birini öz yaxması ilə qoyur. Trail və hər ikisini idarə edən Dəyişənlər modifikatoru yaradır. Yalnız onları kopyalamaq üçün bir neçə sümük, bütün forma üçün isə heç birini seçin.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Son nüsxənin qeyri-şəffaflığı",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Yalnız formanın öz sümükləri nüsxə qoyur. Bədən hissələrindən və ya əsas transformasiyadan seçilənlər yaxılır, amma kopyalanmır.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Yalnız formanın öz sümükləri nüsxə qoyur, bədən hissələrinin sümükləri və əsas transformasiyası yox.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Son nüsxənin ölçüsü",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Aralıq",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Qüvvə",

@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Gotowe: ustaw klatki kluczowe zmiennych \"%s\", aby animować smugę razem z jej kopiami.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Zostawia kopie w miejscach, w których była forma, każdą z własną smugą. Tworzy Trail i modyfikator Zmienne, który steruje oboma. Zaznacz kości, aby kopiować tylko je, albo żadnej dla całej formy.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Krycie ostatniej kopii",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Kopie zostawiają tylko kości samej formy. To, co zaznaczono w jej częściach ciała lub jej transformacji bazowej, jest rozmazywane, ale nie kopiowane.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Kopie zostawiają tylko kości samej formy, a nie kości jej części ciała ani jej transformacja bazowa.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Rozmiar ostatniej kopii",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Odstęp",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Moc",

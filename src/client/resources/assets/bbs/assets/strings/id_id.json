@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Selesai: beri keyframe pada variabel \"%s\" untuk menganimasikan olesan dan salinannya bersama-sama.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Meninggalkan salinan di tempat form tadi berada, masing-masing dengan olesannya sendiri. Ini membuat Trail dan modifier Variabel yang menggerakkan keduanya. Tandai beberapa tulang untuk menyalin itu saja, atau tidak satu pun untuk seluruh form.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Opasitas salinan terakhir",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Hanya tulang milik form itu sendiri yang meninggalkan salinan. Yang ditandai pada bagian tubuhnya, atau transformasi dasarnya, dioles tetapi tidak disalin.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Hanya tulang milik form itu sendiri yang meninggalkan salinan, bukan tulang bagian tubuhnya maupun transformasi dasarnya.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Ukuran salinan terakhir",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Jarak",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Kekuatan",

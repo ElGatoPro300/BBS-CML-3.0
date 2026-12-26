@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * The guided menu <em>Smear with copies</em>: a Smear Frames that also leaves some copies behind, with a Trail and the Variables that move both ({@link SmearCopies}).
- * All of them are ordinary modifiers. Opened on a smear that is there, it adds the copies to it or changes the ones it has.
+ * All of them are ordinary modifiers. Opened on a smear that is there, it adds the copies to it or changes the ones it has, and leaves its scope alone.
  */
 public final class SmearCopiesMenu
 {
@@ -113,7 +113,10 @@ public final class SmearCopiesMenu
 
         if (!choice.limbs().isEmpty())
         {
-            ModifierCompanionFoldPolicy.applyForScope(smear.instanceId.get(), ModifierScope.LIMB);
+            if (stack != null)
+            {
+                ModifierCompanionFoldPolicy.applyForScope(smear.instanceId.get(), ModifierScope.LIMB);
+            }
 
             if (before == null && trail != null)
             {

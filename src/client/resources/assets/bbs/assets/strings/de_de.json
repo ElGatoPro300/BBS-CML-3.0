@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Fertig: Setze Keyframes auf die Variablen von \"%s\", um den Schmiereffekt und seine Kopien gemeinsam zu animieren.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Hinterlässt Kopien dort, wo die Form war, jede mit ihrem eigenen Schmiereffekt. Es entstehen ein Trail und ein Variablen-Modifikator, der beide steuert. Markiere Knochen, um nur diese zu kopieren, oder keinen für die ganze Form.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Deckkraft der letzten Kopie",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Nur die Knochen der Form selbst hinterlassen Kopien. Was von ihren Körperteilen oder ihrer Basistransformation markiert ist, wird verschmiert, aber nicht kopiert.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Nur die Knochen der Form selbst hinterlassen Kopien, nicht die ihrer Körperteile und auch nicht ihre Basistransformation.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Größe der letzten Kopie",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Abstand",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Stärke",

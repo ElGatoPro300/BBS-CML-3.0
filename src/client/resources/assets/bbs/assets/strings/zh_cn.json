@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "完成：为“%s”的变量添加关键帧，即可同时为涂抹及其副本制作动画。",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "在形态经过的位置留下副本，每个副本都有自己的涂抹。这会创建一个 Trail 和一个同时驱动两者的变量修饰器。勾选一些骨骼则只复制它们，不勾选则复制整个形态。",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "最后一个副本的不透明度",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "只有形态自身的骨骼会留下副本。在其身体部件或基础变换中勾选的内容会被涂抹，但不会被复制。",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "只有形态自身的骨骼会留下副本，其身体部件的骨骼和基础变换不会。",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "最后一个副本的大小",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "间隔",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "力度",

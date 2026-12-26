@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "تم: أضف إطارات مفتاحية إلى متغيرات \"%s\" لتحريك التلطيخ ونسخه معاً.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "يترك نسخاً من المواضع التي كان فيها الشكل، ولكل منها تلطيخها الخاص. يُنشئ Trail ومعدّل متغيرات يحرّكهما معاً. حدّد بعض العظام لنسخها وحدها، أو لا تحدّد شيئاً لنسخ الشكل كاملاً.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "عتامة النسخة الأخيرة",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "عظام الشكل نفسه فقط تترك نسخاً. ما يُحدَّد من أجزاء جسمه أو تحويله الأساسي يُلطَّخ ولا يُنسخ.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "عظام الشكل نفسه فقط تترك نسخاً، وليس عظام أجزاء جسمه ولا تحويله الأساسي.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "حجم النسخة الأخيرة",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "المسافة الفاصلة",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "الشدة",

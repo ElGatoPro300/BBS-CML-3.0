@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Terminé : placez des images clés sur les variables de « %s » pour animer ensemble l'étirement et ses copies.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Laisse des copies là où la forme se trouvait, chacune avec son propre étirement. Cela crée un Trail et un modificateur Variables qui pilote les deux. Cochez des os pour ne copier qu'eux, ou aucun pour toute la forme.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Opacité de la dernière copie",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Seuls les os de la forme elle-même laissent des copies. Ce qui est coché dans ses parties du corps, ou sa transformation de base, est étiré mais pas copié.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Seuls les os de la forme elle-même laissent des copies, pas ceux de ses parties du corps ni sa transformation de base.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Taille de la dernière copie",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Séparation",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Force",

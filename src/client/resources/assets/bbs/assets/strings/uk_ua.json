@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Готово: задайте ключові кадри змінним «%s», щоб анімувати розмазування разом із його копіями.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Залишає копії там, де була форма, кожну з власним розмазуванням. Створює Trail і модифікатор «Змінні», який керує обома. Позначте кістки, щоб копіювати лише їх, або жодної — для всієї форми.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Непрозорість останньої копії",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Копії залишають лише кістки самої форми. Позначене в її частинах тіла або базова трансформація розмазується, але не копіюється.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Копії залишають лише кістки самої форми, а не кістки її частин тіла чи її базова трансформація.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Розмір останньої копії",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Інтервал",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Сила",

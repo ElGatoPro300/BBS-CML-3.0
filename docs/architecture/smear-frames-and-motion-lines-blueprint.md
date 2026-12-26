@@ -1833,7 +1833,7 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 
 **What it asks for** (`UISmearCopiesOverlayPanel`):
 
-1. **What it is on:** the bones, in the same tree as *Smear by limb* (`SmearLimbChooser`), or the whole form when none is marked. On a Smear that is there it starts with its scope. A notice says that what is marked of the body parts, or the base transform, is smeared and not copied.
+1. **What it is on:** the bones, in the same tree as *Smear by limb* (`SmearLimbChooser`), or the whole form when none is marked. **A Smear that is there keeps its scope** (the author, 2026-12-26): what is marked is only what leaves copies, so a whole form that smears can leave copies of an arm. A new one is made on the same bones. It starts with the limbs of the copies, or with the ones of the Smear when there are none. A notice says that the bones of the body parts and the base transform leave no copies.
 2. **Copies** (3) and **separation** in ticks (1). Few, as each one draws those limbs again. BBSVFX makes 20, as its copies are not stretched along the way. On a Smear that is there the separation starts as its `window`, so it goes on looking the same.
 3. **What to animate:** *Strength* is marked; the separation, and the opacity and the size of the last copy, are there to add.
 
@@ -1841,7 +1841,7 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 
 | Piece | Content |
 |---|---|
-| A **Trail** | The same scope, the limbs with everything that hangs from them (`ModifierLimbTreeFiller#whole`), the copies and the separation, with *Measure the limbs* on |
+| A **Trail** | The marked limbs with everything that hangs from them (`ModifierLimbTreeFiller#whole`), the copies and the separation, with *Measure the limbs* on |
 | The **Smear Frames**, right **under** it | The one that is there, or a new one in Simple |
 | A **Variables**, under both | The variables and the rules of the table below. The one of *Smear by limb* is used when there is one |
 
@@ -1879,7 +1879,6 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 - The copies are translucent, so shader packs draw them as they do the ones of any Trail.
 - Between two copies the smear covers the way at an even speed. In a sudden start or stop a gap can be seen.
 - In the form editor there are no keys at hand, so it does not ask about the ones a film has for a variable that is taken out. Undo brings them back.
-- A Smear whose **scope is keyed** goes on with those keys: the menu writes the stored one. So a Smear keyed to the Form scope stretches the whole form while the Trail copies the marked limbs.
 
 ## 48. The limbs that were gone until the game was started again (2026-12-26)
 

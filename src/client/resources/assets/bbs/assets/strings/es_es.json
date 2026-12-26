@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Listo: anima las variables de \"%s\" para animar el barrido y sus copias a la vez.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Deja copias de donde estaba la forma, cada una con su propio barrido. Crea un Trail y un modificador de Variables que mueve los dos. Marca unos huesos para copiar solo esos, o ninguno para la forma entera.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Opacidad de la última copia",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Solo dejan copias los huesos de la propia forma. Lo que marques de sus partes del cuerpo, o su transformación base, se barre pero no se copia.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Solo dejan copias los huesos de la propia forma, no los de sus partes del cuerpo ni su transformación base.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Tamaño de la última copia",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Separación",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Fuerza",

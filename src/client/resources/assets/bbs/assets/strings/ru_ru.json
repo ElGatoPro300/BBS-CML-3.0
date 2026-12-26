@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Готово: задайте ключевые кадры переменным «%s», чтобы анимировать смазывание вместе с его копиями.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Оставляет копии там, где была форма, каждую со своим смазыванием. Создаёт Trail и модификатор «Переменные», который управляет обоими. Отметьте кости, чтобы копировать только их, или ни одной — для всей формы.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Непрозрачность последней копии",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Копии оставляют только кости самой формы. Отмеченное в её частях тела или базовая трансформация смазывается, но не копируется.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Копии оставляют только кости самой формы, но не кости её частей тела и не её базовая трансформация.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Размер последней копии",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Интервал",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Сила",

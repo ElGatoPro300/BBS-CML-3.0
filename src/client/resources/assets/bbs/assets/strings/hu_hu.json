@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Kész: adj kulcskockákat a(z) \"%s\" változóihoz az elkenés és a másolatai együttes animálásához.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Másolatokat hagy ott, ahol a forma járt, mindegyiket saját elkenéssel. Létrehoz egy Trailt és egy Változók módosítót, amely mindkettőt mozgatja. Jelölj ki csontokat, ha csak azokat másolnád, vagy egyet se a teljes formához.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Az utolsó másolat átlátszatlansága",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Csak magának a formának a csontjai hagynak másolatokat. Ami a testrészeiből vagy az alaptranszformációjából van kijelölve, elkenődik, de nem másolódik.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Csak magának a formának a csontjai hagynak másolatokat, a testrészeié és az alaptranszformációja nem.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Az utolsó másolat mérete",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Távolság",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Erő",

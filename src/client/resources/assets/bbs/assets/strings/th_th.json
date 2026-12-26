@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "เสร็จแล้ว: ใส่คีย์เฟรมให้ตัวแปรของ \"%s\" เพื่อทำแอนิเมชันรอยป้ายและสำเนาไปพร้อมกัน",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "ทิ้งสำเนาไว้ตรงที่ฟอร์มเคยอยู่ แต่ละชิ้นมีรอยป้ายของตัวเอง ระบบจะสร้าง Trail และตัวปรับแต่งตัวแปรที่ขับเคลื่อนทั้งสอง ทำเครื่องหมายกระดูกเพื่อคัดลอกเฉพาะส่วนนั้น หรือไม่ต้องเลือกเลยเพื่อใช้ทั้งฟอร์ม",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "ความทึบแสงของสำเนาสุดท้าย",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "เฉพาะกระดูกของฟอร์มเองเท่านั้นที่ทิ้งสำเนา สิ่งที่เลือกจากชิ้นส่วนร่างกายหรือการแปลงฐานจะถูกป้ายแต่ไม่ถูกคัดลอก",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "เฉพาะกระดูกของฟอร์มเองเท่านั้นที่ทิ้งสำเนา ไม่รวมกระดูกของชิ้นส่วนร่างกายหรือการแปลงฐาน",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "ขนาดของสำเนาสุดท้าย",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "ระยะห่าง",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "ความเข้ม",

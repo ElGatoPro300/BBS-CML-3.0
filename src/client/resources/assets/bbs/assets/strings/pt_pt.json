@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Pronto: anime as variáveis de \"%s\" para animar o borrão e as suas cópias ao mesmo tempo.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Deixa cópias de onde a forma estava, cada uma com o seu próprio borrão. Cria um Trail e um modificador de Variáveis que move os dois. Marque alguns ossos para copiar só esses, ou nenhum para a forma inteira.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Opacidade da última cópia",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Só os ossos da própria forma deixam cópias. O que for marcado das partes do corpo, ou da transformação base, é borrado, mas não copiado.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Só os ossos da própria forma deixam cópias, não os das suas partes do corpo nem a transformação base.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Tamanho da última cópia",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Separação",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Força",

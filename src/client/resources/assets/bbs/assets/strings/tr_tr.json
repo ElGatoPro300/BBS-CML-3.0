@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "Hazır: lekeyi ve kopyalarını birlikte canlandırmak için \"%s\" değişkenlerine anahtar kare ekleyin.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "Formun bulunduğu yerlerde, her biri kendi lekesine sahip kopyalar bırakır. Bir Trail ile ikisini de yöneten bir Değişkenler değiştiricisi oluşturur. Yalnızca onları kopyalamak için kemik işaretleyin, tüm form için hiçbirini işaretlemeyin.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "Son kopyanın opaklığı",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Yalnızca formun kendi kemikleri kopya bırakır. Vücut parçalarından veya temel dönüşümünden işaretlenenler lekelenir ama kopyalanmaz.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "Yalnızca formun kendi kemikleri kopya bırakır; vücut parçalarının kemikleri ve temel dönüşümü bırakmaz.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "Son kopyanın boyutu",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "Aralık",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "Güç",

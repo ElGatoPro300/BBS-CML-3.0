@@ -55,7 +55,7 @@ public final class SmearCopies
     /**
      * All that is asked for.
      *
-     * @param limbs  the target ids of the limbs, or none for the whole form
+     * @param limbs  the target ids of the limbs, or none for the whole form. A smear that is there keeps its own: they are only the ones of the copies
      * @param copied the ones of the form with everything that hangs from them: a Smear takes a limb whole, and a Trail only the bones it is told
      * @param scaled the ones of the form that hang from no other of them: one inside of another would change its size twice
      */
@@ -77,6 +77,8 @@ public final class SmearCopies
     private final RuleVariables variables;
     /** {@code null} when there are no copies yet. */
     private final TrailModifier trail;
+    /** Whether the smear is made together with its copies, and was not there before. */
+    private final boolean fresh;
 
     /** @return the Trail that makes the copies of a smear, or {@code null} */
     public static TrailModifier trailOf(SmearModifier smear, List<Modifier> host)
@@ -184,12 +186,18 @@ public final class SmearCopies
         this.maps = maps;
         this.variables = new RuleVariables(host, maps);
         this.trail = trailOf(smear, host);
+        this.fresh = smear.getParent() == null;
     }
 
-    /** @return the limbs it is on, or none for the whole form */
+    /** @return the limbs that leave copies, or the ones that smear when there are no copies yet; none for the whole form */
     public Set<String> limbs()
     {
-        return this.smear.targetFilter.getScope() == ModifierScope.LIMB ? new ModifierLimbChoice(this.smear, this.maps).limbs() : new HashSet<>();
+        Modifier from = this.trail == null ? this.smear : this.trail;
+        Set<String> limbs = from.targetFilter.getScope() == ModifierScope.LIMB ? new ModifierLimbChoice(from, this.maps).limbs() : new HashSet<>();
+
+        limbs.removeIf((limb) -> !isOwn(limb));
+
+        return limbs;
     }
 
     public int copies()
@@ -200,7 +208,7 @@ public final class SmearCopies
     /** One that is there goes on as it was: the copies start as far apart as it looks back. */
     public float separation()
     {
-        return this.trail != null ? this.trail.delay.get() : this.smear.getParent() == null ? SEPARATION : this.smear.window.get();
+        return this.trail != null ? this.trail.delay.get() : this.fresh ? SEPARATION : this.smear.window.get();
     }
 
     /** Whether the separation has keys, so the number of the menu would do nothing. */
@@ -338,13 +346,17 @@ public final class SmearCopies
     {
         if (limbs.isEmpty())
         {
-            this.smear.targetFilter.scope.set(ModifierScope.FORM.id);
             trail.targetFilter.scope.set(ModifierScope.FORM.id);
 
             return;
         }
 
-        new ModifierLimbChoice(this.smear, this.maps).choose(limbs);
+        /* One that is there goes on with what it was on: a whole form that smears can leave copies of an arm */
+        if (this.fresh)
+        {
+            new ModifierLimbChoice(this.smear, this.maps).choose(limbs);
+        }
+
         new ModifierLimbChoice(trail, this.maps).choose(copied);
     }
 

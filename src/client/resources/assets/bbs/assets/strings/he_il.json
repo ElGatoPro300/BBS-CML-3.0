@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "בוצע: הוסיפו פריימי מפתח למשתנים של \"%s\" כדי להנפיש יחד את המריחה ואת העותקים שלה.",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "משאיר עותקים במקומות שבהם הייתה הצורה, כל אחד עם מריחה משלו. הפעולה יוצרת Trail ומשנה משתנים שמניע את שניהם. סמנו עצמות כדי להעתיק רק אותן, או אף אחת לכל הצורה.",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "אטימות העותק האחרון",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "רק העצמות של הצורה עצמה משאירות עותקים. מה שמסומן בחלקי הגוף שלה, או טרנספורמציית הבסיס שלה, נמרח אך אינו מועתק.",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "רק העצמות של הצורה עצמה משאירות עותקים, לא אלה של חלקי הגוף שלה ולא טרנספורמציית הבסיס שלה.",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "גודל העותק האחרון",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "מרווח",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "חוזק",

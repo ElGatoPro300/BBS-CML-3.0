@@ -3258,7 +3258,7 @@
     "bbs.ui.forms.editors.modifiers.smear.copies_done": "مکمل: کھنچاؤ اور اس کی نقلوں کو ایک ساتھ اینیمیٹ کرنے کے لیے \"%s\" کے متغیرات پر کی فریم لگائیں۔",
     "bbs.ui.forms.editors.modifiers.smear.copies_intro": "جہاں جہاں فارم تھا وہاں نقلیں چھوڑتا ہے، ہر ایک اپنے کھنچاؤ کے ساتھ۔ یہ ایک Trail اور ایک متغیرات کا موڈیفائر بناتا ہے جو دونوں کو چلاتا ہے۔ صرف کچھ ہڈیوں کی نقل کے لیے انہیں نشان زد کریں، یا پورے فارم کے لیے کسی کو نہیں۔",
     "bbs.ui.forms.editors.modifiers.smear.copies_opacity": "آخری نقل کی عدم شفافیت",
-    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "صرف خود فارم کی ہڈیاں نقلیں چھوڑتی ہیں۔ اس کے جسمانی حصوں یا بنیادی ٹرانسفارم میں سے جو نشان زد ہو وہ کھنچتا ہے مگر نقل نہیں ہوتا۔",
+    "bbs.ui.forms.editors.modifiers.smear.copies_parts": "صرف خود فارم کی ہڈیاں نقلیں چھوڑتی ہیں، اس کے جسمانی حصوں کی ہڈیاں یا بنیادی ٹرانسفارم نہیں۔",
     "bbs.ui.forms.editors.modifiers.smear.copies_scale": "آخری نقل کا سائز",
     "bbs.ui.forms.editors.modifiers.smear.copies_separation": "وقفہ",
     "bbs.ui.forms.editors.modifiers.smear.copies_strength": "طاقت",

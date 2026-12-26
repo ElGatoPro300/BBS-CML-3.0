@@ -45,7 +45,8 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
 
         this.form = form;
         this.callback = callback;
-        this.chooser = new SmearLimbChooser(form, edit.limbs(), this::sync);
+        /* What hangs from a marked bone goes along with it, and comes back when it is applied */
+        this.chooser = new SmearLimbChooser(form, ModifierLimbTreeFiller.outermost(form, edit.limbs()), this::sync);
         this.copies.limit(1D, MAX_COPIES, true);
         this.copies.setValue(edit.copies());
         this.separation.limit(0D);
