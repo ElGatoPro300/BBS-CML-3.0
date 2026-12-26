@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.converter.domain.fs;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 
 import java.util.LinkedHashMap;
@@ -43,7 +44,7 @@ public final class FsModifiers
      * @param value the value of the parameter from the one of the keyframe
      * @return false when the parameter already had a track, which stays
      */
-    public static boolean key(MapType keyed, MapType modifier, String parameter, MapType channel, Function<BaseType, BaseType> value)
+    public static boolean key(MapType keyed, MapType modifier, String parameter, MapType channel, Function<BaseType, BaseType> value, MigrationContext context)
     {
         String path = ModifierKeyframePaths.path(modifier.getString("instance_id"), parameter);
 
@@ -64,6 +65,7 @@ public final class FsModifiers
             }
         }
 
+        FsKeyframeBaker.bake(copy, context);
         keyed.put(path, copy);
 
         return true;

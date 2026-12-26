@@ -66,9 +66,9 @@ public final class FsOverlayColors
     }
 
     /** Adds the track of the overlay color of a form to the ones of the modifiers. */
-    public static void track(MapType channel, String path, FsModifiers modifiers, MapType keyed)
+    public static void track(MapType channel, String path, FsModifiers modifiers, MapType keyed, MigrationContext context)
     {
-        key(channel, whole(path, modifiers), keyed, FsOverlayColors::color);
+        key(channel, whole(path, modifiers), keyed, FsOverlayColors::color, context);
     }
 
     /** Adds the overlays the track of a bone has. */
@@ -80,7 +80,7 @@ public final class FsOverlayColors
         {
             if (entry instanceof MapType key && color.apply(key.get("value")) >>> 24 != 0)
             {
-                if (!key(channel, limb(path, bone, modifiers), keyed, color))
+                if (!key(channel, limb(path, bone, modifiers), keyed, color, context))
                 {
                     context.issue("channel_collision", bone + "." + BONE_FIELD);
                 }
@@ -109,7 +109,7 @@ public final class FsOverlayColors
             {
                 context.issue("archived_field", property + "." + bone + "." + BONE_FIELD);
             }
-            else if (!key(channel, limb(path, bone, modifiers), keyed, (value) -> value instanceof MapType map ? boneColor(map, bone) : NEUTRAL))
+            else if (!key(channel, limb(path, bone, modifiers), keyed, (value) -> value instanceof MapType map ? boneColor(map, bone) : NEUTRAL, context))
             {
                 context.issue("channel_collision", bone + "." + BONE_FIELD);
             }
@@ -182,13 +182,13 @@ public final class FsOverlayColors
         }
     }
 
-    private static boolean key(MapType channel, MapType modifier, MapType keyed, Function<BaseType, Integer> color)
+    private static boolean key(MapType channel, MapType modifier, MapType keyed, Function<BaseType, Integer> color, MigrationContext context)
     {
         boolean added = true;
 
         for (String parameter : PARAMETERS)
         {
-            added &= FsModifiers.key(keyed, modifier, parameter, channel, (value) -> new FloatType(component(color.apply(value), parameter)));
+            added &= FsModifiers.key(keyed, modifier, parameter, channel, (value) -> new FloatType(component(color.apply(value), parameter)), context);
         }
 
         return added;

@@ -9,11 +9,13 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
 import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
+import mchorse.bbs_mod.film.converter.domain.fs.FsTrackFlattener;
 import mchorse.bbs_mod.film.converter.domain.fs.ImageSizes;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.material.MaterialModifier;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
 import org.joml.Matrix4f;
@@ -44,6 +46,7 @@ public final class FsConversionCheck
         types();
         constraints();
         materials();
+        motion();
 
         if (failures > 0)
         {
@@ -431,6 +434,60 @@ public final class FsConversionCheck
 
         expect("a track of an overlay makes the modifier of its part", intensity.getMap(0).getFloat("value") == 0F && intensity.getMap(1).getFloat("value") == 1F);
         expect("nothing else is reported", context.getIssues().size() == 1);
+    }
+
+    /** What only BBS FS plays has to give the same values from the keyframes of 3.0. */
+    private static void motion()
+    {
+        MapType shifted = values("double", new DoubleType(0D), new DoubleType(100D));
+        MapType stepped = values("double", new DoubleType(0D), new DoubleType(100D));
+        MapType looped = values("double", new DoubleType(0D), new DoubleType(8D), new DoubleType(100D));
+        MapType step = new MapType();
+        MapType loop = new MapType();
+        ListType arguments = new ListType();
+        ListType loops = new ListType();
+
+        shifted.getList("keyframes").getMap(0).putFloat("motion_shift", 0.25F);
+        arguments.addDouble(4D);
+        step.putString("key", "step_tick");
+        step.put("args", arguments);
+        stepped.getList("keyframes").getMap(0).put("interp", step);
+        looped.getList("keyframes").getMap(1).putFloat("tick", 4F);
+        loop.putString("id", "loop");
+        loop.putFloat("start", 0F);
+        loop.putFloat("source_end", 4F);
+        loop.putFloat("end", 10F);
+        loops.add(loop);
+        looped.put("loops", loops);
+
+        KeyframeChannel<Double> channel = played(shifted);
+
+        expect("the middle of a moved segment is where it was", near(channel, 6F, 100D * 0.6D * 0.25D / 0.45D) && near(channel, 0F, 0D) && near(channel, 10F, 100D));
+        channel = played(stepped);
+        expect("the steps last as long", near(channel, 3.5F, 0D) && near(channel, 5F, 40D) && near(channel, 9F, 80D));
+        channel = played(looped);
+        expect("every pass is there, and a meeting tick is of the one that ends", near(channel, 4F, 8D) && near(channel, 5F, 2D) && near(channel, 8F, 8D));
+        expect("the loop ends halfway and goes on from there", near(channel, 10F, 4D) && near(channel, 15F, 52D) && near(channel, 20F, 100D));
+
+        for (BaseType key : looped.getList("keyframes"))
+        {
+            expect("nothing of the work stays in the film", key.asMap().keys().stream().noneMatch((field) -> field.startsWith("fs_") || field.equals("motion_shift")));
+        }
+    }
+
+    private static KeyframeChannel<Double> played(MapType channel)
+    {
+        KeyframeChannel<Double> result = new KeyframeChannel<>("", KeyframeFactories.DOUBLE);
+
+        FsTrackFlattener.convert(channel, new MigrationContext());
+        result.fromData(channel);
+
+        return result;
+    }
+
+    private static boolean near(KeyframeChannel<Double> channel, float tick, double value)
+    {
+        return Math.abs(channel.interpolate(tick) - value) < 0.02D;
     }
 
     private static MapType modifier(ListType stack, String type)

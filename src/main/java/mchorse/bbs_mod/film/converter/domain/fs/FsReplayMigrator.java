@@ -96,7 +96,7 @@ public final class FsReplayMigrator
         {
             if (entry.getValue() instanceof MapType channel)
             {
-                FsTrackFlattener.interpolations(channel, context);
+                FsTrackFlattener.convert(channel, context);
             }
         }
 

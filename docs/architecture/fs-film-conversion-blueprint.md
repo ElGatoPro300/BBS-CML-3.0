@@ -1,6 +1,6 @@
 # BBS FS film conversion — blueprint
 
-> **Status:** **Signed off (2026-12-25), in progress: FS1, FS2, FS6, FS3 and FS4 done.** One commit per phase, in the order FS1, FS2, FS6, FS3, FS4, FS5. Read from the code of BBS FS 2.7 (`1.21.1`) and of 3.0. FS is a reference for the data format only: nothing is copied from it.
+> **Status:** **Signed off and written (2026-12-25), every phase from FS1 to FS6. Not yet checked in game, nor with real films that have anchors, loops, materials or IK.** One commit per phase, in the order FS1, FS2, FS6, FS3, FS4, FS5. Read from the code of BBS FS 2.7 (`1.21.1`) and of 3.0. FS is a reference for the data format only: nothing is copied from it.
 
 ## 1. Problem
 
@@ -44,8 +44,8 @@ So most of the format below is known from code and **has no real film to check i
 | Form and bone overlay colors | `ColorPaintModifier`, limited to the limb for a bone | Only when its alpha is not 0, or with tracks | The bones of the `pose_overlay` layers |
 | `render_layer`, `render_last`, `additive_color` | None: 3.0 has no draw order modifier yet | Report | The change itself |
 | `placement` of subtitle, image and video | `layout` / `uniform` | Half of every offset and scale. An image needs the size of its file (`ImageSizes`); a subtitle font goes by the name of its file, with `fontSize` in the scale | A video is taken as 1920×1080; the transform an image fades from; a subtitle with two scales |
-| `loops` in a channel | Nothing | See question Q1 | See Q1 |
-| `motion_shift` in a keyframe | Nothing | See question Q1 | See Q1 |
+| `loops` in a channel | Nothing | Every pass gets its keyframes. Where a pass jumps to the next one there are two, 0.001 ticks apart | The loop as something to edit |
+| `motion_shift` in a keyframe | Nothing | One keyframe per tick in its segment, and in the splines next to it | Editability; between two anchors the shift itself, which is reported |
 | `step_tick` interpolation | Nothing (`InterpolationMigration` would turn it into linear) | Bake to constant keyframes | Editability |
 | IK, pole and physics targets, IK/physics/wind controls, bone constraints | Same `FormBone` fields. Tracks: `ik`, `physics`, `wind`, `constraints` | Rename the key; the limits of every bone go into one track (sampled when their ticks differ) | The tracks that change the target bone: 3.0 has none |
 | `release_use_item` clip, `cem_*`, `markers`, `mob_recording_radius`, `shadow_follow` | Nothing | Report | Yes |
@@ -79,7 +79,8 @@ New package `film/converter/domain/fs`, pure Java over `MapType`:
 | `FsMaterials`, `FsOverlayColors`, `FsModifiers` | Materials and overlay colors → modifiers with their tracks |
 | `FsFormTypes`, `FsConstraintMerger`, `FsPlacement` | The fields of one type of form; the limits of the bones in one track; the units of the clips on the screen |
 | `FsOverlayClipMigrator` | Subtitle, image and video placement |
-| `FsKeyframeBaker` | Loops, `motion_shift`, `step_tick` |
+| `FsLoops`, `FsLoopKey` | Loops → the keyframes of every pass, with the neighbours a spline looks at |
+| `FsMotion`, `FsKeyframeBaker` | `motion_shift`, `step_tick` and the ends of loops → keyframes per tick |
 
 Changed: `FilmDetector` (new `Kind.FS`), `FilmConversionIO` (picks the converter, separate `_fs_backups` folder, `REVISION`), `WorldFilmScanner` and its `ScanResult` (FS list), `UICml2ConversionList` and `UICml2MigrationOverlay` (FS rows and texts), localization in the 22 languages. That is more than 5 files, so phases are kept separate.
 
@@ -97,7 +98,7 @@ Rules:
 | ✅ **FS2** | `FsAnchorMigrator`, camera `selector` and `group`, `FsHotbarMigrator`, entity channels | Hand-made film: every reference lands on the same replay, part and bone |
 | ✅ **FS3** | `FsOverlayClipMigrator`, `FsFormMigrator`, IK and physics tracks | Each "to confirm" row of 2.3 on those subjects is settled in this document |
 | ✅ **FS4** | `FsMaterials`, `FsOverlayColors`: materials and overlay colors | A converted film shows its materials with and without shaders |
-| **FS5** | `FsKeyframeBaker`, as decided in Q1 | Sampled values match FS at every tick within a set tolerance, loop seams included |
+| ✅ **FS5** | `FsKeyframeBaker`, as decided in Q1 | Sampled values match FS at every tick within a set tolerance, loop seams included |
 | ✅ **FS6** | Scanner, window, backups, 22 languages | An FS film is converted from the window and opened in game |
 
 FS1 and FS2 already give a usable conversion of an ordinary film, but it can only be reached from the game after FS6. FS6 can be moved up after FS2 to test real films earlier (Q4).

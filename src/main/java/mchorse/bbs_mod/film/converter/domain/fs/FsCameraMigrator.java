@@ -47,7 +47,7 @@ public final class FsCameraMigrator
             {
                 if (value.get("keyframes") instanceof ListType)
                 {
-                    FsTrackFlattener.interpolations(value, context);
+                    FsTrackFlattener.convert(value, context);
                 }
                 else
                 {

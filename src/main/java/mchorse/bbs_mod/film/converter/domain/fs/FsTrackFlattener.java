@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.replays.InterpolationMigration;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -23,6 +24,13 @@ public final class FsTrackFlattener
 
     /** Types that hold their value in BBS FS, which writes it as a keyframe without an interpolation. */
     private static final Set<String> STEPPED = Set.of("boolean", "integer", "string", "block_state", "item_stack");
+
+    private static final Set<String> SUPPORTED = new HashSet<>(Interpolations.MAP.keySet());
+
+    static
+    {
+        SUPPORTED.add(FsMotion.STEP_TICK);
+    }
 
     private FsTrackFlattener()
     {}
@@ -65,7 +73,7 @@ public final class FsTrackFlattener
 
                 if (!channel.getList("keyframes").isEmpty())
                 {
-                    interpolations(channel, context);
+                    convert(channel, context);
                     constraints.computeIfAbsent(prefixed(form, key), (id) -> new LinkedHashMap<>()).put(track.subject(), channel);
                 }
             }
@@ -120,7 +128,7 @@ public final class FsTrackFlattener
         }
         else if (track.subject().equals(FsOverlayColors.FIELD))
         {
-            FsOverlayColors.track(channel, place, modifiers, keyed);
+            FsOverlayColors.track(channel, place, modifiers, keyed, context);
 
             return true;
         }
@@ -167,12 +175,25 @@ public final class FsTrackFlattener
             FsAnchorMigrator.channel(channel, references, context);
         }
 
+        FsKeyframeBaker.bake(channel, context);
         result.put(key, channel);
     }
 
-    /** Leaves in a channel only the interpolations 3.0 has, and says in writing the ones BBS FS takes for granted. */
+    /** Makes a channel whose values are already the ones of 3.0 one it can play. */
+    public static void convert(MapType channel, MigrationContext context)
+    {
+        interpolations(channel, context);
+        FsKeyframeBaker.bake(channel, context);
+    }
+
+    /**
+     * Gives a channel the keyframes of its loops, leaves in it only the interpolations {@link FsKeyframeBaker} knows, and says in
+     * writing the ones BBS FS takes for granted.
+     */
     public static void interpolations(MapType channel, MigrationContext context)
     {
+        FsLoops.expand(channel, context);
+
         boolean stepped = STEPPED.contains(channel.getString("type"));
 
         for (BaseType entry : channel.getList("keyframes"))
@@ -191,7 +212,7 @@ public final class FsTrackFlattener
                     key.putString("interp", Interpolations.CONST.getKey());
                 }
             }
-            else if (!Interpolations.MAP.containsKey(InterpolationMigration.id(key.get("interp"))))
+            else if (!SUPPORTED.contains(InterpolationMigration.id(key.get("interp"))))
             {
                 key.put("interp", InterpolationMigration.normalize(key.get("interp"), context));
             }

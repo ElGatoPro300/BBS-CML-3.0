@@ -123,7 +123,7 @@ public final class FsMaterials
             hold(channel);
         }
 
-        FsModifiers.key(keyed, modifier(path, track.subject(), modifiers), parameter, channel, FsMaterials::number);
+        FsModifiers.key(keyed, modifier(path, track.subject(), modifiers), parameter, channel, FsMaterials::number, context);
     }
 
     /** The mode of the culling has no values in between, whatever the keyframe says. */
