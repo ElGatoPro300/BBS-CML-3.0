@@ -156,7 +156,7 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         Keyframe<T> b = this.list.get(low);
 
-        if (b.getTick() == Math.floor(ticks) && low < size - 1)
+        if (b.getTick() == ticks && low < size - 1)
         {
             low += 1;
             b = this.list.get(low);

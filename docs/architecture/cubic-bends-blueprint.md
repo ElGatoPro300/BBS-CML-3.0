@@ -148,6 +148,8 @@ IK that solves the elbow by itself is a series of its own: the solvers work on b
    Proposed: no; each model opts in.
    Changed on request (2026-12-21): `player/steve`, `alex`, `steve_3d` and `alex_3d` have elbows and knees, 0 to 150 degrees, where a
    positive angle folds each one its natural way. The body has none: the head and the arms are not children of the torso.
+   Changed on 2026-12-26: they reach 180 degrees, and the body bends too, from `low_body` (`bend_geometry`, MI2 of
+   [mineimator-project-import-blueprint.md](mineimator-project-import-blueprint.md)).
 
 ## 10. BD0: domain
 

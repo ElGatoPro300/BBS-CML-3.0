@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -38,6 +39,8 @@ public final class MineimatorModelReader
     private final Map<String, JsonObject> states;
     private final Set<String> names = new HashSet<>();
     private final boolean wholeUV;
+    /** The style of the joints is of a project and not of a model: the import of a project writes it in its copy. */
+    private final boolean realistic;
 
     public static Result read(byte[] source, MolangParser parser, BufferedImage image)
     {
@@ -57,13 +60,13 @@ public final class MineimatorModelReader
         model.textureWidth = size.size() >= 2 ? size.get(0).getAsInt() : image == null ? 64 : image.getWidth();
         model.textureHeight = size.size() >= 2 ? size.get(1).getAsInt() : image == null ? 64 : image.getHeight();
         if (model.textureWidth <= 0 || model.textureHeight <= 0) throw new IllegalArgumentException("Invalid Mine-imator texture dimensions");
-        MineimatorModelReader reader = new MineimatorModelReader(states, images, MineimatorValues.flag(document, "floor_box_uvs", false));
+        MineimatorModelReader reader = new MineimatorModelReader(states, images, MineimatorValues.flag(document, "floor_box_uvs", false), document.has("bend_style") && document.get("bend_style").getAsString().equals("realistic"));
         String rootName = document.has("texture") ? document.get("texture").getAsString().replace('\\', '/') : "";
         MineimatorTexture material = new MineimatorTexture(rootName, model.textureWidth, model.textureHeight, image);
         Vector3f scale = MineimatorValues.vector(document, "scale", 1F);
         JsonObject rootState = states.getOrDefault("", new JsonObject());
         scale.mul(stateVector(rootState, "SCA", 1F));
-        Frame root = new Frame(null, new Vector3f(), MineimatorValues.rotation(stateVector(rootState,"ROT",0F)));
+        Frame root = new Frame(null, new Vector3f(), MineimatorValues.rotation(stateVector(rootState,"ROT",0F)), stateVector(rootState,"SCA",1F));
 
         for (JsonElement part : MineimatorValues.array(document, "parts")) model.topGroups.add(reader.group(part.getAsJsonObject(), scale, root, Color.white(), true, material));
         model.initialize();
@@ -71,11 +74,12 @@ public final class MineimatorModelReader
         return new Result(model, rootName, Map.copyOf(reader.textures), Map.copyOf(reader.textureOwners));
     }
 
-    private MineimatorModelReader(Map<String, JsonObject> states, Function<String, BufferedImage> images, boolean wholeUV)
+    private MineimatorModelReader(Map<String, JsonObject> states, Function<String, BufferedImage> images, boolean wholeUV, boolean realistic)
     {
         this.states = states;
         this.images = images;
         this.wholeUV = wholeUV;
+        this.realistic = realistic;
     }
 
     private ModelGroup group(JsonObject part, Vector3f parentScale, Frame parent, Color parentColor, boolean parentVisible, MineimatorTexture inherited)
@@ -83,10 +87,12 @@ public final class MineimatorModelReader
         MineimatorTexture material = MineimatorTexture.resolve(part, inherited, this.images);
         String originalName = part.has("name") ? part.get("name").getAsString() : "part";
         JsonObject state = this.states.getOrDefault(originalName, new JsonObject());
-        Vector3f position = MineimatorValues.vector(part, "position", 0F).add(stateVector(state,"POS",0F)).mul(parentScale);
-        Vector3f scale = MineimatorValues.vector(part,"scale",1F).mul(parentScale).mul(stateVector(state,"SCA",1F));
-        Vector3f rotation = MineimatorValues.vector(part,"rotation",0F).add(stateVector(state,"ROT",0F));
-        Frame frame = new Frame(parent, position, MineimatorValues.rotation(rotation));
+        Vector3f stateScale = stateVector(state,"SCA",1F);
+        Vector3f scale = MineimatorValues.vector(part,"scale",1F).mul(parentScale).mul(stateScale);
+        Matrix4f rest = MineimatorValues.rotation(MineimatorValues.vector(part,"rotation",0F));
+        /* The state moves and turns the part from where the file left it, turned: its place takes the scale of the states above, not the one of the file */
+        Vector3f position = rest.transformPosition(stateVector(state,"POS",0F).mul(parent.stateScale())).add(MineimatorValues.vector(part,"position",0F).mul(parentScale));
+        Frame frame = new Frame(parent, position, rest.mul(MineimatorValues.rotation(stateVector(state,"ROT",0F))), stateScale.mul(parent.stateScale()));
         Color color = color(part, parentColor);
         color.a *= MineimatorValues.number(state,"ALPHA",1F);
         boolean visible = parentVisible && MineimatorValues.flag(part,"visible",true) && MineimatorValues.flag(state,"VISIBLE",true);
@@ -100,7 +106,7 @@ public final class MineimatorModelReader
         group.initial.pivot.set(pivot);
 
         /* The geometry is made straight: the bend turns it, with its rest angle, when it is drawn */
-        group.importedJoint = MineimatorBend.read(part, state, scale, frame.getRotation());
+        group.importedJoint = MineimatorBend.read(part, state, scale, frame.getRotation(), this.realistic);
         group.importedFollow = MineimatorValues.flag(state,"LOCK_BEND",MineimatorValues.flag(part,"lock_bend",true));
         group.joint = group.importedJoint;
         group.followsBend = group.importedFollow;
@@ -164,7 +170,7 @@ public final class MineimatorModelReader
     }
 
     /** Where a part is in the file, whose axes are the native ones turned half a turn around Y. */
-    private record Frame(Frame parent, Vector3f position, Matrix4f rotation)
+    private record Frame(Frame parent, Vector3f position, Matrix4f rotation, Vector3f stateScale)
     {
         Vector3f apply(Vector3f point)
         {
@@ -203,9 +209,16 @@ public final class MineimatorModelReader
             super.reset();
             this.color.copy(this.importedColor);
         }
+
+        /** The tint of a pose multiplies the one of the file instead of taking its place. */
+        @Override
+        public void applyLook(PoseTransform transform, Pose pose)
+        {
+            super.applyLook(transform, pose);
+            this.color.set(this.color.r * this.importedColor.r, this.color.g * this.importedColor.g, this.color.b * this.importedColor.b, this.color.a * this.importedColor.a);
+        }
     }
 
-    /** User pose tint multiplies the imported material rather than erasing it. */
     private static final class ImportedModel extends Model implements ModelRenderOrder
     {
         private List<ModelGroup> renderOrder = List.of();
@@ -228,21 +241,6 @@ public final class MineimatorModelReader
         public List<ModelGroup> getRenderOrder()
         {
             return this.renderOrder;
-        }
-
-        @Override
-        public void applyPose(Pose pose)
-        {
-            super.applyPose(pose);
-
-            for (String name : pose.transforms.keySet())
-            {
-                if (this.getGroup(name) instanceof ImportedGroup group)
-                {
-                    Color tint = group.importedColor;
-                    group.color.set(group.color.r*tint.r,group.color.g*tint.g,group.color.b*tint.b,group.color.a*tint.a);
-                }
-            }
         }
     }
 }

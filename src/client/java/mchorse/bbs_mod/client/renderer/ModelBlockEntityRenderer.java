@@ -198,7 +198,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
             if (properties.isLookAt())
             {
-                applied = this.applyLookingAnimation(mc, entity, properties, tickDelta);
+                applied = applyLookingAnimation(mc, entity, properties, tickDelta);
             }
             else
             {
@@ -302,7 +302,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
         if (properties.isLookAt())
         {
-            applied = SHADOW_HELPER.applyLookingAnimation(mc, entity, properties, tickDelta);
+            applied = applyLookingAnimation(mc, entity, properties, tickDelta);
         }
 
         MatrixStackUtils.applyTransform(shadowStack, applied);
@@ -320,7 +320,20 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         }
     }
 
-    private Transform applyLookingAnimation(MinecraftClient mc, ModelBlockEntity entity, ModelProperties properties, float tickDelta)
+    /** What the block is drawn with at this frame. One that looks at the camera also turns the head of its entity. */
+    public static Transform getDrawnTransform(ModelBlockEntity entity, float tickDelta)
+    {
+        ModelProperties properties = entity.getProperties();
+
+        if (!properties.isLookAt() || properties.getForm() == null)
+        {
+            return properties.getTransform();
+        }
+
+        return applyLookingAnimation(MinecraftClient.getInstance(), entity, properties, tickDelta);
+    }
+
+    private static Transform applyLookingAnimation(MinecraftClient mc, ModelBlockEntity entity, ModelProperties properties, float tickDelta)
     {
         Transform transform = properties.getTransform();
         Camera camera = mc.gameRenderer.getCamera();

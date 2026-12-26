@@ -15,6 +15,8 @@ final class MineimatorBend
 {
     /** The zone of a curve whose size the file does not say, in the blocky style. */
     private static final float CURVE_SIZE = 1F;
+    /** The same in the realistic style, where every joint is a curve. */
+    private static final float REALISTIC_SIZE = 4F;
 
     private MineimatorBend()
     {}
@@ -22,9 +24,10 @@ final class MineimatorBend
     /**
      * @param scale the scale of the part, which its positions are multiplied by
      * @param rotation from the axes of the part to the ones of the vertices of the model
+     * @param realistic whether the joints without a size are curves
      * @return the bend, or {@code null} when the part has none
      */
-    static BoneBend read(JsonObject part, JsonObject state, Vector3f scale, Matrix4f rotation)
+    static BoneBend read(JsonObject part, JsonObject state, Vector3f scale, Matrix4f rotation, boolean realistic)
     {
         if (!part.has("bend") || !part.get("bend").isJsonObject())
         {
@@ -51,13 +54,13 @@ final class MineimatorBend
         bend.inherit = MineimatorValues.flag(state, "INHERIT_BEND", MineimatorValues.flag(data, "inherit_bend", false));
         rotation.getNormalizedRotation(bend.frame);
         readAngles(bend, data, state);
-        readStyle(bend, data);
+        readStyle(bend, data, realistic);
 
         return bend.bends() ? bend : null;
     }
 
     /** The blocky style of Mine-imator has a corner only in a joint of one axis without a size: the others are curves in every style. */
-    private static void readStyle(BoneBend bend, JsonObject data)
+    private static void readStyle(BoneBend bend, JsonObject data, boolean realistic)
     {
         int axes = 0;
 
@@ -66,11 +69,11 @@ final class MineimatorBend
             axes += bend.isEnabled(i) ? 1 : 0;
         }
 
-        bend.smooth = data.has("size") || axes > 1;
+        bend.smooth = data.has("size") || axes > 1 || realistic;
 
         if (bend.smooth && !data.has("size"))
         {
-            bend.size = CURVE_SIZE;
+            bend.size = realistic ? REALISTIC_SIZE : CURVE_SIZE;
         }
     }
 

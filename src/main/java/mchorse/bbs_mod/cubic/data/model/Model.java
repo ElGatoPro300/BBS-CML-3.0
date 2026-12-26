@@ -161,10 +161,7 @@ public class Model implements IMapSerializable, IModel
                 group.bend.mul(1F - transform.fix);
             }
 
-            group.lighting = transform.lighting;
-            group.noshadingOpacity = transform.noshadingOpacity;
-            group.armorOpacity = transform.armorOpacity;
-            group.color.copy(transform.color);
+            group.applyLook(transform, pose);
             group.bend.add(transform.bend);
             group.current.translate.add(transform.translate);
             group.current.scale.add(transform.scale).sub(1, 1, 1);
