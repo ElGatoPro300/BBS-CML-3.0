@@ -24,6 +24,7 @@ public final class Bbs2ConversionCheck
         tracksPosesFormsAndAnchor();
         shadowNameTagAndDeferred();
         cameraAndRelativeCoordinates();
+        layersSectionsAndVisibility();
 
         if (failures > 0)
         {
@@ -217,10 +218,101 @@ public final class Bbs2ConversionCheck
         expect("animated shadow becomes shadow_opacity channel", keyframes.has("shadow_opacity")
             && keyframes.getMap("shadow_opacity").getList("keyframes").getMap(1).getFloat("value") == 0F);
         expect("animated shadow_size becomes keyframes.shadow_size", keyframes.has("shadow_size"));
-        expect("deferred layers reported", reported(context, "unsupported_type", "layers"));
         expect("relative_coordinates archived", reported(context, "archived_field", "relative_coordinates"));
         expect("bbs:movement converted to idle", result.getList("camera").size() == 1
             && result.getList("camera").getMap(0).getString("type").equals("bbs:idle"));
+    }
+
+    private static void layersSectionsAndVisibility()
+    {
+        MapType film = film();
+        MapType replay = new MapType();
+        MapType props = new MapType();
+        MapType animation = new MapType();
+        ListType layers = new ListType();
+        MapType additiveLayer = new MapType();
+        MapType additiveAnim = new MapType();
+        MapType mutedLayer = new MapType();
+        MapType overrideLayer = new MapType();
+        MapType overrideAnim = new MapType();
+        ListType sections = new ListType();
+        MapType accumSection = new MapType();
+        ListType secChannels = new ListType();
+        MapType camClip = new MapType();
+        ListType linkedClips = new ListType();
+        ListType actions = new ListType();
+        MapType insideAction = new MapType();
+        MapType outsideAction = new MapType();
+
+        film.putInt("bbs_format", 3);
+
+        camClip.putString("type", "bbs:idle");
+        camClip.putString("uuid", "cam-a");
+        camClip.putInt("tick", 10);
+        camClip.putInt("duration", 20);
+        film.getList("camera").add(camClip);
+
+        props.put("x", anim(new DoubleType(0D), channel("double", key(0F, new DoubleType(0D)), key(10F, new DoubleType(5D)))));
+        animation.put("pose/head", channel("pose_transform", key(0F, transTransform(0F)), key(10F, transTransform(2F))));
+
+        additiveAnim.put("pose/arm", channel("pose_transform", key(0F, transTransform(4F))));
+        additiveLayer.putDouble("weight", 0.5D);
+        additiveLayer.put("animation", additiveAnim);
+
+        mutedLayer.putBool("mute", true);
+        mutedLayer.put("animation", additiveAnim.copy());
+
+        overrideAnim.put("pose/head", channel("pose_transform", key(0F, transTransform(10F)), key(10F, transTransform(10F))));
+        overrideLayer.putString("mode", "override");
+        overrideLayer.putDouble("weight", 0.5D);
+        overrideLayer.put("animation", overrideAnim);
+
+        layers.add(additiveLayer);
+        layers.add(mutedLayer);
+        layers.add(overrideLayer);
+
+        secChannels.addString("x");
+        accumSection.putFloat("start", 0F);
+        accumSection.putFloat("source_end", 10F);
+        accumSection.putFloat("end", 30F);
+        accumSection.putBool("accumulate", true);
+        accumSection.put("channels", secChannels);
+        sections.add(accumSection);
+
+        linkedClips.addString("cam-a");
+        outsideAction.putString("type", "bbs:swipe");
+        outsideAction.putInt("tick", 2);
+        insideAction.putString("type", "bbs:swipe");
+        insideAction.putInt("tick", 15);
+        actions.add(outsideAction);
+        actions.add(insideAction);
+
+        replay.put("props", props);
+        replay.put("animation", animation);
+        replay.put("layers", layers);
+        replay.put("sections", sections);
+        replay.put("camera_clips", linkedClips);
+        replay.put("actions", actions);
+        replay.put("form", form("bbs:model"));
+        film.getList("replays").add(replay);
+
+        MigrationContext context = new MigrationContext();
+        MapType result = new Bbs2FilmConverter().convert(film, context);
+        MapType outReplay = result.getList("replays").getMap(0);
+        MapType properties = outReplay.getMap("properties");
+        ListType xKeys = outReplay.getMap("keyframes").getMap("x").getList("keyframes");
+
+        expect("additive layer becomes scaled pose_overlay", properties.has("pose_overlay.bones.arm")
+            && Math.abs(properties.getMap("pose_overlay.bones.arm").getList("keyframes").getMap(0).getMap("value").getList("t").getFloat(0) - 2F) < 1.0E-4F);
+        expect("muted layer dropped and reported", reported(context, "archived_field", "layers.muted"));
+        expect("override layer baked into base track", reported(context, "approximation", "layers.baked")
+            && Math.abs(properties.getMap("pose.bones.head").getList("keyframes").getMap(0).getMap("value").getList("t").getFloat(0) - 5F) < 1.0E-4F);
+        expect("accumulating section shifts pass 2 by 2*delta", xKeys.getMap(xKeys.size() - 1).getFloat("tick") == 30F
+            && Math.abs(xKeys.getMap(xKeys.size() - 1).getDouble("value") - 15D) < 1.0E-4D);
+        expect("visibility creates visible track from linked camera clip", properties.has("visible")
+            && properties.getMap("visible").getList("keyframes").size() == 3);
+        expect("action clips outside visibility range are cut", outReplay.getList("actions").size() == 1
+            && outReplay.getList("actions").getMap(0).getInt("tick") == 15);
     }
 
     private static void cameraAndRelativeCoordinates()
@@ -411,6 +503,15 @@ public final class Bbs2ConversionCheck
         MapType t = new MapType();
 
         t.put("r", vec3(rx, 0F, 0F));
+
+        return t;
+    }
+
+    private static MapType transTransform(float tx)
+    {
+        MapType t = new MapType();
+
+        t.put("t", vec3(tx, 0F, 0F));
 
         return t;
     }

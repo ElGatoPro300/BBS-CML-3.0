@@ -22,22 +22,20 @@ public final class Bbs2ReplayMigrator
     private Bbs2ReplayMigrator()
     {}
 
-    public static void migrate(MapType replay, MapType original, MigrationContext context)
+    public static void migrate(MapType replay, MapType original, ListType sourceCamera, MigrationContext context)
     {
         String path = context.getPath();
         MapType originalForm = original.getMap("form");
         MapType keyframes = replay.get("keyframes") instanceof MapType existing ? existing : new MapType();
         MapType properties = replay.get("properties") instanceof MapType existing ? existing : new MapType();
+        ListType layers = replay.get("layers") instanceof ListType list ? list : null;
+        ListType sections = replay.get("sections") instanceof ListType list ? list : null;
+
+        replay.remove("layers");
+        replay.remove("sections");
 
         FsFields.drop(replay, "render_late", false, context);
         FsFields.drop(replay, "shadow_follow", false, context);
-
-        /* Report B4 features so nothing is dropped silently in B1. */
-        reportDeferred(replay, "enabled_start", 0, context);
-        reportDeferred(replay, "enabled_end", 0, context);
-        reportDeferred(replay, "camera_clips", "", context);
-        reportDeferred(replay, "layers", "", context);
-        reportDeferred(replay, "sections", "", context);
 
         migrateNameTag(replay, context);
         migrateShadow(replay, keyframes, context);
@@ -57,6 +55,21 @@ public final class Bbs2ReplayMigrator
             replay.remove("animation");
         }
 
+        if (layers != null)
+        {
+            context.path(path + ".layers");
+            Bbs2Layers.apply(layers, originalForm, properties, context);
+        }
+
+        if (sections != null)
+        {
+            context.path(path + ".sections");
+            Bbs2Sections.apply(sections, keyframes, properties, context);
+        }
+
+        context.path(path);
+        Bbs2Visibility.apply(replay, properties, sourceCamera, context);
+
         if (!properties.isEmpty() || replay.has("properties"))
         {
             replay.put("properties", properties);
@@ -75,21 +88,6 @@ public final class Bbs2ReplayMigrator
 
         context.path(path);
         context.addReplay();
-    }
-
-    private static void reportDeferred(MapType replay, String key, Object neutral, MigrationContext context)
-    {
-        if (!replay.has(key))
-        {
-            return;
-        }
-
-        if (!FsFields.isNeutral(replay.get(key), neutral))
-        {
-            context.issue("unsupported_type", key);
-        }
-
-        replay.remove(key);
     }
 
     private static void migrateNameTag(MapType replay, MigrationContext context)

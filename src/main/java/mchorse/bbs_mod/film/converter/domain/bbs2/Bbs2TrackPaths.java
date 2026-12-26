@@ -90,6 +90,20 @@ public final class Bbs2TrackPaths
         context.path(path);
     }
 
+    /** Maps a raw BBS 2 animation path (e.g. {@code pose/head}) to its 3.0 properties key without form-type context. */
+    public static String mapSimplePath(String rawPath)
+    {
+        ParsedPath parsed = parse(rawPath);
+        String mapped = mapProperty(parsed.property, null);
+
+        if (mapped == null)
+        {
+            return null;
+        }
+
+        return parsed.partPath.isEmpty() ? mapped : parsed.partPath + "/" + mapped;
+    }
+
     /** Extracts a channel copy from either a raw channel map or an {@code $anim} wrapper. */
     private static MapType extractChannel(BaseType value)
     {

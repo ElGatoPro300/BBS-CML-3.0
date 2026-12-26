@@ -42,6 +42,7 @@ public final class Bbs2FilmConverter
 
         ListType replays = film.getList("replays");
         ListType originals = source.getList("replays");
+        ListType sourceCamera = source.getList("camera");
 
         for (int i = 0; i < replays.size(); i++)
         {
@@ -49,7 +50,7 @@ public final class Bbs2FilmConverter
 
             if (replays.get(i) instanceof MapType replay && originals.get(i) instanceof MapType original)
             {
-                Bbs2ReplayMigrator.migrate(replay, original, context);
+                Bbs2ReplayMigrator.migrate(replay, original, sourceCamera, context);
             }
             else
             {
