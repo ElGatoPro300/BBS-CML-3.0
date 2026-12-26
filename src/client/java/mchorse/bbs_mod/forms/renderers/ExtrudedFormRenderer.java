@@ -153,6 +153,15 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null, context::faceCamera);
     }
 
+    @Override
+    protected void renderHidden(FormRenderingContext context)
+    {
+        if (this.form.billboard.get() && BBSModClient.getTextures().getExtruder().get(this.form.texture.get()) != null)
+        {
+            context.faceCamera();
+        }
+    }
+
     /** @param face turns the stack to the camera */
     private void renderModel(Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
     {

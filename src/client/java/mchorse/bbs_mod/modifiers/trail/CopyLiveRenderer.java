@@ -129,7 +129,7 @@ public final class CopyLiveRenderer
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
         double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
-        Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        CopyReach reach = CopyLimbFilter.reach(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
          * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */
@@ -141,7 +141,7 @@ public final class CopyLiveRenderer
         /* The inventory draws the same form in another pose */
         boolean moves = MotionBakes.window(form) >= 0F && (base.entity == null || !base.entity.isRenderingInUI());
 
-        for (int i = plan.size() - 1; i >= 1; i--)
+        for (int i = reach != null && reach.isEmpty() ? 0 : plan.size() - 1; i >= 1; i--)
         {
             CopyInstance instance = plan.get(i);
 
@@ -165,7 +165,7 @@ public final class CopyLiveRenderer
             double z = frozen && anchor.followsPosition() ? heldZ : pose[2];
             double yaw = frozen && anchor.followsRotation() ? heldYaw : pose[3];
 
-            draw(form, base, state.held(), generator, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
+            draw(form, base, state.held(), generator, instance, reach, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
         }
 
         CopyAdapters.armBake(form, clock, window);
@@ -190,7 +190,7 @@ public final class CopyLiveRenderer
         TrailHistory<TrailLiveState.Held> heldHistory,
         CopyGenerator generator,
         CopyInstance instance,
-        Map<String, Float> weights,
+        CopyReach reach,
         List<Modifier> ordered,
         List<CopyGenerator> trails,
         MatrixStack stack,
@@ -208,7 +208,7 @@ public final class CopyLiveRenderer
         CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock, ticks, instance.context());
         CopyAdapters.setModifierTicks(form, ticks, instance.context());
         CopyAdapters.setResultSide(form, generator, ordered);
-        CopyLimbFilter limbs = CopyLimbFilter.apply(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        CopyLimbFilter limbs = CopyLimbFilter.apply(reach);
         InstanceDrawState state = CopyRenderer.stateOf(generator, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         FormRenderingContext copy = CopyAdapters.copyOf(base);
 
@@ -217,7 +217,7 @@ public final class CopyLiveRenderer
         boolean live = instance.livePose();
         double at = (live ? clock - instance.poseLag() : clock - instance.context().getTimeOffset()) + poseShift;
 
-        CopyRenderer.configure(copy, base.color, form, state, CopyAdapters.bakedAt(form, at, weights, live), weights);
+        CopyRenderer.configure(copy, base.color, form, state, CopyAdapters.bakedAt(form, at, reach, live), reach);
         copy.mobStates = CopyAdapters.mobStatesAt(form, at, live);
 
         /* The bones of a mob that a Step in the Limb scope shows at another time: the copy replays the animation of that time for them */

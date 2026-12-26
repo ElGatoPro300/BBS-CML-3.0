@@ -29,6 +29,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -357,7 +358,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 Texture emitted = emission;
 
                 /* Only the image: nothing is done to what is in it */
-                FormUtilsClient.getProvider().deforming(stream, () -> this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emitted, stretch, shape));
+                FormUtilsClient.getProvider().deforming(stream, () -> this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, this.imageColor(context), context.ui, context.isPicking(), lighting, emitted, stretch, shape));
             }
         }
         finally
@@ -375,6 +376,14 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
+    /** In a copy that only shows something of what is inside, the image is what shows it. */
+    private int imageColor(FormRenderingContext context)
+    {
+        CopyReach.Shown shown = context.shown(this.form);
+
+        return shown == null || shown.isHidden() ? context.color : Colors.mulA(context.color, shown.opacity());
+    }
+
     /**
      * Draws the body parts one by one, putting the lighting and the state of the world back around each: an offscreen draw leaves the lightmap
      * off, and under a pack or a loader the next part would sample a dead one and come out black.
@@ -386,7 +395,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             return;
         }
 
-        for (BodyPart part : this.form.parts.getAllTyped())
+        this.eachBodyPart(context, (part) ->
         {
             this.prepareContentLighting(bakeWorldLighting);
 
@@ -398,7 +407,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             {
                 BBSRendering.restoreWorldRenderState();
             }
-        }
+        });
 
         this.prepareContentLighting(bakeWorldLighting);
     }

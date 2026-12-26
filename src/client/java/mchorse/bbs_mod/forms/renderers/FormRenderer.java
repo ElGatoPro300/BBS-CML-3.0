@@ -36,7 +36,9 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -65,7 +67,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -200,6 +201,11 @@ public abstract class FormRenderer <T extends Form>
             });
         }
 
+        /* A copy can show only some of the forms, and the ones they hang from are still there to hold them */
+        CopyReach.Shown shown = context.shown(this.form);
+        boolean hidden = shown != null && shown.isHidden();
+        int color = context.color;
+
         ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
         boolean shadowCaster = BBSRendering.isIrisShadowPass();
 
@@ -207,13 +213,14 @@ public abstract class FormRenderer <T extends Form>
         context.world.push();
         this.applyTransforms(context.stack, false, context.getTransition());
         this.applyTransforms(context.world, false, context.getTransition());
+        this.applyCopyDelta(context);
 
         if (this.motion.isArmed())
         {
             this.motion.draw(this.motionRoot(this.motion.hanging()), this.motionRest());
         }
 
-        if (!context.ui && !isPicking && !shadowCaster && !context.maskPass && BBSDynamicLights.isCollecting())
+        if (!context.ui && !isPicking && !shadowCaster && !context.maskPass && !hidden && BBSDynamicLights.isCollecting())
         {
             if (context.entity instanceof MCEntity mcEntity && mcEntity.getMcEntity() != null)
             {
@@ -246,6 +253,11 @@ public abstract class FormRenderer <T extends Form>
             shadowCasters.enter();
         }
 
+        if (shown != null)
+        {
+            context.color = Colors.mulA(color, shown.opacity());
+        }
+
         boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
 
         try
@@ -262,10 +274,13 @@ public abstract class FormRenderer <T extends Form>
 
                 Matrix4f undeformed = context.deform(this.geometry.whole());
 
-                FormUtilsClient.getProvider().deforming(this.geometry.stream(context.stack.peek().getPositionMatrix()), () -> this.renderShaped(context));
+                FormUtilsClient.getProvider().deforming(this.geometry.stream(context.stack.peek().getPositionMatrix()), () -> this.renderShaped(context, hidden));
                 context.straighten(undeformed);
 
-                if (isPicking)
+                /* The opacity is only its own: what hangs from it has another */
+                context.color = color;
+
+                if (isPicking && !hidden)
                 {
                     this.updateStencilMap(context);
                 }
@@ -274,20 +289,25 @@ public abstract class FormRenderer <T extends Form>
             }
 
             /* The ropes of the modifiers leave from this form: after it and outside its outlines */
-            RopeRenderer.render(this.form, context, formSpace);
+            if (!hidden)
+            {
+                RopeRenderer.render(this.form, context, formSpace);
+            }
 
             if (!isPicking)
             {
                 MotionLinesRenderer.render(this, context, this.partsGeometry().takeLines(), new Matrix4f(formSpace).mul(this.motionRest().invert()));
             }
 
-            if (context.modelRenderer && !isPicking && !shadowCaster)
+            if (context.modelRenderer && !isPicking && !shadowCaster && !hidden)
             {
                 this.renderParticleEffectsPreview(context, formSpace);
             }
         }
         finally
         {
+            context.color = color;
+
             /* The previews draw the body parts by themselves, and there nothing is done to the form */
             this.geometry.clear();
 
@@ -503,14 +523,14 @@ public abstract class FormRenderer <T extends Form>
     }
 
     /** Draws the form with a stack that knows what the geometry modifiers did to it, and leaves the one of the draw where the form leaves it. */
-    private void renderShaped(FormRenderingContext context)
+    private void renderShaped(FormRenderingContext context, boolean hidden)
     {
         MatrixStack stack = context.stack;
         Matrix4f undeformed = context.getUndeformed();
 
         if (undeformed == null)
         {
-            this.render3D(context);
+            this.renderBody(context, hidden);
 
             return;
         }
@@ -519,7 +539,7 @@ public abstract class FormRenderer <T extends Form>
 
         try
         {
-            this.render3D(context);
+            this.renderBody(context, hidden);
         }
         finally
         {
@@ -563,6 +583,37 @@ public abstract class FormRenderer <T extends Form>
     protected void render3D(FormRenderingContext context)
     {}
 
+    private void renderBody(FormRenderingContext context, boolean hidden)
+    {
+        if (hidden)
+        {
+            this.renderHidden(context);
+        }
+        else
+        {
+            this.render3D(context);
+        }
+    }
+
+    /** Draws nothing of the form, but leaves the draw as {@link #render3D} does for its body parts: a copy does not show it, and shows some of them. */
+    protected void renderHidden(FormRenderingContext context)
+    {}
+
+    /** What the rules do to the base transform of a body part in a copy: it moves as what it hangs from is turned, and turns and grows around its own origin. */
+    private void applyCopyDelta(FormRenderingContext context)
+    {
+        CopyLimbDeltas deltas = context.limbDeltas == null ? null : context.limbDeltas.get(this.form);
+        CopyLimbDeltas.Bone base = deltas == null ? null : deltas.base();
+
+        if (base == null)
+        {
+            return;
+        }
+
+        MatrixStackUtils.multiply(context.stack, base.around(this.createTransform().createMatrix()));
+        MatrixStackUtils.multiply(context.world, base.around(this.createTransform().createMatrix()));
+    }
+
     public void renderBodyParts(FormRenderingContext context)
     {
         if (context.skipBodyParts)
@@ -591,29 +642,15 @@ public abstract class FormRenderer <T extends Form>
         });
     }
 
-    /** Goes through the body parts a draw shows: a copy of some limbs only has what hangs from them. What they have themselves is not chosen by the bones of this form. */
+    /** Goes through the body parts a draw shows: a copy can leave some of them out. */
     protected final void eachBodyPart(FormRenderingContext context, Consumer<BodyPart> draw)
     {
-        Set<String> bones = context.partBones;
-        Map<String, Float> shown = context.shownBones;
-
-        context.partBones = null;
-        context.shownBones = null;
-
-        try
+        for (BodyPart part : this.form.parts.getAllTyped())
         {
-            for (BodyPart part : this.form.parts.getAllTyped())
+            if (context.reach == null || context.shown(part.getForm()) != null)
             {
-                if (bones == null || bones.contains(part.bone.get()))
-                {
-                    draw.accept(part);
-                }
+                draw.accept(part);
             }
-        }
-        finally
-        {
-            context.partBones = bones;
-            context.shownBones = shown;
         }
     }
 

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.smear;
 
+import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -56,8 +57,8 @@ public final class SmearCopies
      * All that is asked for.
      *
      * @param limbs  the target ids of the limbs, or none for the whole form. A smear that is there keeps its own: they are only the ones of the copies
-     * @param copied the ones of the form with everything that hangs from them: a Smear takes a limb whole, and a Trail only the bones it is told
-     * @param scaled the ones of the form that hang from no other of them: one inside of another would change its size twice
+     * @param copied the same with all the bones that hang from them: a Smear takes a limb whole, and a Trail only the bones it is told
+     * @param scaled the ones that hang from no other of them: one inside of another would change its size twice
      */
     public record Choice(Set<String> limbs, Set<String> copied, Set<String> scaled, int copies, float separation, Set<Value> values)
     {}
@@ -193,11 +194,7 @@ public final class SmearCopies
     public Set<String> limbs()
     {
         Modifier from = this.trail == null ? this.smear : this.trail;
-        Set<String> limbs = from.targetFilter.getScope() == ModifierScope.LIMB ? new ModifierLimbChoice(from, this.maps).limbs() : new HashSet<>();
-
-        limbs.removeIf((limb) -> !isOwn(limb));
-
-        return limbs;
+        return from.targetFilter.getScope() == ModifierScope.LIMB ? new ModifierLimbChoice(from, this.maps).limbs() : new HashSet<>();
     }
 
     public int copies()
@@ -360,14 +357,6 @@ public final class SmearCopies
         new ModifierLimbChoice(trail, this.maps).choose(copied);
     }
 
-    /** Whether a limb is a bone of the form, and not of a body part. */
-    public static boolean isOwn(String limb)
-    {
-        LimbTarget target = LimbTarget.parse(limb);
-
-        return target != null && !target.isSelf() && target.getChain().isEmpty();
-    }
-
     private VariablesModifier link(ModifierStack stack, TrailModifier trail, Choice choice)
     {
         List<LimbRule> byLimb = LimbRule.of(this.smear, this.host);
@@ -451,18 +440,26 @@ public final class SmearCopies
     private List<Target> scales(TrailModifier trail, Collection<String> scaled)
     {
         List<Target> targets = new ArrayList<>();
+        boolean whole = scaled.isEmpty() || scaled.contains(LimbTarget.SELF_SEGMENT);
 
         for (int axis = 0; axis < TrailLimbVariable.AXES.size(); axis++)
         {
-            if (scaled.isEmpty())
+            if (whole)
             {
                 targets.add(new Target(trail, WHOLE_SCALE + TrailLimbVariable.AXES.get(axis), SCALE));
+
+                continue;
             }
 
             /* Around its joint: the size of the whole copy is around the origin of the form, and a limb would come off it */
             for (String limb : scaled)
             {
-                targets.add(new Target(trail, TrailLimbVariable.id(LimbTarget.parse(limb).getBone(), SCALE_KIND, axis), SCALE));
+                LimbTarget target = LimbTarget.parse(limb);
+
+                if (target != null)
+                {
+                    targets.add(new Target(trail, TrailLimbVariable.id(target.getChain(), target.isSelf() ? LimbVariableId.SELF : target.getBone(), SCALE_KIND, axis), SCALE));
+                }
             }
         }
 

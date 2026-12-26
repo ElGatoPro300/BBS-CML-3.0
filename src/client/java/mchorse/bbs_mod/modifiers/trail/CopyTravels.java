@@ -4,10 +4,12 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,8 +28,42 @@ public final class CopyTravels implements TrailAxisProvider
     @FunctionalInterface
     public interface Source
     {
-        /** @return {@code null} when it is not known */
-        TrailAxis of(Set<String> bones, double cutDistance);
+        /**
+         * @param bones by form, with {@link PieceReach#FORM} for the base transform of one
+         * @return {@code null} when it is not known
+         */
+        TrailAxis of(Map<Form, Set<String>> bones, double cutDistance);
+    }
+
+    /** @return the bones that were chosen by themselves; what is only brought along goes with them. All the ones of the form when there is no choice to make */
+    private static Map<Form, Set<String>> bonesOf(Form form, CopyReach reach)
+    {
+        Map<Form, Set<String>> bones = new IdentityHashMap<>();
+
+        if (reach == null)
+        {
+            bones.put(form, new HashSet<>(FormUtilsClient.getBones(form)));
+
+            return bones;
+        }
+
+        reach.forms().forEach((each, shown) ->
+        {
+            Set<String> limbs = shown.limbs();
+
+            if (shown.self())
+            {
+                limbs.addAll(FormUtilsClient.getBones(each));
+                limbs.add(PieceReach.FORM);
+            }
+
+            if (!limbs.isEmpty())
+            {
+                bones.put(each, limbs);
+            }
+        });
+
+        return bones;
     }
 
     public CopyTravels(TrailAxisProvider axes, List<CopyGenerator> generators)
@@ -60,9 +96,7 @@ public final class CopyTravels implements TrailAxisProvider
     {
         for (TrailModifier trail : this.trails)
         {
-            Set<String> chosen = CopyLimbFilter.reached(CopyLimbFilter.weights(trail, form, context, maps, tick));
-
-            this.travels.put(trail, source.of(chosen == null ? new HashSet<>(FormUtilsClient.getBones(form)) : chosen, trail.breakDistance.get()));
+            this.travels.put(trail, source.of(bonesOf(form, CopyLimbFilter.reach(trail, form, context, maps, tick)), trail.breakDistance.get()));
         }
     }
 

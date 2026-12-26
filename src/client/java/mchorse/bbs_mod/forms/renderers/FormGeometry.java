@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.motionlines.MotionLines;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesTable;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
@@ -103,8 +104,10 @@ public class FormGeometry
         MotionPaths motion = new MotionPaths(MotionBakes.source(this.form), facing);
 
         this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), motion), context.geometryAbove);
+        CopyReach.Shown shown = context.shown(this.form);
+
         this.lines = !this.hasLines(context) ? null : MotionLines.of(
-            ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove, context.shownBones, FormUtils.getPath(this.form).hashCode()
+            ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove, shown == null ? null : shown.weights(), FormUtils.getPath(this.form).hashCode()
         );
     }
 

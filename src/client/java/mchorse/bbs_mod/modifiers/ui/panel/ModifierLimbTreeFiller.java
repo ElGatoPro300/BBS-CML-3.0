@@ -273,59 +273,107 @@ public final class ModifierLimbTreeFiller
         return owner != null && isNested(owner, "", targets);
     }
 
-    /** @return the chosen bones of a form, without the ones of its body parts, and the ones in its list that hang from them */
+    /** @return the chosen limbs of a form and of its body parts, and the bones in their lists that hang from them */
     public static Set<String> whole(Form form, Set<String> targets)
     {
         Set<String> whole = new LinkedHashSet<>();
-        ModelInstance instance = modelOf(form);
 
-        for (String bone : FormUtilsClient.getBones(form))
-        {
-            boolean chosen = targets.contains(LimbTarget.boneId(bone));
-
-            for (RigBone above = instance == null ? null : instance.model.getBone(bone); above != null && !chosen; above = above.getParentBone())
-            {
-                chosen = targets.contains(LimbTarget.boneId(above.getBoneName()));
-            }
-
-            if (chosen)
-            {
-                whole.add(LimbTarget.boneId(bone));
-            }
-        }
+        collectWhole(form, "", targets, whole);
 
         return whole;
     }
 
-    /** @return the chosen bones of a form, without the ones of its body parts, that hang from no other chosen one */
+    private static void collectWhole(Form form, String prefix, Set<String> targets, Set<String> out)
+    {
+        ModelInstance instance = modelOf(form);
+
+        if (targets.contains(prefix + LimbTarget.SELF_SEGMENT))
+        {
+            out.add(prefix + LimbTarget.SELF_SEGMENT);
+        }
+
+        for (String bone : FormUtilsClient.getBones(form))
+        {
+            if (isChosen(instance, bone, prefix, targets))
+            {
+                out.add(prefix + LimbTarget.boneId(bone));
+            }
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                collectWhole(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), targets, out);
+            }
+        }
+    }
+
+    /** Whether a bone, or one it hangs from, is chosen. */
+    private static boolean isChosen(ModelInstance instance, String bone, String prefix, Set<String> targets)
+    {
+        boolean chosen = targets.contains(prefix + LimbTarget.boneId(bone));
+
+        for (RigBone above = instance == null ? null : instance.model.getBone(bone); above != null && !chosen; above = above.getParentBone())
+        {
+            chosen = targets.contains(prefix + LimbTarget.boneId(above.getBoneName()));
+        }
+
+        return chosen;
+    }
+
+    /** @return the chosen limbs of a form and of its body parts that hang from no other chosen one */
     public static Set<String> outermost(Form form, Set<String> targets)
     {
         Set<String> outermost = new LinkedHashSet<>();
-        ModelInstance instance = modelOf(form);
 
-        if (instance == null)
-        {
-            mobBonesOf(form).stream().map(LimbTarget::boneId).filter(targets::contains).forEach(outermost::add);
-        }
-        else
-        {
-            collectOutermost(instance.model, instance.model.getRootGroupKeys(), targets, outermost);
-        }
+        collectOutermost(form, "", targets, outermost);
 
         return outermost;
     }
 
-    private static void collectOutermost(IModel model, Collection<String> bones, Set<String> targets, Set<String> out)
+    private static void collectOutermost(Form form, String prefix, Set<String> targets, Set<String> out)
+    {
+        ModelInstance instance = modelOf(form);
+
+        if (targets.contains(prefix + LimbTarget.SELF_SEGMENT))
+        {
+            out.add(prefix + LimbTarget.SELF_SEGMENT);
+
+            return;
+        }
+
+        if (instance == null)
+        {
+            mobBonesOf(form).stream().map((bone) -> prefix + LimbTarget.boneId(bone)).filter(targets::contains).forEach(out::add);
+        }
+        else
+        {
+            collectOutermost(instance.model, instance.model.getRootGroupKeys(), prefix, targets, out);
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null && !isChosen(instance, part.bone.get(), prefix, targets))
+            {
+                collectOutermost(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), targets, out);
+            }
+        }
+    }
+
+    private static void collectOutermost(IModel model, Collection<String> bones, String prefix, Set<String> targets, Set<String> out)
     {
         for (String bone : bones == null ? List.<String>of() : bones)
         {
-            if (targets.contains(LimbTarget.boneId(bone)))
+            String target = prefix + LimbTarget.boneId(bone);
+
+            if (targets.contains(target))
             {
-                out.add(LimbTarget.boneId(bone));
+                out.add(target);
             }
             else
             {
-                collectOutermost(model, model.getDirectChildrenKeys(bone), targets, out);
+                collectOutermost(model, model.getDirectChildrenKeys(bone), prefix, targets, out);
             }
         }
     }

@@ -71,17 +71,17 @@ public final class CopyPreviewRenderer
             )
         );
         List<CopyInstance> plan = CopyNesting.plan(levels, now);
-        Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        CopyReach reach = CopyLimbFilter.reach(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
         MotionScene scene = MotionBakes.window(form) < 0F ? null : LiveMotion.previewScene(form);
 
-        for (int i = plan.size() - 1; i >= 1; i--)
+        for (int i = reach != null && reach.isEmpty() ? 0 : plan.size() - 1; i >= 1; i--)
         {
             CopyInstance instance = plan.get(i);
 
             if (instance.visible() && instance.alpha() > 0.001D)
             {
-                draw(form, context, generator, instance, weights, ordered, trails, now, scene);
+                draw(form, context, generator, instance, reach, ordered, trails, now, scene);
             }
         }
 
@@ -95,7 +95,7 @@ public final class CopyPreviewRenderer
         FormRenderingContext context,
         CopyGenerator generator,
         CopyInstance instance,
-        Map<String, Float> weights,
+        CopyReach reach,
         List<Modifier> ordered,
         List<CopyGenerator> trails,
         float now,
@@ -110,7 +110,7 @@ public final class CopyPreviewRenderer
 
         CopyAdapters.setModifierTicks(form, ticks, instance.context());
         CopyAdapters.setResultSide(form, generator, ordered);
-        CopyLimbFilter limbs = CopyLimbFilter.apply(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        CopyLimbFilter limbs = CopyLimbFilter.apply(reach);
         InstanceDrawState state = CopyRenderer.stateOf(generator, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         FormRenderingContext copy = CopyAdapters.copyOf(context);
         MatrixStack stack = context.stack;
@@ -118,7 +118,7 @@ public final class CopyPreviewRenderer
         /* A copy that keeps only its position reads the pose and the clock of the preview as they are now */
         boolean live = instance.livePose();
 
-        CopyRenderer.configure(copy, context.color, form, state, CopyAdapters.bakedAt(form, instance.poseTime(now), weights, live), weights);
+        CopyRenderer.configure(copy, context.color, form, state, CopyAdapters.bakedAt(form, instance.poseTime(now), reach, live), reach);
         copy.mobStates = CopyAdapters.mobStatesAt(form, instance.poseTime(now), live);
 
         if (!Float.isNaN(context.previewTick))

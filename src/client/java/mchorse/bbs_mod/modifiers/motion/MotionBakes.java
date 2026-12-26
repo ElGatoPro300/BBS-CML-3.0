@@ -21,6 +21,7 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiConsumer;
@@ -311,14 +312,14 @@ public final class MotionBakes
     }
 
     /**
-     * How far some bones of the form of an actor went, before it is drawn.
+     * How far some bones of the forms of an actor went, before it is drawn.
      *
      * @param window      how far back to look, in ticks
      * @param cutDistance see {@link TrailLimbTravel#of}
      * @param clock       how much later the clock of its copies is than the one of the scene
      * @return {@code null} when it is not known
      */
-    public static TrailAxis travel(Form root, MotionScene scene, float window, Collection<String> bones, double cutDistance, double clock)
+    public static TrailAxis travel(Form root, MotionScene scene, float window, Map<Form, Set<String>> bones, double cutDistance, double clock)
     {
         MotionBake bake = bake(root);
 
@@ -329,7 +330,19 @@ public final class MotionBakes
 
         MotionScene known = known(bake, scene);
 
-        return TrailLimbTravel.of(motion(root, known).samples(window), bones, known.now() + clock, cutDistance);
+        List<TrailAxis> travels = new ArrayList<>();
+
+        bones.forEach((form, limbs) ->
+        {
+            TrailAxis travel = TrailLimbTravel.of(motion(form, known).samples(window), limbs, known.now() + clock, cutDistance);
+
+            if (travel != null)
+            {
+                travels.add(travel);
+            }
+        });
+
+        return TrailLimbTravel.furthest(travels);
     }
 
     /** The copies of the actor look this far back, in ticks, besides their window: its next draw keeps that much. */

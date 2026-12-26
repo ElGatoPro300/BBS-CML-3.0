@@ -30,6 +30,7 @@ import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbFilter;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.CopyTiming;
 import mchorse.bbs_mod.modifiers.trail.CopyTravels;
@@ -148,7 +149,7 @@ public final class CopyFilmRenderer
         float transformShift = FilmModifierPlayback.transformTime(replay, form, now) - lead;
         FilmEntityState saved = FilmEntityState.capture(entity);
         HeldState items = HeldState.capture(entity);
-        Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+        CopyReach shown = CopyLimbFilter.reach(generator, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
         if (motion != null)
         {
@@ -169,13 +170,13 @@ public final class CopyFilmRenderer
         try
         {
             /* Oldest first: the newest copies and the original end up on top. */
-            for (int i = plan.size() - 1; i >= 1; i--)
+            for (int i = shown != null && shown.isEmpty() ? 0 : plan.size() - 1; i >= 1; i--)
             {
                 CopyInstance instance = plan.get(i);
 
                 if (isDrawn(instance))
                 {
-                    drawCopy(context, form, motion, replay, entity, saved, generator, instance, weights, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
+                    drawCopy(context, form, motion, replay, entity, saved, generator, instance, shown, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
                 }
             }
         }
@@ -233,7 +234,7 @@ public final class CopyFilmRenderer
         FilmEntityState present,
         CopyGenerator generator,
         CopyInstance instance,
-        Map<String, Float> weights,
+        CopyReach shown,
         List<Modifier> ordered,
         List<CopyGenerator> trails,
         double cx,
@@ -321,7 +322,7 @@ public final class CopyFilmRenderer
             }
         }
         MatrixStack stack = context.stack;
-        CopyLimbFilter limbs = CopyLimbFilter.apply(generator, form, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now);
+        CopyLimbFilter limbs = CopyLimbFilter.apply(shown);
 
         stack.push();
 
@@ -344,7 +345,7 @@ public final class CopyFilmRenderer
             .animationTick(whole);
 
         formContext.cameraRelative = relative;
-        CopyRenderer.configure(formContext, context.color, form, state, CopyAdapters.bakedAt(form, poseT + poseShift, weights, instance.livePose()), weights);
+        CopyRenderer.configure(formContext, context.color, form, state, CopyAdapters.bakedAt(form, poseT + poseShift, shown, instance.livePose()), shown);
         formContext.mobStates = CopyAdapters.mobStatesAt(form, poseT + poseShift, instance.livePose());
         formContext.stepGroups(copyGroups(form, replay, now, poseT, poseShift));
 

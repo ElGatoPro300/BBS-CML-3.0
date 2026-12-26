@@ -10,178 +10,147 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Scope Limbs for a Trail copy: the copy shows only the selected bones of a
- * model form. The pose of the form is edited in place for the draw (unselected
- * bones hidden, the others tinted with their weight as opacity);
- * {@link #restore()} puts every touched transform back. Owner-level bones only
- * ({@code limb/<bone>}); other forms are not filtered.
+ * Scope Limbs for the copies of a Trail or an Array: finds out what they show of every form of the actor ({@link CopyReach}), and hides the rest of the bones of its models. The poses
+ * of the forms are edited in place for the draw (the bones that are left out hidden, the others tinted with their weight as opacity); {@link #restore()} puts everything back. The other
+ * forms are left out by their renderers.
  */
 public final class CopyLimbFilter
 {
-    private static final CopyLimbFilter NONE = new CopyLimbFilter(null, new HashMap<>(), new ArrayList<>());
-
-    private final Pose pose;
-    private final Map<String, float[]> previous;
-    private final List<String> created;
-
-    private CopyLimbFilter(Pose pose, Map<String, float[]> previous, List<String> created)
+    private static final CopyReach.Bones BONES = new CopyReach.Bones()
     {
-        this.pose = pose;
-        this.previous = previous;
-        this.created = created;
+        @Override
+        public Map<String, String> of(Form form)
+        {
+            return bonesOf(form);
+        }
+
+        @Override
+        public boolean fades(Form form)
+        {
+            return form instanceof ModelForm;
+        }
+    };
+
+    private final List<Runnable> restore = new ArrayList<>();
+
+    /** @return what the copies show at a tick, or {@code null} for everything (the scope is not Limbs) */
+    public static CopyReach reach(CopyGenerator generator, Form form, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return generator.scope(context, maps, tick) != ModifierScope.LIMB ? null : new CopyReach(form, CopyReach.chosen(generator.modifier(), context, maps, tick), BONES);
     }
 
-    public static CopyLimbFilter apply(
-        CopyGenerator generator,
-        Form form,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
-    )
+    private static Map<String, String> bonesOf(Form form)
     {
-        if (generator.scope(context, maps, tick) != ModifierScope.LIMB || !(form instanceof ModelForm model))
+        if (!(form instanceof ModelForm || form instanceof MobForm))
         {
-            return NONE;
+            return Map.of();
         }
 
-        Pose pose = model.pose.get();
-        CopyLimbFilter filter = new CopyLimbFilter(pose, new HashMap<>(), new ArrayList<>());
-
-        for (Map.Entry<String, Float> entry : weights(generator, form, context, maps, tick).entrySet())
-        {
-            String bone = entry.getKey();
-            float weight = entry.getValue();
-            PoseTransform transform = pose.transforms.get(bone);
-
-            if (transform == null)
-            {
-                transform = new PoseTransform();
-                pose.transforms.put(bone, transform);
-                filter.created.add(bone);
-            }
-            else
-            {
-                filter.previous.put(bone, new float[] {transform.visible ? 1F : 0F, transform.color.a});
-            }
-
-            transform.visible = weight > 0.001F && transform.visible;
-            transform.color.a *= weight;
-        }
-
-        return filter;
-    }
-
-    /**
-     * Bone weights of the Trail's Limbs scope for a model form, or {@code null}
-     * when the scope is not Limbs or the form is not a model.
-     */
-    public static Map<String, Float> weights(
-        CopyGenerator generator,
-        Form form,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
-    )
-    {
-        if (generator.scope(context, maps, tick) != ModifierScope.LIMB || !(form instanceof ModelForm || form instanceof MobForm))
-        {
-            return null;
-        }
-
-        Map<String, Float> weights = new HashMap<>();
+        Map<String, String> bones = new LinkedHashMap<>();
 
         for (String bone : FormUtilsClient.getBones(form))
         {
-            weights.put(bone, ModifierTargetWeights.resolve(
-                context, maps, generator.modifier().instanceId.get(), LimbTarget.boneId(bone), tick, generator.modifier().targetFilter.targets.get()
-            ));
+            bones.put(bone, bone);
         }
 
         ModelInstance instance = form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
 
         if (instance != null && instance.model != null)
         {
-            inherit(instance.model, weights);
-        }
-
-        return weights;
-    }
-
-    /** Gives the bones that are not in the list of the form (the ones a model hides from it, as the parts of a limb) the weight of the bone they hang from: nobody could choose them. */
-    static void inherit(IModel model, Map<String, Float> weights)
-    {
-        for (String bone : model.getGroupKeysInHierarchyOrder())
-        {
-            RigBone above = weights.containsKey(bone) ? null : model.getBone(bone);
-
-            while (above != null && !weights.containsKey(above.getBoneName()))
-            {
-                above = above.getParentBone();
-            }
-
-            weights.putIfAbsent(bone, above == null ? 0F : weights.get(above.getBoneName()));
-        }
-    }
-
-    /**
-     * @param weights the weights of the bones of a form ({@link #weights})
-     * @return the bones a copy shows (a weight above zero), or {@code null} for all of them
-     */
-    public static Set<String> reached(Map<String, Float> weights)
-    {
-        if (weights == null)
-        {
-            return null;
-        }
-
-        Set<String> bones = new HashSet<>();
-
-        for (Map.Entry<String, Float> entry : weights.entrySet())
-        {
-            if (entry.getValue() > 0.001F)
-            {
-                bones.add(entry.getKey());
-            }
+            inherit(instance.model, bones);
         }
 
         return bones;
     }
 
+    /** The bones that are not in the list of the form (the ones a model hides from it, as the parts of a limb) follow the bone they hang from: nobody could choose them. */
+    private static void inherit(IModel model, Map<String, String> bones)
+    {
+        for (String bone : model.getGroupKeysInHierarchyOrder())
+        {
+            RigBone above = bones.containsKey(bone) ? null : model.getBone(bone);
+
+            while (above != null && !bones.containsKey(above.getBoneName()))
+            {
+                above = above.getParentBone();
+            }
+
+            bones.putIfAbsent(bone, above == null ? "" : bones.get(above.getBoneName()));
+        }
+    }
+
+    /** @param reach {@link #reach} */
+    public static CopyLimbFilter apply(CopyReach reach)
+    {
+        CopyLimbFilter filter = new CopyLimbFilter();
+
+        if (reach != null)
+        {
+            reach.forms().forEach((form, shown) ->
+            {
+                Map<String, Float> weights = form instanceof ModelForm ? shown.weights() : null;
+
+                if (weights != null)
+                {
+                    filter.hide(((ModelForm) form).pose.get(), weights);
+                }
+            });
+        }
+
+        return filter;
+    }
+
+    private CopyLimbFilter()
+    {}
+
+    private void hide(Pose pose, Map<String, Float> weights)
+    {
+        weights.forEach((bone, weight) ->
+        {
+            if (bone.equals(PieceReach.FORM))
+            {
+                return;
+            }
+
+            PoseTransform there = pose.transforms.get(bone);
+            PoseTransform transform = there == null ? new PoseTransform() : there;
+
+            if (there == null)
+            {
+                pose.transforms.put(bone, transform);
+                this.restore.add(() -> pose.transforms.remove(bone));
+            }
+            else
+            {
+                boolean visible = transform.visible;
+                float alpha = transform.color.a;
+
+                this.restore.add(() ->
+                {
+                    transform.visible = visible;
+                    transform.color.a = alpha;
+                });
+            }
+
+            transform.visible = weight > CopyReach.HIDDEN && transform.visible;
+            transform.color.a *= weight;
+        });
+    }
+
     public void restore()
     {
-        if (this.pose == null)
-        {
-            return;
-        }
-
-        for (String bone : this.created)
-        {
-            this.pose.transforms.remove(bone);
-        }
-
-        for (Map.Entry<String, float[]> entry : this.previous.entrySet())
-        {
-            PoseTransform transform = this.pose.transforms.get(entry.getKey());
-
-            if (transform != null)
-            {
-                transform.visible = entry.getValue()[0] != 0F;
-                transform.color.a = entry.getValue()[1];
-            }
-        }
+        this.restore.forEach(Runnable::run);
+        this.restore.clear();
     }
 }

@@ -124,6 +124,17 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null, context::faceCamera);
     }
 
+    @Override
+    protected void renderHidden(FormRenderingContext context)
+    {
+        Texture texture = this.getTexture(context.getTransition());
+
+        if (this.form.billboard.get() && texture != null && texture.width > 0 && texture.height > 0)
+        {
+            context.faceCamera();
+        }
+    }
+
     /** Whether the image never changes, so the field of its silhouette for the outline is kept (a video overrides it: its frames change). */
     protected boolean isStill()
     {

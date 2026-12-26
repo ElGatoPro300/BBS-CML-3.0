@@ -10,8 +10,8 @@ import java.util.List;
  * {@code limb.<bone>.transform.<kind>_<axis>} (formula {@code var.limb.<bone>...}).
  * Kinds are translate, rotate (degrees) and scale; axes x, y and z. It is the
  * {@link TrailVariables#LIMB} family read through {@link LimbVariableId}, so bone names
- * with dots work. The Trail applies the values to the bones of the form by name, so an id
- * with a body-part chain is not one of its variables. Zero-UI.
+ * with dots work. A body-part chain in front of it says which
+ * form the bone is of, and {@code self} is the base transform of that form. Zero-UI.
  */
 public final class TrailLimbVariable
 {
@@ -22,8 +22,8 @@ public final class TrailLimbVariable
     private static final String PARAM = "transform.";
     private static final List<String> PARAMS = TrailVariables.LIMB.paramIds();
 
-    /** @param kindIndex index in {@link #KINDS}; @param axisIndex 0..2 for x, y, z */
-    public record Parsed(String bone, int kindIndex, int axisIndex)
+    /** @param chain the body parts down to the form of the bone, by their uid; @param kindIndex index in {@link #KINDS}; @param axisIndex 0..2 for x, y, z */
+    public record Parsed(List<String> chain, String bone, int kindIndex, int axisIndex)
     {
         public String kind()
         {
@@ -32,7 +32,7 @@ public final class TrailLimbVariable
 
         public String id()
         {
-            return TrailLimbVariable.id(this.bone, this.kindIndex, this.axisIndex);
+            return TrailLimbVariable.id(this.chain, this.bone, this.kindIndex, this.axisIndex);
         }
     }
 
@@ -42,7 +42,12 @@ public final class TrailLimbVariable
 
     public static String id(String bone, int kindIndex, int axisIndex)
     {
-        return LimbVariableId.id(List.of(), bone, PARAM + KINDS.get(kindIndex) + "_" + AXES.get(axisIndex));
+        return id(List.of(), bone, kindIndex, axisIndex);
+    }
+
+    public static String id(List<String> chain, String bone, int kindIndex, int axisIndex)
+    {
+        return LimbVariableId.id(chain, bone, PARAM + KINDS.get(kindIndex) + "_" + AXES.get(axisIndex));
     }
 
     /** Value when no rule touches it: 0 for translate and rotate, 1 for scale. */
@@ -58,7 +63,7 @@ public final class TrailLimbVariable
     {
         LimbVariableId parsed = LimbVariableId.parse(id, PARAMS);
 
-        if (parsed == null || !parsed.chain().isEmpty())
+        if (parsed == null)
         {
             return null;
         }
@@ -68,7 +73,7 @@ public final class TrailLimbVariable
         int kind = KINDS.indexOf(tail.substring(0, underscore));
         int axis = AXES.indexOf(tail.substring(underscore + 1));
 
-        return new Parsed(parsed.bone(), kind, axis);
+        return new Parsed(parsed.chain(), parsed.bone(), kind, axis);
     }
 
     public static boolean isLimbId(String id)

@@ -13,7 +13,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -33,7 +32,6 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
 
     private final Form form;
     private final ModifierLimbChooser chooser;
-    private final UIText parts = new UIText().text(SmearLabels.own("copies_parts")).color(Colors.ORANGE, true);
     private final UITrackpad copies = new UITrackpad();
     private final UITrackpad separation = new UITrackpad();
     private final Map<SmearCopies.Value, UIToggle> values = new EnumMap<>(SmearCopies.Value.class);
@@ -48,7 +46,7 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
         this.form = form;
         this.callback = callback;
         /* What hangs from a marked bone goes along with it, and comes back when it is applied */
-        this.chooser = new ModifierLimbChooser(form, ModifierLimbTreeFiller.outermost(form, edit.limbs()), this::sync);
+        this.chooser = new ModifierLimbChooser(form, ModifierLimbTreeFiller.outermost(form, edit.limbs()), () -> {});
         this.copies.limit(1D, MAX_COPIES, true);
         this.copies.setValue(edit.copies());
         this.separation.limit(0D);
@@ -57,7 +55,7 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
         this.separation.tooltip(SmearLabels.tip("copies_separation"));
         this.confirm = new UIButton(UIKeys.GENERAL_OK, (b) -> this.confirm());
         this.rows = UI.scrollView(
-            5, MARGIN, new UIText().text(SmearLabels.own("copies_intro")), this.chooser.selector, this.parts,
+            5, MARGIN, new UIText().text(SmearLabels.own("copies_intro")), this.chooser.selector,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies),
             UI.labelRow(SmearLabels.own("copies_separation"), this.separation),
             UI.label(MotionLabels.own("by_limb_animate"))
@@ -81,34 +79,9 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
         this.chooser.open();
     }
 
-    private void sync()
-    {
-        Set<String> limbs = this.chooser.limbs();
-        boolean parts = !limbs.stream().allMatch(SmearCopies::isOwn);
-
-        this.confirm.setEnabled(this.canConfirm());
-
-        if (parts != this.parts.isVisible())
-        {
-            this.parts.setVisible(parts);
-            this.rows.resize();
-        }
-    }
-
-    /** With no limb it is the whole form. With only the ones of a body part there would be nothing to copy. */
-    private boolean canConfirm()
-    {
-        return this.chooser.limbs().isEmpty() || this.chooser.limbs().stream().anyMatch(SmearCopies::isOwn);
-    }
-
     @Override
     public void confirm()
     {
-        if (!this.canConfirm())
-        {
-            return;
-        }
-
         Set<SmearCopies.Value> chosen = EnumSet.noneOf(SmearCopies.Value.class);
 
         this.values.forEach((value, toggle) ->

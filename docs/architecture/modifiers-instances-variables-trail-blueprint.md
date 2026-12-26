@@ -1024,3 +1024,30 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - **Strings:** the option label (panel and catalog) in the 22 languages; the description of the variable in en / es (the only ones that had it).
 - **Check:** `TrailFreezeModeCheck` (indices, which anchor follows what, and that only Follow all makes a stamp live in the mode Everything). The two adapters are compile-verified only.
 
+## Change: copies of the body parts in the Limb scope (2026-12-26) ✅
+
+**Found by the user:** a Trail in the Limb scope with only the base transform of a body part (a structure, a tree in the hands of a player) left no copies. The copies only looked at the bones of the root form, so all of it was hidden, although the panel lets anyone tick those rows.
+
+**Now a copy shows what is ticked**, in any form of the tree:
+
+- **`CopyReach`** (domain) goes down the tree once per frame, with the ids that are chosen (stored, keyed or by a rule), and says what is shown of each form: how much of all of it (its base transform, or what it hangs from brings it) and how much of each bone. A form that is not there is not drawn, and one that only holds a chosen one is there and **hidden**. It takes the place of three fields of `FormRenderingContext` that only knew the root (`limbBones`, `partBones`, `shownBones`).
+- **Each renderer hides its form in its own way** (`FormRenderer#renderHidden`): a model is posed with its limbs hidden, because what hangs from them needs it; an image that faces the camera only turns; the rest draw nothing. A framebuffer is its image, so it is drawn with only what was chosen inside.
+- **The opacity** of a base transform with a weight is the one of the form and of what hangs from it (`CopyReach.Shown#opacity`).
+- **How far the limbs went** (*Measure the limbs*) looks at the chosen limbs of every form (`TrailLimbTravel#furthest`), and at the origin of a form for its base transform.
+- **The transforms by limb** reach the body parts (`CopyLimbDeltas#of`), with the ids the other modifiers use already (`bp.<id>.limb.<bone>.<param>`).
+- The Array uses the same code.
+
+**What is seen in another way in what was saved:** with only bones of the actor ticked, nothing. Rows of body parts that were ticked and did nothing now leave copies. A form without bones (a structure, an image) in the Limb scope with nothing ticked left whole copies, and now leaves none, as a model did.
+
+**Limits:** a Trail inside of a body part goes on leaving none (only the ones of the actor draw copies); a body part that hangs from a bone with a weight between 0 and 1 is drawn whole, as before; the picker of the rules only lists the bones of the form. They are in [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md).
+
+**Checked outside of the game:** 331,391 checks with a player, a structure, a model inside of it, an image and a mob: the case above, what is seen in 20,000 random choices, the same as before in another 20,000 with only bones of the actor, the changes by limb and their nesting, the travel, and the menu of the Smear made, read back and changed. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] The player with the tree, a Trail in Limbs with only the base transform of the structure: copies of the tree, where the hand had it, and nothing of the player. The same with an Array.
+- [ ] A bone of a model that is a body part; the base transform of the player; an arm and the tree at once.
+- [ ] A body part of a body part, with the middle one left out: an image that faces the camera, a mob, a framebuffer.
+- [ ] The weight of the base transform keyed from 0 to 1. *Hide when still* with *Measure the limbs*, with the tree that turns by itself.
+- [ ] A film from before with a Trail on an arm: the same. With an outline, a glint and a shader pack.
+- [ ] A live form (a morph) and the preview of the form editor.

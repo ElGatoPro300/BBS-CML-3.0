@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers;
 
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -49,6 +48,7 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -565,6 +565,13 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         Matrix4f matrix = this.bones.get(part.bone.get()).attachment();
 
         return matrix == null ? new Matrix4f().rotateY(MathUtils.PI) : matrix;
+    }
+
+    /** Its limbs are hidden one by one, and what hangs from them needs the model to be posed. */
+    @Override
+    protected void renderHidden(FormRenderingContext context)
+    {
+        this.render3D(context);
     }
 
     /** A model does it limb by limb once it is posed, in the middle of its draw (see ModelFormDrawPipeline). */

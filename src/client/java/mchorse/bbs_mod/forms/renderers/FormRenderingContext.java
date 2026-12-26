@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -24,7 +25,6 @@ import org.joml.Matrix4f;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public class FormRenderingContext
 {
@@ -59,12 +59,8 @@ public class FormRenderingContext
     public Map<Form, MobAnimationState> mobStates;
     /** A mob whose Step holds some bones at another time: those bones and the values they are animated from; {@code null} for none. */
     public List<MobStepGroup> stepGroups;
-    /** Trail copies in the Limb scope: the bones of a mob form that the copy shows; {@code null} for all of them or for any other form. */
-    public Set<String> limbBones;
-    /** Trail copies in the Limb scope: the bones of the root form whose body parts the copy shows; {@code null} for all of them. */
-    public Set<String> partBones;
-    /** Trail copies in the Limb scope: how much the copy shows of each bone of the root form, for what is drawn next to it (the motion lines); {@code null} for all of it. */
-    public Map<String, Float> shownBones;
+    /** Trail copies in the Limb scope: what the copy shows of each form; {@code null} for everything. */
+    public CopyReach reach;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
     /** What the geometry modifiers of the form a body part hangs from do about it, while it is drawn. */
@@ -116,9 +112,7 @@ public class FormRenderingContext
         this.bakedPoses = null;
         this.mobStates = null;
         this.skipBodyParts = false;
-        this.limbBones = null;
-        this.partBones = null;
-        this.shownBones = null;
+        this.reach = null;
         this.stepGroups = null;
         this.limbDeltas = null;
         this.drawEffects = null;
@@ -173,6 +167,12 @@ public class FormRenderingContext
         };
     }
 
+    /** @return what a copy shows of a form that is being drawn, or {@code null} for all of it */
+    public CopyReach.Shown shown(Form form)
+    {
+        return this.reach == null ? null : this.reach.of(form);
+    }
+
     /** A copy of the context with stacks of its own, to draw the same form again with another purpose (the silhouette of a group). */
     public FormRenderingContext maskCopy()
     {
@@ -197,9 +197,7 @@ public class FormRenderingContext
         copy.bakedPoses = this.bakedPoses;
         copy.mobStates = this.mobStates;
         copy.stepGroups = this.stepGroups;
-        copy.limbBones = this.limbBones;
-        copy.partBones = this.partBones;
-        copy.shownBones = this.shownBones;
+        copy.reach = this.reach;
         copy.skipBodyParts = this.skipBodyParts;
         copy.limbDeltas = this.limbDeltas;
         copy.drawEffects = this.drawEffects;

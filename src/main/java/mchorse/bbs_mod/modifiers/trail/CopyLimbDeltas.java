@@ -4,27 +4,37 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Transform changes of single bones of a Trail copy, by bone name: translation
  * (added), rotation in degrees (added), scale (multiplied) and bend in degrees
  * (added, only from a pose: the rules have no variable for it) on top of the
- * bone\'s own pose. Sparse: only bones a rule targets are present. Immutable.
+ * bone\'s own pose. Sparse: only bones a rule targets are present. The ones of the body
+ * parts are apart, by form ({@link #of}); {@link LimbVariableId#SELF} is the base transform of
+ * one. Immutable.
  */
 public final class CopyLimbDeltas
 {
-    public static final CopyLimbDeltas NONE = new CopyLimbDeltas(Map.of());
+    /** The units of the pose editor in a block. */
+    private static final float POSE_UNITS = 16F;
+
+    public static final CopyLimbDeltas NONE = new CopyLimbDeltas(Map.of(), Map.of());
 
     /** Translation, rotation, scale and bend of one bone: index = kind * 3 + axis. */
     public record Bone(double[] values)
@@ -54,6 +64,24 @@ public final class CopyLimbDeltas
             return this.values[9 + axis];
         }
 
+        /**
+         * The change of the base transform of a form.
+         *
+         * @param base where the form is on what it hangs from
+         * @return what goes after it
+         */
+        public Matrix4f around(Matrix4f base)
+        {
+            Matrix4f back = new Matrix4f(base).invert();
+            Matrix4f moved = !back.isFinite() ? new Matrix4f()
+                : back.translate((float) this.translate(0) / POSE_UNITS, (float) this.translate(1) / POSE_UNITS, (float) this.translate(2) / POSE_UNITS).mul(base);
+
+            return moved.rotateZ((float) Math.toRadians(this.rotate(2)))
+                .rotateY((float) Math.toRadians(this.rotate(1)))
+                .rotateX((float) Math.toRadians(this.rotate(0)))
+                .scale((float) this.scale(0), (float) this.scale(1), (float) this.scale(2));
+        }
+
         public boolean isIdentity()
         {
             double[] id = identity().values;
@@ -71,10 +99,19 @@ public final class CopyLimbDeltas
     }
 
     private final Map<String, Bone> bones;
+    /** The ones of each body part, by its body-part chain ({@link LimbTarget#childPrefix}). */
+    private final Map<String, CopyLimbDeltas> parts;
 
-    private CopyLimbDeltas(Map<String, Bone> bones)
+
+    private static CopyLimbDeltas make(Map<String, Bone> bones, Map<String, CopyLimbDeltas> parts)
+    {
+        return bones.isEmpty() && parts.isEmpty() ? NONE : new CopyLimbDeltas(bones, parts);
+    }
+
+    private CopyLimbDeltas(Map<String, Bone> bones, Map<String, CopyLimbDeltas> parts)
     {
         this.bones = bones;
+        this.parts = parts;
     }
 
     public Map<String, Bone> bones()
@@ -84,7 +121,22 @@ public final class CopyLimbDeltas
 
     public boolean isEmpty()
     {
-        return this.bones.isEmpty();
+        return this.bones.isEmpty() && this.parts.isEmpty();
+    }
+
+    /**
+     * @param prefix the body-part chain of a form, empty for the one the copy is of
+     * @return only the ones of that form
+     */
+    public CopyLimbDeltas of(String prefix)
+    {
+        return prefix.isEmpty() ? make(this.bones, Map.of()) : this.parts.getOrDefault(prefix, NONE);
+    }
+
+    /** @return the change of the base transform of the form, or {@code null} for none */
+    public Bone base()
+    {
+        return this.bones.get(LimbVariableId.SELF);
     }
 
     /**
@@ -123,7 +175,7 @@ public final class CopyLimbDeltas
             }
         }
 
-        return bones.isEmpty() ? NONE : new CopyLimbDeltas(bones);
+        return make(bones, Map.of());
     }
 
     /**
@@ -138,9 +190,12 @@ public final class CopyLimbDeltas
             return NONE;
         }
 
-        Map<String, Bone> bones = new LinkedHashMap<>();
+        Map<String, Map<String, Bone>> forms = new LinkedHashMap<>();
+        List<String> ids = new ArrayList<>(overrides.ids(generator, LimbVariableId.LIMB));
 
-        for (String id : overrides.ids(generator, TrailLimbVariable.PREFIX))
+        ids.addAll(overrides.ids(generator, LimbVariableId.BODY_PART));
+
+        for (String id : ids)
         {
             TrailLimbVariable.Parsed parsed = TrailLimbVariable.parse(id);
 
@@ -149,10 +204,18 @@ public final class CopyLimbDeltas
                 continue;
             }
 
+            String prefix = "";
+
+            for (String part : parsed.chain())
+            {
+                prefix = LimbTarget.childPrefix(prefix, part);
+            }
+
             double base = TrailLimbVariable.defaultValue(parsed.kindIndex());
             double value = overrides.apply(generator, id, ValueType.FLOAT, base);
 
-            bones.computeIfAbsent(parsed.bone(), (b) -> Bone.identity()).values()[parsed.kindIndex() * 3 + parsed.axisIndex()] = value;
+            forms.computeIfAbsent(prefix, (key) -> new LinkedHashMap<>())
+                .computeIfAbsent(parsed.bone(), (b) -> Bone.identity()).values()[parsed.kindIndex() * 3 + parsed.axisIndex()] = value;
 
             if (values != null)
             {
@@ -160,9 +223,19 @@ public final class CopyLimbDeltas
             }
         }
 
-        bones.values().removeIf(Bone::isIdentity);
+        Map<String, CopyLimbDeltas> parts = new LinkedHashMap<>();
 
-        return bones.isEmpty() ? NONE : new CopyLimbDeltas(bones);
+        forms.values().forEach((bones) -> bones.values().removeIf(Bone::isIdentity));
+        forms.values().removeIf(Map::isEmpty);
+        forms.forEach((prefix, bones) ->
+        {
+            if (!prefix.isEmpty())
+            {
+                parts.put(prefix, make(bones, Map.of()));
+            }
+        });
+
+        return make(forms.getOrDefault("", Map.of()), parts);
     }
 
     /**
@@ -266,6 +339,10 @@ public final class CopyLimbDeltas
             }
         }
 
-        return new CopyLimbDeltas(bones);
+        Map<String, CopyLimbDeltas> parts = new LinkedHashMap<>(outer.parts);
+
+        inner.parts.forEach((prefix, deltas) -> parts.merge(prefix, deltas, CopyLimbDeltas::compose));
+
+        return make(bones, parts);
     }
 }

@@ -1844,7 +1844,7 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 
 - With *Hide when still* off the minimum distance goes on counting from the start of the film, by the form: that of the limbs would need every pose since then.
 - It looks at 100 ticks at most, in 16 moments: a blow shorter than the time between two of them can be missed in a very long Trail.
-- The bones of the form itself, as the Trail: not the ones of its body parts. The preview of the form editor shows all the copies, as before.
+- The limbs that were chosen, also in the body parts since 2026-12-26 (section 56). The preview of the form editor shows all the copies, as before.
 - After dragging a film the past is worked out in each frame until it was drawn, up to 17 poses. It is the same a Smear does.
 
 **Checked outside of the game:** 12,997 checks with the planner of the Trail: a still actor that throws a punch (no copies before, all of them during it, and gone when each one reaches the end), a leg that does not move, an actor that runs, a teleport, a bigger form, what is saved and an old film.
@@ -1896,7 +1896,7 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 
 **Limits:**
 
-- A Trail in the Limb scope shows only the marked bones of the form, so with one arm the copies are of that arm, and never of the bones of a body part.
+- A Trail in the Limb scope shows only the marked bones of the form, so with one arm the copies are of that arm. Since 2026-12-26 it can show body parts by themselves too (section 56).
 - The size of the last copy works on models with bones. On the limbs of a mob it does nothing; on the whole mob it does.
 - The copies are translucent, so shader packs draw them as they do the ones of any Trail.
 - Between two copies the smear covers the way at an even speed. In a sudden start or stop a gap can be seen.
@@ -2087,3 +2087,13 @@ The code of ML1 to ML3b and of the shadows was read again whole, next to what it
 **Looked at and left as it is:** an outline does not go around the lines, as with the ropes; a glint covers them evenly; the masks are measured on the box around the lines; Iris leaves out what has under 10 % of opacity (`ShaderKey.ENTITIES_TRANSLUCENT`), which a taper of 1 hides; and a copy of some limbs of a form with **other** limbs hidden by the pose can have fewer lines than the form, as it does not know which ones the pose hid. All of them are in the guide.
 
 **Checked outside of the game:** 2,285,710 checks of the maths, with the new cases: a hidden limb, a copy next to the form it comes from, bones that go apart and two places. The values and the effects by limb, the strips, and the checks of ropes, glint, colours, render layers, capabilities, types, presets and variables, and the parity of the languages. What a real model hides was only read in the code and compiled.
+
+## 56. Copies of the body parts, also in Smear with copies (2026-12-26)
+
+The Trail and the Array can leave copies of a body part by itself. How: *Copies of the body parts* in [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md). For the menu of section 47.3 it means:
+
+- The bones of the body parts and the base transforms can be marked, and are read back when it is opened again. **The notice that said they left no copies is gone**, in the 22 languages.
+- *Size of the last copy* changes a body part around its own origin. With the base transform of the actor marked it is the size of the whole copy.
+- `ModifierLimbTreeFiller#whole` and `#outermost` go down the body parts: what hangs from a marked bone comes with it, and is not resized twice.
+
+**To see in the game:** *Add copies...* with the tree in the hands of the player marked, with the four values animated; open it again, add an arm and take the tree out.

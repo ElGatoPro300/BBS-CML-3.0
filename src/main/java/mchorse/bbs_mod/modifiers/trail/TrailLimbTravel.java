@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.modifiers.motion.MotionSample;
+import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -58,10 +59,35 @@ public final class TrailLimbTravel implements TrailAxis
         return known ? new TrailLimbTravel(now, ages, travels) : null;
     }
 
+    /** @return the way of the one that travelled the most of some, or {@code null} when there is none */
+    public static TrailAxis furthest(List<TrailAxis> travels)
+    {
+        if (travels.size() < 2)
+        {
+            return travels.isEmpty() ? null : travels.get(0);
+        }
+
+        return new TrailAxis()
+        {
+            @Override
+            public double value(double time)
+            {
+                return travels.stream().mapToDouble((travel) -> travel.value(time)).min().orElse(0D);
+            }
+
+            @Override
+            public double timeAt(double value, double notBefore, double now)
+            {
+                return Double.NaN;
+            }
+        };
+    }
+
     /** @return whether the bone is known */
     private static boolean add(List<MotionSample> samples, String bone, double cutDistance, double[] travels)
     {
-        Matrix4f present = samples.get(0).bones().get(bone);
+        /* The form itself, by its root */
+        Matrix4f present = bone.equals(PieceReach.FORM) ? new Matrix4f() : samples.get(0).bones().get(bone);
 
         if (present == null)
         {

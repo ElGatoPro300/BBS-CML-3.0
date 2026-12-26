@@ -194,7 +194,7 @@ final class FilmMotion
     }
 
     /** How far some bones went, once {@link #find} was told how far back it is asked for. */
-    TrailAxis travel(float window, Set<String> bones, double cutDistance)
+    TrailAxis travel(float window, Map<Form, Set<String>> bones, double cutDistance)
     {
         return MotionBakes.travel(this.form, this.scene, window, bones, cutDistance, 0D);
     }

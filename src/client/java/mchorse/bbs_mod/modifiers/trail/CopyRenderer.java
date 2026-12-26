@@ -2,8 +2,8 @@ package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.effects.ICopyModifier;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionScene;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClock;
@@ -28,7 +29,6 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * The one place that turns the draw state of a copy into what the renderer
@@ -139,8 +139,9 @@ public final class CopyRenderer
      *
      * @param baseColor the colour the original is drawn with (opacity and tint multiply onto it)
      * @param baked     the baked poses to draw instead of solving again, or {@code null}
+     * @param reach     what the copy shows of each form ({@link CopyLimbFilter#reach}), or {@code null} for everything
      */
-    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked)
+    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked, CopyReach reach)
     {
         int color = Colors.mulA(baseColor, (float) state.alpha());
 
@@ -151,24 +152,10 @@ public final class CopyRenderer
 
         copy.color = color;
         copy.bakedPoses = baked;
+        copy.reach = reach;
         copy.limbDeltas = limbDeltas(form, state);
         copy.skipBodyParts = state.skipBodyParts();
         copy.drawEffects = state.effects().isEmpty() ? null : new ArrayList<>(state.effects());
-    }
-
-    /**
-     * The same, for a Trail in the Limb scope: a copy shows only the body parts of the bones the trail reaches, and the one of a mob only those bones.
-     *
-     * @param weights the weights of the bones of the root form ({@link CopyLimbFilter#weights}), or {@code null}
-     */
-    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked, Map<String, Float> weights)
-    {
-        configure(copy, baseColor, form, state, baked);
-
-        copy.partBones = CopyLimbFilter.reached(weights);
-        copy.limbBones = form instanceof MobForm ? copy.partBones : null;
-        /* A bone of a mob is there or not: its weight does not fade it, nor its lines */
-        copy.shownBones = copy.limbBones == null ? weights : copy.limbBones.stream().collect(Collectors.toMap((bone) -> bone, (bone) -> 1F));
     }
 
     /**
@@ -223,9 +210,27 @@ public final class CopyRenderer
 
         Map<Form, CopyLimbDeltas> map = new IdentityHashMap<>();
 
-        map.put(form, state.limbs());
+        collectDeltas(form, "", state.limbs(), map);
 
         return map;
+    }
+
+    private static void collectDeltas(Form form, String prefix, CopyLimbDeltas all, Map<Form, CopyLimbDeltas> out)
+    {
+        CopyLimbDeltas own = all.of(prefix);
+
+        if (!own.isEmpty())
+        {
+            out.put(form, own);
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                collectDeltas(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), all, out);
+            }
+        }
     }
 
     private static int tint(int color, InstanceDrawState state)

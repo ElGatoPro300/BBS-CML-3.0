@@ -57,6 +57,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
@@ -820,7 +821,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         float drawDelta = baked == null ? delta : baked.delta();
-        Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
+        CopyReach.Shown shown = context.shown(this.form);
+        Predicate<String> limbs = shown == null || shown.drawn() == null ? null : MobLimbFilter.only(shown.drawn());
         Set<String> noshadingBones = picking || this.form.noshadingOpacity.get() || !BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false)
             ? Set.of() : MobMotionSync.noshadingBones(pose, this.form.poseOverlay.get());
 
