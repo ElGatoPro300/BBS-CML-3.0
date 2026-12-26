@@ -7,6 +7,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.Film2To3Converter;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
+import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationIssue;
 import mchorse.bbs_mod.utils.manager.DeferredWriter;
@@ -20,16 +21,17 @@ import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
 /**
- * In-place CML 2.0 to CML 3.0 film IO with hidden dedicated backups.
+ * In-place conversion of the films of CML 2.0 and BBS FS to CML 3.0, with hidden dedicated backups.
  *
- * <p>Backups are written to a sibling {@code _cml2_backups} folder (invisible to
+ * <p>Backups are written to a sibling {@code _cml2_backups} or {@code _fs_backups} folder (invisible to
  * {@link mchorse.bbs_mod.utils.manager.FolderManager}) before atomically replacing
  * the original film so no duplicate films appear in the editor.</p>
  */
 public final class FilmConversionIO
 {
     public static final String BACKUP_FOLDER_NAME = "_cml2_backups";
-    public static final int REVISION = 6;
+    public static final String FS_BACKUP_FOLDER_NAME = "_fs_backups";
+    public static final int REVISION = 7;
     public static final long MAX_FILE_BYTES = 67108864L;
 
     public enum Status
@@ -43,6 +45,12 @@ public final class FilmConversionIO
 
     private FilmConversionIO()
     {}
+
+    /** Each source keeps its originals apart, so a film of one never takes the place of the backup of the other. */
+    public static String backupFolder(FilmDetector.Kind kind)
+    {
+        return kind == FilmDetector.Kind.FS ? FS_BACKUP_FOLDER_NAME : BACKUP_FOLDER_NAME;
+    }
 
     public static MapType readFilm(Path source) throws IOException
     {
@@ -89,7 +97,7 @@ public final class FilmConversionIO
         MapType legacy = readFilm(source);
         FilmDetector.Kind kind = FilmDetector.detect(legacy);
 
-        if (kind == FilmDetector.Kind.MODERN || kind == FilmDetector.Kind.INVALID || kind == FilmDetector.Kind.FS)
+        if (kind == FilmDetector.Kind.MODERN || kind == FilmDetector.Kind.INVALID)
         {
             return new ConversionOutcome(Status.SKIPPED, 0);
         }
@@ -100,7 +108,9 @@ public final class FilmConversionIO
         }
 
         MigrationContext context = new MigrationContext(unifyRotations);
-        MapType converted = new Film2To3Converter().convert(legacy, context);
+        MapType converted = kind == FilmDetector.Kind.FS
+            ? new FsFilmConverter().convert(legacy, context)
+            : new Film2To3Converter().convert(legacy, context);
 
         byte[] originalBytes = Files.readAllBytes(source);
         Path backupRoot = entry.backupRoot().toAbsolutePath().normalize();
@@ -113,7 +123,7 @@ public final class FilmConversionIO
 
         Files.createDirectories(backupFile.getParent());
 
-        /* Preserve the first original CML 2.0 backup untouched if conversion is ever re-run. */
+        /* Preserve the first original backup untouched if conversion is ever re-run. */
         if (!Files.exists(backupFile))
         {
             Files.write(backupFile, originalBytes);
@@ -163,6 +173,7 @@ public final class FilmConversionIO
         report.putString("scope", entry.scopeName());
         report.putString("film", entry.filmId());
         report.putString("detected_kind", kind.name());
+        report.putString("source_format", context.sourceFormat());
         report.putString("rotation2_policy", context.unifiesRotations() ? "unified" : "preserved");
 
         for (MigrationIssue issue : context.getIssues())

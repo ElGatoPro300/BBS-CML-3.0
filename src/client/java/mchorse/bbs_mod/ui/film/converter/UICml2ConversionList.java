@@ -18,14 +18,29 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The films and presets a scan found, each with a tick of its own. Films start ticked; a preset that cannot be told apart from
- * one of version 3 starts unticked.
+ * The films and presets a scan found, each with a tick of its own. Films start ticked, except the ones of
+ * a version of BBS FS newer than the converter knows; a preset that cannot be told apart from one of version 3 starts unticked.
  */
 public class UICml2ConversionList extends UIElement
 {
     private final UIScrollView scroll = UI.scrollView(2, 4);
     private final Map<UIToggle, WorldFilmScanner.FilmEntry> films = new LinkedHashMap<>();
     private final Map<UIToggle, PresetScanner.PresetEntry> presets = new LinkedHashMap<>();
+
+    private static IKey label(WorldFilmScanner.FilmEntry film)
+    {
+        return film.newerVersion() ? UIKeys.CML2_MIGRATION_FS_NEWER.format(film.filmId()) : label(film.filmId(), film.kind());
+    }
+
+    private static IKey label(String name, FilmDetector.Kind kind)
+    {
+        if (kind == FilmDetector.Kind.FS)
+        {
+            return UIKeys.CML2_MIGRATION_FS.format(name);
+        }
+
+        return kind == FilmDetector.Kind.AMBIGUOUS ? UIKeys.CML2_MIGRATION_UNVERSIONED.format(name) : IKey.constant(name);
+    }
 
     public UICml2ConversionList()
     {
@@ -42,6 +57,7 @@ public class UICml2ConversionList extends UIElement
         List<WorldFilmScanner.FilmEntry> entries = new ArrayList<>(scan.legacyFilms());
 
         entries.addAll(scan.ambiguousFilms());
+        entries.addAll(scan.fsFilms());
 
         Map<String, List<WorldFilmScanner.FilmEntry>> worlds = new LinkedHashMap<>();
 
@@ -56,7 +72,7 @@ public class UICml2ConversionList extends UIElement
 
             for (WorldFilmScanner.FilmEntry entry : world.getValue())
             {
-                this.films.put(this.row(entry.filmId(), entry.kind(), true), entry);
+                this.films.put(this.row(label(entry), !entry.newerVersion()), entry);
             }
         }
 
@@ -70,7 +86,7 @@ public class UICml2ConversionList extends UIElement
                 this.header(UIKeys.CML2_MIGRATION_PRESET_TYPE.get(type.id));
             }
 
-            this.presets.put(this.row(entry.name(), entry.kind(), entry.kind() == FilmDetector.Kind.LEGACY), entry);
+            this.presets.put(this.row(label(entry.name(), entry.kind()), entry.kind() == FilmDetector.Kind.LEGACY), entry);
         }
 
         this.resize();
@@ -81,15 +97,8 @@ public class UICml2ConversionList extends UIElement
         this.scroll.add(UI.label(title, 14).color(Colors.LIGHTEST_GRAY));
     }
 
-    private UIToggle row(String name, FilmDetector.Kind kind, boolean ticked)
+    private UIToggle row(IKey label, boolean ticked)
     {
-        IKey label = IKey.constant(name);
-
-        if (kind == FilmDetector.Kind.AMBIGUOUS)
-        {
-            label = UIKeys.CML2_MIGRATION_UNVERSIONED.format(name);
-        }
-
         UIToggle toggle = new UIToggle(label, ticked, null);
 
         this.scroll.add(toggle);

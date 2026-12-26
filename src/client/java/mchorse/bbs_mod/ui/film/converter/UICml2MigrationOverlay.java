@@ -19,7 +19,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.PoseManager;
 
 /**
- * Converts the CML 2.0 films of all worlds and the presets of the installation to CML 3.0: the ones picked in its list, with
+ * Converts the CML 2.0 and BBS FS films of all worlds and the presets of the installation to CML 3.0: the ones picked in its list, with
  * their progress.
  */
 public class UICml2MigrationOverlay extends UIOverlayPanel

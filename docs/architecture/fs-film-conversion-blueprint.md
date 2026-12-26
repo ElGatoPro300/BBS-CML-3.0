@@ -1,6 +1,6 @@
 # BBS FS film conversion — blueprint
 
-> **Status:** **Signed off (2026-12-25), in progress: FS1 and FS2 done.** One commit per phase, in the order FS1, FS2, FS6, FS3, FS4, FS5. Read from the code of BBS FS 2.7 (`1.21.1`) and of 3.0. FS is a reference for the data format only: nothing is copied from it.
+> **Status:** **Signed off (2026-12-25), in progress: FS1, FS2 and FS6 done.** One commit per phase, in the order FS1, FS2, FS6, FS3, FS4, FS5. Read from the code of BBS FS 2.7 (`1.21.1`) and of 3.0. FS is a reference for the data format only: nothing is copied from it.
 
 ## 1. Problem
 
@@ -97,7 +97,7 @@ Rules:
 | **FS3** | `FsOverlayClipMigrator`, `FsFormMigrator`, IK and physics tracks | Each "to confirm" row of 2.3 on those subjects is settled in this document |
 | **FS4** | `FsMaterialMigrator`: materials, overlay colors, draw order | A converted film shows its materials with and without shaders |
 | **FS5** | `FsKeyframeBaker`, as decided in Q1 | Sampled values match FS at every tick within a set tolerance, loop seams included |
-| **FS6** | Scanner, window, backups, 22 languages | An FS film is converted from the window and opened in game |
+| ✅ **FS6** | Scanner, window, backups, 22 languages | An FS film is converted from the window and opened in game |
 
 FS1 and FS2 already give a usable conversion of an ordinary film, but it can only be reached from the game after FS6. FS6 can be moved up after FS2 to test real films earlier (Q4).
 
