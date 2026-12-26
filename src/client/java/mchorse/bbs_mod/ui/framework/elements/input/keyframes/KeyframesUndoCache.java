@@ -51,14 +51,13 @@ final class KeyframesUndoCache
             preSubmitKeyframes.run();
         }
 
-        Map<UIKeyframeSheet, Pair<List<Integer>, List<Integer>>> selection = new HashMap<>();
+        Map<UIKeyframeSheet, List<Integer>> selection = new HashMap<>();
         List<UIKeyframeSheet> sheets = this.keyframes.getGraph().getSheets();
 
         for (UIKeyframeSheet sheet : sheets)
         {
-            List<Integer> last = sheet.sort();
-
-            selection.put(sheet, new Pair<>(last, new ArrayList<>(sheet.selection.getIndices())));
+            sheet.sort();
+            selection.put(sheet, new ArrayList<>(sheet.selection.getIndices()));
         }
 
         SheetCache afterSheets = SheetCache.captureAfter(sheets, expander, this.cache);
@@ -80,12 +79,7 @@ final class KeyframesUndoCache
         {
             pair.b.channel.fromData(pair.a);
             pair.b.selection.clear();
-
-            List<Integer> beforeSel = selection.get(pair.b) == null
-                ? List.of()
-                : selection.get(pair.b).a;
-
-            pair.b.selection.addAll(beforeSel);
+            pair.b.selection.addAll(this.cache.selections.getOrDefault(pair.b, List.of()));
             pair.b.channel.preNotify(IValueListener.FLAG_UNMERGEABLE);
         }
 
@@ -93,12 +87,7 @@ final class KeyframesUndoCache
         {
             pair.b.channel.fromData(pair.a);
             pair.b.selection.clear();
-
-            List<Integer> afterSel = selection.get(pair.b) == null
-                ? List.of()
-                : selection.get(pair.b).b;
-
-            pair.b.selection.addAll(afterSel);
+            pair.b.selection.addAll(selection.getOrDefault(pair.b, List.of()));
             pair.b.channel.postNotify(IValueListener.FLAG_UNMERGEABLE);
         }
 
@@ -132,7 +121,7 @@ final class KeyframesUndoCache
             }
         }
 
-        this.cache.data.add(new Pair<>(sheet.channel.toData(), sheet));
+        this.cache.add(sheet);
     }
 
     void expandCacheAroundSheet(UIKeyframeSheet focus, UIKeyframes.CacheSheetExpander expander)
@@ -194,6 +183,8 @@ final class KeyframesUndoCache
     private static final class SheetCache
     {
         public final List<Pair<BaseType, UIKeyframeSheet>> data = new ArrayList<>();
+        /** The selection is of the keyframes of the data: an edit can add or split some, and the same places are other keyframes then. */
+        public final Map<UIKeyframeSheet, List<Integer>> selections = new HashMap<>();
 
         public SheetCache(Collection<UIKeyframeSheet> sheets, UIKeyframes.CacheSheetExpander expander)
         {
@@ -215,6 +206,12 @@ final class KeyframesUndoCache
 
         private SheetCache()
         {}
+
+        public void add(UIKeyframeSheet sheet)
+        {
+            this.data.add(new Pair<>(sheet.channel.toData(), sheet));
+            this.selections.put(sheet, new ArrayList<>(sheet.selection.getIndices()));
+        }
 
         private void capture(
             Collection<UIKeyframeSheet> sheets,
@@ -261,7 +258,7 @@ final class KeyframesUndoCache
                     continue;
                 }
 
-                this.data.add(new Pair<>(sheet.channel.toData(), sheet));
+                this.add(sheet);
             }
         }
     }

@@ -72,10 +72,9 @@ public class UIKeyframeSheet extends UIKeyframeElement
         return this.icon;
     }
 
-    public List<Integer> sort()
+    public void sort()
     {
         List<Keyframe> selected = new ArrayList<>(this.selection.getSelected());
-        List<Integer> lastSelection = new ArrayList<>(this.selection.getIndices());
 
         this.channel.sort();
         this.selection.clear();
@@ -85,8 +84,6 @@ public class UIKeyframeSheet extends UIKeyframeElement
         {
             this.selection.add(keyframe);
         }
-
-        return lastSelection;
     }
 
     /**
