@@ -31,6 +31,7 @@ final class MotionLineTracer
     private final MotionLinesSettings settings;
     private final GeometryPiece piece;
     private final MotionPath path;
+    private final Map<String, Float> shown;
     /** By bone, with {@code null} for the ones that do not move enough. */
     private final Map<String, MotionLineWay> ways = new HashMap<>();
     /** The bones of each part, and which one of the same bone it is: what a line chooses it by, whatever else is there. */
@@ -40,10 +41,13 @@ final class MotionLineTracer
     private MotionLineWay byHand;
     private MotionLineSpeed speed;
 
-    /** @param limb the name of the limb that was chosen, so two of them do not have the same lines */
-    static List<MotionLine> trace(MotionLinesSettings settings, GeometryPiece piece, String limb, MotionPaths motion, GeometryCarrier carrier)
+    /**
+     * @param limb  the name of the limb that was chosen, so two of them do not have the same lines
+     * @param shown as in {@link MotionLines#of}
+     */
+    static List<MotionLine> trace(MotionLinesSettings settings, GeometryPiece piece, String limb, MotionPaths motion, GeometryCarrier carrier, Map<String, Float> shown)
     {
-        MotionLineTracer tracer = new MotionLineTracer(settings, piece, motion.get(settings.motion()));
+        MotionLineTracer tracer = new MotionLineTracer(settings, piece, motion.get(settings.motion()), shown);
 
         if (!tracer.moves())
         {
@@ -55,7 +59,7 @@ final class MotionLineTracer
         return tracer.lines(limb.hashCode() * 31 + settings.seed(), settings.maxLength() > 0F ? settings.maxLength() * times : Float.MAX_VALUE);
     }
 
-    private MotionLineTracer(MotionLinesSettings settings, GeometryPiece piece, MotionPath path)
+    private MotionLineTracer(MotionLinesSettings settings, GeometryPiece piece, MotionPath path, Map<String, Float> shown)
     {
         List<GeometryPiece.Part> parts = piece.parts();
         Map<String, Integer> known = new HashMap<>();
@@ -63,6 +67,7 @@ final class MotionLineTracer
         this.settings = settings;
         this.piece = piece;
         this.path = path;
+        this.shown = shown;
         this.names = new int[parts.size()];
         this.sizes = new float[parts.size()];
 
@@ -137,7 +142,8 @@ final class MotionLineTracer
         for (int line = 0; line < this.settings.count(); line++)
         {
             GeometryPiece.Part part = this.partOf(line, seed);
-            MotionLineWay way = part == null ? null : this.way(part.bone());
+            float seen = part == null ? 0F : this.shown == null ? 1F : this.shown.getOrDefault(part.bone(), 0F);
+            MotionLineWay way = seen > 0F ? this.way(part.bone()) : null;
 
             if (way == null)
             {
@@ -148,7 +154,7 @@ final class MotionLineTracer
             start.sub(centre).mul(this.settings.spread()).add(centre);
 
             float share = 1F - this.settings.lengthRandom() * MotionHash.at(line, LENGTH, 0, seed);
-            MotionLine made = this.line(way, start, exit, longest, share, strength * way.opacity());
+            MotionLine made = this.line(way, start, exit, longest, share, strength * seen * way.opacity());
 
             if (made != null)
             {

@@ -165,6 +165,7 @@ public final class CopyRenderer
         configure(copy, baseColor, form, state, baked);
 
         copy.partBones = CopyLimbFilter.reached(weights);
+        copy.shownBones = weights;
         copy.limbBones = form instanceof MobForm ? copy.partBones : null;
     }
 

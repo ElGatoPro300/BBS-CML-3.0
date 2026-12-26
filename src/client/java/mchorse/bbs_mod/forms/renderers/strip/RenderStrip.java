@@ -2,6 +2,9 @@ package mchorse.bbs_mod.forms.renderers.strip;
 
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
 import java.util.Arrays;
 
 /**
@@ -63,6 +66,20 @@ public final class RenderStrip
         this.colors[this.size] = color;
         this.lights[this.size] = light;
         this.size += 1;
+    }
+
+    /** Takes every point to another space. */
+    public void transform(Matrix4f matrix)
+    {
+        Vector3f point = new Vector3f();
+
+        for (int i = 0; i < this.size; i++)
+        {
+            matrix.transformPosition(point.set(this.x(i), this.y(i), this.z(i)));
+            this.points[i * STRIDE] = point.x;
+            this.points[i * STRIDE + 1] = point.y;
+            this.points[i * STRIDE + 2] = point.z;
+        }
     }
 
     public int size()

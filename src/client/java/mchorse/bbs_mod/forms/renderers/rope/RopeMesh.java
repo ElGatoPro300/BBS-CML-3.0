@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
+import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
@@ -71,7 +72,7 @@ final class RopeMesh
      * Draws the rope from the destination to the holder, both in the space the {@link Space} describes. A see-through rope
      * waits for the sorted pass of the see-through forms, and in the shadow pass of a shader pack a faint one casts none.
      */
-    static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, RopePaint paint)
+    static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, StripPaint paint)
     {
         float opacity = paint.alpha(settings.opacity());
         float alpha = Math.max(settings.color() >>> 24, settings.color2() >>> 24) / 255F * opacity * (space.tint >>> 24) / 255F;
@@ -113,7 +114,7 @@ final class RopeMesh
     }
 
     /** Builds the strip and draws it now. */
-    private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, RopePaint paint, float opacity)
+    private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, StripPaint paint, float opacity)
     {
         double[] points = RopeGeometry.points(settings.curve(), holder.x - destination.x, holder.y - destination.y, holder.z - destination.z, settings.segments(), settings.extraSag());
 

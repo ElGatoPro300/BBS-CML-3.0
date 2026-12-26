@@ -1,6 +1,6 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1, ML2 and ML2b are done** (sections 50 to 52), so it can be tried in the game; ML3 is next.
+> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1, ML2, ML2b and ML3 are done** (sections 50 to 53), so it can be tried in the game; ML4 (review and guide) is next.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -674,7 +674,7 @@ variables and one set of texts.
 | `modifiers/geometry/mesh/GeometrySheet` | Domain, new (SF10) | The grid of points itself: where each place of a plane is now |
 | `TexturedQuadPass`, `OutlineFlatPass`, `OutlineFlatContour`, `BOBJModelVAO`, `FluidMeshRenderer` | Adapter, changed | Take the deformed geometry |
 | `forms/renderers/motionlines/MotionLinesRenderer` | Adapter, new (ML1) | Strips after the form, next to `RopeRenderer` |
-| `forms/renderers/strip/`: `RenderStrip`, `StripDraw` | Adapter, new (ML1) | The strips the ropes and the lines share |
+| `forms/renderers/strip/`: `RenderStrip`, `StripDraw`, `StripPaint` (ML3, it was `RopePaint`) | Adapter, new (ML1) | The strips the ropes and the lines share |
 | `forms/renderers/utils/AverageColors`, `graphics/texture/tween/TextureAverages` | Adapter, new (ML1) | The average colour of a form |
 | `modifiers/types/smear/`, `modifiers/types/motionlines/` | UI, new | Client descriptors and panels |
 
@@ -717,7 +717,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **ML1** ✅ | Lines: domain and drawing in the world (section 50) | **Medium** · reasoning medium |
 | **ML2** ✅ | Type registered, panel, tracks, variables, the 22 languages (section 51). **First phase of the lines that can be tried in the game** | **Medium** · reasoning low |
 | **ML2b** ✅ | Values by limb, as the Smear has, and the window that makes them, shared by both (section 52) | **Medium** · reasoning medium |
-| **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
+| **ML3** ✅ | Render layers, soft queue, shadow pass, copies, shader packs (section 53) | **Medium** · reasoning medium |
 | **ML4** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
 
 **Cut line.** After **SF5** the Smear is complete in Simple and can go to `master` by itself. In that case `mode` is not shown until SF7. ML1 only needs SF2, so
@@ -2010,3 +2010,29 @@ The icon was an experiment of the Smear (D-SF36): with this it is in two modifie
 
 - [ ] The window from the icon: two arms with another length and another colour, their variables keyed, undo in one step, open it again and take one out.
 - [ ] The one of the Smear, which was moved: the same things.
+
+## 53. ML3 ✅: how the lines are drawn with everything else, as it is in the code (2026-12-26)
+
+- **Render layers.** The role of the type is `SOURCE` now, so the panel has its section. The colour effects and the glints that share a layer with the lines reach them, with their masks measured on the box around the lines, along the axes of the form. What paints a strip is the class of the ropes, `StripPaint`, which draws smooth colours too. By default they are in layer 1, so a colour made for the form does not tint them.
+- **Order with see-through things.** The lines fade, so they wait for the sorted queue of the soft forms, by the middle of the ones of a piece. They write no depth: their far end cannot be seen and would hide what is behind. Lines that are opaque to the end are drawn at once and do write it.
+- **Shadows.** With a shader pack they cast one, only where they have half of their opacity or more, as the ropes do.
+- **Shader packs.** The lines go with the program of the entities, that the pack replaces by its own. The **luminous** ones are drawn after the pack composed the frame, with the program of BBS, or it would light them. So they do not bloom by themselves: a Glow in their layer is for that.
+- **The copies of a Trail or an Array** draw their own lines, with the motion of their moment, their opacity and their tint. **A copy of some limbs** measures the whole form and only draws the lines of the bones it shows (`FormRenderingContext#shownBones`), as opaque as it shows them: they are the very lines the form had.
+
+**Limits:**
+
+- An effect of the **Limb** scope does not reach the lines, as with the ropes: only the ones of the whole form.
+- The lines of a piece are sorted as one thing. A very long one that goes by both sides of something half transparent is drawn before or after all of it.
+- A glint covers a line evenly, also where it fades, with the opacity the line has on average.
+- The width is in blocks of the world, so a copy that is drawn smaller has shorter lines, and not thinner ones.
+
+**Checked outside of the game:** the same line in a copy of a limb and in the form, none for what is not shown, the strips (joined in one draw with nothing between two lines, and taken to the space of the form and back), and the checks of ropes, glint, render layers, capabilities and types. **How it looks was not seen**: the queue, the shadows and the packs only run in the game.
+
+**To see in the game**
+
+- [ ] The lines behind glass, water and a half transparent form, and in front of them.
+- [ ] A Tint in layer 0 leaves the lines alone, and in layer 1 it paints them and not the form. The same with a Glow, a glint and a colour mask.
+- [ ] A shader pack: normal and *Luminous* lines, by day and at night, and their shadow with an *End color* that does not fade.
+- [ ] A Trail of an arm (*Limb* scope) with lines on the whole form: only the ones of the arm. An Array.
+- [ ] The form editor, a thumbnail, a framebuffer with a form that moves inside, and an exported video.
+- [ ] A Leash and a Fishing line with a tint and a glint in their layer: as they did (`StripPaint` was moved).

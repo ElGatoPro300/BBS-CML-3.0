@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.motion.MotionModifierType;
 import mchorse.bbs_mod.modifiers.motion.MotionTracks;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.ArrayList;
@@ -70,6 +71,13 @@ public class MotionLinesModifierType extends MotionModifierType
     public List<DopeParamGroup> getDopeParamGroups()
     {
         return GROUPS;
+    }
+
+    /** The lines are elements of their own: other effects reach them by their layers. */
+    @Override
+    public RenderLayerRole getRenderLayerRole()
+    {
+        return RenderLayerRole.SOURCE;
     }
 
     @Override

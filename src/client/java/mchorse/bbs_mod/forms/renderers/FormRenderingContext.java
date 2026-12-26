@@ -63,6 +63,8 @@ public class FormRenderingContext
     public Set<String> limbBones;
     /** Trail copies in the Limb scope: the bones of the root form whose body parts the copy shows; {@code null} for all of them. */
     public Set<String> partBones;
+    /** Trail copies in the Limb scope: how much the copy shows of each bone of the root form, for what is drawn next to it (the motion lines); {@code null} for all of it. */
+    public Map<String, Float> shownBones;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
     /** What the geometry modifiers of the form a body part hangs from do about it, while it is drawn. */
@@ -116,6 +118,7 @@ public class FormRenderingContext
         this.skipBodyParts = false;
         this.limbBones = null;
         this.partBones = null;
+        this.shownBones = null;
         this.stepGroups = null;
         this.limbDeltas = null;
         this.drawEffects = null;
@@ -196,6 +199,7 @@ public class FormRenderingContext
         copy.stepGroups = this.stepGroups;
         copy.limbBones = this.limbBones;
         copy.partBones = this.partBones;
+        copy.shownBones = this.shownBones;
         copy.skipBodyParts = this.skipBodyParts;
         copy.limbDeltas = this.limbDeltas;
         copy.drawEffects = this.drawEffects;

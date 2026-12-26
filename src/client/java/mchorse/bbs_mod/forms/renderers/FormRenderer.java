@@ -65,6 +65,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -275,7 +276,7 @@ public abstract class FormRenderer <T extends Form>
             /* The ropes of the modifiers leave from this form: after it and outside its outlines */
             RopeRenderer.render(this.form, context, formSpace);
 
-            if (!isPicking && !shadowCaster)
+            if (!isPicking)
             {
                 MotionLinesRenderer.render(this, context, this.partsGeometry().takeLines(), new Matrix4f(formSpace).mul(this.motionRest().invert()));
             }
@@ -594,8 +595,10 @@ public abstract class FormRenderer <T extends Form>
     protected final void eachBodyPart(FormRenderingContext context, Consumer<BodyPart> draw)
     {
         Set<String> bones = context.partBones;
+        Map<String, Float> shown = context.shownBones;
 
         context.partBones = null;
+        context.shownBones = null;
 
         try
         {
@@ -610,6 +613,7 @@ public abstract class FormRenderer <T extends Form>
         finally
         {
             context.partBones = bones;
+            context.shownBones = shown;
         }
     }
 

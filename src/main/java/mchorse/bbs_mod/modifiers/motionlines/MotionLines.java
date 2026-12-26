@@ -40,9 +40,10 @@ public final class MotionLines
      * @param source the bones of the form as they are posed
      * @param motion where the form comes from
      * @param above  what the form it hangs from says about it
+     * @param shown  how much is seen of each bone in this draw, 0 to 1 (a copy of some limbs), or {@code null} for all of it. The form is measured whole anyway, for its lines to be the ones it has
      * @return {@code null} when no modifier gives lines to the form
      */
-    public static MotionLines of(MotionLinesTable table, GeometrySource source, MotionPaths motion, MotionLinesAbove above)
+    public static MotionLines of(MotionLinesTable table, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown)
     {
         if (table == null && above.apart().isEmpty())
         {
@@ -51,7 +52,7 @@ public final class MotionLines
 
         MotionLines lines = new MotionLines(above);
 
-        lines.prepare(table == null ? List.of() : table.entries(), source, motion, above);
+        lines.prepare(table == null ? List.of() : table.entries(), source, motion, above, shown);
 
         return lines;
     }
@@ -70,7 +71,7 @@ public final class MotionLines
         this.carrier = above.carrier();
     }
 
-    private void prepare(List<MotionLinesTable.Entry> own, GeometrySource source, MotionPaths motion, MotionLinesAbove above)
+    private void prepare(List<MotionLinesTable.Entry> own, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown)
     {
         Map<String, List<GeometryPiece.Part>> parts = new HashMap<>();
         Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
@@ -110,7 +111,7 @@ public final class MotionLines
                     continue;
                 }
 
-                List<MotionLine> lines = MotionLineTracer.trace(settings, new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), piece.limb(), motion, above.carrier());
+                List<MotionLine> lines = MotionLineTracer.trace(settings, new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), piece.limb(), motion, above.carrier(), shown);
 
                 if (!lines.isEmpty())
                 {

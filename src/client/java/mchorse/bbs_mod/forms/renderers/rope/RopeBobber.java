@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
+import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 
 import net.minecraft.client.MinecraftClient;
@@ -45,7 +46,7 @@ final class RopeBobber
      * @param dip   how far down the bite has it, in blocks
      * @return where the line is tied to the bobber
      */
-    static Vector3f draw(BobberSettings bobbers, Vector3f end, float dip, float opacity, int light, RopeMesh.Space space, RopePaint paint)
+    static Vector3f draw(BobberSettings bobbers, Vector3f end, float dip, float opacity, int light, RopeMesh.Space space, StripPaint paint)
     {
         float faded = paint.alpha(opacity);
         Vector3f center = new Vector3f(end).add(bobbers.x(), bobbers.y() - dip, bobbers.z());
@@ -77,7 +78,7 @@ final class RopeBobber
         return view.transformPosition(new Vector3f(center)).lengthSquared();
     }
 
-    private static void emit(BobberSettings bobbers, Vector3f center, float half, float alpha, int light, RopeMesh.Space space, RopePaint paint)
+    private static void emit(BobberSettings bobbers, Vector3f center, float half, float alpha, int light, RopeMesh.Space space, StripPaint paint)
     {
         Vector3f right = new Vector3f(1F, 0F, 0F);
         Vector3f up = new Vector3f(0F, 1F, 0F);

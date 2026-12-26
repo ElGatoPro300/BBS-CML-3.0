@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
@@ -74,10 +73,10 @@ public class FormGeometry
         return this.isShapeAsked(context) || this.hasLines(context);
     }
 
-    /** They are not picked, are no part of a silhouette, and cast no shadow. */
+    /** They are not picked, and are no part of a silhouette. */
     private boolean hasLines(FormRenderingContext context)
     {
-        return !context.isPicking() && !BBSRendering.isIrisShadowPass()
+        return !context.isPicking()
             && (!context.motionLinesAbove.apart().isEmpty() || ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY) != null);
     }
 
@@ -103,7 +102,7 @@ public class FormGeometry
         MotionPaths motion = new MotionPaths(MotionBakes.source(this.form), facing);
 
         this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), motion), context.geometryAbove);
-        this.lines = this.hasLines(context) ? MotionLines.of(ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove) : null;
+        this.lines = this.hasLines(context) ? MotionLines.of(ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove, context.shownBones) : null;
     }
 
     public void clear()
