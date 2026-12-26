@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.utils.resources.StructureIds;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -24,7 +25,7 @@ import java.io.File;
  */
 public class StructureSaver
 {
-    public static final String ASSETS_FOLDER = "structures";
+    public static final String ASSETS_FOLDER = StructureIds.FOLDER;
 
     public static boolean save(ServerWorld world, String path, BlockPos from, BlockPos to)
     {

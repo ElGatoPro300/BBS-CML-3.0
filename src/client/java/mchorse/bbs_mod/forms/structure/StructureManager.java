@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.forms.structure.io.StructureFormatParsers;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StructureSaver;
+import mchorse.bbs_mod.utils.resources.StructureIds;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
@@ -39,10 +40,6 @@ public class StructureManager
     private static StructureRenderData preview;
 
     private static final String PREVIEW_PREFIX = "bbs:preview/";
-    private static final String ASSETS_PREFIX = Link.ASSETS + Link.SOURCE_SEPARATOR;
-    private static final String EXTENSION_NBT = ".nbt";
-    private static final String EXTENSION_SCHEM = ".schem";
-    private static final String EXTENSION_LITEMATIC = ".litematic";
 
     private static int previews;
     private static MinecraftServer lastServer;
@@ -107,33 +104,7 @@ public class StructureManager
 
     public static String assetId(String path)
     {
-        return ASSETS_PREFIX + path;
-    }
-
-    private static boolean isSupportedFile(String name)
-    {
-        String lower = name.toLowerCase();
-
-        return lower.endsWith(EXTENSION_NBT)
-            || lower.endsWith(EXTENSION_SCHEM)
-            || lower.endsWith(EXTENSION_LITEMATIC);
-    }
-
-    private static String stripDefaultExtension(String path)
-    {
-        if (path.toLowerCase().endsWith(EXTENSION_NBT))
-        {
-            return path.substring(0, path.length() - EXTENSION_NBT.length());
-        }
-
-        return path;
-    }
-
-    private static String toAssetId(Link link)
-    {
-        String path = link.path.substring(StructureSaver.ASSETS_FOLDER.length() + 1);
-
-        return assetId(stripDefaultExtension(path));
+        return StructureIds.ASSETS_PREFIX + path;
     }
 
     public static List<String> getStructureIds()
@@ -159,9 +130,9 @@ public class StructureManager
     {
         for (Link link : BBSMod.getProvider().getLinksFromPath(Link.assets(StructureSaver.ASSETS_FOLDER)))
         {
-            if (isSupportedFile(link.path))
+            if (StructureIds.isSupportedFile(link.path))
             {
-                ids.add(toAssetId(link));
+                ids.add(StructureIds.assetId(link.path));
             }
         }
     }
@@ -188,11 +159,11 @@ public class StructureManager
 
                 try (Stream<Path> files = Files.walk(structures))
                 {
-                    files.filter((p) -> isSupportedFile(p.getFileName().toString())).forEach((file) ->
+                    files.filter((p) -> StructureIds.isSupportedFile(p.getFileName().toString())).forEach((file) ->
                     {
                         String relative = structures.relativize(file).toString().replace('\\', '/');
 
-                        ids.add(namespace.getFileName() + ":" + stripDefaultExtension(relative));
+                        ids.add(namespace.getFileName() + ":" + StructureIds.stripDefaultExtension(relative));
                     });
                 }
                 catch (Exception e)
@@ -250,17 +221,60 @@ public class StructureManager
         return null;
     }
 
-    private static String appendExtensionIfNeeded(String path)
+    private static String getNamespace(String id)
     {
-        return isSupportedFile(path) ? path : path + EXTENSION_NBT;
+        int colon = id.indexOf(':');
+
+        return colon >= 0 ? id.substring(0, colon) : "minecraft";
+    }
+
+    private static String getPath(String id)
+    {
+        return StructureIds.withExtension(id.substring(id.indexOf(':') + 1));
+    }
+
+    /** @return the file a structure has in the save of the world, or null when it is not of the world or there is no save here */
+    public static Path findWorldFile(String id)
+    {
+        String namespace = getNamespace(id);
+        String path = getPath(id);
+        Path generated = getGeneratedPath();
+
+        if (generated != null)
+        {
+            Path file = generated.resolve(namespace).resolve("structures").resolve(path);
+
+            if (Files.isRegularFile(file))
+            {
+                return file;
+            }
+        }
+
+        /* Check world: prefix through source pack */
+        Link worldLink = new Link("world", (namespace.equals("minecraft") ? "" : namespace + "/") + path);
+        File worldFile = BBSMod.getProvider().getFile(worldLink);
+
+        return worldFile != null && worldFile.exists() ? worldFile.toPath() : null;
+    }
+
+    /** Whether the structure comes with Minecraft, a data pack or a mod. */
+    public static boolean isBuiltIn(String id)
+    {
+        try (InputStream stream = VanillaStructureSource.openStream(getNamespace(id), getPath(id)))
+        {
+            return stream != null;
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
     }
 
     private static StructureRenderData load(String id) throws Exception
     {
-        if (id.startsWith(ASSETS_PREFIX))
+        if (StructureIds.isAsset(id))
         {
-            String rel = appendExtensionIfNeeded(id.substring(ASSETS_PREFIX.length()));
-            Link link = Link.assets(StructureSaver.ASSETS_FOLDER + "/" + rel);
+            Link link = Link.assets(StructureIds.assetPath(id));
 
             try (InputStream stream = BBSMod.getProvider().getAsset(link))
             {
@@ -276,37 +290,17 @@ public class StructureManager
         }
 
         /* Check world structure or standard namespace */
-        int colon = id.indexOf(':');
-        String namespace = colon >= 0 ? id.substring(0, colon) : "minecraft";
-        String path = appendExtensionIfNeeded(colon >= 0 ? id.substring(colon + 1) : id);
+        Path file = findWorldFile(id);
 
-        Path generated = getGeneratedPath();
-
-        if (generated != null)
+        if (file != null)
         {
-            Path file = generated.resolve(namespace).resolve("structures").resolve(path);
-
-            if (Files.isRegularFile(file))
-            {
-                NbtCompound nbt = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
-
-                return StructureFormatParsers.parseAny(id, nbt);
-            }
-        }
-
-        /* Check world: prefix through source pack */
-        Link worldLink = new Link("world", (namespace.equals("minecraft") ? "" : namespace + "/") + path);
-        File worldFile = BBSMod.getProvider().getFile(worldLink);
-
-        if (worldFile != null && worldFile.exists())
-        {
-            NbtCompound nbt = NbtIo.readCompressed(worldFile.toPath(), NbtSizeTracker.ofUnlimitedBytes());
+            NbtCompound nbt = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
 
             return StructureFormatParsers.parseAny(id, nbt);
         }
 
         /* Fallback to built-in Minecraft, datapack, and mod structure templates */
-        try (InputStream stream = VanillaStructureSource.openStream(namespace, path))
+        try (InputStream stream = VanillaStructureSource.openStream(getNamespace(id), getPath(id)))
         {
             if (stream != null)
             {
