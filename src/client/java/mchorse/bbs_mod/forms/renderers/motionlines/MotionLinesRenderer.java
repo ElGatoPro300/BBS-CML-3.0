@@ -42,10 +42,6 @@ import java.util.function.Supplier;
  */
 public final class MotionLinesRenderer
 {
-    /** Below this a line casts no shadow: the dither of the shadows leaves nothing of it. */
-    private static final int SHADOW_ALPHA = 16;
-    /** The same with a pack that has no dither, where a shadow is there or not: what is under half of its opacity, as with a rope. */
-    private static final int SOLID_SHADOW_ALPHA = 128;
     /** The length of the picture a block of line takes, for the glints: as the ropes. */
     private static final float UV_PER_BLOCK = 2F;
     /** The most a glint counts on lines that do not write their depth: over it, it would only be drawn where its depth is there. */
@@ -81,7 +77,7 @@ public final class MotionLinesRenderer
 
         Eye eye = Eye.now();
         boolean shadow = BBSRendering.isIrisShadowPass();
-        int faintest = !shadow ? 0 : BBSModClient.getShadowCasters().dithers(GameRenderer.getRenderTypeEntityTranslucentProgram()) ? SHADOW_ALPHA : SOLID_SHADOW_ALPHA;
+        int faintest = !shadow ? 0 : (int) Math.ceil(BBSModClient.getShadowCasters().faintest(GameRenderer.getRenderTypeEntityTranslucentProgram()) * 255F);
 
         for (MotionLines.Group group : lines.groups())
         {

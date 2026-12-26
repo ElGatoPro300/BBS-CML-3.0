@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
@@ -42,8 +44,6 @@ final class RopeMesh
     private static final float THREAD_SCREEN = 1920F;
     /** The length of the picture a block of rope takes, as the flat forms do. */
     private static final float UV_PER_BLOCK = 2F;
-    /** Below this a rope is too faint to cast a shadow. */
-    private static final float SHADOW_ALPHA = 0.5F;
 
     /**
      * Where the rope is drawn.
@@ -70,7 +70,7 @@ final class RopeMesh
 
     /**
      * Draws the rope from the destination to the holder, both in the space the {@link Space} describes. A see-through rope
-     * waits for the sorted pass of the see-through forms, and in the shadow pass of a shader pack a faint one casts none.
+     * waits for the sorted pass of the see-through forms, and in the shadow pass of a shader pack its shadow is as faint as it is.
      */
     static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, StripPaint paint)
     {
@@ -86,7 +86,10 @@ final class RopeMesh
 
         if (BBSRendering.isIrisShadowPass())
         {
-            if (alpha >= SHADOW_ALPHA)
+            /* The shadow of a thread is drawn with another program (see emit) */
+            ShaderProgram program = isLine(settings, space) ? GameRenderer.getRenderTypeLinesProgram() : GameRenderer.getRenderTypeLeashProgram();
+
+            if (alpha >= BBSModClient.getShadowCasters().faintest(program))
             {
                 draw.run();
             }
@@ -113,6 +116,12 @@ final class RopeMesh
         return view.transformPosition(new Vector3f(destination).lerp(holder, 0.5F)).lengthSquared();
     }
 
+    /** Whether the shadow is the one of a line of the game. */
+    private static boolean isLine(RopeSettings settings, Space space)
+    {
+        return settings.style() == RopeStyle.THREAD && space.matrix == null;
+    }
+
     /** Builds the strip and draws it now. */
     private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, StripPaint paint, float opacity)
     {
@@ -122,7 +131,7 @@ final class RopeMesh
          * The shadow of a thread is cast by a line of the game: a strip as thin as it is on screen is under a texel of a
          * shadow map, and one made wider does not look as the line of a rod of the game does beside it.
          */
-        if (settings.style() == RopeStyle.THREAD && space.matrix == null && BBSRendering.isIrisShadowPass())
+        if (BBSRendering.isIrisShadowPass() && isLine(settings, space))
         {
             line(settings, destination, points, space, opacity);
 

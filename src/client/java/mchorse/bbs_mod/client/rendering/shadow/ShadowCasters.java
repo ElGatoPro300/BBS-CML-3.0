@@ -15,6 +15,10 @@ import org.lwjgl.opengl.GL20;
  */
 public class ShadowCasters
 {
+    /** Under the first step of the dither nothing is left of a shadow. */
+    private static final float DITHERED = 1F / 16F;
+    private static final float SOLID = 0.5F;
+
     private int depth;
 
     /** A form starts drawing into the shadow map (forms nest through body parts). */
@@ -34,10 +38,17 @@ public class ShadowCasters
     }
 
     /**
-     * @param program the one something is going to be drawn with in the shadow pass, or {@code null}
-     * @return whether it makes the shadow of a form as faint as the form is: the setting is on and the pack is one of the patched ones
+     * The opacity from which something thin that is drawn next to a form (a rope, some motion lines) casts a shadow.
+     *
+     * @param program the one it is going to be drawn with in the shadow pass, or {@code null}
+     * @return almost none when the program makes the shadow as faint as what casts it (the setting is on and the pack is one of the patched ones), and half when a shadow is there or not
      */
-    public boolean dithers(ShaderProgram program)
+    public float faintest(ShaderProgram program)
+    {
+        return this.dithers(program) ? DITHERED : SOLID;
+    }
+
+    private boolean dithers(ShaderProgram program)
     {
         return this.isActive() && program != null && ShadowDitherProcessor.isEnabled() && GL20.glGetUniformLocation(program.getGlRef(), ShadowDitherSource.UNIFORM) >= 0;
     }
