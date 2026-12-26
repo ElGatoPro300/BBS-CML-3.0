@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.motionlines;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -37,12 +38,14 @@ import java.util.function.Supplier;
 
 /**
  * Draws the lines behind a form once it is drawn: each one is a strip turned to the camera, along the points that were worked out. They fade, so they wait for the
- * sorted pass of the see-through forms; the luminous ones are drawn after a shader pack, that would light them. In the shadow pass of a pack only what is not faint casts one.
+ * sorted pass of the see-through forms; the luminous ones are drawn after a shader pack, that would light them. In the shadow pass of a pack their shadow is as faint as they are.
  */
 public final class MotionLinesRenderer
 {
-    /** Below this a line is too faint to cast a shadow, as a rope. */
-    private static final int SHADOW_ALPHA = 128;
+    /** Below this a line casts no shadow: the dither of the shadows leaves nothing of it. */
+    private static final int SHADOW_ALPHA = 16;
+    /** The same with a pack that has no dither, where a shadow is there or not: what is under half of its opacity, as with a rope. */
+    private static final int SOLID_SHADOW_ALPHA = 128;
     /** The length of the picture a block of line takes, for the glints: as the ropes. */
     private static final float UV_PER_BLOCK = 2F;
     /** The most a glint counts on lines that do not write their depth: over it, it would only be drawn where its depth is there. */
@@ -78,6 +81,7 @@ public final class MotionLinesRenderer
 
         Eye eye = Eye.now();
         boolean shadow = BBSRendering.isIrisShadowPass();
+        int faintest = !shadow ? 0 : BBSModClient.getShadowCasters().dithers(GameRenderer.getRenderTypeEntityTranslucentProgram()) ? SHADOW_ALPHA : SOLID_SHADOW_ALPHA;
 
         for (MotionLines.Group group : lines.groups())
         {
@@ -94,7 +98,7 @@ public final class MotionLinesRenderer
             for (Map.Entry<String, List<MotionLine>> entry : byLimb(group.lines(), limbs).entrySet())
             {
                 StripPaint paint = limbs.paint(entry.getKey());
-                Mesh mesh = mesh(settings, entry.getValue(), root, eye, start, end, paint.alpha(1F), context.color, light, shadow);
+                Mesh mesh = mesh(settings, entry.getValue(), root, eye, start, end, paint.alpha(1F), context.color, light, faintest);
 
                 if (mesh.strip().size() > 0)
                 {
@@ -176,8 +180,11 @@ public final class MotionLinesRenderer
         paint.draw(mesh.strip(), StripDraw.white(), mesh.matrix(), light, opacity, bounds, program, true);
     }
 
-    /** @param opacity what the effects that reach them leave of their opacity */
-    private static Mesh mesh(MotionLinesSettings settings, List<MotionLine> lines, Matrix4f root, Eye eye, int start, int end, float opacity, int tint, int light, boolean shadow)
+    /**
+     * @param opacity  what the effects that reach them leave of their opacity
+     * @param faintest what has less opacity than this is left out, 0 to 255
+     */
+    private static Mesh mesh(MotionLinesSettings settings, List<MotionLine> lines, Matrix4f root, Eye eye, int start, int end, float opacity, int tint, int light, int faintest)
     {
         RenderStrip strip = new RenderStrip();
         Vector3f point = new Vector3f();
@@ -210,7 +217,7 @@ public final class MotionLinesRenderer
                 points += 1;
                 middle.add(point);
 
-                if (shadow && alpha < SHADOW_ALPHA)
+                if (alpha < faintest)
                 {
                     strip.cut();
 

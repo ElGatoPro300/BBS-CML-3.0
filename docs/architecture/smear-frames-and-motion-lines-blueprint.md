@@ -2016,7 +2016,7 @@ The icon was an experiment of the Smear (D-SF36): with this it is in two modifie
 
 - **Render layers.** The role of the type is `SOURCE` now, so the panel has its section. The colour effects and the glints that share a layer with the lines reach them, with their masks measured on the box around the lines, along the axes of the form. What paints a strip is the class of the ropes, `StripPaint`, which draws smooth colours too. By default they are in layer 1, so a colour made for the form does not tint them.
 - **Order with see-through things.** The lines fade, so they wait for the sorted queue of the soft forms, by the middle of the ones of a piece. They write no depth: their far end cannot be seen and would hide what is behind. Lines that are opaque to the end are drawn at once and do write it.
-- **Shadows.** With a shader pack they cast one, only where they have half of their opacity or more, as the ropes do.
+- **Shadows.** With a shader pack they cast one, **as faint as they are**, through the shadow dither of the see-through forms (`PackShadowPatches`: Complementary, Euphoria Patches, BSL, Photon and Bliss). `ShadowCasters#dithers` asks the program that is going to draw them whether it has it. With another pack, or with that setting off, a shadow is there or not, and only what has half of its opacity or more casts one, as the ropes do. Until 2026-12-26 it was so with every pack.
 - **Shader packs.** The lines go with the program of the entities, that the pack replaces by its own. The **luminous** ones are drawn after the pack composed the frame, with the program of BBS, or it would light them. So they do not bloom by themselves: a Glow in their layer is for that.
 - **The copies of a Trail or an Array** draw their own lines, with the motion of their moment, their opacity and their tint. **A copy of some limbs** measures the whole form and only draws the lines of the bones it shows (`FormRenderingContext#shownBones`), as opaque as it shows them: they are the very lines the form had.
 
@@ -2033,7 +2033,7 @@ The icon was an experiment of the Smear (D-SF36): with this it is in two modifie
 
 - [ ] The lines behind glass, water and a half transparent form, and in front of them.
 - [ ] A Tint in layer 0 leaves the lines alone, and in layer 1 it paints them and not the form. The same with a Glow, a glint and a colour mask.
-- [ ] A shader pack: normal and *Luminous* lines, by day and at night, and their shadow with an *End color* that does not fade.
+- [ ] A shader pack: normal and *Luminous* lines, by day and at night. Their shadow gets fainter towards the far end; with *Shadow dither* off it ends in the middle.
 - [ ] A Trail of an arm (*Limb* scope) with lines on the whole form: only the ones of the arm. An Array.
 - [ ] The form editor, a thumbnail, a framebuffer with a form that moves inside, and an exported video.
 - [ ] A Leash and a Fishing line with a tint and a glint in their layer: as they did (`StripPaint` was moved).
