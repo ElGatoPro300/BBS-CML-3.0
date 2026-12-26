@@ -32,6 +32,14 @@ public final class FsFormMigrator
         String path = context.getPath();
 
         FsFields.drop(form, UNSUPPORTED, context);
+
+        if (form.get("anchor") instanceof MapType anchor)
+        {
+            context.path(path + ".anchor");
+            FsAnchorMigrator.migrate(anchor, references, context);
+            context.path(path);
+        }
+
         overlay(form, context);
         materials(form, context);
         states(form, original, references, context);

@@ -1,6 +1,6 @@
 # BBS FS film conversion — blueprint
 
-> **Status:** **Signed off (2026-12-25), in progress: FS1 done.** One commit per phase, in the order FS1, FS2, FS6, FS3, FS4, FS5. Read from the code of BBS FS 2.7 (`1.21.1`) and of 3.0. FS is a reference for the data format only: nothing is copied from it.
+> **Status:** **Signed off (2026-12-25), in progress: FS1 and FS2 done.** One commit per phase, in the order FS1, FS2, FS6, FS3, FS4, FS5. Read from the code of BBS FS 2.7 (`1.21.1`) and of 3.0. FS is a reference for the data format only: nothing is copied from it.
 
 ## 1. Problem
 
@@ -93,7 +93,7 @@ Rules:
 | Phase | Scope | Done when |
 |---|---|---|
 | ✅ **FS1** | `Kind.FS`, `FsReferences`, `FsTrackFlattener`, `FsFilmConverter` with everything not yet mapped reported. Not used by the window. | `test.dat` converts with its 23 tracks and its part; a hand-made film covers reordered replays, nested parts and missing ids |
-| **FS2** | `FsAnchorMigrator`, camera `selector` and `group`, `FsHotbarMigrator`, entity channels | Hand-made film: every reference lands on the same replay, part and bone |
+| ✅ **FS2** | `FsAnchorMigrator`, camera `selector` and `group`, `FsHotbarMigrator`, entity channels | Hand-made film: every reference lands on the same replay, part and bone |
 | **FS3** | `FsOverlayClipMigrator`, `FsFormMigrator`, IK and physics tracks | Each "to confirm" row of 2.3 on those subjects is settled in this document |
 | **FS4** | `FsMaterialMigrator`: materials, overlay colors, draw order | A converted film shows its materials with and without shaders |
 | **FS5** | `FsKeyframeBaker`, as decided in Q1 | Sampled values match FS at every tick within a set tolerance, loop seams included |

@@ -1,9 +1,13 @@
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.DoubleType;
+import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
 import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 /** Checks how a film of BBS FS reaches 3.0: ids into positions, the track list into the map of keys, folders into groups. */
 public final class FsConversionCheck
@@ -18,9 +22,13 @@ public final class FsConversionCheck
 
     public static void main(String[] args)
     {
+        KeyframeFactories.setup();
         detection();
         structure();
         oldFormat();
+        targets();
+        hotbar();
+        states();
 
         if (failures > 0)
         {
@@ -106,6 +114,183 @@ public final class FsConversionCheck
 
         expect("the keys of the old map stay", result.size() == 2 && result.has("pose.bones.head") && result.has("0/pose.bones.a.b"));
         expect("nothing is reported", context.getIssues().isEmpty());
+    }
+
+    /** Anchors and camera clips point at a replay by id, and an anchor chooses what it inherits. */
+    private static void targets()
+    {
+        MapType film = film();
+        MapType hero = replay(HERO);
+        MapType guard = replay(GUARD);
+        MapType anchors = channel("anchor");
+        MapType tracks = tracks(track("property", "", "anchor"));
+        MapType clip = new MapType();
+        MapType lost = new MapType();
+        MigrationContext context = new MigrationContext();
+
+        hero.getMap("form").put("parts", parts(part(ARM, form())));
+        anchors.put("keyframes", keys(anchor(HERO, true, true, true), anchor(HERO, true, true, false), anchor(HERO, true, false, false),
+            anchor(HERO, false, false, false), anchor("", true, true, true)));
+        tracks.getList("tracks").getMap(0).put("channel", anchors);
+        guard.put("properties", tracks);
+        clip.putString("type", "bbs:tracker");
+        clip.putString("selector", GUARD);
+        clip.putString("group", "head");
+        lost.putString("type", "bbs:look");
+        lost.putString("selector", GONE);
+        film.putInt("bbs_version", 2);
+        film.getList("camera").add(clip);
+        film.getList("camera").add(lost);
+        film.getList("replays").add(hero);
+        film.getList("replays").add(guard);
+
+        MapType result = new FsFilmConverter().convert(film, context);
+        ListType keys = result.getList("replays").getMap(1).getMap("properties").getMap("anchor").getList("keyframes");
+
+        expect("an anchor goes by position", keys.getMap(0).getMap("value").getInt("actor") == 0);
+        expect("the bone of a part goes by position", keys.getMap(0).getMap("value").getString("attachment").equals("0/hand"));
+        expect("everything is inherited", follows(keys, 0, false, false));
+        expect("all but the scale", follows(keys, 1, false, true));
+        expect("only the position", follows(keys, 2, true, false));
+        expect("nothing inherited is not anchored", keys.getMap(3).getMap("value").getInt("actor") == -1);
+        expect("no target is no target", keys.getMap(4).getMap("value").getInt("actor") == -1);
+        expect("the transform becomes the offset", keys.getMap(0).getMap("value").getList("offset").getFloat(12) == 2F);
+        expect("a clip follows by position", result.getList("camera").getMap(0).getInt("selector") == 1);
+        expect("and keeps the bone", result.getList("camera").getMap(0).getString("group").equals("head"));
+        expect("a missing replay is reported", result.getList("camera").getMap(1).getInt("selector") == -1 && reported(context, "missing_target", "selector"));
+        expect("an exact anchor is not", !reported(context, "approximation"));
+    }
+
+    private static void hotbar()
+    {
+        MapType keyframes = new MapType();
+        MigrationContext context = new MigrationContext();
+
+        keyframes.put("item_slot_0", values("item_stack", item("stone")));
+        keyframes.put("item_slot_1", values("item_stack", item("dirt")));
+        keyframes.put("item_slot_2", values("item_stack", item("torch")));
+        keyframes.put("selected_slot", values("integer", new IntType(0), new IntType(1), new IntType(5)));
+
+        MapType result = entity(keyframes, new ListType(), context);
+        ListType hand = result.getMap("item_main_hand").getList("keyframes");
+
+        expect("the hand changes with the slot", hand.size() == 3 && hand.getMap(0).getMap("value").equals(item("stone")) && hand.getMap(1).getMap("value").equals(item("dirt")));
+        expect("at the tick of the change", hand.getMap(1).getFloat("tick") == 10F);
+        expect("an empty slot empties it", hand.getMap(2).getMap("value").isEmpty());
+        expect("the slots are gone and the selection stays", !result.has("item_slot_0") && result.has("selected_slot"));
+        expect("an item that is never held is reported", reported(context, "archived_field", "item_slot_2") && !reported(context, "archived_field", "item_slot_1"));
+    }
+
+    private static void states()
+    {
+        MapType still = new MapType();
+        MapType keyframes = new MapType();
+        MapType swipe = new MapType();
+        ListType actions = new ListType();
+        MigrationContext context = new MigrationContext();
+
+        still.put("swimming", values("double", new DoubleType(0D)));
+        expect("a replay without states gets no tracks", entity(still, actions, context).isEmpty());
+
+        swipe.putString("type", "bbs:swipe");
+        swipe.putInt("tick", 3);
+        actions.add(swipe);
+        keyframes.put("gliding", values("double", new DoubleType(0D), new DoubleType(1D)));
+        keyframes.put("roll", values("double", new DoubleType(0D), new DoubleType(12D)));
+
+        MapType result = entity(keyframes, actions, context);
+        ListType pose = result.getMap("player_pose").getList("keyframes");
+
+        expect("gliding becomes the pose of the elytra", pose.getMap(pose.size() - 1).getString("value").equals("FALL_FLYING"));
+        expect("with its ticks", result.getMap("player_flight_ticks").getList("keyframes").getMap(result.getMap("player_flight_ticks").getList("keyframes").size() - 1).getInt("value") == 12);
+        expect("and its own track", result.has("action_elytra") && result.has("action_riding"));
+        expect("the swings go to their track", result.getMap("action_attack").getList("keyframes").size() == 3);
+        expect("the old channels are gone", !result.has("gliding") && !result.has("roll"));
+        expect("nothing of it is reported", context.getIssues().isEmpty());
+    }
+
+    private static MapType entity(MapType keyframes, ListType actions, MigrationContext context)
+    {
+        MapType film = film();
+        MapType replay = replay(HERO);
+
+        replay.put("keyframes", keyframes);
+        replay.put("actions", actions);
+        film.putInt("bbs_version", 2);
+        film.getList("replays").add(replay);
+
+        return new FsFilmConverter().convert(film, context).getList("replays").getMap(0).getMap("keyframes");
+    }
+
+    private static MapType anchor(String actor, boolean position, boolean rotation, boolean scale)
+    {
+        MapType anchor = new MapType();
+        MapType transform = new MapType();
+
+        new Transform().toData(transform);
+        transform.put("t", vector(2F, 0F, 0F));
+        anchor.putString("actor", actor);
+        anchor.putString("attachment", actor.isEmpty() ? "" : ARM + "/hand");
+        anchor.putBool("inheritPosition", position);
+        anchor.putBool("inheritRotation", rotation);
+        anchor.putBool("inheritScale", scale);
+        anchor.put("transform", transform);
+
+        return anchor;
+    }
+
+    private static ListType vector(float x, float y, float z)
+    {
+        ListType list = new ListType();
+
+        list.addFloat(x);
+        list.addFloat(y);
+        list.addFloat(z);
+
+        return list;
+    }
+
+    private static boolean follows(ListType keys, int index, boolean translate, boolean scale)
+    {
+        MapType anchor = keys.getMap(index).getMap("value");
+
+        return anchor.getInt("actor") == 0 && anchor.getBool("translate") == translate && anchor.getBool("scale") == scale;
+    }
+
+    private static MapType item(String id)
+    {
+        MapType item = new MapType();
+
+        item.putString("id", "minecraft:" + id);
+        item.putInt("count", 1);
+
+        return item;
+    }
+
+    private static MapType values(String type, BaseType... values)
+    {
+        MapType channel = channel(type);
+
+        channel.put("keyframes", keys(values));
+
+        return channel;
+    }
+
+    /** A keyframe every ten ticks. */
+    private static ListType keys(BaseType... values)
+    {
+        ListType keys = new ListType();
+
+        for (int i = 0; i < values.length; i++)
+        {
+            MapType key = new MapType();
+
+            key.putFloat("tick", i * 10F);
+            key.put("value", values[i]);
+            keys.add(key);
+        }
+
+        return keys;
     }
 
     private static MapType hero()

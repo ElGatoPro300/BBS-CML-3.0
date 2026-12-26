@@ -5,7 +5,6 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -14,8 +13,6 @@ public final class FsReplayMigrator
 {
     /** Action clips 3.0 does not have. */
     private static final Set<String> UNSUPPORTED_ACTIONS = Set.of("bbs:release_use_item");
-    /** Entity channels 3.0 does not have. */
-    private static final List<String> UNSUPPORTED_CHANNELS = List.of("swimming", "riding", "flying", "gliding", "leaning", "roll");
 
     private FsReplayMigrator()
     {}
@@ -51,7 +48,7 @@ public final class FsReplayMigrator
         if (replay.get("keyframes") instanceof MapType keyframes)
         {
             context.path(path + ".keyframes");
-            channels(keyframes, context);
+            channels(keyframes, replay.getList("actions"), context);
         }
 
         if (replay.get("properties") instanceof MapType properties)
@@ -91,18 +88,8 @@ public final class FsReplayMigrator
         FsFields.drop(replay, "shadow_follow", false, context);
     }
 
-    private static void channels(MapType keyframes, MigrationContext context)
+    private static void channels(MapType keyframes, ListType actions, MigrationContext context)
     {
-        for (String id : UNSUPPORTED_CHANNELS)
-        {
-            if (hasMotion(keyframes.getMap(id)))
-            {
-                context.issue("archived_field", id);
-            }
-
-            keyframes.remove(id);
-        }
-
         for (Map.Entry<String, BaseType> entry : keyframes)
         {
             if (entry.getValue() instanceof MapType channel)
@@ -110,20 +97,9 @@ public final class FsReplayMigrator
                 FsTrackFlattener.interpolations(channel, context);
             }
         }
-    }
 
-    /** Whether a channel of numbers says anything but zero. */
-    private static boolean hasMotion(MapType channel)
-    {
-        for (BaseType key : channel.getList("keyframes"))
-        {
-            if (key instanceof MapType map && map.getDouble("value") != 0D)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        FsHotbarMigrator.migrate(keyframes, context);
+        FsPlayerStateMigrator.migrate(keyframes, actions, context);
     }
 
     private static ListType actions(ListType actions, String path, MigrationContext context)

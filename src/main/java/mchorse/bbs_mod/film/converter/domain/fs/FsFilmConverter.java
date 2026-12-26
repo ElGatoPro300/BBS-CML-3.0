@@ -59,7 +59,7 @@ public final class FsFilmConverter
 
         film.put("replays", groups.getReplays());
         film.put("replay_categories", new ListType());
-        film.put("camera", this.camera(film.getList("camera"), context));
+        film.put("camera", FsCameraMigrator.migrate(film.getList("camera"), references, context));
 
         if (!film.has("time_spent_active"))
         {
@@ -69,27 +69,5 @@ public final class FsFilmConverter
         context.path("$");
 
         return film;
-    }
-
-    private ListType camera(ListType clips, MigrationContext context)
-    {
-        ListType result = new ListType();
-
-        for (int i = 0; i < clips.size(); i++)
-        {
-            context.path("$.camera[" + i + "]");
-
-            if (clips.get(i) instanceof MapType clip)
-            {
-                result.add(clip);
-                context.addCameraClip();
-            }
-            else
-            {
-                context.issue("invalid_entry", "clip");
-            }
-        }
-
-        return result;
     }
 }
