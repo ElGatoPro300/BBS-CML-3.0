@@ -154,7 +154,7 @@ final class MotionLineTracer
             start.sub(centre).mul(this.settings.spread()).add(centre);
 
             float share = 1F - this.settings.lengthRandom() * MotionHash.at(line, LENGTH, 0, seed);
-            MotionLine made = this.line(way, start, exit, longest, share, strength * seen * way.opacity());
+            MotionLine made = this.line(way, part.bone(), start, exit, longest, share, strength * seen * way.opacity());
 
             if (made != null)
             {
@@ -188,7 +188,7 @@ final class MotionLineTracer
         return chosen;
     }
 
-    private MotionLine line(MotionLineWay way, Vector3f start, MotionLineExit exit, float longest, float share, float opacity)
+    private MotionLine line(MotionLineWay way, String bone, Vector3f start, MotionLineExit exit, float longest, float share, float opacity)
     {
         Vector3f[] places = way.places(start);
         float[] lengths = new float[places.length];
@@ -202,11 +202,11 @@ final class MotionLineTracer
         float from = exit == null ? 0F : exit.leaves(places, lengths) + this.settings.gap();
         float room = Math.min(lengths[lengths.length - 1] * Math.min(1F, this.settings.length()) - from, longest);
 
-        return room * share > NOTHING && opacity > 0F ? cut(places, lengths, from, from + room * share, opacity) : null;
+        return room * share > NOTHING && opacity > 0F ? cut(places, lengths, from, from + room * share, bone, opacity) : null;
     }
 
     /** The part of a way between two lengths of it. */
-    private static MotionLine cut(Vector3f[] places, float[] lengths, float from, float to, float opacity)
+    private static MotionLine cut(Vector3f[] places, float[] lengths, float from, float to, String bone, float opacity)
     {
         List<Vector3f> kept = new ArrayList<>();
         List<Float> along = new ArrayList<>();
@@ -257,6 +257,6 @@ final class MotionLineTracer
             parts[i] = along.get(i);
         }
 
-        return new MotionLine(points, parts, Math.min(1F, opacity));
+        return new MotionLine(points, parts, bone, Math.min(1F, opacity));
     }
 }

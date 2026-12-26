@@ -1,6 +1,6 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1, ML2, ML2b and ML3 are done** (sections 50 to 53), so it can be tried in the game; ML4 (review and guide) is next.
+> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1, ML2, ML2b, ML3 and ML3b are done** (sections 50 to 54), so it can be tried in the game; ML4 (review and guide) is next.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -718,6 +718,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **ML2** ✅ | Type registered, panel, tracks, variables, the 22 languages (section 51). **First phase of the lines that can be tried in the game** | **Medium** · reasoning low |
 | **ML2b** ✅ | Values by limb, as the Smear has, and the window that makes them, shared by both (section 52) | **Medium** · reasoning medium |
 | **ML3** ✅ | Render layers, soft queue, shadow pass, copies, shader packs (section 53) | **Medium** · reasoning medium |
+| **ML3b** ✅ | The effects of the Limb scope reach the lines of those limbs (section 54) | **Low** · reasoning medium |
 | **ML4** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
 
 **Cut line.** After **SF5** the Smear is complete in Simple and can go to `master` by itself. In that case `mode` is not shown until SF7. ML1 only needs SF2, so
@@ -2021,7 +2022,7 @@ The icon was an experiment of the Smear (D-SF36): with this it is in two modifie
 
 **Limits:**
 
-- An effect of the **Limb** scope does not reach the lines, as with the ropes: only the ones of the whole form.
+- An effect of the **Limb** scope did not reach the lines. It does since ML3b (section 54).
 - The lines of a piece are sorted as one thing. A very long one that goes by both sides of something half transparent is drawn before or after all of it.
 - A glint covers a line evenly, also where it fades, with the opacity the line has on average.
 - The width is in blocks of the world, so a copy that is drawn smaller has shorter lines, and not thinner ones.
@@ -2036,3 +2037,21 @@ The icon was an experiment of the Smear (D-SF36): with this it is in two modifie
 - [ ] A Trail of an arm (*Limb* scope) with lines on the whole form: only the ones of the arm. An Array.
 - [ ] The form editor, a thumbnail, a framebuffer with a form that moves inside, and an exported video.
 - [ ] A Leash and a Fishing line with a tint and a glint in their layer: as they did (`StripPaint` was moved).
+
+## 54. ML3b ✅: the effects of a limb on its lines, as they are in the code (2026-12-26)
+
+Asked for by the author. A Tint, a Paint, a Glow, an alpha, a glint or a colour mask in the **Limb** scope reaches the lines that leave from its limbs, when it shares a render layer with them, besides what reaches the whole form.
+
+- Each line knows the bone it leaves from (`MotionLine#bone`), and `StripPaint.Limbs` says which bones have effects of their own. The lines of the rest go on being one draw, and only a limb with its own is one more.
+- **It is by the bone, as on the faces:** a Tint on the arm paints the lines of the arm, and the ones of the forearm only if that bone was chosen too. The lines of what hangs from a chosen limb, when it goes along with it as one piece, count as the ones of the bone it hangs from.
+- **The opacity** is the one of the form times the one of the limb, as on a model.
+- **A mask or a gradient of the whole form does not start again in each limb:** all the lines of a piece share the box it is measured on.
+- The ropes stay as they were: they take the effects of the whole form.
+
+**Checked outside of the game:** the bone of each line, which limbs have effects of their own by their layer, the opacity of both together, and the checks of colours, glint, render layers, ropes and types.
+
+**To see in the game**
+
+- [ ] Lines on the whole form, and a Tint in the Limb scope on one arm with both in layer 1: only the lines of that arm. The same with an alpha at 0, a Glow and a glint.
+- [ ] That Tint in layers 0 and 1: the arm and its lines.
+- [ ] A gradient of the whole form over the lines, with that Tint and without it: it does not change on the rest.

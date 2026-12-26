@@ -7,9 +7,10 @@ import org.joml.Vector3f;
  *
  * @param points  three numbers for each point, two points at least
  * @param along   how far along the line each point is, from 0 to 1
+ * @param bone    the one it leaves from, or {@link mchorse.bbs_mod.modifiers.runtime.PieceReach#FORM} for what is outside of the bones
  * @param opacity how much of it is seen, above 0 and up to 1
  */
-public record MotionLine(float[] points, float[] along, float opacity)
+public record MotionLine(float[] points, float[] along, String bone, float opacity)
 {
     public int size()
     {

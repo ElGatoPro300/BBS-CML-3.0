@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLine;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLines;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesSettings;
@@ -27,6 +28,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -54,6 +59,9 @@ public final class MotionLinesRenderer
     private record Mesh(RenderStrip strip, Matrix4f matrix, Vector3f middle, float least, float average)
     {}
 
+    private record Painted(StripPaint paint, Mesh mesh)
+    {}
+
     private MotionLinesRenderer()
     {}
 
@@ -74,43 +82,77 @@ public final class MotionLinesRenderer
         for (MotionLines.Group group : lines.groups())
         {
             MotionLinesSettings settings = group.settings();
-            StripPaint paint = StripPaint.of(renderer.getForm(), group.entry().layers().included(), true);
+            StripPaint.Limbs limbs = StripPaint.limbsOf(renderer.getForm(), group.entry().layers().included(), true);
             int average = settings.textured() ? renderer.averageColor() : -1;
             int start = average < 0 ? settings.startColor() : StripDraw.tinted(settings.startColor(), 1F, Colors.opaque(average));
             int end = average < 0 ? settings.endColor() : StripDraw.tinted(settings.endColor(), 1F, Colors.opaque(average));
             int light = settings.luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : context.light;
-            Mesh mesh = mesh(group, root, eye, start, end, paint.alpha(1F), context.color, light, shadow);
+            List<Painted> meshes = new ArrayList<>();
+            ColorBounds bounds = null;
 
-            if (mesh.strip().size() == 0)
+            /* The lines of a limb with effects of its own are drawn apart, but a mask over the form goes on from one limb to another */
+            for (Map.Entry<String, List<MotionLine>> entry : byLimb(group.lines(), limbs).entrySet())
             {
-                continue;
+                StripPaint paint = limbs.paint(entry.getKey());
+                Mesh mesh = mesh(settings, entry.getValue(), root, eye, start, end, paint.alpha(1F), context.color, light, shadow);
+
+                if (mesh.strip().size() > 0)
+                {
+                    ColorBounds own = mesh.strip().bounds();
+
+                    bounds = bounds == null ? own : around(bounds, own);
+                    meshes.add(new Painted(paint, mesh));
+                }
             }
 
-            if (shadow)
+            for (Painted painted : meshes)
             {
-                draw(mesh, StripPaint.NONE, light, GameRenderer::getRenderTypeEntityTranslucentProgram);
-            }
-            else
-            {
-                submit(mesh, paint, light, settings.luminous(), context.ui);
+                if (shadow)
+                {
+                    draw(painted.mesh(), StripPaint.NONE, light, bounds, GameRenderer::getRenderTypeEntityTranslucentProgram);
+                }
+                else
+                {
+                    submit(painted.mesh(), painted.paint(), light, bounds, settings.luminous(), context.ui);
+                }
             }
         }
     }
 
-    private static void submit(Mesh mesh, StripPaint paint, int light, boolean luminous, boolean ui)
+    private static Map<String, List<MotionLine>> byLimb(List<MotionLine> lines, StripPaint.Limbs limbs)
+    {
+        Map<String, List<MotionLine>> byLimb = new LinkedHashMap<>();
+
+        for (MotionLine line : lines)
+        {
+            byLimb.computeIfAbsent(limbs.of(line.bone()), (key) -> new ArrayList<>()).add(line);
+        }
+
+        return byLimb;
+    }
+
+    private static ColorBounds around(ColorBounds a, ColorBounds b)
+    {
+        return new ColorBounds(
+            Math.min(a.minX(), b.minX()), Math.min(a.minY(), b.minY()), Math.min(a.minZ(), b.minZ()),
+            Math.max(a.maxX(), b.maxX()), Math.max(a.maxY(), b.maxY()), Math.max(a.maxZ(), b.maxZ())
+        );
+    }
+
+    private static void submit(Mesh mesh, StripPaint paint, int light, ColorBounds bounds, boolean luminous, boolean ui)
     {
         /* The queues draw with the matrices of now */
         Vector3f middle = new Matrix4f(RenderSystem.getModelViewMatrix()).transformPosition(mesh.middle(), new Vector3f());
         DoubleSupplier distance = middle::lengthSquared;
 
-        Runnable afterPack = () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> draw(mesh, paint, light, BBSShaders::getModel)));
+        Runnable afterPack = () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> draw(mesh, paint, light, bounds, BBSShaders::getModel)));
 
         if (luminous && SoftFlatDraw.deferPostComposite(ui, false, true, distance, afterPack))
         {
             return;
         }
 
-        Runnable draw = () -> draw(mesh, paint, light, GameRenderer::getRenderTypeEntityTranslucentProgram);
+        Runnable draw = () -> draw(mesh, paint, light, bounds, GameRenderer::getRenderTypeEntityTranslucentProgram);
 
         if (mesh.least() >= SoftOpacityPolicy.LIVE_DEPTH_WRITE)
         {
@@ -127,17 +169,16 @@ public final class MotionLinesRenderer
         }
     }
 
-    private static void draw(Mesh mesh, StripPaint paint, int light, Supplier<ShaderProgram> program)
+    private static void draw(Mesh mesh, StripPaint paint, int light, ColorBounds bounds, Supplier<ShaderProgram> program)
     {
         float opacity = mesh.least() >= SoftOpacityPolicy.LIVE_DEPTH_WRITE ? 1F : Math.min(MAX_SOFT, mesh.average());
 
-        paint.draw(mesh.strip(), StripDraw.white(), mesh.matrix(), light, opacity, program, true);
+        paint.draw(mesh.strip(), StripDraw.white(), mesh.matrix(), light, opacity, bounds, program, true);
     }
 
     /** @param opacity what the effects that reach them leave of their opacity */
-    private static Mesh mesh(MotionLines.Group group, Matrix4f root, Eye eye, int start, int end, float opacity, int tint, int light, boolean shadow)
+    private static Mesh mesh(MotionLinesSettings settings, List<MotionLine> lines, Matrix4f root, Eye eye, int start, int end, float opacity, int tint, int light, boolean shadow)
     {
-        MotionLinesSettings settings = group.settings();
         RenderStrip strip = new RenderStrip();
         Vector3f point = new Vector3f();
         Vector3f before = new Vector3f();
@@ -148,7 +189,7 @@ public final class MotionLinesRenderer
         int least = 0xFF;
         long all = 0L;
 
-        for (MotionLine line : group.lines())
+        for (MotionLine line : lines)
         {
             float length = 0F;
 
