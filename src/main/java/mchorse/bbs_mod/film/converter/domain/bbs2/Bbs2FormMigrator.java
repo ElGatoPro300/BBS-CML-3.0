@@ -11,6 +11,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Vector3f;
 
+import java.util.List;
 import java.util.Map;
 
 /** Migrates BBS 2 form fields, poses (including bone trees), material textures, animation states and body parts. */
@@ -23,14 +24,12 @@ public final class Bbs2FormMigrator
         "additive_color", false
     );
 
-    private Bbs2FormMigrator()
-    {}
-
     /** Migrates {@code form} in place, using {@code original} as the pre-conversion reference for track paths. */
     public static void migrate(MapType form, MapType original, MigrationContext context)
     {
         String path = context.getPath();
 
+        Bbs2Values.flatten(form, context);
         FsFields.drop(form, UNSUPPORTED, context);
         rename(form, "shader_shadow", "shaderShadow");
 
@@ -91,14 +90,19 @@ public final class Bbs2FormMigrator
     /** Reads {@code center_x}, {@code center_y}, {@code center_z} of a structure form, or {@code null} when zero/absent. */
     public static Vector3f structureCenter(MapType form)
     {
-        if (form == null || (!form.has("center_x") && !form.has("center_y") && !form.has("center_z")))
+        if (form == null)
         {
             return null;
         }
 
-        Vector3f center = new Vector3f(form.getFloat("center_x"), form.getFloat("center_y"), form.getFloat("center_z"));
+        Vector3f center = new Vector3f(center(form, "center_x"), center(form, "center_y"), center(form, "center_z"));
 
         return center.lengthSquared() == 0F ? null : center;
+    }
+
+    private static float center(MapType form, String key)
+    {
+        return (float) Bbs2Values.number(Bbs2Values.first(form.get(key)), 0D);
     }
 
     /**
@@ -284,12 +288,15 @@ public final class Bbs2FormMigrator
 
             context.path(path + ".states[" + i + "]");
 
-            if (state.get("animation") instanceof MapType animation)
+            if (state.get("properties") instanceof MapType tracks)
             {
-                MapType properties = state.get("properties") instanceof MapType existing ? existing : new MapType();
+                MapType properties = new MapType();
+                List<MapType> sections = Bbs2Sections.read(tracks.get(Bbs2TrackPaths.SECTIONS));
 
-                Bbs2TrackPaths.migrate(animation, original, properties, context);
-                state.remove("animation");
+                context.path(path + ".states[" + i + "].properties");
+                Bbs2TrackPaths.write(Bbs2TrackPaths.read(tracks, sections, context), original, properties, context);
+                context.path(path + ".states[" + i + "]");
+                AnchorMigrator.tracks(properties, context);
                 state.put("properties", properties);
             }
         }
@@ -336,4 +343,7 @@ public final class Bbs2FormMigrator
             map.remove(from);
         }
     }
+
+    private Bbs2FormMigrator()
+    {}
 }

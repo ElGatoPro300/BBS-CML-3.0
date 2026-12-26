@@ -1,33 +1,38 @@
 package mchorse.bbs_mod.film.converter.domain.bbs2;
 
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.FloatType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.film.converter.domain.forms.AnchorMigrator;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
-import mchorse.bbs_mod.film.converter.domain.tracks.FsConstraintMerger;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Vector3f;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Maps BBS 2 {@code animation} track paths (on a replay or animation state) into 3.0 {@code properties} keys.
- *
- * <p>Examples: {@code pose/head} -> {@code pose.bones.head}, {@code 0/pose/arm} -> {@code 0/pose.bones.arm},
- * {@code material_textures/body} -> {@code materials/body/texture}, {@code ik_controls} -> {@code ik}.
+ * The tracks of a form: from the names of BBS 2 to the ones of 3.0 ({@code 0/pose/arm} is {@code 0/pose.bones.arm},
+ * {@code material_textures/body} is {@code materials/body/texture}).
  */
 public final class Bbs2TrackPaths
 {
+    /** What the path of a bone starts with, after the ones of the body parts. */
+    public static final String POSE = "pose/";
+    public static final String SECTIONS = "sections";
+
+    private static final String MATERIAL_TEXTURES = "material_textures/";
+    private static final String LIGHTING = "lighting";
     private static final float TICKS = 20F;
     private static final String BONES = "pose.bones.";
+    private static final String BONE_OVERLAYS = "pose_overlay.bones.";
 
     private static final Set<String> UNSUPPORTED_TARGET_PREFIXES = Set.of("ik_targets", "pole_targets", "physics_targets");
-    private static final Set<String> UNSUPPORTED_PROPERTIES = Set.of("pickable", "additive_color", "specular");
+    private static final Set<String> UNSUPPORTED_PROPERTIES = Set.of("pickable", "additive_color", "specular", "center_x", "center_y", "center_z");
 
     private static final Map<String, String> RENAMES = Map.of(
         "shader_shadow", "shaderShadow",
@@ -36,152 +41,134 @@ public final class Bbs2TrackPaths
         "wind_control", "wind"
     );
 
-    private Bbs2TrackPaths()
-    {}
-
     /**
-     * Migrates a BBS 2 {@code animation} map into a 3.0 {@code properties} map.
+     * Reads the tracks of a form with only the keyframes 3.0 can play, still by their path in BBS 2.
      *
-     * @param animation the BBS 2 {@code animation} map
-     * @param rootForm  the root form of the replay (before conversion), used to inspect form types and structure centers
-     * @param target    the destination {@code properties} map (may already contain e.g. {@code anchor})
+     * @param tracks   the tracks, which are not changed
+     * @param sections the sections these tracks repeat
      */
-    public static void migrate(MapType animation, MapType rootForm, MapType target, MigrationContext context)
+    public static Map<String, MapType> read(MapType tracks, List<MapType> sections, MigrationContext context)
     {
         String path = context.getPath();
-        Map<String, Map<String, MapType>> constraints = new LinkedHashMap<>();
+        Map<String, MapType> result = new LinkedHashMap<>();
 
-        for (Map.Entry<String, BaseType> entry : animation)
+        for (Map.Entry<String, BaseType> entry : tracks)
         {
-            String rawPath = entry.getKey();
-
-            context.path(path + "." + rawPath);
-
-            MapType channel = extractChannel(entry.getValue());
-
-            if (channel == null || channel.getList("keyframes").isEmpty())
+            if (entry.getKey().equals(SECTIONS) || !(entry.getValue() instanceof MapType source) || source.getList("keyframes").isEmpty())
             {
                 continue;
             }
 
-            ParsedPath parsed = parse(rawPath);
+            String key = normalize(entry.getKey());
+            MapType channel = source.copy().asMap();
 
-            if (parsed.property.startsWith("constraints/"))
-            {
-                String bone = parsed.property.substring("constraints/".length());
-
-                if (!bone.isEmpty())
-                {
-                    Bbs2Values.normalizeChannel(channel, context);
-                    String targetKey = parsed.partPath.isEmpty() ? "constraints" : parsed.partPath + "/constraints";
-
-                    constraints.computeIfAbsent(targetKey, (id) -> new LinkedHashMap<>()).put(bone, channel);
-                }
-
-                continue;
-            }
-
-            MapType form = resolveForm(rootForm, parsed.partPath);
-            String mapped = mapProperty(parsed.property, form);
-
-            if (mapped == null)
-            {
-                context.issue("unsupported_type", rawPath);
-
-                continue;
-            }
-
-            String fullKey = parsed.partPath.isEmpty() ? mapped : parsed.partPath + "/" + mapped;
-
-            if (target.has(fullKey))
-            {
-                context.issue("channel_collision", fullKey);
-
-                continue;
-            }
-
-            convertValues(channel, parsed.property, form, context);
+            context.path(path + "." + key);
+            retype(channel, key);
             Bbs2Values.normalizeChannel(channel, context);
-            checkRotations(channel, fullKey, mapped, context);
-            target.put(fullKey, channel);
+            Bbs2Sections.expand(channel, sections, key, context);
+            result.put(key, channel);
         }
 
         context.path(path);
 
-        for (Map.Entry<String, Map<String, MapType>> entry : constraints.entrySet())
+        return result;
+    }
+
+    /**
+     * Gives the tracks of a form their names of 3.0.
+     *
+     * @param tracks the tracks by their path in BBS 2
+     * @param form   the form they animate, before its conversion
+     * @param target the properties of 3.0
+     */
+    public static void write(Map<String, MapType> tracks, MapType form, MapType target, MigrationContext context)
+    {
+        String path = context.getPath();
+
+        for (Map.Entry<String, MapType> entry : tracks.entrySet())
         {
-            target.put(entry.getKey(), FsConstraintMerger.merge(entry.getValue(), context));
+            Path parsed = parse(entry.getKey());
+            MapType owner = resolve(form, parsed.parts());
+            String mapped = mapProperty(parsed.property(), owner);
+
+            context.path(path + "." + entry.getKey());
+
+            if (mapped == null)
+            {
+                context.issue("unsupported_type", entry.getKey());
+
+                continue;
+            }
+
+            String key = parsed.child(mapped);
+
+            if (target.has(key))
+            {
+                context.issue("channel_collision", key);
+
+                continue;
+            }
+
+            convertValues(entry.getValue(), parsed.property(), owner, context);
+            checkRotations(entry.getValue(), key, context);
+            target.put(key, entry.getValue());
+        }
+
+        context.path(path);
+    }
+
+    /** Puts the tracks that go over the transform and the bones of a form, by the path they go over. */
+    public static void writeOverlays(Map<String, MapType> overlays, MapType target)
+    {
+        for (Map.Entry<String, MapType> entry : overlays.entrySet())
+        {
+            Path parsed = parse(entry.getKey());
+            String property = parsed.property();
+
+            target.put(parsed.child(property.startsWith(POSE) ? BONE_OVERLAYS + property.substring(POSE.length()) : property + "_overlay"), entry.getValue());
         }
     }
 
-    /** Maps a raw BBS 2 animation path (e.g. {@code pose/head}) to its 3.0 properties key without form-type context. */
-    public static String mapSimplePath(String rawPath)
+    /** The names some tracks had before. */
+    private static String normalize(String key)
     {
-        ParsedPath parsed = parse(rawPath);
-        String mapped = mapProperty(parsed.property, null);
-
-        if (mapped == null)
-        {
-            return null;
-        }
-
-        return parsed.partPath.isEmpty() ? mapped : parsed.partPath + "/" + mapped;
+        return key.replace("pose.bones.", POSE).replace("texture.materials.", MATERIAL_TEXTURES).replace("wind_controls", "wind_control");
     }
 
-    /** Extracts a channel copy from either a raw channel map or an {@code $anim} wrapper. */
-    private static MapType extractChannel(BaseType value)
+    /** The lighting was a switch before, and the bones had a plain transform. */
+    private static void retype(MapType channel, String key)
     {
-        if (Bbs2Values.isAnimated(value))
+        String type = channel.getString("type");
+
+        if (key.endsWith(LIGHTING) && type.equals("boolean"))
         {
-            MapType track = Bbs2Values.track(value);
+            channel.putString("type", "float");
 
-            return track == null ? null : track.copy().asMap();
+            for (BaseType entry : channel.getList("keyframes"))
+            {
+                if (entry instanceof MapType map)
+                {
+                    map.put("value", new FloatType(map.getBool("value") ? 1F : 0F));
+                }
+            }
         }
-
-        if (value instanceof MapType map && map.has("keyframes"))
+        else if (parse(key).property().startsWith(POSE) && type.equals("transform"))
         {
-            return map.copy().asMap();
+            channel.putString("type", "pose_transform");
         }
-
-        return null;
     }
 
-    /** Splits a path into leading numeric body-part indices (e.g. {@code "1/0"}) and the trailing property path. */
-    private static ParsedPath parse(String rawPath)
+    /** Splits a path into the positions of the body parts it goes through and the property of the last form. */
+    public static Path parse(String path)
     {
-        String[] segments = rawPath.split("/");
         int split = 0;
 
-        while (split < segments.length - 1 && isIndex(segments[split]))
+        while (path.indexOf('/', split) > split && isIndex(path.substring(split, path.indexOf('/', split))))
         {
-            split++;
+            split = path.indexOf('/', split) + 1;
         }
 
-        StringBuilder parts = new StringBuilder();
-
-        for (int i = 0; i < split; i++)
-        {
-            if (i > 0)
-            {
-                parts.append('/');
-            }
-
-            parts.append(segments[i]);
-        }
-
-        StringBuilder property = new StringBuilder();
-
-        for (int i = split; i < segments.length; i++)
-        {
-            if (i > split)
-            {
-                property.append('/');
-            }
-
-            property.append(segments[i]);
-        }
-
-        return new ParsedPath(parts.toString(), property.toString());
+        return new Path(split == 0 ? "" : path.substring(0, split - 1), path.substring(split));
     }
 
     private static boolean isIndex(String segment)
@@ -204,7 +191,8 @@ public final class Bbs2TrackPaths
         return true;
     }
 
-    private static MapType resolveForm(MapType root, String partPath)
+    /** The form some body parts lead to, or {@code null}. */
+    public static MapType resolve(MapType root, String partPath)
     {
         if (root == null || partPath.isEmpty())
         {
@@ -231,16 +219,16 @@ public final class Bbs2TrackPaths
 
     private static String mapProperty(String property, MapType form)
     {
-        if (property.startsWith("pose/"))
+        if (property.startsWith(POSE))
         {
-            String bone = property.substring("pose/".length());
+            String bone = property.substring(POSE.length());
 
             return bone.isEmpty() ? null : BONES + bone;
         }
 
-        if (property.startsWith("material_textures/"))
+        if (property.startsWith(MATERIAL_TEXTURES))
         {
-            String material = property.substring("material_textures/".length());
+            String material = property.substring(MATERIAL_TEXTURES.length());
 
             return material.isEmpty() ? null : "materials/" + ValueMaterials.key(material) + "/texture";
         }
@@ -290,10 +278,6 @@ public final class Bbs2TrackPaths
                 }
             }
         }
-        else if (property.equals("anchor") || channel.getString("type").equals("anchor"))
-        {
-            migrateAnchorChannel(channel, context);
-        }
         else if (formType.equals("video") && property.equals("videoOffset"))
         {
             for (String field : new String[] {"value", "ly", "ry"})
@@ -318,37 +302,13 @@ public final class Bbs2TrackPaths
         }
     }
 
-    private static void migrateAnchorChannel(MapType channel, MigrationContext context)
-    {
-        String path = context.getPath();
-        ListType keys = channel.getList("keyframes");
-        boolean legacy = false;
-
-        for (int i = 0; i < keys.size(); i++)
-        {
-            if (keys.get(i) instanceof MapType key && key.get("value") instanceof MapType anchor)
-            {
-                context.path(path + ".keyframes[" + i + "].value");
-                legacy |= anchor.has("transform");
-                AnchorMigrator.migrate(anchor, context);
-            }
-        }
-
-        context.path(path);
-
-        if (legacy && keys.size() > 1)
-        {
-            context.issue("approximation", "anchor.interpolation");
-        }
-    }
-
-    private static void checkRotations(MapType channel, String fullKey, String mapped, MigrationContext context)
+    private static void checkRotations(MapType channel, String key, MigrationContext context)
     {
         String type = channel.getString("type");
 
-        if (mapped.startsWith(BONES) || mapped.equals("transform") || type.equals("pose_transform") || type.equals("transform"))
+        if (type.equals("pose_transform") || type.equals("transform"))
         {
-            Bbs2Values.reportTransformRotationJumps(channel, fullKey, context);
+            Bbs2Values.reportTransformRotationJumps(channel, key, context);
         }
     }
 
@@ -382,6 +342,19 @@ public final class Bbs2TrackPaths
         return out;
     }
 
-    private record ParsedPath(String partPath, String property)
+    private Bbs2TrackPaths()
     {}
+
+    /**
+     * @param parts    the positions of the body parts, joined with slashes; empty for the form itself
+     * @param property the rest of the path
+     */
+    public record Path(String parts, String property)
+    {
+        /** The path of another property of the same form. */
+        private String child(String property)
+        {
+            return this.parts.isEmpty() ? property : this.parts + "/" + property;
+        }
+    }
 }

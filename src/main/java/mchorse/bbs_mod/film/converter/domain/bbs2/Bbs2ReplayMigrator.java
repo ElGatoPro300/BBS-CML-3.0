@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.bbs2;
 
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.DoubleType;
 import mchorse.bbs_mod.data.types.FloatType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -10,378 +11,354 @@ import mchorse.bbs_mod.film.converter.domain.tracks.FsChannels;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsPlayerStateMigrator;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Migrates one replay of a BBS 2 film: {@code props}, shadow, {@code name_tag}, {@code anchor}, {@code animation} and {@code form}. */
+/** One replay of a BBS 2 film: its own fields, its properties, its form with its tracks and layers, and its action clips. */
 public final class Bbs2ReplayMigrator
 {
+    private static final String ANCHOR = "anchor";
+    private static final String[] AXES = {"x", "y", "z"};
+
+    private static final Set<String> ACTIONS = Set.of(
+        "chat", "command", "place_block", "interact_block", "break_block", "use_item", "use_block_item", "drop_item", "attack",
+        "damage", "swipe"
+    );
+    /** The riding of something alive and the turn of the vehicle, which 3.0 does not keep. */
     private static final Set<String> UNSUPPORTED_PROPS = Set.of("living_vehicle", "vehicle_body_yaw");
-    private static final Set<String> ANGLE_PROPS = Set.of("yaw", "pitch", "headYaw", "bodyYaw");
+    private static final Set<String> ANGLE_PROPS = Set.of("pitch", "headYaw", "bodyYaw");
+    private static final String SLOT = "selected_slot";
+    private static final String ITEMS = "item_";
 
-    private Bbs2ReplayMigrator()
-    {}
+    /** How many ticks of elytra BBS 2 gives a replay that glides and says nothing about them. */
+    private static final double GLIDING_ROLL = 100D;
 
-    public static void migrate(MapType replay, MapType original, ListType sourceCamera, MigrationContext context)
+    private final MapType replay;
+    /** The form before the conversion. */
+    private final MapType form;
+    private final List<MapType> sections;
+    private final MigrationContext context;
+    private final String path;
+
+    /**
+     * @param replay   the replay to change
+     * @param original the same replay before the conversion
+     * @param camera   the camera clips of BBS 2
+     */
+    public static void migrate(MapType replay, MapType original, ListType camera, MigrationContext context)
     {
-        String path = context.getPath();
-        MapType originalForm = original.getMap("form");
-        MapType keyframes = replay.get("keyframes") instanceof MapType existing ? existing : new MapType();
-        MapType properties = replay.get("properties") instanceof MapType existing ? existing : new MapType();
-        ListType layers = replay.get("layers") instanceof ListType list ? list : null;
-        ListType sections = replay.get("sections") instanceof ListType list ? list : null;
-
-        replay.remove("layers");
-        replay.remove("sections");
-
-        FsFields.drop(replay, "render_late", false, context);
-        FsFields.drop(replay, "shadow_follow", false, context);
-
-        migrateNameTag(replay, context);
-        migrateShadow(replay, keyframes, context);
-        migrateProps(replay, keyframes, replay.getList("actions"), context);
-
-        if (!keyframes.isEmpty() || replay.has("keyframes"))
-        {
-            replay.put("keyframes", keyframes);
-        }
-
-        migrateAnchor(replay, properties, context);
-
-        if (replay.get("animation") instanceof MapType animation)
-        {
-            context.path(path + ".animation");
-            Bbs2TrackPaths.migrate(animation, originalForm, properties, context);
-            replay.remove("animation");
-        }
-
-        if (layers != null)
-        {
-            context.path(path + ".layers");
-            Bbs2Layers.apply(layers, originalForm, properties, context);
-        }
-
-        if (sections != null)
-        {
-            context.path(path + ".sections");
-            Bbs2Sections.apply(sections, keyframes, properties, context);
-        }
-
-        context.path(path);
-        Bbs2Visibility.apply(replay, properties, sourceCamera, context);
-
-        if (!properties.isEmpty() || replay.has("properties"))
-        {
-            replay.put("properties", properties);
-        }
-
-        if (replay.get("form") instanceof MapType form)
-        {
-            context.path(path + ".form");
-            Bbs2FormMigrator.migrate(form, originalForm, context);
-        }
-
-        if (replay.get("actions") instanceof ListType actions)
-        {
-            replay.put("actions", migrateActions(actions, path, context));
-        }
-
-        context.path(path);
-        context.addReplay();
+        new Bbs2ReplayMigrator(replay, original, context).migrate(camera);
     }
 
-    private static void migrateNameTag(MapType replay, MigrationContext context)
+    private Bbs2ReplayMigrator(MapType replay, MapType original, MigrationContext context)
     {
-        BaseType raw = replay.get("name_tag");
-
-        if (!Bbs2Values.isAnimated(raw))
-        {
-            return;
-        }
-
-        boolean hasTrack = Bbs2Values.hasTrack(raw);
-        BaseType first = Bbs2Values.value(raw);
-
-        if (hasTrack)
-        {
-            MapType track = Bbs2Values.track(raw);
-            ListType keys = track.getList("keyframes");
-
-            if ((first == null || (first.isString() && first.asString().isEmpty())) && !keys.isEmpty())
-            {
-                first = keys.getMap(0).get("value");
-            }
-
-            context.issue("approximation", "name_tag.animation");
-        }
-
-        replay.putString("name_tag", first != null && first.isString() ? first.asString() : "");
+        this.replay = replay;
+        this.form = original.getMap("form");
+        this.sections = Bbs2Sections.read(original.get("sections"));
+        this.context = context;
+        this.path = context.getPath();
     }
 
-    private static void migrateShadow(MapType replay, MapType keyframes, MigrationContext context)
+    private void migrate(ListType camera)
     {
-        if (replay.has("shadow_size"))
+        MapType keyframes = new MapType();
+        MapType properties = new MapType();
+
+        if (this.replay.has("uuid"))
         {
-            BaseType raw = replay.get("shadow_size");
-
-            if (Bbs2Values.hasTrack(raw))
-            {
-                MapType channel = Bbs2Values.toChannel(raw, "float", context);
-
-                keyframes.put("shadow_size", channel);
-                replay.putFloat("shadow_size", readFloat(Bbs2Values.value(raw), 0.5F));
-            }
-            else if (Bbs2Values.isAnimated(raw))
-            {
-                replay.putFloat("shadow_size", readFloat(Bbs2Values.value(raw), 0.5F));
-            }
+            this.replay.put("uid", this.replay.get("uuid"));
+            this.replay.remove("uuid");
         }
 
-        if (replay.has("shadow_offset"))
+        this.replay.remove("sections");
+        FsFields.drop(this.replay, "render_late", false, this.context);
+
+        this.nameTag();
+        this.shadow(keyframes);
+        this.props(keyframes);
+        this.context.path(this.path);
+        this.tracks(properties);
+        this.context.path(this.path);
+        Bbs2Visibility.apply(this.replay, properties, this.form, camera, this.context);
+
+        this.replay.put("keyframes", keyframes);
+        this.replay.put("properties", properties);
+
+        if (this.replay.get("form") instanceof MapType converted)
         {
-            migrateShadowOffset(replay, keyframes, context);
+            this.context.path(this.path + ".form");
+            Bbs2FormMigrator.migrate(converted, this.form, this.context);
         }
 
-        if (replay.has("shadow"))
+        this.actions();
+        this.context.path(this.path);
+        this.context.addReplay();
+    }
+
+    /** The tag cannot change in 3.0, so it stays as it starts. */
+    private void nameTag()
+    {
+        BaseType data = this.replay.get("name_tag");
+
+        if (Bbs2Values.isAnimated(data))
         {
-            BaseType raw = replay.get("shadow");
+            BaseType first = Bbs2Values.first(data);
 
-            if (Bbs2Values.hasTrack(raw))
+            if (Bbs2Values.hasTrack(data))
             {
-                MapType source = Bbs2Values.toChannel(raw, "boolean", context);
-                MapType opacity = FsChannels.create("float");
-
-                for (BaseType entry : source.getList("keyframes"))
-                {
-                    if (entry instanceof MapType key)
-                    {
-                        MapType copy = key.copy().asMap();
-                        boolean on = key.get("value") != null && key.get("value").isNumeric()
-                            && key.get("value").asNumeric().doubleValue() != 0D;
-
-                        copy.put("value", new FloatType(on ? 1F : 0F));
-                        opacity.getList("keyframes").add(copy);
-                    }
-                }
-
-                keyframes.put("shadow_opacity", opacity);
-                replay.putBool("shadow", true);
+                this.context.issue("archived_field", "name_tag.animation");
             }
-            else if (Bbs2Values.isAnimated(raw))
-            {
-                BaseType val = Bbs2Values.value(raw);
 
-                replay.putBool("shadow", val != null && val.isNumeric() && val.asNumeric().doubleValue() != 0D);
-            }
+            this.replay.putString("name_tag", first != null && first.isString() ? first.asString() : "");
         }
     }
 
-    private static void migrateShadowOffset(MapType replay, MapType keyframes, MigrationContext context)
+    private void shadow(MapType keyframes)
     {
-        BaseType raw = replay.get("shadow_offset");
+        MapType size = this.channel(this.replay.get("shadow_size"), "float", "shadow_size");
+        MapType visible = this.channel(this.replay.get("shadow"), "boolean", "shadow");
+        MapType offset = this.replay.getMap("shadow_offset");
 
-        replay.remove("shadow_offset");
-
-        if (Bbs2Values.hasTrack(raw))
+        if (size != null)
         {
-            MapType track = Bbs2Values.toChannel(raw, "double", context);
-            MapType x = FsChannels.create("float");
-            MapType y = FsChannels.create("float");
-            MapType z = FsChannels.create("float");
+            keyframes.put("shadow_size", size);
+            keyframes.put("shadow_size_z", size.copy());
+        }
 
-            for (BaseType entry : track.getList("keyframes"))
+        if (visible != null)
+        {
+            for (BaseType entry : visible.getList("keyframes"))
             {
                 if (entry instanceof MapType key)
                 {
-                    float[] vec = readVec3(key.get("value"));
-
-                    addAxisKey(x, key, vec[0]);
-                    addAxisKey(y, key, vec[1]);
-                    addAxisKey(z, key, vec[2]);
+                    key.put("value", new FloatType(key.getBool("value") ? 1F : 0F));
                 }
             }
 
-            keyframes.put("shadow_offset_x", x);
-            keyframes.put("shadow_offset_y", y);
-            keyframes.put("shadow_offset_z", z);
+            visible.putString("type", "float");
+            keyframes.put("shadow_opacity", visible);
+            this.replay.putBool("shadow", true);
         }
 
-        float[] staticOffset = readVec3(Bbs2Values.value(raw));
+        this.still("shadow_size");
+        this.still("shadow");
 
-        replay.putFloat("shadow_offset_x", staticOffset[0]);
-        replay.putFloat("shadow_offset_y", staticOffset[1]);
-        replay.putFloat("shadow_offset_z", staticOffset[2]);
-    }
-
-    private static void migrateProps(MapType replay, MapType keyframes, ListType actions, MigrationContext context)
-    {
-        String path = context.getPath();
-
-        if (replay.get("props") instanceof MapType props)
+        /* The offset only counted while the shadow followed the form */
+        if (this.replay.getBool("shadow_follow"))
         {
-            context.path(path + ".props");
-
-            for (Map.Entry<String, BaseType> entry : props)
+            for (String axis : AXES)
             {
-                String name = entry.getKey();
+                MapType channel = this.channel(offset.get(axis), "float", axis);
 
-                if (UNSUPPORTED_PROPS.contains(name))
-                {
-                    if (!FsFields.isNeutral(Bbs2Values.value(entry.getValue()), 0D) || Bbs2Values.hasTrack(entry.getValue()))
-                    {
-                        context.issue("archived_field", name);
-                    }
-
-                    continue;
-                }
-
-                String targetName = name.equals("fall_flying") ? "gliding" : name;
-                MapType channel = Bbs2Values.toChannel(entry.getValue(), "double", context);
+                this.replay.putFloat("shadow_offset_" + axis, (float) Bbs2Values.number(Bbs2Values.first(offset.get(axis)), 0D));
 
                 if (channel != null)
                 {
-                    if (ANGLE_PROPS.contains(targetName))
-                    {
-                        Bbs2Values.reportRotationJumps(channel, targetName, false, context);
-                    }
-
-                    keyframes.put(targetName, channel);
+                    keyframes.put("shadow_offset_" + axis, channel);
                 }
             }
-
-            replay.remove("props");
         }
-        else
+
+        this.replay.remove("shadow_offset");
+        FsFields.drop(this.replay, "shadow_follow", false, this.context);
+    }
+
+    /** The channel of an animated field with its repeats, or {@code null}. */
+    private MapType channel(BaseType data, String type, String id)
+    {
+        if (!Bbs2Values.hasTrack(data))
         {
-            for (Map.Entry<String, BaseType> entry : keyframes)
-            {
-                if (entry.getValue() instanceof MapType channel)
-                {
-                    Bbs2Values.normalizeChannel(channel, context);
-
-                    if (ANGLE_PROPS.contains(entry.getKey()))
-                    {
-                        Bbs2Values.reportRotationJumps(channel, entry.getKey(), false, context);
-                    }
-                }
-            }
+            return null;
         }
 
-        if (!keyframes.has("yaw") && keyframes.has("headYaw"))
+        MapType channel = Bbs2Values.toChannel(data, type, this.context);
+
+        Bbs2Sections.expand(channel, this.sections, id, this.context);
+
+        return channel;
+    }
+
+    private void still(String field)
+    {
+        BaseType data = this.replay.get(field);
+
+        if (Bbs2Values.isAnimated(data))
+        {
+            BaseType first = Bbs2Values.first(data);
+
+            this.replay.remove(field);
+
+            if (first != null)
+            {
+                this.replay.put(field, first.copy());
+            }
+        }
+    }
+
+    private void props(MapType keyframes)
+    {
+        MapType props = this.replay.getMap("props");
+        BaseType roll = props.get("roll");
+
+        this.replay.remove("props");
+
+        for (Map.Entry<String, BaseType> entry : props)
+        {
+            String id = entry.getKey();
+
+            this.context.path(this.path + ".props." + id);
+
+            if (UNSUPPORTED_PROPS.contains(id))
+            {
+                if (Bbs2Values.hasTrack(entry.getValue()) || Bbs2Values.number(entry.getValue(), 0D) != 0D)
+                {
+                    this.context.issue("archived_field", id);
+                }
+
+                continue;
+            }
+
+            String type = id.startsWith(ITEMS) ? "item_stack" : id.equals(SLOT) ? "integer" : "double";
+            MapType channel = Bbs2Values.toChannel(entry.getValue(), type, this.context);
+
+            if (channel == null)
+            {
+                continue;
+            }
+
+            Bbs2Sections.expand(channel, this.sections, id, this.context);
+
+            if (ANGLE_PROPS.contains(id))
+            {
+                Bbs2Values.reportRotationJumps(channel, id, false, this.context);
+            }
+
+            keyframes.put(id.equals("fall_flying") ? "gliding" : id, channel);
+        }
+
+        if (keyframes.has("headYaw"))
         {
             keyframes.put("yaw", keyframes.get("headYaw").copy());
         }
 
-        context.path(path + ".keyframes");
-        FsPlayerStateMigrator.migrate(keyframes, actions, context);
-        context.path(path);
-    }
-
-    private static void migrateAnchor(MapType replay, MapType properties, MigrationContext context)
-    {
-        if (!replay.has("anchor"))
+        if (keyframes.has("gliding") && !Bbs2Values.hasTrack(roll) && Bbs2Values.number(roll, 0D) <= 0D)
         {
-            return;
-        }
+            MapType ticks = FsChannels.create("double");
 
-        String path = context.getPath();
-        BaseType raw = replay.get("anchor");
-
-        replay.remove("anchor");
-        context.path(path + ".anchor");
-
-        BaseType staticVal = Bbs2Values.value(raw);
-
-        if (staticVal instanceof MapType anchor && replay.get("form") instanceof MapType form)
-        {
-            MapType copy = anchor.copy().asMap();
-
-            AnchorMigrator.migrate(copy, context);
-            form.put("anchor", copy);
-        }
-
-        if (Bbs2Values.hasTrack(raw))
-        {
-            MapType channel = Bbs2Values.track(raw).copy().asMap();
-            ListType keys = channel.getList("keyframes");
-            boolean legacy = false;
-
-            if (!channel.has("type"))
+            for (BaseType entry : keyframes.getMap("gliding").getList("keyframes"))
             {
-                channel.putString("type", "anchor");
-            }
-
-            for (int i = 0; i < keys.size(); i++)
-            {
-                if (keys.get(i) instanceof MapType key && key.get("value") instanceof MapType anchor)
+                if (entry instanceof MapType key)
                 {
-                    context.path(path + ".anchor.keyframes[" + i + "].value");
-                    legacy |= anchor.has("transform");
-                    AnchorMigrator.migrate(anchor, context);
+                    FsChannels.hold(ticks, key.getFloat("tick"), new DoubleType(key.getDouble("value") > 0D ? GLIDING_ROLL : 0D));
                 }
             }
 
-            context.path(path + ".anchor");
-
-            if (legacy && keys.size() > 1)
-            {
-                context.issue("approximation", "anchor.interpolation");
-            }
-
-            Bbs2Values.normalizeChannel(channel, context);
-            properties.put("anchor", channel);
+            keyframes.put("roll", ticks);
         }
 
-        context.path(path);
+        this.context.path(this.path + ".keyframes");
+        FsPlayerStateMigrator.migrate(keyframes, this.shortSwipes(), this.context);
     }
 
-    private static ListType migrateActions(ListType actions, String path, MigrationContext context)
+    /** The action clips with the names the reader of the swings knows. */
+    private ListType shortSwipes()
     {
+        ListType swipes = new ListType();
+
+        for (BaseType entry : this.replay.getList("actions"))
+        {
+            if (entry instanceof MapType clip && Bbs2Clips.type(clip).equals("swipe"))
+            {
+                MapType copy = clip.copy().asMap();
+
+                copy.putString("type", "bbs:swipe");
+                swipes.add(copy);
+            }
+        }
+
+        return swipes;
+    }
+
+    /** The tracks of the form, with its layers over them, and the anchor of the replay. */
+    private void tracks(MapType properties)
+    {
+        MapType animation = this.replay.getMap("animation");
+        List<MapType> repeats = new ArrayList<>(Bbs2Sections.read(animation.get(Bbs2TrackPaths.SECTIONS)));
+        BaseType anchor = this.replay.get(ANCHOR);
+
+        repeats.addAll(this.sections);
+
+        /* An anchor of the replay wins over the one its form had in older films */
+        if (anchor != null)
+        {
+            animation = animation.copy().asMap();
+            animation.remove(ANCHOR);
+        }
+
+        this.context.path(this.path + ".animation");
+
+        Map<String, MapType> tracks = Bbs2TrackPaths.read(animation, repeats, this.context);
+
+        this.context.path(this.path + ".layers");
+
+        Map<String, MapType> overlays = Bbs2Layers.apply(this.replay.getList("layers"), tracks, this.form, this.context);
+
+        this.context.path(this.path + ".animation");
+        Bbs2TrackPaths.write(tracks, this.form, properties, this.context);
+        Bbs2TrackPaths.writeOverlays(overlays, properties);
+
+        this.context.path(this.path + "." + ANCHOR);
+
+        if (anchor != null)
+        {
+            MapType channel = this.channel(anchor, ANCHOR, ANCHOR);
+
+            if (channel != null)
+            {
+                properties.put(ANCHOR, channel);
+            }
+
+            if (Bbs2Values.first(anchor) instanceof MapType value && this.replay.get("form") instanceof MapType converted)
+            {
+                converted.put(ANCHOR, value.copy());
+            }
+        }
+
+        this.context.path(this.path);
+        AnchorMigrator.tracks(properties, this.context);
+        this.replay.remove(ANCHOR);
+        this.replay.remove("animation");
+        this.replay.remove("layers");
+    }
+
+    private void actions()
+    {
+        ListType actions = this.replay.getList("actions");
         ListType result = new ListType();
 
         for (int i = 0; i < actions.size(); i++)
         {
-            context.path(path + ".actions[" + i + "]");
+            this.context.path(this.path + ".actions[" + i + "]");
 
-            if (actions.get(i) instanceof MapType action)
+            if (!(actions.get(i) instanceof MapType action))
             {
-                result.add(action);
-                context.addActionClip();
+                this.context.issue("invalid_entry", "clip");
+            }
+            else if (!ACTIONS.contains(Bbs2Clips.type(action)))
+            {
+                this.context.issue("unsupported_type", action.getString("type"));
             }
             else
             {
-                context.issue("invalid_entry", "clip");
+                Bbs2Clips.normalize(action, this.context);
+                Bbs2Values.flatten(action, this.context);
+                result.add(action);
+                this.context.addActionClip();
             }
         }
 
-        return result;
-    }
-
-    private static void addAxisKey(MapType channel, MapType sourceKey, float value)
-    {
-        MapType key = sourceKey.copy().asMap();
-
-        key.put("value", new FloatType(value));
-        channel.getList("keyframes").add(key);
-    }
-
-    private static float readFloat(BaseType value, float fallback)
-    {
-        return value != null && value.isNumeric() ? value.asNumeric().floatValue() : fallback;
-    }
-
-    private static float[] readVec3(BaseType value)
-    {
-        if (value instanceof MapType map)
-        {
-            return new float[] {map.getFloat("x"), map.getFloat("y"), map.getFloat("z")};
-        }
-
-        if (value instanceof ListType list && list.size() >= 3)
-        {
-            return new float[] {list.getFloat(0), list.getFloat(1), list.getFloat(2)};
-        }
-
-        return new float[] {0F, 0F, 0F};
+        this.replay.put("actions", result);
     }
 }

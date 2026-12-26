@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.converter.domain.bbs2;
 
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.fs.FsReplayGroups;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
 import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
@@ -53,17 +54,21 @@ public final class Bbs2FilmConverter
         FsFields.drop(film, "markers", "", context);
         FsFields.drop(film, "mob_recording_radius", 0F, context);
 
-        ListType replays = film.getList("replays");
-        ListType originals = source.getList("replays");
-        ListType sourceCamera = source.getList("camera");
+        Bbs2RelativeCoordinates.apply(film);
+
+        FsReplayGroups groups = Bbs2References.arrange(film, context);
+        ListType camera = film.getList("camera");
+        /* What the tracks say about the forms and the clips is read from the film as it was */
+        MapType original = film.copy().asMap();
+        ListType replays = original.getList("replays");
 
         for (int i = 0; i < replays.size(); i++)
         {
             context.path("$.replays[" + i + "]");
 
-            if (replays.get(i) instanceof MapType replay && originals.get(i) instanceof MapType original)
+            if (groups.getReplays().get(groups.getPositions()[i]) instanceof MapType replay)
             {
-                Bbs2ReplayMigrator.migrate(replay, original, sourceCamera, context);
+                Bbs2ReplayMigrator.migrate(replay, replays.getMap(i), original.getList("camera"), context);
             }
             else
             {
@@ -71,10 +76,10 @@ public final class Bbs2FilmConverter
             }
         }
 
-        film.put("camera", Bbs2CameraMigrator.migrate(film.getList("camera"), this.sizes, context));
-
+        film.put("replays", groups.getReplays());
+        film.put("replay_categories", new ListType());
+        film.put("camera", Bbs2CameraMigrator.migrate(camera, this.sizes, context));
         context.path("$");
-        Bbs2RelativeCoordinates.apply(film, context);
 
         if (!film.has("time_spent_active"))
         {

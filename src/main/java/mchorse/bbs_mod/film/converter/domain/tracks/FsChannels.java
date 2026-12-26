@@ -3,16 +3,67 @@ package mchorse.bbs_mod.film.converter.domain.tracks;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.Collection;
+import java.util.Set;
+import java.util.TreeSet;
+
 /** Reading and writing the data of keyframe channels without going through a film. */
 public final class FsChannels
 {
+    /** How long before a sudden change the value before it is written. */
+    private static final float INSTANT = 0.01F;
+
     private FsChannels()
     {}
+
+    /**
+     * The ticks at which something made of these channels has to be written so nothing gets lost between them: the whole ones, and
+     * both sides of the ones where the value can change at once.
+     */
+    public static Set<Float> ticks(int first, int last, Collection<? extends KeyframeChannel<?>> channels)
+    {
+        Set<Float> ticks = new TreeSet<>();
+
+        for (int tick = first; tick <= last; tick++)
+        {
+            ticks.add((float) tick);
+        }
+
+        for (KeyframeChannel<?> channel : channels)
+        {
+            Keyframe<?> previous = null;
+
+            for (Keyframe<?> key : channel.getKeyframes())
+            {
+                float tick = key.getTick();
+
+                if (previous != null && (jumps(previous) || jumps(key)) && tick - INSTANT > first && tick <= last)
+                {
+                    ticks.add(tick - INSTANT);
+                    ticks.add(tick);
+                }
+
+                previous = key;
+            }
+        }
+
+        return ticks;
+    }
+
+    /** Whether a keyframe does not arrive to the next one, or does not even go through its own value. */
+    private static boolean jumps(Keyframe<?> key)
+    {
+        IInterp interp = key.getInterpolation().getInterp();
+
+        return interp == Interpolations.CONST || interp == Interpolations.BSPLINE;
+    }
 
     /** The channel as the player reads it, to sample it. */
     public static <T> KeyframeChannel<T> read(MapType data, IKeyframeFactory<T> factory)

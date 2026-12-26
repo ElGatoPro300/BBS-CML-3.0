@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.bbs2;
 
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.DoubleType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
@@ -8,8 +9,10 @@ import mchorse.bbs_mod.film.converter.domain.replays.InterpolationMigration;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsChannels;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsKeyframeBaker;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsMotion;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -26,16 +29,18 @@ public final class Bbs2Values
     private static final double HALF_TURN_DEG = 180D;
     private static final double HALF_TURN_RAD = Math.PI;
 
-    private static final Set<String> STEPPED = Set.of("boolean", "integer", "string", "block_state", "item_stack");
+    /** How far from the ends the middle of a segment can be placed in the films from before {@code motion_shift}. */
+    private static final double VIRTUAL_MARGIN = 0.0001D;
+
+    /** The types whose value stays the same until the next keyframe. */
+    private static final Set<String> STEPPED = Set.of("boolean", "string", "link", "block_state", "item_stack");
+    private static final Set<String> NUMBERS = Set.of("double", "float", "integer", "long");
     private static final Set<String> SUPPORTED = new HashSet<>(Interpolations.MAP.keySet());
 
     static
     {
         SUPPORTED.add(FsMotion.STEP_TICK);
     }
-
-    private Bbs2Values()
-    {}
 
     /** Whether {@code data} is a BBS 2 {@code $anim} wrapper. */
     public static boolean isAnimated(BaseType data)
@@ -73,22 +78,64 @@ public final class Bbs2Values
         return channel != null && !channel.getList("keyframes").isEmpty();
     }
 
+    /** Changes the value an animated field has when its track is not used. */
+    public static void setValue(BaseType data, BaseType value)
+    {
+        data.asMap().getMap(ANIM).put(VALUE, value);
+    }
+
+    /** The number a field stands for when it is not animated. */
+    public static double number(BaseType data, double fallback)
+    {
+        BaseType value = value(data);
+
+        return value != null && value.isNumeric() ? value.asNumeric().doubleValue() : fallback;
+    }
+
+    /** What a channel of numbers is worth at a tick, 0 when it is empty. */
+    public static double sample(MapType channel, float tick)
+    {
+        return FsChannels.numbers(channel).interpolate(tick, 0D);
+    }
+
+    /** An animated field with the given track. */
+    public static MapType wrap(MapType track)
+    {
+        MapType wrapper = new MapType();
+        MapType anim = new MapType();
+
+        anim.put(TRACK, track);
+        wrapper.put(ANIM, anim);
+
+        return wrapper;
+    }
+
+    /** The value a field starts with: the one of its first keyframe when it is animated, since nobody sees the other. */
+    public static BaseType first(BaseType data)
+    {
+        if (hasTrack(data) && track(data).getList("keyframes").get(0) instanceof MapType key && key.get("value") != null)
+        {
+            return key.get("value");
+        }
+
+        return value(data);
+    }
+
     /**
      * Turns a BBS 2 field (either a static value or an {@code $anim} wrapper) into a 3.0 keyframe channel.
      *
-     * @param defaultType the 3.0 channel type used when {@code data} is static or its track omits {@code type}
+     * @param type the type of the channel in 3.0
+     * @return the channel, or {@code null} when there is no value
      */
-    public static MapType toChannel(BaseType data, String defaultType, MigrationContext context)
+    public static MapType toChannel(BaseType data, String type, MigrationContext context)
     {
-        MapType track = track(data);
-
-        if (track != null && !track.getList("keyframes").isEmpty())
+        if (hasTrack(data))
         {
-            MapType copy = track.copy().asMap();
+            MapType copy = track(data).copy().asMap();
 
-            if (!copy.has("type") && defaultType != null)
+            if (!copy.has("type") || NUMBERS.contains(type))
             {
-                copy.putString("type", defaultType);
+                copy.putString("type", type);
             }
 
             normalizeChannel(copy, context);
@@ -96,14 +143,51 @@ public final class Bbs2Values
             return copy;
         }
 
-        BaseType staticValue = value(data);
+        BaseType value = value(data);
 
-        if (staticValue == null)
+        return value == null ? null : singleKeyframe(type, value);
+    }
+
+    /** The channel of a number, with a single keyframe when the field is missing or not animated. */
+    public static MapType numbers(BaseType data, double fallback, MigrationContext context)
+    {
+        return hasTrack(data) ? toChannel(data, "double", context) : singleKeyframe("double", new DoubleType(number(data, fallback)));
+    }
+
+    /** Leaves in every field of a map, also in the maps inside it, a plain value; the animations that get lost are reported. */
+    public static void flatten(MapType map, MigrationContext context)
+    {
+        for (String key : new ArrayList<>(map.keys()))
         {
-            return null;
-        }
+            BaseType data = map.get(key);
 
-        return singleKeyframe(defaultType != null ? defaultType : inferType(staticValue), staticValue);
+            if (isAnimated(data))
+            {
+                BaseType first = first(data);
+
+                if (hasTrack(data))
+                {
+                    context.issue("archived_field", key + ".animation");
+                }
+
+                map.remove(key);
+
+                if (first != null)
+                {
+                    map.put(key, first.copy());
+                }
+            }
+            else if (data instanceof MapType inner && !(inner.get("keyframes") instanceof ListType))
+            {
+                flatten(inner, context);
+            }
+        }
+    }
+
+    /** Whether the value of a channel stays the same until its next keyframe. */
+    public static boolean isStepped(MapType channel)
+    {
+        return STEPPED.contains(channel.getString("type"));
     }
 
     /** Creates a channel with a single keyframe at tick 0 holding {@code value}. */
@@ -125,7 +209,7 @@ public final class Bbs2Values
      */
     public static void normalizeChannel(MapType channel, MigrationContext context)
     {
-        boolean stepped = STEPPED.contains(channel.getString("type"));
+        boolean stepped = isStepped(channel);
 
         for (BaseType entry : channel.getList("keyframes"))
         {
@@ -137,14 +221,12 @@ public final class Bbs2Values
             key.remove("filled");
             convertVirtualShift(key);
 
-            if (!key.has("interp"))
+            if (stepped)
             {
-                if (stepped)
-                {
-                    key.putString("interp", Interpolations.CONST.getKey());
-                }
+                key.putString("interp", Interpolations.CONST.getKey());
+                key.remove("motion_shift");
             }
-            else if (!SUPPORTED.contains(InterpolationMigration.id(key.get("interp"))))
+            else if (key.has("interp") && !SUPPORTED.contains(InterpolationMigration.id(key.get("interp"))))
             {
                 key.put("interp", InterpolationMigration.normalize(key.get("interp"), context));
             }
@@ -209,24 +291,29 @@ public final class Bbs2Values
         }
     }
 
-    /** Converts legacy BBS 2 {@code virtualEnabled} mid-point timing into {@code motion_shift} when present. */
+    /**
+     * Before {@code motion_shift} a segment had a virtual keyframe: at {@code virtualSource} of the way between the values it was
+     * {@code virtualTarget} of the way between the ticks.
+     */
     private static void convertVirtualShift(MapType key)
     {
-        if (!key.has("virtualEnabled"))
+        if (key.getBool("virtualEnabled") && !key.has("motion_shift"))
         {
-            return;
-        }
+            double source = virtual(key, "virtualSource");
+            double target = virtual(key, "virtualTarget");
+            double middle = target * (1D - source) / (source + target - 2D * source * target);
 
-        boolean enabled = key.getBool("virtualEnabled");
-
-        if (enabled && !key.has("motion_shift") && key.has("virtualX"))
-        {
-            key.putDouble("motion_shift", key.getDouble("virtualX") - 0.5D);
+            key.putDouble("motion_shift", middle - 0.5D);
         }
 
         key.remove("virtualEnabled");
-        key.remove("virtualX");
-        key.remove("virtualY");
+        key.remove("virtualSource");
+        key.remove("virtualTarget");
+    }
+
+    private static double virtual(MapType key, String id)
+    {
+        return MathUtils.clamp(key.getDouble(id, 0.5D), VIRTUAL_MARGIN, 1D - VIRTUAL_MARGIN);
     }
 
     private static double[] readRotation(MapType transform)
@@ -245,18 +332,6 @@ public final class Bbs2Values
             || Math.abs(b[2] - a[2]) > HALF_TURN_RAD;
     }
 
-    private static String inferType(BaseType value)
-    {
-        if (value.isString())
-        {
-            return "string";
-        }
-
-        if (value.isNumeric())
-        {
-            return "double";
-        }
-
-        return "double";
-    }
+    private Bbs2Values()
+    {}
 }

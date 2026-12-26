@@ -10,6 +10,8 @@ import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.forms.forms.utils.ValueBones;
 import mchorse.bbs_mod.settings.values.core.ValueWindControl;
 
+import java.util.Map;
+
 /**
  * Migrates BBS 2 form-level {@code ik}, {@code physics} and {@code constraints} blobs into 3.0's {@code bones.<bone>}
  * structure and {@code wind} control using the domain exchange readers ({@link BoneIKIO}, {@link BonePhysicsIO},
@@ -17,8 +19,7 @@ import mchorse.bbs_mod.settings.values.core.ValueWindControl;
  */
 public final class Bbs2SolverMigrator
 {
-    private Bbs2SolverMigrator()
-    {}
+    private static final int WHITE = 0xffffff;
 
     /** Migrates {@code ik}, {@code physics} and {@code constraints} on {@code form} into {@code form.bones} and {@code form.wind}. */
     public static void migrate(MapType form, MigrationContext context)
@@ -51,6 +52,7 @@ public final class Bbs2SolverMigrator
 
         if (hasIk)
         {
+            reportChains(form.getMap("ik"), context);
             BoneIKIO.read(form.getMap("ik"), bones, false);
         }
 
@@ -80,4 +82,27 @@ public final class Bbs2SolverMigrator
             form.put("wind", wind.toData());
         }
     }
+
+    /** The marks of the controllers, their colors and keeping the chain out of the blocks have no place in 3.0. */
+    private static void reportChains(MapType chains, MigrationContext context)
+    {
+        for (Map.Entry<String, BaseType> entry : chains)
+        {
+            if (entry.getValue() instanceof MapType chain)
+            {
+                if (chain.getBool("controller") || (chain.getInt("color", WHITE) & WHITE) != WHITE)
+                {
+                    context.issue("archived_field", "ik." + entry.getKey() + ".controller");
+                }
+
+                if (chain.getBool("depenetrate"))
+                {
+                    context.issue("archived_field", "ik." + entry.getKey() + ".depenetrate");
+                }
+            }
+        }
+    }
+
+    private Bbs2SolverMigrator()
+    {}
 }

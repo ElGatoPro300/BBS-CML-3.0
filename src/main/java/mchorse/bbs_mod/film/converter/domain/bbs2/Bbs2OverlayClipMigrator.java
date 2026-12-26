@@ -2,149 +2,235 @@ package mchorse.bbs_mod.film.converter.domain.bbs2;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.DoubleType;
+import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.film.converter.domain.clips.SubtitleClipMigrator;
+import mchorse.bbs_mod.film.converter.domain.fs.FsOverlayClipMigrator;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsChannels;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsPlacement;
 import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
 /**
- * Migrates BBS 2 overlay clips ({@code subtitle}, {@code image}, {@code video}) to 3.0, reusing {@link FsPlacement} and
- * {@link ImageSizes} while preserving BBS 2 {@code $anim} tracks on placement, color and texture.
+ * The clips drawn over the picture: subtitles, images and videos. They are the ones of BBS FS with every field open to keyframes and
+ * a rotation, so a subtitle goes through the same calculations, tick by tick when it changes.
  */
 public final class Bbs2OverlayClipMigrator
 {
     private static final int WHITE = 0xffffffff;
     private static final double SUBTITLE_SCALE = 20D;
+
+    /** Size of the frame of 3.0. */
     private static final double FRAME_WIDTH = 960D;
     private static final double FRAME_HEIGHT = 540D;
+    /** What an image that cannot be read is taken for. */
     private static final int[] FULL_HD = {1920, 1080};
 
+    private static final List<String> LAYOUT = Arrays.asList("x", "y", "anchorX", "anchorY", "windowX", "windowY", "rotation");
+    private static final List<String> FLAGS = Arrays.asList("text_shadow", "opaque", "image_right");
+    private static final List<String> COLORS = Arrays.asList("color", "background");
+    private static final List<String> TEXTS = Arrays.asList("text", "font");
+
     private final ImageSizes sizes;
+    private final FsOverlayClipMigrator subtitles;
+
+    /** Every field there can be, with a single scale when both go together. */
+    private static MapType placement(MapType source, double scale)
+    {
+        MapType placement = source.copy().asMap();
+        double old = placement.getDouble("scale", scale);
+
+        placement.remove("scale");
+        placement.putDouble("scaleX", placement.getDouble("scaleX", old));
+        placement.putDouble("scaleY", placement.getDouble("scaleY", old));
+
+        if (placement.getBool("uniformScale"))
+        {
+            placement.putDouble("scaleY", placement.getDouble("scaleX"));
+        }
+
+        return placement;
+    }
+
+    private static String type(String id)
+    {
+        return FLAGS.contains(id) ? "boolean" : COLORS.contains(id) ? "color" : TEXTS.contains(id) ? "string" : "double";
+    }
+
+    private static void sample(MapType tracks, String id, String type, float tick, BaseType value)
+    {
+        if (value == null)
+        {
+            return;
+        }
+
+        if (!tracks.has(id))
+        {
+            tracks.put(id, FsChannels.create(type));
+        }
+
+        if (type.equals("boolean") || type.equals("string"))
+        {
+            FsChannels.hold(tracks.getMap(id), tick, value);
+        }
+        else
+        {
+            FsChannels.sample(tracks.getMap(id), tick, type.equals("color") ? value : new DoubleType(value.asNumeric().doubleValue()));
+        }
+    }
+
+    private static BaseType color(BaseType data)
+    {
+        BaseType first = Bbs2Values.first(data);
+
+        return first == null ? new IntType(WHITE) : first.copy();
+    }
 
     public Bbs2OverlayClipMigrator(ImageSizes sizes)
     {
         this.sizes = sizes == null ? ImageSizes.UNKNOWN : sizes;
+        this.subtitles = new FsOverlayClipMigrator(this.sizes);
     }
 
     public MapType migrate(MapType clip, MigrationContext context)
     {
-        return switch (shortType(clip.getString("type")))
+        return switch (Bbs2Clips.type(clip))
         {
             case "subtitle" -> this.subtitle(clip, context);
-            case "image" -> this.media(clip, false, context);
-            case "video" -> this.media(clip, true, context);
+            case "image" -> this.image(clip, false, context);
+            case "video" -> this.image(clip, true, context);
             default -> clip;
         };
     }
 
     private MapType subtitle(MapType clip, MigrationContext context)
     {
-        clip.putString("type", "bbs:subtitle");
+        MapType envelope = clip.getMap("envelope");
 
-        boolean animated = false;
-        BaseType rawPlacement = clip.get("placement");
-        MapType staticPlacement = Bbs2Values.value(rawPlacement) instanceof MapType map ? map : new MapType();
+        clip.remove("envelope");
 
-        if (!clip.has("windowX") && !clip.has("x") && !clip.has("size"))
+        Bbs2Timeline timeline = new Bbs2Timeline(clip, context);
+        MapType result = this.subtitleAt(timeline.still(), context);
+
+        if (Bbs2Values.hasTrack(clip.get("image")))
         {
-            FsPlacement placement = FsPlacement.read(staticPlacement, SUBTITLE_SCALE);
-
-            if (placement.scaleX() != placement.scaleY())
-            {
-                context.issue("approximation", "placement.scale");
-            }
-
-            placement.write(clip);
-            clip.putDouble("size", placement.scaleY());
+            context.issue("archived_field", "image.animation");
         }
 
-        if (Bbs2Values.isAnimated(clip.get("title")))
+        if (timeline.isAnimated())
         {
-            BaseType val = Bbs2Values.value(clip.get("title"));
-
-            if (val != null)
-            {
-                clip.put("title", val.copy());
-            }
+            this.animate(result, timeline, Bbs2Clips.duration(clip), context);
         }
 
-        BaseType rawColor = clip.get("color");
-        BaseType rawBackground = clip.get("background");
-
-        if (Bbs2Values.isAnimated(rawColor) && Bbs2Values.value(rawColor) != null)
+        if (!envelope.isEmpty())
         {
-            clip.put("color", Bbs2Values.value(rawColor).copy());
+            result.put("envelope", envelope);
         }
-
-        if (Bbs2Values.isAnimated(rawBackground) && Bbs2Values.value(rawBackground) != null)
-        {
-            clip.put("background", Bbs2Values.value(rawBackground).copy());
-        }
-
-        clip.remove("placement");
-        clip.putBool("use_keyframes", false);
-
-        MapType result = SubtitleClipMigrator.migrate(clip, context);
-
-        if (Bbs2Values.hasTrack(rawPlacement))
-        {
-            animated = true;
-            migratePlacementTracks(rawPlacement, result, SUBTITLE_SCALE, context);
-        }
-
-        if (Bbs2Values.hasTrack(rawColor))
-        {
-            animated = true;
-            result.put("kf_color", Bbs2Values.toChannel(rawColor, "color", context));
-        }
-
-        if (Bbs2Values.hasTrack(rawBackground))
-        {
-            animated = true;
-            result.put("kf_background", Bbs2Values.toChannel(rawBackground, "color", context));
-        }
-
-        result.putBool("use_keyframes", animated);
 
         return result;
     }
 
-    private MapType media(MapType clip, boolean video, MigrationContext context)
+    /** The subtitle of 3.0 for some plain values. */
+    private MapType subtitleAt(MapType clip, MigrationContext context)
     {
-        clip.putString("type", video ? "bbs:video" : "bbs:image");
+        MapType placement = placement(clip.getMap("placement"), SUBTITLE_SCALE);
 
-        if (video && Bbs2Values.hasTrack(clip.get("volume")))
+        clip.put("placement", placement);
+
+        MapType result = this.subtitles.migrate(clip, context);
+
+        result.getMap("layout").getMap("uniform").putDouble("rotation", placement.getDouble("rotation"));
+
+        return result;
+    }
+
+    /** Writes what changes in a subtitle tick by tick. */
+    private void animate(MapType result, Bbs2Timeline timeline, int duration, MigrationContext context)
+    {
+        MapType layout = new MapType();
+        MapType content = new MapType();
+
+        for (float tick : timeline.ticks(duration))
         {
-            context.issue("approximation", "video.volume");
-        }
+            /* It is the same clip over and over, whose reports are already there */
+            MapType step = this.subtitleAt(timeline.at(tick), new MigrationContext());
+            MapType uniform = step.getMap("layout").getMap("uniform");
 
-        if (Bbs2Values.isAnimated(clip.get("volume")))
-        {
-            BaseType val = Bbs2Values.value(clip.get("volume"));
-
-            if (val != null)
+            for (String id : LAYOUT)
             {
-                clip.put("volume", val.copy());
+                sample(layout, id, "double", tick, uniform.get(id));
+            }
+
+            for (Map.Entry<String, BaseType> entry : step.getMap("content"))
+            {
+                sample(content, entry.getKey(), type(entry.getKey()), tick, entry.getValue().asMap().get("value"));
             }
         }
 
-        BaseType rawTexture = clip.get("texture");
-        BaseType staticTexture = Bbs2Values.value(rawTexture);
-        BaseType rawPlacement = clip.get("placement");
-        MapType staticPlacement = Bbs2Values.value(rawPlacement) instanceof MapType map ? map : new MapType();
-        FsPlacement placement = FsPlacement.read(staticPlacement, 1D);
-        MapType uniform = new MapType();
+        boolean moves = false;
+        boolean changes = false;
 
-        if (clip.getBool("fullscreen"))
+        for (Map.Entry<String, BaseType> entry : layout)
         {
-            uniform.putDouble("width", 100D);
-            uniform.putDouble("height", 100D);
+            if (this.isUsed(entry.getValue().asMap(), context))
+            {
+                result.getMap("layout").put(entry.getKey(), entry.getValue());
+                moves = true;
+            }
+        }
+
+        for (Map.Entry<String, BaseType> entry : content)
+        {
+            if (this.isUsed(entry.getValue().asMap(), context))
+            {
+                result.getMap("content").getMap(entry.getKey()).put(entry.getKey(), entry.getValue());
+                changes = true;
+            }
+        }
+
+        result.getMap("layout").putBool("use_keyframes", moves);
+        result.putBool("animate_content", changes);
+    }
+
+    /** Whether a track sampled tick by tick has more than one value. */
+    private boolean isUsed(MapType track, MigrationContext context)
+    {
+        BaseType first = track.getList("keyframes").getMap(0).get("value");
+
+        for (BaseType key : track.getList("keyframes"))
+        {
+            if (!key.asMap().get("value").equals(first))
+            {
+                context.baked(track.getList("keyframes").size());
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private MapType image(MapType clip, boolean video, MigrationContext context)
+    {
+        MapType placement = clip.getMap("placement");
+        int duration = Bbs2Clips.duration(clip);
+        boolean uniform = placement.has("uniformScale") ? Bbs2Values.number(Bbs2Values.first(placement.get("uniformScale")), 1D) != 0D
+            : placement.get("scaleY") == null || placement.get("scaleY").equals(placement.get("scaleX"));
+        MapType tracks = new MapType();
+        MapType still = new MapType();
+
+        if (Bbs2Values.number(Bbs2Values.first(clip.get("fullscreen")), 0D) != 0D)
+        {
+            still.putDouble("width", 100D);
+            still.putDouble("height", 100D);
         }
         else
         {
-            int[] size = !video && staticTexture != null && staticTexture.isString() ? this.sizes.get(staticTexture.asString()) : null;
+            BaseType texture = Bbs2Values.first(clip.get("texture"));
+            int[] size = !video && texture != null && texture.isString() ? this.sizes.get(texture.asString()) : null;
 
             if (size == null)
             {
@@ -152,113 +238,85 @@ public final class Bbs2OverlayClipMigrator
                 size = FULL_HD;
             }
 
-            placement.write(uniform);
-            uniform.putDouble("width", size[0] * placement.scaleX() / FRAME_WIDTH * 100D);
-            uniform.putDouble("height", size[1] * placement.scaleY() / FRAME_HEIGHT * 100D);
+            BaseType old = placement.get("scale");
+            BaseType scaleX = placement.has("scaleX") ? placement.get("scaleX") : old;
+            BaseType scaleY = uniform ? scaleX : placement.has("scaleY") ? placement.get("scaleY") : old;
+
+            this.number(tracks, "width", scaleX, 1D, size[0] * FsPlacement.RATIO / FRAME_WIDTH * 100D, duration, context);
+            this.number(tracks, "height", scaleY, 1D, size[1] * FsPlacement.RATIO / FRAME_HEIGHT * 100D, duration, context);
+            this.number(tracks, "x", placement.get("offsetX"), 0D, FsPlacement.RATIO, duration, context);
+            this.number(tracks, "y", placement.get("offsetY"), 0D, FsPlacement.RATIO, duration, context);
+            this.number(tracks, "rotation", placement.get("rotation"), 0D, 1D, duration, context);
+
+            for (String id : LAYOUT.subList(2, 6))
+            {
+                this.number(tracks, id, placement.get(id), 0.5D, 1D, duration, context);
+            }
         }
 
-        BaseType staticColor = Bbs2Values.value(clip.get("color"));
+        this.track(tracks, "linear", clip.get("smooth"), "boolean", context);
+        this.track(tracks, "color", clip.get("color"), "color", context);
+        still.putBool("linear", Bbs2Values.number(Bbs2Values.first(clip.get("smooth")), 1D) != 0D);
+        still.put("color", color(clip.get("color")));
 
-        uniform.putBool("linear", clip.getBool("smooth", true));
-        uniform.putInt("color", staticColor != null && staticColor.isNumeric() ? staticColor.asNumeric().intValue() : WHITE);
-
-        boolean animated = false;
-
-        if (Bbs2Values.hasTrack(rawPlacement))
+        for (Map.Entry<String, BaseType> entry : tracks.copy().asMap())
         {
-            animated = true;
-            migratePlacementTracks(rawPlacement, clip, 1D, context);
+            MapType track = entry.getValue().asMap();
+
+            if (track.getString("type").equals("double"))
+            {
+                double first = Bbs2Values.sample(track, 0F);
+
+                still.putDouble(entry.getKey(), first);
+
+                if (Bbs2Numbers.isConstant(track, first))
+                {
+                    tracks.remove(entry.getKey());
+                }
+            }
         }
 
-        if (Bbs2Values.hasTrack(clip.get("color")))
+        /* The link of a video cannot change in BBS 2 without the sound, which 3.0 keeps in the same field */
+        if (!video)
         {
-            animated = true;
-            clip.put("kf_color", Bbs2Values.toChannel(clip.get("color"), "color", context));
-        }
-
-        if (Bbs2Values.hasTrack(rawTexture))
-        {
-            animated = true;
-            clip.put("kf_texture", Bbs2Values.toChannel(rawTexture, "link", context));
-        }
-
-        if (staticTexture != null)
-        {
-            clip.put("texture", staticTexture.copy());
+            this.track(tracks, "texture_track", clip.get("texture"), "link", context);
         }
 
         clip.remove("placement");
         clip.remove("fullscreen");
         clip.remove("smooth");
         clip.remove("color");
-        clip.put("uniform", uniform);
+
+        if (tracks.has("texture_track"))
+        {
+            clip.put("texture", Bbs2Values.first(clip.get("texture")).copy());
+        }
+
+        Bbs2Values.flatten(clip, context);
+
+        for (Map.Entry<String, BaseType> entry : tracks)
+        {
+            clip.put(entry.getKey(), entry.getValue());
+        }
+
+        clip.put("uniform", still);
         clip.putBool("uniform_seeded", true);
-        clip.putBool("uniform_size", placement.scaleX() == placement.scaleY());
-        clip.putBool("use_keyframes", animated);
+        clip.putBool("uniform_size", uniform);
+        clip.putBool("use_keyframes", !tracks.isEmpty());
 
         return clip;
     }
 
-    private static void migratePlacementTracks(BaseType rawPlacement, MapType clip, double defaultScale, MigrationContext context)
+    private void number(MapType tracks, String id, BaseType data, double fallback, double factor, int duration, MigrationContext context)
     {
-        MapType source = Bbs2Values.toChannel(rawPlacement, "double", context);
-        MapType x = FsChannels.create("double");
-        MapType y = FsChannels.create("double");
-        MapType scale = FsChannels.create("double");
-
-        for (BaseType entry : source.getList("keyframes"))
-        {
-            if (entry instanceof MapType key && key.get("value") instanceof MapType placementMap)
-            {
-                FsPlacement p = FsPlacement.read(placementMap, defaultScale);
-
-                addDoubleKey(x, key, p.x());
-                addDoubleKey(y, key, p.y());
-                addDoubleKey(scale, key, p.scaleY());
-            }
-        }
-
-        clip.put("kf_x", x);
-        clip.put("kf_y", y);
-        clip.put("kf_scale", scale);
+        tracks.put(id, Bbs2Numbers.combine(new BaseType[] {data}, new double[] {fallback}, duration, (values) -> values[0] * factor, context));
     }
 
-    private static boolean migrateScalarTrack(MapType clip, String sourceKey, String targetKey, String type, MigrationContext context)
+    private void track(MapType tracks, String id, BaseType data, String type, MigrationContext context)
     {
-        BaseType raw = clip.get(sourceKey);
-
-        if (!Bbs2Values.isAnimated(raw))
+        if (Bbs2Values.hasTrack(data))
         {
-            return false;
+            tracks.put(id, Bbs2Values.toChannel(data, type, context));
         }
-
-        BaseType staticVal = Bbs2Values.value(raw);
-
-        if (staticVal != null)
-        {
-            clip.put(sourceKey, staticVal.copy());
-        }
-
-        if (Bbs2Values.hasTrack(raw))
-        {
-            clip.put("kf_" + targetKey, Bbs2Values.toChannel(raw, type, context));
-
-            return true;
-        }
-
-        return false;
-    }
-
-    private static void addDoubleKey(MapType channel, MapType sourceKey, double value)
-    {
-        MapType key = sourceKey.copy().asMap();
-
-        key.put("value", new DoubleType(value));
-        channel.getList("keyframes").add(key);
-    }
-
-    private static String shortType(String type)
-    {
-        return type.startsWith("bbs:") ? type.substring(4) : type;
     }
 }

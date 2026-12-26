@@ -6,205 +6,157 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsChannels;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.TreeSet;
 
 /**
- * Converts BBS 2 replay visibility ranges ({@code enabled_start}, {@code enabled_end}, {@code camera_clips}) into a 3.0
- * {@code visible} track on the form and trims action clips outside the active intervals (Q3).
+ * When a replay of BBS 2 is in the film: during some clips of the camera or, without any, during a range of ticks. In 3.0 that is a
+ * track of the visibility of its form, and the actions outside of it are taken out.
  */
 public final class Bbs2Visibility
 {
-    private Bbs2Visibility()
-    {}
+    private static final String VISIBLE = "visible";
 
-    /** Migrates visibility fields on {@code replay}, removing them and emitting a {@code visible} track when restricted. */
-    public static void apply(MapType replay, MapType properties, ListType sourceCamera, MigrationContext context)
+    /**
+     * @param replay     the replay to change
+     * @param properties the tracks of its form in 3.0
+     * @param form       the form before the conversion
+     * @param camera     the camera clips of BBS 2
+     */
+    public static void apply(MapType replay, MapType properties, MapType form, ListType camera, MigrationContext context)
     {
-        boolean hasStart = replay.has("enabled_start") && replay.getInt("enabled_start") > 0;
-        boolean hasEnd = replay.has("enabled_end") && replay.getInt("enabled_end") > 0;
-        ListType linked = replay.getList("camera_clips");
-        boolean hasLinks = !linked.isEmpty();
-
+        ListType clips = replay.getList("camera_clips");
         int start = replay.getInt("enabled_start");
         int end = replay.getInt("enabled_end");
+        List<int[]> ranges = new ArrayList<>();
 
         replay.remove("enabled_start");
         replay.remove("enabled_end");
         replay.remove("camera_clips");
 
-        if (!hasStart && !hasEnd && !hasLinks)
+        if (!clips.isEmpty())
+        {
+            ranges = clipRanges(clips, camera, context);
+        }
+        else if (start == 0 && end == 0)
         {
             return;
         }
-
-        List<int[]> intervals = new ArrayList<>();
-
-        if (hasLinks)
+        else if (end > start)
         {
-            intervals.addAll(resolveCameraIntervals(linked, sourceCamera));
+            ranges.add(new int[] {start, end});
         }
 
-        if (hasStart || hasEnd)
+        /* Never in the film: it stays as it is, but turned off */
+        if (ranges.isEmpty())
         {
-            int rangeStart = Math.max(0, start);
-            int rangeEnd = hasEnd ? end : Integer.MAX_VALUE;
+            replay.putBool("enabled", false);
 
-            if (rangeEnd > rangeStart)
-            {
-                if (intervals.isEmpty())
-                {
-                    intervals.add(new int[] {rangeStart, rangeEnd});
-                }
-                else
-                {
-                    intervals = intersect(intervals, rangeStart, rangeEnd);
-                }
-            }
-        }
-
-        intervals = merge(intervals);
-
-        if (intervals.isEmpty())
-        {
             return;
         }
 
-        MapType visible = FsChannels.create("boolean");
-
-        if (intervals.get(0)[0] > 0)
+        if (replay.getInt("looping") > 0)
         {
-            FsChannels.hold(visible, 0F, new ByteType((byte) 0));
+            context.issue("approximation", "visibility.looping");
+        }
+        else if (replay.get("actions") instanceof ListType actions)
+        {
+            replay.put("actions", cutActions(actions, ranges));
         }
 
-        for (int[] interval : intervals)
-        {
-            FsChannels.hold(visible, interval[0], new ByteType((byte) 1));
-
-            if (interval[1] < Integer.MAX_VALUE)
-            {
-                FsChannels.hold(visible, interval[1], new ByteType((byte) 0));
-            }
-        }
-
-        properties.put("visible", visible);
-
-        if (replay.get("actions") instanceof ListType actions)
-        {
-            replay.put("actions", cutActions(actions, intervals));
-        }
+        properties.put(VISIBLE, track(ranges, properties.getMap(VISIBLE), form));
     }
 
-    private static List<int[]> resolveCameraIntervals(ListType linked, ListType sourceCamera)
+    private static List<int[]> clipRanges(ListType ids, ListType camera, MigrationContext context)
     {
-        Map<String, int[]> byId = new HashMap<>();
+        List<int[]> ranges = new ArrayList<>();
 
-        if (sourceCamera != null)
+        for (BaseType id : ids)
         {
-            for (int i = 0; i < sourceCamera.size(); i++)
+            boolean found = false;
+
+            for (BaseType entry : camera)
             {
-                if (!(sourceCamera.get(i) instanceof MapType clip))
+                if (id.isString() && entry instanceof MapType clip && clip.getString("uuid").equals(id.asString()))
                 {
-                    continue;
+                    ranges.add(new int[] {clip.getInt("tick"), clip.getInt("tick") + Bbs2Clips.duration(clip)});
+                    found = true;
                 }
+            }
 
-                int tick = clip.getInt("tick");
-                int duration = Math.max(1, clip.getInt("duration"));
-                int[] range = new int[] {tick, tick + duration};
-                String uuid = clip.getString("uuid");
-                String uid = clip.getString("uid");
-
-                if (!uuid.isEmpty())
-                {
-                    byId.put(uuid, range);
-                }
-
-                if (!uid.isEmpty())
-                {
-                    byId.put(uid, range);
-                }
+            if (!found)
+            {
+                context.issue("missing_target", "camera_clips");
             }
         }
 
-        List<int[]> result = new ArrayList<>();
-
-        for (BaseType entry : linked)
-        {
-            if (entry.isString())
-            {
-                int[] range = byId.get(entry.asString());
-
-                if (range != null)
-                {
-                    result.add(new int[] {range[0], range[1]});
-                }
-            }
-            else if (entry.isNumeric() && sourceCamera != null)
-            {
-                int idx = entry.asNumeric().intValue();
-
-                if (idx >= 0 && idx < sourceCamera.size() && sourceCamera.get(idx) instanceof MapType clip)
-                {
-                    int tick = clip.getInt("tick");
-                    int duration = Math.max(1, clip.getInt("duration"));
-
-                    result.add(new int[] {tick, tick + duration});
-                }
-            }
-        }
-
-        return result;
+        return merge(ranges);
     }
 
-    private static List<int[]> intersect(List<int[]> intervals, int start, int end)
+    private static List<int[]> merge(List<int[]> ranges)
     {
-        List<int[]> result = new ArrayList<>();
-
-        for (int[] interval : intervals)
-        {
-            int a = Math.max(interval[0], start);
-            int b = Math.min(interval[1], end);
-
-            if (b > a)
-            {
-                result.add(new int[] {a, b});
-            }
-        }
-
-        return result;
-    }
-
-    private static List<int[]> merge(List<int[]> intervals)
-    {
-        if (intervals.size() <= 1)
-        {
-            return intervals;
-        }
-
-        intervals.sort(Comparator.comparingInt((a) -> a[0]));
-
         List<int[]> merged = new ArrayList<>();
 
-        for (int[] cur : intervals)
+        ranges.sort(Comparator.comparingInt((range) -> range[0]));
+
+        for (int[] range : ranges)
         {
-            if (merged.isEmpty() || cur[0] > merged.get(merged.size() - 1)[1])
+            int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);
+
+            if (last == null || range[0] > last[1])
             {
-                merged.add(new int[] {cur[0], cur[1]});
+                merged.add(range);
             }
             else
             {
-                merged.get(merged.size() - 1)[1] = Math.max(merged.get(merged.size() - 1)[1], cur[1]);
+                last[1] = Math.max(last[1], range[1]);
             }
         }
 
         return merged;
     }
 
-    private static ListType cutActions(ListType actions, List<int[]> intervals)
+    /** Visible only where the form was visible already. */
+    private static MapType track(List<int[]> ranges, MapType existing, MapType form)
+    {
+        KeyframeChannel<Boolean> channel = FsChannels.read(existing, KeyframeFactories.BOOLEAN);
+        boolean still = Bbs2Values.number(Bbs2Values.first(form.get(VISIBLE)), 1D) != 0D;
+        TreeSet<Float> ticks = new TreeSet<>();
+        MapType track = FsChannels.create("boolean");
+
+        ticks.add(0F);
+
+        for (int[] range : ranges)
+        {
+            ticks.add((float) range[0]);
+            ticks.add((float) range[1]);
+        }
+
+        for (BaseType entry : existing.getList("keyframes"))
+        {
+            if (entry instanceof MapType key)
+            {
+                ticks.add(key.getFloat("tick"));
+            }
+        }
+
+        for (float tick : ticks)
+        {
+            boolean inside = ranges.stream().anyMatch((range) -> tick >= range[0] && tick < range[1]);
+            boolean visible = channel.isEmpty() ? still : channel.interpolate(tick, still);
+
+            FsChannels.hold(track, tick, new ByteType((byte) (inside && visible ? 1 : 0)));
+        }
+
+        return track;
+    }
+
+    private static ListType cutActions(ListType actions, List<int[]> ranges)
     {
         ListType result = new ListType();
 
@@ -212,34 +164,59 @@ public final class Bbs2Visibility
         {
             if (!(entry instanceof MapType action))
             {
+                result.add(entry);
+
                 continue;
             }
 
             int tick = action.getInt("tick");
-            int duration = Math.max(1, action.getInt("duration", 1));
-            int end = tick + duration;
+            int end = tick + Bbs2Clips.duration(action);
+            int frequency = action.getInt("frequency");
+            boolean copied = false;
 
-            for (int[] interval : intervals)
+            for (int[] range : ranges)
             {
-                int a = Math.max(tick, interval[0]);
-                int b = Math.min(end, interval[1]);
-
-                if (b > a)
+                if (frequency <= 0)
                 {
-                    MapType trimmed = action.copy().asMap();
-
-                    trimmed.putInt("tick", a);
-
-                    if (trimmed.has("duration"))
+                    /* It happens once, at its first tick */
+                    if (tick >= range[0] && tick < range[1])
                     {
-                        trimmed.putInt("duration", b - a);
+                        result.add(action);
                     }
 
-                    result.add(trimmed);
+                    continue;
+                }
+
+                int from = tick;
+
+                /* The times it repeats are counted from its start */
+                while (from < range[0])
+                {
+                    from += frequency;
+                }
+
+                int to = Math.min(end, range[1]);
+
+                if (to > from)
+                {
+                    MapType cut = action.copy().asMap();
+
+                    if (copied)
+                    {
+                        cut.remove("uuid");
+                    }
+
+                    copied = true;
+                    cut.putInt("tick", from);
+                    cut.putInt("duration", to - from);
+                    result.add(cut);
                 }
             }
         }
 
         return result;
     }
+
+    private Bbs2Visibility()
+    {}
 }
