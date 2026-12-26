@@ -30,6 +30,12 @@ public final class CameraClipMigrator
             default -> GenericModifierMigrator.migrate(clip, context);
         };
 
+        /* 3.0 has no graph of nodes for the screen */
+        if (baseType.equals("screen_node"))
+        {
+            context.issue("unsupported_type", "bbs:screen_node");
+        }
+
         context.addCameraClip();
 
         return migrated;

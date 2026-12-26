@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.presets;
 
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.film.converter.domain.forms.FormMigrator;
+import mchorse.bbs_mod.film.converter.domain.cml2.Cml2FormMigrator;
 import mchorse.bbs_mod.film.converter.domain.math.SecondaryRotationMigration;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 
@@ -26,7 +26,7 @@ public final class GunPresetMigrator
             if (result.get(key) instanceof MapType form && !form.getString("id").isEmpty())
             {
                 context.path("$." + key);
-                result.put(key, FormMigrator.migrateForm(form, context));
+                result.put(key, Cml2FormMigrator.convert(form, context));
             }
         }
 

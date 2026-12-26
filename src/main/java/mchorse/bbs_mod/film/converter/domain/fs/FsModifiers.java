@@ -20,6 +20,18 @@ import java.util.function.Function;
 public final class FsModifiers
 {
     private final Map<String, Map<String, MapType>> forms = new LinkedHashMap<>();
+    private final String prefix;
+
+    public FsModifiers()
+    {
+        this("fs");
+    }
+
+    /** @param prefix what the ids of the modifiers start with */
+    public FsModifiers(String prefix)
+    {
+        this.prefix = prefix;
+    }
 
     /**
      * @param form  the place of the form in the replay, by the positions of the body parts
@@ -32,7 +44,7 @@ public final class FsModifiers
             MapType modifier = new MapType();
 
             modifier.putString("type", "bbs:" + type);
-            modifier.putString("instance_id", "fs_" + form.replace('/', '_') + "_" + key);
+            modifier.putString("instance_id", this.prefix + "_" + form.replace('/', '_') + "_" + key);
 
             return modifier;
         });

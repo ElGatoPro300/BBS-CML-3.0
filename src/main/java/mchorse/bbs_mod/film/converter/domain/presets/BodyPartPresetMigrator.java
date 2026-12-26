@@ -2,7 +2,7 @@ package mchorse.bbs_mod.film.converter.domain.presets;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.film.converter.domain.forms.FormMigrator;
+import mchorse.bbs_mod.film.converter.domain.cml2.Cml2FormMigrator;
 import mchorse.bbs_mod.film.converter.domain.math.SecondaryRotationMigration;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 
@@ -41,7 +41,7 @@ public final class BodyPartPresetMigrator
     {
         if (part.get("form") instanceof MapType form)
         {
-            part.put("form", FormMigrator.migrateForm(form, context));
+            part.put("form", Cml2FormMigrator.convert(form, context));
         }
     }
 }

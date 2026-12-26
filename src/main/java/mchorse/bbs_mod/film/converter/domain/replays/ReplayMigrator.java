@@ -3,17 +3,23 @@ package mchorse.bbs_mod.film.converter.domain.replays;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.film.converter.domain.forms.AnchorMigrator;
-import mchorse.bbs_mod.film.converter.domain.forms.BlockRepeatMigrator;
+import mchorse.bbs_mod.film.converter.domain.cml2.Cml2FormMigrator;
+import mchorse.bbs_mod.film.converter.domain.cml2.Cml2TrackMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.FormMigrator;
-import mchorse.bbs_mod.film.converter.domain.forms.LightingMigrator;
-import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
-import mchorse.bbs_mod.film.converter.domain.forms.SurfaceTrackMigrator;
-import mchorse.bbs_mod.film.converter.domain.forms.VideoTrackMigrator;
+import mchorse.bbs_mod.film.converter.domain.fs.FsModifiers;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
+
+import java.util.Map;
 
 public final class ReplayMigrator
 {
+    /** Fields a replay has in CML 2 and not in 3.0, with the value that changes nothing. */
+    private static final Map<String, Object> UNSUPPORTED = Map.of(
+        "drop_items_on_death", false, "inventory", "", "drop_velocity_min_x", -0.1F, "drop_velocity_max_x", 0.1F,
+        "drop_velocity_min_y", 0.1F, "drop_velocity_max_y", 0.25F, "drop_velocity_min_z", -0.1F, "drop_velocity_max_z", 0.1F
+    );
+
     private ReplayMigrator()
     {}
 
@@ -24,7 +30,12 @@ public final class ReplayMigrator
             return null;
         }
 
+        String path = context.getPath();
         MapType migrated = replay.copy().asMap();
+        FsModifiers modifiers = new FsModifiers("cml2");
+
+        FsFields.drop(migrated, UNSUPPORTED, context);
+
         if (migrated.get("keyframes") instanceof MapType tracks)
         {
             ActionTrackMigrator.apply(tracks, context);
@@ -33,24 +44,20 @@ public final class ReplayMigrator
 
         /* The group path and the group ids are settled for the whole film by ReplayGroupMigrator */
 
-        if (migrated.has("form") && migrated.get("form") instanceof MapType formMap)
-        {
-            migrated.put("form", FormMigrator.migrateForm(formMap, context));
-        }
-
         if (migrated.has("properties") && migrated.get("properties") instanceof MapType propertiesMap)
         {
-            MapType properties = PoseToLimbsMigrator.migrateFormProperties(propertiesMap, context);
-            LightingMigrator.tracks(properties, context);
-            SurfaceTrackMigrator.migrate(properties, replay.getMap("form"), context);
-            VideoTrackMigrator.migrate(properties, replay.getMap("form"), context);
-            BlockRepeatMigrator.tracks(properties, context);
-            AnchorMigrator.tracks(properties, context);
-            for (String key : properties.keys())
-            {
-                if (properties.get(key) instanceof MapType channel) PoseTransformMigrator.track(channel, context);
-            }
-            migrated.put("properties", properties);
+            Cml2TrackMigrator.holder(migrated, propertiesMap, replay.getMap("form"), "", modifiers, context);
+        }
+
+        if (replay.get("form") instanceof MapType original)
+        {
+            context.path(path + ".form");
+            MapType form = FormMigrator.migrateForm(original, context);
+
+            Cml2FormMigrator.migrate(form, original, "", modifiers, context);
+            modifiers.write(form);
+            migrated.put("form", form);
+            context.path(path);
         }
 
         if (migrated.has("actions") && migrated.get("actions") instanceof ListType actionsList)

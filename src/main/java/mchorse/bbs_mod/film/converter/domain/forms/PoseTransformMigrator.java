@@ -82,7 +82,12 @@ public final class PoseTransformMigrator
     {
         if (transform.get("color") instanceof MapType color)
         {
-            transform.putInt("color", argb(color, context));
+            transform.putInt("color", argb(color));
+
+            if (List.of("brightness", "contrast", "hue", "saturation").stream().anyMatch((key) -> color.getFloat(key) != 0F) || color.has("transform"))
+            {
+                context.issue("archived_field", "pose.color_adjustments");
+            }
         }
 
         if (hasPaint(transform.get("paint_color")))
@@ -117,7 +122,7 @@ public final class PoseTransformMigrator
     }
 
     /** The color as one number, with the tint strength of the older saves baked into it as CML 2 did on load. */
-    private static int argb(MapType color, MigrationContext context)
+    public static int argb(MapType color)
     {
         int packed = color.getInt("color", WHITE);
         float alpha = color.has("a") ? color.getFloat("a") : (packed >>> 24) / 255F;
@@ -129,11 +134,6 @@ public final class PoseTransformMigrator
             float channel = packed >> shift & 0xFF;
 
             result |= Math.round(255F + (channel - 255F) * strength) << shift;
-        }
-
-        if (List.of("brightness", "contrast", "hue", "saturation").stream().anyMatch((key) -> color.getFloat(key) != 0F) || color.has("transform"))
-        {
-            context.issue("archived_field", "pose.color_adjustments");
         }
 
         return result;

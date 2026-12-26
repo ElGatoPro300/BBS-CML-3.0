@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.presets;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.cml2.Cml2TrackMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.AnchorMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
 import mchorse.bbs_mod.film.converter.domain.math.SecondaryRotationMigration;
@@ -37,6 +38,8 @@ public final class AnimationStatePresetMigrator
                 }
             }
 
+            context.path("$");
+            Cml2TrackMigrator.migrate(properties, null, "", null, context);
             result.put("properties", properties);
         }
 
