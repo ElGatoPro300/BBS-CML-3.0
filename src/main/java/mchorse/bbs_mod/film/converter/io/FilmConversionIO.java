@@ -97,7 +97,7 @@ public final class FilmConversionIO
         MapType legacy = readFilm(source);
         FilmDetector.Kind kind = FilmDetector.detect(legacy);
 
-        if (kind == FilmDetector.Kind.MODERN || kind == FilmDetector.Kind.INVALID)
+        if (kind == FilmDetector.Kind.MODERN || kind == FilmDetector.Kind.INVALID || kind == FilmDetector.Kind.BBS2)
         {
             return new ConversionOutcome(Status.SKIPPED, 0);
         }

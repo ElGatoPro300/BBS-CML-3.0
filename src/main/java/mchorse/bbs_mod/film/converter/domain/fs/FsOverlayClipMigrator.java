@@ -4,6 +4,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.clips.SubtitleClipMigrator;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.FsPlacement;
+import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 /** The clips drawn over the picture: subtitles, images and videos. */

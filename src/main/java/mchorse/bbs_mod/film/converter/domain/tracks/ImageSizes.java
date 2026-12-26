@@ -1,4 +1,4 @@
-package mchorse.bbs_mod.film.converter.domain.fs;
+package mchorse.bbs_mod.film.converter.domain.tracks;
 
 /** The size in pixels of the images a film uses, which BBS FS draws them by; 3.0 keeps the size on the screen instead. */
 public interface ImageSizes

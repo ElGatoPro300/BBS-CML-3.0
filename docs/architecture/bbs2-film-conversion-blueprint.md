@@ -1,6 +1,6 @@
 # BBS 2 film conversion — blueprint
 
-> **Status:** **Proposed (2026-12-25), waiting for the answers of section 6. No code yet.** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
+> **Status:** **B1 done (2026-12-25), ready for B2.** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
 
 ## 1. Problem
 
@@ -132,11 +132,11 @@ Checks: one plain Java fixture, `tools/check_bbs2_conversion.py`, kept because a
 - **Camera layers.** Clips split in several need free layers, and the ones above must move up.
 - **The format is alive.** It is already at 3; the report writes the one it read.
 
-## 6. Questions
+## 6. Decisions (resolved 2026-12-25)
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
-| Q1 | Override layers and animated weights: bake them, or add layers to 3.0? | Bake. Layers in 3.0 are a feature of their own |
-| Q2 | Rotations: keep the turns as saved, or take the shortest way? | Keep them, and report the channels with jumps of more than 180° |
-| Q3 | Visibility by range or by camera clips: a `visible` track, or an option in 3.0? | A `visible` track, cutting the action clips outside it |
-| Q4 | Can you save 2 or 3 films in BBS 2 2.6? | Needed from B1: one ordinary; one with layers, sections and an animated camera; one with filters, subtitles and IK |
+| Q1 | Override layers and animated weights: bake them, or add layers to 3.0? | **Bake** per tick in the converter. Layers in 3.0 remain a separate feature |
+| Q2 | Rotations: keep the turns as saved, or take the shortest way? | **Keep** them as saved, and report channels with jumps of more than 180° |
+| Q3 | Visibility by range or by camera clips: a `visible` track, or an option in 3.0? | A **`visible` track**, cutting action clips outside the active range |
+| Q4 | Can you save 2 or 3 films in BBS 2 2.6? | **Hand-made fixtures** for now; add real BBS 2 2.6 films when available |

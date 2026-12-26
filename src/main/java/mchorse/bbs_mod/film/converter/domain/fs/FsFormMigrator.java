@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.converter.domain.fs;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
 
 import java.util.Map;
 

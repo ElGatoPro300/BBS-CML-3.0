@@ -10,7 +10,7 @@ import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
 import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
 import mchorse.bbs_mod.film.converter.domain.fs.FsTrackFlattener;
-import mchorse.bbs_mod.film.converter.domain.fs.ImageSizes;
+import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -68,7 +68,7 @@ public final class FsConversionCheck
 
         expect("a versioned film is FS", FilmDetector.detect(versioned) == FilmDetector.Kind.FS);
         expect("a film with ids is FS", FilmDetector.detect(ids) == FilmDetector.Kind.FS);
-        expect("a BBS 2 film is not", FilmDetector.detect(other) == FilmDetector.Kind.INVALID);
+        expect("a BBS 2 film is BBS2", FilmDetector.detect(other) == FilmDetector.Kind.BBS2);
         expect("a film with no marks is not", FilmDetector.detect(film()) == FilmDetector.Kind.AMBIGUOUS);
     }
 

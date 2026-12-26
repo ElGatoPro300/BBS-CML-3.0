@@ -3,6 +3,8 @@ package mchorse.bbs_mod.film.converter.domain.fs;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
+import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 
 /**
  * Turns a film of BBS FS into one of 3.0. Pure mapping of data: reading, backups and the report belong to the caller. What has

@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.film.converter.io;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.film.converter.domain.fs.ImageSizes;
+import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 

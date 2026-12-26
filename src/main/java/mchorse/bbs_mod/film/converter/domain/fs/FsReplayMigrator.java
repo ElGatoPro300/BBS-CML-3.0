@@ -4,6 +4,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
+import mchorse.bbs_mod.film.converter.domain.tracks.FsPlayerStateMigrator;
 
 import java.util.Map;
 import java.util.Set;
