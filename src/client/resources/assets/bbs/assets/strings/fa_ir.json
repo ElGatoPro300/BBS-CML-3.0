@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "پاک کردن حافظه پنهان مدل‌ها",
     "studio.ui.utility.clear_model_cache-tooltip": "فایل‌های کش‌شده مدل‌های کامپایل‌شده و تصاویر پیش‌نمایش فرم‌های ذخیره‌شده را از روی دیسک حذف می‌کند و مدل‌ها را از فایل‌های اصلی دوباره بارگذاری می‌کند.",
     "studio.ui.utility.clear_model_cache_done": "%s فایل حافظه پنهان مدل پاک شد",
+    "studio.ui.utility.commands_blocked": "BBS روی این سرور نصب نیست، بنابراین هیچ دستوری به آن ارسال نمی‌شود.",
     "studio.ui.utility.compile_lang": "کامپایل",
     "studio.ui.utility.compile_lang-description": "فایل‌های زبان در پوشه خروجی کامپایل شدند. آیا می‌خواهید آن را باز کنید؟",
     "studio.ui.utility.dev_mode": "حالت توسعه‌دهنده",

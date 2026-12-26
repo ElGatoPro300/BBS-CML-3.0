@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Xóa bộ nhớ đệm mô hình",
     "studio.ui.utility.clear_model_cache-tooltip": "Xóa các tệp bộ nhớ đệm mô hình đã biên dịch và ảnh thu nhỏ xem trước form trên đĩa, sau đó tải lại mô hình từ tệp nguồn.",
     "studio.ui.utility.clear_model_cache_done": "Đã xóa %s tệp bộ nhớ đệm mô hình",
+    "studio.ui.utility.commands_blocked": "Máy chủ này chưa cài BBS nên không có lệnh nào được gửi đến đó.",
     "studio.ui.utility.compile_lang": "Biên dịch",
     "studio.ui.utility.compile_lang-description": "Các tệp ngôn ngữ đã được biên dịch vào thư mục xuất. Bạn có muốn mở nó không?",
     "studio.ui.utility.dev_mode": "Chế độ nhà phát triển",

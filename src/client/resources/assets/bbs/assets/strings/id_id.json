@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Bersihkan cache model",
     "studio.ui.utility.clear_model_cache-tooltip": "Menghapus file cache model terkompilasi dan thumbnail pratinjau form tersimpan di disk, lalu memuat ulang model dari file sumbernya.",
     "studio.ui.utility.clear_model_cache_done": "Membersihkan %s file cache model",
+    "studio.ui.utility.commands_blocked": "Server ini tidak memiliki BBS terpasang, jadi tidak ada perintah yang dikirim ke server.",
     "studio.ui.utility.compile_lang": "Kompilasi",
     "studio.ui.utility.compile_lang-description": "File bahasa telah dikompilasi ke folder ekspor. Apakah Anda ingin membukanya?",
     "studio.ui.utility.dev_mode": "Mode pengembang",

@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Modell-gyorsítótár ürítése",
     "studio.ui.utility.clear_model_cache-tooltip": "Törli a lemezről a lefordított modellek gyorsítótárát és a mentett formák előnézeti bélyegképeit, majd újratölti a modelleket a forrásfájlokból.",
     "studio.ui.utility.clear_model_cache_done": "%s gyorsítótárazott modellfájl törölve",
+    "studio.ui.utility.commands_blocked": "Ezen a szerveren nincs telepítve a BBS, ezért nem küldünk neki parancsokat.",
     "studio.ui.utility.compile_lang": "Összeállítás",
     "studio.ui.utility.compile_lang-description": "A nyelvi fájlok elkészültek és az export mappába kerültek. Szeretnéd megnyitni?",
     "studio.ui.utility.dev_mode": "Fejlesztői mód",

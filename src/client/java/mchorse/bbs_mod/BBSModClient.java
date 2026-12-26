@@ -60,7 +60,6 @@ import mchorse.bbs_mod.resources.packs.URLSourcePack;
 import mchorse.bbs_mod.resources.packs.URLTextureErrorCallback;
 import mchorse.bbs_mod.selectors.EntitySelectors;
 import mchorse.bbs_mod.settings.SettingsThread;
-import mchorse.bbs_mod.storage.ClientServerFilmStorage;
 import mchorse.bbs_mod.text.RtlFontManager;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -611,7 +610,8 @@ public class BBSModClient implements ClientModInitializer
             worldSession += 1;
             dashboard = null;
             inWorld = true;
-            ClientServerFilmStorage.reset();
+            /* The new server may not have BBS: nothing is sent to it until its own handshake arrives */
+            ClientNetwork.resetHandshake();
             BBSDynamicLights.clear();
 
             BBSMod.setRegistryManager(handler.getRegistryManager());

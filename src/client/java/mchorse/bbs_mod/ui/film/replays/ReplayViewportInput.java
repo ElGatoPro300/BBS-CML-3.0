@@ -126,7 +126,11 @@ final class ReplayViewportInput
         float pitch = replay.keyframes.pitch.interpolate(tick).floatValue();
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
 
-        PlayerUtils.teleport(x, y, z, headYaw, pitch);
+        if (!PlayerUtils.teleport(x, y, z, headYaw, pitch))
+        {
+            return;
+        }
+
         player.setYaw(yaw);
         player.setHeadYaw(headYaw);
         player.setBodyYaw(bodyYaw);

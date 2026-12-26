@@ -16,6 +16,7 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.Keys;
@@ -332,8 +333,12 @@ public class UIFilmController extends UIElement
             return false;
         }
 
-        EditorSpectatorHelper.ensurePlayableForControl();
-        this.controlInteraction.press(button);
+        /* Without the mod the actor is not the player, whose own body would hit and use things in the world */
+        if (ClientNetwork.isIsBBSModOnServer())
+        {
+            EditorSpectatorHelper.ensurePlayableForControl();
+            this.controlInteraction.press(button);
+        }
 
         return true;
     }
@@ -345,7 +350,10 @@ public class UIFilmController extends UIElement
             return false;
         }
 
-        this.controlInteraction.release(button);
+        if (ClientNetwork.isIsBBSModOnServer())
+        {
+            this.controlInteraction.release(button);
+        }
 
         return true;
     }
@@ -636,7 +644,11 @@ public class UIFilmController extends UIElement
         if (this.canControl())
         {
             this.actorControl.updateControls();
-            this.controlInteraction.updateBlockBreaking(Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT));
+
+            if (ClientNetwork.isIsBBSModOnServer())
+            {
+                this.controlInteraction.updateBlockBreaking(Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT));
+            }
         }
     }
 

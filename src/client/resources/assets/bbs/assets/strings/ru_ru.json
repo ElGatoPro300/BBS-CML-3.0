@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Очистить кэш моделей",
     "studio.ui.utility.clear_model_cache-tooltip": "Удаляет с диска скомпилированные файлы кэша моделей и миниатюры предпросмотра сохранённых форм, затем перезагружает модели из исходных файлов.",
     "studio.ui.utility.clear_model_cache_done": "Удалено %s файлов кэша моделей",
+    "studio.ui.utility.commands_blocked": "На этом сервере не установлен BBS, поэтому команды на него не отправляются.",
     "studio.ui.utility.compile_lang": "Скомпилировать",
     "studio.ui.utility.compile_lang-description": "Языковые файлы были скомпилированы в папку экспорта. Желаете её открыть?",
     "studio.ui.utility.dev_mode": "Режим разработчика",

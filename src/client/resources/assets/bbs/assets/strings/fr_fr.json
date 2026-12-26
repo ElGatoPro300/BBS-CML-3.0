@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Vider le cache des modèles",
     "studio.ui.utility.clear_model_cache-tooltip": "Supprime sur le disque les fichiers de cache de modèles compilés et les miniatures d'aperçu des formes, puis recharge les modèles depuis leurs fichiers sources.",
     "studio.ui.utility.clear_model_cache_done": "%s fichiers de cache de modèles supprimés",
+    "studio.ui.utility.commands_blocked": "Ce serveur n'a pas BBS installé, aucune commande ne lui est donc envoyée.",
     "studio.ui.utility.compile_lang": "Compiler",
     "studio.ui.utility.compile_lang-description": "Le ficher de langue compilé a été exporté dans le dossier. Voules-vous l'ouvrir?",
     "studio.ui.utility.dev_mode": "Mode développeur",

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.world.ServerCommandGuard;
 import mchorse.bbs_mod.collab.sync.CollabAssetSyncClient;
 import mchorse.bbs_mod.cubic.model.cache.ModelDiskCache;
 import mchorse.bbs_mod.l10n.L10nUtils;
@@ -234,6 +235,11 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
 
     private void executeDefaultCommands()
     {
+        if (!ServerCommandGuard.allow())
+        {
+            return;
+        }
+
         List<String> commands = Arrays.asList(
             "gamerule doDaylightCycle false",
             "gamerule doWeatherCycle false",

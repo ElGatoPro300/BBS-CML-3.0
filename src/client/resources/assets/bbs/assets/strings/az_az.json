@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Model keşini təmizlə",
     "studio.ui.utility.clear_model_cache-tooltip": "Diskdəki kompilyasiya olunmuş model keş fayllarını və yadda saxlanılmış formaların önizləmə şəkillərini silir, sonra modelləri mənbə fayllardan yenidən yükləyir.",
     "studio.ui.utility.clear_model_cache_done": "%s keşlənmiş model faylı təmizləndi",
+    "studio.ui.utility.commands_blocked": "Bu serverdə BBS quraşdırılmayıb, ona görə də ora heç bir komanda göndərilmir.",
     "studio.ui.utility.compile_lang": "Kompilyasiya et",
     "studio.ui.utility.compile_lang-description": "Dil faylları ixrac qovluğuna kompilyasiya edildi. Açmaq istəyirsinizmi?",
     "studio.ui.utility.dev_mode": "Tərtibatçı rejimi",

@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Wyczyść pamięć podręczną modeli",
     "studio.ui.utility.clear_model_cache-tooltip": "Usuwa z dysku skompilowane pliki pamięci podręcznej modeli oraz miniatury podglądu zapisanych form, a następnie ponownie ładuje modele z plików źródłowych.",
     "studio.ui.utility.clear_model_cache_done": "Wyczyszczono %s plików pamięci podręcznej modeli",
+    "studio.ui.utility.commands_blocked": "Ten serwer nie ma zainstalowanego BBS, więc nie są do niego wysyłane żadne komendy.",
     "studio.ui.utility.compile_lang": "Kompiluj",
     "studio.ui.utility.compile_lang-description": "Pliki językowe zostały skompilowane do folderu eksportu. Czy chcesz je otworzyć?",
     "studio.ui.utility.dev_mode": "Tryb programisty",

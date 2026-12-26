@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "清除模型快取",
     "studio.ui.utility.clear_model_cache-tooltip": "刪除磁碟上快取的編譯模型檔案與已儲存形態的預覽縮圖，並從原始檔案重新載入模型。",
     "studio.ui.utility.clear_model_cache_done": "已清除 %s 個模型快取檔案",
+    "studio.ui.utility.commands_blocked": "此伺服器未安裝 BBS，因此不會向其傳送任何指令。",
     "studio.ui.utility.compile_lang": "編譯",
     "studio.ui.utility.compile_lang-description": "語言文件已編譯到導出文件夾。您是否要打開它？",
     "studio.ui.utility.dev_mode": "開發者模式",

@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Model önbelleğini temizle",
     "studio.ui.utility.clear_model_cache-tooltip": "Diskteki derlenmiş model önbellek dosyalarını ve kayıtlı form önizleme küçük resimlerini siler, ardından modelleri kaynak dosyalarından yeniden yükler.",
     "studio.ui.utility.clear_model_cache_done": "%s önbellekli model dosyası temizlendi",
+    "studio.ui.utility.commands_blocked": "Bu sunucuda BBS yüklü değil, bu yüzden sunucuya komut gönderilmez.",
     "studio.ui.utility.compile_lang": "Derle",
     "studio.ui.utility.compile_lang-description": "Dil dosyaları dışa aktarma klasörüne derlendi. Açmak ister misiniz?",
     "studio.ui.utility.dev_mode": "Geliştirici modu",

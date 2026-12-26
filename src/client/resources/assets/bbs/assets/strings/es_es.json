@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Limpiar caché de modelos",
     "studio.ui.utility.clear_model_cache-tooltip": "Elimina los archivos de caché de modelos compilados y las miniaturas de forms guardados en disco, y recarga los modelos desde sus archivos originales.",
     "studio.ui.utility.clear_model_cache_done": "Se eliminaron %s archivos de caché de modelos",
+    "studio.ui.utility.commands_blocked": "Este servidor no tiene BBS instalado, así que no se le envían comandos.",
     "studio.ui.utility.compile_lang": "Compilar",
     "studio.ui.utility.compile_lang-description": "Los archivos de idioma se compilaron en la carpeta de exportación. ¿Te gustaría abrirla?",
     "studio.ui.utility.dev_mode": "Modo desarrollador",

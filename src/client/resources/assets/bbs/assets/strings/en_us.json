@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Clear model cache",
     "studio.ui.utility.clear_model_cache-tooltip": "Deletes cached compiled model files and saved form preview thumbnails on disk, then reloads models from source files.",
     "studio.ui.utility.clear_model_cache_done": "Cleared %s cached model files",
+    "studio.ui.utility.commands_blocked": "This server does not have BBS installed, so no commands are sent to it.",
     "studio.ui.utility.compile_lang": "Compile",
     "studio.ui.utility.compile_lang-description": "Language files were compiled to export folder. Would you like to open it?",
     "studio.ui.utility.dev_mode": "Developer mode",

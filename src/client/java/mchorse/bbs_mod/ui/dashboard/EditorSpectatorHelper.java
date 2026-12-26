@@ -72,6 +72,12 @@ public final class EditorSpectatorHelper
             return;
         }
 
+        /* Without the mod the server would still have the player in its own mode, and see the spectator as a cheat */
+        if (!ClientNetwork.isIsBBSModOnServer())
+        {
+            return;
+        }
+
         GameMode current = interactions.getCurrentGameMode();
 
         if (current == GameMode.SPECTATOR)
@@ -185,6 +191,11 @@ public final class EditorSpectatorHelper
      */
     private static void applyGameMode(GameMode mode, int flying)
     {
+        if (!ClientNetwork.isIsBBSModOnServer())
+        {
+            return;
+        }
+
         ClientPlayerInteractionManager interactions = MinecraftClient.getInstance().interactionManager;
 
         if (interactions != null && interactions.getCurrentGameMode() != mode)

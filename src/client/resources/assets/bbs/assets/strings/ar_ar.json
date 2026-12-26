@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "مسح ذاكرة التخزين المؤقت للنماذج",
     "studio.ui.utility.clear_model_cache-tooltip": "يحذف ملفات الموديلات المخزنة مؤقتًا والصور المصغرة لمعاينات النماذج المحفوظة من القرص ثم يعيد تحميل الموديلات من ملفاتها الأصلية.",
     "studio.ui.utility.clear_model_cache_done": "تم مسح %s من ملفات التخزين المؤقت للنماذج",
+    "studio.ui.utility.commands_blocked": "هذا الخادم لا يحتوي على BBS مثبتًا، لذلك لا تُرسل إليه أي أوامر.",
     "studio.ui.utility.compile_lang": "تجميع",
     "studio.ui.utility.compile_lang-description": "تم تجميع ملفات اللغة إلى مجلد التصدير. هل تريد فتحه؟",
     "studio.ui.utility.dev_mode": "وضع المطوّر",

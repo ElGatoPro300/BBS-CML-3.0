@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "모델 캐시 비우기",
     "studio.ui.utility.clear_model_cache-tooltip": "디스크에 저장된 컴파일 모델 캐시 파일과 저장된 폼 미리보기 썸네일을 삭제하고 원본 파일에서 모델을 다시 불러옵니다.",
     "studio.ui.utility.clear_model_cache_done": "캐시된 모델 파일 %s개를 삭제했습니다",
+    "studio.ui.utility.commands_blocked": "이 서버에는 BBS가 설치되어 있지 않아 명령을 보내지 않습니다.",
     "studio.ui.utility.compile_lang": "컴파일",
     "studio.ui.utility.compile_lang-description": "언어 파일이 내보내기 폴더로 컴파일되었습니다. 폴더를 열시겠습니까?",
     "studio.ui.utility.dev_mode": "개발자 모드",

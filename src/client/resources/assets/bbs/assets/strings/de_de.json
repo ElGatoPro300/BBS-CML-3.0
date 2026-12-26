@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "Modell-Cache leeren",
     "studio.ui.utility.clear_model_cache-tooltip": "Löscht zwischengespeicherte kompilierte Modelldateien und Vorschaubilder gespeicherter Formen von der Festplatte und lädt Modelle aus den Quelldateien neu.",
     "studio.ui.utility.clear_model_cache_done": "%s zwischengespeicherte Modelldateien gelöscht",
+    "studio.ui.utility.commands_blocked": "Auf diesem Server ist BBS nicht installiert, daher werden keine Befehle an ihn gesendet.",
     "studio.ui.utility.compile_lang": "Kompilieren",
     "studio.ui.utility.compile_lang-description": "Sprach-Dateien wurden zum Export-Ordner kompiliert. Möchtest du ihn öffnen?",
     "studio.ui.utility.dev_mode": "Entwicklermodus",

@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "ล้างแคชโมเดล",
     "studio.ui.utility.clear_model_cache-tooltip": "ลบไฟล์แคชโมเดลที่คอมไพล์แล้วและภาพตัวอย่างฟอร์มที่บันทึกไว้บนดิสก์ จากนั้นโหลดโมเดลใหม่จากไฟล์ต้นฉบับ",
     "studio.ui.utility.clear_model_cache_done": "ล้างไฟล์แคชโมเดลแล้ว %s ไฟล์",
+    "studio.ui.utility.commands_blocked": "เซิร์ฟเวอร์นี้ไม่ได้ติดตั้ง BBS ไว้ จึงไม่มีการส่งคำสั่งไปยังเซิร์ฟเวอร์",
     "studio.ui.utility.compile_lang": "คอมไพล์",
     "studio.ui.utility.compile_lang-description": "ไฟล์ภาษาได้ถูกคอมไพล์เพื่อส่งออกไปยังโฟลเดอร์แล้ว คุณต้องการที่จะเปิดมันหรือไม่?",
     "studio.ui.utility.dev_mode": "โหมดนักพัฒนา",

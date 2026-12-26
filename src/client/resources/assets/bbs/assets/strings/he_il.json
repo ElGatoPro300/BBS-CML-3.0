@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "ניקוי מטמון המודלים",
     "studio.ui.utility.clear_model_cache-tooltip": "מוחק מהדיסק קובצי מטמון של מודלים מקומפלים ותמונות תצוגה מקדימה של צורות שמורות, ואז טוען מחדש מודלים מקובצי המקור.",
     "studio.ui.utility.clear_model_cache_done": "נמחקו %s קובצי מטמון של מודלים",
+    "studio.ui.utility.commands_blocked": "בשרת זה לא מותקן BBS, ולכן לא נשלחות אליו פקודות.",
     "studio.ui.utility.compile_lang": "קומפילציה",
     "studio.ui.utility.compile_lang-description": "קובצי שפה הידור לתיקיית הייצוא. האם תרצה לפתוח אותו?",
     "studio.ui.utility.dev_mode": "מצב מפתח",

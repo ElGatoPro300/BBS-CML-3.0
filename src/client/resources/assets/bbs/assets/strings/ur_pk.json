@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "ماڈل کیش صاف کریں",
     "studio.ui.utility.clear_model_cache-tooltip": "ڈسک پر محفوظ کمپائل شدہ ماڈل کیش فائلیں اور محفوظ فارمز کے پیش نظارہ تھمب نیلز حذف کرتا ہے، پھر ماڈلز کو اصل فائلوں سے دوبارہ لوڈ کرتا ہے۔",
     "studio.ui.utility.clear_model_cache_done": "%s کیش شدہ ماڈل فائلیں صاف کر دی گئیں",
+    "studio.ui.utility.commands_blocked": "اس سرور پر BBS انسٹال نہیں ہے، اس لیے اسے کوئی کمانڈ نہیں بھیجی جاتی۔",
     "studio.ui.utility.compile_lang": "کمپائل",
     "studio.ui.utility.compile_lang-description": "زبان فائلیں ایکسپورٹ فولڈر میں کمپائل ہو گئیں۔ کیا آپ اسے کھولنا چاہیں گے؟",
     "studio.ui.utility.dev_mode": "ڈویلپر موڈ",

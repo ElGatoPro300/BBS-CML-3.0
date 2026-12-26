@@ -6041,6 +6041,7 @@
     "studio.ui.utility.clear_model_cache": "清除模型缓存",
     "studio.ui.utility.clear_model_cache-tooltip": "删除磁盘上已缓存的编译模型文件及已保存形态的预览缩略图，然后从源文件重新加载模型。",
     "studio.ui.utility.clear_model_cache_done": "已清除 %s 个模型缓存文件",
+    "studio.ui.utility.commands_blocked": "此服务器未安装 BBS，因此不会向其发送任何命令。",
     "studio.ui.utility.compile_lang": "编译",
     "studio.ui.utility.compile_lang-description": "语言文件已编译到导出文件夹。您是否要打开它？",
     "studio.ui.utility.dev_mode": "开发者模式",
