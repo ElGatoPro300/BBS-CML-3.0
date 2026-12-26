@@ -210,7 +210,7 @@ public final class WorldFilmScanner
                 return;
             }
 
-            if (kind == FilmDetector.Kind.INVALID)
+            if (kind == FilmDetector.Kind.INVALID || kind == FilmDetector.Kind.FS)
             {
                 counters[1]++;
 
