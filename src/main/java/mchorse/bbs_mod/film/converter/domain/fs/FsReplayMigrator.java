@@ -25,6 +25,7 @@ public final class FsReplayMigrator
     {
         String path = context.getPath();
         MapType form = original.getMap("form");
+        FsModifiers modifiers = new FsModifiers();
 
         if (replay.has("id"))
         {
@@ -54,13 +55,14 @@ public final class FsReplayMigrator
         if (replay.get("properties") instanceof MapType properties)
         {
             context.path(path + ".properties");
-            replay.put("properties", FsTrackFlattener.flatten(properties, form, references, context));
+            FsTrackFlattener.migrate(replay, properties, form, "", references, modifiers, context);
         }
 
         if (replay.get("form") instanceof MapType converted)
         {
             context.path(path + ".form");
-            FsFormMigrator.migrate(converted, form, references, context);
+            FsFormMigrator.migrate(converted, form, "", references, modifiers, context);
+            modifiers.write(converted);
         }
 
         if (replay.get("actions") instanceof ListType actions)

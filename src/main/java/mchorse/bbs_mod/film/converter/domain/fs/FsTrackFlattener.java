@@ -17,7 +17,7 @@ public final class FsTrackFlattener
 
     /** Properties a form has in BBS FS and not in 3.0. */
     private static final Set<String> UNSUPPORTED = Set.of(
-        "color_overlay", "cem_sitting", "cem_tamed", "cem_aggressive", "cem_on_shoulder", "cem_burning", "cem_in_lava",
+        "cem_sitting", "cem_tamed", "cem_aggressive", "cem_on_shoulder", "cem_burning", "cem_in_lava",
         "cem_climbing", "cem_crawling", "cem_health"
     );
 
@@ -28,11 +28,15 @@ public final class FsTrackFlattener
     {}
 
     /**
-     * @param root the form the tracks belong to, as it was before the conversion
+     * Gives the tracks to their holder, a replay or an animation state.
+     *
+     * @param root  the form the tracks belong to, as it was before the conversion
+     * @param place where that form is in the replay, by the positions of the body parts
      */
-    public static MapType flatten(MapType properties, MapType root, FsReferences references, MigrationContext context)
+    public static void migrate(MapType holder, MapType properties, MapType root, String place, FsReferences references, FsModifiers modifiers, MigrationContext context)
     {
         MapType result = new MapType();
+        MapType keyed = new MapType();
         Map<String, Map<String, MapType>> constraints = new LinkedHashMap<>();
         String path = context.getPath();
 
@@ -46,6 +50,10 @@ public final class FsTrackFlattener
             if (form == null)
             {
                 context.issue("missing_target", track.form());
+            }
+            else if (track.kind().equals(FsTrack.MATERIAL_PROPERTY))
+            {
+                FsMaterials.track(track, FsModifiers.join(place, form), modifiers, keyed, context);
             }
             else if (key == null)
             {
@@ -65,12 +73,17 @@ public final class FsTrackFlattener
             {
                 MapType channel = track.channel().copy().asMap();
 
+                interpolations(channel, context);
+
                 if (track.kind().equals(FsTrack.PROPERTY))
                 {
                     FsFormTypes.track(FsReferences.form(root, track.form()), track.subject(), channel, context);
                 }
 
-                put(result, prefixed(form, key), channel, references, context);
+                if (!overlay(track, channel, FsModifiers.join(place, form), modifiers, keyed, context))
+                {
+                    put(result, prefixed(form, key), channel, references, context);
+                }
             }
         }
 
@@ -81,7 +94,42 @@ public final class FsTrackFlattener
             result.put(entry.getKey(), FsConstraintMerger.merge(entry.getValue(), context));
         }
 
-        return result;
+        holder.put("properties", result);
+
+        if (!keyed.isEmpty())
+        {
+            holder.put("modifier_keyframes", keyed);
+        }
+    }
+
+    /**
+     * Takes the overlay colors of a track to the modifiers.
+     *
+     * @return whether the track had nothing else
+     */
+    private static boolean overlay(FsTrack track, MapType channel, String place, FsModifiers modifiers, MapType keyed, MigrationContext context)
+    {
+        if (channel.getList("keyframes").isEmpty())
+        {
+            return track.subject().equals(FsOverlayColors.FIELD);
+        }
+
+        if (track.kind().equals(FsTrack.BONE))
+        {
+            FsOverlayColors.bone(channel, track.subject(), place, modifiers, keyed, context);
+        }
+        else if (track.subject().equals(FsOverlayColors.FIELD))
+        {
+            FsOverlayColors.track(channel, place, modifiers, keyed);
+
+            return true;
+        }
+        else if (channel.getString("type").equals("pose"))
+        {
+            FsOverlayColors.pose(track.subject(), channel, place, modifiers, keyed, context);
+        }
+
+        return false;
     }
 
     private static String prefixed(String form, String key)
@@ -97,6 +145,7 @@ public final class FsTrackFlattener
             case FsTrack.PROPERTY -> UNSUPPORTED.contains(track.subject()) ? null : FsFormTypes.property(form, track.subject());
             case FsTrack.BONE -> BONES + track.subject();
             case FsTrack.BONE_CONSTRAINT -> "constraints";
+            case FsTrack.MATERIAL_TEXTURE -> track.subject().isEmpty() ? null : FsMaterials.texture(track.subject());
             case FsTrack.IK_CONTROLS -> "ik";
             case FsTrack.PHYSICS_CONTROLS -> "physics";
             case FsTrack.WIND_CONTROLS -> "wind";
@@ -112,8 +161,6 @@ public final class FsTrackFlattener
 
             return;
         }
-
-        interpolations(channel, context);
 
         if (channel.getString("type").equals(FsAnchorMigrator.CHANNEL_TYPE))
         {

@@ -6,10 +6,14 @@ import mchorse.bbs_mod.data.types.FloatType;
 import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
 import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
 import mchorse.bbs_mod.film.converter.domain.fs.ImageSizes;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.material.MaterialModifier;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
 import org.joml.Matrix4f;
@@ -39,6 +43,7 @@ public final class FsConversionCheck
         overlays();
         types();
         constraints();
+        materials();
 
         if (failures > 0)
         {
@@ -359,6 +364,86 @@ public final class FsConversionCheck
         transform.fromData(data);
 
         return transform.createMatrix().equals(expected, 0.0001F);
+    }
+
+    /** The surfaces and the overlay colors are modifiers in 3.0; the ids of the tracks have to be the ones of the stack. */
+    private static void materials()
+    {
+        MapType film = film();
+        MapType replay = replay(HERO);
+        MapType form = replay.getMap("form");
+        MapType child = form();
+        MapType steel = new MapType();
+        MapType bone = new MapType();
+        MapType bones = new MapType();
+        MapType pose = new MapType();
+        MapType textures = new MapType();
+        MapType properties = tracks(
+            track("material_prop", "", "steel"), track("material_texture", "", "steel"),
+            track("property", ARM, "color_overlay"), track("bone", "", "head")
+        );
+        MigrationContext context = new MigrationContext();
+
+        steel.putFloat("metallic", 0.5F);
+        steel.putFloat("pixel_emission", 0.25F);
+        steel.putInt("culling", 2);
+        steel.putBool("visible", false);
+        form.put("materials", new MapType());
+        form.getMap("materials").put("steel", steel);
+        textures.putString("steel", "assets:a.png");
+        form.put("material_textures", textures);
+        form.put("parts", parts(part(ARM, child)));
+        bone.putInt("overlay", 0xff0000ff);
+        bones.put("head", bone);
+        pose.put("pose", bones);
+        form.put("pose", pose);
+
+        ListType list = properties.getList("tracks");
+
+        list.getMap(0).putString("prop", "relief");
+        list.getMap(0).put("channel", values("float", new FloatType(0F), new FloatType(1F)));
+        list.getMap(1).put("channel", values("link", new StringType("assets:b.png")));
+        list.getMap(2).put("channel", values("color", new IntType(0x00ffffff), new IntType(0xffff0000)));
+        list.getMap(3).put("channel", values("pose_transform", bone.copy()));
+        replay.put("properties", properties);
+        film.putInt("bbs_version", 2);
+        film.getList("replays").add(replay);
+
+        MapType result = new FsFilmConverter(SIZES).convert(film, context).getList("replays").getMap(0);
+        MapType keyed = result.getMap("modifier_keyframes");
+        ListType stack = result.getMap("form").getList("modifiers");
+        MapType material = modifier(stack, "bbs:material");
+        MapType head = modifier(stack, "bbs:color_paint");
+        MapType arm = modifier(result.getMap("form").getList("parts").getMap(0).getMap("form").getList("modifiers"), "bbs:color_paint");
+        MaterialModifier read = new MaterialModifier();
+        String key = ValueMaterials.key("steel");
+
+        read.fromData(material);
+        expect("a surface becomes a Material modifier", read.material.get().equals("steel") && read.metallic.get() == 0.5F && read.emission.get() == 0.25F && read.culling.get() == 2F);
+        expect("its track goes to the modifier", keyed.getMap(ModifierKeyframePaths.path(read.instanceId.get(), "relief")).getList("keyframes").size() == 2);
+        expect("what only a material had is reported", reported(context, "archived_field", "materials.steel.visible"));
+        expect("a material keeps its texture", result.getMap("form").getMap("materials").getMap(key).getString("texture").equals("assets:a.png"));
+        expect("and the track of it", result.getMap("properties").has("materials/" + key + "/texture"));
+        expect("a bone is painted alone", head.getMap("target").getList("targets").getString(0).equals("limb/head") && head.getFloat("color_b") == 1F && head.getFloat("intensity") == 1F);
+        expect("the track of a bone paints it too", keyed.has(ModifierKeyframePaths.path(head.getString("instance_id"), "intensity")) && result.getMap("properties").has("pose.bones.head"));
+
+        ListType intensity = keyed.getMap(ModifierKeyframePaths.path(arm.getString("instance_id"), "intensity")).getList("keyframes");
+
+        expect("a track of an overlay makes the modifier of its part", intensity.getMap(0).getFloat("value") == 0F && intensity.getMap(1).getFloat("value") == 1F);
+        expect("nothing else is reported", context.getIssues().size() == 1);
+    }
+
+    private static MapType modifier(ListType stack, String type)
+    {
+        for (BaseType entry : stack)
+        {
+            if (entry.asMap().getString("type").equals(type))
+            {
+                return entry.asMap();
+            }
+        }
+
+        return new MapType();
     }
 
     private static MapType entity(MapType keyframes, ListType actions, MigrationContext context)
