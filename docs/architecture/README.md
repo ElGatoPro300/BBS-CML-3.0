@@ -109,6 +109,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [form-shell.md](form-shell.md) | Form palette editor orchestrator + dual-sidebar + R1–R3 peels |
 | [ui-creator.md](ui-creator.md) | UI Creator & Inspector subsystem (modes, canvas, 2D gizmo, export/import) |
 | [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md) | Conversion of BBS FS films to 3.0: what each field and track becomes, what is only reported, and the phases it was written in |
+| [bbs2-film-conversion-blueprint.md](bbs2-film-conversion-blueprint.md) | Conversion of BBS 2 films to 3.0 (proposed): embedded tracks, layers, looping sections, camera clips and filters, phases and open questions |
 
 ## Functional specs (live in BBS CML 2.2)
 
