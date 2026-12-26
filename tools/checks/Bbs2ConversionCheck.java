@@ -23,6 +23,7 @@ public final class Bbs2ConversionCheck
         propsAndStates();
         tracksPosesFormsAndAnchor();
         shadowNameTagAndDeferred();
+        cameraAndRelativeCoordinates();
 
         if (failures > 0)
         {
@@ -217,8 +218,126 @@ public final class Bbs2ConversionCheck
             && keyframes.getMap("shadow_opacity").getList("keyframes").getMap(1).getFloat("value") == 0F);
         expect("animated shadow_size becomes keyframes.shadow_size", keyframes.has("shadow_size"));
         expect("deferred layers reported", reported(context, "unsupported_type", "layers"));
-        expect("deferred relative_coordinates reported", reported(context, "unsupported_type", "relative_coordinates"));
-        expect("deferred bbs:movement reported", reported(context, "unsupported_type", "bbs:movement"));
+        expect("relative_coordinates archived", reported(context, "archived_field", "relative_coordinates"));
+        expect("bbs:movement converted to idle", result.getList("camera").size() == 1
+            && result.getList("camera").getMap(0).getString("type").equals("bbs:idle"));
+    }
+
+    private static void cameraAndRelativeCoordinates()
+    {
+        MapType film = film();
+        MapType relative = new MapType();
+        MapType replay = new MapType();
+        MapType props = new MapType();
+        MapType action = new MapType();
+        MapType staticMove = new MapType();
+        MapType additiveMove = new MapType();
+        MapType orbit = new MapType();
+        MapType forward = new MapType();
+        MapType remapper = new MapType();
+        MapType curve = new MapType();
+        MapType curves = new MapType();
+        MapType envelope = new MapType();
+        MapType orbitOffset = new MapType();
+
+        film.putInt("bbs_format", 3);
+        relative.putDouble("x", 100D);
+        relative.putDouble("y", 50D);
+        relative.putDouble("z", -20D);
+        film.put("relative_coordinates", relative);
+
+        props.putDouble("x", 2D);
+        props.putDouble("y", 3D);
+        props.putDouble("z", 4D);
+        replay.put("props", props);
+        replay.put("form", form("bbs:model"));
+        action.putString("type", "bbs:place_block");
+        action.putDouble("x", 1D);
+        action.putDouble("y", 2D);
+        action.putDouble("z", 3D);
+        ListType actions = new ListType();
+
+        actions.add(action);
+        replay.put("actions", actions);
+        film.getList("replays").add(replay);
+
+        staticMove.putString("type", "bbs:movement");
+        staticMove.putString("uuid", "clip-1");
+        staticMove.putInt("layer", 0);
+        staticMove.putInt("tick", 0);
+        staticMove.putInt("duration", 20);
+        staticMove.putDouble("x", 5D);
+        staticMove.putDouble("y", 6D);
+        staticMove.putDouble("z", 7D);
+        envelope.putBool("enabled", true);
+        envelope.putInt("mode", 3);
+        envelope.put("factor", anim(new DoubleType(1D), channel("double", key(0F, new DoubleType(0D)), key(10F, new DoubleType(1D)))));
+        staticMove.put("envelope", envelope);
+
+        additiveMove.putString("type", "bbs:movement");
+        additiveMove.putInt("layer", 1);
+        additiveMove.putInt("tick", 0);
+        additiveMove.putInt("duration", 20);
+        additiveMove.putInt("active", 0b1111110);
+        additiveMove.put("x", anim(new DoubleType(2D), channel("double", key(0F, new DoubleType(2D)), key(10F, new DoubleType(5D)))));
+
+        orbit.putString("type", "bbs:orbit");
+        orbit.putInt("layer", 2);
+        orbit.putInt("tick", 0);
+        orbit.putInt("duration", 20);
+        orbit.put("yaw", anim(new DoubleType(45D), channel("double", key(0F, new DoubleType(45D)))));
+        orbit.put("distance", new DoubleType(8D));
+        orbitOffset.putDouble("x", 1D);
+        orbitOffset.putDouble("y", 2D);
+        orbitOffset.putDouble("z", 3D);
+        orbit.put("offset", orbitOffset);
+
+        forward.putString("type", "bbs:forward");
+        forward.putInt("layer", 3);
+
+        remapper.putString("type", "bbs:remapper");
+        remapper.putInt("layer", 4);
+        remapper.put("factor", anim(new DoubleType(0D), channel("double", key(0F, new DoubleType(0D)), key(20F, new DoubleType(1D)))));
+
+        curve.putString("type", "bbs:curve");
+        curve.putInt("layer", 5);
+        curves.put("sun_rotation", anim(new DoubleType(10D), channel("double", key(0F, new DoubleType(10D)))));
+        curve.put("curves", curves);
+
+        film.getList("camera").add(staticMove);
+        film.getList("camera").add(additiveMove);
+        film.getList("camera").add(orbit);
+        film.getList("camera").add(forward);
+        film.getList("camera").add(remapper);
+        film.getList("camera").add(curve);
+
+        MigrationContext context = new MigrationContext();
+        MapType result = new Bbs2FilmConverter().convert(film, context);
+        ListType camera = result.getList("camera");
+        MapType outReplay = result.getList("replays").getMap(0);
+
+        expect("replay x shifted by relative_coordinates", outReplay.getMap("keyframes").getMap("x").getList("keyframes").getMap(0).getDouble("value") == 102D);
+        expect("action block x shifted by relative_coordinates", outReplay.getList("actions").getMap(0).getDouble("x") == 101D);
+        expect("static movement becomes idle with uid and shifted point", camera.getMap(0).getString("type").equals("bbs:idle")
+            && camera.getMap(0).getString("uid").equals("clip-1")
+            && camera.getMap(0).getMap("position").getMap("point").getDouble("x") == 105D);
+        expect("envelope mode 3 migrated to keyframes + channel", camera.getMap(0).getMap("envelope").getBool("keyframes")
+            && camera.getMap(0).getMap("envelope").has("channel"));
+        expect("additive movement splits into translate + negated additive keyframe", camera.getMap(1).getString("type").equals("bbs:translate")
+            && camera.getMap(2).getString("type").equals("bbs:keyframe")
+            && camera.getMap(2).getBool("additive")
+            && camera.getMap(2).getMap("x").getList("keyframes").getMap(1).getDouble("value") == -5D);
+        expect("orbit expands to keyframe driver + absolute orbit with untouched offset", camera.getMap(3).getString("type").equals("bbs:keyframe")
+            && camera.getMap(4).getString("type").equals("bbs:orbit")
+            && camera.getMap(4).getBool("absolute")
+            && camera.getMap(4).getMap("offset").getDouble("x") == 1D);
+        expect("layers above expanded clips shifted up without collision", camera.getMap(5).getString("type").equals("bbs:look")
+            && camera.getMap(5).getBool("forward")
+            && camera.getMap(5).getInt("layer") > camera.getMap(4).getInt("layer"));
+        expect("remapper factor moved to channel", camera.getMap(6).getString("type").equals("bbs:remapper")
+            && camera.getMap(6).has("channel"));
+        expect("curve curves moved to channels", camera.getMap(7).getString("type").equals("bbs:curve")
+            && camera.getMap(7).getMap("channels").has("sun_rotation"));
     }
 
     private static MapType film()

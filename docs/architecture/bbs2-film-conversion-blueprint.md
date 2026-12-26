@@ -1,6 +1,6 @@
 # BBS 2 film conversion — blueprint
 
-> **Status:** **B1 done (2026-12-25), ready for B2.** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
+> **Status:** **B2 done (2026-12-25), ready for B3.** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
 
 ## 1. Problem
 
