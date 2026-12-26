@@ -5,11 +5,13 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.forms.AnchorMigrator;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.FsConstraintMerger;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Vector3f;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -47,6 +49,7 @@ public final class Bbs2TrackPaths
     public static void migrate(MapType animation, MapType rootForm, MapType target, MigrationContext context)
     {
         String path = context.getPath();
+        Map<String, Map<String, MapType>> constraints = new LinkedHashMap<>();
 
         for (Map.Entry<String, BaseType> entry : animation)
         {
@@ -62,6 +65,22 @@ public final class Bbs2TrackPaths
             }
 
             ParsedPath parsed = parse(rawPath);
+
+            if (parsed.property.startsWith("constraints/"))
+            {
+                String bone = parsed.property.substring("constraints/".length());
+
+                if (!bone.isEmpty())
+                {
+                    Bbs2Values.normalizeChannel(channel, context);
+                    String targetKey = parsed.partPath.isEmpty() ? "constraints" : parsed.partPath + "/constraints";
+
+                    constraints.computeIfAbsent(targetKey, (id) -> new LinkedHashMap<>()).put(bone, channel);
+                }
+
+                continue;
+            }
+
             MapType form = resolveForm(rootForm, parsed.partPath);
             String mapped = mapProperty(parsed.property, form);
 
@@ -88,6 +107,11 @@ public final class Bbs2TrackPaths
         }
 
         context.path(path);
+
+        for (Map.Entry<String, Map<String, MapType>> entry : constraints.entrySet())
+        {
+            target.put(entry.getKey(), FsConstraintMerger.merge(entry.getValue(), context));
+        }
     }
 
     /** Maps a raw BBS 2 animation path (e.g. {@code pose/head}) to its 3.0 properties key without form-type context. */

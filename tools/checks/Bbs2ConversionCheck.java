@@ -27,6 +27,7 @@ public final class Bbs2ConversionCheck
         cameraAndRelativeCoordinates();
         layersSectionsAndVisibility();
         overlaysAndFilters();
+        solversAndConstraints();
 
         if (failures > 0)
         {
@@ -378,6 +379,73 @@ public final class Bbs2ConversionCheck
             && outFx.getMap("channels").has("bloom.strength")
             && outFx.getMap("channels").has("bloom.threshold"));
         expect("unknown filter reported", reported(context, "unsupported_type", "filter.mystery_fx"));
+    }
+
+    private static void solversAndConstraints()
+    {
+        MapType film = film();
+        MapType replay = new MapType();
+        MapType rootForm = form("bbs:model");
+        MapType ik = new MapType();
+        MapType chains = new MapType();
+        MapType legChain = new MapType();
+        MapType physics = new MapType();
+        MapType physBones = new MapType();
+        MapType cape = new MapType();
+        MapType wind = new MapType();
+        MapType constraints = new MapType();
+        MapType conBones = new MapType();
+        MapType headCon = new MapType();
+        MapType animation = new MapType();
+        MapType conKeyVal = new MapType();
+
+        film.putInt("bbs_format", 3);
+
+        legChain.putString("target", "foot_target");
+        legChain.putInt("chain_length", 2);
+        chains.put("foot", legChain);
+        ik.put("chains", chains);
+
+        cape.putString("end", "cape_tip");
+        cape.putFloat("gravity", 9.8F);
+        physBones.put("cape_root", cape);
+        wind.putFloat("strength", 0.6F);
+        physics.put("bones", physBones);
+        physics.put("wind", wind);
+
+        headCon.putBool("enabled", true);
+        headCon.put("min", vec3(-45F, -60F, -30F));
+        headCon.put("max", vec3(45F, 60F, 30F));
+        conBones.put("head", headCon);
+        constraints.put("bones", conBones);
+
+        rootForm.put("ik", ik);
+        rootForm.put("physics", physics);
+        rootForm.put("constraints", constraints);
+
+        conKeyVal.putBool("enabled", true);
+        conKeyVal.put("min", vec3(-30F, -30F, -30F));
+        conKeyVal.put("max", vec3(30F, 30F, 30F));
+        animation.put("constraints/head", channel("bone_constraint", key(0F, conKeyVal)));
+
+        replay.put("form", rootForm);
+        replay.put("animation", animation);
+        film.getList("replays").add(replay);
+
+        MigrationContext context = new MigrationContext();
+        MapType result = new Bbs2FilmConverter().convert(film, context);
+        MapType outReplay = result.getList("replays").getMap(0);
+        MapType outForm = outReplay.getMap("form");
+        MapType bones = outForm.getMap("bones");
+        MapType props = outReplay.getMap("properties");
+
+        expect("ik moved into bones.foot", !outForm.has("ik") && bones.getMap("foot").getString("ik_target").equals("foot_target"));
+        expect("physics moved into bones.cape_root and form.wind", !outForm.has("physics")
+            && bones.getMap("cape_root").getString("physics_end").equals("cape_tip")
+            && outForm.has("wind"));
+        expect("constraints moved into bones.head", !outForm.has("constraints") && bones.getMap("head").has("constraints"));
+        expect("constraints/<bone> track merged via FsConstraintMerger", props.has("constraints")
+            && props.getMap("constraints").getString("type").equals("bone_constraints"));
     }
 
     private static void cameraAndRelativeCoordinates()

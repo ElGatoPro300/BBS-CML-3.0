@@ -1,6 +1,6 @@
 # BBS 2 film conversion — blueprint
 
-> **Status:** **B5 done (2026-12-25), ready for B6.** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
+> **Status:** **Implemented (B1–B6 complete, 2026-12-25).** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
 
 ## 1. Problem
 
@@ -51,7 +51,7 @@ Goal: a BBS 2 film converted to 3.0 looks the same or nearly the same, and whate
 | Form `pickable`, `additive_color`, framebuffer `specular` | Nothing | Report when changed | Yes |
 | `shader_shadow`; video `video`, `videoOffset`; structure `biome` | `shaderShadow`; `texture`, `video_offset`; text | Rename | None |
 | Structure `center_x/y/z` | Pivot of the transform | As the `origin` of FS | Parts hanging from it, reported |
-| `ik`, `physics`, `constraints` of the form | Fields of `bones.<bone>` | The layout `BoneIKIO` and `BonePhysicsIO` already read. The converter needs its own pure version | To confirm |
+| `ik`, `physics`, `constraints` of the form | Fields of `bones.<bone>` and `wind` | Migrated via `Bbs2SolverMigrator` using `BoneIKIO`, `BonePhysicsIO` and `BoneConstraintsIO` | None expected |
 | `ik_controls`, `physics_controls`, `wind_control` | `ik`, `physics`, `wind` | Rename the track | None |
 | `ik_targets`, `pole_targets`, `physics_targets` | No track for the target | Report | The animation of the target |
 

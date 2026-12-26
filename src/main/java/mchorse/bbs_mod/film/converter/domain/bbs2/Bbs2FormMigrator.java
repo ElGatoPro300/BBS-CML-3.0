@@ -23,8 +23,6 @@ public final class Bbs2FormMigrator
         "additive_color", false
     );
 
-    private static final String[] DEFERRED_SOLVER_FIELDS = {"ik", "physics", "constraints"};
-
     private Bbs2FormMigrator()
     {}
 
@@ -52,21 +50,7 @@ public final class Bbs2FormMigrator
             context.path(path);
         }
 
-        /* B6 will migrate IK, physics and constraints; report them in B1 so nothing is dropped silently. */
-        for (String field : DEFERRED_SOLVER_FIELDS)
-        {
-            if (form.has(field))
-            {
-                BaseType value = form.get(field);
-
-                if (!FsFields.isNeutral(value, ""))
-                {
-                    context.issue("unsupported_type", field);
-                }
-
-                form.remove(field);
-            }
-        }
+        Bbs2SolverMigrator.migrate(form, context);
 
         migrateStates(form, original, context);
         migrateParts(form, original, context);
