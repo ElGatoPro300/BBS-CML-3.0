@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
+import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 
 /**
  * Turns a film of BBS 2 (mod 2.6, format 1-3) into one of 3.0. Pure mapping of data: reading, backups and the report belong to
@@ -16,10 +17,22 @@ public final class Bbs2FilmConverter
 
     private static final String VERSION = "bbs_format";
 
+    private final ImageSizes sizes;
+
     /** The format version the film was saved in; 0 when absent. */
     public static int version(MapType film)
     {
         return film.getInt(VERSION);
+    }
+
+    public Bbs2FilmConverter()
+    {
+        this(ImageSizes.UNKNOWN);
+    }
+
+    public Bbs2FilmConverter(ImageSizes sizes)
+    {
+        this.sizes = sizes == null ? ImageSizes.UNKNOWN : sizes;
     }
 
     /** @param source the film, which is not changed */
@@ -58,7 +71,7 @@ public final class Bbs2FilmConverter
             }
         }
 
-        film.put("camera", Bbs2CameraMigrator.migrate(film.getList("camera"), context));
+        film.put("camera", Bbs2CameraMigrator.migrate(film.getList("camera"), this.sizes, context));
 
         context.path("$");
         Bbs2RelativeCoordinates.apply(film, context);

@@ -1,6 +1,6 @@
 # BBS 2 film conversion — blueprint
 
-> **Status:** **B4 done (2026-12-25), ready for B5.** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
+> **Status:** **B5 done (2026-12-25), ready for B6.** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
 
 ## 1. Problem
 
@@ -78,7 +78,7 @@ Shared types keep their name. In 3.0 most fields of these clips are static, whil
 | Envelope `mode` 3 with a track in `factor` | `keyframes` and `channel` | None |
 | Clip `uuid` | `uid` | None |
 
-The filters have a counterpart by name: exposure, brightness, contrast, hue, saturation, temperature, tint, levels and vibrance → `grade.*`; `bloom`, `vignette`, `chromatic_aberration` → `aberration`, `fish_eye` → `lens`, `colorize` → `gradient`, `pixelize` → `pixelate`. **The names match; the units and formulas have not been compared.** Two filters of the same type, or a different order, may not fit in one `effects` clip.
+The filters map to 3.0 `bbs:effects` channels (`Bbs2FilterMigrator`): `exposure`/`brightness`/`contrast`/`hue`/`saturation`/`temperature`/`tint`/`vibrance`/`levels` → `grade.*`; `bloom` → `bloom.strength/threshold/radius`; `vignette` → `vignette.strength/smoothness/color`; `chromatic_aberration` → `aberration.strength/angle/radius`; `fish_eye` → `lens.distortion/radius_x/radius_y/hardness`; `colorize` → `gradient.strength/color_a/color_b/angle`; `pixelize` → `pixelate.strength/size/colors`. Duplicate filter types in the same clip are reported (`filter.duplicate.<id>`), and unknown filter types are reported (`filter.<id>`).
 
 ## 3. Design
 

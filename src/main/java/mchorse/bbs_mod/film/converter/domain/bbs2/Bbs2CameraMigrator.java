@@ -6,13 +6,13 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsChannels;
+import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -21,15 +21,12 @@ import java.util.TreeMap;
  */
 public final class Bbs2CameraMigrator
 {
-    private static final Set<String> DEFERRED_B5 = Set.of(
-        "bbs:filter", "filter", "bbs:subtitle", "subtitle", "bbs:image", "image", "bbs:video", "video"
-    );
-
     private Bbs2CameraMigrator()
     {}
 
-    public static ListType migrate(ListType clips, MigrationContext context)
+    public static ListType migrate(ListType clips, ImageSizes sizes, MigrationContext context)
     {
+        Bbs2OverlayClipMigrator overlays = new Bbs2OverlayClipMigrator(sizes);
         List<ClipGroup> groups = new ArrayList<>();
 
         for (int i = 0; i < clips.size(); i++)
@@ -48,7 +45,7 @@ public final class Bbs2CameraMigrator
 
             normalizeCommon(clip, context);
 
-            List<MapType> converted = migrateOne(clip, context);
+            List<MapType> converted = migrateOne(clip, overlays, context);
 
             if (!converted.isEmpty())
             {
@@ -135,16 +132,9 @@ public final class Bbs2CameraMigrator
         }
     }
 
-    private static List<MapType> migrateOne(MapType clip, MigrationContext context)
+    private static List<MapType> migrateOne(MapType clip, Bbs2OverlayClipMigrator overlays, MigrationContext context)
     {
         String type = clip.getString("type");
-
-        if (DEFERRED_B5.contains(type))
-        {
-            context.issue("unsupported_type", type);
-
-            return List.of();
-        }
 
         return switch (shortType(type))
         {
@@ -157,6 +147,8 @@ public final class Bbs2CameraMigrator
             case "shake" -> List.of(migrateShake(clip, context));
             case "remapper" -> List.of(migrateRemapper(clip, context));
             case "curve" -> List.of(migrateCurve(clip, context));
+            case "subtitle", "image", "video" -> List.of(overlays.migrate(clip, context));
+            case "filter" -> List.of(Bbs2FilterMigrator.migrate(clip, context));
             default -> List.of(unwrapSimpleClip(clip));
         };
     }

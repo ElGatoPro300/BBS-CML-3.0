@@ -128,7 +128,7 @@ public final class FilmConversionIO
         }
         else if (kind == FilmDetector.Kind.BBS2)
         {
-            converted = new Bbs2FilmConverter().convert(legacy, context);
+            converted = new Bbs2FilmConverter(new AssetImageSizes()).convert(legacy, context);
         }
         else
         {

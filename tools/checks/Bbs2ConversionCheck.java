@@ -8,6 +8,7 @@ import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
 import mchorse.bbs_mod.film.converter.domain.bbs2.Bbs2FilmConverter;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -25,6 +26,7 @@ public final class Bbs2ConversionCheck
         shadowNameTagAndDeferred();
         cameraAndRelativeCoordinates();
         layersSectionsAndVisibility();
+        overlaysAndFilters();
 
         if (failures > 0)
         {
@@ -313,6 +315,69 @@ public final class Bbs2ConversionCheck
             && properties.getMap("visible").getList("keyframes").size() == 3);
         expect("action clips outside visibility range are cut", outReplay.getList("actions").size() == 1
             && outReplay.getList("actions").getMap(0).getInt("tick") == 15);
+    }
+
+    private static void overlaysAndFilters()
+    {
+        ImageSizes sizes = (link) -> link.equals("assets:banner.png") ? new int[] {960, 270} : null;
+        MapType film = film();
+        MapType subtitle = new MapType();
+        MapType subPlacement = new MapType();
+        MapType image = new MapType();
+        MapType imgPlacement = new MapType();
+        MapType filterClip = new MapType();
+        ListType filters = new ListType();
+        MapType exposure = new MapType();
+        MapType bloom = new MapType();
+        MapType unknown = new MapType();
+
+        film.putInt("bbs_format", 3);
+
+        subPlacement.putDouble("offsetX", 40D);
+        subPlacement.putDouble("offsetY", 20D);
+        subPlacement.putDouble("scale", 20D);
+        subtitle.putString("type", "bbs:subtitle");
+        subtitle.putString("title", "Hello");
+        subtitle.put("placement", anim(subPlacement, channel("double", key(0F, subPlacement.copy()))));
+
+        imgPlacement.putDouble("scale", 2D);
+        image.putString("type", "bbs:image");
+        image.put("texture", anim(new StringType("assets:banner.png"), channel("link", key(0F, new StringType("assets:banner.png")))));
+        image.put("placement", imgPlacement);
+
+        exposure.putString("id", "exposure");
+        exposure.put("exposure", anim(new DoubleType(1.5D), channel("double", key(0F, new DoubleType(0D)), key(10F, new DoubleType(1.5D)))));
+        bloom.putString("id", "bloom");
+        bloom.putDouble("strength", 0.8D);
+        bloom.putDouble("threshold", 0.7D);
+        unknown.putString("id", "mystery_fx");
+        filters.add(exposure);
+        filters.add(bloom);
+        filters.add(unknown);
+        filterClip.putString("type", "bbs:filter");
+        filterClip.put("filters", filters);
+
+        film.getList("camera").add(subtitle);
+        film.getList("camera").add(image);
+        film.getList("camera").add(filterClip);
+
+        MigrationContext context = new MigrationContext();
+        MapType result = new Bbs2FilmConverter(sizes).convert(film, context);
+        ListType camera = result.getList("camera");
+        MapType outSub = camera.getMap(0);
+        MapType outImg = camera.getMap(1);
+        MapType outFx = camera.getMap(2);
+
+        expect("subtitle migrated with keyframes enabled", outSub.getString("type").equals("bbs:subtitle")
+            && outSub.getBool("use_keyframes") && outSub.has("kf_x"));
+        expect("image migrated with ImageSizes and texture track", outImg.getString("type").equals("bbs:image")
+            && Math.abs(outImg.getMap("uniform").getDouble("width") - 100D) < 1.0E-4D
+            && outImg.has("kf_texture"));
+        expect("filter clip converted to bbs:effects with grade.exposure and bloom", outFx.getString("type").equals("bbs:effects")
+            && outFx.getMap("channels").has("grade.exposure")
+            && outFx.getMap("channels").has("bloom.strength")
+            && outFx.getMap("channels").has("bloom.threshold"));
+        expect("unknown filter reported", reported(context, "unsupported_type", "filter.mystery_fx"));
     }
 
     private static void cameraAndRelativeCoordinates()
