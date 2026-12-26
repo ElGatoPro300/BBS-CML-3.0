@@ -38,7 +38,7 @@ public final class ReplayMigrator
 
         if (migrated.get("keyframes") instanceof MapType tracks)
         {
-            ActionTrackMigrator.apply(tracks, context);
+            ActionTrackMigrator.apply(tracks, replay.getList("actions"), replay.getBool("actor"), context);
             ShadowTrackMigrator.apply(tracks, context);
         }
 

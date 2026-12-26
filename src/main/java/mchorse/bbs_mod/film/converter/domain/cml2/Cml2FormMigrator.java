@@ -54,6 +54,8 @@ public final class Cml2FormMigrator
         FsFields.drop(form, Cml2FieldRules.unsupported(type), context);
         Cml2FieldRules.unused(type).forEach(form::remove);
         Cml2Colors.form(form, place, modifiers, context);
+        Cml2Shake.form(form, place, modifiers);
+        Cml2Illusion.form(form, place, modifiers, context);
         materials(form);
         visibility(form);
 

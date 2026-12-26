@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.converter.domain.clips;
 
 import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.cml2.Cml2ColorWheels;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.replays.KeyframeChannelMigrator;
 
@@ -44,10 +45,8 @@ public final class ScreenEffectsConsolidator
                 }
                 copy(source, channels, "overlayAlpha", "color.opacity", 0.25D, "double");
                 channels.put("color.tint", KeyframeChannelMigrator.channel(new IntType(source.getInt("overlayColor", -16777216)), "color", 1D));
-                for (String key : Set.of("liftR", "liftG", "liftB", "gammaR", "gammaG", "gammaB", "gainR", "gainG", "gainB"))
-                {
-                    if (source.has(key)) context.issue("approximation", key);
-                }
+                Cml2ColorWheels.migrate(source, channels, context);
+                Cml2ColorWheels.remove(result);
             }
             case "vignette", "grain" ->
             {

@@ -91,6 +91,7 @@ public final class Cml2TrackMigrator
         {
             context.path(path + ".properties" + (prefix.isEmpty() ? "" : "." + prefix.substring(0, prefix.length() - 1)));
             visibility(tracks, prefix);
+            Cml2Shake.tracks(properties, prefix, place(place, prefix), modifiers, tracks.keyed(), context);
         }
 
         for (String key : List.copyOf(properties.keys()))
@@ -116,7 +117,7 @@ public final class Cml2TrackMigrator
         MapType owner = tracks.form() == null ? new MapType() : FormMigrator.owner(tracks.form(), prefix);
         String type = Cml2FieldRules.type(owner);
         List<Cml2FieldRules.Rule> rules = Cml2FieldRules.of(type).get(field);
-        String place = FsModifiers.join(tracks.place(), prefix.isEmpty() ? "" : prefix.substring(0, prefix.length() - 1));
+        String place = place(tracks.place(), prefix);
 
         Cml2Colors.track(key, place, channel, tracks.modifiers(), tracks.keyed(), context);
 
@@ -128,6 +129,11 @@ public final class Cml2TrackMigrator
             {
                 put(properties, prefix + rule.target(), converted(channel, rule, context), context);
             }
+        }
+        else if (Cml2Illusion.isField(field))
+        {
+            properties.remove(key);
+            Cml2Illusion.track(field, channel, owner, place, tracks.modifiers(), tracks.keyed(), context);
         }
         else if (field.startsWith(MATERIAL))
         {
@@ -280,6 +286,11 @@ public final class Cml2TrackMigrator
         }
 
         properties.put(prefix + VISIBLE, result);
+    }
+
+    private static String place(String place, String prefix)
+    {
+        return FsModifiers.join(place, prefix.isEmpty() ? "" : prefix.substring(0, prefix.length() - 1));
     }
 
     /** The body part a track belongs to, by the positions in front of its name, with the slash at the end. */

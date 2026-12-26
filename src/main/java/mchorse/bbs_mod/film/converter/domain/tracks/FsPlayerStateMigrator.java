@@ -100,7 +100,7 @@ public final class FsPlayerStateMigrator
     }
 
     /** With tracks of the player animation the swings come from them too, not from the swipe clips. */
-    private static void swings(MapType keyframes, ListType actions)
+    public static void swings(MapType keyframes, ListType actions)
     {
         Set<Integer> ticks = new HashSet<>();
         int last = 0;

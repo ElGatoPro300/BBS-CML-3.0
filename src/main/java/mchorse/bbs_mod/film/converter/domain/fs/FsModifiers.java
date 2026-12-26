@@ -59,8 +59,12 @@ public final class FsModifiers
      */
     public static boolean key(MapType keyed, MapType modifier, String parameter, MapType channel, Function<BaseType, BaseType> value, MigrationContext context)
     {
-        String path = ModifierKeyframePaths.path(modifier.getString("instance_id"), parameter);
+        return key(keyed, ModifierKeyframePaths.path(modifier.getString("instance_id"), parameter), channel, value, context);
+    }
 
+    /** The same for a track whose path is already known. */
+    public static boolean key(MapType keyed, String path, MapType channel, Function<BaseType, BaseType> value, MigrationContext context)
+    {
         if (keyed.has(path))
         {
             return false;
