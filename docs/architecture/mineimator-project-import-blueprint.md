@@ -189,7 +189,7 @@ Each one compiles and is one commit.
 | ✅ **MI2** | B2 and B3: torso bend in Steve and Alex | At 0 the vertices are identical; at 90° the arms and the head sit where Mine-imator puts them |
 | ✅ **MI3** | Humans, `.mimodel`, hierarchy, camera, importer and report, 22 languages | `bobicraft end` opens as a film with its character and its camera |
 | ✅ **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
-| **MI5** | Mobs from the installation of Mine-imator; B4 and B5 | A project with a zombie opens |
+| ✅ **MI5** | Mobs from the installation of Mine-imator; B4 and B5 | A project with a zombie opens |
 | **MI6** | Baked: paths, look-at, copies, IK (B6), shake, wave, partial `inherit` | Sampled positions match the maths of MICB within 0.05 px |
 | **MI7** | Approximate: camera effects, glow, lights | Compared side by side with a render of Mine-imator |
 
@@ -264,6 +264,17 @@ A parent that is stretched along one axis skews what turns inside of it. A bone 
 Checked without the game. The shapes against the meshes of MICB, 60 of them with random settings: the same places, UVs and number of triangles; the light at the tip of a cone that is inverted differs. The objects of `bobicraft end` at every frame: 0.04 px at worst. A hand-made project has every kind of object, an old schematic and looping sounds. **Not checked in game:** how a block, a text and a scenery look, and where the scenery is centered.
 
 Left out: sceneries taken from a world (only their cache is in the project), repeated sceneries, `.blocks`, block textures of a pack, the outline of a text, the bounce and spin of an item and `backfaces`. `MIX_COLOR` is for MI7.
+
+### MI5: what was written
+
+- `MineimatorCharacters` reads the characters and special blocks from the `.zip` beside the `.midata` and copies the ones a project uses to the library of the person, with their textures. Without the installation they are reported, as before. This mod has none of those files.
+- `MineimatorLook` writes in the copy what the state does: another file, other textures, hidden parts and shapes, colors. The texture sizes become squares, as in Mine-imator, and so do the pictures.
+- A texture of the project is then the only one of the model. Old skins (64×32) get their left arm and leg, also for Steve and Alex.
+- Banners and shields get their patterns, and leather its color. Armor trims are left out.
+- **B4**: `bend_style` is written in the copy of each `.mimodel`, and the reader makes a 4 px curve of the joints without a size. Steve and Alex are copied with `smooth` in their bends.
+- **B5** was already there: the scene adds the bend of the parent and the bone takes the sum.
+
+Checked without the game, with the 98 models of the installation posed at random: every part at 1.05 px of its place at worst, in the ender dragon, and at 0.46 px in the ones that are smaller. The 748 values of their states load, with no texture missing. **Not checked in game**.
 
 ## 5. Risks
 

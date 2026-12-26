@@ -171,16 +171,16 @@ public final class MineimatorFilmBuilder
         form.model.set(model.id());
         form.texture.set(model.texture());
 
-        MineimatorChoice<Link> texture = new MineimatorChoice<>(node, form.texture, node::getTexture, (id) -> this.getTexture(id, model.texture()));
+        MineimatorChoice<Link> texture = new MineimatorChoice<>(node, form.texture, node::getTexture, (id) -> this.getTexture(id, model));
 
         return this.createHost(node, new MineimatorProp(form, new Vector3d(), List.of(texture)), skeleton);
     }
 
-    private Link getTexture(String resource, Link fallback)
+    private Link getTexture(String resource, MineimatorAssets.Rigged model)
     {
-        Link texture = this.assets.getTexture(resource);
+        Link texture = this.assets.getTexture(resource, model.layout());
 
-        return texture == null ? fallback : texture;
+        return texture == null ? model.texture() : texture;
     }
 
     private MineimatorHost createHost(MineimatorNode node, MineimatorProp prop, MineimatorSkeleton skeleton)
@@ -299,9 +299,9 @@ public final class MineimatorFilmBuilder
 
         if (form instanceof ModelForm model && host.skeleton != null)
         {
-            Link texture = model.texture.get();
+            MineimatorAssets.Rigged rigged = this.assets.getModel(host.node.timeline.template());
 
-            this.writePose(replay, model, host.skeleton, (value) -> this.getTexture(host.skeleton.getTexture(value), texture));
+            this.writePose(replay, model, host.skeleton, (value) -> this.getTexture(host.skeleton.getTexture(value), rigged));
         }
 
         host.choices.forEach((choice) -> this.writeChoice(replay, choice));

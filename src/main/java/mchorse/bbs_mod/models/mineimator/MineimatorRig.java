@@ -43,7 +43,7 @@ public record MineimatorRig(Map<String, Part> parts)
     {
         String name = data.has("name") ? data.get("name").getAsString() : "part";
         Vector3f scale = MineimatorValues.vector(data, "scale", 1F).mul(parentScale);
-        BoneBend bend = MineimatorBend.read(data, new JsonObject(), scale, new Matrix4f());
+        BoneBend bend = MineimatorBend.read(data, new JsonObject(), scale, new Matrix4f(), false);
         float length = bend == null ? 0F : MineimatorValues.number(data.getAsJsonObject("bend"), "end_offset", 0F);
 
         parts.putIfAbsent(name, new Part(

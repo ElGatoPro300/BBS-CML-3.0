@@ -9,6 +9,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -17,6 +18,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * What the Mine-imator that a project is saved in knows about Minecraft: which block of the game each of its own is... Only
@@ -26,8 +29,17 @@ final class MineimatorInstallation
 {
     private static final String DATA = "Data/Minecraft";
     private static final String EXTENSION = ".midata";
+    private static final String MODELS = "assets/minecraft/models/";
+    /** The lists of models, with their folders. */
+    private static final Map<String, String> LISTS = Map.of("characters", MODELS + "character/", "special_blocks", MODELS + "special_block/");
+
+    /** What it says of a model, and the folder of its file. */
+    record Entry(JsonObject data, String folder)
+    {}
 
     private final JsonObject data;
+    /** The files of the same version, or {@code null}. */
+    private final Path archive;
 
     /** Looks for it from the folder of a project up, where Mine-imator saves them by default. */
     static MineimatorInstallation find(Path project)
@@ -38,15 +50,15 @@ final class MineimatorInstallation
 
             if (Files.isDirectory(data))
             {
-                return new MineimatorInstallation(read(data));
+                return open(data);
             }
         }
 
-        return new MineimatorInstallation(new JsonObject());
+        return new MineimatorInstallation(new JsonObject(), null);
     }
 
     /** The one of the newest version of Minecraft. */
-    private static JsonObject read(Path folder)
+    private static MineimatorInstallation open(Path folder)
     {
         try (Stream<Path> files = Files.list(folder))
         {
@@ -54,12 +66,20 @@ final class MineimatorInstallation
                 .max(Comparator.comparing(MineimatorInstallation::getVersion, Arrays::compare)).orElse(null);
             JsonElement root = newest == null ? null : JsonParser.parseString(Files.readString(newest));
 
-            return root != null && root.isJsonObject() ? root.getAsJsonObject() : new JsonObject();
+            if (root != null && root.isJsonObject())
+            {
+                String name = newest.getFileName().toString();
+                Path archive = folder.resolve(name.substring(0, name.length() - EXTENSION.length()) + ".zip");
+
+                return new MineimatorInstallation(root.getAsJsonObject(), Files.isRegularFile(archive) ? archive : null);
+            }
         }
         catch (IOException | JsonParseException exception)
         {
-            return new JsonObject();
+            /* The same as if it was not there */
         }
+
+        return new MineimatorInstallation(new JsonObject(), null);
     }
 
     private static int[] getVersion(Path file)
@@ -88,9 +108,92 @@ final class MineimatorInstallation
         return values;
     }
 
-    private MineimatorInstallation(JsonObject data)
+    private MineimatorInstallation(JsonObject data, Path archive)
     {
         this.data = data;
+        this.archive = archive;
+    }
+
+    /** A file of Minecraft, or {@code null}. */
+    byte[] read(String path) throws IOException
+    {
+        if (this.archive == null)
+        {
+            return null;
+        }
+
+        try (ZipFile zip = new ZipFile(this.archive.toFile()))
+        {
+            ZipEntry entry = zip.getEntry(path);
+
+            if (entry == null || entry.isDirectory())
+            {
+                return null;
+            }
+
+            try (InputStream stream = zip.getInputStream(entry))
+            {
+                return stream.readAllBytes();
+            }
+        }
+    }
+
+    /**
+     * A character or a special block, or {@code null} when it is not known.
+     *
+     * @param state takes what it has when the project does not say it
+     */
+    Entry getModel(String name, Map<String, String> state)
+    {
+        for (Map.Entry<String, String> list : LISTS.entrySet())
+        {
+            JsonObject model = this.find(list.getKey(), name);
+
+            if (model != null)
+            {
+                parseState(MineimatorProjectReader.string(model, "default_state", "")).forEach(state::putIfAbsent);
+
+                return new Entry(model, list.getValue());
+            }
+        }
+
+        return null;
+    }
+
+    private JsonObject find(String list, String name)
+    {
+        for (JsonElement element : MineimatorProjectReader.array(this.data, list))
+        {
+            if (element.isJsonObject() && MineimatorProjectReader.string(element.getAsJsonObject(), "name", "").equals(name))
+            {
+                return element.getAsJsonObject();
+            }
+        }
+
+        return null;
+    }
+
+    /** @return {@code #rrggbb} of a color, as {@code dye:red} or by itself, or {@code ""} */
+    String getColor(String name)
+    {
+        String[] parts = name.split(":", 2);
+
+        if (parts.length < 2)
+        {
+            return name.matches("#[0-9a-fA-F]{6}") ? name : "";
+        }
+
+        JsonObject swatch = this.find("swatches", parts[0]);
+
+        for (JsonElement color : swatch == null ? new JsonArray() : MineimatorProjectReader.array(swatch, "colors"))
+        {
+            if (color.isJsonObject() && MineimatorProjectReader.string(color.getAsJsonObject(), "name", "").equals(parts[1]))
+            {
+                return MineimatorProjectReader.string(color.getAsJsonObject(), "value", "");
+            }
+        }
+
+        return "";
     }
 
     /** The texture of a place in the list of items, or {@code ""}. */
@@ -108,21 +211,16 @@ final class MineimatorInstallation
      */
     String getBlock(String name, Map<String, String> state)
     {
-        for (JsonElement element : MineimatorProjectReader.array(this.data, "blocks"))
+        JsonObject block = this.find("blocks", name);
+
+        if (block == null)
         {
-            if (!element.isJsonObject() || !MineimatorProjectReader.string(element.getAsJsonObject(), "name", "").equals(name))
-            {
-                continue;
-            }
-
-            JsonObject block = element.getAsJsonObject();
-
-            parseState(MineimatorProjectReader.string(block, "default_state", "")).forEach(state::putIfAbsent);
-
-            return getId(block.get("id"), state);
+            return null;
         }
 
-        return null;
+        parseState(MineimatorProjectReader.string(block, "default_state", "")).forEach(state::putIfAbsent);
+
+        return getId(block.get("id"), state);
     }
 
     /** @param ids the id, or the state that each one of them is */

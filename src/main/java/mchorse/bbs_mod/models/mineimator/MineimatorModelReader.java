@@ -39,6 +39,8 @@ public final class MineimatorModelReader
     private final Map<String, JsonObject> states;
     private final Set<String> names = new HashSet<>();
     private final boolean wholeUV;
+    /** The style of the joints is of a project and not of a model: the import of a project writes it in its copy. */
+    private final boolean realistic;
 
     public static Result read(byte[] source, MolangParser parser, BufferedImage image)
     {
@@ -58,7 +60,7 @@ public final class MineimatorModelReader
         model.textureWidth = size.size() >= 2 ? size.get(0).getAsInt() : image == null ? 64 : image.getWidth();
         model.textureHeight = size.size() >= 2 ? size.get(1).getAsInt() : image == null ? 64 : image.getHeight();
         if (model.textureWidth <= 0 || model.textureHeight <= 0) throw new IllegalArgumentException("Invalid Mine-imator texture dimensions");
-        MineimatorModelReader reader = new MineimatorModelReader(states, images, MineimatorValues.flag(document, "floor_box_uvs", false));
+        MineimatorModelReader reader = new MineimatorModelReader(states, images, MineimatorValues.flag(document, "floor_box_uvs", false), document.has("bend_style") && document.get("bend_style").getAsString().equals("realistic"));
         String rootName = document.has("texture") ? document.get("texture").getAsString().replace('\\', '/') : "";
         MineimatorTexture material = new MineimatorTexture(rootName, model.textureWidth, model.textureHeight, image);
         Vector3f scale = MineimatorValues.vector(document, "scale", 1F);
@@ -72,11 +74,12 @@ public final class MineimatorModelReader
         return new Result(model, rootName, Map.copyOf(reader.textures), Map.copyOf(reader.textureOwners));
     }
 
-    private MineimatorModelReader(Map<String, JsonObject> states, Function<String, BufferedImage> images, boolean wholeUV)
+    private MineimatorModelReader(Map<String, JsonObject> states, Function<String, BufferedImage> images, boolean wholeUV, boolean realistic)
     {
         this.states = states;
         this.images = images;
         this.wholeUV = wholeUV;
+        this.realistic = realistic;
     }
 
     private ModelGroup group(JsonObject part, Vector3f parentScale, Frame parent, Color parentColor, boolean parentVisible, MineimatorTexture inherited)
@@ -103,7 +106,7 @@ public final class MineimatorModelReader
         group.initial.pivot.set(pivot);
 
         /* The geometry is made straight: the bend turns it, with its rest angle, when it is drawn */
-        group.importedJoint = MineimatorBend.read(part, state, scale, frame.getRotation());
+        group.importedJoint = MineimatorBend.read(part, state, scale, frame.getRotation(), this.realistic);
         group.importedFollow = MineimatorValues.flag(state,"LOCK_BEND",MineimatorValues.flag(part,"lock_bend",true));
         group.joint = group.importedJoint;
         group.followsBend = group.importedFollow;

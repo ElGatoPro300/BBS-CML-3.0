@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorHumans;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
@@ -7,6 +8,7 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorShapes;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
+import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 
 import org.joml.Vector3d;
@@ -19,6 +21,8 @@ import com.google.gson.JsonParser;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -45,14 +49,25 @@ public final class MineimatorAssets
      * @param id how a form names it
      * @param texture the one of the template, or {@code null} for the one of the model
      * @param stand not {@code null} when it is a model of this mod instead of the one of the project
+     * @param layout how the textures that it wears have to be
      */
-    public record Rigged(String id, MineimatorRig rig, Link texture, MineimatorSkeleton.Stand stand)
+    public record Rigged(String id, MineimatorRig rig, Link texture, MineimatorSkeleton.Stand stand, Layout layout)
     {}
+
+    enum Layout
+    {
+        /** As the file is. */
+        FILE,
+        SQUARE,
+        /** The skin of a person, with both layers. */
+        PLAYER
+    }
 
     private final MineimatorProject project;
     private final MineimatorFiles files;
     private final MineimatorInstallation installation;
     private final MineimatorSceneries sceneries;
+    private final MineimatorCharacters characters;
     private final MineimatorReport report;
     private final Map<String, Rigged> models = new HashMap<>();
     /** The path of the copy of each resource, or {@code ""} when there is none. */
@@ -72,6 +87,7 @@ public final class MineimatorAssets
         this.installation = MineimatorInstallation.find(folder);
         this.report = report;
         this.sceneries = new MineimatorSceneries(project, this.files, report);
+        this.characters = new MineimatorCharacters(this.installation, this.files, project.realistic());
 
         for (Map.Entry<String, JsonObject> entry : project.templates().entrySet())
         {
@@ -132,6 +148,11 @@ public final class MineimatorAssets
     /** The texture of a resource, or {@code null}. */
     public Link getTexture(String resource)
     {
+        return this.getTexture(resource, Layout.FILE);
+    }
+
+    Link getTexture(String resource, Layout layout)
+    {
         JsonObject data = resource == null ? null : this.project.resources().get(resource);
 
         if (data == null || !IMAGES.contains(getText(data, "type")))
@@ -139,7 +160,7 @@ public final class MineimatorAssets
             return null;
         }
 
-        String copy = this.copies.computeIfAbsent(resource, (key) -> this.copyTexture(data));
+        String copy = this.copies.computeIfAbsent(resource + "@" + layout, (key) -> this.copyTexture(data, layout));
 
         return copy.isEmpty() ? null : Link.assets(copy);
     }
@@ -218,12 +239,12 @@ public final class MineimatorAssets
     private Rigged readModel(JsonObject template)
     {
         JsonObject state = template.has("model") && template.get("model").isJsonObject() ? template.getAsJsonObject("model") : null;
-        Link texture = this.getTexture(getText(template, "model_tex"));
+        String skin = getText(template, "model_tex");
 
         if (state != null)
         {
             /* The models of Minecraft are not in the project. The ones of people are the ones of this mod */
-            return getText(state, "name").equals(MineimatorHumans.NAME) ? createHuman(state, texture) : null;
+            return getText(state, "name").equals(MineimatorHumans.NAME) ? this.createHuman(state, this.getTexture(skin, Layout.PLAYER)) : this.createCharacter(template, this.getTexture(skin, Layout.SQUARE));
         }
 
         String resource = getText(template, "model");
@@ -236,10 +257,25 @@ public final class MineimatorAssets
 
         String copy = this.copies.computeIfAbsent(resource, (key) -> this.copyModel(resource, data));
 
-        return copy.isEmpty() ? null : new Rigged(copy, this.rigs.get(resource), texture, null);
+        return copy.isEmpty() ? null : new Rigged(copy, this.rigs.get(resource), this.getTexture(skin), null, Layout.FILE);
     }
 
-    private static Rigged createHuman(JsonObject model, Link texture)
+    /** A character or a special block, or {@code null} when the installation is not there. */
+    private Rigged createCharacter(JsonObject template, Link texture)
+    {
+        try
+        {
+            String id = this.characters.create(template, texture != null);
+
+            return id == null ? null : new Rigged(id, MineimatorRig.read(this.characters.getText(id)), texture, null, Layout.SQUARE);
+        }
+        catch (IOException exception)
+        {
+            return null;
+        }
+    }
+
+    private Rigged createHuman(JsonObject model, Link texture)
     {
         JsonObject state = model.has("state") && model.get("state").isJsonObject() ? model.getAsJsonObject("state") : new JsonObject();
         boolean slim = getText(state, "type").equals("slim");
@@ -250,7 +286,65 @@ public final class MineimatorAssets
             texture = new Link("minecraft", "textures/entity/player/" + (slim ? "slim/" : "wide/") + variant + ".png");
         }
 
-        return new Rigged(slim ? "player/alex" : "player/steve", MineimatorHumans.createRig(slim), texture, MineimatorHumans.createStand());
+        return new Rigged(this.getHuman(slim ? "player/alex" : "player/steve"), MineimatorHumans.createRig(slim), texture, MineimatorHumans.createStand(), Layout.PLAYER);
+    }
+
+    /** In the realistic style, the elbows and knees of a person are curves: a copy of the model of this mod says so. */
+    private String getHuman(String id)
+    {
+        AssetProvider provider = BBSMod.getProvider();
+
+        if (!this.project.realistic() || provider == null)
+        {
+            return id;
+        }
+
+        return this.copies.computeIfAbsent("model@" + id, (key) ->
+        {
+            try
+            {
+                return this.copyHuman(provider, id);
+            }
+            catch (IOException | JsonParseException | IllegalStateException exception)
+            {
+                return id;
+            }
+        });
+    }
+
+    private String copyHuman(AssetProvider provider, String id) throws IOException
+    {
+        String folder = MODELS + id + "/";
+        String name = this.files.createName(MODELS, id.substring(id.indexOf('/') + 1));
+
+        for (Link link : provider.getLinksFromPath(Link.assets(folder), true))
+        {
+            if (link.path.endsWith("/") || !link.path.startsWith(folder))
+            {
+                continue;
+            }
+
+            String path = MODELS + name + "/" + link.path.substring(folder.length());
+
+            try (InputStream stream = provider.getAsset(link))
+            {
+                byte[] bytes = stream.readAllBytes();
+
+                if (link.path.equals(folder + "config.json"))
+                {
+                    JsonObject config = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
+
+                    MineimatorProjectReader.object(config, "bends").entrySet().forEach((bend) -> bend.getValue().getAsJsonObject().addProperty("smooth", true));
+                    this.files.write(path, config.toString());
+                }
+                else
+                {
+                    Files.write(this.files.create(path), bytes);
+                }
+            }
+        }
+
+        return name;
     }
 
     private String copyModel(String resource, JsonObject data)
@@ -283,7 +377,17 @@ public final class MineimatorAssets
 
             String id = this.files.createName(MODELS, file.getFileName().toString());
 
-            this.files.copy(file, MODELS + id + "/model" + MODEL);
+            if (this.project.realistic())
+            {
+                JsonObject model = JsonParser.parseString(text).getAsJsonObject();
+
+                model.addProperty("bend_style", "realistic");
+                this.files.write(MODELS + id + "/model" + MODEL, model.toString());
+            }
+            else
+            {
+                this.files.copy(file, MODELS + id + "/model" + MODEL);
+            }
 
             for (String image : images)
             {
@@ -332,7 +436,7 @@ public final class MineimatorAssets
         }
     }
 
-    private String copyTexture(JsonObject data)
+    private String copyTexture(JsonObject data, Layout layout)
     {
         String filename = getText(data, "filename");
         Path file = this.files.find(filename);
@@ -343,7 +447,7 @@ public final class MineimatorAssets
             {
                 String path = TEXTURES + this.files.createName(TEXTURES, file.getFileName().toString()) + ".png";
 
-                this.files.copy(file, path);
+                this.copyTexture(file, path, layout);
 
                 return path;
             }
@@ -356,6 +460,21 @@ public final class MineimatorAssets
         this.report.add(MineimatorReport.Reason.MISSING_FILE, filename);
 
         return "";
+    }
+
+    private void copyTexture(Path file, String path, Layout layout) throws IOException
+    {
+        BufferedImage image = layout == Layout.FILE ? null : ImageIO.read(file.toFile());
+        BufferedImage result = image == null ? null : layout == Layout.PLAYER ? MineimatorImages.createSkin(image) : MineimatorImages.square(image);
+
+        if (result == image)
+        {
+            this.files.copy(file, path);
+        }
+        else
+        {
+            ImageIO.write(result, "png", this.files.create(path).toFile());
+        }
     }
 
     static String getText(JsonObject object, String key)
