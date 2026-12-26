@@ -61,6 +61,8 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
         {
             case "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start" -> SmearLabels.own(paramId);
             case "copy_delay" -> SmearLabels.own("copies_separation");
+            case "copy_max_separation" -> UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION;
+            case "copy_dissolve" -> SmearLabels.own("copies_dissolve");
             case "copy_opacity" -> SmearLabels.own("copies_opacity");
             case "copy_scale" -> SmearLabels.own("copies_scale");
             case "block_size" -> SmearLabels.blockSize();

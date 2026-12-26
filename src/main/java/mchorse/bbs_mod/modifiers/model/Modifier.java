@@ -5,7 +5,9 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderMute;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.resources.Link;
@@ -149,6 +151,14 @@ public abstract class Modifier extends ValueGroup
     protected boolean keyedFlag(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String param, float tick, boolean stored)
     {
         return ModifierParamResolver.resolveBooleanHost(context, maps, this.instanceId.get(), param, tick, stored);
+    }
+
+    /** Whether a parameter that does nothing at 0 may do something at some moment: by its stored value, its keys or a rule. */
+    protected boolean mayAct(ModifierKeyframeMaps maps, String param, ValueFloat stored)
+    {
+        ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
+
+        return stored.get() > 0F || maps != null && maps.decides(ModifierKeyframePaths.path(this.instanceId.get(), param)) || overrides != null && overrides.has(this.instanceId.get(), param);
     }
 
     /** The envelope at a tick (keyed, driven by a rule, or the stored value), between 0 and 1. */

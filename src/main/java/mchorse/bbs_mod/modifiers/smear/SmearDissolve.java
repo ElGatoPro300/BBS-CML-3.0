@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.smear;
 
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
@@ -70,13 +72,38 @@ public record SmearDissolve(float amount, float start, float size, int seed)
      * @param box    the one of the limb. Both sides of something thin lose the same blocks: with one hole behind another there would be almost none to see through
      * @return the block is gone when more than this are, 0 to 1
      */
-    float noise(Vector3f point, Vector3f normal, AABB box)
+    private float noise(Vector3f point, Vector3f normal, AABB box)
     {
         int across = new Vector3f(normal).absolute().maxComponent();
         double thickness = across == 0 ? box.w : across == 1 ? box.h : box.d;
         int side = across * 2 + (normal.get(across) < 0F && thickness > THIN ? 1 : 0);
 
         return TextureTweenMask.blockNoise(this.place(point, (across + 1) % 3) + side * APART, this.place(point, (across + 2) % 3), this.seed);
+    }
+
+    /**
+     * @param sticks whether what hangs from a limb loses the blocks the limb has there
+     * @param part   how many of the blocks there are gone, 0 to 1
+     */
+    boolean keeps(GeometryBlock block, BoneDeform bone, boolean sticks, float part)
+    {
+        BoneDeform limb = sticks && bone.limb() != null ? bone.limb() : bone;
+        Vector3f point = new Vector3f();
+        Vector3f normal = new Vector3f();
+
+        if (block.rest() == null || limb != bone)
+        {
+            bone.toRoot().transformPosition(block.centre(), point);
+            bone.toRoot().transformDirection(block.normal(), normal);
+            limb.rest(point, normal);
+        }
+        else
+        {
+            point.set(block.rest().point());
+            normal.set(block.rest().normal());
+        }
+
+        return this.noise(point, normal, limb.body().box()) >= part;
     }
 
     private int place(Vector3f point, int axis)

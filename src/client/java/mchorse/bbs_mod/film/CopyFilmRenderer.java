@@ -113,7 +113,7 @@ public final class CopyFilmRenderer
         {
             Replay replay = context.replay;
             ModifierKeyframeMaps maps = replay.modifierKeyframes;
-            CopyTravels axes = new CopyTravels((t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance), source.generators());
+            CopyTravels axes = new CopyTravels((t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance), source.generators(), maps);
             CopyEnvironment environment = new CopyEnvironment(
                 axes,
                 CopyAdapters.formSize(source.form()),

@@ -126,7 +126,7 @@ public final class CopyLiveRenderer
         /* The position the original is drawn at is the interpolation up to tick age - 1 + partial. */
         float now = living.age - 1F + partial;
         CopyGenerator generator = source.generator();
-        CopyTravels axes = new CopyTravels((t, distance) -> distance ? state.pathAxis() : constantDensity(t), trails);
+        CopyTravels axes = new CopyTravels((t, distance) -> distance ? state.pathAxis() : constantDensity(t), trails, null);
         CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(source.form()), null).with(source.form(), CopyAdapters.BONES);
         List<CopyNesting.Level> levels = CopyAdapters.levels(
             trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment

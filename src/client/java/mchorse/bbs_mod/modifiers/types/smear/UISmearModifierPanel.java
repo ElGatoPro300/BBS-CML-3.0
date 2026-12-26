@@ -55,6 +55,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private final UITrackpad copyDelay;
     private final UITrackpad copyOpacity;
     private final UITrackpad copyScale;
+    private final UITrackpad copyDissolve;
+    private final UITrackpad copyMaxSeparation;
+    private final UIText noCopyDissolve = new UIText().color(Colors.ORANGE, true);
     private final UIButton copyLimbs = new UIButton(SmearLabels.own("copy_limbs_same"), (b) -> this.openCopyLimbs());
     private final UIToggle copyHideStill;
     private final UIToggle copyShadows;
@@ -135,6 +138,8 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.copyDelay = this.number("copy_delay", (smear) -> smear.copyDelay).limit(0D);
         this.copyOpacity = this.number("copy_opacity", (smear) -> smear.copyOpacity).limit(0D, 1D);
         this.copyScale = this.number("copy_scale", (smear) -> smear.copyScale).limit(0D);
+        this.copyDissolve = this.number("copy_dissolve", (smear) -> smear.copyDissolve).limit(0D, 1D);
+        this.copyMaxSeparation = this.number("copy_max_separation", (smear) -> smear.copyMaxSeparation).limit(0D);
         this.copyLimbs.tooltip(SmearLabels.own("copy_limbs_intro"));
         this.copyHideStill = this.stored(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (smear) -> smear.copyHideStill);
         this.copyHideStill.tooltip(SmearLabels.tip("copy_hide_still"), Direction.BOTTOM);
@@ -213,8 +218,11 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.copiesRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies),
             UI.labelRow(SmearLabels.own("copies_separation"), this.copyDelay),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION, this.copyMaxSeparation),
             UI.labelRow(SmearLabels.own("copies_opacity"), this.copyOpacity),
             UI.labelRow(SmearLabels.own("copies_scale"), this.copyScale),
+            UI.labelRow(SmearLabels.own("copies_dissolve"), this.copyDissolve),
+            this.noCopyDissolve,
             this.copyLimbs,
             this.copyHideStill,
             this.copyShadows
@@ -275,12 +283,16 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     }
 
     /** With none there is nothing to say about them, and with a direction by hand they are not apart in time. */
-    private boolean showsCopiesRow(UIElement row)
+    private boolean showsCopiesRow(UIElement row, boolean noMesh)
     {
-        boolean first = row == this.copiesRows[0];
-        boolean inTime = row == this.copiesRows[1] || row == this.copyHideStill;
+        if (row == this.copiesRows[0] || this.smear.copies.get() == 0)
+        {
+            return row == this.copiesRows[0];
+        }
 
-        return first || this.smear.copies.get() > 0 && !(inTime && this.smear.manual.get());
+        boolean inTime = row == this.copiesRows[1] || row == this.copiesRows[2] || row == this.copyHideStill;
+
+        return row == this.noCopyDissolve ? noMesh : !(inTime && this.smear.manual.get());
     }
 
     @Override
@@ -302,11 +314,12 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 
         this.onlySimple.text(SmearLabels.own(rigid == Rigid.SIZE ? "too_big" : "only_simple"));
         this.noDissolve.text(SmearLabels.own(rigid == Rigid.SIZE ? "too_big" : "no_dissolve"));
+        this.noCopyDissolve.text(SmearLabels.own(rigid == Rigid.SIZE ? "too_big" : "no_dissolve"));
 
         boolean changed = this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> curved && noMesh || row != this.onlySimple);
 
         changed |= this.modeRows.layout(this.raggedSection, this.raggedRows, (row) -> (curved || !this.curvedRows.contains(row)) && (noMesh || row != this.noDissolve));
-        changed |= this.modeRows.layout(this.copiesSection, this.copiesRows, this::showsCopiesRow);
+        changed |= this.modeRows.layout(this.copiesSection, this.copiesRows, (row) -> this.showsCopiesRow(row, noMesh));
 
         if (changed)
         {
@@ -340,6 +353,8 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.copyDelay.setValue(this.read("copy_delay", this.smear.copyDelay));
         this.copyOpacity.setValue(this.read("copy_opacity", this.smear.copyOpacity));
         this.copyScale.setValue(this.read("copy_scale", this.smear.copyScale));
+        this.copyDissolve.setValue(this.read("copy_dissolve", this.smear.copyDissolve));
+        this.copyMaxSeparation.setValue(this.read("copy_max_separation", this.smear.copyMaxSeparation));
         this.copyHideStill.setValue(this.smear.copyHideStill.get());
         this.copyShadows.setValue(this.smear.copyShadows.get());
         this.syncCopyLimbs();

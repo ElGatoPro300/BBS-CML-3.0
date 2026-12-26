@@ -1827,6 +1827,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_LIVE_RULE_INACTIVE = L10n.lang("bbs.ui.forms.editors.modifiers.live.rule.inactive");
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.phase");
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.phase_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.max_separation");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.max_separation_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_COPIES = L10n.lang("bbs.ui.forms.editors.modifiers.trail.copies");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.copies_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_DELAY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.delay");

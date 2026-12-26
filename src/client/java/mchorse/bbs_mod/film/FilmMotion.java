@@ -23,10 +23,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
@@ -50,7 +50,7 @@ final class FilmMotion
     private final boolean shapes;
     private final ActorPlace place;
     /** The moments of the copies that are drawn, with the past each one has. */
-    private final Map<Double, MotionScene> copies = new HashMap<>();
+    private final TreeMap<Double, MotionScene> copies = new TreeMap<>();
     private MotionScene scene;
     private boolean found;
 
@@ -116,11 +116,14 @@ final class FilmMotion
     /**
      * The draw of a copy comes next; it is closed with {@link MotionBakes#end}.
      *
-     * @param time one of the moments given to {@link #find}
+     * @param time one of the moments given to {@link #find}, or one between them: a copy that comes closer than it was thought, once it is known how far its limbs went
      */
     void beginCopy(double time, MotionScene.Copy copy)
     {
-        MotionBakes.beginCopy(this.form, this.copies.getOrDefault(time, this.scene).of(copy));
+        Map.Entry<Double, MotionScene> known = this.copies.floorEntry(time);
+
+        /* What is known of the past of an older one goes for this one too */
+        MotionBakes.beginCopy(this.form, (known == null ? this.scene : known.getValue().at(time)).of(copy));
     }
 
     private ActorPlace place(Matrix4f target, float groupTick)

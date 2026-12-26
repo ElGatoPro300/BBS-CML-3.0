@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesTable;
@@ -44,17 +45,17 @@ public final class MotionBakes
     {
         float window = drawnWindow(root);
 
-        return window < 0F && ModifiersFeatures.isEnabled() && (measures(root) || measures(root.modifierPlayback.getContextModifiers())) ? 0F : window;
+        return window < 0F && ModifiersFeatures.isEnabled() && (measures(root, root.modifierPlayback.getMaps()) || measures(root.modifierPlayback.getContextModifiers(), root.modifierPlayback.getMaps())) ? 0F : window;
     }
 
-    private static boolean measures(Form form)
+    private static boolean measures(Form form, ModifierKeyframeMaps maps)
     {
-        return measures(form.modifiers) || form.parts.getAllTyped().stream().anyMatch((part) -> part.getForm() != null && measures(part.getForm()));
+        return measures(form.modifiers, maps) || form.parts.getAllTyped().stream().anyMatch((part) -> part.getForm() != null && measures(part.getForm(), maps));
     }
 
-    private static boolean measures(ModifierStack stack)
+    private static boolean measures(ModifierStack stack, ModifierKeyframeMaps maps)
     {
-        return stack != null && stack.getAllTyped().stream().anyMatch((modifier) -> modifier instanceof CopyGenerator generator && generator.keepsLimbs());
+        return stack != null && stack.getAllTyped().stream().anyMatch((modifier) -> modifier instanceof CopyGenerator generator && generator.keepsLimbs(maps));
     }
 
     /**

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -37,13 +38,13 @@ public final class CopyTravels implements TrailAxisProvider
     }
 
     /** @return the bones that were chosen by themselves; what is only brought along goes with them. All the ones of the form when there is no choice to make */
-    private static Map<Form, Set<String>> bonesOf(Form form, CopyReach reach)
+    private static Map<Form, Set<String>> bonesOf(Form form, CopyReach reach, boolean bodyParts)
     {
         Map<Form, Set<String>> bones = new IdentityHashMap<>();
 
         if (reach == null)
         {
-            bones.put(form, new HashSet<>(FormUtilsClient.getBones(form)));
+            collectBones(form, bodyParts, bones);
 
             return bones;
         }
@@ -67,13 +68,29 @@ public final class CopyTravels implements TrailAxisProvider
         return bones;
     }
 
-    public CopyTravels(TrailAxisProvider axes, List<CopyGenerator> generators)
+    /** A form without bones goes as its base transform does. */
+    private static void collectBones(Form form, boolean bodyParts, Map<Form, Set<String>> out)
+    {
+        List<String> bones = FormUtilsClient.getBones(form);
+
+        out.put(form, bones.isEmpty() ? Set.of(PieceReach.FORM) : new HashSet<>(bones));
+
+        for (BodyPart part : bodyParts ? form.parts.getAllTyped() : List.<BodyPart>of())
+        {
+            if (part.getForm() != null)
+            {
+                collectBones(part.getForm(), true, out);
+            }
+        }
+    }
+
+    public CopyTravels(TrailAxisProvider axes, List<CopyGenerator> generators, ModifierKeyframeMaps maps)
     {
         this.axes = axes;
 
         for (CopyGenerator generator : generators)
         {
-            if (generator.measuresLimbs())
+            if (generator.measuresLimbs(maps))
             {
                 this.measuring.add(generator);
             }
@@ -97,7 +114,7 @@ public final class CopyTravels implements TrailAxisProvider
     {
         for (CopyGenerator generator : this.measuring)
         {
-            this.travels.put(generator, source.of(bonesOf(form, CopyLimbFilter.reach(from, generator, form, context, maps, tick)), generator.measuredFrame(), generator.cutDistance()));
+            this.travels.put(generator, source.of(bonesOf(form, CopyLimbFilter.reach(from, generator, form, context, maps, tick), generator.copiesBodyParts(context, maps, tick)), generator.measuredFrame(), generator.cutDistance()));
         }
     }
 

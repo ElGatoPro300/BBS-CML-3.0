@@ -51,6 +51,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UIToggle entryKeyed;
     public final UIToggle exitKeyed;
     public final UITrackpad delay;
+    public final UITrackpad maxSeparation;
     public final UITrackpad minOpacity;
     public final UIButton fadeCurve;
     public final UIToggle fadeKeyed;
@@ -73,6 +74,7 @@ public class UITrailModifierPanel extends UIModifierPanel
 
     private TrailModifier trail;
     private UIElement delayRow;
+    private UIElement maxSeparationRow;
     private UIElement freezeIntervalRow;
     private UIElement maxLifeRow;
     private UIElement lifeFadeRow;
@@ -161,6 +163,12 @@ public class UITrailModifierPanel extends UIModifierPanel
             {
                 this.trail.fadeCurveKeyed.set(b.getValue());
             }
+        });
+
+        this.maxSeparation = this.keyedFloat(TrailModifier.class, "max_separation", (t, v) ->
+        {
+            t.maxSeparation.set(v);
+            this.syncTravelRows();
         });
 
         this.minDistance = this.keyedFloat(TrailModifier.class, "min_distance", (t, v) -> t.minDistance.set(v));
@@ -271,6 +279,8 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.delay.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP, Direction.BOTTOM);
         this.minOpacity.limit(0D, 1D);
         this.fadeCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.fadeCurve));
+        this.maxSeparation.limit(0D);
+        this.maxSeparation.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION_TOOLTIP, Direction.BOTTOM);
         this.minDistance.limit(0D);
         this.minDistance.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE_TOOLTIP, Direction.BOTTOM);
         this.distanceFade.limit(0D);
@@ -334,6 +344,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     protected void addTypeControls()
     {
         this.delayRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY, this.delay);
+        this.maxSeparationRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION, this.maxSeparation);
         this.distanceRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE, this.distance);
         this.breakRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_BREAK_DISTANCE, this.breakDistance);
         this.lookbackRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LOOKBACK, this.lookback);
@@ -397,6 +408,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.delay.setValue(this.readFloat("delay", this.trail.delay.get()));
         this.minOpacity.setValue(this.readFloat("min_opacity", this.trail.minOpacity.get()));
         this.fadeKeyed.setValue(this.trail.fadeCurveKeyed.get());
+        this.maxSeparation.setValue(this.readFloat("max_separation", this.trail.maxSeparation.get()));
         this.minDistance.setValue(this.readFloat("min_distance", this.trail.minDistance.get()));
         this.distanceFade.setValue(this.readFloat("distance_fade", this.trail.distanceFade.get()));
         this.hideWhenStill.setValue(this.trail.hideWhenStill.get());
@@ -426,10 +438,10 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.rebuildSpacingSections();
     }
 
-    /** The way of the limbs only counts to hide the copies. */
+    /** The way of the limbs only counts to hide the copies, or to keep them close. */
     private void syncTravelRows()
     {
-        boolean limbs = this.trail != null && this.trail.hideWhenStill.get();
+        boolean limbs = this.trail != null && (this.trail.hideWhenStill.get() || this.trail.measuresSeparation(this.animatableSink == null ? null : this.animatableSink.getMaps()));
 
         if (this.modeRows.layout(this.travelSection, this.travelRows, (row) -> limbs || row != this.limbTravel))
         {
@@ -503,7 +515,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         }
         else
         {
-            this.copiesSection.fields.add(this.delayRow);
+            this.copiesSection.fields.add(this.delayRow, this.maxSeparationRow);
         }
 
         this.copiesSection.fields.add(

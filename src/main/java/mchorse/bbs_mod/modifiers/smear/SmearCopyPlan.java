@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyLocalOffset;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
+import mchorse.bbs_mod.modifiers.trail.CopySeparation;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailHost;
@@ -31,15 +32,16 @@ import java.util.Set;
  * @param scale     the size of the last copy
  * @param strength  times the opacity of all of them, 0 to 1
  * @param hideStill whether one is only seen once its limbs have moved away from it
+ * @param apart     the most one gets apart from the next, in blocks; 0 is no limit
  * @param frame     which motion counts: with less than all of it they go with the actor
  */
-record SmearCopyPlan(int copies, float delay, float opacity, float scale, float strength, boolean hideStill, boolean shadows, MotionFrame frame)
+record SmearCopyPlan(int copies, float delay, float opacity, float scale, float strength, boolean hideStill, boolean shadows, float apart, MotionFrame frame)
 {
     /** A shorter direction (blocks) says nothing. */
     private static final float NOTHING = 1.0E-4F;
 
     /** The way of the limbs of the ones that hide, on the clock of the copies. */
-    private record Host(String generatorId, double firstTick, TrailAxis travelAxis) implements TrailHost
+    private record Host(String generatorId, double firstTick, TrailAxis travelAxis, CopySeparation separation) implements TrailHost
     {
         @Override
         public boolean freezeAt(double time)
@@ -80,12 +82,12 @@ record SmearCopyPlan(int copies, float delay, float opacity, float scale, float 
 
     /**
      * @param limbs  the chosen limbs that hang from no other of them; {@code null} for the whole form
-     * @param travel how far the limbs went, or {@code null} when it is not known: then none hides
+     * @param travel how far the limbs went, or {@code null} when it is not known: then none hides nor comes closer
      */
     CopyNesting.Level inTime(String generator, double firstTick, Set<String> limbs, TrailAxis travel)
     {
         TrailSettings settings = this.settings();
-        Host host = new Host(generator, firstTick, travel);
+        Host host = new Host(generator, firstTick, travel, CopySeparation.of(travel, this.apart));
 
         return new CopyNesting.Level((tick, parent) -> this.resized(TrailPlanner.plan(settings, host, tick, parent), limbs), settings.window());
     }
@@ -95,15 +97,15 @@ record SmearCopyPlan(int copies, float delay, float opacity, float scale, float 
      * @param world whether it is of the world, or turns with the form
      * @param form  what is copied, or {@code null} when it is not known
      */
-    CopyNesting.Level byHand(Vector3f way, boolean world, Form form, Set<String> limbs)
+    CopyNesting.Level byHand(String generator, Vector3f way, boolean world, Form form, Set<String> limbs)
     {
         Vector3f behind = world ? way : turned(way, form);
 
-        return new CopyNesting.Level((tick, parent) -> this.resized(this.along(behind, world, tick, parent), limbs), 0D);
+        return new CopyNesting.Level((tick, parent) -> this.resized(this.along(generator, behind, world, tick, parent), limbs), 0D);
     }
 
     /** All of them show the form as it is now. */
-    private List<CopyInstance> along(Vector3f way, boolean world, double tick, InstanceContext parent)
+    private List<CopyInstance> along(String generator, Vector3f way, boolean world, double tick, InstanceContext parent)
     {
         TrailSettings settings = this.settings();
         List<CopyInstance> instances = new ArrayList<>();
@@ -117,7 +119,7 @@ record SmearCopyPlan(int copies, float delay, float opacity, float scale, float 
 
             instances.add(new CopyInstance(
                 k, false, tick, k == 0 || seen, alpha, k == 0 || this.shadows, 0, world ? way.x * share : 0D, world ? way.y * share : 0D, world ? way.z * share : 0D, 1D, 1D, 1D,
-                InstanceContext.builder(parent, k, this.copies + 1).alpha(alpha).build()
+                InstanceContext.builder(parent, k, this.copies + 1).generator(generator).alpha(alpha).build()
             ).withLocalOffset(local));
         }
 

@@ -2136,8 +2136,37 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 - [ ] A film with copies made with the menu from before: the same, and *Change copies...* works.
 - [ ] A film with a Smear with no copies: the same.
 
-### 57.2 CP2: dissolve along the copies, and maximum separation (pending)
+### 57.2 CP2 ✅: dissolve along the copies, and maximum separation, as they are in the code (2026-12-26)
 
-- **Dissolve of the last copy** in the Smear: each copy loses more blocks than the one before, over the whole limb and not only at the end of its smear.
-- **Maximum separation**, in blocks, in the Smear and in the Trail: the copies stay apart in time, and closer when the limbs go too fast. **0 is no limit and the default** (the author), as it is now.
-- To look at: whether the way can be measured with the real size of the limb and not half a block from its joint.
+**Dissolve of the last copy** (`copy_dissolve`, 0 by default)
+
+- Copy *k* of *n* loses `k / n` of it, all over what it shows, as in BBSVFX. It is one more effect on its faces (`SmearCopyDissolve`), and not a part of the smear: it is there with the limb still, and where the smear does not reach (*Limbs* of its own).
+- It uses the pattern of `SmearDissolve`, which goes by the block at rest. So each copy loses the blocks of the one before and some more, and with the dissolve of the end the two leave out what either of them does.
+- **Which copy it is:** `InstanceContext` knows the generator that made it, and a Smear looks for its own (`of(id)`), also with a Trail above and an Array below.
+
+**Maximum separation** (`copy_max_separation` in the Smear, `max_separation` in the Trail; blocks, 0 by default)
+
+- `CopySeparation`: the copies are apart in time, and a tick counts as many times more as what they follow goes over the limit. A slow one stays exactly as it was.
+- It comes after the rules, so it also works on the delays a rule writes. Frozen copies and Distance spacing do not use it.
+- The Smear measures its limbs. The Trail goes by the path of the form, or by its limbs with *Measure the limbs*, which is now also there with this and *Hide when still* off.
+- In a film which past is needed is told by the copies without the limit, which are further back (`FilmMotion#beginCopy` takes the one of the older copy).
+
+**Fixed on the way:** a form without bones (a structure, an image) with *Hide when still* in the Form scope did not know how far it went, so its copies of a Smear never hid. It goes by its base transform now. With *Include body parts* the ones that move by themselves are measured too, also in a Trail with *Measure the limbs*.
+
+**Limits**
+
+- It is measured half a block away from each joint, and not at the end of the limb. The size of what is held or hangs from it is only known once it is drawn, and not for every kind of form, so the same number would mean one thing or another.
+- The way of the limbs is looked at in 16 moments along the whole trail: in a very long one a fast swing can seem shorter.
+- What cannot be cut (particles, a text, a form with too many faces) does not dissolve; the panel says so.
+- The preview of the form editor shows the dissolve but not the maximum separation, as it does not know the way.
+
+**Checked outside of the game:** 264,765 checks: 30,000 ways with different speeds (the limit holds within 3 %), slow ones as before, the start of a film, keys, a rule on the delay, frozen copies, an Array, a Trail on top, the blocks of each copy, with the end of the smear in Simple and Curved, body parts and framebuffers. The end of a smear dissolves the same as before in 240,000 blocks. The probes of 57.1, of the body parts and of the lines again. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] A punch with 4 copies and a dissolve of 1: more holes in each one, and nothing of the last. With *Dissolve* of the end too. Blocks of 1 and of 4.
+- [ ] The same with an armor, an item, an image stuck to the face and the tree in the hands. A mob, an extruded item, a structure.
+- [ ] A turn that gets faster, with a maximum separation of 0.25 and of 0: with it the copies stay together.
+- [ ] The same in a Trail, by the form and with *Measure the limbs*; with *Hide when still* off. Dragging the film and playing it.
+- [ ] A structure with a Smear and copies: they hide when it stops.
+- [ ] With a shader pack: the holes in the copies and in their shadows.

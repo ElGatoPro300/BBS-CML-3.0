@@ -65,6 +65,8 @@ public class TrailModifier extends GeneratorModifier
 
     /** Spacing of the copies: 0 = time, 1 = path distance. Stored. */
     public final ValueInt spacing = new ValueInt("spacing", 0, 0, 1);
+    /** Time spacing: blocks one copy gets apart from the next at most, by how far the form or its limbs go ({@link #limbTravel}); 0 is no limit. Animatable. */
+    public final ValueFloat maxSeparation = new ValueFloat("max_separation", 0F, 0F, 100000F);
     /** Distance spacing: path length between copies (animatable, held per copy). */
     public final ValueFloat distance = new ValueFloat("distance", 1F, 0F, 100000F);
     /** Distance spacing: a step longer than this is a cut, not travel. */
@@ -94,7 +96,7 @@ public class TrailModifier extends GeneratorModifier
     public final ValueFloat distanceFade = new ValueFloat("distance_fade", (float) TrailThreshold.DEFAULT_FADE, 0F, 100000F);
     /** Copies vanish again when the form stops; off keeps them once they have shown. */
     public final ValueBoolean hideWhenStill = new ValueBoolean("hide_when_still", true);
-    /** Whether it is the limbs that have to stop, the chosen ones or all of them, and not the form. Stored. */
+    /** Whether it is the limbs that have to stop, or that go too fast, the chosen ones or all of them, and not the form. Stored. */
     public final ValueBoolean limbTravel = new ValueBoolean("limb_travel", false);
     /** A copy disappears when it is {@link #maxLife} ticks old (off: copies age out only through the spacing, and not at all in Distance spacing while the form stands still). */
     public final ValueBoolean limitLife = new ValueBoolean("limit_life", false);
@@ -121,6 +123,7 @@ public class TrailModifier extends GeneratorModifier
         this.add(this.fadeIn);
         this.add(this.laterUseCopyTime);
         this.add(this.spacing);
+        this.add(this.maxSeparation);
         this.add(this.distance);
         this.add(this.breakDistance);
         this.add(this.lookback);
@@ -228,11 +231,12 @@ public class TrailModifier extends GeneratorModifier
         TrailAxis pathAxis
     )
     {
-        return this.host(firstTick, keyContext, maps, overrides, axis, pathAxis, null, overrides != null);
+        return this.host(firstTick, keyContext, maps, overrides, axis, pathAxis, null, null, overrides != null);
     }
 
     /**
      * @param travel   how far the limbs went, or {@code null} to go by the form
+     * @param separation the most the copies get apart from each other, or {@code null} for no limit
      * @param hasRules whether the Variables modifiers of the host have rules (see {@link CopyHost#hasRules()})
      */
     public TrailHost host(
@@ -243,6 +247,7 @@ public class TrailModifier extends GeneratorModifier
         TrailAxis axis,
         TrailAxis pathAxis,
         TrailAxis travel,
+        CopySeparation separation,
         boolean hasRules
     )
     {
@@ -270,6 +275,12 @@ public class TrailModifier extends GeneratorModifier
             public TrailAxis travelAxis()
             {
                 return travel == null ? pathAxis : travel;
+            }
+
+            @Override
+            public CopySeparation separation()
+            {
+                return separation;
             }
 
             @Override
@@ -301,9 +312,15 @@ public class TrailModifier extends GeneratorModifier
     }
 
     @Override
-    public boolean measuresLimbs()
+    public boolean measuresLimbs(ModifierKeyframeMaps maps)
     {
-        return this.limbTravel.get() && this.hideWhenStill.get() && !this.isMuted();
+        return this.limbTravel.get() && !this.isMuted() && (this.hideWhenStill.get() || this.measuresSeparation(maps));
+    }
+
+    /** Whether the copies can come closer to each other: with Distance spacing they are as far apart as it says. */
+    public boolean measuresSeparation(ModifierKeyframeMaps maps)
+    {
+        return this.spacing.get() == 0 && this.mayAct(maps, "max_separation", this.maxSeparation);
     }
 
     @Override
@@ -374,13 +391,16 @@ public class TrailModifier extends GeneratorModifier
             {
                 TrailAxis following = this.pathOf(form, places, firstTick, earliest, used.lookback(), maps);
 
-                return TrailPlanner.of(used, this.host(firstTick, context, maps, rules, following, following, null, hasRules));
+                return TrailPlanner.of(used, this.host(firstTick, context, maps, rules, following, following, null, null, hasRules));
             };
         }
 
+        TrailAxis travel = path == null ? null : axes.travel(this);
+        CopySeparation separation = CopySeparation.of(travel == null ? path : travel, this.keyedFloat(context, maps, "max_separation", own, this.maxSeparation.get()));
+
         return new CopyNesting.Level(
             settings,
-            this.host(firstTick, context, maps, rules, axis == null ? TrailAxis.IDENTITY : axis, path, path == null ? null : axes.travel(this), hasRules),
+            this.host(firstTick, context, maps, rules, axis == null ? TrailAxis.IDENTITY : axis, path, travel, separation, hasRules),
             retarget
         );
     }

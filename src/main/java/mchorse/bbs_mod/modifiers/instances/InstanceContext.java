@@ -15,9 +15,11 @@ import java.util.Map;
 public final class InstanceContext
 {
     /** No generator above: a single instance, no offset, full opacity. */
-    public static final InstanceContext ROOT = new InstanceContext(null, 0, 1, 0D, 1D, 0D, Map.of());
+    public static final InstanceContext ROOT = new InstanceContext(null, "", 0, 1, 0D, 1D, 0D, Map.of());
 
     private final InstanceContext parent;
+    /** The instance id of the generator it is of; empty when it is not told. */
+    private final String generator;
     private final int index;
     private final int count;
     private final double timeOffset;
@@ -27,6 +29,7 @@ public final class InstanceContext
 
     private InstanceContext(
         InstanceContext parent,
+        String generator,
         int index,
         int count,
         double timeOffset,
@@ -36,6 +39,7 @@ public final class InstanceContext
     )
     {
         this.parent = parent;
+        this.generator = generator;
         this.index = index;
         this.count = count;
         this.timeOffset = timeOffset;
@@ -53,6 +57,20 @@ public final class InstanceContext
     public InstanceContext getParent()
     {
         return this.parent;
+    }
+
+    /** @return this instance as the one of a generator, by its instance id: itself or one above; {@code null} when that generator is not among them */
+    public InstanceContext of(String generator)
+    {
+        for (InstanceContext at = this; at != null; at = at.parent)
+        {
+            if (at.generator.equals(generator))
+            {
+                return at;
+            }
+        }
+
+        return null;
     }
 
     /** Number of generators above (0 for {@link #ROOT}). */
@@ -134,6 +152,7 @@ public final class InstanceContext
         private double timeOffset;
         private double alpha = 1D;
         private double life;
+        private String generator = "";
         private final Map<String, Double> values = new HashMap<>();
 
         private Builder(InstanceContext parent, int index, int count)
@@ -156,6 +175,14 @@ public final class InstanceContext
         public double t()
         {
             return this.count > 1 ? (double) this.index / (this.count - 1) : 0D;
+        }
+
+        /** The instance id of the generator that makes it. */
+        public Builder generator(String id)
+        {
+            this.generator = id;
+
+            return this;
         }
 
         /** Ticks this instance lags behind its parent instance. */
@@ -194,6 +221,7 @@ public final class InstanceContext
         {
             return new InstanceContext(
                 this.parent,
+                this.generator,
                 this.index,
                 this.count,
                 this.parent.timeOffset + this.timeOffset,

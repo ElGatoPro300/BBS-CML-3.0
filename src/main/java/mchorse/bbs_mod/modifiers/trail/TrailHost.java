@@ -31,4 +31,10 @@ public interface TrailHost extends CopyHost
         return this.pathAxis();
     }
 
+
+    /** The most the copies that follow the form get apart from each other, or {@code null} for no limit. Not for Distance spacing, nor for frozen copies. */
+    default CopySeparation separation()
+    {
+        return null;
+    }
 }

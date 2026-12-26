@@ -38,16 +38,16 @@ public interface CopyGenerator
         return false;
     }
 
-    /** Whether its copies hide by how the limbs move. */
-    default boolean measuresLimbs()
+    /** Whether its copies hide, or come closer, by how the limbs move. */
+    default boolean measuresLimbs(ModifierKeyframeMaps maps)
     {
         return false;
     }
 
-    /** Whether the poses of the past have to be kept to measure them, as far as its stored values tell. */
-    default boolean keepsLimbs()
+    /** Whether the poses of the past have to be kept to measure them. */
+    default boolean keepsLimbs(ModifierKeyframeMaps maps)
     {
-        return this.measuresLimbs();
+        return this.measuresLimbs(maps);
     }
 
     /** Which motion of the limbs counts when it measures them. */

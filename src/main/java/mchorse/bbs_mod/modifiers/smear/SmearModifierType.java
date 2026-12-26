@@ -20,14 +20,15 @@ public class SmearModifierType extends MotionModifierType
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
         "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed",
-        "copy_delay", "copy_opacity", "copy_scale", MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
+        "copy_delay", "copy_max_separation", "copy_opacity", "copy_scale", "copy_dissolve", MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
 
     /** What the end of the smear looks like, and what of it only does something in the Curved mode. */
     private static final List<String> RAGGED = List.of("noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed");
     private static final List<String> CURVED = List.of("noise", "noise_scale");
-    /** What only does something with copies. */
-    private static final List<String> COPIES = List.of("copy_delay", "copy_opacity", "copy_scale");
+    /** What only does something with copies, and what of it only when they are apart in time. */
+    private static final List<String> COPIES = List.of("copy_delay", "copy_max_separation", "copy_opacity", "copy_scale", "copy_dissolve");
+    private static final List<String> COPIES_IN_TIME = List.of("copy_delay", "copy_max_separation");
     private static final List<DopeParamGroup> GROUPS = groups();
 
     private static List<DopeParamGroup> groups()
@@ -49,7 +50,7 @@ public class SmearModifierType extends MotionModifierType
     /** Whether a track of the copies does something. With a direction by hand they are not apart in time. */
     private static boolean usesCopies(Modifier modifier, String param)
     {
-        return modifier instanceof SmearModifier smear && smear.copies.get() > 0 && !(param.equals("copy_delay") && smear.manual.get());
+        return modifier instanceof SmearModifier smear && smear.copies.get() > 0 && !(COPIES_IN_TIME.contains(param) && smear.manual.get());
     }
 
     public SmearModifierType()

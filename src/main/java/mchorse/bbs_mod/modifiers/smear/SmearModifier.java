@@ -48,6 +48,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public static final float MAX_SEED = 1000000F;
     public static final float MAX_ENTRY = 40F;
 
+    /** After its instance id, in the table of the faces: what it does to all of a copy. */
+    private static final String COPY = "/copy";
     /** How many moments are looked at to find when the modifier was switched on, and how many times the time between two of them is halved. */
     private static final int ENTRY_MOMENTS = 8;
     private static final int ENTRY_HALVES = 6;
@@ -82,6 +84,10 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     /** The opacity and the size of the last copy; the ones before go from the form to it. */
     public final ValueFloat copyOpacity = new ValueFloat("copy_opacity", 0.1F, 0F, 1F);
     public final ValueFloat copyScale = new ValueFloat("copy_scale", 1F, 0F, 100F);
+    /** How much of the last copy is gone, all over it; the ones before go from nothing to it. In the blocks of {@link #dissolve}. */
+    public final ValueFloat copyDissolve = new ValueFloat("copy_dissolve", 0F, 0F, 1F);
+    /** Blocks one copy gets apart from the next at most, by how far their limbs go; 0 is no limit. */
+    public final ValueFloat copyMaxSeparation = new ValueFloat("copy_max_separation", 0F, 0F, 100000F);
     /** The limbs that leave copies, or none for the ones that smear. Stored, not keyed. */
     public final ValueStringKeys copyLimbs = new ValueStringKeys("copy_limbs");
     /** Whether a copy is only seen once its limbs have moved away from it, and whether they cast shadows. Stored, not keyed. */
@@ -109,6 +115,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         this.add(this.copyDelay);
         this.add(this.copyOpacity);
         this.add(this.copyScale);
+        this.add(this.copyDissolve);
+        this.add(this.copyMaxSeparation);
         this.add(this.copyLimbs);
         this.add(this.copyHideStill);
         this.add(this.copyShadows);
@@ -123,6 +131,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     @Override
     public void contributeGeometry(GeometryTarget target, ModifierEnv env)
     {
+        this.dissolveCopy(target, env);
+
         float strength = this.strengthAt(env);
         PieceReach reach = strength <= 0F ? null : PieceReach.of(this, env, target.prefix(), this.separateBones.get());
 
@@ -132,6 +142,21 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         }
 
         target.table().contribute(this.instanceId.get(), this.effect(target.prefix(), env, reach, strength), reach);
+    }
+
+    /** A copy loses blocks of all it shows, also where the smear does not reach: its limbs can be others. */
+    private void dissolveCopy(GeometryTarget target, ModifierEnv env)
+    {
+        InstanceContext copy = env.instance().of(this.instanceId.get());
+        float amount = copy == null || copy.getIndex() == 0 ? 0F : this.part(env, null, this.copyDissolve) * (float) copy.getT();
+
+        /* The body parts of a framebuffer are in its image, which loses its own */
+        if (amount > 0F && (target.prefix().isEmpty() || !env.framebufferBoundary()))
+        {
+            target.table().contribute(
+                this.instanceId.get() + COPY, new SmearCopyDissolve(this.blocks(env, amount, 0F), this.stickBodyParts.get()), new PieceReach(1F, 0F, Map.of(), false)
+            );
+        }
     }
 
     /** @return the effect, with the limbs that have values of their own apart */
@@ -230,12 +255,12 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     {
         float dissolve = this.part(env, limb, this.dissolve);
 
-        return !(dissolve > 0F) ? SmearDissolve.NONE : new SmearDissolve(
-            dissolve,
-            this.part(env, limb, this.dissolveStart),
-            Math.max(1F, Math.min(MAX_BLOCK_SIZE, this.keyedFloat(env, "block_size", this.blockSize.get()))),
-            this.pattern(env)
-        );
+        return !(dissolve > 0F) ? SmearDissolve.NONE : this.blocks(env, dissolve, this.part(env, limb, this.dissolveStart));
+    }
+
+    private SmearDissolve blocks(ModifierEnv env, float amount, float start)
+    {
+        return new SmearDissolve(amount, start, Math.max(1F, Math.min(MAX_BLOCK_SIZE, this.keyedFloat(env, "block_size", this.blockSize.get()))), this.pattern(env));
     }
 
     /** Which pattern the noise and the dissolve have. */
@@ -291,16 +316,16 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
     /** With a direction by hand nothing looks at the motion. */
     @Override
-    public boolean measuresLimbs()
+    public boolean measuresLimbs(ModifierKeyframeMaps maps)
     {
-        return this.copyHideStill.get() && !this.manual.get() && !this.isMuted();
+        return !this.manual.get() && !this.isMuted() && (this.copyHideStill.get() || this.mayAct(maps, "copy_max_separation", this.copyMaxSeparation));
     }
 
     /** A rule can also bring copies in, and then the smear asks for the poses. */
     @Override
-    public boolean keepsLimbs()
+    public boolean keepsLimbs(ModifierKeyframeMaps maps)
     {
-        return this.copies.get() > 0 && this.measuresLimbs();
+        return this.copies.get() > 0 && this.measuresLimbs(maps);
     }
 
     @Override
@@ -362,6 +387,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
             this.copiesStrength(env),
             this.copyHideStill.get(),
             this.copyShadows.get(),
+            this.keyedFloat(env, "copy_max_separation", this.copyMaxSeparation.get()),
             way == null ? this.measuredFrame() : MotionFrame.WORLD
         );
         Set<String> limbs = this.scope(context, maps, env.tick()) == ModifierScope.LIMB ? this.limbs(context, maps, env.tick()).keySet() : null;
@@ -373,6 +399,6 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
         return way == null
             ? plan.inTime(this.instanceId.get(), firstTick, limbs, environment == null || environment.axes() == null ? null : environment.axes().travel(this))
-            : plan.byHand(way, this.manualWorld.get(), environment == null ? null : environment.form(), limbs);
+            : plan.byHand(this.instanceId.get(), way, this.manualWorld.get(), environment == null ? null : environment.form(), limbs);
     }
 }

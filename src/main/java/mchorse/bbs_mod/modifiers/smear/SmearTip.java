@@ -48,7 +48,6 @@ final class SmearTip
     boolean keeps(GeometryBlock block, BoneDeform bone)
     {
         Vector3f point = bone.toRoot().transformPosition(block.centre(), new Vector3f());
-        Vector3f normal = bone.toRoot().transformDirection(block.normal(), new Vector3f());
         Vector3f spare = new Vector3f();
         float behind = 0F;
 
@@ -64,24 +63,7 @@ final class SmearTip
 
         float part = this.dissolve.part(behind);
 
-        if (!(part > 0F))
-        {
-            return true;
-        }
-
-        BoneDeform limb = this.sticks && bone.limb() != null ? bone.limb() : bone;
-
-        if (block.rest() == null || limb != bone)
-        {
-            limb.rest(point, normal);
-        }
-        else
-        {
-            point.set(block.rest().point());
-            normal.set(block.rest().normal());
-        }
-
-        return this.dissolve.noise(point, normal, limb.body().box()) >= part;
+        return !(part > 0F) || this.dissolve.keeps(block, bone, this.sticks, part);
     }
 
     void key(GeometryKey key)

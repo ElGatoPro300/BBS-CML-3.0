@@ -40,8 +40,10 @@ public final class SmearVariables
         variables.add(variable("seed", ValueType.FLOAT, defaults.seed.get(), "bbs.ui.camera.panels.effects.seed"));
         variables.add(ExposedVariable.instance("copies", ValueType.INT, defaults.copies.get(), MODIFIERS + "trail.copies", MODIFIERS + "trail.copies_tooltip"));
         variables.add(variable("copy_delay", ValueType.FLOAT, defaults.copyDelay.get(), PREFIX + "copies_separation"));
+        variables.add(variable("copy_max_separation", ValueType.FLOAT, defaults.copyMaxSeparation.get(), MODIFIERS + "trail.max_separation"));
         variables.add(variable("copy_opacity", ValueType.FLOAT, defaults.copyOpacity.get(), PREFIX + "copies_opacity"));
         variables.add(variable("copy_scale", ValueType.FLOAT, defaults.copyScale.get(), PREFIX + "copies_scale"));
+        variables.add(variable("copy_dissolve", ValueType.FLOAT, defaults.copyDissolve.get(), PREFIX + "copies_dissolve"));
         variables.addAll(MotionVariables.of(defaults));
         variables.add(variable("enabled", ValueType.BOOL, 1D, MODIFIERS + "var.outline.enabled"));
         variables.add(variable("envelope", ValueType.FLOAT, 1D, MODIFIERS + "envelope"));
