@@ -7,8 +7,8 @@ import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.TreeSet;
 
 /** The nine slots of a replay and the selected one, as the item of the main hand, which is what 3.0 keeps. */
@@ -59,14 +59,18 @@ public final class FsHotbarMigrator
         }
 
         MapType hand = FsChannels.create("item_stack");
-        Set<BaseType> held = new HashSet<>();
+        List<BaseType> held = new ArrayList<>();
 
         for (float tick : ticks)
         {
             int slot = Math.max(0, Math.min(SIZE - 1, selected.interpolate(tick, 0)));
             BaseType item = at(slots[slot], tick);
 
-            held.add(item);
+            if (!held.contains(item))
+            {
+                held.add(item);
+            }
+
             FsChannels.hold(hand, tick, item);
         }
 

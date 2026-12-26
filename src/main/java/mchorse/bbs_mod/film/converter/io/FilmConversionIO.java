@@ -109,7 +109,7 @@ public final class FilmConversionIO
 
         MigrationContext context = new MigrationContext(unifyRotations);
         MapType converted = kind == FilmDetector.Kind.FS
-            ? new FsFilmConverter().convert(legacy, context)
+            ? new FsFilmConverter(new AssetImageSizes()).convert(legacy, context)
             : new Film2To3Converter().convert(legacy, context);
 
         byte[] originalBytes = Files.readAllBytes(source);

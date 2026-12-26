@@ -5,14 +5,17 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 
+import java.util.Map;
+
 /** The clips of the camera timeline. */
 public final class FsCameraMigrator
 {
     private FsCameraMigrator()
     {}
 
-    public static ListType migrate(ListType clips, FsReferences references, MigrationContext context)
+    public static ListType migrate(ListType clips, FsReferences references, ImageSizes sizes, MigrationContext context)
     {
+        FsOverlayClipMigrator overlays = new FsOverlayClipMigrator(sizes);
         ListType result = new ListType();
 
         for (int i = 0; i < clips.size(); i++)
@@ -21,8 +24,10 @@ public final class FsCameraMigrator
 
             if (clips.get(i) instanceof MapType clip)
             {
+                FsFields.drop(clip, "noise", false, context);
+                channels(clip, context);
                 target(clip, references, context);
-                result.add(clip);
+                result.add(overlays.migrate(clip, context));
                 context.addCameraClip();
             }
             else
@@ -32,6 +37,24 @@ public final class FsCameraMigrator
         }
 
         return result;
+    }
+
+    private static void channels(MapType clip, MigrationContext context)
+    {
+        for (Map.Entry<String, BaseType> entry : clip)
+        {
+            if (entry.getValue() instanceof MapType value)
+            {
+                if (value.get("keyframes") instanceof ListType)
+                {
+                    FsTrackFlattener.interpolations(value, context);
+                }
+                else
+                {
+                    channels(value, context);
+                }
+            }
+        }
     }
 
     /** The replay a clip follows, and the bone of it for the tracker. */

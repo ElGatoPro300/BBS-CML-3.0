@@ -61,6 +61,26 @@ public final class FsChannels
         keys.add(key);
     }
 
+    /** Adds the value of one more tick to a channel sampled tick by tick, where a value that stays takes only its two ends. */
+    public static void sample(MapType channel, float tick, BaseType value)
+    {
+        ListType keys = channel.getList("keyframes");
+        int size = keys.size();
+
+        if (size > 1 && value.equals(keys.getMap(size - 1).get("value")) && value.equals(keys.getMap(size - 2).get("value")))
+        {
+            keys.getMap(size - 1).putFloat("tick", tick);
+
+            return;
+        }
+
+        MapType key = new MapType();
+
+        key.putFloat("tick", tick);
+        key.put("value", value);
+        keys.add(key);
+    }
+
     /** The tick of the last keyframe, 0 for an empty channel. */
     public static float lastTick(MapType channel)
     {

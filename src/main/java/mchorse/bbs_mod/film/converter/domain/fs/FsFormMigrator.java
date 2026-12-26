@@ -32,6 +32,7 @@ public final class FsFormMigrator
         String path = context.getPath();
 
         FsFields.drop(form, UNSUPPORTED, context);
+        FsFormTypes.fields(form, context);
 
         if (form.get("anchor") instanceof MapType anchor)
         {

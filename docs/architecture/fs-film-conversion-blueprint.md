@@ -1,6 +1,6 @@
 # BBS FS film conversion — blueprint
 
-> **Status:** **Signed off (2026-12-25), in progress: FS1, FS2 and FS6 done.** One commit per phase, in the order FS1, FS2, FS6, FS3, FS4, FS5. Read from the code of BBS FS 2.7 (`1.21.1`) and of 3.0. FS is a reference for the data format only: nothing is copied from it.
+> **Status:** **Signed off (2026-12-25), in progress: FS1, FS2, FS6 and FS3 done.** One commit per phase, in the order FS1, FS2, FS6, FS3, FS4, FS5. Read from the code of BBS FS 2.7 (`1.21.1`) and of 3.0. FS is a reference for the data format only: nothing is copied from it.
 
 ## 1. Problem
 
@@ -38,16 +38,16 @@ So most of the format below is known from code and **has no real film to check i
 | Anchor `transform` | `offset` matrix | `AnchorMigrator` already does it | Blending between keyframes may differ |
 | Part `inheritPosition/Rotation/Scale` | Nothing | See question Q2 | Reported when one is off |
 | `item_slot_0..8` + `selected_slot` | `item_main_hand` + `selected_slot` | Walk the ticks and write what the hand held | Items never selected |
-| `gliding`, `roll`, `leaning` | To confirm against `ReplayKeyframes` | Rename or report | To confirm |
+| `swimming`, `riding`, `flying`, `gliding`, `leaning`, `roll` | Tracks of the player animation: `action_*`, `player_pose`, `player_lean`, `player_flight_ticks` | Only when the replay uses one of them; the swipe clips then become `action_attack` | Nothing known |
 | `materials.<m>` (`smoothness`, `metallic`, `sss`, `pixel_emission`, `relief`, `culling`) | `MaterialModifier` | One modifier per material, tracks included | None expected; the `culling` values are to be compared |
 | Material `color`, `color_overlay`, `lighting`, `visible` | To confirm (color modifiers) | Modifier limited to the material, or report | To confirm |
 | Form and bone `color_overlay` | Paint color modifier | Only when its alpha is not 0 | Bone overlay: to confirm |
 | `render_layer`, `render_last`, `additive_color` | Draw order modifier, partly | Map what matches, report the rest | Probable |
-| `placement` of subtitle, image and video | `layout` / `uniform` | Undo the ×2 factor of `Placement.fromLegacy` | Subtitle `font`, `fontSize`: to confirm |
+| `placement` of subtitle, image and video | `layout` / `uniform` | Half of every offset and scale. An image needs the size of its file (`ImageSizes`); a subtitle font goes by the name of its file, with `fontSize` in the scale | A video is taken as 1920×1080; the transform an image fades from; a subtitle with two scales |
 | `loops` in a channel | Nothing | See question Q1 | See Q1 |
 | `motion_shift` in a keyframe | Nothing | See question Q1 | See Q1 |
 | `step_tick` interpolation | Nothing (`InterpolationMigration` would turn it into linear) | Bake to constant keyframes | Editability |
-| IK, pole and physics targets, IK/physics/wind controls, bone constraints | Same `FormBone` fields; **track keys to confirm** | Rename the key | To confirm |
+| IK, pole and physics targets, IK/physics/wind controls, bone constraints | Same `FormBone` fields. Tracks: `ik`, `physics`, `wind`, `constraints` | Rename the key; the limits of every bone go into one track (sampled when their ticks differ) | The tracks that change the target bone: 3.0 has none |
 | `release_use_item` clip, `cem_*`, `markers`, `mob_recording_radius`, `shadow_follow` | Nothing | Report | Yes |
 
 ## 3. Design
@@ -94,7 +94,7 @@ Rules:
 |---|---|---|
 | ✅ **FS1** | `Kind.FS`, `FsReferences`, `FsTrackFlattener`, `FsFilmConverter` with everything not yet mapped reported. Not used by the window. | `test.dat` converts with its 23 tracks and its part; a hand-made film covers reordered replays, nested parts and missing ids |
 | ✅ **FS2** | `FsAnchorMigrator`, camera `selector` and `group`, `FsHotbarMigrator`, entity channels | Hand-made film: every reference lands on the same replay, part and bone |
-| **FS3** | `FsOverlayClipMigrator`, `FsFormMigrator`, IK and physics tracks | Each "to confirm" row of 2.3 on those subjects is settled in this document |
+| ✅ **FS3** | `FsOverlayClipMigrator`, `FsFormMigrator`, IK and physics tracks | Each "to confirm" row of 2.3 on those subjects is settled in this document |
 | **FS4** | `FsMaterialMigrator`: materials, overlay colors, draw order | A converted film shows its materials with and without shaders |
 | **FS5** | `FsKeyframeBaker`, as decided in Q1 | Sampled values match FS at every tick within a set tolerance, loop seams included |
 | ✅ **FS6** | Scanner, window, backups, 22 languages | An FS film is converted from the window and opened in game |

@@ -15,10 +15,18 @@ public final class FsFilmConverter
 
     private static final String VERSION = "bbs_version";
 
+    private final ImageSizes sizes;
+
     /** The version of the format the film was saved in; 0 for the films from before it was written. */
     public static int version(MapType film)
     {
         return film.getInt(VERSION);
+    }
+
+    /** @param sizes how to know the size of the images of the film */
+    public FsFilmConverter(ImageSizes sizes)
+    {
+        this.sizes = sizes;
     }
 
     /** @param source the film, which is not changed */
@@ -59,7 +67,7 @@ public final class FsFilmConverter
 
         film.put("replays", groups.getReplays());
         film.put("replay_categories", new ListType());
-        film.put("camera", FsCameraMigrator.migrate(film.getList("camera"), references, context));
+        film.put("camera", FsCameraMigrator.migrate(film.getList("camera"), references, this.sizes, context));
 
         if (!film.has("time_spent_active"))
         {

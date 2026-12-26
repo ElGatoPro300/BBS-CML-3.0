@@ -1,13 +1,18 @@
+import mchorse.bbs_mod.camera.clips.misc.ImageClip;
+import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.DoubleType;
+import mchorse.bbs_mod.data.types.FloatType;
 import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
 import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
+import mchorse.bbs_mod.film.converter.domain.fs.ImageSizes;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
+import org.joml.Matrix4f;
 
 /** Checks how a film of BBS FS reaches 3.0: ids into positions, the track list into the map of keys, folders into groups. */
 public final class FsConversionCheck
@@ -17,6 +22,8 @@ public final class FsConversionCheck
     private static final String ARM = "ccccccc3";
     private static final String HAND = "ddddddd4";
     private static final String GONE = "eeeeeee5";
+
+    private static final ImageSizes SIZES = (link) -> link.equals("assets:a.png") ? new int[] {960, 270} : null;
 
     private static int failures;
 
@@ -29,6 +36,9 @@ public final class FsConversionCheck
         targets();
         hotbar();
         states();
+        overlays();
+        types();
+        constraints();
 
         if (failures > 0)
         {
@@ -71,7 +81,7 @@ public final class FsConversionCheck
         film.put("replay_categories", folders);
         before = film.copy().asMap();
 
-        MapType result = new FsFilmConverter().convert(film, context);
+        MapType result = new FsFilmConverter(SIZES).convert(film, context);
         ListType replays = result.getList("replays");
         MapType converted = replays.getMap(3);
         MapType properties = converted.getMap("properties");
@@ -110,7 +120,7 @@ public final class FsConversionCheck
         replay.put("properties", properties);
         film.getList("replays").add(replay);
 
-        MapType result = new FsFilmConverter().convert(film, context).getList("replays").getMap(0).getMap("properties");
+        MapType result = new FsFilmConverter(SIZES).convert(film, context).getList("replays").getMap(0).getMap("properties");
 
         expect("the keys of the old map stay", result.size() == 2 && result.has("pose.bones.head") && result.has("0/pose.bones.a.b"));
         expect("nothing is reported", context.getIssues().isEmpty());
@@ -144,7 +154,7 @@ public final class FsConversionCheck
         film.getList("replays").add(hero);
         film.getList("replays").add(guard);
 
-        MapType result = new FsFilmConverter().convert(film, context);
+        MapType result = new FsFilmConverter(SIZES).convert(film, context);
         ListType keys = result.getList("replays").getMap(1).getMap("properties").getMap("anchor").getList("keyframes");
 
         expect("an anchor goes by position", keys.getMap(0).getMap("value").getInt("actor") == 0);
@@ -167,7 +177,7 @@ public final class FsConversionCheck
         MigrationContext context = new MigrationContext();
 
         keyframes.put("item_slot_0", values("item_stack", item("stone")));
-        keyframes.put("item_slot_1", values("item_stack", item("dirt")));
+        keyframes.put("item_slot_1", values("item_stack", item("dirt"), item("dirt"), item("dirt"), item("dirt")));
         keyframes.put("item_slot_2", values("item_stack", item("torch")));
         keyframes.put("selected_slot", values("integer", new IntType(0), new IntType(1), new IntType(5)));
 
@@ -209,6 +219,148 @@ public final class FsConversionCheck
         expect("nothing of it is reported", context.getIssues().isEmpty());
     }
 
+    /** Subtitles and images, read back by the clips of 3.0. */
+    private static void overlays()
+    {
+        MapType film = film();
+        MapType text = new MapType();
+        MapType picture = new MapType();
+        MapType placement = new MapType();
+        MigrationContext context = new MigrationContext();
+        SubtitleClip subtitle = new SubtitleClip();
+        ImageClip image = new ImageClip();
+
+        placement.putFloat("offsetX", 100F);
+        placement.putFloat("offsetY", -40F);
+        placement.putFloat("scaleX", 2F);
+        placement.putFloat("scaleY", 2F);
+        placement.putFloat("windowY", 1F);
+        text.putString("type", "bbs:subtitle");
+        text.putString("title", "Hello");
+        text.put("placement", placement.copy());
+        text.putInt("lineHeight", 0);
+        text.putInt("color", 0x80ff0000);
+        text.putInt("background", 0xff000000);
+        text.putString("font", "assets:fonts/My font.ttf");
+        text.putInt("fontSize", 22);
+        picture.putString("type", "bbs:image");
+        picture.putString("texture", "assets:a.png");
+        picture.put("placement", placement.copy());
+        picture.putInt("color", 0x8000ff00);
+        film.putInt("bbs_version", 2);
+        film.getList("camera").add(text);
+        film.getList("camera").add(picture);
+
+        ListType camera = new FsFilmConverter(SIZES).convert(film, context).getList("camera");
+
+        subtitle.fromData(camera.getMap(0));
+        image.fromData(camera.getMap(1));
+
+        expect("a subtitle keeps its text", subtitle.content.text.value.get().equals("Hello"));
+        expect("its place is halved", subtitle.x.get() == 50 && subtitle.y.get() == -20 && subtitle.windowY.get() == 1F);
+        expect("its font is the file and its size goes to the scale", subtitle.content.font.value.get().equals("My font") && subtitle.content.size.value.get() == 2D);
+        expect("no line height is the one of the font", subtitle.content.lineHeight.value.get() == 6D);
+        expect("its alpha fades the background", Math.abs(subtitle.content.background.value.get().a - 0.25F) < 0.01F);
+        expect("an image takes the part of the frame its pixels took", image.uniform.width.get() == 100D && image.uniform.height.get() == 50D);
+        expect("and its place, color and filter", image.uniform.x.get() == 50D && image.uniform.linear.get() && image.uniform.color.get().getARGBColor() == 0x8000ff00);
+        expect("nothing of it is reported", context.getIssues().isEmpty());
+    }
+
+    private static void types()
+    {
+        MapType film = film();
+        MapType replay = replay(HERO);
+        MapType structure = replay.getMap("form");
+        MapType video = form();
+        MapType tracks = tracks(track("property", "", "transform"), track("property", ARM, "videoOffset"));
+        MapType transform = new MapType();
+        Transform before = new Transform();
+        MigrationContext context = new MigrationContext();
+
+        before.translate.set(1F, 2F, 3F);
+        before.rotate.set(0.5F, 1F, 0F);
+        before.scale.set(2F, 1F, 1F);
+        before.toData(transform);
+        structure.putString("id", "bbs:structure");
+        structure.put("origin", vector(4F, 5F, 6F));
+        structure.put("transform", transform);
+        structure.put("parts", parts(part(ARM, video)));
+        video.putString("id", "bbs:video");
+        video.putString("video", "assets:video/a.mp4");
+        video.putFloat("videoOffset", 1.5F);
+        tracks.getList("tracks").getMap(0).put("channel", values("transform", transform.copy()));
+        tracks.getList("tracks").getMap(1).put("channel", values("float", new FloatType(2F)));
+        replay.put("properties", tracks);
+        film.putInt("bbs_version", 2);
+        film.getList("replays").add(replay);
+
+        MapType result = new FsFilmConverter(SIZES).convert(film, context).getList("replays").getMap(0);
+        MapType plane = result.getMap("form").getList("parts").getMap(0).getMap("form");
+        Matrix4f expected = before.createMatrix().translate(-4F, -5F, -6F);
+
+        expect("the origin becomes a pivot", moved(result.getMap("form").getMap("transform"), expected));
+        expect("in the tracks too", moved(result.getMap("properties").getMap("transform").getList("keyframes").getMap(0).getMap("value"), expected));
+        expect("a video form keeps its file", plane.getString("texture").equals("assets:video/a.mp4"));
+        expect("its seconds become ticks", plane.getFloat("video_offset") == 30F);
+        expect("in the tracks too", result.getMap("properties").getMap("0/video_offset").getList("keyframes").getMap(0).getFloat("value") == 40F);
+    }
+
+    /** Each bone had a track of its own; 3.0 has one for all of them. */
+    private static void constraints()
+    {
+        MapType first = values("bone_constraint", limit(0F), limit(90F));
+        MapType same = values("bone_constraint", limit(10F), limit(20F));
+        MapType other = values("bone_constraint", limit(10F));
+        MapType together = constrained(first, same);
+        MapType apart = constrained(first, other);
+
+        expect("equal ticks keep their keyframes", together.getList("keyframes").size() == 2 && maximum(together, 1, "a") == 90D && maximum(together, 1, "b") == 20D);
+        expect("other ticks are sampled", apart.getList("keyframes").size() == 11 && maximum(apart, 5, "a") == 45D && maximum(apart, 5, "b") == 10D);
+    }
+
+    private static MapType constrained(MapType a, MapType b)
+    {
+        MapType film = film();
+        MapType replay = replay(HERO);
+        MapType tracks = tracks(track("bone_constraint", "", "a"), track("bone_constraint", "", "b"), track("ik_controls", "", ""));
+
+        tracks.getList("tracks").getMap(0).put("channel", a);
+        tracks.getList("tracks").getMap(1).put("channel", b);
+        replay.put("properties", tracks);
+        film.putInt("bbs_version", 2);
+        film.getList("replays").add(replay);
+
+        MapType properties = new FsFilmConverter(SIZES).convert(film, new MigrationContext()).getList("replays").getMap(0).getMap("properties");
+
+        expect("the track of the solver gets its key", properties.has("ik"));
+
+        return properties.getMap("constraints");
+    }
+
+    private static MapType limit(float maximum)
+    {
+        MapType limit = new MapType();
+
+        limit.putBool("limit_x", true);
+        limit.putFloat("max_x", maximum);
+
+        return limit;
+    }
+
+    private static double maximum(MapType channel, int key, String bone)
+    {
+        return channel.getList("keyframes").getMap(key).getMap("value").getMap("constraints").getMap(bone).getDouble("max_x");
+    }
+
+    private static boolean moved(MapType data, Matrix4f expected)
+    {
+        Transform transform = new Transform();
+
+        transform.fromData(data);
+
+        return transform.createMatrix().equals(expected, 0.0001F);
+    }
+
     private static MapType entity(MapType keyframes, ListType actions, MigrationContext context)
     {
         MapType film = film();
@@ -219,7 +371,7 @@ public final class FsConversionCheck
         film.putInt("bbs_version", 2);
         film.getList("replays").add(replay);
 
-        return new FsFilmConverter().convert(film, context).getList("replays").getMap(0).getMap("keyframes");
+        return new FsFilmConverter(SIZES).convert(film, context).getList("replays").getMap(0).getMap("keyframes");
     }
 
     private static MapType anchor(String actor, boolean position, boolean rotation, boolean scale)

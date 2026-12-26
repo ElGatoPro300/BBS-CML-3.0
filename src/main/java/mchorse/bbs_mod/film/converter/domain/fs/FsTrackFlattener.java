@@ -6,6 +6,8 @@ import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.replays.InterpolationMigration;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /** The tracks of BBS FS as the map of keys of 3.0, with the body parts by position. */
@@ -31,6 +33,7 @@ public final class FsTrackFlattener
     public static MapType flatten(MapType properties, MapType root, FsReferences references, MigrationContext context)
     {
         MapType result = new MapType();
+        Map<String, Map<String, MapType>> constraints = new LinkedHashMap<>();
         String path = context.getPath();
 
         for (FsTrack track : FsTrackReader.read(properties, context))
@@ -38,7 +41,7 @@ public final class FsTrackFlattener
             context.path(path + "." + track.describe());
 
             String form = FsReferences.formPath(root, track.form());
-            String key = key(track);
+            String key = key(track, FsReferences.form(root, track.form()));
 
             if (form == null)
             {
@@ -48,23 +51,55 @@ public final class FsTrackFlattener
             {
                 context.issue("unsupported_type", track.describe());
             }
+            else if (track.kind().equals(FsTrack.BONE_CONSTRAINT))
+            {
+                MapType channel = track.channel().copy().asMap();
+
+                if (!channel.getList("keyframes").isEmpty())
+                {
+                    interpolations(channel, context);
+                    constraints.computeIfAbsent(prefixed(form, key), (id) -> new LinkedHashMap<>()).put(track.subject(), channel);
+                }
+            }
             else
             {
-                put(result, form.isEmpty() ? key : form + "/" + key, track.channel(), references, context);
+                MapType channel = track.channel().copy().asMap();
+
+                if (track.kind().equals(FsTrack.PROPERTY))
+                {
+                    FsFormTypes.track(FsReferences.form(root, track.form()), track.subject(), channel, context);
+                }
+
+                put(result, prefixed(form, key), channel, references, context);
             }
         }
 
         context.path(path);
 
+        for (Map.Entry<String, Map<String, MapType>> entry : constraints.entrySet())
+        {
+            result.put(entry.getKey(), FsConstraintMerger.merge(entry.getValue(), context));
+        }
+
         return result;
     }
 
-    private static String key(FsTrack track)
+    private static String prefixed(String form, String key)
+    {
+        return form.isEmpty() ? key : form + "/" + key;
+    }
+
+    /** The key of a track in 3.0 within its form, null when 3.0 has no such track. */
+    private static String key(FsTrack track, MapType form)
     {
         return switch (track.kind())
         {
-            case FsTrack.PROPERTY -> UNSUPPORTED.contains(track.subject()) ? null : track.subject();
+            case FsTrack.PROPERTY -> UNSUPPORTED.contains(track.subject()) ? null : FsFormTypes.property(form, track.subject());
             case FsTrack.BONE -> BONES + track.subject();
+            case FsTrack.BONE_CONSTRAINT -> "constraints";
+            case FsTrack.IK_CONTROLS -> "ik";
+            case FsTrack.PHYSICS_CONTROLS -> "physics";
+            case FsTrack.WIND_CONTROLS -> "wind";
             default -> null;
         };
     }
@@ -78,16 +113,14 @@ public final class FsTrackFlattener
             return;
         }
 
-        MapType copy = channel.copy().asMap();
+        interpolations(channel, context);
 
-        interpolations(copy, context);
-
-        if (copy.getString("type").equals(FsAnchorMigrator.CHANNEL_TYPE))
+        if (channel.getString("type").equals(FsAnchorMigrator.CHANNEL_TYPE))
         {
-            FsAnchorMigrator.channel(copy, references, context);
+            FsAnchorMigrator.channel(channel, references, context);
         }
 
-        result.put(key, copy);
+        result.put(key, channel);
     }
 
     /** Leaves in a channel only the interpolations 3.0 has, and says in writing the ones BBS FS takes for granted. */
