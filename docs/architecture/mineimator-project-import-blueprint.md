@@ -100,10 +100,10 @@ Not a gap: our blocky corner is a clean mitre and Mine-imator uses two short seg
 | `folder` | Replay group | A folder that moves: its motion is baked into its children |
 | `camera` | `KeyframeClip`; `CAM_ROTATE` baked | The FOV has to be compared in game |
 | Active camera (switches by keyframes) | One clip for each stretch | None expected |
-| `audio` (`SOUND_START`, `SOUND_END`, volume, pitch) | `AudioClip` | Volume and pitch: to confirm |
-| `block`, `item`, `text`, `surface` | `BlockForm`, `ItemForm`, `LabelForm`, `BillboardForm` | Item sheets by slot; text outline |
+| `audio` (`SOUND_START`, `SOUND_END`, volume, pitch) | `AudioClip` | The volume is the one of the keyframe. A pitch or a format we do not read makes a new file with FFmpeg |
+| `block`, `item`, `text`, `surface` | `BlockForm`, `ExtrudedForm`, `LabelForm`, generated model or `BillboardForm` | Text outline, bounce and spin of items, textures of blocks |
 | `cube`, `sphere`, `cone`, `cylinder`, `torus` | Generated model in the folder of the import | None expected |
-| `scenery` from a file | `StructureForm` | Orientation: to confirm |
+| `scenery` from a file | `StructureForm` | Repeated sceneries and `.blocks` |
 | `scenery` from a world (`fromworld`) | None: 3.0 has no reader of region files | Reported |
 | `RGB_MUL`, `ALPHA`, `VISIBLE` | `color`, `visible` | None expected |
 | `MIX_COLOR`, `RGB_ADD`, `HSB_*`, `EMISSIVE`, glow | Color and glow modifiers | Approximate |
@@ -188,7 +188,7 @@ Each one compiles and is one commit.
 | ✅ **MI1** | Records, reader, easing, single rotation. Setting for the vanilla motion | Every sample is read; the rotation stays within 0.5° at every frame |
 | ✅ **MI2** | B2 and B3: torso bend in Steve and Alex | At 0 the vertices are identical; at 90° the arms and the head sit where Mine-imator puts them |
 | ✅ **MI3** | Humans, `.mimodel`, hierarchy, camera, importer and report, 22 languages | `bobicraft end` opens as a film with its character and its camera |
-| **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
+| ✅ **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
 | **MI5** | Mobs from the installation of Mine-imator; B4 and B5 | A project with a zombie opens |
 | **MI6** | Baked: paths, look-at, copies, IK (B6), shake, wave, partial `inherit` | Sampled positions match the maths of MICB within 0.05 px |
 | **MI7** | Approximate: camera effects, glow, lights | Compared side by side with a render of Mine-imator |
@@ -252,6 +252,18 @@ Changes to the core that it needed:
 Checked by building the real films without the game and comparing the posed bones with the scene at every frame: 6 real projects, worst 0.1 px; 16 random animated ones, worst 0.35 px. **Not checked in game.**
 
 A parent that is stretched along one axis skews what turns inside of it. A bone cannot say that: it is approximate, and the report names it.
+
+### MI4: what was written
+
+- `MineimatorProps` gives every object that is not a character its form. `MineimatorShapes` writes the shapes as an `.obj` in the folder of the import, with their UVs, detail and normals.
+- `MineimatorInstallation` looks for the installation around the project and reads its `.midata`: which block and which item a name or a slot is. Without it the names are guessed from the ones of Minecraft. Nothing of the installation is copied.
+- `MineimatorSceneries` copies `.nbt`, `.schem` and `.litematic`, and turns the old `.schematic`, with its numeric blocks, into `.nbt`.
+- `MineimatorSounds`: one clip for each sound keyframe, and one for each turn of the ones that loop. Without FFmpeg a sound that needs it is reported.
+- A property that jumps (the text, the texture) is a track of its own (`MineimatorChoice`).
+
+Checked without the game. The shapes against the meshes of MICB, 60 of them with random settings: the same places, UVs and number of triangles; the light at the tip of a cone that is inverted differs. The objects of `bobicraft end` at every frame: 0.04 px at worst. A hand-made project has every kind of object, an old schematic and looping sounds. **Not checked in game:** how a block, a text and a scenery look, and where the scenery is centered.
+
+Left out: sceneries taken from a world (only their cache is in the project), repeated sceneries, `.blocks`, block textures of a pack, the outline of a text, the bounce and spin of an item and `backfaces`. `MIX_COLOR` is for MI7.
 
 ## 5. Risks
 

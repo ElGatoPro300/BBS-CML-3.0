@@ -9,7 +9,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** An object of a project that is a form: the one of a replay, or a body part of another one. */
@@ -27,31 +26,31 @@ final class MineimatorHost
     final MineimatorRecording place;
     final MineimatorRecording visible;
     final MineimatorRecording tint;
-    final MineimatorRecording texture;
+    final List<MineimatorChoice<?>> choices;
 
     /** Where its replay is, in blocks. */
     final Vector3d start = new Vector3d();
     boolean straight = true;
-    /** The textures it changes to, whose places are what the recording saves. */
-    private final List<String> textures = new ArrayList<>();
+    private final Vector3d offset;
 
-    MineimatorHost(MineimatorNode node, Form form, MineimatorSkeleton skeleton, MineimatorHost holder, MineimatorSkeleton.Bone bone)
+    MineimatorHost(MineimatorNode node, MineimatorProp prop, MineimatorSkeleton skeleton, MineimatorHost holder, MineimatorSkeleton.Bone bone)
     {
         this.node = node;
-        this.form = form;
+        this.form = prop.form();
+        this.offset = prop.offset();
+        this.choices = prop.choices();
         this.skeleton = skeleton;
         this.holder = holder;
         this.bone = bone;
         this.place = MineimatorRecording.ofPlace(node);
         this.visible = MineimatorRecording.ofChoice(node);
         this.tint = MineimatorRecording.ofTint(node);
-        this.texture = MineimatorRecording.ofChoice(node);
     }
 
     /** Where the form is in the world, in units. */
     private Matrix4d getPlace()
     {
-        return this.skeleton == null ? this.node.getDrawnFileMatrix() : this.skeleton.getForm();
+        return this.skeleton == null ? this.node.getDrawnFileMatrix().translate(this.offset) : this.skeleton.getForm();
     }
 
     /** Where what hangs from the form, but from none of its bones, is measured from. */
@@ -78,28 +77,15 @@ final class MineimatorHost
             place.translateLocal(-this.start.x, -this.start.y, -this.start.z);
         }
 
-        String texture = this.node.getTexture();
-
-        if (!this.textures.contains(texture))
-        {
-            this.textures.add(texture);
-        }
-
         this.straight &= this.place.addPlace(place);
         /* The parts of a model are hidden one by one, and what is not a model has only itself to hide */
         this.visible.add((this.skeleton == null ? this.node.isShown() : this.skeleton.isVisible()) ? 1D : 0D);
         this.tint.add(this.skeleton == null ? this.node.getTint() : this.skeleton.getTint());
-        this.texture.add(this.textures.indexOf(texture));
+        this.choices.forEach(MineimatorChoice::record);
 
         if (this.skeleton != null)
         {
             this.skeleton.record();
         }
-    }
-
-    /** The id of the texture of a place that the recording saved, {@code ""} for the one of the template. */
-    String getTexture(double place)
-    {
-        return this.textures.get((int) place);
     }
 }

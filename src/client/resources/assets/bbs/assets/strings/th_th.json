@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "โมเดลที่ BBS ไม่มี (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "วัตถุที่ไม่มีสิ่งเทียบเท่าใน BBS (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "วัตถุที่บิดเฉียง ซึ่งเป็นเพียงค่าประมาณ (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "เสียงที่แปลงไม่ได้ ซึ่งต้องใช้ FFmpeg (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "ไม่สามารถอ่านรูปแบบของโปรเจกต์ Mine-imator นี้ได้ บันทึกด้วย Mine-imator Community Build แล้วลองอีกครั้ง",
     "bbs.ui.film.mob_capture.add_key": "เพิ่มคีย์ NBT",
     "bbs.ui.film.mob_capture.base_nbt": "แปลง NBT พื้นฐานเป็นคีย์เฟรม",

@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "BBS'de olmayan modeller (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "BBS'de karşılığı olmayan nesneler (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "Yalnızca yaklaşık olan eğilmiş nesneler (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "Dönüştürülemeyen sesler; bunun için FFmpeg gerekir (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "Bu Mine-imator projesinin biçimi okunamıyor. Projeyi Mine-imator Community Build ile kaydedip yeniden deneyin.",
     "bbs.ui.film.mob_capture.add_key": "NBT anahtarı ekle",
     "bbs.ui.film.mob_capture.base_nbt": "Temel NBT'yi anahtar karelere dönüştür",

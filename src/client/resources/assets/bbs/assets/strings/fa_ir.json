@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "مدل‌هایی که BBS ندارد (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "اشیای بدون معادل در BBS (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "اشیای کج‌شده که فقط تقریبی هستند (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "صداهایی که قابل تبدیل نبودند؛ این کار به FFmpeg نیاز دارد (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "قالب این پروژهٔ Mine-imator قابل خواندن نیست. آن را با Mine-imator Community Build ذخیره کنید و دوباره امتحان کنید.",
     "bbs.ui.film.mob_capture.add_key": "افزودن کلید NBT",
     "bbs.ui.film.mob_capture.base_nbt": "تبدیل NBT پایه به فریم کلیدی",

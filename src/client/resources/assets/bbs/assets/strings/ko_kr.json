@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "BBS에 없는 모델 (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "BBS에 대응하는 것이 없는 오브젝트 (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "비스듬히 변형되어 근사치로만 표현된 오브젝트 (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "변환할 수 없었던 소리, FFmpeg가 필요함 (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "이 Mine-imator 프로젝트의 형식은 읽을 수 없습니다. Mine-imator Community Build로 저장한 뒤 다시 시도하세요.",
     "bbs.ui.film.mob_capture.add_key": "NBT 키 추가",
     "bbs.ui.film.mob_capture.base_nbt": "기본 NBT를 키프레임으로",

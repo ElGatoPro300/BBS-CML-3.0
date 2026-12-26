@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "מודלים שאין ב-BBS (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "אובייקטים ללא מקבילה ב-BBS (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "אובייקטים מוטים, שהם רק קירוב (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "צלילים שלא ניתן היה להמיר, לשם כך נדרש FFmpeg (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "לא ניתן לקרוא את הפורמט של פרויקט Mine-imator זה. יש לשמור אותו עם Mine-imator Community Build ולנסות שוב.",
     "bbs.ui.film.mob_capture.add_key": "הוספת מפתח NBT",
     "bbs.ui.film.mob_capture.base_nbt": "המרת NBT הבסיס לפריימי מפתח",

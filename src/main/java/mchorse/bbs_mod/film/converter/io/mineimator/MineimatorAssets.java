@@ -3,18 +3,21 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorHumans;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorShapes;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
-import mchorse.bbs_mod.film.project.ProjectPaths;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
 import mchorse.bbs_mod.resources.Link;
 
 import org.joml.Vector3d;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,7 +27,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
+
+import javax.imageio.ImageIO;
 
 /** The files of a project: copies the ones that are used to the stage of the import and says how the film names them. */
 public final class MineimatorAssets
@@ -46,15 +50,16 @@ public final class MineimatorAssets
     {}
 
     private final MineimatorProject project;
-    private final Path folder;
-    private final Path stage;
+    private final MineimatorFiles files;
+    private final MineimatorInstallation installation;
+    private final MineimatorSceneries sceneries;
     private final MineimatorReport report;
     private final Map<String, Rigged> models = new HashMap<>();
     /** The path of the copy of each resource, or {@code ""} when there is none. */
     private final Map<String, String> copies = new HashMap<>();
     private final Map<String, MineimatorRig> rigs = new HashMap<>();
-    private final Set<String> files = new TreeSet<>();
-    private final Set<String> names = new HashSet<>();
+    /** The model of each shape, by its text. */
+    private final Map<String, String> shapes = new HashMap<>();
 
     /**
      * @param folder where the project is
@@ -63,9 +68,10 @@ public final class MineimatorAssets
     public MineimatorAssets(MineimatorProject project, Path folder, Path stage, MineimatorReport report)
     {
         this.project = project;
-        this.folder = folder;
-        this.stage = stage;
+        this.files = new MineimatorFiles(folder, stage);
+        this.installation = MineimatorInstallation.find(folder);
         this.report = report;
+        this.sceneries = new MineimatorSceneries(project, this.files, report);
 
         for (Map.Entry<String, JsonObject> entry : project.templates().entrySet())
         {
@@ -79,9 +85,24 @@ public final class MineimatorAssets
     }
 
     /** The paths of the copies in the stage. */
-    public Set<String> getFiles()
+    public Set<String> getPaths()
+    {
+        return this.files.getPaths();
+    }
+
+    MineimatorFiles getFiles()
     {
         return this.files;
+    }
+
+    MineimatorInstallation getInstallation()
+    {
+        return this.installation;
+    }
+
+    MineimatorSceneries getSceneries()
+    {
+        return this.sceneries;
     }
 
     /** The model of a template, or {@code null} when it has none. */
@@ -103,7 +124,7 @@ public final class MineimatorAssets
     {
         Map<String, Vector3d> pivots = new HashMap<>();
 
-        this.project.templates().forEach((id, template) -> pivots.put(id, MineimatorPivots.of(template, null)));
+        this.project.templates().forEach((id, template) -> pivots.put(id, MineimatorPivots.of(template, this.sceneries.getSize(template))));
 
         return pivots;
     }
@@ -121,6 +142,77 @@ public final class MineimatorAssets
         String copy = this.copies.computeIfAbsent(resource, (key) -> this.copyTexture(data));
 
         return copy.isEmpty() ? null : Link.assets(copy);
+    }
+
+    /** One picture of a sheet of them, or {@code null}. */
+    Link getSprite(String resource, int slot)
+    {
+        JsonObject data = this.project.resources().get(resource);
+
+        if (data == null || !getText(data, "type").equals("itemsheet"))
+        {
+            return this.getTexture(resource);
+        }
+
+        String copy = this.copies.computeIfAbsent(resource + "#" + slot, (key) -> this.cutSprite(data, slot));
+
+        return copy.isEmpty() ? null : Link.assets(copy);
+    }
+
+    private String cutSprite(JsonObject data, int slot)
+    {
+        String filename = getText(data, "filename");
+        Path file = this.files.find(filename);
+        JsonArray size = MineimatorProjectReader.array(data, "item_sheet_size");
+
+        try
+        {
+            BufferedImage image = file == null ? null : ImageIO.read(file.toFile());
+
+            if (image != null)
+            {
+                int columns = Math.max(1, size.size() < 2 ? 32 : size.get(0).getAsInt());
+                int rows = Math.max(1, size.size() < 2 ? 32 : size.get(1).getAsInt());
+                int width = Math.max(1, image.getWidth() / columns);
+                int height = Math.max(1, image.getHeight() / rows);
+                int x = slot % columns * width;
+                int y = slot / columns * height;
+
+                if (x >= 0 && y >= 0 && x + width <= image.getWidth() && y + height <= image.getHeight())
+                {
+                    String path = TEXTURES + this.files.createName(TEXTURES, filename) + ".png";
+
+                    ImageIO.write(image.getSubimage(x, y, width, height), "png", this.files.create(path).toFile());
+
+                    return path;
+                }
+            }
+        }
+        catch (IOException exception)
+        {
+            /* The same as if it was not there */
+        }
+
+        this.report.add(MineimatorReport.Reason.MISSING_FILE, filename);
+
+        return "";
+    }
+
+    /** The id of the model of a shape, which the ones that look the same share. */
+    String getShape(String type, JsonObject shape) throws IOException
+    {
+        String text = MineimatorShapes.createObj(type, shape);
+        String id = this.shapes.get(text);
+
+        if (id == null)
+        {
+            id = this.files.createName(MODELS, type);
+
+            this.files.write(MODELS + id + "/model.obj", text);
+            this.shapes.put(text, id);
+        }
+
+        return id;
     }
 
     private Rigged readModel(JsonObject template)
@@ -172,7 +264,7 @@ public final class MineimatorAssets
             return "";
         }
 
-        Path file = this.find(this.folder, filename);
+        Path file = this.files.find(filename);
 
         if (file == null)
         {
@@ -189,14 +281,14 @@ public final class MineimatorAssets
             this.rigs.put(resource, MineimatorRig.read(text));
             collectImages(JsonParser.parseString(text), images);
 
-            String id = this.createName(MODELS, file, "");
+            String id = this.files.createName(MODELS, file.getFileName().toString());
 
-            this.copy(file, MODELS + id + "/model" + MODEL);
+            this.files.copy(file, MODELS + id + "/model" + MODEL);
 
             for (String image : images)
             {
                 /* The model names its images from where it is, so they stay beside it */
-                Path source = this.find(file.getParent(), image);
+                Path source = this.files.find(file.getParent(), image);
 
                 if (source == null)
                 {
@@ -204,7 +296,7 @@ public final class MineimatorAssets
                 }
                 else
                 {
-                    this.copy(source, MODELS + id + "/" + image.replace('\\', '/'));
+                    this.files.copy(source, MODELS + id + "/" + image.replace('\\', '/'));
                 }
             }
 
@@ -243,15 +335,15 @@ public final class MineimatorAssets
     private String copyTexture(JsonObject data)
     {
         String filename = getText(data, "filename");
-        Path file = this.find(this.folder, filename);
+        Path file = this.files.find(filename);
 
         if (file != null)
         {
             try
             {
-                String path = TEXTURES + this.createName(TEXTURES, file, ".png");
+                String path = TEXTURES + this.files.createName(TEXTURES, file.getFileName().toString()) + ".png";
 
-                this.copy(file, path);
+                this.files.copy(file, path);
 
                 return path;
             }
@@ -264,49 +356,6 @@ public final class MineimatorAssets
         this.report.add(MineimatorReport.Reason.MISSING_FILE, filename);
 
         return "";
-    }
-
-    private void copy(Path source, String path) throws IOException
-    {
-        Path target = ProjectPaths.resolve(this.stage, path);
-
-        Files.createDirectories(target.getParent());
-
-        if (this.files.add(path))
-        {
-            Files.copy(source, target);
-        }
-    }
-
-    /** A file that is inside of a folder, or {@code null}: a project cannot name files of other places. */
-    private Path find(Path parent, String name)
-    {
-        try
-        {
-            Path file = name.isEmpty() ? null : ProjectPaths.resolve(parent, name.replace('\\', '/'));
-
-            return file != null && Files.isRegularFile(file) ? file : null;
-        }
-        catch (IOException | IllegalArgumentException exception)
-        {
-            return null;
-        }
-    }
-
-    /** A name for the copy of a file that every system takes and no other copy has. */
-    private String createName(String kind, Path file, String extension)
-    {
-        String full = file.getFileName().toString();
-        int dot = full.lastIndexOf('.');
-        String base = (dot <= 0 ? full : full.substring(0, dot)).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
-        String name = base;
-
-        for (int i = 2; !this.names.add(kind + name); i++)
-        {
-            name = base + "_" + i;
-        }
-
-        return name + extension;
     }
 
     static String getText(JsonObject object, String key)

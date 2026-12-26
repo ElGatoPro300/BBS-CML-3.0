@@ -133,6 +133,7 @@ public class UIKeys
     public static final IKey FILM_MINEIMATOR_REPORT_MODELS = L10n.lang("bbs.ui.film.mineimator.report.models");
     public static final IKey FILM_MINEIMATOR_REPORT_OBJECTS = L10n.lang("bbs.ui.film.mineimator.report.objects");
     public static final IKey FILM_MINEIMATOR_REPORT_SKEWED = L10n.lang("bbs.ui.film.mineimator.report.skewed");
+    public static final IKey FILM_MINEIMATOR_REPORT_SOUNDS = L10n.lang("bbs.ui.film.mineimator.report.sounds");
     public static final IKey FILM_PROJECT_MISSING = L10n.lang("bbs.ui.film.project.missing");
     public static final IKey FILM_PROJECT_WORLD = L10n.lang("bbs.ui.film.project.world");
     public static final IKey FILM_PROJECT_WORLD_WARNING = L10n.lang("bbs.ui.film.project.world.warning");

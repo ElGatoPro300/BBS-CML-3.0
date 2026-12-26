@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "Models that BBS does not have (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "Objects with no equivalent in BBS (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "Skewed objects, which are only approximate (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "Sounds that could not be converted, which needs FFmpeg (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "This Mine-imator project has a format that cannot be read. Save it with Mine-imator Community Build and try again.",
     "bbs.ui.film.mob_capture.add_key": "Add NBT key",
     "bbs.ui.film.mob_capture.base_nbt": "Base NBT to keyframes",

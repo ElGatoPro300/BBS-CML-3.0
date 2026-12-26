@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "Mô hình mà BBS không có (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "Đối tượng không có tương đương trong BBS (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "Đối tượng bị xiên, chỉ là gần đúng (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "Âm thanh không thể chuyển đổi, việc này cần FFmpeg (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "Không thể đọc định dạng của dự án Mine-imator này. Hãy lưu lại bằng Mine-imator Community Build rồi thử lại.",
     "bbs.ui.film.mob_capture.add_key": "Thêm khóa NBT",
     "bbs.ui.film.mob_capture.base_nbt": "NBT gốc thành khung hình chính",

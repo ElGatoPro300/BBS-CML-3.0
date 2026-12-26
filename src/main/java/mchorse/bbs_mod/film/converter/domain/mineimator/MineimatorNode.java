@@ -77,7 +77,7 @@ public final class MineimatorNode
     }
 
     /** A number with what the animation layers of the object do to it. */
-    double get(MineimatorValue value)
+    public double get(MineimatorValue value)
     {
         double number = this.track.get(value);
 
@@ -106,7 +106,7 @@ public final class MineimatorNode
         return number;
     }
 
-    boolean is(MineimatorValue value)
+    public boolean is(MineimatorValue value)
     {
         return this.get(value) > 0D;
     }
@@ -117,7 +117,7 @@ public final class MineimatorNode
     }
 
     /** {@code ""} when it is not set. */
-    String text(MineimatorValue value)
+    public String text(MineimatorValue value)
     {
         String text = this.track.text(value);
 

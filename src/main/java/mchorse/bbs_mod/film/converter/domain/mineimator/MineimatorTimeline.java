@@ -29,6 +29,14 @@ public record MineimatorTimeline(
         return this.type.equals(type);
     }
 
+    /** What a keyframe says about a value, or {@code null} when nothing says it. */
+    public Object get(MineimatorKeyframe keyframe, MineimatorValue value)
+    {
+        Object own = keyframe.values().get(value);
+
+        return own == null ? this.defaults.getOrDefault(value, value.fallback) : own;
+    }
+
     public boolean inherits(String key)
     {
         return !this.off.contains(key);

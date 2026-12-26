@@ -19,7 +19,9 @@ public final class MineimatorReport
         /** An object of a kind that has nothing like it here. */
         OBJECT,
         /** An object that a parent skews, which is only approximate. */
-        SKEWED;
+        SKEWED,
+        /** A sound that could not be converted: that needs FFmpeg. */
+        SOUND;
     }
 
     private final Map<Reason, Set<String>> names = new EnumMap<>(Reason.class);

@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "Модели, которых нет в BBS (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "Объекты без аналога в BBS (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "Перекошенные объекты, переданные лишь приблизительно (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "Звуки, которые не удалось преобразовать: для этого нужен FFmpeg (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "Формат этого проекта Mine-imator не поддерживается. Сохраните его в Mine-imator Community Build и попробуйте снова.",
     "bbs.ui.film.mob_capture.add_key": "Добавить ключ NBT",
     "bbs.ui.film.mob_capture.base_nbt": "Базовый NBT в ключевые кадры",

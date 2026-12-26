@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "Model yang tidak dimiliki BBS (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "Objek tanpa padanan di BBS (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "Objek miring, yang hanya berupa perkiraan (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "Suara yang tidak dapat dikonversi, yang memerlukan FFmpeg (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "Format proyek Mine-imator ini tidak dapat dibaca. Simpan dengan Mine-imator Community Build lalu coba lagi.",
     "bbs.ui.film.mob_capture.add_key": "Tambah kunci NBT",
     "bbs.ui.film.mob_capture.base_nbt": "NBT dasar ke keyframe",

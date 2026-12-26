@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "BBS-də olmayan modellər (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "BBS-də qarşılığı olmayan obyektlər (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "Yalnız təxmini olan əyilmiş obyektlər (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "Çevrilə bilməyən səslər; bunun üçün FFmpeg lazımdır (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "Bu Mine-imator layihəsinin formatı oxuna bilmir. Onu Mine-imator Community Build ilə saxlayıb yenidən cəhd edin.",
     "bbs.ui.film.mob_capture.add_key": "NBT açarı əlavə et",
     "bbs.ui.film.mob_capture.base_nbt": "Əsas NBT-ni açar kadrlara çevir",

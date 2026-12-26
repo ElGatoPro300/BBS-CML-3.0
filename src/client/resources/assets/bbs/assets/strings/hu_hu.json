@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "A BBS-ből hiányzó modellek (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "Objektumok, amelyeknek nincs megfelelőjük a BBS-ben (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "Ferdén torzított objektumok, amelyek csak közelítők (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "Hangok, amelyeket nem sikerült átalakítani; ehhez FFmpeg szükséges (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "Ennek a Mine-imator projektnek a formátuma nem olvasható. Mentsd el a Mine-imator Community Builddel, és próbáld újra.",
     "bbs.ui.film.mob_capture.add_key": "NBT-kulcs hozzáadása",
     "bbs.ui.film.mob_capture.base_nbt": "Alap NBT kulcskockákká",

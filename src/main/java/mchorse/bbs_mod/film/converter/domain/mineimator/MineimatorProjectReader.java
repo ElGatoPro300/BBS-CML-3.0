@@ -175,17 +175,17 @@ public final class MineimatorProjectReader
         return MineimatorEasing.of(name, points);
     }
 
-    static JsonObject object(JsonObject object, String key)
+    public static JsonObject object(JsonObject object, String key)
     {
         return object.has(key) && object.get(key).isJsonObject() ? object.getAsJsonObject(key) : new JsonObject();
     }
 
-    static JsonArray array(JsonObject object, String key)
+    public static JsonArray array(JsonObject object, String key)
     {
         return object.has(key) && object.get(key).isJsonArray() ? object.getAsJsonArray(key) : new JsonArray();
     }
 
-    static String string(JsonObject object, String key, String fallback)
+    public static String string(JsonObject object, String key, String fallback)
     {
         return object.has(key) && object.get(key).isJsonPrimitive() ? object.get(key).getAsString() : fallback;
     }
@@ -198,13 +198,13 @@ public final class MineimatorProjectReader
         return id.isEmpty() || id.equals("null") ? null : id;
     }
 
-    static double number(JsonObject object, String key, double fallback)
+    public static double number(JsonObject object, String key, double fallback)
     {
         return object.has(key) && object.get(key).isJsonPrimitive() && !object.getAsJsonPrimitive(key).isString() ? toNumber(object.get(key)) : fallback;
     }
 
     /** Files write a flag as a boolean or as a number. */
-    static boolean flag(JsonObject object, String key, boolean fallback)
+    public static boolean flag(JsonObject object, String key, boolean fallback)
     {
         return number(object, key, fallback ? 1D : 0D) > 0D;
     }

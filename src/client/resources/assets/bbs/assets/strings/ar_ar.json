@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "نماذج غير متوفرة في BBS (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "كائنات ليس لها مقابل في BBS (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "كائنات مائلة، وهي تقريبية فقط (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "أصوات تعذر تحويلها، وهو ما يتطلب FFmpeg (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "لا يمكن قراءة تنسيق مشروع Mine-imator هذا. احفظه باستخدام Mine-imator Community Build ثم حاول مرة أخرى.",
     "bbs.ui.film.mob_capture.add_key": "إضافة مفتاح NBT",
     "bbs.ui.film.mob_capture.base_nbt": "تحويل NBT الأساسي إلى إطارات مفتاحية",

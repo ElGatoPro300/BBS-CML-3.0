@@ -93,6 +93,7 @@ public final class MineimatorProjectActions
             case MODEL -> UIKeys.FILM_MINEIMATOR_REPORT_MODELS;
             case OBJECT -> UIKeys.FILM_MINEIMATOR_REPORT_OBJECTS;
             case SKEWED -> UIKeys.FILM_MINEIMATOR_REPORT_SKEWED;
+            case SOUND -> UIKeys.FILM_MINEIMATOR_REPORT_SOUNDS;
         };
     }
 }

@@ -39,7 +39,7 @@ public final class MineimatorProjectFile
             Path files = Files.createDirectories(stage.resolve("assets"));
             MineimatorAssets assets = new MineimatorAssets(project, source.toAbsolutePath().getParent(), files, report);
             Film film = new MineimatorFilmBuilder(project, assets, report, origin).build();
-            ProjectImport result = new ProjectImport(stage, (MapType) film.toData(), assets.getFiles());
+            ProjectImport result = new ProjectImport(stage, (MapType) film.toData(), assets.getPaths());
 
             success = true;
 

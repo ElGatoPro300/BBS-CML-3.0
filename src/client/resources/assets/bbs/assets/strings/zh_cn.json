@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "BBS 没有的模型（%s）：%s",
     "bbs.ui.film.mineimator.report.objects": "在 BBS 中没有对应项的对象（%s）：%s",
     "bbs.ui.film.mineimator.report.skewed": "被斜切的对象，仅为近似效果（%s）：%s",
+    "bbs.ui.film.mineimator.report.sounds": "无法转换的声音，转换需要 FFmpeg（%s）：%s",
     "bbs.ui.film.mineimator.unsupported": "无法读取此 Mine-imator 项目的格式。请用 Mine-imator Community Build 保存后重试。",
     "bbs.ui.film.mob_capture.add_key": "添加 NBT 键",
     "bbs.ui.film.mob_capture.base_nbt": "将基础 NBT 转为关键帧",

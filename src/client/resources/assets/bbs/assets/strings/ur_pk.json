@@ -1962,6 +1962,7 @@
     "bbs.ui.film.mineimator.report.models": "ماڈل جو BBS میں نہیں ہیں (%s): %s",
     "bbs.ui.film.mineimator.report.objects": "اشیا جن کا BBS میں کوئی متبادل نہیں (%s): %s",
     "bbs.ui.film.mineimator.report.skewed": "ترچھی اشیا، جو صرف تقریبی ہیں (%s): %s",
+    "bbs.ui.film.mineimator.report.sounds": "آوازیں جو تبدیل نہیں ہو سکیں، اس کے لیے FFmpeg درکار ہے (%s): %s",
     "bbs.ui.film.mineimator.unsupported": "اس Mine-imator پروجیکٹ کا فارمیٹ پڑھا نہیں جا سکتا۔ اسے Mine-imator Community Build سے محفوظ کر کے دوبارہ کوشش کریں۔",
     "bbs.ui.film.mob_capture.add_key": "NBT کلید شامل کریں",
     "bbs.ui.film.mob_capture.base_nbt": "بنیادی NBT کو کلیدی فریم بنائیں",

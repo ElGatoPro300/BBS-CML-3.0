@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -42,12 +43,13 @@ public final class MineimatorFilmBuilder
     private static final String FOLDER = "folder";
     private static final Set<String> MODELS = Set.of("char", "spblock", "model", "bodypart");
     /** What only holds or moves other objects. */
-    private static final Set<String> HOLDERS = Set.of(FOLDER, "path", "pathpoint", "camera", "animationlayer", "background");
+    private static final Set<String> HOLDERS = Set.of(FOLDER, "path", "pathpoint", "camera", "animationlayer", "background", "audio");
 
     private final MineimatorProject project;
     private final MineimatorAssets assets;
     private final MineimatorReport report;
     private final MineimatorScene scene;
+    private final MineimatorProps props;
     private final Vector3d origin;
     private final Film film = new Film();
     private final Map<MineimatorNode, MineimatorHost> hosts = new LinkedHashMap<>();
@@ -62,6 +64,7 @@ public final class MineimatorFilmBuilder
         this.report = report;
         this.origin = origin;
         this.scene = new MineimatorScene(project, assets.getRigs(), assets.getPivots());
+        this.props = new MineimatorProps(project, assets, report);
     }
 
     /** @throws IllegalArgumentException with {@code too_long} */
@@ -98,6 +101,7 @@ public final class MineimatorFilmBuilder
         }
 
         cameras.write(this.film, this.origin);
+        new MineimatorSounds(this.project, this.assets.getFiles(), this.report).write(this.film);
 
         return this.film;
     }
@@ -116,7 +120,7 @@ public final class MineimatorFilmBuilder
 
         for (MineimatorNode node : this.scene.getNodes())
         {
-            if (node.getOwner() != null || HOLDERS.contains(node.timeline.type()))
+            if (node.getOwner() != null || HOLDERS.contains(node.timeline.type()) || this.props.isEmpty(node))
             {
                 continue;
             }
@@ -146,7 +150,14 @@ public final class MineimatorFilmBuilder
     /** @return {@code null} when there is nothing like it in this mod */
     private MineimatorHost createHost(MineimatorNode node, List<MineimatorNode> parts)
     {
-        MineimatorAssets.Rigged model = MODELS.contains(node.timeline.type()) ? this.assets.getModel(node.timeline.template()) : null;
+        if (!MODELS.contains(node.timeline.type()))
+        {
+            MineimatorProp prop = this.props.create(node);
+
+            return prop == null ? null : this.createHost(node, prop, null);
+        }
+
+        MineimatorAssets.Rigged model = this.assets.getModel(node.timeline.template());
         boolean single = node.timeline.is("bodypart");
 
         if (model == null || single && node.part == null)
@@ -159,7 +170,22 @@ public final class MineimatorFilmBuilder
 
         form.model.set(model.id());
         form.texture.set(model.texture());
-        form.name.set(this.getName(node));
+
+        MineimatorChoice<Link> texture = new MineimatorChoice<>(node, form.texture, node::getTexture, (id) -> this.getTexture(id, model.texture()));
+
+        return this.createHost(node, new MineimatorProp(form, new Vector3d(), List.of(texture)), skeleton);
+    }
+
+    private Link getTexture(String resource, Link fallback)
+    {
+        Link texture = this.assets.getTexture(resource);
+
+        return texture == null ? fallback : texture;
+    }
+
+    private MineimatorHost createHost(MineimatorNode node, MineimatorProp prop, MineimatorSkeleton skeleton)
+    {
+        prop.form().name.set(this.getName(node));
 
         /* What it hangs from has to be a form that hides it only when the project does */
         for (MineimatorNode at = node; at.getParent() != null && at.timeline.inherits("visibility"); )
@@ -173,11 +199,11 @@ public final class MineimatorFilmBuilder
                 boolean hides = holder.skeleton == null && holder.node.timeline.hidden();
                 MineimatorSkeleton.Bone bone = holder.skeleton == null ? null : holder.skeleton.getBone(at);
 
-                return hides ? new MineimatorHost(node, form, skeleton, null, null) : new MineimatorHost(node, form, skeleton, holder, bone);
+                return hides ? new MineimatorHost(node, prop, skeleton, null, null) : new MineimatorHost(node, prop, skeleton, holder, bone);
             }
         }
 
-        return new MineimatorHost(node, form, skeleton, null, null);
+        return new MineimatorHost(node, prop, skeleton, null, null);
     }
 
     private String getName(MineimatorNode node)
@@ -266,20 +292,29 @@ public final class MineimatorFilmBuilder
         this.write(replay, form.transform, host.place, MineimatorTracks::createTransform);
         this.write(replay, form.visible, host.visible, (value) -> value[0] > 0D);
 
-        if (form instanceof ModelForm model)
+        if (form.get("color") instanceof ValueColor color)
+        {
+            this.write(replay, color, host.tint, (value) -> MineimatorTracks.createColor(value, 0));
+        }
+
+        if (form instanceof ModelForm model && host.skeleton != null)
         {
             Link texture = model.texture.get();
-            Function<String, Link> textures = (id) -> this.assets.getTexture(id) == null ? texture : this.assets.getTexture(id);
 
-            this.write(replay, model.color, host.tint, (value) -> MineimatorTracks.createColor(value, 0));
-            this.write(replay, model.texture, host.texture, (value) -> textures.apply(host.getTexture(value[0])));
-            this.writePose(replay, model, host.skeleton, (value) -> textures.apply(host.skeleton.getTexture(value)));
+            this.writePose(replay, model, host.skeleton, (value) -> this.getTexture(host.skeleton.getTexture(value), texture));
         }
+
+        host.choices.forEach((choice) -> this.writeChoice(replay, choice));
 
         if (!host.straight || host.skeleton != null && !host.skeleton.isStraight())
         {
             this.report.add(MineimatorReport.Reason.SKEWED, this.getName(host.node));
         }
+    }
+
+    private <T> void writeChoice(Replay replay, MineimatorChoice<T> choice)
+    {
+        this.write(replay, choice.property, choice.recording, choice::create);
     }
 
     /** A value that does not change is of the form, and one that does is a track. */
