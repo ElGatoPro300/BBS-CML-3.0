@@ -2170,3 +2170,28 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 - [ ] The same in a Trail, by the form and with *Measure the limbs*; with *Hide when still* off. Dragging the film and playing it.
 - [ ] A structure with a Smear and copies: they hide when it stops.
 - [ ] With a shader pack: the holes in the copies and in their shadows.
+
+### 57.3 Review of the copies ✅: speed, and what the hidden limbs wear (2026-12-26)
+
+**Why a tree with 2 or 3 copies was slow.** An opaque structure is drawn from the memory of the graphics card, but a copy that fades is see-through, and its blocks were written again from the CPU, twice in each frame (the colour, back to front, and the depth). The cost grew with the blocks and with the copies.
+
+- `StructureGpuBuffer` keeps the blocks for the see-through draws too: only the order of the faces is sent. It has a sheet for each light, as a form and its copies stand in different ones; with one for all of them, opaque copies (an Array) uploaded the whole structure again in each draw.
+- A sheet is made the second frame its light is asked for, there are 2 to 8 of them by the size of the structure, and the ones that are not used are let go. They are also freed when the form is gone, which did not happen before.
+- **It does not go for** a shader pack, a filter, a colour effect, a glint, an outline, a framebuffer form or a geometry modifier that is on: those need the vertices, and are drawn as before. There the blocks are ordered with one distance for each block, and not one for each comparison.
+- A see-through copy, measured out of the game (RTX 3060): 2,304 faces, 0.52 to 0.10 ms; 7,056 faces, 1.36 to 0.12 ms; 20,736 faces, 5.50 to 0.40 ms.
+
+**Fixed on the way**
+
+- A copy of some limbs, or of a body part alone, also had the armor of the actor and what it held, since they hang from bones that are not shown. Each one goes with its limb now, and a model that is not shown is only posed (`ModelFormWorldDraw#renderHidden`).
+- `CopySeparation` went through all the way again for each copy.
+
+**Checked outside of the game:** 36 drawings compared pixel by pixel with the ones from before, in a hidden window (up to 81,120 faces, scales, tints, lights and glass): at most 0.2 % of the pixels differ, on edges. 484,745 checks of the lights that are kept, 124,050 of the separation against the version before, and the ones of 57.1 and 57.2.
+
+**Open:** with a shader pack the copies are drawn in the shadow map also with *Shadows* off, so they cast its shadows and are drawn once more.
+
+**To see in the game**
+
+- [ ] The tree on the player with 3 copies, with no shader pack: it looks the same as before and goes faster. With a shader pack: the same as before.
+- [ ] A structure with glass or water and copies, in front of and behind other see-through forms.
+- [ ] An Array of structures from a lit place to a dark one: each one with its light.
+- [ ] An actor with armor, a helmet, an elytra and a sword: copies of the tree alone have none of it; copies of the arm have the sword and not the armor of the rest.

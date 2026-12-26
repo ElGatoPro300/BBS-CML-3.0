@@ -53,6 +53,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -81,14 +82,15 @@ public final class ModelFormDrawPipeline
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
-        this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition, true);
+        this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition, (bone) -> true);
     }
 
     /**
      * @param formOpacity the opacity of the form before the Color Alpha modifiers: the shells of the outline take their own alphas from it (render layers)
      * @param poseAlphas  the opacity the pose gave each limb before the limb alphas that reach the body were written into it, or {@code null}
+     * @param equipment   the bones whose armor and items are drawn, or {@code null} for none
      */
-    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
+    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
         boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
@@ -160,7 +162,7 @@ public final class ModelFormDrawPipeline
         model.captureMatrices(this.bones);
     }
 
-    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
+    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -285,9 +287,9 @@ public final class ModelFormDrawPipeline
 
         this.captureMatrices(model);
 
-        if (stencilMap == null && equipment)
+        if (stencilMap == null && equipment != null)
         {
-            this.equipmentPass.render(target, program, stack, model, color, light, ui, transition, glintTable);
+            this.equipmentPass.render(target, program, stack, model, color, light, ui, transition, glintTable, equipment);
         }
     }
 }

@@ -54,6 +54,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -167,13 +168,20 @@ final class ModelFormEquipmentPass
         );
     }
 
-    void render(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable)
+    /** @param bones the ones whose armor and items are drawn. The armor of a skinned model fades with its own bones */
+    void render(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable, Predicate<String> bones)
     {
         Runnable held = () ->
         {
             for (Hold hold : Hold.of(target, model))
             {
-                this.renderItems(target, model, stack, hold.slot(), hold.mode(), hold.places(), color, ui, OverlayTexture.DEFAULT_UV, light, transition);
+                /* A spyglass in use is at the eye, and not in the hand */
+                if (bones.test(model.getHeadBone()) || !this.headSlot.showsSpyglass(target, model, hold.slot(), target.getEquipmentStack(hold.slot())))
+                {
+                    List<ArmorSlot> places = hold.places().stream().filter((place) -> bones.test(place.group)).toList();
+
+                    this.renderItems(target, model, stack, hold.slot(), hold.mode(), places, color, ui, OverlayTexture.DEFAULT_UV, light, transition);
+                }
             }
         };
         Runnable worn = () ->
@@ -186,13 +194,16 @@ final class ModelFormEquipmentPass
             {
                 for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
                 {
-                    this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
+                    if (bones.test(entry.getValue().group))
+                    {
+                        this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
+                    }
                 }
             }
         };
         Runnable head = () ->
         {
-            if (GlintContext.acceptsHost(model.getHeadBone()))
+            if (bones.test(model.getHeadBone()) && GlintContext.acceptsHost(model.getHeadBone()))
             {
                 this.headSlot.render(target, model, stack, color, ui, OverlayTexture.DEFAULT_UV, light);
             }

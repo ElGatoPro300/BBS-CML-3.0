@@ -42,7 +42,7 @@ import org.joml.Vector4f;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +71,12 @@ public class BakedStructure
     private BakedFaces.Moved moved;
 
     record BakedLayer(RenderLayer layer, ByteBuffer data, int vertexCount)
-    {}
+    {
+        boolean isTranslucent()
+        {
+            return BakedStructure.isTranslucent(this.layer);
+        }
+    }
 
     /**
      * The vertices of one block cell inside one layer, used to draw a soft
@@ -95,6 +100,52 @@ public class BakedStructure
     public static void invalidateAll()
     {
         globalGeneration += 1;
+    }
+
+    /** How many vertices all the layers have. */
+    int vertexCount()
+    {
+        int vertices = 0;
+
+        for (BakedLayer baked : this.layers)
+        {
+            vertices += baked.vertexCount();
+        }
+
+        return vertices;
+    }
+
+    /** Whether there is something, and all of it is faces, as the blocks of the game are. */
+    boolean isMadeOfQuads()
+    {
+        return !this.layers.isEmpty() && this.layers.stream().allMatch((baked) -> baked.layer().getDrawMode() == VertexFormat.DrawMode.QUADS);
+    }
+
+    /**
+     * @param eye from the structure to the eye
+     * @return the blocks from the farthest to the nearest: the first vertex of each one and how many it has, with the layers one after another
+     */
+    int[] backToFront(Matrix4f eye)
+    {
+        int[] starts = new int[this.layers.size()];
+
+        for (int i = 1; i < starts.length; i++)
+        {
+            starts[i] = starts[i - 1] + this.layers.get(i - 1).vertexCount();
+        }
+
+        List<BlockGroup> ordered = backToFront(this.groups, eye);
+        int[] runs = new int[ordered.size() * 2];
+
+        for (int i = 0; i < ordered.size(); i++)
+        {
+            BlockGroup group = ordered.get(i);
+
+            runs[i * 2] = starts[group.layer()] + group.first();
+            runs[i * 2 + 1] = group.count();
+        }
+
+        return runs;
     }
 
     /** @return the number of quads of the layers that are made of quads: the faces of the surface of the structure (the faces between two blocks are not baked) */
@@ -283,14 +334,36 @@ public class BakedStructure
      * The layer a block layer is drawn with. The baked colors carry no shade of the faces (see {@link StructureLighting}): the layers of the entities shade them by their normal, and the ones of the
      * terrain do not.
      */
-    static RenderLayer getEntityLayer(RenderLayer blockLayer)
+    static RenderLayer getEntityLayer(boolean translucent)
     {
-        if (isTranslucent(blockLayer))
+        return translucent ? TexturedRenderLayers.getEntityTranslucentCull() : TexturedRenderLayers.getEntityCutout();
+    }
+
+    /** Orders some blocks from the farthest to the nearest. Those at the same distance stay as they are, layer after layer, so solids come before cutouts and glass. */
+    private static List<BlockGroup> backToFront(List<BlockGroup> groups, Matrix4f eye)
+    {
+        long[] keys = new long[groups.size()];
+        Vector3f point = new Vector3f();
+
+        /* The distance once for each block, and not in every comparison: the bits of a positive number are in the order of the numbers */
+        for (int i = 0; i < keys.length; i++)
         {
-            return TexturedRenderLayers.getEntityTranslucentCull();
+            BlockGroup group = groups.get(i);
+            float distance = eye.transformPosition(point.set(group.x(), group.y(), group.z())).lengthSquared();
+
+            keys[i] = (long) (Integer.MAX_VALUE - Float.floatToIntBits(distance)) << 32 | i;
         }
 
-        return TexturedRenderLayers.getEntityCutout();
+        Arrays.sort(keys);
+
+        List<BlockGroup> ordered = new ArrayList<>(keys.length);
+
+        for (long key : keys)
+        {
+            ordered.add(groups.get((int) key));
+        }
+
+        return ordered;
     }
 
     public void render(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint)
@@ -397,7 +470,7 @@ public class BakedStructure
 
                 if (out == null)
                 {
-                    out = consumers.getBuffer(getEntityLayer(baked.layer()));
+                    out = consumers.getBuffer(getEntityLayer(baked.isTranslucent()));
                     layerConsumers[li] = out;
                 }
 
@@ -411,7 +484,7 @@ public class BakedStructure
         {
             BakedLayer baked = this.layers.get(i);
 
-            this.replay(consumers.getBuffer(getEntityLayer(baked.layer())), i, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, 0, baked.vertexCount());
+            this.replay(consumers.getBuffer(getEntityLayer(baked.isTranslucent())), i, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, 0, baked.vertexCount());
         }
     }
 
@@ -548,13 +621,7 @@ public class BakedStructure
 
         if (!stamp)
         {
-            Matrix4f eye = new Matrix4f(view).mul(pose);
-            Vector3f point = new Vector3f();
-
-            /* Farther first; equal distances keep the layer order, so solids come before cutouts and glass. */
-            ordered.sort(Comparator
-                .comparingDouble((BlockGroup group) -> -eye.transformPosition(point.set(group.x(), group.y(), group.z())).lengthSquared())
-                .thenComparingInt(BlockGroup::layer));
+            ordered = backToFront(ordered, new Matrix4f(view).mul(pose));
         }
 
         RenderLayer current = null;
@@ -562,7 +629,7 @@ public class BakedStructure
 
         for (BlockGroup group : ordered)
         {
-            RenderLayer target = getEntityLayer(this.layers.get(group.layer()).layer());
+            RenderLayer target = getEntityLayer(group.translucent());
 
             /* The sorted order crosses layers, so a buffer is drawn before the next layer starts. */
             if (target != current)

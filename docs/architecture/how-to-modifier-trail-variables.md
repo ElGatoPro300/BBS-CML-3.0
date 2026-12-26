@@ -207,6 +207,7 @@ The Variables modifier exposes no instance variables; its declared variables are
   - The copies of one generator do not have the ones of another: a Trail on the actor copies the tree, and not the Trail of the tree.
   - Rules on it have to be in the same body part or above it.
 - A body part that hangs from a bone with a weight between 0 and 1 is drawn whole, without that opacity. Tick its base transform instead to fade it.
+- A copy of some limbs has the armor and the items of those limbs, and a copy of a body part alone has none of what the actor wears or holds.
 - Copies of a body part alone do not have the Motion Lines or the ropes of what holds it.
 - Resource (link) overrides exist in the override layer, but no modifier exposes a link parameter yet.
 - Limb ids in a Limbs rule are typed by hand.

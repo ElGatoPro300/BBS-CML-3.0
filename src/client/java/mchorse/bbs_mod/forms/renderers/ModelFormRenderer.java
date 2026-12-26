@@ -571,7 +571,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     @Override
     protected void renderHidden(FormRenderingContext context)
     {
-        this.render3D(context);
+        this.worldDraw.renderHidden(context);
     }
 
     /** A model does it limb by limb once it is posed, in the middle of its draw (see ModelFormDrawPipeline). */

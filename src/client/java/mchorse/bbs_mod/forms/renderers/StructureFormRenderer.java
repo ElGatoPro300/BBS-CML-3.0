@@ -249,17 +249,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
     private void drawBlocks(Color shade, int illumination, ShaderProgram effect, Consumer<RenderLayer> hook, MatrixStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active, StructureFilter filter)
     {
-        /* Fast GPU VBO path for opaque unfiltered vanilla draws without shader effects or Iris hijack. The points of its buffer cannot be moved. */
-        boolean canUseGpu = consumers.getStream() == null && !picking && !active && effect == null && hook == null
-            && (filter == null || !filter.isActive())
-            && !BBSRendering.isIrisShadersEnabled()
-            && !FramebufferEmission.filling();
-
         /* An outline (Visual) is made from the layers the game draws, and the buffer is not one: with it the same layers are drawn from the CPU */
         ModelOutlineRenderer outline = ModelOutlineRenderer.get();
-        boolean outlined = canUseGpu && outline.isActive();
+        boolean plain = !picking && !active && effect == null && hook == null && (filter == null || !filter.isActive());
 
-        if (canUseGpu && !outlined && this.gpuBuffer.draw(this.baked, stack, illumination, shade))
+        if (plain && StructureGpuBuffer.canBeUsed() && this.gpuBuffer.draw(this.baked, stack, illumination, shade))
         {
             return;
         }
@@ -419,9 +413,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             if (opacity == SoftClass.SOFT)
             {
-                this.softDraw.draw(this.baked, matrices, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false,
+                this.softDraw.draw(this.baked, null, matrices, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false,
                     () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, set, set.a, true, null, tickDelta, filter),
-                    new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, set), () -> {}, meshFilter);
+                    new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, set), null, meshFilter);
             }
             else if (opacity == SoftClass.OPAQUE)
             {
@@ -472,8 +466,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
 
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
-            () -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, drawStack, light, tint, true,
-                () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color, () -> {}, meshFilter))))
+            () -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, null, drawStack, light, tint, true,
+                () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color, null, meshFilter))))
         {
             consumers.foresee(trace);
             this.renderBlockEntities(context.stack, consumers, light, tintColor, formOpacity, false, color, tickDelta, entityFilter);
@@ -483,7 +477,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
 
         boolean deferred = SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance,
-            () -> this.softDraw.draw(baked, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter));
+            () -> this.softDraw.draw(baked, this.gpuBuffer, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter));
 
         if (deferred)
         {

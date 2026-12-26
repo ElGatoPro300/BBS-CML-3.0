@@ -65,12 +65,7 @@ public final class CopySeparation
         }
 
         double part = Math.max(SHORTEST, this.step / PARTS);
-        int last = 0;
-
-        while (this.countedAt(last, part) < lag)
-        {
-            last += 1;
-        }
+        int last = this.partOf(lag, part);
 
         if (last < this.plain)
         {
@@ -81,6 +76,27 @@ public final class CopySeparation
         double rest = lag - before;
 
         return Math.min(lag, last * part + (this.countedAt(last, part) - before > part ? this.timeOf(rest * this.most / this.step, last * part, part) : rest));
+    }
+
+    /** @return the first part up to whose end that many ticks count, or more */
+    private int partOf(double lag, double part)
+    {
+        if (this.known > 0 && this.counted[this.known - 1] >= lag)
+        {
+            /* What counts always grows: the copies after the first ones do not go through all of it again */
+            int at = Arrays.binarySearch(this.counted, 0, this.known, lag);
+
+            return at < 0 ? -at - 1 : at;
+        }
+
+        int last = this.known;
+
+        while (this.countedAt(last, part) < lag)
+        {
+            last += 1;
+        }
+
+        return last;
     }
 
     /** @return how long before an age it takes to go some blocks, in ticks, inside of a part: several copies can be in the same one */
