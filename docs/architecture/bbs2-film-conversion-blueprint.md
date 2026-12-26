@@ -1,6 +1,6 @@
 # BBS 2 film conversion — blueprint
 
-> **Status:** **Implemented (B1–B6 complete, 2026-12-25).** Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
+> **Status:** **Implemented (B1–B6), then reviewed against the code of BBS 2 (2026-12-25).** Not tried in game nor with a real film. Read from the code of BBS 2 (mod version 2.6, Minecraft 1.20.4, film format 3) and of 3.0. BBS 2 is a reference for the data format only: nothing is copied from it. Sister document: [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md).
 
 ## 1. Problem
 
@@ -33,20 +33,20 @@ Goal: a BBS 2 film converted to 3.0 looks the same or nearly the same, and whate
 | `animation` paths | `properties` keys | `pose/<bone>` → `pose.bones.<bone>`; `material_textures/<m>` → `materials.<key>.texture` | None |
 | Pose as a tree of bones | One pose with its bones | Gather them; the value under a track is the static one | None |
 | Bone transform `t`, `s`, `r` | The same fields | None needed | See rotations in 5 |
-| Additive layer with a weight of 1, or a constant one | `transform_overlay`, `pose_overlay` tracks, which add in the same way | One overlay per layer, values scaled by the weight | None expected |
-| Override layer, or an animated weight | Nothing | Bake the result per tick (Q1) | Editability |
+| Additive layers | `transform_overlay` and `pose_overlay.bones.<bone>` tracks, which add in the same way | One overlay when a single one adds with a constant weight; otherwise baked together | Editability when baked |
+| Override layer | Nothing | Baked with the track under it (Q1) | Editability |
 | Muted layer | Nothing | Drop and report | The layer |
 | `anchor` of the replay | `anchor` of its form, and its track | Move it; `translate` and `scale` mean the same; `transform` → `offset` with `AnchorMigrator` | Blending of the offsets between keyframes |
-| `sections` without accumulation | Nothing | `FsLoops`, one loop per channel named | The loop as something to edit |
-| `sections` with accumulation | Nothing | The same, adding the difference between the last and the first keyframe on each pass | The same |
+| `sections` without accumulation | Nothing | `Bbs2Sections`: copies of the keyframes. A curve that would see the copies (hermite, auto, cubic, B-spline) is written value by value, also the ones just before and after the section | The loop as something to edit |
+| `sections` with accumulation | Nothing | The same, adding on each pass the difference between the last and the first value | The same. Two sections over each other are reported (`sections.overlap`) |
 | `motion_shift` | Nothing | `FsKeyframeBaker`. A keyframe with the old `virtualEnabled` is converted first | Editability |
 | Interpolations | All of them exist in 3.0 | None needed | `auto` and `auto_clamped` to be compared by value |
-| `enabled_start`, `enabled_end`, `camera_clips` | Only `enabled` | A `visible` track on the form, from the range or from the ticks of the linked clips (Q3) | Action clips outside the range still run unless they are cut |
-| `relative_coordinates` of the film | Nothing | Add them to replay positions, camera positions, `look` points and the blocks and drops of action clips. **Not** to orbit and tracker offsets | The option itself |
+| `enabled_start`, `enabled_end`, `camera_clips` | Only `enabled` | A `visible` track on the form and the action clips cut to it (Q3) | With `looping` the range repeats too, reported (`visibility.looping`) |
+| `relative_coordinates` of the film | Nothing | Added to replay positions, camera positions, `look` points, `path` points and the blocks and drops of action clips. **Not** to orbit and tracker offsets | The option itself |
 | Animated `shadow_size`, `shadow_offset` | Channels of the replay | Move the track | None |
 | Animated `shadow` | `shadow_opacity` | 0 or 1 | None |
 | Animated `name_tag` | Static | First value, reported | The animation |
-| `category`, `replay_categories` | The same | Copied | None |
+| `category`, `replay_categories` | Groups, which are replays | As in FS. The position of the replays changes, so anchors and camera clips follow (`Bbs2References`) | None |
 | `markers`, `mob_recording_radius`, `render_late`, `shadow_follow` | Nothing | Report | Yes |
 | Form `pickable`, `additive_color`, framebuffer `specular` | Nothing | Report when changed | Yes |
 | `shader_shadow`; video `video`, `videoOffset`; structure `biome` | `shaderShadow`; `texture`, `video_offset`; text | Rename | None |
@@ -64,21 +64,37 @@ Shared types keep their name. In 3.0 most fields of these clips are static, whil
 | `movement`, static, everything active, no `dolly` | `idle`, or `keyframe` when it has `distance` | None |
 | `movement`, animated | `keyframe` with one channel per component; a static component gets one keyframe | None |
 | `movement`, constant `dolly` | `dolly` when nothing else is animated; if not, bake the position per tick | Editability |
-| `movement`, components not active (they add) | `translate` and `angle` for the first value, plus an additive `keyframe` for the change. An additive `keyframe` of 3.0 subtracts, so its values are negated | One clip becomes up to three, on layers of their own |
+| `movement`, components not active (they add) | `Bbs2Additions`: `translate` and `angle` for the first value, plus an additive `keyframe` for the change | One clip becomes up to three, on layers of their own. Where nothing is under it, reported (`movement.below`) |
 | `orbit` | `orbit` with `absolute`, over a `keyframe` clip that gives yaw, pitch and distance (as Z). This follows BBS 2, which ignores the camera below | Animated offset. With an envelope the fade differs |
 | `look` | `look` with `atBlock` | Animated point |
-| `forward` | `look` with `forward` | None expected |
+| `forward` | `look` with `forward` | While the camera stands still, BBS 2 turns it to the west and 3.0 keeps looking at the nearest movement |
 | `tracker` | `tracker`; `use_keyframes` when animated | None expected |
-| `dolly_zoom` (has its own `fov`) | `angle` or additive `keyframe` for the field of view, under a `dolly_zoom` | Exact only if `fov` starts at 0 and the one below does not change |
-| `shake` | The same | Animated strength: bake into an additive `keyframe` |
+| `dolly_zoom` (has its own `fov`) | `Bbs2Additions` for the field of view under a `dolly_zoom` with a shorter focus | Exact when the field of view below is known and still; otherwise reported |
+| `shake` | The same | Animated: baked into `Bbs2Additions`, reported (`shake.animation`) |
+| `path`, `drag`, `math`, `audio` | The same; the points of `path` are unwrapped | An animated point |
 | `remapper` | Track `factor` → `channel` | None |
-| `curve` | `curves.<id>` → `channels` | To confirm: ids |
+| `curve` | `curves.<id>` → `channels` | None known |
 | `filter` | `effects` | See below |
 | `subtitle`, `image`, `video` | As in FS, plus tracks for `placement`, color and texture | As in FS; an animated volume |
 | Envelope `mode` 3 with a track in `factor` | `keyframes` and `channel` | None |
 | Clip `uuid` | `uid` | None |
 
-The filters map to 3.0 `bbs:effects` channels (`Bbs2FilterMigrator`): `exposure`/`brightness`/`contrast`/`hue`/`saturation`/`temperature`/`tint`/`vibrance`/`levels` → `grade.*`; `bloom` → `bloom.strength/threshold/radius`; `vignette` → `vignette.strength/smoothness/color`; `chromatic_aberration` → `aberration.strength/angle/radius`; `fish_eye` → `lens.distortion/radius_x/radius_y/hardness`; `colorize` → `gradient.strength/color_a/color_b/angle`; `pixelize` → `pixelate.strength/size/colors`. Duplicate filter types in the same clip are reported (`filter.duplicate.<id>`), and unknown filter types are reported (`filter.<id>`).
+The filters of a clip become the channels of one `bbs:effects` clip (`Bbs2FilterMigrator`). The strength of the filter times the one of the clip goes into the values:
+
+| Filter | Channels | Match |
+|---|---|---|
+| `exposure`, `temperature_tint`, `vibrance` | `grade.*` of the same name | By formula |
+| `brightness_contrast` | `grade.brightness`, `grade.contrast` | By formula: the brightness is divided by the contrast, which 3.0 applies after it |
+| `hue_saturation` | `grade.hue`, `grade.saturation` | By formula |
+| `levels` | The levels of `grade` | By formula |
+| `colorize` | `gradient.*` | By formula |
+| `pixelize` | `pixelate.strength`, `pixelate.size` | By formula |
+| `bloom` | `bloom.*` | Near, reported |
+| `vignette` | `vignette.*`, as dark in the corners as in BBS 2 | Near, reported |
+| `chromatic_aberration` | `aberration.strength` | Near, reported |
+| `fish_eye` | `lens.distortion`, with the same enlargement in the center | Near, reported |
+
+A filter that is off, one that repeats a channel (`channel_collision`) and an unknown one are reported.
 
 ## 3. Design
 
@@ -97,13 +113,16 @@ New package `film/converter/domain/bbs2`, pure Java over `MapType`:
 | `Bbs2ReplayMigrator` | Fields of a replay, `props`, visibility, shadow, anchor |
 | `Bbs2TrackPaths` | Paths of `animation` and of the states → keys |
 | `Bbs2Layers` | Layers → overlays, or baked |
-| `Bbs2Sections` | Sections → the loops of each channel |
+| `Bbs2Sections` | Sections → repeated keyframes, or baked |
+| `Bbs2Visibility` | Range or camera clips → `visible` track |
+| `Bbs2References` | Groups, and what points at a replay |
 | `Bbs2FormMigrator`, `Bbs2SolverMigrator` | Fields of the forms; IK, physics and limits |
 | `Bbs2RelativeCoordinates` | Adds the film coordinates to every world position |
 | `Bbs2MovementMigrator`, `Bbs2CameraMigrator` | `movement`; the other clips |
+| `Bbs2Additions`, `Bbs2Clips`, `Bbs2Numbers`, `Bbs2Timeline` | What a clip adds to the camera; common fields of the clips; arithmetic with animated values; the values of a clip at a tick |
 | `Bbs2OverlayClipMigrator`, `Bbs2FilterMigrator` | Subtitle, image and video; filters |
 
-Reused from FS: `FsKeyframeBaker`, `FsLoops`, `FsMotion`, `FsPlayerStateMigrator`, `FsPlacement`, `ImageSizes`, `FsFields`, `FsConstraintMerger`. The ones both need move to a shared package `domain/tracks` in the first phase, with no change in what they do. `FsReferences` is not needed: BBS 2 refers to replays and parts by position, as 3.0 does.
+Reused from FS: `FsKeyframeBaker`, `FsLoops`, `FsMotion`, `FsPlayerStateMigrator`, `FsPlacement`, `ImageSizes`, `FsFields`, `FsConstraintMerger`. The ones both need move to a shared package `domain/tracks` in the first phase, with no change in what they do. BBS 2 refers to replays by position, as 3.0 does, but the groups move them.
 
 Rules, the same as in FS: nothing is dropped silently, a `bbs_format` above 3 is listed but not ticked, and originals go to their own folder, `_bbs2_backups`.
 
