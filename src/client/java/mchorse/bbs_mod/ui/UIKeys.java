@@ -126,6 +126,13 @@ public class UIKeys
     public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
     public static final IKey FILM_PROJECT_EXPORT = L10n.lang("bbs.ui.film.project.export");
     public static final IKey FILM_PROJECT_IMPORT = L10n.lang("bbs.ui.film.project.import");
+    public static final IKey FILM_MINEIMATOR_IMPORT = L10n.lang("bbs.ui.film.mineimator.import");
+    public static final IKey FILM_MINEIMATOR_UNSUPPORTED = L10n.lang("bbs.ui.film.mineimator.unsupported");
+    public static final IKey FILM_MINEIMATOR_REPORT = L10n.lang("bbs.ui.film.mineimator.report");
+    public static final IKey FILM_MINEIMATOR_REPORT_FILES = L10n.lang("bbs.ui.film.mineimator.report.files");
+    public static final IKey FILM_MINEIMATOR_REPORT_MODELS = L10n.lang("bbs.ui.film.mineimator.report.models");
+    public static final IKey FILM_MINEIMATOR_REPORT_OBJECTS = L10n.lang("bbs.ui.film.mineimator.report.objects");
+    public static final IKey FILM_MINEIMATOR_REPORT_SKEWED = L10n.lang("bbs.ui.film.mineimator.report.skewed");
     public static final IKey FILM_PROJECT_MISSING = L10n.lang("bbs.ui.film.project.missing");
     public static final IKey FILM_PROJECT_WORLD = L10n.lang("bbs.ui.film.project.world");
     public static final IKey FILM_PROJECT_WORLD_WARNING = L10n.lang("bbs.ui.film.project.world.warning");

@@ -14,6 +14,16 @@ import java.util.TreeMap;
  */
 final class MineimatorFitter
 {
+    /**
+     * What the numbers of a track are.
+     *
+     * @param tolerance how far each number may be
+     * @param rotation where the three angles of a turn start, or -1. They are judged together, as the turn they make
+     * @param hold from which number on they jump at each keyframe instead of going to the next one
+     */
+    record Shape(double[] tolerance, int rotation, int hold)
+    {}
+
     /** @param value the numbers of the track at that frame */
     record Key(int frame, double[] value, MineimatorEasing easing)
     {}
@@ -22,25 +32,21 @@ final class MineimatorFitter
 
     /** What the track is at each frame. */
     private final List<double[]> values;
-    /** How far each number may be. */
-    private final double[] tolerance;
-    /** Where the three angles of a turn start, or -1. They are judged together, as the turn they make. */
-    private final int rotation;
+    private final Shape shape;
     private final Set<Integer> jumps;
     private final List<Key> keys = new ArrayList<>();
 
     /** @param jumps the frames where something changes at once */
-    static List<Key> fit(List<double[]> values, List<MineimatorKeyframe> source, Set<Integer> jumps, double[] tolerance, int rotation)
+    static List<Key> fit(List<double[]> values, List<MineimatorKeyframe> source, Set<Integer> jumps, Shape shape)
     {
-        return new MineimatorFitter(values, jumps, tolerance, rotation).fit(source);
+        return new MineimatorFitter(values, jumps, shape).fit(source);
     }
 
-    private MineimatorFitter(List<double[]> values, Set<Integer> jumps, double[] tolerance, int rotation)
+    private MineimatorFitter(List<double[]> values, Set<Integer> jumps, Shape shape)
     {
         this.values = values;
         this.jumps = jumps;
-        this.tolerance = tolerance;
-        this.rotation = rotation;
+        this.shape = shape;
     }
 
     private List<Key> fit(List<MineimatorKeyframe> source)
@@ -121,7 +127,7 @@ final class MineimatorFitter
 
             for (int j = 0; value != first && j < value.length; j++)
             {
-                if (Math.abs(value[j] - first[j]) > this.tolerance[j] * 0.01D)
+                if (Math.abs(value[j] - first[j]) > this.shape.tolerance[j] * 0.01D)
                 {
                     return false;
                 }
@@ -162,9 +168,10 @@ final class MineimatorFitter
 
         for (int i = 0; i < value.length; i++)
         {
-            double away = Math.abs(a[i] + (b[i] - a[i]) * progress - value[i]) / this.tolerance[i];
+            double way = i >= this.shape.hold ? 0D : progress;
+            double away = Math.abs(a[i] + (b[i] - a[i]) * way - value[i]) / this.shape.tolerance[i];
 
-            if (this.rotation >= 0 && i >= this.rotation && i < this.rotation + 3)
+            if (this.shape.rotation >= 0 && i >= this.shape.rotation && i < this.shape.rotation + 3)
             {
                 turn = Math.max(turn, away);
             }
@@ -176,10 +183,10 @@ final class MineimatorFitter
 
         if (turn > 0.3D)
         {
-            int x = this.rotation;
+            int x = this.shape.rotation;
             Quaterniond way = MineimatorRotation.toQuaternion(a[x] + (b[x] - a[x]) * progress, a[x + 1] + (b[x + 1] - a[x + 1]) * progress, a[x + 2] + (b[x + 2] - a[x + 2]) * progress);
 
-            turn = MineimatorRotation.getDifference(way, MineimatorRotation.toQuaternion(value[x], value[x + 1], value[x + 2])) / this.tolerance[x];
+            turn = MineimatorRotation.getDifference(way, MineimatorRotation.toQuaternion(value[x], value[x + 1], value[x + 2])) / this.shape.tolerance[x];
         }
 
         return Math.max(error, turn);

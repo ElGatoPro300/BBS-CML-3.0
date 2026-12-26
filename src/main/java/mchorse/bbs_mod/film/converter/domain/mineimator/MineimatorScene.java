@@ -8,6 +8,7 @@ import org.joml.Vector3d;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -50,11 +51,35 @@ public final class MineimatorScene
 
         for (MineimatorTimeline timeline : project.timelines())
         {
+            this.target(this.nodes.get(timeline.id()));
             this.link(this.nodes.get(timeline.id()), rigs.get(timeline.template()));
         }
 
         this.sort();
         this.update(0D);
+    }
+
+    private void target(MineimatorNode node)
+    {
+        this.target(node, node.timeline.defaults().values());
+
+        for (MineimatorKeyframe keyframe : node.timeline.keyframes())
+        {
+            this.target(node, keyframe.values().values());
+        }
+    }
+
+    private void target(MineimatorNode node, Collection<Object> values)
+    {
+        for (Object value : values)
+        {
+            MineimatorNode target = value instanceof String id ? this.nodes.get(id) : null;
+
+            if (target != null && !node.targets.contains(target))
+            {
+                node.targets.add(target);
+            }
+        }
     }
 
     private void link(MineimatorNode node, MineimatorRig rig)

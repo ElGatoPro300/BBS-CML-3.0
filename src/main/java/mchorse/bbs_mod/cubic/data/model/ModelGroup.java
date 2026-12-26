@@ -9,6 +9,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -302,6 +304,27 @@ public class ModelGroup implements IMapSerializable, RigBone
     public void setOffset(Vector3f offset)
     {
         this.offset = offset;
+    }
+
+    /**
+     * What a pose does to how the bone looks. The groups that an importer made of the same limb take it too, unless the pose
+     * names them.
+     */
+    public void applyLook(PoseTransform transform, Pose pose)
+    {
+        this.visible &= transform.visible;
+        this.lighting = transform.lighting;
+        this.noshadingOpacity = transform.noshadingOpacity;
+        this.armorOpacity = transform.armorOpacity;
+        this.color.copy(transform.color);
+
+        for (ModelGroup child : this.children)
+        {
+            if (child.limbPart && !pose.transforms.containsKey(child.id))
+            {
+                child.applyLook(transform, pose);
+            }
+        }
     }
 
     public void reset()

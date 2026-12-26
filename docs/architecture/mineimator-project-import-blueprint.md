@@ -187,7 +187,7 @@ Each one compiles and is one commit.
 | ✅ **MI0** | B1: axes of the `.miobject` state. `MineimatorAxes` | The bends of 2.2 get at rest the angle of their model; a `.mimodel` alone does not change |
 | ✅ **MI1** | Records, reader, easing, single rotation. Setting for the vanilla motion | Every sample is read; the rotation stays within 0.5° at every frame |
 | ✅ **MI2** | B2 and B3: torso bend in Steve and Alex | At 0 the vertices are identical; at 90° the arms and the head sit where Mine-imator puts them |
-| **MI3** | Humans, `.mimodel`, hierarchy, camera, importer and report, 22 languages | `bobicraft end` opens as a film with its character and its camera |
+| ✅ **MI3** | Humans, `.mimodel`, hierarchy, camera, importer and report, 22 languages | `bobicraft end` opens as a film with its character and its camera |
 | **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
 | **MI5** | Mobs from the installation of Mine-imator; B4 and B5 | A project with a zombie opens |
 | **MI6** | Baked: paths, look-at, copies, IK (B6), shake, wave, partial `inherit` | Sampled positions match the maths of MICB within 0.05 px |
@@ -232,6 +232,26 @@ The tolerance holds at every frame. Between two frames a turn of more than 90° 
 The four models (`steve`, `alex` and their `_3d`) have the joint of Mine-imator in `low_body`, with X and Z inverted because of the half turn, and their elbows and knees reach 180°. `steve_bends` and `alex_bends` are other rigs and were not touched.
 
 A temporary fixture posed the four models 200 times with random angles, through the renderer that places the bones. At 0 no matrix changes; the arms and the top of the torso are within 0.00002 px of the maths of Mine-imator, and the bottom does not move. In game it is still to be looked at: the shape of the curve, the chest armor (which now measures from the torso and not from the limb), the outline and the picking.
+
+### MI3: what was written
+
+- `MineimatorFilmBuilder` plays the project once, frame by frame, and records what every track is (`MineimatorRecording`). The keyframes are fitted afterwards: the ones of the object first, then the ones of what moves it, and more only where they are needed.
+- `MineimatorSkeleton` turns the parts into bones, for a `.mimodel` and for Steve and Alex (`MineimatorHumans`). A part that is an object of its own is the whole model with the other bones hidden.
+- An object under another one is a nested body part, on the bone it hangs from. It has a replay of its own when it does not take the visibility from its parents.
+- Vanilla motion: `fix` = 1 in the pose of the form, for every bone the game moves. No new setting was needed.
+- The center of the project goes to the block where the player is.
+- Cameras: one `KeyframeClip` for each stretch in which a camera is the last one shown.
+- `MineimatorReport` names the files that are missing, the models and objects without an equivalent and what is skewed.
+
+Changes to the core that it needed:
+
+- The visibility of a bone in a pose had no effect on cubic models. Now it hides the bone, but not the bones under it (`ModelGroup.applyLook`). The groups an importer splits by material take the visibility and the color of their limb.
+- What hangs from a hidden bone stays in its place (`CubicMatrixRenderer.takesHidden`).
+- A keyframe at a tick with decimals is reached at that tick, and not right after it (`KeyframeChannel.findSegment`).
+
+Checked by building the real films without the game and comparing the posed bones with the scene at every frame: 6 real projects, worst 0.1 px; 16 random animated ones, worst 0.35 px. **Not checked in game.**
+
+A parent that is stretched along one axis skews what turns inside of it. A bone cannot say that: it is approximate, and the report names it.
 
 ## 5. Risks
 

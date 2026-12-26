@@ -48,6 +48,11 @@ public record MineimatorEasing(IInterp curve, float[] points)
         return name.equals("bezier") ? new MineimatorEasing(null, points) : new MineimatorEasing(CURVES.getOrDefault(name, Interpolations.LINEAR), null);
     }
 
+    boolean isInstant()
+    {
+        return this.curve == Interpolations.CONST;
+    }
+
     /** The part of the way (0 to 1, and out of it for some curves) at a part of the time. */
     public double at(double x)
     {

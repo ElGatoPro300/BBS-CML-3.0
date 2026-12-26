@@ -48,4 +48,11 @@ public class CubicMatrixRenderer implements ICubicRenderer
 
         return false;
     }
+
+    /** What hangs from a bone that is not shown stays where the bone is. */
+    @Override
+    public boolean takesHidden()
+    {
+        return true;
+    }
 }

@@ -22,6 +22,8 @@ public final class MineimatorProjectReader
 {
     /** The format of Mine-imator Community Build, the only one with the values this import knows. */
     public static final int FORMAT = 35;
+    /** The message of the exception for a project of another format. */
+    public static final String UNSUPPORTED = "unsupported_format";
 
     private static final List<String> OFF_BY_DEFAULT = List.of("bend", "pose");
     private static final List<String> INHERIT = List.of("position", "rotation", "rot_point", "scale", "alpha", "color", "visibility", "bend", "texture", "glow_color", "pose");
@@ -29,7 +31,7 @@ public final class MineimatorProjectReader
     private MineimatorProjectReader()
     {}
 
-    /** @throws IllegalArgumentException with {@code invalid_source} or {@code unsupported_format} */
+    /** @throws IllegalArgumentException with {@code invalid_source} or {@link #UNSUPPORTED} */
     public static MineimatorProject read(String text, String fallbackName)
     {
         try
@@ -44,7 +46,7 @@ public final class MineimatorProjectReader
 
             if (format != FORMAT)
             {
-                throw new IllegalArgumentException("unsupported_format");
+                throw new IllegalArgumentException(UNSUPPORTED);
             }
 
             JsonObject project = object(root, "project");

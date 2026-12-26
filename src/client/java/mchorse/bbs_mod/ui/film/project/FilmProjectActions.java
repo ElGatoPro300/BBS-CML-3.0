@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.project;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.project.FilmProjectArchive;
 import mchorse.bbs_mod.film.project.ProjectImport;
 import mchorse.bbs_mod.film.world.FilmWorldCapture;
@@ -23,6 +24,7 @@ import net.minecraft.util.Util;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -97,20 +99,35 @@ public final class FilmProjectActions
         });
     }
 
+    /** Opens the file of a project and prepares its film and its assets, away from the game thread. */
+    interface Reader
+    {
+        ProjectImport read(Path file) throws IOException;
+    }
+
     public static void importProject(UIFilmPanel panel, File file)
+    {
+        importProject(panel, file, FilmProjectArchive::read, BBSSettings.editorImportMode.get() == IMPORT_ORIGINAL, () -> panel.getContext().notifySuccess(UIKeys.GENERAL_SUCCESS));
+    }
+
+    /**
+     * @param original whether the assets keep the paths they had in the project
+     * @param done runs on the game thread once the film is open
+     */
+    static void importProject(UIFilmPanel panel, File file, Reader reader, boolean original, Runnable done)
     {
         UIContext context = panel.getContext();
         IRepository<? extends ValueGroup> repository = ContentType.FILMS.getRepository();
         Path assets = BBSMod.getAssetsFolder().toPath();
-        String base = file.getName().replaceFirst("(?i)\\.bbsproject$", "").replaceAll("[^a-zA-Z0-9_-]", "_");
+        String base = file.getName().replaceFirst("(?i)\\.(bbsproject|miproject)$", "").replaceAll("[^a-zA-Z0-9_-]", "_");
         String id = base + "_" + UUID.randomUUID().toString().substring(0, 8);
         CompletableFuture.runAsync(() ->
         {
             ProjectImport staged = null;
             try
             {
-                staged = FilmProjectArchive.read(file.toPath());
-                MapType data = staged.install(assets, id, BBSSettings.editorImportMode.get() == IMPORT_ORIGINAL);
+                staged = reader.read(file.toPath());
+                MapType data = staged.install(assets, id, original);
                 ProjectImport installation = staged;
                 MinecraftClient.getInstance().execute(() ->
                 {
@@ -128,7 +145,7 @@ public final class FilmProjectActions
                             close(installation);
                             panel.requestNames();
                             if (ContentType.FILMS.getRepository() == repository) panel.pickData(id);
-                            context.notifySuccess(UIKeys.GENERAL_SUCCESS);
+                            done.run();
                         });
                     }
                     catch (Exception error)
@@ -169,6 +186,8 @@ public final class FilmProjectActions
     private static void fail(UIContext context, Exception error)
     {
         LoggerFactory.getLogger(FilmProjectActions.class).error("Film project operation failed", error);
-        MinecraftClient.getInstance().execute(() -> context.notifyError(UIKeys.GENERAL_ERROR));
+        boolean version = MineimatorProjectReader.UNSUPPORTED.equals(error.getMessage());
+
+        MinecraftClient.getInstance().execute(() -> context.notifyError(version ? UIKeys.FILM_MINEIMATOR_UNSUPPORTED : UIKeys.GENERAL_ERROR));
     }
 }

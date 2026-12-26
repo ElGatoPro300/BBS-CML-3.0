@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.UIFilmStatusIcons;
 import mchorse.bbs_mod.ui.film.UIFilmWorkLogOverlay;
 import mchorse.bbs_mod.ui.film.project.FilmProjectActions;
+import mchorse.bbs_mod.ui.film.project.MineimatorProjectActions;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -328,6 +329,7 @@ public class UIMenuBar extends UIElement
             }
 
             this.row(menu, Icons.FOLDER, UIKeys.FILM_PROJECT_IMPORT, () -> FilmProjectActions.chooseImport(film));
+            this.row(menu, Icons.FOLDER, UIKeys.FILM_MINEIMATOR_IMPORT, () -> MineimatorProjectActions.chooseImport(film));
         }
         this.row(menu, Icons.SETTINGS, UIKeys.CONFIG_TITLE, this.dashboard::openSettings);
     }

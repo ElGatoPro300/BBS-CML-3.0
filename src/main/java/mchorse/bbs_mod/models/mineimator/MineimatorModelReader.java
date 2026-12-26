@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -205,9 +206,16 @@ public final class MineimatorModelReader
             super.reset();
             this.color.copy(this.importedColor);
         }
+
+        /** The tint of a pose multiplies the one of the file instead of taking its place. */
+        @Override
+        public void applyLook(PoseTransform transform, Pose pose)
+        {
+            super.applyLook(transform, pose);
+            this.color.set(this.color.r * this.importedColor.r, this.color.g * this.importedColor.g, this.color.b * this.importedColor.b, this.color.a * this.importedColor.a);
+        }
     }
 
-    /** User pose tint multiplies the imported material rather than erasing it. */
     private static final class ImportedModel extends Model implements ModelRenderOrder
     {
         private List<ModelGroup> renderOrder = List.of();
@@ -230,21 +238,6 @@ public final class MineimatorModelReader
         public List<ModelGroup> getRenderOrder()
         {
             return this.renderOrder;
-        }
-
-        @Override
-        public void applyPose(Pose pose)
-        {
-            super.applyPose(pose);
-
-            for (String name : pose.transforms.keySet())
-            {
-                if (this.getGroup(name) instanceof ImportedGroup group)
-                {
-                    Color tint = group.importedColor;
-                    group.color.set(group.color.r*tint.r,group.color.g*tint.g,group.color.b*tint.b,group.color.a*tint.a);
-                }
-            }
         }
     }
 }

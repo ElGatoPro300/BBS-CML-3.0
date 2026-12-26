@@ -1,0 +1,172 @@
+package mchorse.bbs_mod.film.converter.domain.mineimator;
+
+import org.joml.Matrix4d;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/** What a track is at every frame of the project, and the keyframes that come out of it. */
+public final class MineimatorRecording
+{
+    private static final double TURN = Math.toRadians(0.5D);
+    private static final double PLACE = 0.0025D;
+    private static final double SCALE = 0.005D;
+    private static final double COLOR = 0.006D;
+    private static final double HOLD = 0.001D;
+
+    /** A place in blocks, three angles in radians and a scale. */
+    static final MineimatorFitter.Shape TRANSFORM = new MineimatorFitter.Shape(new double[] {PLACE, PLACE, PLACE, TURN, TURN, TURN, SCALE, SCALE, SCALE}, 3, 9);
+    /** The same with the place in pixels, the bend in degrees, a color (red, green, blue, alpha), whether it is shown and its texture. */
+    static final MineimatorFitter.Shape BONE = new MineimatorFitter.Shape(new double[] {
+        0.04D, 0.04D, 0.04D, TURN, TURN, TURN, SCALE, SCALE, SCALE, 0.5D, 0.5D, 0.5D, COLOR, COLOR, COLOR, COLOR, HOLD, HOLD
+    }, 3, 16);
+    static final MineimatorFitter.Shape TINT = new MineimatorFitter.Shape(new double[] {COLOR, COLOR, COLOR, COLOR}, -1, 4);
+    static final MineimatorFitter.Shape CHOICE = new MineimatorFitter.Shape(new double[] {HOLD}, -1, 0);
+
+    /** @param frame since the start of the recording, or of the part that was asked for */
+    public record Key(int frame, double[] value, MineimatorEasing easing)
+    {}
+
+    private final MineimatorNode node;
+    private final MineimatorFitter.Shape shape;
+    private final List<double[]> values = new ArrayList<>();
+
+    /** @param node whose keyframes stay as long as they say what the track is */
+    MineimatorRecording(MineimatorNode node, MineimatorFitter.Shape shape)
+    {
+        this.node = node;
+        this.shape = shape;
+    }
+
+    /** The place, turn and scale of an object. */
+    public static MineimatorRecording ofPlace(MineimatorNode node)
+    {
+        return new MineimatorRecording(node, TRANSFORM);
+    }
+
+    public static MineimatorRecording ofTint(MineimatorNode node)
+    {
+        return new MineimatorRecording(node, TINT);
+    }
+
+    /** Something that changes at once: a flag, a place in a list. */
+    public static MineimatorRecording ofChoice(MineimatorNode node)
+    {
+        return new MineimatorRecording(node, CHOICE);
+    }
+
+    double[] getLast()
+    {
+        return this.values.isEmpty() ? null : this.values.get(this.values.size() - 1);
+    }
+
+    double[] create()
+    {
+        return new double[this.shape.tolerance().length];
+    }
+
+    public void add(double... value)
+    {
+        double[] last = this.getLast();
+
+        /* Most tracks are still: one array is enough for all of it */
+        this.values.add(last != null && Arrays.equals(last, value) ? last : value);
+    }
+
+    /** @return whether the place could be said without a skew */
+    public boolean addPlace(Matrix4d blocks)
+    {
+        double[] value = this.create();
+        boolean straight = MineimatorPlacement.write(blocks, value, this.getLast());
+
+        this.add(value);
+
+        return straight;
+    }
+
+    public double[] getFirst()
+    {
+        return this.values.get(0);
+    }
+
+    public List<Key> getKeys()
+    {
+        return this.getKeys(0, this.values.size() - 1);
+    }
+
+    /** The keyframes of a part of the recording; a track that never moves has one. */
+    public List<Key> getKeys(int from, int to)
+    {
+        Set<MineimatorNode> influences = new LinkedHashSet<>();
+
+        collect(this.node, influences);
+
+        Set<Integer> jumps = new HashSet<>();
+        TreeMap<Double, MineimatorKeyframe> all = new TreeMap<>();
+
+        for (MineimatorNode influence : influences)
+        {
+            addJumps(influence.timeline.keyframes(), from, jumps);
+
+            for (MineimatorKeyframe keyframe : influence.timeline.keyframes())
+            {
+                all.putIfAbsent(keyframe.frame() - from, keyframe);
+            }
+        }
+
+        List<double[]> part = this.values.subList(from, to + 1);
+        List<MineimatorFitter.Key> own = MineimatorFitter.fit(part, shift(this.node.timeline.keyframes(), from), jumps, this.shape);
+
+        /* What moves it may be a parent or the target it follows, whose keyframes can say it with fewer */
+        if (influences.size() > 1 && own.size() > 1)
+        {
+            List<MineimatorFitter.Key> others = MineimatorFitter.fit(part, shift(List.copyOf(all.values()), from), jumps, this.shape);
+
+            own = others.size() < own.size() ? others : own;
+        }
+
+        return own.stream().map((key) -> new Key(key.frame(), key.value(), key.easing())).toList();
+    }
+
+    private static List<MineimatorKeyframe> shift(List<MineimatorKeyframe> keyframes, int from)
+    {
+        return from == 0 ? keyframes : keyframes.stream().map((keyframe) -> new MineimatorKeyframe(keyframe.frame() - from, Map.of(), keyframe.easing())).toList();
+    }
+
+    /** The object, everything it hangs from and everything it points at. */
+    private static void collect(MineimatorNode node, Set<MineimatorNode> nodes)
+    {
+        if (node == null || !nodes.add(node))
+        {
+            return;
+        }
+
+        collect(node.parent, nodes);
+        nodes.addAll(node.layers);
+
+        for (MineimatorNode target : node.targets)
+        {
+            collect(target, nodes);
+        }
+    }
+
+    private static void addJumps(List<MineimatorKeyframe> keyframes, int from, Set<Integer> jumps)
+    {
+        for (int i = 1; i < keyframes.size(); i++)
+        {
+            MineimatorKeyframe a = keyframes.get(i - 1);
+            MineimatorKeyframe b = keyframes.get(i);
+
+            if (a.easing().isInstant() || !a.getChoices().equals(b.getChoices()))
+            {
+                jumps.add((int) Math.ceil(b.frame()) - from);
+            }
+        }
+    }
+}

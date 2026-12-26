@@ -1,13 +1,30 @@
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
+import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorEasing;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorScene;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
+import mchorse.bbs_mod.film.converter.io.mineimator.MineimatorTracks;
+import mchorse.bbs_mod.math.molang.MolangParser;
+import mchorse.bbs_mod.models.mineimator.MineimatorModelReader;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
+import mchorse.bbs_mod.utils.pose.Pose;
+
+import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4d;
+import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -53,13 +70,16 @@ public final class MineimatorImportCheck
         18 camera 0.9131 0.3789 0.1504 -0.3137 0.4174 0.8529 -41.9847 -81.3797 34.2020
         """;
 
-    public static void main(String[] args)
+    public static void main(String[] args) throws Exception
     {
         MineimatorProject project = MineimatorProjectReader.read(PROJECT, "file");
 
         checkReader(project);
         checkEasings();
         checkPlaces(project);
+        checkBones(MineimatorProjectReader.read(PROJECT.replace("\"SCA_X\":2", "\"SCA_X\":1"), "file"), true);
+        /* The folder stretches what turns inside of it, which a bone cannot say */
+        checkBones(project, false);
         System.out.println("The import of Mine-imator projects is right.");
     }
 
@@ -110,6 +130,61 @@ public final class MineimatorImportCheck
                 require(near(columns[i / 3].get(i % 3), Double.parseDouble(words[i + 2]), 0.001D), "Frame " + words[0] + " of " + words[1] + ": " + matrix);
             }
         }
+    }
+
+    /** The bones of the model, with the pose that comes out of the project, are where the parts are. */
+    private static void checkBones(MineimatorProject project, boolean straight) throws Exception
+    {
+        MineimatorRig rig = MineimatorRig.read(MODEL);
+        MineimatorScene scene = new MineimatorScene(project, Map.of("M", rig), Map.of());
+        MineimatorNode owner = scene.get("model");
+        List<MineimatorNode> parts = scene.getNodes().stream().filter((node) -> node.getOwner() == owner).toList();
+        MineimatorSkeleton skeleton = new MineimatorSkeleton(owner, rig, parts, null);
+        Model model = MineimatorModelReader.read(MODEL.getBytes(StandardCharsets.UTF_8), new MolangParser(), null).model();
+
+        for (int frame = 0; frame <= project.getLastFrame(); frame++)
+        {
+            scene.update(frame);
+            skeleton.record();
+
+            if (!straight)
+            {
+                continue;
+            }
+
+            Pose pose = new Pose();
+
+            for (MineimatorSkeleton.Bone bone : skeleton.getBones())
+            {
+                pose.transforms.put(bone.name, MineimatorTracks.createPose(getValue(bone, frame), (texture) -> null));
+            }
+
+            model.resetPose();
+            model.applyPose(pose);
+
+            CubicMatrixRenderer renderer = new CubicMatrixRenderer(model);
+
+            CubicRenderer.processRenderModel(renderer, null, new MatrixStack(), model);
+
+            for (MineimatorSkeleton.Bone bone : skeleton.getBones())
+            {
+                ModelGroup group = model.getGroup(bone.name);
+                Matrix4f bend = group.createBendMatrix();
+                Matrix4f held = new Matrix4f(renderer.matrices.get(group.index)).mul(bend == null ? new Matrix4f() : bend);
+                Vector3f pivot = new Vector3f(group.current.pivot).div(16F);
+                Matrix4d placed = MineimatorPlacement.toBlocks(skeleton.getForm()).rotateY(Math.PI).mul(new Matrix4d(held)).translate(pivot.x, pivot.y, pivot.z).rotateY(Math.PI);
+
+                require(placed.equals(MineimatorPlacement.toBlocks(bone.createHold()), 0.001D), "Frame " + frame + " of the bone " + bone.name + ": " + placed);
+            }
+        }
+
+        require(skeleton.isStraight() == straight, "What a bone cannot say is noticed");
+    }
+
+    /** The recording at a frame, without the keyframes it would be saved as. */
+    private static double[] getValue(MineimatorSkeleton.Bone bone, int frame)
+    {
+        return bone.getRecording().getKeys(frame, frame).get(0).value();
     }
 
     private static boolean near(double a, double b, double tolerance)

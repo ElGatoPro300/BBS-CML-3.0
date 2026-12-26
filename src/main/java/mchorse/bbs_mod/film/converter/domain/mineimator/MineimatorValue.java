@@ -234,6 +234,15 @@ public enum MineimatorValue
         this.fallback = fallback == null ? null : fallback.doubleValue();
     }
 
+    /** Whether it chooses how the object is placed instead of saying a number: what it follows, which axes it copies... */
+    boolean isPlacing()
+    {
+        String name = this.name();
+
+        return (this.kind == Kind.HOLD || this.kind == Kind.TEXT)
+            && (name.contains("_TARGET") || name.startsWith("COPY_") || this == PATH_OBJ || this == CAM_ROTATE || this == CAM_SHAKE);
+    }
+
     /** The value of another axis (0 to 2) of the vector this one is the X of. */
     MineimatorValue axis(int axis)
     {

@@ -30,6 +30,8 @@ public final class MineimatorNode
     /** The animation layers that are not hidden. */
     final List<MineimatorNode> layers = new ArrayList<>();
     final List<MineimatorNode> children = new ArrayList<>();
+    /** The objects its keyframes point at: something to follow, to look at... */
+    final List<MineimatorNode> targets = new ArrayList<>();
     MineimatorNode parent;
     /** The model a part belongs to. */
     MineimatorNode owner;
@@ -145,6 +147,69 @@ public final class MineimatorNode
     public Matrix4d getMatrix()
     {
         return new Matrix4d(this.matrix);
+    }
+
+    /** Where its geometry is, in the axes of a model file and in units. */
+    public Matrix4d getDrawnFileMatrix()
+    {
+        return MineimatorPlacement.toFile(this.getDrawn());
+    }
+
+    /** The half that moves with its bend, in the axes of a model file and in units. Without a bend, it is where the part is drawn. */
+    Matrix4d getBentFileMatrix()
+    {
+        return this.getDrawnFileMatrix().mul(this.getFileBend());
+    }
+
+    /** What its bend does to the half that moves, in the axes of a model file and in units. */
+    Matrix4d getFileBend()
+    {
+        if (!this.bends())
+        {
+            return new Matrix4d();
+        }
+
+        /* What hangs from a bend is measured from the joint, and the half from the part */
+        Matrix4d back = this.createBend(new Vector3d()).invert();
+
+        return MineimatorPlacement.toFile(this.createBend(this.bend).mul(back));
+    }
+
+    /** Whether its keyframes and the ones it takes it from say that it is shown at the frame. */
+    public boolean isVisible()
+    {
+        return this.visible;
+    }
+
+    /** Whether it is drawn at the frame: an object can be hidden in the project without hiding what hangs from it. */
+    public boolean isShown()
+    {
+        return this.visible && !this.timeline.hidden();
+    }
+
+    /** Red, green, blue and opacity (0 to 1) that multiply its texture. */
+    public double[] getTint()
+    {
+        return new double[] {
+            MineimatorMath.channel(this.multiply, 16) / 255D, MineimatorMath.channel(this.multiply, 8) / 255D, MineimatorMath.channel(this.multiply, 0) / 255D,
+            Math.max(0D, Math.min(1D, this.alpha))
+        };
+    }
+
+    /** The id of the texture its keyframes give it or it takes from its parent, or {@code ""} for the one of its template. */
+    public String getTexture()
+    {
+        for (MineimatorNode at = this; at != null; at = at.timeline.inherits("texture") ? at.parent : null)
+        {
+            String texture = at.text(MineimatorValue.TEXTURE_OBJ);
+
+            if (!texture.isEmpty())
+            {
+                return texture;
+            }
+        }
+
+        return "";
     }
 
     boolean bends()
