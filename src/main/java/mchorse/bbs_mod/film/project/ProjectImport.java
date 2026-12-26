@@ -65,7 +65,7 @@ public final class ProjectImport implements AutoCloseable
             if (!original && (entry.getKey().endsWith(".json") || entry.getKey().endsWith(".gltf") || entry.getKey().endsWith(".bbmodel")))
             {
                 json = DataParser.parse(Files.readString(source));
-                ProjectReferences.remap(json, paths, entry.getKey(), entry.getValue());
+                ProjectReferences.remapAsset(json, paths, entry.getKey(), entry.getValue());
             }
             try (OutputStream output = Files.newOutputStream(target, original ? StandardOpenOption.CREATE : StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING))
             {
@@ -75,7 +75,7 @@ public final class ProjectImport implements AutoCloseable
             }
         }
         MapType result = (MapType) this.film.copy();
-        if (!original) ProjectReferences.remap(result, paths);
+        if (!original) ProjectReferences.remapFilm(result, paths);
         return result;
     }
 
