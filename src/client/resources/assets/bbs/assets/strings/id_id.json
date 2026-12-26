@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Tarik untuk menyusun ulang. Klik kanan untuk menyembunyikan atau menampilkan tombol di area pandang.",
     "bbs.ui.film.project.export": "Ekspor proyek",
     "bbs.ui.film.project.import": "Impor proyek",
+    "bbs.ui.film.project.missing": "Proyek diekspor, tetapi beberapa file tidak ditemukan (%s): %s",
     "bbs.ui.film.project.world": "Sertakan dunia saat ekspor (blok yang terlihat)",
     "bbs.ui.film.project.world.empty": "Proyek diekspor tanpa dunia: pose kamera tidak ditemukan atau tidak ada blok yang dimuat dalam pandangan.",
     "bbs.ui.film.project.world.warning": "Proyek diekspor, tetapi dunianya tidak lengkap (chunk belum dimuat atau batas blok). Detail ada di manifest.json.",

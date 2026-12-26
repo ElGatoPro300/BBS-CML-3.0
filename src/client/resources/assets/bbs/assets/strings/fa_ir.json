@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "برای تغییر ترتیب بکشید. راست‌کلیک برای مخفی یا نمایش دکمه در ویوپورت.",
     "bbs.ui.film.project.export": "صدور پروژه",
     "bbs.ui.film.project.import": "وارد کردن پروژه",
+    "bbs.ui.film.project.missing": "پروژه خروجی گرفته شد، اما برخی فایل‌ها پیدا نشدند (%s): %s",
     "bbs.ui.film.project.world": "گنجاندن جهان هنگام خروجی (بلوک‌های قابل مشاهده)",
     "bbs.ui.film.project.world.empty": "پروژه بدون جهان خروجی گرفته شد: وضعیت دوربین پیدا نشد یا بلوک بارگذاری‌شده‌ای در دید نیست.",
     "bbs.ui.film.project.world.warning": "پروژه خروجی گرفته شد، اما جهان ناقص است (چانک‌های بارگذاری‌نشده یا حد بلوک). جزئیات در manifest.json.",

@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "اسحب لإعادة الترتيب. انقر بزر الماوس الأيمن لإخفاء زر أو إظهاره في إطار العرض.",
     "bbs.ui.film.project.export": "تصدير المشروع",
     "bbs.ui.film.project.import": "استيراد المشروع",
+    "bbs.ui.film.project.missing": "تم تصدير المشروع، لكن بعض الملفات غير موجودة (%s): %s",
     "bbs.ui.film.project.world": "تضمين العالم عند التصدير (الكتل المرئية)",
     "bbs.ui.film.project.world.empty": "تم تصدير المشروع بدون عالم: لم يُعثر على وضعية كاميرا أو لا توجد كتل محمّلة في مجال الرؤية.",
     "bbs.ui.film.project.world.warning": "تم تصدير المشروع، لكن العالم غير مكتمل (قطع غير محمّلة أو حد الكتل). التفاصيل في manifest.json.",

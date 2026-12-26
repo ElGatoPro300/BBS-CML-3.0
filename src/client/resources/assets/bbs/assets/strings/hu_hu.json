@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Húzza át az átrendezéshez. Kattintson a jobb gombbal egy gomb elrejtéséhez vagy megjelenítéséhez a nézetablakban.",
     "bbs.ui.film.project.export": "Projekt exportálása",
     "bbs.ui.film.project.import": "Projekt importálása",
+    "bbs.ui.film.project.missing": "A projekt exportálva, de néhány fájl nem található (%s): %s",
     "bbs.ui.film.project.world": "Világ belefoglalása az exportba (látható blokkok)",
     "bbs.ui.film.project.world.empty": "A projekt világ nélkül lett exportálva: nincs kamerapozíció, vagy nincs betöltött blokk a látómezőben.",
     "bbs.ui.film.project.world.warning": "A projekt exportálva, de a világ hiányos (be nem töltött chunkok vagy blokkhatár). Részletek: manifest.json.",

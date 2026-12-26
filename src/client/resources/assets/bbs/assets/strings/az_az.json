@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Sıralamaq üçün sürüşdürün. Düyməni gizlətmək və ya göstərmək üçün sağ klikləyin.",
     "bbs.ui.film.project.export": "Layihəni ixrac et",
     "bbs.ui.film.project.import": "Layihəni idxal et",
+    "bbs.ui.film.project.missing": "Layihə ixrac edildi, lakin bəzi fayllar tapılmadı (%s): %s",
     "bbs.ui.film.project.world": "İxraca dünyanı daxil et (görünən bloklar)",
     "bbs.ui.film.project.world.empty": "Layihə dünyasız ixrac edildi: kamera vəziyyəti tapılmadı və ya görüş sahəsində yüklənmiş blok yoxdur.",
     "bbs.ui.film.project.world.warning": "Layihə ixrac edildi, lakin dünya natamamdır (yüklənməmiş çanklar və ya blok limiti). Təfərrüatlar manifest.json faylındadır.",

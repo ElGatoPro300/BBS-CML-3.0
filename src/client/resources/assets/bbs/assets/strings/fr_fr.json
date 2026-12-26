@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Faites glisser pour réorganiser. Cliquez avec le bouton droit pour masquer ou afficher un bouton dans la fenêtre.",
     "bbs.ui.film.project.export": "Exporter le projet",
     "bbs.ui.film.project.import": "Importer le projet",
+    "bbs.ui.film.project.missing": "Projet exporté, mais certains fichiers sont introuvables (%s) : %s",
     "bbs.ui.film.project.world": "Inclure le monde à l'export (blocs visibles)",
     "bbs.ui.film.project.world.empty": "Projet exporté sans monde : aucune pose de caméra trouvée ou aucun bloc chargé en vue.",
     "bbs.ui.film.project.world.warning": "Projet exporté, mais son monde est incomplet (chunks non chargés ou limite de blocs). Détails dans manifest.json.",

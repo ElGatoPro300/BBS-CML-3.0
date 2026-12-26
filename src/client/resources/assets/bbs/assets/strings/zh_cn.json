@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "拖动以重新排序。右键单击可隐藏或显示视口中的按钮。",
     "bbs.ui.film.project.export": "导出项目",
     "bbs.ui.film.project.import": "导入项目",
+    "bbs.ui.film.project.missing": "项目已导出，但未找到部分文件（%s）：%s",
     "bbs.ui.film.project.world": "导出时包含世界（可见方块）",
     "bbs.ui.film.project.world.empty": "项目已导出，但不含世界：未找到摄像机姿态，或视野内没有已加载的方块。",
     "bbs.ui.film.project.world.warning": "项目已导出，但世界不完整（区块未加载或达到方块上限）。详情见 manifest.json。",

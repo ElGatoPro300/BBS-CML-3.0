@@ -24,6 +24,8 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -32,6 +34,8 @@ public final class FilmProjectActions
 {
     /** The value of the import mode setting that keeps the paths of the project (0 is safe). */
     private static final int IMPORT_ORIGINAL = 1;
+    /** How many missing files the notice names; all of them go to the log. */
+    private static final int NAMED_MISSING = 3;
 
     private FilmProjectActions()
     {}
@@ -48,7 +52,7 @@ public final class FilmProjectActions
             /* The world is read here, on the game thread; the heavy part runs below with the file IO */
             FilmWorldCapture.Plan worldPlan = panel.getData().worldExport.enabled.get() ? FilmWorldCapture.capture(panel.getData()) : null;
             Path assets = BBSMod.getAssetsFolder().toPath();
-            ProviderProjectAssets source = new ProviderProjectAssets(BBSMod.getProvider(), assets);
+            WorldStructureAssets source = new WorldStructureAssets(new ProviderProjectAssets(BBSMod.getProvider(), assets));
             UIContext context = panel.getContext();
             CompletableFuture.runAsync(() ->
             {
@@ -57,12 +61,15 @@ public final class FilmProjectActions
                     String base = name.replaceAll("[^a-zA-Z0-9_-]", "_");
                     Path destination = folder.toPath().resolve(base + "_" + UUID.randomUUID().toString().substring(0, 8) + ".bbsproject");
                     WorldBaker.Result world = worldPlan == null ? null : worldPlan.bake();
-                    FilmProjectArchive.write(destination, snapshot, source, name, world == null ? null : world.bundle());
+                    source.adopt(snapshot);
+                    List<String> missing = new ArrayList<>(source.getMissing());
+                    missing.addAll(FilmProjectArchive.write(destination, snapshot, source, name, world == null ? null : world.bundle()));
                     MinecraftClient.getInstance().execute(() ->
                     {
+                        if (!missing.isEmpty()) notifyMissing(context, name, missing);
                         if (world != null && world.bundle() == null) context.notify(UIKeys.FILM_PROJECT_WORLD_EMPTY, Colors.ORANGE);
                         else if (world != null && !world.warnings().isEmpty()) context.notify(UIKeys.FILM_PROJECT_WORLD_WARNING, Colors.ORANGE);
-                        else context.notifySuccess(UIKeys.GENERAL_SUCCESS);
+                        else if (missing.isEmpty()) context.notifySuccess(UIKeys.GENERAL_SUCCESS);
                         UIUtils.openFolder(folder);
                     });
                 }
@@ -72,6 +79,14 @@ public final class FilmProjectActions
                 }
             }, Util.getIoWorkerExecutor());
         });
+    }
+
+    private static void notifyMissing(UIContext context, String film, List<String> missing)
+    {
+        String names = String.join(", ", missing.subList(0, Math.min(NAMED_MISSING, missing.size())));
+
+        LoggerFactory.getLogger(FilmProjectActions.class).warn("Project of film {} exported without: {}", film, missing);
+        context.notify(UIKeys.FILM_PROJECT_MISSING.format(missing.size(), missing.size() > NAMED_MISSING ? names + "…" : names), Colors.ORANGE);
     }
 
     public static void chooseImport(UIFilmPanel panel)

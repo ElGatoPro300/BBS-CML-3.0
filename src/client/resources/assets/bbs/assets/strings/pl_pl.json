@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Przeciągnij, aby zmienić kolejność. Kliknij prawym przyciskiem myszy, aby ukryć lub wyświetlić przycisk w rzutni.",
     "bbs.ui.film.project.export": "Eksportuj projekt",
     "bbs.ui.film.project.import": "Importuj projekt",
+    "bbs.ui.film.project.missing": "Projekt wyeksportowany, ale nie znaleziono niektórych plików (%s): %s",
     "bbs.ui.film.project.world": "Dołącz świat do eksportu (widoczne bloki)",
     "bbs.ui.film.project.world.empty": "Projekt wyeksportowany bez świata: nie znaleziono pozycji kamery lub brak załadowanych bloków w polu widzenia.",
     "bbs.ui.film.project.world.warning": "Projekt wyeksportowany, ale świat jest niekompletny (niezaładowane chunki lub limit bloków). Szczegóły w manifest.json.",

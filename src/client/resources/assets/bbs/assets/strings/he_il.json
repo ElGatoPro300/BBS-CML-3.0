@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "גררו כדי לסדר מחדש. לחצו לחיצה ימנית כדי להסתיר או להציג כפתור.",
     "bbs.ui.film.project.export": "ייצוא פרויקט",
     "bbs.ui.film.project.import": "ייבוא פרויקט",
+    "bbs.ui.film.project.missing": "הפרויקט יוצא, אך חלק מהקבצים לא נמצאו (%s): %s",
     "bbs.ui.film.project.world": "כלול את העולם בייצוא (בלוקים גלויים)",
     "bbs.ui.film.project.world.empty": "הפרויקט יוצא ללא עולם: לא נמצאה תנוחת מצלמה או שאין בלוקים טעונים בשדה הראייה.",
     "bbs.ui.film.project.world.warning": "הפרויקט יוצא, אך העולם חלקי (צ'אנקים שלא נטענו או מגבלת בלוקים). פרטים ב-manifest.json.",

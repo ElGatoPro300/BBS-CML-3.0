@@ -2092,6 +2092,7 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Zum Neuanordnen ziehen. Klicken Sie mit der rechten Maustaste, um eine Schaltfläche im Ansichtsfenster auszublenden oder anzuzeigen.",
     "bbs.ui.film.project.export": "Projekt exportieren",
     "bbs.ui.film.project.import": "Projekt importieren",
+    "bbs.ui.film.project.missing": "Projekt exportiert, aber einige Dateien wurden nicht gefunden (%s): %s",
     "bbs.ui.film.project.world": "Welt beim Export einbeziehen (sichtbare Blöcke)",
     "bbs.ui.film.project.world.empty": "Projekt ohne Welt exportiert: keine Kameraposition gefunden oder keine geladenen Blöcke im Sichtfeld.",
     "bbs.ui.film.project.world.warning": "Projekt exportiert, aber die Welt ist unvollständig (nicht geladene Chunks oder Blocklimit). Details in manifest.json.",
