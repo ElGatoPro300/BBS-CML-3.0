@@ -466,7 +466,7 @@ public final class OutlineRecordedHulls
                 OutlineImmediateLayers.depthOnly(() -> OutlineImmediateLayers.runPainted(sorted, true, shells));
             }
 
-            OutlineImmediateLayers.runPainted(layers, writeDepth, shells);
+            OutlineImmediateLayers.runPainted(layers, opacity, writeDepth, shells);
 
             OutlineRecordedHullEffects.glow(handle, layers, bounds, stack, opacity, mask, base, atlas);
             OutlineRecordedHullEffects.restricted(handle, layers, formPlan, bounds, stack, opacity, mask, base, atlas);

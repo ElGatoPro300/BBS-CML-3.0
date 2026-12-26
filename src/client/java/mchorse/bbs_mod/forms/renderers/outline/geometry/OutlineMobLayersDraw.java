@@ -18,7 +18,6 @@ import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 
 import org.joml.Matrix4f;
@@ -162,7 +161,7 @@ final class OutlineMobLayersDraw
             }
 
             ColorPassPlan steps = OutlineMobEffects.stepsOf(scope.plan, scope.mobBounds, cuboid.bone);
-            ShaderProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
+            ShaderProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? OutlineGeometryPaint.packProgram(OutlineGeometryPaint.isOpaque(mine, alpha)) : BBSShaders.getOutlineGeometry();
 
             try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(flatProgram, steps, scope.mobBounds, scope.root))
             {
@@ -408,6 +407,7 @@ final class OutlineMobLayersDraw
         }
 
         boolean textured = image > 0 && style.textureMode() != OutlineTextureMode.REPLACE;
+        int silhouette = pack && !textured && style.alphaMask() && image > 0 ? OutlineSilhouette.ofGame(image) : 0;
 
         if (!pack)
         {
@@ -423,6 +423,10 @@ final class OutlineMobLayersDraw
             {
                 return;
             }
+        }
+        else
+        {
+            RenderSystem.setShaderTexture(0, silhouette != 0 ? silhouette : white);
         }
 
         float[] sideColors = pack && style.mode() == OutlineGeometryColorMode.FACES ? OutlineGeometryPaint.sides(style, alpha, textured) : null;
@@ -458,9 +462,16 @@ final class OutlineMobLayersDraw
         else if (gradient)
         {
             Vector4f row = OutlineGradientPaint.row(spread, scope.bounds(grow), new Matrix4f());
-            OutlineGradientPaint.Vertices paint = new OutlineGradientPaint.Vertices(spread, row, alpha, 1F, 1F, 1F, false, true);
+            OutlineGradientPaint.Vertices paint = new OutlineGradientPaint.Vertices(spread, row, alpha, 1F, 1F, 1F, false, silhouette == 0);
 
-            gradientUv = OutlineGradientPaint.vertexUv(paint, mesh.inForm());
+            if (paint.byTexture())
+            {
+                gradientUv = OutlineGradientPaint.vertexUv(paint, mesh.inForm());
+            }
+            else
+            {
+                colors = OutlineGradientPaint.vertexColors(paint, mesh.inForm());
+            }
         }
 
         if (twoPass)

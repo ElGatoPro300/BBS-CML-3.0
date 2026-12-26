@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
@@ -24,6 +25,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Sets the uniforms of the shell program for the style of a layer, and tells the color the vertices of that layer carry. */
@@ -494,6 +496,95 @@ final class OutlineGeometryPaint
         float alpha = (argb >>> 24) / 255F * opacity;
 
         return alpha <= 0F ? null : new float[] {(argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, alpha};
+    }
+
+    /**
+     * Returns the vanilla entity shader program of a shader pack for a shell pass: cutout when every drawn layer is opaque
+     * (or when writing depth only), so packs with {@code gbuffers_entities_translucent} still discard transparent silhouette
+     * texels instead of rendering the full cube; translucent only when a layer actually requires partial alpha.
+     */
+    static ShaderProgram packProgram(boolean opaque)
+    {
+        if (opaque)
+        {
+            ShaderProgram cutout = GameRenderer.getRenderTypeEntityCutoutProgram();
+
+            if (cutout != null)
+            {
+                return cutout;
+            }
+        }
+
+        return GameRenderer.getRenderTypeEntityTranslucentCullProgram();
+    }
+
+    /** @return whether a layer drawn at the given opacity is fully opaque on every visible part */
+    static boolean isOpaque(OutlineGeometryStyle style, float opacity)
+    {
+        if (opacity < 0.999F)
+        {
+            return false;
+        }
+
+        if (style.mode() == OutlineGeometryColorMode.FACES)
+        {
+            for (OutlineFace face : OutlineFace.values())
+            {
+                int alpha = style.faces().get(face) >>> 24;
+
+                if (alpha > 0 && alpha < 255)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if (style.mode() == OutlineGeometryColorMode.GRADIENT)
+        {
+            for (OutlineGradient.Stop stop : style.gradient().stops())
+            {
+                if ((stop.argb() >>> 24) < 255)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return (style.baseColor() >>> 24) >= 255;
+    }
+
+    /** @return whether every layer in the list is fully opaque at the given opacity */
+    static boolean isOpaque(List<OutlineGeometryLayer> layers, float opacity)
+    {
+        if (opacity < 0.999F)
+        {
+            return false;
+        }
+
+        for (OutlineGeometryLayer layer : layers)
+        {
+            if (!isOpaque(layer.style(), opacity))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return whether every accepted layer in the table is fully opaque at the given opacity */
+    static boolean isOpaque(OutlineGeometryTable table, float opacity, Predicate<OutlineGeometryStyle> only)
+    {
+        if (opacity < 0.999F)
+        {
+            return false;
+        }
+
+        return !table.hasStyle((style) -> (only == null || only.test(style)) && !isOpaque(style, opacity));
     }
 
     private static void setInt(ShaderProgram program, String name, int value)

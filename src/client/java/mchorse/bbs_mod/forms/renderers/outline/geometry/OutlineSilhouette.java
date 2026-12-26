@@ -170,7 +170,7 @@ final class OutlineSilhouette
     /** @return the id of the silhouette of the image, or 0 when it has no transparent texel (or cannot be read) and the white texture does the same */
     static int of(Link image)
     {
-        if (image == null || image instanceof MultiLink)
+        if (image == null)
         {
             return 0;
         }
@@ -180,6 +180,16 @@ final class OutlineSilhouette
         if (source == null)
         {
             return 0;
+        }
+
+        if (image instanceof MultiLink)
+        {
+            if (source.id <= 0 || source.width <= 0 || source.height <= 0)
+            {
+                return 0;
+            }
+
+            return ofGame(source.id);
         }
 
         Integer cached = CACHE.get(source);

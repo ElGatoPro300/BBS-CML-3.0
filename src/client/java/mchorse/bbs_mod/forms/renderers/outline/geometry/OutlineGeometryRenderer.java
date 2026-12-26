@@ -518,7 +518,8 @@ public final class OutlineGeometryRenderer
         /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
         boolean pack = usesPackProgram();
-        ShaderProgram program = pack ? GameRenderer.getRenderTypeEntityTranslucentCullProgram() : BBSShaders.getOutlineGeometry();
+        boolean opaque = !color || OutlineGeometryPaint.isOpaque(table, opacity, only);
+        ShaderProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
