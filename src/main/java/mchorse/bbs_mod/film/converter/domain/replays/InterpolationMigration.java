@@ -7,12 +7,15 @@ import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /** Uses the installed host's interpolation registry instead of duplicating its IDs. */
 public final class InterpolationMigration
 {
+    /** The interpolations that are not of a keyframe: the ones of a camera clip and of its envelope. */
+    private static final List<String> FIELDS = List.of("interp", "interpPoint", "interpAngle", "pre", "post");
     private static final Set<String> IMPROVED = Set.of("akima", "tcb", "nurbs");
 
     public static String id(BaseType data)
@@ -55,6 +58,12 @@ public final class InterpolationMigration
 
     public static void visit(BaseType data, String path, MigrationContext context)
     {
+        CustomCurveSampler.apply(data, context);
+        walk(data, path, context);
+    }
+
+    private static void walk(BaseType data, String path, MigrationContext context)
+    {
         if (data instanceof MapType map)
         {
             if (map.has("tick") && map.has("value"))
@@ -64,11 +73,23 @@ public final class InterpolationMigration
                 if (map.getBool("spectrum")) context.issue("approximation", "spectrum");
                 if (map.getBool("bend")) context.issue("archived_field", "bend");
             }
-            for (Map.Entry<String, BaseType> entry : map) visit(entry.getValue(), path + "." + entry.getKey(), context);
+            else
+            {
+                for (String field : FIELDS)
+                {
+                    if (map.has(field) && !(map.get(field) instanceof MapType value && value.has("keyframes")) && !Interpolations.MAP.containsKey(id(map.get(field))))
+                    {
+                        context.path(path);
+                        map.put(field, normalize(map.get(field), context));
+                    }
+                }
+            }
+
+            for (Map.Entry<String, BaseType> entry : map) walk(entry.getValue(), path + "." + entry.getKey(), context);
         }
         else if (data instanceof ListType list)
         {
-            for (int i = 0; i < list.size(); i++) visit(list.get(i), path + "[" + i + "]", context);
+            for (int i = 0; i < list.size(); i++) walk(list.get(i), path + "[" + i + "]", context);
         }
     }
 

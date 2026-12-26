@@ -34,6 +34,7 @@ import org.joml.Matrix4f;
 
 import java.lang.reflect.Proxy;
 import java.util.List;
+import java.util.Map;
 
 /** Checks the conversion of CML 2 films with data in the shapes CML 2 saves. */
 public final class Cml2ConversionCheck
@@ -43,7 +44,7 @@ public final class Cml2ConversionCheck
     private static int failures;
 
     private final MapType film;
-    private final MigrationContext context = new MigrationContext();
+    private final MigrationContext context;
 
     public static void main(String[] args)
     {
@@ -61,6 +62,9 @@ public final class Cml2ConversionCheck
         illusion();
         colorWheels();
         states();
+        screenEffects();
+        cameraClips();
+        customCurves();
         losses();
         actions();
 
@@ -362,6 +366,88 @@ public final class Cml2ConversionCheck
         return Math.abs(a - b) < 0.005D;
     }
 
+    /** The values of the effects against the ones CML 2 read. */
+    private static void screenEffects()
+    {
+        Cml2ConversionCheck eye = clip("eye", numbers("size", "{tick:0.0f,value:1.0d}") + "," + numbers("height", "{tick:0.0f,value:0.0d},{tick:10.0f,value:1.0d}") + ","
+            + numbers("color_opacity", "{tick:0.0f,value:0.5d}"));
+
+        expect("the eyelids close by their height", near(eye.effect("eye.size", 5F), 0.5D));
+        expect("the edge of the eyelids is hard by default", near(eye.effect("eye.smoothness", 0F), 0D));
+        expect("the eyelids keep their opacity", Math.abs((eye.color("eye.color") >>> 24) - 128) <= 1);
+
+        Cml2ConversionCheck bars = clip("letterbox", "use_keyframes:1b," + numbers("size", "{tick:0.0f,value:4.0d}") + "," + numbers("height", "{tick:0.0f,value:0.8d}") + ",color:255");
+
+        expect("the height of the bars goes before the size", near(bars.effect("letterbox.size", 0F), 0.2D));
+        expect("the bars are opaque", bars.color("letterbox.color") == 0xFF0000FF);
+        expect("bars with nothing written have a height", near(clip("letterbox", "use_keyframes:1b").effect("letterbox.size", 0F), 0.1D));
+        expect("the bars without keyframes keep their fields", near(clip("letterbox", "use_keyframes:0b,uniform:{height:0.4d,rotation:15.0d}").effect("letterbox.rotation", 0F), 15D));
+        expect("bars that do not fill the picture are reported", clip("letterbox", "use_keyframes:0b,uniform:{width:0.5d}").reported("letterbox.width"));
+
+        Cml2ConversionCheck cinematic = clip("cinematic", numbers("heat_strength", "{tick:0.0f,value:0.4d}") + "," + numbers("heat_scale", "{tick:0.0f,value:20.0d}") + ","
+            + numbers("lensDistortion", "{tick:0.0f,value:2.0d}") + ",lens_radius:{type:\"lens_radius_settings\",keyframes:[{tick:0.0f,value:{x:0.5f,y:0.75f}}]}");
+
+        expect("the heat has its speed and its scale", near(cinematic.effect("heat.speed", 0F), 0.25D) && near(cinematic.effect("heat.scale", 0F), 5D));
+        expect("the lens is sharpened by default", near(cinematic.effect("lens.sharpen", 0F), 1D));
+        expect("the lens has its two sides", near(cinematic.effect("lens.radius_x", 0F), 0.5D) && near(cinematic.effect("lens.radius_y", 0F), 0.75D));
+        expect("an effect that is the same is not reported", cinematic.context.getIssues().isEmpty() && eye.context.getIssues().isEmpty());
+        expect("a moved aberration is reported", clip("cinematic", numbers("aberration_center_x", "{tick:0.0f,value:0.2d}")).reported("aberration_center_x"));
+        expect("an effect that fades with its shape is reported", clip("letterbox", "use_keyframes:0b,uniform:{rotation:15.0d},envelope:{enabled:1b}").reported("letterbox.envelope"));
+    }
+
+    private static void cameraClips()
+    {
+        MapType video = clip("video", "video:\"assets:video/a.mp4\",x:10,y:-5,width:50,height:40,opacity:0.5f,volume:50").camera();
+
+        expect("a video is where it was", near(video.getMap("uniform").getDouble("x"), 10D) && near(video.getMap("uniform").getDouble("width"), 50D)
+            && near(video.getMap("uniform").getDouble("opacity"), 0.5D) && !video.has("width"));
+        expect("a loud sound stays loud", near(clip("audio", "volume:250").camera().getDouble("volume"), 2.5D));
+        expect("an image fills the picture by default", near(clip("image", "texture:\"assets:a.png\"").camera().getMap("uniform").getDouble("width"), 100D));
+        expect("the color of an old image is a track", clip("image", "color:255").camera().getMap("color").getList("keyframes").getMap(0).getInt("value") == 255);
+        expect("the sky of a curve is found", clip("curve", "chroma_sky:{type:\"chroma_sky_settings\",keyframes:[{tick:0.0f,value:{enabled:1b,color:255}}]}")
+            .camera().getMap("channels").has("chroma_sky_enabled"));
+
+        MapType point = clip("path", "points:[{point:{x:1.0d,y:2.0d,z:3.0d},angle:{yaw:0.0f,pitch:0.0f,roll:0.0f,fov:70.0f,distance:4.0f}}]").camera().getList("points").getMap(0).getMap("point");
+
+        expect("the point of a path is ahead", near(point.getDouble("x"), 1D) && near(Math.abs(point.getDouble("z") - 3D), 4D));
+    }
+
+    /** A curve that goes to the double and comes back. */
+    private static void customCurves()
+    {
+        MigrationContext context = new MigrationContext();
+        MapType curve = DataToString.mapFromString("{channel:{type:\"double\",keyframes:[{tick:0.0f,value:0.0d},{tick:0.5f,value:2.0d},{tick:1.0f,value:1.0d}]}}");
+
+        context.curves(Map.of("mine", curve));
+
+        Cml2ConversionCheck check = new Cml2ConversionCheck("camera:[{type:\"bbs:keyframe\",x:{type:\"double\",keyframes:[{tick:0.0f,value:10.0d,interp:\"mine\"},{tick:20.0f,value:20.0d}]}}],"
+            + "replays:[{form:{id:\"bbs:model\"},properties:{" + track("color", "color", "{tick:0.0f,value:-16777216,interp:\"mine\"},{tick:10.0f,value:-1}") + ","
+            + track("transform", "transform", "{tick:0.0f,value:{},interp:\"mine\"},{tick:10.0f,value:{s:[3.0f,1.0f,1.0f],t:[4.0f,0.0f,0.0f]}}") + "}}]", context);
+        KeyframeChannel<Double> x = FsChannels.numbers(check.camera().getMap("x"));
+        Transform transform = FsChannels.read(check.replay().getMap("properties").getMap("transform"), KeyframeFactories.TRANSFORM).interpolate(5F, new Transform());
+
+        expect("a drawn curve goes over its values", near(x.interpolate(10F, 0D), 30D) && near(x.interpolate(5F, 0D), 20D) && near(x.interpolate(20F, 0D), 20D));
+        expect("a drawn curve moves a form", near(transform.translate.x, 8D) && near(transform.scale.x, 5D));
+        expect("a drawn curve is not reported", !check.reported("interp.mine"));
+        expect("a curve that is not found is reported", new Cml2ConversionCheck("camera:[{type:\"bbs:keyframe\",x:{type:\"double\",keyframes:[{tick:0.0f,value:1.0d,interp:\"mine\"}]}}]").reported("interp.mine"));
+        expect("the curve of a path is checked too", clip("path", "interpPoint:\"mine\"").reported("interp.mine"));
+    }
+
+    private static Cml2ConversionCheck clip(String type, String fields)
+    {
+        return new Cml2ConversionCheck("camera:[{type:\"bbs:" + type + "\",duration:20," + fields + "}]");
+    }
+
+    private double effect(String id, float tick)
+    {
+        return FsChannels.numbers(this.camera().getMap("channels").getMap(id)).interpolate(tick, Double.NaN);
+    }
+
+    private int color(String id)
+    {
+        return this.camera().getMap("channels").getMap(id).getList("keyframes").getMap(0).getInt("value");
+    }
+
     private static void losses()
     {
         expect("a missing form is reported", form("id:\"bbs:shape\"", "").reported("bbs:shape"));
@@ -406,6 +492,12 @@ public final class Cml2ConversionCheck
 
     private Cml2ConversionCheck(String film)
     {
+        this(film, new MigrationContext());
+    }
+
+    private Cml2ConversionCheck(String film, MigrationContext context)
+    {
+        this.context = context;
         this.film = new Film2To3Converter().convert(DataToString.mapFromString("{schema_version:2," + film + "}"), this.context);
     }
 

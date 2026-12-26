@@ -27,6 +27,7 @@ public final class CameraClipMigrator
             case "subtitle" -> SubtitleClipMigrator.migrate(clip, context);
             case "audio" -> AudioClipMigrator.migrate(clip, context);
             case "curve" -> CurveClipMigrator.migrate(clip, context);
+            case "path" -> PathClipMigrator.migrate(clip, context);
             default -> GenericModifierMigrator.migrate(clip, context);
         };
 

@@ -1,8 +1,9 @@
 package mchorse.bbs_mod.film.converter.domain.clips;
 
-import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+
+import java.util.List;
 
 public final class VideoClipMigrator
 {
@@ -30,29 +31,40 @@ public final class VideoClipMigrator
         if (migrated.has("volume"))
         {
             double volume = migrated.getDouble("volume") / 100D;
-            if (volume > 1D) context.issue("range_clamped", "volume");
-            migrated.putFloat("volume", (float) Math.max(0D, Math.min(1D, volume)));
+            migrated.putFloat("volume", (float) Math.max(0D, volume));
         }
 
-        /* Migrate legacy cropX, cropY, cropWidth, cropHeight to Vector4f crop */
-        if (migrated.has("cropX") || migrated.has("cropY") || migrated.has("cropWidth") || migrated.has("cropHeight"))
+        MapType uniform = new MapType();
+
+        /* A video was placed from the middle of the picture, and with no size it filled it */
+        boolean full = clip.getInt("width", 100) == 0 && clip.getInt("height", 100) == 0;
+
+        uniform.putDouble("x", clip.getDouble("x"));
+        uniform.putDouble("y", clip.getDouble("y"));
+        uniform.putDouble("width", full ? 100D : clip.getDouble("width", 100D));
+        uniform.putDouble("height", full ? 100D : clip.getDouble("height", 100D));
+        uniform.putDouble("opacity", clip.getDouble("opacity", 1D));
+        migrated.put("uniform", uniform);
+        migrated.putBool("uniform_seeded", true);
+        migrated.putBool("use_keyframes", false);
+
+        for (String key : List.of("x", "y", "width", "height", "opacity"))
         {
-            float cropX = (float) (migrated.getDouble("cropX", 0D) / 100D);
-            float cropY = (float) (migrated.getDouble("cropY", 0D) / 100D);
-            float cropW = (float) (migrated.getDouble("cropWidth", 100D) / 100D);
-            float cropH = (float) (migrated.getDouble("cropHeight", 100D) / 100D);
+            migrated.remove(key);
+        }
 
-            ListType cropList = new ListType();
-            cropList.addFloat(cropX);
-            cropList.addFloat(cropY);
-            cropList.addFloat(cropW);
-            cropList.addFloat(cropH);
-            migrated.put("crop", cropList);
+        /* The size was a part of the one of the video, whose sides the picture did not have to have */
+        context.issue("approximation", "video.size");
 
-            migrated.remove("cropX");
-            migrated.remove("cropY");
-            migrated.remove("cropWidth");
-            migrated.remove("cropHeight");
+        /* 3.0 cuts pixels, and how many the video has is not in the film */
+        for (String key : List.of("cropX", "cropY", "cropWidth", "cropHeight"))
+        {
+            if (clip.getInt(key) != 0)
+            {
+                context.issue("archived_field", key);
+            }
+
+            migrated.remove(key);
         }
 
         /* Migrate video path to audio link */

@@ -20,12 +20,7 @@ public final class AudioClipMigrator
 
         if (migrated.has("volume"))
         {
-            double vol = migrated.getDouble("volume", 100D);
-            if (vol > 100D)
-            {
-                context.issue("range_clamped", "volume");
-            }
-            migrated.putFloat("volume", (float) Math.max(0D, Math.min(1D, vol / 100D)));
+            migrated.putFloat("volume", (float) Math.max(0D, migrated.getDouble("volume", 100D) / 100D));
         }
 
         return migrated;

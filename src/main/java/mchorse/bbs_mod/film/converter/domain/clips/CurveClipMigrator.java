@@ -21,6 +21,17 @@ public final class CurveClipMigrator
             result.remove("key");
             result.remove("channel");
         }
+        /* CML 2 kept the sky out of the other tracks */
+        if (source.has("chroma_sky"))
+        {
+            if (!channels.has("chroma_sky") && !KeyframeChannelMigrator.channel(source.get("chroma_sky"), "chroma_sky", 1D).getList("keyframes").isEmpty())
+            {
+                channels.put("chroma_sky", source.get("chroma_sky").copy());
+            }
+
+            result.remove("chroma_sky");
+        }
+
         if (channels.has("chroma_sky"))
         {
             MapType legacy = KeyframeChannelMigrator.channel(channels.get("chroma_sky"), "chroma_sky", 1D);

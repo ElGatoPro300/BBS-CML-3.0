@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.film.converter.domain.model;
 
+import mchorse.bbs_mod.data.types.MapType;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class MigrationContext
 {
@@ -20,6 +23,8 @@ public class MigrationContext
     private boolean runtimeValidated;
     private final boolean unifyRotations;
     private String backupPath = "";
+    /** The interpolations drawn by the user, by their names. */
+    private Map<String, MapType> curves = Map.of();
 
     public MigrationContext()
     {
@@ -34,6 +39,16 @@ public class MigrationContext
     public boolean unifiesRotations()
     {
         return this.unifyRotations;
+    }
+
+    public Map<String, MapType> curves()
+    {
+        return this.curves;
+    }
+
+    public void curves(Map<String, MapType> curves)
+    {
+        this.curves = curves;
     }
 
     public String sourceFormat()

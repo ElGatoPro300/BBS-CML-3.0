@@ -28,6 +28,7 @@ public final class PresetConversionIO
         }
 
         MigrationContext context = new MigrationContext(unifyRotations);
+        context.curves(CustomCurveFiles.load());
         MapType converted = entry.type().convert(FilmConversionIO.readFilm(source), context);
         Path backup = entry.backupRoot().resolve(entry.relativePath());
 

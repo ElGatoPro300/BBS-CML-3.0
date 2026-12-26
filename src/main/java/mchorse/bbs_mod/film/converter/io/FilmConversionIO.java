@@ -120,6 +120,7 @@ public final class FilmConversionIO
         }
 
         MigrationContext context = new MigrationContext(unifyRotations);
+        context.curves(CustomCurveFiles.load());
         MapType converted;
 
         if (kind == FilmDetector.Kind.FS)
