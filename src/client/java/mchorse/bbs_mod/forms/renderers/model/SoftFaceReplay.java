@@ -16,8 +16,17 @@ import org.lwjgl.opengl.GL11;
  */
 public final class SoftFaceReplay
 {
+    /** Whether the draw that is running is one of a far and near pair of passes. */
+    private static boolean sorting;
+
     private SoftFaceReplay()
     {}
+
+    /** Whether the culling set now is the one of a pass of the far or the near faces: a mesh that turned it off would be drawn whole in both. */
+    public static boolean isSorting()
+    {
+        return sorting;
+    }
 
     /** Whether the transform mirrors the model, which inverts the winding. */
     public static boolean flipsWinding(Matrix4f modelView, Matrix4f position)
@@ -58,26 +67,29 @@ public final class SoftFaceReplay
 
     static void run(SoftFaceMode mode, boolean flipWinding, Runnable draw)
     {
-        cull(mode == SoftFaceMode.TWO_SIDED, true, flipWinding, draw);
+        cull(mode == SoftFaceMode.TWO_SIDED, true, mode == SoftFaceMode.TWO_SIDED, flipWinding, draw);
     }
 
     /** One pass of the faces: the ones that point away from the camera, or the ones that point toward it. */
     public static void single(boolean back, boolean flipWinding, Runnable draw)
     {
-        cull(back, !back, flipWinding, draw);
+        cull(back, !back, true, flipWinding, draw);
     }
 
     /** Only the faces that point away from the camera: what a camera inside a piece sees of it. */
     static void runBack(boolean flipWinding, Runnable draw)
     {
-        cull(true, false, flipWinding, draw);
+        cull(true, false, true, flipWinding, draw);
     }
 
-    private static void cull(boolean back, boolean front, boolean flipWinding, Runnable draw)
+    private static void cull(boolean back, boolean front, boolean sorted, boolean flipWinding, Runnable draw)
     {
         boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         int savedFrontFace = GL11.glGetInteger(GL11.GL_FRONT_FACE);
+        boolean savedSorting = sorting;
+
+        sorting = sorted;
 
         RenderSystem.enableCull();
         GL11.glFrontFace(flipWinding ? GL11.GL_CW : GL11.GL_CCW);
@@ -98,6 +110,7 @@ public final class SoftFaceReplay
         }
         finally
         {
+            sorting = savedSorting;
             GL11.glCullFace(savedCullFace);
             GL11.glFrontFace(savedFrontFace);
 

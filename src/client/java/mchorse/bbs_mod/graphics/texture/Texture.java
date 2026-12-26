@@ -21,7 +21,7 @@ import java.util.Set;
 public class Texture
 {
     /** The largest image whose pixels are looked at for translucent ones, so an upload stays quick. */
-    private static final int MAX_LOOKED_AT = 1024 * 1024;
+    private static final int MAX_LOOKED_AT = 4096 * 4096;
     /** The textures known to have no translucent pixel, by id. Render thread only. */
     private static final Set<Integer> WITHOUT_TRANSLUCENCY = new HashSet<>();
 

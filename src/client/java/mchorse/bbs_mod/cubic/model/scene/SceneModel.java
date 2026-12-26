@@ -1,13 +1,18 @@
 package mchorse.bbs_mod.cubic.model.scene;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneMeshCompiler;
@@ -38,6 +43,10 @@ import java.util.function.Supplier;
 /** Imported scenes share the native pose/attachment interfaces and draw one primitive per material. */
 public final class SceneModel extends BOBJModel
 {
+    /** What a primitive is drawn with in this frame. */
+    private record Part(ScenePrimitiveVAO vao, int material, String materialName, String boneName, MaterialDrawSettings.Entry entry, Link texture, boolean culls, boolean mirrored)
+    {}
+
     private final ModelScene scene;
     private final SceneRig rig;
     private final List<SceneMeshCompiler.Mesh> meshes = new ArrayList<>();
@@ -224,12 +233,16 @@ public final class SceneModel extends BOBJModel
         if (this.vaos.isEmpty()) return;
         int texture = RenderSystem.getShaderTexture(0);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        /* The marks of a pick or of an outline, the glint and the shadows do not blend a part over another */
+        boolean blends = picking == null && !GlintModelPass.isDrawingLayer() && !OutlineCubeMarking.active() && !BBSRendering.isIrisShadowPass();
+        List<Part> translucent = new ArrayList<>();
         stack.push();
 
         try
         {
             stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
             this.rig.armature().setupMatrices();
+            boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
 
             for (int index = 0; index < this.meshes.size(); index++)
             {
@@ -238,56 +251,37 @@ public final class SceneModel extends BOBJModel
                 SceneMeshCompiler.updatePalette(mesh, this.scene, this.rig);
                 vao.morph(shapes, this.rig.weights(mesh.source().node()));
                 vao.updateMesh(picking);
-                int material = mesh.source().material();
 
-                String materialName = material < 0 ? "" : this.materialNames.get(material);
-                String boneName = this.rig.bone(mesh.source().node()).name;
-                MaterialDrawSettings.Entry entry = material < 0 ? new MaterialDrawSettings.Entry(null, settings.normal(), settings.specular()) : settings.get(materialName);
-                Link nodeTexture = overrides.get(boneName);
-                Link activeTexture = nodeTexture;
+                Part part = this.part(mesh, vao, texture, culling, overrides, originalMaterials, settings);
 
-                if (activeTexture == null)
+                /* A translucent part writes depth: drawn before the rest it would hide what is behind it */
+                if (blends && (color.a * vao.updateVertexAlpha() < 1F || !overrides.isEmpty() || !isOpaque(part, texture)))
                 {
-                    if (material >= 0 && originalMaterials || entry.texture() != null)
-                    {
-                        activeTexture = entry.texture() == null ? this.textures.get(material) : entry.texture();
-                    }
-                    else
-                    {
-                        activeTexture = settings.baseTexture();
-                    }
-                }
-
-                if (activeTexture != null)
-                {
-                    FormPbrBinder.bindTexture(activeTexture, settings.table(), settings.tableOwner(), materialName, boneName);
+                    translucent.add(part);
                 }
                 else
                 {
-                    RenderSystem.setShaderTexture(0, texture);
+                    this.draw(part, stack, shader, color, light, overlay, picking, overrides, originalMaterials, settings, texture);
                 }
+            }
 
-                boolean modelCulls = !(material >= 0 && this.scene.materials().get(material).doubleSided() || !culling);
-                MaterialCulling override = settings.table() == null ? MaterialCulling.MODEL : settings.table().resolveCulling(materialName, boneName);
+            boolean paired = SoftFaceReplay.isSorting() || settings.table() != null && settings.table().hasCulling();
 
-                if (override.resolve(modelCulls)) RenderSystem.enableCull();
-                else RenderSystem.disableCull();
-
-                ShaderProgram program = shader.get();
-                try (MaterialUniformScope uniforms = new MaterialUniformScope(program, entry.normal(), entry.specular()))
+            /* The far faces of all the two-sided ones, then the near faces, unless something else already chose the faces */
+            for (Part part : translucent)
+            {
+                if (!paired && !part.culls)
                 {
-                    vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides);
+                    SoftFaceReplay.single(true, flip ^ part.mirrored, () -> this.draw(part, stack, shader, color, light, overlay, picking, overrides, originalMaterials, settings, texture));
                 }
+            }
 
-                if (this.emissiveMaterials.contains(material) && picking == null && !BBSRendering.isIrisShadersEnabled() && program == BBSShaders.getModel()
-                    && originalMaterials && entry.texture() == null && overrides.isEmpty())
-                {
-                    float[] emission = this.scene.materials().get(material).surface().emission();
-                    if (emission[0] > 0F || emission[1] > 0F || emission[2] > 0F)
-                    {
-                        SceneEmissionPass.draw(vao, this.textures.get(material), stack, color, light, overlay);
-                    }
-                }
+            for (Part part : translucent)
+            {
+                Runnable draw = () -> this.draw(part, stack, shader, color, light, overlay, picking, overrides, originalMaterials, settings, texture);
+
+                if (paired || part.culls) draw.run();
+                else SoftFaceReplay.single(false, flip ^ part.mirrored, draw);
             }
         }
         finally
@@ -296,6 +290,74 @@ public final class SceneModel extends BOBJModel
             RenderSystem.setShaderTexture(0, texture);
             if (culling) RenderSystem.enableCull();
             else RenderSystem.disableCull();
+        }
+    }
+
+    private Part part(SceneMeshCompiler.Mesh mesh, ScenePrimitiveVAO vao, int texture, boolean culling, Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
+    {
+        int material = mesh.source().material();
+        String materialName = material < 0 ? "" : this.materialNames.get(material);
+        String boneName = this.rig.bone(mesh.source().node()).name;
+        MaterialDrawSettings.Entry entry = material < 0 ? new MaterialDrawSettings.Entry(null, settings.normal(), settings.specular()) : settings.get(materialName);
+        Link activeTexture = overrides.get(boneName);
+
+        if (activeTexture == null)
+        {
+            if (material >= 0 && originalMaterials || entry.texture() != null)
+            {
+                activeTexture = entry.texture() == null ? this.textures.get(material) : entry.texture();
+            }
+            else
+            {
+                activeTexture = settings.baseTexture();
+            }
+        }
+
+        boolean modelCulls = !(material >= 0 && this.scene.materials().get(material).doubleSided() || !culling);
+        MaterialCulling override = settings.table() == null ? MaterialCulling.MODEL : settings.table().resolveCulling(materialName, boneName);
+        boolean mirrored = mesh.data().boneIndexData.length > 0 && mesh.data().mesh.armature.matrices[mesh.data().boneIndexData[0]].determinant() < 0F;
+
+        return new Part(vao, material, materialName, boneName, entry, activeTexture, override.resolve(modelCulls), mirrored);
+    }
+
+    private static boolean isOpaque(Part part, int texture)
+    {
+        return Texture.isWithoutTranslucency(part.texture == null ? texture : BBSModClient.getTextures().getTexture(part.texture).id);
+    }
+
+    private void draw(Part part, MatrixStack stack, Supplier<ShaderProgram> shader, Color color, int light, int overlay, StencilMap picking,
+                      Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings, int texture)
+    {
+        if (part.texture != null)
+        {
+            FormPbrBinder.bindTexture(part.texture, settings.table(), settings.tableOwner(), part.materialName, part.boneName);
+        }
+        else
+        {
+            RenderSystem.setShaderTexture(0, texture);
+        }
+
+        /* In a pass of the far or the near faces the culling is the one of the pass */
+        if (!SoftFaceReplay.isSorting())
+        {
+            if (part.culls) RenderSystem.enableCull();
+            else RenderSystem.disableCull();
+        }
+
+        ShaderProgram program = shader.get();
+        try (MaterialUniformScope uniforms = new MaterialUniformScope(program, part.entry.normal(), part.entry.specular()))
+        {
+            part.vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides);
+        }
+
+        if (this.emissiveMaterials.contains(part.material) && picking == null && !BBSRendering.isIrisShadersEnabled() && program == BBSShaders.getModel()
+            && originalMaterials && part.entry.texture() == null && overrides.isEmpty())
+        {
+            float[] emission = this.scene.materials().get(part.material).surface().emission();
+            if (emission[0] > 0F || emission[1] > 0F || emission[2] > 0F)
+            {
+                SceneEmissionPass.draw(part.vao, this.textures.get(part.material), stack, color, light, overlay);
+            }
         }
     }
 
