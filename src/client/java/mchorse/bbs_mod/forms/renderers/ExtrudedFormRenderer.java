@@ -20,6 +20,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -114,6 +115,12 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(this.form.texture.get());
 
         return data == null ? 0 : data.getVertexCount() / 6;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.texture(this.form.texture.get(), this.form.color.get());
     }
 
     @Override

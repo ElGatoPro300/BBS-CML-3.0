@@ -111,6 +111,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     }
 
     @Override
+    public int averageColor()
+    {
+        return this.form.color.get().getRGBColor();
+    }
+
+    @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
         DrawnParts.add(out, bone, this.drawn, root);

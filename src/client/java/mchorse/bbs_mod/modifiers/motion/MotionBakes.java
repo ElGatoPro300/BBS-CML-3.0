@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesTable;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbTravel;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
@@ -37,10 +38,10 @@ public final class MotionBakes
     private MotionBakes()
     {}
 
-    /** The one of {@link #geometryWindow}, and 0 at least when a Trail asks how far the limbs went: how far back that is, its copies say. */
+    /** The one of {@link #drawnWindow}, and 0 at least when a Trail asks how far the limbs went: how far back that is, its copies say. */
     public static float window(Form root)
     {
-        float window = geometryWindow(root);
+        float window = drawnWindow(root);
 
         return window < 0F && ModifiersFeatures.isEnabled() && (measures(root.modifiers) || measures(root.modifierPlayback.getContextModifiers())) ? 0F : window;
     }
@@ -52,10 +53,10 @@ public final class MotionBakes
     }
 
     /**
-     * How far back the motion of an actor is needed, in ticks: the longest window of its tree, as a body part goes along with what it hangs from and its own
+     * How far back the motion of an actor is needed to draw it, in ticks, by what changes its shape and by its lines: the longest window of its tree, as a body part goes along with what it hangs from and its own
      * table does not say so. 0 when only where it is now matters, under 0 when nothing asks. Its frames have to be armed.
      */
-    public static float geometryWindow(Form root)
+    public static float drawnWindow(Form root)
     {
         if (!ModifiersFeatures.isEnabled() || !follows(root) && !follows(root.modifierPlayback.getContextModifiers()))
         {
@@ -66,9 +67,11 @@ public final class MotionBakes
 
         walk(root, (form, bake) ->
         {
-            GeometryTable table = ModifierFrameTables.of(form).get(GeometryTable.CAPABILITY);
+            GeometryTable shapes = ModifierFrameTables.of(form).get(GeometryTable.CAPABILITY);
+            MotionLinesTable lines = ModifierFrameTables.of(form).get(MotionLinesTable.CAPABILITY);
 
-            window[0] = Math.max(window[0], table == null ? -1F : table.motionWindow());
+            window[0] = Math.max(window[0], shapes == null ? -1F : shapes.motionWindow());
+            window[0] = Math.max(window[0], lines == null ? -1F : lines.motionWindow());
         });
 
         return window[0];
@@ -173,18 +176,24 @@ public final class MotionBakes
         return moments;
     }
 
-    /** What the effects of a tree need to know in detail, in ticks: a longer window has its moments further apart. */
+    /** What the modifiers of a tree need to know in detail, in ticks: a longer window, of the same one or of another, has its moments further apart. */
     private static Set<Float> details(Form root)
     {
         Set<Float> details = new TreeSet<>();
 
         walk(root, (form, bake) ->
         {
-            GeometryTable table = ModifierFrameTables.of(form).get(GeometryTable.CAPABILITY);
+            GeometryTable shapes = ModifierFrameTables.of(form).get(GeometryTable.CAPABILITY);
+            MotionLinesTable lines = ModifierFrameTables.of(form).get(MotionLinesTable.CAPABILITY);
 
-            if (table != null)
+            if (shapes != null)
             {
-                table.entries().stream().filter((entry) -> entry.effect().motionDetail() < entry.effect().motionWindow()).forEach((entry) -> details.add(entry.effect().motionDetail()));
+                shapes.entries().stream().map((entry) -> entry.effect().motionDetail()).filter((detail) -> detail > 0F).forEach(details::add);
+            }
+
+            if (lines != null)
+            {
+                lines.entries().stream().map((entry) -> entry.settings().motion().reach()).filter((detail) -> detail > 0F).forEach(details::add);
             }
         });
 

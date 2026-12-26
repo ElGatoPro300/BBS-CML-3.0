@@ -42,7 +42,20 @@ public record PieceMotion(Vector3f point, float longest, float[] clock, float tu
      * @param to   the one it ends at
      */
     public record Leg(PieceMotion motion, MotionPath path, int from, int to)
-    {}
+    {
+        /**
+         * How much is left of it. What came before a sharp change of direction goes away as what comes after it grows: in one frame an arm that comes back would lose all that it leaves behind, and
+         * something that only stopped is still catching up with where it came from. At an even speed it takes a tick.
+         *
+         * @param since  how long the way of what came after it is, in blocks
+         * @param window how far back it is looked at, in ticks
+         * @return 1 for all of it; 0 or less when it is gone
+         */
+        public float left(float since, float window)
+        {
+            return this.from == 0 ? 1F : 1F - since / this.motion.longest() * Math.max(1F, window - 1F);
+        }
+    }
 
     /**
      * A sharp change of direction in a way, or the end of the way when there is none.

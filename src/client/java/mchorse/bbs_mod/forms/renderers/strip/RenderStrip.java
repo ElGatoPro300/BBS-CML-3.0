@@ -1,14 +1,14 @@
-package mchorse.bbs_mod.forms.renderers.rope;
+package mchorse.bbs_mod.forms.renderers.strip;
 
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
 import java.util.Arrays;
 
 /**
- * The vertices of a rope or a bobber as a strip of triangles, in the space its points are given in. Each
- * triangle takes the color of the vertex that closes it, as the program of the lead of the game does.
+ * The vertices of something drawn as a strip of triangles (a rope, a bobber, some lines), in the space its points are given in. Whether a triangle takes the color of
+ * the vertex that closes it, or goes from one to another, is for who draws it to say ({@link StripDraw}).
  */
-final class RopeStrip
+public final class RenderStrip
 {
     /** The numbers of a vertex: its place and its place on the picture. */
     private static final int STRIDE = 5;
@@ -19,8 +19,32 @@ final class RopeStrip
     private int[] colors = new int[64];
     private int[] lights = new int[64];
     private int size;
+    /** Whether the next vertex starts something apart. */
+    private boolean apart;
 
-    void add(float x, float y, float z, float u, float v, int color, int light)
+    /** What is added next is not joined to what there is. */
+    public void cut()
+    {
+        this.apart = this.size > 0;
+    }
+
+    public void add(float x, float y, float z, float u, float v, int color, int light)
+    {
+        if (this.apart)
+        {
+            this.apart = false;
+
+            /* Triangles with no area go from one to the other */
+            int last = this.size - 1;
+
+            this.put(this.x(last), this.y(last), this.z(last), this.u(last), this.v(last), this.color(last), this.light(last));
+            this.put(x, y, z, u, v, color, light);
+        }
+
+        this.put(x, y, z, u, v, color, light);
+    }
+
+    private void put(float x, float y, float z, float u, float v, int color, int light)
     {
         if (this.size == this.colors.length)
         {
@@ -41,48 +65,48 @@ final class RopeStrip
         this.size += 1;
     }
 
-    int size()
+    public int size()
     {
         return this.size;
     }
 
-    float x(int vertex)
+    public float x(int vertex)
     {
         return this.points[vertex * STRIDE];
     }
 
-    float y(int vertex)
+    public float y(int vertex)
     {
         return this.points[vertex * STRIDE + 1];
     }
 
-    float z(int vertex)
+    public float z(int vertex)
     {
         return this.points[vertex * STRIDE + 2];
     }
 
-    float u(int vertex)
+    public float u(int vertex)
     {
         return this.points[vertex * STRIDE + 3];
     }
 
-    float v(int vertex)
+    public float v(int vertex)
     {
         return this.points[vertex * STRIDE + 4];
     }
 
-    int color(int vertex)
+    public int color(int vertex)
     {
         return this.colors[vertex];
     }
 
-    int light(int vertex)
+    public int light(int vertex)
     {
         return this.lights[vertex];
     }
 
     /** The box around the strip, which the masks of the colour effects are measured against. */
-    ColorBounds bounds()
+    public ColorBounds bounds()
     {
         double[] min = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
         double[] max = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};

@@ -28,6 +28,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -445,6 +446,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     protected GeometryAbove geometryAbove(BodyPart part, Transform transform, FormRenderingContext context)
     {
         return GeometryAbove.NONE;
+    }
+
+    @Override
+    protected MotionLinesAbove linesAbove(BodyPart part, MotionLinesAbove above)
+    {
+        return MotionLinesAbove.NONE;
     }
 
     /**

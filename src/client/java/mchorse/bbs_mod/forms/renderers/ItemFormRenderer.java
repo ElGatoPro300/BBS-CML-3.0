@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.item.ItemRenderStateAdapter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
@@ -73,6 +74,12 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     public int faceCount()
     {
         return FACES;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.item(this.stateAdapter.prepareStack(this.form), this.form.color.get());
     }
 
     @Override

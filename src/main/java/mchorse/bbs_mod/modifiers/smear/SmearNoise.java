@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.smear;
 
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.motion.MotionHash;
 
 /**
  * Makes some parts of a smear shorter than others, so its end is ragged. The pattern is stuck to the limb and does not run over it. Zero-UI.
@@ -13,16 +14,6 @@ public record SmearNoise(float amount, float size, int seed)
     public static final SmearNoise NONE = new SmearNoise(0F, 1F, 0);
 
     private static final float MIN_SIZE = 1.0E-3F;
-
-    private static float hash(int x, int y, int z, int seed)
-    {
-        int hash = x * 0x1657F1ED ^ y * 0x27D4EB2F ^ z * 0x165667B1 ^ seed * 0x5F356495;
-
-        hash = (hash ^ hash >>> 15) * 0x2C1B3C6D;
-        hash = (hash ^ hash >>> 12) * 0x297A2D39;
-
-        return ((hash ^ hash >>> 15) & 0xFFFF) / 65535F;
-    }
 
     private static float mix(float a, float b, float part)
     {
@@ -63,8 +54,8 @@ public record SmearNoise(float amount, float size, int seed)
     private float layer(int x, int y, int z, float partX, float partY)
     {
         return mix(
-            mix(hash(x, y, z, this.seed), hash(x + 1, y, z, this.seed), partX),
-            mix(hash(x, y + 1, z, this.seed), hash(x + 1, y + 1, z, this.seed), partX),
+            mix(MotionHash.at(x, y, z, this.seed), MotionHash.at(x + 1, y, z, this.seed), partX),
+            mix(MotionHash.at(x, y + 1, z, this.seed), MotionHash.at(x + 1, y + 1, z, this.seed), partX),
             partY
         );
     }

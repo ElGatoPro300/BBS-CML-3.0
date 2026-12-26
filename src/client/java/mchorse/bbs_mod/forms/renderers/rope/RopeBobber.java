@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.rope;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 
 import net.minecraft.client.MinecraftClient;
@@ -98,7 +99,7 @@ final class RopeBobber
 
         if (paint.paints())
         {
-            RopeStrip strip = new RopeStrip();
+            RenderStrip strip = new RenderStrip();
 
             corner(strip, center, right, up, -1F, -1F, color, light);
             corner(strip, center, right, up, 1F, -1F, color, light);
@@ -159,7 +160,7 @@ final class RopeBobber
         }
     }
 
-    private static void corner(RopeStrip strip, Vector3f center, Vector3f right, Vector3f up, float x, float y, int color, int light)
+    private static void corner(RenderStrip strip, Vector3f center, Vector3f right, Vector3f up, float x, float y, int color, int light)
     {
         strip.add(center.x + right.x * x + up.x * y, center.y + right.y * x + up.y * y, center.z + right.z * x + up.z * y,
             (x + 1F) / 2F, (1F - y) / 2F, color, light == 0 ? LightmapTextureManager.pack(0, 0) : light);

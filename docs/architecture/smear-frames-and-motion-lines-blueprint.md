@@ -1,8 +1,8 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** SF0 written; SF0b (how each form is drawn, section 16), SF0c (the bevel and the welds of BBS FS, section 17) and SF0d
-> (the references read again, section 19), SF0e (deformer systems with an open license, section 20) and SF0f (the model formats and how dense they are, section 21) done. **SF1a, SF1b, SF1c, SF2, SF3, SF4, SF5, SF6, SF7, SF7b, SF8, SF8b, SF8c, SF9, SF10, SF11, SF11b, SF12 and SF12b done** (2026-12-25): the core of the geometry base, the motion, where it comes from, the maths of Simple, its draw on every form with a body, the copies, and the type with its panel, tracks, variables and texts. **Simple is complete and can be tried in the game**. SF6 built the mesh engine and SF7 **Curved on the models made of limbs**, with what they wear and hold (SF7b), corrected after the first two tests in the game (D-SF26 to D-SF30); next is SF8. Decisions signed off in conversation (2026-12-22), none left open. Follows
-> [how-to-modifier.md](how-to-modifier.md). Work happens on the branch `master-for-smart`, for 3.0.1.
+> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1 is done** (section 50) and ML2 is next: until then the type is not registered, so nothing of it
+> is seen in the game. The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
+> Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
 
@@ -614,7 +614,7 @@ instance variables, as it is not a generator.
 | `count` | int, keyed | 9 | Per piece |
 | `window` | float, keyed | 4 | Ticks back: how much of the path a line covers |
 | `length` | float, keyed | 1 | Times the path |
-| `max_length` | float, keyed | 2 | Blocks |
+| `max_length` | float, keyed | 128 | Blocks; 0 is no limit. It was 2 until ML1: the lines of a giant or of a structure that falls have to be long (the author, 2026-12-26) |
 | `length_random` | float, keyed | 0.5 | 0 to 1 |
 | `width`, `taper` | float, keyed | 0.03, 1 | Blocks; taper 0 keeps the width, 1 ends in a point |
 | `spread` | float, keyed | 1 | Times the box of the piece: where the lines start |
@@ -647,7 +647,8 @@ variables and one set of texts.
 | `modifiers/runtime/`: `PieceReach` | Domain, new (SF1a) | The pieces a modifier reaches (the form, or a bone and its children, or each bone apart) and the weight of each one, next to `LimbReach` and `PoseReach`. Motion Lines uses it too |
 | `modifiers/motion/`: `MotionSource`, `MotionSample`, `MotionPath`, `MotionPaths`, `MotionFrame`, `MotionSettings`, `MotionTolerance`, `PieceMotion`, `MotionModifier` | Domain, new (SF1b) | What the draws give, the path of each point, which motion counts, the direction, length and speed of a piece, shared parameters |
 | `modifiers/smear/`: `SmearModifier`, `SmearEffect`, `SmearDeform` (SF1b), `SmearModifierType`, `SmearVariables` (SF4), `SmearMode` (SF7) | Domain, new | The modifier and its maths |
-| `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesModifierType`, `MotionLinesVariables`, `MotionLinesTable`, `MotionLineGeometry` | Domain, new | The same for the lines |
+| `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesSettings`, `MotionLinesTable`, `MotionLinesAbove`, `MotionLines`, `MotionLineTracer`, `MotionLineSpeed`, `MotionLineWay`, `MotionLineExit`, `MotionLine` (ML1); `MotionLinesModifierType`, `MotionLinesVariables` (ML2) | Domain, new | The same for the lines (section 50) |
+| `modifiers/runtime/PieceHandOver`, `modifiers/motion/MotionHash` | Domain, new (ML1) | What a form says to its body parts about the modifiers that act on pieces, and the numbers of a pattern; the Smear uses both too |
 | `ModifierCapability` | Domain, used | Registers the two tables; the collector does not change (SC4) |
 | `modifiers/motion/`: `FormMotion`, `MotionTrack`, `MotionHolds`, `MotionRecord`, `MotionPast`, `MotionBlend`, `ActorPlace`, `FormPlace` | Domain, new (SF2) | The motion of a form out of what is known of everything it hangs from, and how a Step reaches back |
 | `forms/renderers/`: `FormGeometry`, `WholeGeometrySource` | Adapter, new (SF5) | What is done to any form in a draw, and a form without bones as one thing |
@@ -671,7 +672,9 @@ variables and one set of texts.
 | `forms/renderers/utils/FlatMesh` | Adapter, new (SF10) | A flat form with its curve and its smear: what the image, the glint and the outlines are written through |
 | `modifiers/geometry/mesh/GeometrySheet` | Domain, new (SF10) | The grid of points itself: where each place of a plane is now |
 | `TexturedQuadPass`, `OutlineFlatPass`, `OutlineFlatContour`, `BOBJModelVAO`, `FluidMeshRenderer` | Adapter, changed | Take the deformed geometry |
-| `forms/renderers/motionlines/MotionLinesRenderer` | Adapter, new | Strips after the form, next to `RopeRenderer` |
+| `forms/renderers/motionlines/MotionLinesRenderer` | Adapter, new (ML1) | Strips after the form, next to `RopeRenderer` |
+| `forms/renderers/strip/`: `RenderStrip`, `StripDraw` | Adapter, new (ML1) | The strips the ropes and the lines share |
+| `forms/renderers/utils/AverageColors`, `graphics/texture/tween/TextureAverages` | Adapter, new (ML1) | The average colour of a form |
 | `modifiers/types/smear/`, `modifiers/types/motionlines/` | UI, new | Client descriptors and panels |
 
 `ModelInstance` and `ModifierCapabilityCollect` are long already: they only delegate. The strips of the ropes and the lines
@@ -710,7 +713,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF14** ✅ | *Smear by limb* as an icon in the header of the Smear, over a hook any inspector can use (section 47.1) | **Low** · reasoning low |
 | **SF15** ✅ | The Trail can measure the way of its limbs, so the copies of an arm hide when the arm is still and not when the actor is (section 47.2) | **Medium** · reasoning high. It changes the Trail, which films already use |
 | **SF16** ✅ | The guided menu *Smear with copies*: create, change, one undo step, the 22 languages (section 47.3) | **Medium** · reasoning medium |
-| **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
+| **ML1** ✅ | Lines: domain and drawing in the world (section 50) | **Medium** · reasoning medium |
 | **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
 | **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
 | **ML4** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
@@ -1913,3 +1916,51 @@ Found in the game by the user, in Simple: a player that spins and leaves copies 
 With the Smear in the Limb scope on that same arm both were the same before too.
 
 **Checked outside of the game:** 688 comparisons with that model along the whole spin, in both scopes and both modes; 262 were different before. The mobs were only compiled.
+
+## 50. ML1 ✅: the lines, as they are in the code (2026-12-26)
+
+**What there is:** the modifier with its parameters, the table, the maths and the draw. The type is not registered (ML2), so no film nor form can have one yet.
+
+**From the modifier to the screen**
+
+1. `MotionLinesModifier` writes its parameters, already read, on the `MotionLinesTable`. One that would not be seen (no lines, no width, no opacity) writes nothing, and no past is kept for it.
+2. `MotionBakes#drawnWindow` (it was `geometryWindow`) counts the lines too, so the past they need is there. So does `details`: with a Smear of 2 ticks and lines of 10 on one form, each one has its moments as close as if it were alone.
+3. `FormGeometry` measures the form when it has lines, with a Smear or without it, and hands the same pieces and paths to both. This is all the renderers of models, mobs and the rest needed.
+4. `MotionLines` splits it in pieces and `MotionLineTracer` makes the lines of each one. `MotionLinesRenderer` draws them after the form and its ropes.
+
+**How a line is made**
+
+- **Where it starts:** in a part of the piece, the big ones more often, at a place of its box. Each part draws its own number, so an armor that is put on takes some lines and leaves the rest where they were.
+- **What it follows:** the way of that very place, with a point each 5 degrees of turn (128 at most) and 8 in a straight line. It is not cut at half a turn, as a smear is.
+- **When it is seen:** the tolerance is looked at as in a Smear. A limb counts for what it does by itself, and for what the piece does as a whole. So an arm that swings leaves the body without lines, and a dash gives them to the arm too. The speed is known before any line is made.
+- **A sharp change of direction:** what came before it gets shorter until it is gone, in about a tick, instead of vanishing (D-SF29).
+- **`length` over 1** goes on past where the motion started, little by little for something that starts.
+- **`gap`** is measured from where the line comes out of the boxes of the piece, and not from the place inside of it where it starts.
+- **`max_length` of a body part** is measured on what carries it (`GeometryCarrier`), as in section 35.
+- **By hand** all of them go the same way, also on a form that stands still.
+- They leave from the form **as it is posed**: next to a Smear, a part of them can be under it. `gap` is for that.
+
+**Colour.** `color_source` multiplies both colours by the average of what the form is painted with (`FormRenderer#averageColor`): the texture of models, mobs, images, extruded and fluids, the faces of items and blocks, all the blocks of a structure, and the colour of a label. A video and a framebuffer have none, and the lines keep their own.
+
+**The ropes and the lines.** `StripDraw` has what both need: the two sides of a line turned to the camera, the state of the draw and how the triangles are written. The ropes look as they did. A rope has one colour for each piece and a line goes from one to the other, so who draws says which.
+
+**What was taken out of the Smear to share it:** `PieceHandOver`, `MotionHash`, `GeometryPiece#hanging`, `PieceMotion.Leg#left` and `MotionSettings#behind`.
+
+**The cost.** The length costs nothing: a line of 128 blocks has as many points as one of 2.
+
+| Measured outside of the game | Time in a frame | Vertices |
+|---|---|---|
+| Nothing moves enough | 10 µs | 0 |
+| 9 lines, straight, 2 or 128 blocks long | 30 µs | 162 |
+| 9 lines in a wide turn, 123 blocks long | 30 µs | 1,260 |
+| 100 lines in that turn | 140 µs | 14,000 |
+| 1,000 lines, the most there are | 1.2 ms | 140,000 |
+| 9 lines on 40 bones that all move by themselves | 430 µs | 454 |
+
+Sending the vertices is not in it, and neither is making the strips.
+
+**Checked outside of the game:** 2,285,665 checks of the maths (dash, swing, cut, first tick, bounce, whole turns, body parts, by hand, a form drawn bigger or flattened, and 3,000 random motions). The Smear gives the very same numbers as before in 20,000 random cases.
+
+**Left for ML3,** as they are of what it is about: the render layers do nothing yet, the lines are not sorted with other half transparent things nor cast a shadow, and a copy in the Limb scope would also draw the lines of the bones it does not show (`FormRenderingContext#partBones` has the ones it does).
+
+**To see in the game, from ML2 on:** whether the short lines near the shoulder look poor, and whether 9 lines, 4 ticks and a width of 0.03 are right.

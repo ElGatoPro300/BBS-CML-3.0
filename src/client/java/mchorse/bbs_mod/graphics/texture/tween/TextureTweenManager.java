@@ -43,6 +43,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private final TextureRuntimeSlots slots = new TextureRuntimeSlots();
     private final TextureFrames frames = new TextureFrames(this.sourceCache, this.slots);
     private final WaveSilhouettes silhouettes = new WaveSilhouettes(this.sourceCache, this.frames);
+    private final TextureAverages averages = new TextureAverages(this.sourceCache);
     private final TextureOpacities opacities = new TextureOpacities(this.sourceCache, this.frames, this.slots);
     private final MobGeometries mobs = new MobGeometries();
     private final ModelTextureCoordinateCache coordinateCache = new ModelTextureCoordinateCache(this.mobs);
@@ -216,6 +217,14 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private Link persistent(Link link)
     {
         return link != null && isRuntimeLink(link) ? this.recoverPersistentSource(link, null, null) : link;
+    }
+
+    /** @return the average of what is seen of an image, packed RGB, or -1 when it cannot be read; one made at run time gives the one of the image it is made from */
+    public int getAverageColor(Link link)
+    {
+        Link source = this.persistent(link);
+
+        return source == null ? -1 : this.averages.of(source);
     }
 
     public Pixels getSourcePixels(Link link)
@@ -423,6 +432,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         this.sourceCache.invalidate(link);
         this.silhouettes.invalidate(link);
         this.opacities.invalidate(link);
+        this.averages.invalidate(link);
         this.sourceCache.invalidate(TextureTweenPbr.companionLink(link, "_n"));
         this.sourceCache.invalidate(TextureTweenPbr.companionLink(link, "_s"));
         this.composer.invalidate(link);
@@ -444,6 +454,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         this.frames.clear();
         this.silhouettes.clear();
         this.opacities.clear();
+        this.averages.clear();
         this.slots.clear();
     }
 }

@@ -6,6 +6,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -64,7 +65,8 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight, 
             return new Vector3f(x).cross(y).length() + new Vector3f(y).cross(z).length() + z.cross(x).length();
         }
 
-        private Vector3f at(double x, double y, double z, Vector3f dest)
+        /** A place of the box, 0 to 1 along each of its sides, in the space of the root. */
+        public Vector3f at(double x, double y, double z, Vector3f dest)
         {
             dest.set((float) (this.box.x + this.box.w * x), (float) (this.box.y + this.box.h * y), (float) (this.box.z + this.box.d * z));
 
@@ -125,6 +127,22 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight, 
         }
 
         return up;
+    }
+
+    /** @return by each bone up to the top, everything that hangs from it, its own parts among them */
+    public Map<String, List<Part>> hanging(String top)
+    {
+        Map<String, List<Part>> hanging = new HashMap<>();
+
+        for (Part part : this.parts)
+        {
+            for (String bone : this.upFrom(part.bone(), top))
+            {
+                hanging.computeIfAbsent(bone, (key) -> new ArrayList<>()).add(part);
+            }
+        }
+
+        return hanging;
     }
 
     /** What a limb is with everything that hangs from it, as one thing that moves as that limb does. */

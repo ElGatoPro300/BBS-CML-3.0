@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.forms.structure.StructureBlockEntities;
 import mchorse.bbs_mod.forms.structure.StructureColor;
@@ -39,6 +40,7 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
+import net.minecraft.block.BlockState;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
@@ -52,7 +54,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -78,6 +82,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     private StructureRenderWorld world;
     private StructureRenderWorld bakeWorld;
     private BakedStructure baked;
+    /** The average color of the blocks, and which ones it is of. */
+    private StructureRenderData averagedData;
+    private int average;
 
     private final Vector3f offset = new Vector3f();
     private final StructureSoftDraw softDraw = new StructureSoftDraw();
@@ -501,6 +508,28 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         this.ensureBaked(filter);
 
         return this.baked.quadCount();
+    }
+
+    @Override
+    public int averageColor()
+    {
+        this.ensureData();
+
+        if (this.data == null)
+        {
+            return -1;
+        }
+
+        if (this.averagedData != this.data)
+        {
+            Map<BlockState, Integer> blocks = new HashMap<>();
+
+            this.data.getBlocks().values().forEach((state) -> blocks.merge(state, 1, Integer::sum));
+            this.average = AverageColors.blocks(blocks);
+            this.averagedData = this.data;
+        }
+
+        return AverageColors.tinted(this.average, this.form.color.get().getRGBColor());
     }
 
     @Override

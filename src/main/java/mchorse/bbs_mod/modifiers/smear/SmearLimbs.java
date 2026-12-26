@@ -58,16 +58,7 @@ final class SmearLimbs implements GeometryDeform
 
     private void prepare(MotionPath path, MotionPath longer)
     {
-        Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
-
-        for (GeometryPiece.Part part : this.piece.parts())
-        {
-            for (String limb : this.piece.upFrom(part.bone(), this.top))
-            {
-                hanging.computeIfAbsent(limb, (key) -> new ArrayList<>()).add(part);
-            }
-        }
-
+        Map<String, List<GeometryPiece.Part>> hanging = this.piece.hanging(this.top);
         Map<String, GeometryPiece> moved = new HashMap<>();
         Map<String, List<PieceMotion.Leg>> legs = new HashMap<>();
 

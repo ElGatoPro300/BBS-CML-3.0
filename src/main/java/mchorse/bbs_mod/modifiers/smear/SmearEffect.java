@@ -86,18 +86,16 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
     /** The vector is what is left behind. */
     private GeometryDeform byHand(GeometryPiece piece, MotionPath path, boolean mesh)
     {
-        Vector3f behind = this.motion.manualWorld() ? path.fromWorld(this.motion.manual()) : new Vector3f(this.motion.manual());
-        float size = behind == null ? 0F : behind.length();
-        float unit = size > NOTHING ? path.blocks(new Vector3f(behind).div(size)) : 0F;
+        Vector3f behind = this.motion.behind(path);
 
-        if (!(unit > NOTHING))
+        if (behind == null)
         {
             return null;
         }
 
-        /* It is written in blocks in both spaces, so a form that is drawn bigger does not make it longer */
+        /* It is written in blocks, and a form that is drawn bigger does not make it longer */
         float length = this.motion.manual().length();
-        MotionCurve curve = new MotionCurve(behind.mul(length / unit / size));
+        MotionCurve curve = new MotionCurve(behind);
         SmearPull pull = this.pull(piece, new PieceMotion(piece.centre(new Vector3f()), length, new float[] {0F, 1F}, 0F, 1F), curve, path, this.entry.share(Float.MAX_VALUE), 0F, Float.MAX_VALUE, List.of());
 
         return pull == null ? null : this.join(List.of(pull), mesh);
@@ -144,9 +142,7 @@ public record SmearEffect(MotionSettings motion, SmearMode mode, float amount, f
         for (PieceMotion.Leg leg : legs)
         {
             float factor = pace.factor(parts, leg.from(), leg.to()) * (start == null ? 1F : start.grown());
-            /* What came before a sharp change of direction goes away as what comes after it grows: in one frame an arm that comes back would lose all of its smear, and
-             * something that only stopped is still catching up with where it came from. At an even speed it takes a tick */
-            float share = leg.from() == 0 ? 1F : 1F - since / leg.motion().longest() * Math.max(1F, this.motion.window() - 1F);
+            float share = leg.left(since, this.motion.window());
             SmearPull pull = factor * share > 0F ? this.pull(piece, leg.motion(), new MotionCurve(bone, leg.path(), leg.motion()), leg.path(), factor * share, all, start == null ? Float.MAX_VALUE : start.furthest(leg), held) : null;
 
             since = leg.motion().longest();

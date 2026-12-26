@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.modifiers.runtime.PieceHandOver;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
 import java.util.ArrayList;
@@ -20,8 +21,8 @@ public final class GeometryChains
 {
     private final Map<String, GeometryChain> bones = new HashMap<>();
     /** For the body parts that are on the surface, and for the rest. */
-    private final Hanging stuck = new Hanging();
-    private final Hanging loose = new Hanging();
+    private final Hanging stuck;
+    private final Hanging loose;
     private final GeometryAbove above;
     /** The form as what its body parts hang from. One with nothing to draw takes nothing along by itself. */
     private GeometryCarrier carrier;
@@ -30,9 +31,12 @@ public final class GeometryChains
     private static final class Hanging
     {
         private final Map<String, GeometryChain> chains = new HashMap<>();
-        /** The modifiers that count on them, along with the bone or apart. */
-        private final Map<String, Set<String>> handled = new HashMap<>();
-        private final Map<String, List<GeometryTable.Entry>> apart = new HashMap<>();
+        private final PieceHandOver<GeometryTable.Entry> handOver;
+
+        private Hanging(GeometryAbove above)
+        {
+            this.handOver = new PieceHandOver<>(above.handled());
+        }
     }
 
     /**
@@ -98,6 +102,8 @@ public final class GeometryChains
     {
         this.above = above;
         this.carrier = above.carrier();
+        this.stuck = new Hanging(above);
+        this.loose = new Hanging(above);
     }
 
     private void prepare(List<GeometryTable.Entry> own, GeometrySource source, GeometryContext context)
@@ -136,8 +142,11 @@ public final class GeometryChains
 
                 gather(piece.bones(), source::parts, parts, drawn);
 
-                this.handle(this.loose, piece, entry.modifier(), effect);
-                this.handle(this.stuck, over, entry.modifier(), effect);
+                /* For when the body parts that hang from it are drawn */
+                GeometryTable.Entry apart = new GeometryTable.Entry(entry.modifier(), effect, PieceReach.whole(piece.weight()));
+
+                this.loose.handOver.add(piece, entry.modifier(), apart);
+                this.stuck.handOver.add(over, entry.modifier(), apart);
 
                 /* The ones that are only stuck to it do not change its shape: something big would */
                 if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
@@ -182,26 +191,6 @@ public final class GeometryChains
         }
     }
 
-    /** Keeps what a piece does about the body parts that hang from it, for when they are drawn. */
-    private void handle(Hanging hanging, PieceReach.Piece piece, String modifier, GeometryEffect effect)
-    {
-        if (piece.bodyParts() == PieceReach.BodyParts.OUT)
-        {
-            return;
-        }
-
-        for (String bone : piece.bones())
-        {
-            hanging.handled.computeIfAbsent(bone, (key) -> new HashSet<>(this.above.handled())).add(modifier);
-
-            if (piece.bodyParts() == PieceReach.BodyParts.APART)
-            {
-                hanging.apart.computeIfAbsent(bone, (key) -> new ArrayList<>())
-                    .add(new GeometryTable.Entry(modifier, effect, PieceReach.whole(piece.weight())));
-            }
-        }
-    }
-
     /**
      * @param bone a bone, or {@link PieceReach#FORM} for a form without them
      * @return what is done to it, its armor and its held item, or {@code null} when they are drawn as they are
@@ -231,6 +220,6 @@ public final class GeometryChains
     {
         Hanging hanging = stuck ? this.stuck : this.loose;
 
-        return new GeometryAbove(hanging.handled.getOrDefault(bone, this.above.handled()), hanging.apart.getOrDefault(bone, List.of()), null, this.carrier, stuck || this.above.stuck());
+        return new GeometryAbove(hanging.handOver.handled(bone), hanging.handOver.apart(bone), null, this.carrier, stuck || this.above.stuck());
     }
 }

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.motionlines.MotionLinesRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsPreview;
@@ -29,6 +30,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
@@ -272,6 +274,11 @@ public abstract class FormRenderer <T extends Form>
 
             /* The ropes of the modifiers leave from this form: after it and outside its outlines */
             RopeRenderer.render(this.form, context, formSpace);
+
+            if (!isPicking && !shadowCaster)
+            {
+                MotionLinesRenderer.render(this, context, this.partsGeometry().takeLines(), new Matrix4f(formSpace).mul(this.motionRest().invert()));
+            }
 
             if (context.modelRenderer && !isPicking && !shadowCaster)
             {
@@ -540,6 +547,12 @@ public abstract class FormRenderer <T extends Form>
         return 0;
     }
 
+    /** @return the average of what the form is painted with, packed RGB, or -1 when it cannot be told. Render thread only. */
+    public int averageColor()
+    {
+        return -1;
+    }
+
     /** Whether the form always faces the camera, whatever it hangs from. */
     protected boolean facesCamera()
     {
@@ -669,6 +682,7 @@ public abstract class FormRenderer <T extends Form>
     {
         IEntity oldEntity = context.entity;
         GeometryAbove above = context.geometryAbove;
+        MotionLinesAbove linesAbove = context.motionLinesAbove;
         Matrix4f undeformed = context.getUndeformed();
 
         try
@@ -680,6 +694,7 @@ public abstract class FormRenderer <T extends Form>
                 Transform transform = this.bodyPartTransform(part);
 
                 context.geometryAbove = this.geometryAbove(part, transform, context);
+                context.motionLinesAbove = this.linesAbove(part, linesAbove);
                 context.stack.push();
                 context.world.push();
                 MatrixStackUtils.applyTransform(context.stack, transform);
@@ -704,6 +719,7 @@ public abstract class FormRenderer <T extends Form>
         {
             context.entity = oldEntity;
             context.geometryAbove = above;
+            context.motionLinesAbove = linesAbove;
             context.undeform(undeformed);
         }
     }
@@ -733,6 +749,12 @@ public abstract class FormRenderer <T extends Form>
         FormRenderer<?> renderer = along == null ? null : FormUtilsClient.getRenderer(part.getForm());
 
         return own.with(renderer == null ? null : CarriedDeform.of(along, renderer.motionRoot(this.holdOf(part, context).mul(transform.createMatrix())), skin, surface));
+    }
+
+    /** The same for the lines of the forms above it. */
+    protected MotionLinesAbove linesAbove(BodyPart part, MotionLinesAbove above)
+    {
+        return this.partsGeometry().linesAbove(part.bone.get(), above);
     }
 
     /** What the geometry modifiers do in the draw in course to what the body parts hang from. */

@@ -48,6 +48,7 @@ import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -699,6 +700,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             geometry.run();
             this.shape = shape;
         };
+    }
+
+    @Override
+    public int averageColor()
+    {
+        Link texture = this.form.texture.get() == null ? this.getDefaultTexture() : this.form.texture.get();
+
+        return AverageColors.texture(texture, this.form.color.get());
     }
 
     @Override

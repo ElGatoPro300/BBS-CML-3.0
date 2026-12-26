@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -66,6 +67,8 @@ public class FormRenderingContext
     public boolean skipBodyParts;
     /** What the geometry modifiers of the form a body part hangs from do about it, while it is drawn. */
     public GeometryAbove geometryAbove = GeometryAbove.NONE;
+    /** What the lines of the form a body part hangs from have to do with it, while it is drawn. */
+    public MotionLinesAbove motionLinesAbove = MotionLinesAbove.NONE;
     /** Goes in front of a matrix of the stack to take out of it what those modifiers did to the forms above; {@code null} when they did nothing. */
     private Matrix4f undeformed;
     /** The draw is the silhouette of a group of forms (see OutlineGroupShells): a mob collects its cuboids and draws their faces flat, whatever its picking draw does with the program of a shader pack. */
@@ -119,6 +122,7 @@ public class FormRenderingContext
         this.bodyPartNesting = 0;
         this.maskPass = false;
         this.geometryAbove = GeometryAbove.NONE;
+        this.motionLinesAbove = MotionLinesAbove.NONE;
         this.undeformed = null;
         this.world = new MatrixStack();
 
@@ -197,6 +201,7 @@ public class FormRenderingContext
         copy.drawEffects = this.drawEffects;
         copy.bodyPartNesting = this.bodyPartNesting;
         copy.geometryAbove = this.geometryAbove;
+        copy.motionLinesAbove = this.motionLinesAbove;
         copy.undeformed = this.undeformed;
         copy.maskPass = true;
 

@@ -94,7 +94,7 @@ final class FilmMotion
         this.groupTick = groupTick;
         this.now = now;
         this.window = window;
-        this.shapes = MotionBakes.geometryWindow(form) >= 0F;
+        this.shapes = MotionBakes.drawnWindow(form) >= 0F;
         this.place = this.place(target, groupTick);
         this.scene = new MotionScene(
             now, 0D, false, true, ModifierKeyframeContext.FILM_REPLAY, context.replay.modifierKeyframes, context.replay.contextModifiers

@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.renderers.block.BlockFormMeshDrawer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBlockHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
@@ -75,6 +76,12 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     public int faceCount()
     {
         return this.meshDrawer.faceCount(this.form);
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.block(this.form.blockState.get(), this.form.color.get());
     }
 
     @Override

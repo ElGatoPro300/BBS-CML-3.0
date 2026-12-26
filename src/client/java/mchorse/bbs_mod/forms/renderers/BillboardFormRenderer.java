@@ -7,6 +7,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -82,6 +83,12 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
     public int faceCount()
     {
         return 2;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.texture(this.form.texture.get(), this.form.color.get());
     }
 
     @Override

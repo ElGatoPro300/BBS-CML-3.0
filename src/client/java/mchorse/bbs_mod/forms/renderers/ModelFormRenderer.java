@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -31,6 +32,7 @@ import mchorse.bbs_mod.forms.renderers.model.ModelFormGeometry;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -580,6 +582,15 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     protected Matrix4f holdOf(BodyPart part, FormRenderingContext context)
     {
         return new Matrix4f(this.holdOf(part));
+    }
+
+    @Override
+    public int averageColor()
+    {
+        ModelInstance model = this.getModel();
+        Link texture = this.form.texture.get() != null || model == null ? this.form.texture.get() : model.texture;
+
+        return AverageColors.texture(texture, this.form.color.get());
     }
 
     @Override

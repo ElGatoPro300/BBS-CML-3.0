@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidMeshRenderer;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidRuntime;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidWorldSampler;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
@@ -235,6 +236,12 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         int segments = this.form.parameters().segments();
 
         return segments * segments;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.texture(this.form.texture.get(), this.form.color.get());
     }
 
     @Override

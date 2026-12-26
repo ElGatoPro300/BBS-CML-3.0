@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
@@ -17,6 +18,9 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionPaths;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLines;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesTable;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -43,6 +47,8 @@ public class FormGeometry
     private GeometryChains chains;
     private Collection<String> bones = List.of();
     private GeometrySource source;
+    /** The lines behind it, until they are drawn. */
+    private MotionLines lines;
     /** Where the form is, without what the geometry modifiers do; {@code null} when it does not turn to the camera. */
     private Matrix4f placed;
     /** What a form without bones is drawn with, and its faces once they are asked for. */
@@ -62,8 +68,20 @@ public class FormGeometry
         this.form = form;
     }
 
-    /** Whether something changes the shape of the form in this draw. The picking sees it as it is posed. */
+    /** Whether the form has to be measured in this draw: something changes its shape, or there are lines behind it. The picking sees it as it is posed. */
     public boolean isAsked(FormRenderingContext context)
+    {
+        return this.isShapeAsked(context) || this.hasLines(context);
+    }
+
+    /** They are not picked, are no part of a silhouette, and cast no shadow. */
+    private boolean hasLines(FormRenderingContext context)
+    {
+        return !context.isPicking() && !BBSRendering.isIrisShadowPass()
+            && (!context.motionLinesAbove.apart().isEmpty() || ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY) != null);
+    }
+
+    private boolean isShapeAsked(FormRenderingContext context)
     {
         return (!context.isPicking() || context.maskPass)
             && (!context.geometryAbove.apart().isEmpty() || context.geometryAbove.along() != null || ModifierFrameTables.of(this.form).get(GeometryTable.CAPABILITY) != null);
@@ -81,12 +99,17 @@ public class FormGeometry
         this.source = source;
         this.bones = source.bones();
         this.placed = facing ? context.posedMatrix() : null;
-        this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), new MotionPaths(MotionBakes.source(this.form), facing)), context.geometryAbove);
+
+        MotionPaths motion = new MotionPaths(MotionBakes.source(this.form), facing);
+
+        this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), motion), context.geometryAbove);
+        this.lines = this.hasLines(context) ? MotionLines.of(ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove) : null;
     }
 
     public void clear()
     {
         this.chains = null;
+        this.lines = null;
         this.source = null;
         this.bones = List.of();
         this.placed = null;
@@ -104,6 +127,7 @@ public class FormGeometry
     public Runnable keep()
     {
         GeometryChains chains = this.chains;
+        MotionLines lines = this.lines;
         Collection<String> bones = this.bones;
         GeometrySource source = this.source;
         Matrix4f placed = this.placed;
@@ -113,6 +137,7 @@ public class FormGeometry
         return () ->
         {
             this.chains = chains;
+            this.lines = lines;
             this.bones = bones;
             this.source = source;
             this.placed = placed;
@@ -332,6 +357,25 @@ public class FormGeometry
     public final GeometryAbove above(String bone, boolean stuck)
     {
         return this.chains == null ? null : this.chains.above(this.limbOf(bone), stuck);
+    }
+
+    /**
+     * @param above what this form was told itself
+     * @return what a body part that hangs from a bone has to know of the lines
+     */
+    public final MotionLinesAbove linesAbove(String bone, MotionLinesAbove above)
+    {
+        return this.lines == null ? above.further() : this.lines.above(this.limbOf(bone));
+    }
+
+    /** @return the lines of the draw in course, only once, or {@code null} when there are none */
+    public final MotionLines takeLines()
+    {
+        MotionLines lines = this.lines;
+
+        this.lines = null;
+
+        return lines;
     }
 
     private static Matrix4f matrixOf(GeometryChain chain)
