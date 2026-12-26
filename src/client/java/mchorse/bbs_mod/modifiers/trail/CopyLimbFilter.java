@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -29,12 +30,18 @@ import java.util.Map;
  */
 public final class CopyLimbFilter
 {
-    private static final CopyReach.Bones BONES = new CopyReach.Bones()
+    static final CopyReach.Bones BONES = new CopyReach.Bones()
     {
         @Override
         public Map<String, String> of(Form form)
         {
             return bonesOf(form);
+        }
+
+        @Override
+        public String above(Form form, String bone)
+        {
+            return aboveOf(form, bone);
         }
 
         @Override
@@ -59,11 +66,25 @@ public final class CopyLimbFilter
         }
 
         Map<String, Float> chosen = new HashMap<>();
+        Map<String, Float> limbs = generator.limbs(context, maps, tick);
 
         /* The limbs of a generator are told from the form it is in */
-        CopyReach.chosen(generator.modifier(), context, maps, tick).forEach((limb, weight) -> chosen.put(source.prefix() + limb, weight));
+        (generator.takesLimbsWhole() ? CopyReach.whole(source.form(), limbs, BONES) : limbs).forEach((limb, weight) -> chosen.put(source.prefix() + limb, weight));
 
         return new CopyReach(root, chosen, BONES);
+    }
+
+    private static String aboveOf(Form form, String bone)
+    {
+        if (form instanceof MobForm)
+        {
+            return FormUtilsClient.getRenderer(form) instanceof MobFormRenderer renderer ? renderer.getParentBone(bone) : null;
+        }
+
+        ModelInstance instance = form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
+        RigBone at = instance == null || instance.model == null ? null : instance.model.getBone(bone);
+
+        return at == null || at.getParentBone() == null ? null : at.getParentBone().getBoneName();
     }
 
     private static Map<String, String> bonesOf(Form form)

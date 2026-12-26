@@ -111,13 +111,7 @@ public final class ModifierBodyPartPromotion
         }
         else
         {
-            for (String target : source.targetFilter.targets.get())
-            {
-                if (LimbTarget.parse(target) != null)
-                {
-                    targets.add(prefix + target);
-                }
-            }
+            targets.addAll(prefixed(source.targetFilter.targets.get(), prefix));
         }
 
         if (source.targetFilter.getScope() == ModifierScope.REPLAY)
@@ -131,8 +125,24 @@ public final class ModifierBodyPartPromotion
         }
 
         clone.targetFilter.targets.set(targets);
+        clone.otherLimbs().forEach((limbs) -> limbs.set(prefixed(limbs.get(), prefix)));
 
         return clone;
+    }
+
+    private static Set<String> prefixed(Set<String> targets, String prefix)
+    {
+        Set<String> prefixed = new HashSet<>();
+
+        for (String target : targets)
+        {
+            if (LimbTarget.parse(target) != null)
+            {
+                prefixed.add(prefix + target);
+            }
+        }
+
+        return prefixed;
     }
 
     /**

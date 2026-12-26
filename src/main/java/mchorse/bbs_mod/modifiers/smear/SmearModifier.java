@@ -1,23 +1,45 @@
 package mchorse.bbs_mod.modifiers.smear;
 
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.geometry.GeometryEffect;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTarget;
 import mchorse.bbs_mod.modifiers.geometry.IGeometryModifier;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.motion.MotionEntry;
+import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionModifier;
 import mchorse.bbs_mod.modifiers.motion.MotionSettings;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
+import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
+import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
+import mchorse.bbs_mod.modifiers.trail.CopyNesting;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 
+import org.joml.Vector3f;
+
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-/** Smear Frames: what moves fast is stretched back along the way it came, as the smears drawn by hand do. */
-public class SmearModifier extends MotionModifier implements IGeometryModifier
+/** Smear Frames: what moves fast is stretched back along the way it came, as the smears drawn by hand do. It can also leave copies behind, each one with its own smear. */
+public class SmearModifier extends MotionModifier implements IGeometryModifier, CopyGenerator
 {
     public static final Link ID = Link.bbs("smear_frames");
     public static final float DEFAULT_WINDOW = 2F;
@@ -53,6 +75,19 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     /** Whether the body parts that are over the surface go as the surface they hang from does, in every scope and with its very same pattern. Stored, not keyed. */
     public final ValueBoolean stickBodyParts = new ValueBoolean("stick_body_parts", true);
 
+    /** How many copies it leaves behind; with none the rest of them does nothing. Not keyed (an integer channel). */
+    public final ValueInt copies = new ValueInt("copies", 0, 0, 1000);
+    /** Ticks from one copy to the next. */
+    public final ValueFloat copyDelay = new ValueFloat("copy_delay", 1F, 0F, 10000F);
+    /** The opacity and the size of the last copy; the ones before go from the form to it. */
+    public final ValueFloat copyOpacity = new ValueFloat("copy_opacity", 0.1F, 0F, 1F);
+    public final ValueFloat copyScale = new ValueFloat("copy_scale", 1F, 0F, 100F);
+    /** The limbs that leave copies, or none for the ones that smear. Stored, not keyed. */
+    public final ValueStringKeys copyLimbs = new ValueStringKeys("copy_limbs");
+    /** Whether a copy is only seen once its limbs have moved away from it, and whether they cast shadows. Stored, not keyed. */
+    public final ValueBoolean copyHideStill = new ValueBoolean("copy_hide_still", true);
+    public final ValueBoolean copyShadows = new ValueBoolean("copy_shadows", false);
+
     public SmearModifier()
     {
         super(DEFAULT_WINDOW);
@@ -70,6 +105,13 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
         this.add(this.blockSize);
         this.add(this.seed);
         this.add(this.stickBodyParts);
+        this.add(this.copies);
+        this.add(this.copyDelay);
+        this.add(this.copyOpacity);
+        this.add(this.copyScale);
+        this.add(this.copyLimbs);
+        this.add(this.copyHideStill);
+        this.add(this.copyShadows);
     }
 
     @Override
@@ -200,5 +242,137 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier
     private int pattern(ModifierEnv env)
     {
         return Math.round(this.keyedFloat(env, "seed", this.seed.get()));
+    }
+
+    @Override
+    public Modifier modifier()
+    {
+        return this;
+    }
+
+    @Override
+    public List<ValueStringKeys> otherLimbs()
+    {
+        return List.of(this.copyLimbs);
+    }
+
+    @Override
+    public boolean copiesBodyParts(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.targetFilter.includeBodyParts.get();
+    }
+
+    /** One change of the smear reaches all of them at once. */
+    @Override
+    public boolean laterUsesCopyTime(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return false;
+    }
+
+    @Override
+    public ModifierScope scope(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.copyLimbs.get().isEmpty() ? ModifierScopeWeights.scope(context, maps, this.instanceId.get(), tick, this.targetFilter) : ModifierScope.LIMB;
+    }
+
+    @Override
+    public Map<String, Float> limbs(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        Set<String> own = this.copyLimbs.get();
+
+        return own.isEmpty() ? CopyReach.chosen(this, context, maps, tick) : own.stream().collect(Collectors.toMap((limb) -> limb, (limb) -> 1F));
+    }
+
+    @Override
+    public boolean takesLimbsWhole()
+    {
+        return true;
+    }
+
+    /** With a direction by hand nothing looks at the motion. */
+    @Override
+    public boolean measuresLimbs()
+    {
+        return this.copyHideStill.get() && !this.manual.get() && !this.isMuted();
+    }
+
+    /** A rule can also bring copies in, and then the smear asks for the poses. */
+    @Override
+    public boolean keepsLimbs()
+    {
+        return this.copies.get() > 0 && this.measuresLimbs();
+    }
+
+    @Override
+    public MotionFrame measuredFrame()
+    {
+        return MotionFrame.fromId(this.motion.get());
+    }
+
+    @Override
+    public double cutDistance()
+    {
+        return this.cutDistance.get();
+    }
+
+    private int copiesAt(ModifierKeyframeMaps maps)
+    {
+        ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
+        String id = this.instanceId.get();
+        int stored = this.copies.get();
+
+        return overrides != null && overrides.has(id, "copies") ? (int) Math.round(overrides.apply(id, "copies", ExposedVariable.ValueType.INT, stored)) : stored;
+    }
+
+    /** @return how strong all the copies are, 0 to 1: they come in with the smear when it is switched on */
+    private float copiesStrength(ModifierEnv env)
+    {
+        if (!ModifierGate.open(this, env))
+        {
+            return 0F;
+        }
+
+        return this.strengthAt(env) * this.entry(env).share(Float.MAX_VALUE);
+    }
+
+    private ModifierEnv copiesEnv(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        /* The keyed values read the time of the Steps above, as the ones of a Trail do */
+        return new ModifierEnv(ModifierTimeline.of(ordered, context, maps).timeOf(TimeTarget.ANY, tick, this), context, maps, InstanceContext.ROOT);
+    }
+
+    @Override
+    public boolean drawsCopies(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.copiesAt(maps) > 0 && this.copiesStrength(this.copiesEnv(ordered, context, maps, tick)) > 0F;
+    }
+
+    @Override
+    public CopyNesting.Level level(
+        List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, double firstTick, float tick, boolean allowDistance, CopyEnvironment environment
+    )
+    {
+        ModifierEnv env = this.copiesEnv(ordered, context, maps, tick);
+        Vector3f way = this.motion(env).manual();
+        SmearCopyPlan plan = new SmearCopyPlan(
+            Math.max(0, this.copiesAt(maps)),
+            Math.max(0F, this.keyedFloat(env, "copy_delay", this.copyDelay.get())),
+            this.keyedFloat(env, "copy_opacity", this.copyOpacity.get()),
+            Math.max(0F, this.keyedFloat(env, "copy_scale", this.copyScale.get())),
+            this.copiesStrength(env),
+            this.copyHideStill.get(),
+            this.copyShadows.get(),
+            way == null ? this.measuredFrame() : MotionFrame.WORLD
+        );
+        Set<String> limbs = this.scope(context, maps, env.tick()) == ModifierScope.LIMB ? this.limbs(context, maps, env.tick()).keySet() : null;
+
+        if (limbs != null && environment != null && environment.form() != null)
+        {
+            limbs = CopyReach.outermost(environment.form(), limbs, environment.bones());
+        }
+
+        return way == null
+            ? plan.inTime(this.instanceId.get(), firstTick, limbs, environment == null || environment.axes() == null ? null : environment.axes().travel(this))
+            : plan.byHand(way, this.manualWorld.get(), environment == null ? null : environment.form(), limbs);
     }
 }

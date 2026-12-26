@@ -46,7 +46,7 @@ public enum MotionFrame
     }
 
     /** @return where the form was in a sample, as seen from where the actor is in {@code now}, with only the motion that counts */
-    Matrix4f place(MotionSample sample, MotionSample now)
+    public Matrix4f place(MotionSample sample, MotionSample now)
     {
         Matrix4f place = new Matrix4f();
 

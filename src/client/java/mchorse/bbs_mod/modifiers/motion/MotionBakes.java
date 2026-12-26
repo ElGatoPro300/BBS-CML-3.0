@@ -11,9 +11,9 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesTable;
+import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbTravel;
-import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -39,7 +39,7 @@ public final class MotionBakes
     private MotionBakes()
     {}
 
-    /** The one of {@link #drawnWindow}, and 0 at least when a Trail asks how far the limbs went: how far back that is, its copies say. */
+    /** The one of {@link #drawnWindow}, and 0 at least when a generator of copies asks how far the limbs went: how far back that is, its copies say. */
     public static float window(Form root)
     {
         float window = drawnWindow(root);
@@ -54,7 +54,7 @@ public final class MotionBakes
 
     private static boolean measures(ModifierStack stack)
     {
-        return stack != null && stack.getAllTyped().stream().anyMatch((modifier) -> modifier instanceof TrailModifier trail && trail.measuresLimbs());
+        return stack != null && stack.getAllTyped().stream().anyMatch((modifier) -> modifier instanceof CopyGenerator generator && generator.keepsLimbs());
     }
 
     /**
@@ -319,11 +319,12 @@ public final class MotionBakes
      * How far some bones of the forms of an actor went, before it is drawn.
      *
      * @param window      how far back to look, in ticks
+     * @param frame       which motion counts
      * @param cutDistance see {@link TrailLimbTravel#of}
      * @param clock       how much later the clock of its copies is than the one of the scene
      * @return {@code null} when it is not known
      */
-    public static TrailAxis travel(Form root, MotionScene scene, float window, Map<Form, Set<String>> bones, double cutDistance, double clock)
+    public static TrailAxis travel(Form root, MotionScene scene, float window, Map<Form, Set<String>> bones, MotionFrame frame, double cutDistance, double clock)
     {
         MotionBake bake = bake(root);
 
@@ -338,7 +339,7 @@ public final class MotionBakes
 
         bones.forEach((form, limbs) ->
         {
-            TrailAxis travel = TrailLimbTravel.of(motion(form, known).samples(window), limbs, known.now() + clock, cutDistance);
+            TrailAxis travel = TrailLimbTravel.of(motion(form, known).samples(window), limbs, frame, known.now() + clock, cutDistance);
 
             if (travel != null)
             {

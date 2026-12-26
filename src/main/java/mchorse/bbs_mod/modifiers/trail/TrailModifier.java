@@ -300,10 +300,16 @@ public class TrailModifier extends GeneratorModifier
         };
     }
 
-    /** Whether the copies hide by how the limbs move, and the poses of the past are needed for that. */
+    @Override
     public boolean measuresLimbs()
     {
         return this.limbTravel.get() && this.hideWhenStill.get() && !this.isMuted();
+    }
+
+    @Override
+    public double cutDistance()
+    {
+        return this.breakDistance.get();
     }
 
     @Override

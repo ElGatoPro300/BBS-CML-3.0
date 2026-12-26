@@ -20,12 +20,14 @@ public class SmearModifierType extends MotionModifierType
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
         "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed",
-        MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
+        "copy_delay", "copy_opacity", "copy_scale", MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
 
     /** What the end of the smear looks like, and what of it only does something in the Curved mode. */
     private static final List<String> RAGGED = List.of("noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed");
     private static final List<String> CURVED = List.of("noise", "noise_scale");
+    /** What only does something with copies. */
+    private static final List<String> COPIES = List.of("copy_delay", "copy_opacity", "copy_scale");
     private static final List<DopeParamGroup> GROUPS = groups();
 
     private static List<DopeParamGroup> groups()
@@ -33,6 +35,7 @@ public class SmearModifierType extends MotionModifierType
         List<DopeParamGroup> groups = new ArrayList<>();
 
         groups.add(new DopeParamGroup("ragged", RAGGED));
+        groups.add(new DopeParamGroup("copies", COPIES));
         groups.addAll(MotionTracks.GROUPS);
 
         return List.copyOf(groups);
@@ -41,6 +44,12 @@ public class SmearModifierType extends MotionModifierType
     private static boolean isCurved(Modifier modifier)
     {
         return modifier instanceof SmearModifier smear && SmearMode.fromId(smear.mode.get()) == SmearMode.CURVED;
+    }
+
+    /** Whether a track of the copies does something. With a direction by hand they are not apart in time. */
+    private static boolean usesCopies(Modifier modifier, String param)
+    {
+        return modifier instanceof SmearModifier smear && smear.copies.get() > 0 && !(param.equals("copy_delay") && smear.manual.get());
     }
 
     public SmearModifierType()
@@ -82,13 +91,18 @@ public class SmearModifierType extends MotionModifierType
     @Override
     public boolean showsDopeParam(Modifier modifier, String paramId)
     {
+        if (COPIES.contains(paramId))
+        {
+            return usesCopies(modifier, paramId);
+        }
+
         return CURVED.contains(paramId) ? isCurved(modifier) : super.showsDopeParam(modifier, paramId);
     }
 
     @Override
     public String dopeLayoutKey(Modifier modifier)
     {
-        return isCurved(modifier) + "/" + super.dopeLayoutKey(modifier);
+        return isCurved(modifier) + "/" + usesCopies(modifier, "copy_scale") + "/" + super.dopeLayoutKey(modifier);
     }
 
     @Override

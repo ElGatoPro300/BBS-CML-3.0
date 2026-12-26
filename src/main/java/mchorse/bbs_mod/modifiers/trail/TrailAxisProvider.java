@@ -6,8 +6,8 @@ public interface TrailAxisProvider
 {
     TrailAxis of(TrailModifier trail, boolean distance);
 
-    /** @return how far the limbs of a Trail that measures them went, or {@code null} when it goes by the form ({@link TrailLimbTravel}) */
-    default TrailAxis travel(TrailModifier trail)
+    /** @return how far the limbs of a generator that measures them went, or {@code null} when it goes by the form ({@link TrailLimbTravel}) */
+    default TrailAxis travel(CopyGenerator generator)
     {
         return null;
     }

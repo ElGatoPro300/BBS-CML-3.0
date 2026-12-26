@@ -32,6 +32,12 @@ public final class CopyReach
         /** @return for each bone of a form, the one whose choice it follows: itself, the one it hangs from when nobody can choose it, or an empty text. None for a form without bones */
         Map<String, String> of(Form form);
 
+        /** @return the bone a bone hangs from, or {@code null} for none */
+        default String above(Form form, String bone)
+        {
+            return null;
+        }
+
         /** @return whether each bone can have an opacity of its own; if not, it is there or not */
         boolean fades(Form form);
     }
@@ -136,6 +142,90 @@ public final class CopyReach
         }
 
         return chosen;
+    }
+
+    /** @return the same with every bone that hangs from a chosen one, as chosen as the most of the ones it hangs from */
+    public static Map<String, Float> whole(Form root, Map<String, Float> chosen, Bones bones)
+    {
+        Map<String, Float> whole = new HashMap<>(chosen);
+
+        spread(root, "", chosen, bones, whole);
+
+        return whole;
+    }
+
+    private static void spread(Form form, String prefix, Map<String, Float> chosen, Bones bones, Map<String, Float> out)
+    {
+        for (String bone : bones.of(form).keySet())
+        {
+            for (String above = bones.above(form, bone); above != null; above = bones.above(form, above))
+            {
+                Float weight = chosen.get(prefix + LimbTarget.boneId(above));
+
+                if (weight != null)
+                {
+                    out.merge(prefix + LimbTarget.boneId(bone), weight, Math::max);
+                }
+            }
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                spread(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), chosen, bones, out);
+            }
+        }
+    }
+
+    /** @return the chosen limbs, by target id, that hang from no other chosen one */
+    public static Set<String> outermost(Form root, Set<String> chosen, Bones bones)
+    {
+        Set<String> outermost = new HashSet<>();
+
+        collectOutermost(root, "", chosen, bones, outermost);
+
+        return outermost;
+    }
+
+    private static void collectOutermost(Form form, String prefix, Set<String> chosen, Bones bones, Set<String> out)
+    {
+        if (chosen.contains(prefix + LimbTarget.SELF_SEGMENT))
+        {
+            out.add(prefix + LimbTarget.SELF_SEGMENT);
+
+            return;
+        }
+
+        for (String bone : bones.of(form).keySet())
+        {
+            if (chosen.contains(prefix + LimbTarget.boneId(bone)) && !isBrought(form, prefix, bones.above(form, bone), chosen, bones))
+            {
+                out.add(prefix + LimbTarget.boneId(bone));
+            }
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null && !isBrought(form, prefix, part.bone.get(), chosen, bones))
+            {
+                collectOutermost(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), chosen, bones, out);
+            }
+        }
+    }
+
+    /** Whether a bone, or one it hangs from, is chosen. */
+    private static boolean isBrought(Form form, String prefix, String bone, Set<String> chosen, Bones bones)
+    {
+        for (String at = bone; at != null; at = bones.above(form, at))
+        {
+            if (chosen.contains(prefix + LimbTarget.boneId(at)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param chosen by target id, from the root ({@link #chosen}) */

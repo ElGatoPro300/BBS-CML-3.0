@@ -26,14 +26,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A smear that also leaves copies: a Trail right above a Smear Frames, and the variables that move both. It reads back what it made, so it can be changed later, and
+ * The copies a smear had before it could leave its own: a Trail right above a Smear Frames, and the variables that move both. It reads back what was made, so it can be changed, and
  * leaves the rules of the author alone. Nothing says that they belong together but their rules and their place. Zero-UI.
  */
 public final class SmearCopies
 {
-    public static final int COPIES = 3;
-    public static final float SEPARATION = 1F;
-
     /** In a rule the delay is how far behind each copy is. The one of the Trail itself is asked for with the original, whose index is 0. */
     private static final RuleShape DELAY = new RuleShape("max(var.index, 1) * var.", "");
     private static final RuleShape SCALE = new RuleShape("1 + (var.", " - 1) * var.t");
@@ -56,7 +53,7 @@ public final class SmearCopies
     /**
      * All that is asked for.
      *
-     * @param limbs  the target ids of the limbs, or none for the whole form. A smear that is there keeps its own: they are only the ones of the copies
+     * @param limbs  the target ids of the limbs, or none for the whole form. They are only the ones of the copies: the smear keeps its own
      * @param copied the same with all the bones that hang from them: a Smear takes a limb whole, and a Trail only the bones it is told
      * @param scaled the ones that hang from no other of them: one inside of another would change its size twice
      */
@@ -76,10 +73,7 @@ public final class SmearCopies
     private final List<Modifier> host;
     private final ModifierKeyframeMaps maps;
     private final RuleVariables variables;
-    /** {@code null} when there are no copies yet. */
     private final TrailModifier trail;
-    /** Whether the smear is made together with its copies, and was not there before. */
-    private final boolean fresh;
 
     /** @return the Trail that makes the copies of a smear, or {@code null} */
     public static TrailModifier trailOf(SmearModifier smear, List<Modifier> host)
@@ -176,7 +170,7 @@ public final class SmearCopies
     }
 
     /**
-     * @param smear it does not have to be in a stack yet
+     * @param smear one that has copies ({@link #trailOf})
      * @param host  every modifier that runs with it
      * @param maps  the keys of the host, or {@code null} without them
      */
@@ -187,51 +181,34 @@ public final class SmearCopies
         this.maps = maps;
         this.variables = new RuleVariables(host, maps);
         this.trail = trailOf(smear, host);
-        this.fresh = smear.getParent() == null;
     }
 
-    /** @return the limbs that leave copies, or the ones that smear when there are no copies yet; none for the whole form */
+    /** @return the limbs that leave copies; none for the whole form */
     public Set<String> limbs()
     {
-        Modifier from = this.trail == null ? this.smear : this.trail;
-        return from.targetFilter.getScope() == ModifierScope.LIMB ? new ModifierLimbChoice(from, this.maps).limbs() : new HashSet<>();
+        return this.trail.targetFilter.getScope() == ModifierScope.LIMB ? new ModifierLimbChoice(this.trail, this.maps).limbs() : new HashSet<>();
     }
 
     public int copies()
     {
-        return this.trail == null ? COPIES : this.trail.copies.get();
+        return this.trail.copies.get();
     }
 
-    /** One that is there goes on as it was: the copies start as far apart as it looks back. */
     public float separation()
     {
-        return this.trail != null ? this.trail.delay.get() : this.fresh ? SEPARATION : this.smear.window.get();
+        return this.trail.delay.get();
     }
 
     /** Whether the separation has keys, so the number of the menu would do nothing. */
     public boolean isSeparationKeyed()
     {
-        return links(this.smear, this.trail, this.host, Value.SEPARATION).stream().anyMatch(this.variables::isKeyed)
-            || this.trail == null && this.maps != null && this.maps.decides(ModifierKeyframePaths.path(this.smear.instanceId.get(), "window"));
+        return links(this.smear, this.trail, this.host, Value.SEPARATION).stream().anyMatch(this.variables::isKeyed);
     }
 
-    /** @return what is animated, or what it is good to animate when there are no copies yet */
+    /** @return what is animated */
     public Set<Value> values()
     {
         Set<Value> values = new HashSet<>();
-
-        if (this.trail == null)
-        {
-            values.add(Value.STRENGTH);
-
-            /* Its keys go on moving both */
-            if (this.isSeparationKeyed())
-            {
-                values.add(Value.SEPARATION);
-            }
-
-            return values;
-        }
 
         for (Value value : Value.values())
         {
@@ -280,30 +257,22 @@ public final class SmearCopies
 
         try
         {
-            TrailModifier trail = this.trail == null ? this.addTrail(stack) : this.trail;
-
-            this.scope(trail, choice.limbs(), choice.copied());
-            trail.copies.set(choice.copies());
+            this.scope(choice.limbs(), choice.copied());
+            this.trail.copies.set(choice.copies());
 
             List<RuleLink> leaving = this.leaving(choice.values());
 
             /* Before the separation is written: it may have been only their keys that moved it */
             this.variables.remove(leaving);
 
-            boolean keyed = this.isSeparationKeyed();
-
-            if (!keyed || this.trail == null)
+            if (!this.isSeparationKeyed())
             {
-                trail.delay.set(choice.separation());
-            }
-
-            if (!keyed)
-            {
+                this.trail.delay.set(choice.separation());
                 this.smear.window.set(choice.separation());
-                links(this.smear, trail, this.host, Value.SEPARATION).forEach((link) -> link.variable().value.set(choice.separation()));
+                links(this.smear, this.trail, this.host, Value.SEPARATION).forEach((link) -> link.variable().value.set(choice.separation()));
             }
 
-            VariablesModifier owner = this.link(stack, trail, choice);
+            VariablesModifier owner = this.link(stack, choice);
 
             for (RuleLink link : leaving)
             {
@@ -318,19 +287,6 @@ public final class SmearCopies
         }
     }
 
-    /** Above the Smear, so it runs once for each copy, with the values there are now: a change of the strength reaches all of them at once. */
-    private TrailModifier addTrail(ModifierStack stack)
-    {
-        TrailModifier trail = new TrailModifier();
-
-        this.goAlong(trail);
-        trail.limbTravel.set(true);
-        trail.targetFilter.includeBodyParts.set(this.smear.targetFilter.includeBodyParts.get());
-        stack.addModifier(stack.getAllTyped().indexOf(this.smear), trail);
-
-        return trail;
-    }
-
     /** In the same folder, and in the same place among the modifiers of the form. */
     private void goAlong(Modifier modifier)
     {
@@ -339,25 +295,19 @@ public final class SmearCopies
         modifier.runsAfter.set(this.smear.runsAfter.get());
     }
 
-    private void scope(TrailModifier trail, Set<String> limbs, Set<String> copied)
+    private void scope(Set<String> limbs, Set<String> copied)
     {
         if (limbs.isEmpty())
         {
-            trail.targetFilter.scope.set(ModifierScope.FORM.id);
+            this.trail.targetFilter.scope.set(ModifierScope.FORM.id);
 
             return;
         }
 
-        /* One that is there goes on with what it was on: a whole form that smears can leave copies of an arm */
-        if (this.fresh)
-        {
-            new ModifierLimbChoice(this.smear, this.maps).choose(limbs);
-        }
-
-        new ModifierLimbChoice(trail, this.maps).choose(copied);
+        new ModifierLimbChoice(this.trail, this.maps).choose(copied);
     }
 
-    private VariablesModifier link(ModifierStack stack, TrailModifier trail, Choice choice)
+    private VariablesModifier link(ModifierStack stack, Choice choice)
     {
         List<LimbRule> byLimb = LimbRule.of(this.smear, this.host);
         VariablesModifier owner = byLimb.isEmpty() ? null : byLimb.get(0).owner();
@@ -365,7 +315,7 @@ public final class SmearCopies
 
         for (Value value : Value.values())
         {
-            List<RuleLink> links = links(this.smear, trail, this.host, value);
+            List<RuleLink> links = links(this.smear, this.trail, this.host, value);
 
             owner = links.isEmpty() ? owner : links.get(0).owner();
         }
@@ -377,8 +327,8 @@ public final class SmearCopies
                 continue;
             }
 
-            List<Target> targets = this.targets(trail, value, choice.scaled());
-            List<RuleLink> links = new ArrayList<>(links(this.smear, trail, this.host, value));
+            List<Target> targets = this.targets(value, choice.scaled());
+            List<RuleLink> links = new ArrayList<>(links(this.smear, this.trail, this.host, value));
             List<RuleLink> old = links.stream().filter((link) -> targets.stream().noneMatch((target) -> target.isOf(link.rule()))).toList();
             VariablesModifier holder = links.isEmpty() ? owner : links.get(0).owner();
             DeclaredVariable variable = links.isEmpty() ? null : links.get(0).variable();
@@ -396,7 +346,7 @@ public final class SmearCopies
                     this.goAlong(made);
                 }
 
-                variable = variable == null ? this.declare(holder, trail, value) : variable;
+                variable = variable == null ? this.declare(holder, value) : variable;
                 holder.rules.addRule(RuleLink.create(target.modifier().instanceId.get(), target.param(), target.shape(), variable));
             }
 
@@ -426,18 +376,18 @@ public final class SmearCopies
         return false;
     }
 
-    private List<Target> targets(TrailModifier trail, Value value, Collection<String> scaled)
+    private List<Target> targets(Value value, Collection<String> scaled)
     {
         return switch (value)
         {
-            case STRENGTH -> List.of(new Target(this.smear, "envelope", RuleShape.VALUE), new Target(trail, "envelope", RuleShape.VALUE));
-            case SEPARATION -> List.of(new Target(trail, "delay", DELAY), new Target(this.smear, "window", RuleShape.VALUE));
-            case OPACITY -> List.of(new Target(trail, "min_opacity", RuleShape.VALUE));
-            case SCALE -> this.scales(trail, scaled);
+            case STRENGTH -> List.of(new Target(this.smear, "envelope", RuleShape.VALUE), new Target(this.trail, "envelope", RuleShape.VALUE));
+            case SEPARATION -> List.of(new Target(this.trail, "delay", DELAY), new Target(this.smear, "window", RuleShape.VALUE));
+            case OPACITY -> List.of(new Target(this.trail, "min_opacity", RuleShape.VALUE));
+            case SCALE -> this.scales(scaled);
         };
     }
 
-    private List<Target> scales(TrailModifier trail, Collection<String> scaled)
+    private List<Target> scales(Collection<String> scaled)
     {
         List<Target> targets = new ArrayList<>();
         boolean whole = scaled.isEmpty() || scaled.contains(LimbTarget.SELF_SEGMENT);
@@ -446,7 +396,7 @@ public final class SmearCopies
         {
             if (whole)
             {
-                targets.add(new Target(trail, WHOLE_SCALE + TrailLimbVariable.AXES.get(axis), SCALE));
+                targets.add(new Target(this.trail, WHOLE_SCALE + TrailLimbVariable.AXES.get(axis), SCALE));
 
                 continue;
             }
@@ -458,7 +408,7 @@ public final class SmearCopies
 
                 if (target != null)
                 {
-                    targets.add(new Target(trail, TrailLimbVariable.id(target.getChain(), target.isSelf() ? LimbVariableId.SELF : target.getBone(), SCALE_KIND, axis), SCALE));
+                    targets.add(new Target(this.trail, TrailLimbVariable.id(target.getChain(), target.isSelf() ? LimbVariableId.SELF : target.getBone(), SCALE_KIND, axis), SCALE));
                 }
             }
         }
@@ -467,13 +417,13 @@ public final class SmearCopies
     }
 
     /** It starts as things are, with their keys too, so nothing changes until it does. */
-    private DeclaredVariable declare(VariablesModifier owner, TrailModifier trail, Value value)
+    private DeclaredVariable declare(VariablesModifier owner, Value value)
     {
         return switch (value)
         {
             case STRENGTH -> this.variables.declare(owner, value.variable, this.smear.envelope.get(), ModifierKeyframePaths.path(this.smear.instanceId.get(), "envelope"));
-            case SEPARATION -> this.variables.declare(owner, value.variable, trail.delay.get(), ModifierKeyframePaths.path(this.smear.instanceId.get(), "window"));
-            case OPACITY -> this.variables.declare(owner, value.variable, trail.minOpacity.get(), ModifierKeyframePaths.path(trail.instanceId.get(), "min_opacity"));
+            case SEPARATION -> this.variables.declare(owner, value.variable, this.trail.delay.get(), ModifierKeyframePaths.path(this.smear.instanceId.get(), "window"));
+            case OPACITY -> this.variables.declare(owner, value.variable, this.trail.minOpacity.get(), ModifierKeyframePaths.path(this.trail.instanceId.get(), "min_opacity"));
             case SCALE -> this.variables.declare(owner, value.variable, 1F, null);
         };
     }

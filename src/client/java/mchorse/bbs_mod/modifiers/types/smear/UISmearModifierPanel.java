@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.smear.SmearCopies;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.modifiers.types.motion.UIMotionModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -26,6 +28,7 @@ import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -46,7 +49,15 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 
     private final UIModifierChoiceStrip mode;
     private final UIText onlySimple = new UIText().text(SmearLabels.own("only_simple")).color(Colors.ORANGE, true);
-    private final UIButton copies = new UIButton(SmearCopiesMenu.label(false), (b) -> this.openCopies());
+    /** Only for a smear whose copies are of a Trail made with that menu. */
+    private final UIButton copiesApart = new UIButton(SmearCopiesMenu.label(), (b) -> this.openCopiesApart());
+    private final UITrackpad copies;
+    private final UITrackpad copyDelay;
+    private final UITrackpad copyOpacity;
+    private final UITrackpad copyScale;
+    private final UIButton copyLimbs = new UIButton(SmearLabels.own("copy_limbs_same"), (b) -> this.openCopyLimbs());
+    private final UIToggle copyHideStill;
+    private final UIToggle copyShadows;
     private final UITrackpad amount;
     private final UITrackpad maxLength;
     private final UITrackpad lead;
@@ -64,8 +75,10 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private final ModifierModeRows modeRows = new ModifierModeRows();
     private UISection shapeSection;
     private UISection raggedSection;
+    private UISection copiesSection;
     private UIElement[] shapeRows;
     private UIElement[] raggedRows;
+    private UIElement[] copiesRows;
     /** The ones that only do something in the Curved mode. */
     private List<UIElement> curvedRows;
     private SmearModifier smear;
@@ -108,19 +121,31 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.mode.option(Icons.LINE, SmearLabels.own("mode_simple"));
         this.mode.option(Icons.ARC, SmearLabels.own("mode_curved"));
         this.mode.tooltip(SmearLabels.tip("mode"));
-        this.copies.tooltip(SmearLabels.own("copies_intro"));
+        this.copiesApart.tooltip(SmearLabels.own("copies_intro"));
+        this.copies = new UITrackpad((v) ->
+        {
+            if (this.smear != null)
+            {
+                this.smear.copies.set(v.intValue());
+                this.syncRows();
+            }
+        });
+        this.copies.limit(0D, 1000D, true);
+        this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP);
+        this.copyDelay = this.number("copy_delay", (smear) -> smear.copyDelay).limit(0D);
+        this.copyOpacity = this.number("copy_opacity", (smear) -> smear.copyOpacity).limit(0D, 1D);
+        this.copyScale = this.number("copy_scale", (smear) -> smear.copyScale).limit(0D);
+        this.copyLimbs.tooltip(SmearLabels.own("copy_limbs_intro"));
+        this.copyHideStill = this.stored(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (smear) -> smear.copyHideStill);
+        this.copyHideStill.tooltip(SmearLabels.tip("copy_hide_still"), Direction.BOTTOM);
+        this.copyShadows = this.stored(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (smear) -> smear.copyShadows);
+        this.copyShadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
         this.amount = this.number("amount", (smear) -> smear.amount).limit(0D);
         this.maxLength = this.number("max_length", (smear) -> smear.maxLength).limit(0D);
         this.lead = this.number("lead", (smear) -> smear.lead).limit(0D, 1D);
         this.squash = this.number("squash", (smear) -> smear.squash).limit(0D, 1D);
         this.entryTime = this.number("entry_time", (smear) -> smear.entryTime).limit(0D, SmearModifier.MAX_ENTRY);
-        this.stickBodyParts = new UIToggle(SmearLabels.own("stick_body_parts"), false, (b) ->
-        {
-            if (this.smear != null)
-            {
-                this.smear.stickBodyParts.set(b.getValue());
-            }
-        });
+        this.stickBodyParts = this.stored(SmearLabels.own("stick_body_parts"), (smear) -> smear.stickBodyParts);
         this.stickBodyParts.tooltip(SmearLabels.tip("stick_body_parts"), Direction.BOTTOM);
         this.noise = this.number("noise", (smear) -> smear.noise).limit(0D, 1D);
         this.noiseScale = this.number("noise_scale", (smear) -> smear.noiseScale).limit(SmearModifier.MIN_NOISE_SCALE);
@@ -139,6 +164,18 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         trackpad.tooltip(SmearLabels.tip(param), Direction.BOTTOM);
 
         return trackpad;
+    }
+
+    /** A switch that is stored and not keyed. */
+    private UIToggle stored(IKey label, Function<SmearModifier, ValueBoolean> value)
+    {
+        return new UIToggle(label, false, (b) ->
+        {
+            if (this.smear != null)
+            {
+                value.apply(this.smear).set(b.getValue());
+            }
+        });
     }
 
     @Override
@@ -173,8 +210,20 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         };
         this.raggedSection = UIModifierSections.section("smear.ragged", SmearLabels.own("ragged"), false, this.raggedRows);
 
-        this.addTypeControl(this.copies);
+        this.copiesRows = new UIElement[] {
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies),
+            UI.labelRow(SmearLabels.own("copies_separation"), this.copyDelay),
+            UI.labelRow(SmearLabels.own("copies_opacity"), this.copyOpacity),
+            UI.labelRow(SmearLabels.own("copies_scale"), this.copyScale),
+            this.copyLimbs,
+            this.copyHideStill,
+            this.copyShadows
+        };
+        this.copiesSection = UIModifierSections.section("smear.copies", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES, true, this.copiesRows);
+
+        this.addTypeControl(this.copiesApart);
         this.addTypeControl(this.shapeSection);
+        this.addTypeControl(this.copiesSection);
         super.addTypeControls();
         this.addTypeControl(this.raggedSection);
     }
@@ -185,19 +234,59 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         return new MotionLimbValues(SmearLabels.own("by_limb_title"), SmearLabels.own("by_limb_change"), SmearVariables.LIMB.params().stream().map(MotionLimbValues.Value::of).toList());
     }
 
-    /** Without a stack to change there is no other modifier to make. */
+    /** Without a stack to change there is no other modifier to change. */
     @Override
     protected boolean showsTypeControl(UIElement element)
     {
-        return element == this.copies ? this.stackEditor != null : super.showsTypeControl(element);
+        return element == this.copiesApart
+            ? this.stackEditor != null && this.smear != null && SmearCopies.trailOf(this.smear, this.hostModifiers()) != null
+            : super.showsTypeControl(element);
     }
 
-    private void openCopies()
+    private void openCopiesApart()
     {
         if (this.smear != null && this.stackEditor != null)
         {
             SmearCopiesMenu.change(this.getContext(), this.form, this.smear, this.hostModifiers(), this.hostKeys(), this.stackEditor);
         }
+    }
+
+    private void openCopyLimbs()
+    {
+        SmearModifier smear = this.smear;
+
+        if (smear == null || this.form == null)
+        {
+            return;
+        }
+
+        UIOverlay.addOverlay(this.getContext(), new UISmearCopyLimbsOverlayPanel(this.form, smear.copyLimbs.get(), (limbs) ->
+        {
+            smear.copyLimbs.set(limbs);
+            this.syncCopyLimbs();
+        }), UISmearCopyLimbsOverlayPanel.WIDTH, UISmearCopyLimbsOverlayPanel.HEIGHT);
+    }
+
+    private void syncCopyLimbs()
+    {
+        int own = this.smear.copyLimbs.get().size();
+
+        this.copyLimbs.label = own == 0 ? SmearLabels.own("copy_limbs_same") : SmearLabels.own("copy_limbs_own").format(own);
+    }
+
+    /** With none there is nothing to say about them, and with a direction by hand they are not apart in time. */
+    private boolean showsCopiesRow(UIElement row)
+    {
+        boolean first = row == this.copiesRows[0];
+        boolean inTime = row == this.copiesRows[1] || row == this.copyHideStill;
+
+        return first || this.smear.copies.get() > 0 && !(inTime && this.smear.manual.get());
+    }
+
+    @Override
+    protected void syncTypeRows()
+    {
+        this.syncRows();
     }
 
     private boolean isCurved()
@@ -217,6 +306,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         boolean changed = this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> curved && noMesh || row != this.onlySimple);
 
         changed |= this.modeRows.layout(this.raggedSection, this.raggedRows, (row) -> (curved || !this.curvedRows.contains(row)) && (noMesh || row != this.noDissolve));
+        changed |= this.modeRows.layout(this.copiesSection, this.copiesRows, this::showsCopiesRow);
 
         if (changed)
         {
@@ -239,7 +329,6 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             return;
         }
 
-        this.copies.label = SmearCopiesMenu.label(SmearCopies.trailOf(this.smear, this.hostModifiers()) != null);
         this.mode.setValue(SmearMode.fromId(this.smear.mode.get()).ordinal());
         this.amount.setValue(this.read("amount", this.smear.amount));
         this.maxLength.setValue(this.read("max_length", this.smear.maxLength));
@@ -247,6 +336,13 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.squash.setValue(this.read("squash", this.smear.squash));
         this.entryTime.setValue(this.read("entry_time", this.smear.entryTime));
         this.stickBodyParts.setValue(this.smear.stickBodyParts.get());
+        this.copies.setValue(this.smear.copies.get());
+        this.copyDelay.setValue(this.read("copy_delay", this.smear.copyDelay));
+        this.copyOpacity.setValue(this.read("copy_opacity", this.smear.copyOpacity));
+        this.copyScale.setValue(this.read("copy_scale", this.smear.copyScale));
+        this.copyHideStill.setValue(this.smear.copyHideStill.get());
+        this.copyShadows.setValue(this.smear.copyShadows.get());
+        this.syncCopyLimbs();
         this.noise.setValue(this.read("noise", this.smear.noise));
         this.noiseScale.setValue(this.read("noise_scale", this.smear.noiseScale));
         this.dissolve.setValue(this.read("dissolve", this.smear.dissolve));

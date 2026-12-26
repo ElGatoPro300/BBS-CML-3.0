@@ -70,7 +70,7 @@ public final class CopyPreviewRenderer
                     (t, distance) -> t.timeDensity.get() == 1F ? null : TrailAxis.scaled(t.timeDensity.get()),
                     CopyAdapters.formSize(source.form()),
                     null
-                )
+                ).with(source.form(), CopyAdapters.BONES)
             );
             List<CopyInstance> plan = CopyNesting.plan(levels, now);
             CopyReach reach = CopyLimbFilter.reach(source, source.generator(), form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);

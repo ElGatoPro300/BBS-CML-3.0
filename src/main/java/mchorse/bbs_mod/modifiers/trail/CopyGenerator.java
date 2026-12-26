@@ -4,8 +4,10 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * A modifier that draws the form again as copies (the Trail). It is what the render
@@ -23,6 +25,42 @@ public interface CopyGenerator
 
     /** The modifiers after the generator evaluate at the time of the copy instead of the current tick. */
     boolean laterUsesCopyTime(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick);
+
+    /** @return how much each limb its copies show is chosen in the Limb scope, by target id, above 0 */
+    default Map<String, Float> limbs(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return CopyReach.chosen(this.modifier(), context, maps, tick);
+    }
+
+    /** Whether a chosen bone brings along the ones that hang from it. */
+    default boolean takesLimbsWhole()
+    {
+        return false;
+    }
+
+    /** Whether its copies hide by how the limbs move. */
+    default boolean measuresLimbs()
+    {
+        return false;
+    }
+
+    /** Whether the poses of the past have to be kept to measure them, as far as its stored values tell. */
+    default boolean keepsLimbs()
+    {
+        return this.measuresLimbs();
+    }
+
+    /** Which motion of the limbs counts when it measures them. */
+    default MotionFrame measuredFrame()
+    {
+        return MotionFrame.WORLD;
+    }
+
+    /** A step of the actor longer than this (blocks in a tick) is a cut, and not travel; 0 disables the check. */
+    default double cutDistance()
+    {
+        return 8D;
+    }
 
     /** The scope the generator works in at a tick: the stored one, or the one its keyed scope weights give. */
     ModifierScope scope(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick);

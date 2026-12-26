@@ -16,6 +16,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -204,13 +205,7 @@ public final class CopyLimbDeltas
                 continue;
             }
 
-            String prefix = "";
-
-            for (String part : parsed.chain())
-            {
-                prefix = LimbTarget.childPrefix(prefix, part);
-            }
-
+            String prefix = prefixOf(parsed.chain());
             double base = TrailLimbVariable.defaultValue(parsed.kindIndex());
             double value = overrides.apply(generator, id, ValueType.FLOAT, base);
 
@@ -223,6 +218,48 @@ public final class CopyLimbDeltas
             }
         }
 
+        return split(forms);
+    }
+
+    /**
+     * @param limbs target ids of bones, or of the base transform of a body part; an id that is not one is left out
+     * @return each of them that many times its size, around its joint
+     */
+    public static CopyLimbDeltas scaled(Collection<String> limbs, double times)
+    {
+        Map<String, Map<String, Bone>> forms = new LinkedHashMap<>();
+
+        for (String limb : limbs)
+        {
+            LimbTarget target = LimbTarget.parse(limb);
+
+            if (target != null)
+            {
+                Bone bone = Bone.identity();
+
+                Arrays.fill(bone.values(), 6, 9, times);
+                forms.computeIfAbsent(prefixOf(target.getChain()), (key) -> new LinkedHashMap<>()).put(target.isSelf() ? LimbVariableId.SELF : target.getBone(), bone);
+            }
+        }
+
+        return split(forms);
+    }
+
+    private static String prefixOf(List<String> chain)
+    {
+        String prefix = "";
+
+        for (String part : chain)
+        {
+            prefix = LimbTarget.childPrefix(prefix, part);
+        }
+
+        return prefix;
+    }
+
+    /** @param forms the bones of each form, by its body-part chain */
+    private static CopyLimbDeltas split(Map<String, Map<String, Bone>> forms)
+    {
         Map<String, CopyLimbDeltas> parts = new LinkedHashMap<>();
 
         forms.values().forEach((bones) -> bones.values().removeIf(Bone::isIdentity));

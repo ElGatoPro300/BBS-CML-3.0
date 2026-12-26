@@ -239,14 +239,10 @@ public class UIModifierStackPanel extends UIElement
         ModifierListRow row = this.list.rowAtCursor(this.getContext());
         List<Modifier> host = this.form.modifiers.getAllTyped();
 
-        if (row != null && row.modifier() instanceof SmearModifier smear)
+        if (row != null && row.modifier() instanceof SmearModifier smear && SmearCopies.trailOf(smear, host) != null)
         {
-            boolean copies = SmearCopies.trailOf(smear, host) != null;
-
-            menu.action(Icons.ONION_SKIN, SmearCopiesMenu.label(copies), () -> SmearCopiesMenu.change(this.getContext(), this.form, smear, host, null, this.stackEditor));
+            menu.action(Icons.ONION_SKIN, SmearCopiesMenu.label(), () -> SmearCopiesMenu.change(this.getContext(), this.form, smear, host, null, this.stackEditor));
         }
-
-        menu.action(Icons.ONION_SKIN, SmearCopiesMenu.createLabel(), () -> SmearCopiesMenu.create(this.getContext(), this.form, this.form.modifiers, host, null, this.stackEditor));
 
         if (row != null && row.header())
         {

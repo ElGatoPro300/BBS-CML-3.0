@@ -60,6 +60,9 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
         return switch (paramId)
         {
             case "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start" -> SmearLabels.own(paramId);
+            case "copy_delay" -> SmearLabels.own("copies_separation");
+            case "copy_opacity" -> SmearLabels.own("copies_opacity");
+            case "copy_scale" -> SmearLabels.own("copies_scale");
             case "block_size" -> SmearLabels.blockSize();
             case "seed" -> SmearLabels.seed();
             default -> IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
@@ -69,7 +72,12 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
     @Override
     public IKey getDopeParamGroupLabel(String groupId)
     {
-        IKey shared = groupId.equals("ragged") ? SmearLabels.own(groupId) : MotionLabels.group(groupId);
+        IKey shared = switch (groupId)
+        {
+            case "ragged" -> SmearLabels.own(groupId);
+            case "copies" -> UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES;
+            default -> MotionLabels.group(groupId);
+        };
 
         return shared == null ? IModifierClientDescriptor.super.getDopeParamGroupLabel(groupId) : shared;
     }

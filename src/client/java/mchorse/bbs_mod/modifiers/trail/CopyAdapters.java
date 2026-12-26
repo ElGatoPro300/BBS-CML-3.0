@@ -29,6 +29,9 @@ import java.util.Set;
  */
 public final class CopyAdapters
 {
+    /** What is known of the bones of the forms that are copied. */
+    public static final CopyReach.Bones BONES = CopyLimbFilter.BONES;
+
     private CopyAdapters()
     {
     }

@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionSample;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.Collection;
@@ -36,11 +36,12 @@ public final class TrailLimbTravel implements TrailAxis
 
     /**
      * @param samples     from the present back
+     * @param frame       which motion counts
      * @param now         the time the present is, on the clock of the copies
      * @param cutDistance a step of the actor longer than this (blocks in a tick) is a teleport or a film cut, and not travel; at most 0 disables the check
      * @return {@code null} when none of the bones is known
      */
-    public static TrailLimbTravel of(List<MotionSample> samples, Collection<String> bones, double now, double cutDistance)
+    public static TrailLimbTravel of(List<MotionSample> samples, Collection<String> bones, MotionFrame frame, double now, double cutDistance)
     {
         double[] ages = new double[samples.size()];
         double[] travels = new double[samples.size()];
@@ -53,7 +54,7 @@ public final class TrailLimbTravel implements TrailAxis
 
         for (String bone : bones)
         {
-            known |= add(samples, bone, cutDistance, travels);
+            known |= add(samples, bone, frame, cutDistance, travels);
         }
 
         return known ? new TrailLimbTravel(now, ages, travels) : null;
@@ -84,7 +85,7 @@ public final class TrailLimbTravel implements TrailAxis
     }
 
     /** @return whether the bone is known */
-    private static boolean add(List<MotionSample> samples, String bone, double cutDistance, double[] travels)
+    private static boolean add(List<MotionSample> samples, String bone, MotionFrame frame, double cutDistance, double[] travels)
     {
         /* The form itself, by its root */
         Matrix4f present = bone.equals(PieceReach.FORM) ? new Matrix4f() : samples.get(0).bones().get(bone);
@@ -103,20 +104,20 @@ public final class TrailLimbTravel implements TrailAxis
         Matrix4f back = new Matrix4f(present).invert();
         Vector3f joint = present.getTranslation(new Vector3f());
         Vector3f point = new Vector3f();
-        Vector3d[] places = new Vector3d[4];
+        Vector3f[] places = new Vector3f[4];
         double travel = 0D;
 
         for (int i = 0; i < samples.size(); i++)
         {
             MotionSample sample = samples.get(i);
-            Matrix4f matrix = new Matrix4f(sample.actor()).mul(sample.carrier()).mul(sample.own()).mul(sample.bones().getOrDefault(bone, present)).mul(back);
+            Matrix4f matrix = frame.place(sample, samples.get(0)).mul(sample.bones().getOrDefault(bone, present)).mul(back);
             double step = 0D;
 
             for (int k = 0; k < places.length; k++)
             {
                 matrix.transformPosition(point.set(joint).add(k == 1 ? REACH : 0F, k == 2 ? REACH : 0F, k == 3 ? REACH : 0F));
 
-                Vector3d place = new Vector3d(sample.position()).add(point);
+                Vector3f place = new Vector3f(point);
 
                 step = places[k] == null ? 0D : Math.max(step, place.distance(places[k]));
                 places[k] = place;

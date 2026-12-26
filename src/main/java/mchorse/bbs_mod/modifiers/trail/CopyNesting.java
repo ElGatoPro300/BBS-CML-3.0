@@ -320,7 +320,7 @@ public final class CopyNesting
         ages.add(outer.time() - inner.time());
 
         boolean frozen = inner.frozen() || outer.frozen();
-        int anchor = inner.frozen() ? inner.anchor() : outer.anchor();
+        int anchor = inner.isAnchored() ? inner.anchor() : outer.anchor();
 
         return new CopyInstance(
             0,
@@ -343,7 +343,8 @@ public final class CopyNesting
             outer.livePose() || inner.livePose(),
             (outer.livePose() ? outer.poseLag() : 0D) + (inner.livePose() ? inner.poseLag() : 0D),
             outer.localOffset().plus(inner.localOffset()),
-            inner.fade() != null ? inner.fade() : outer.fade()
+            inner.fade() != null ? inner.fade() : outer.fade(),
+            outer.along() || inner.along()
         );
     }
 
@@ -364,7 +365,7 @@ public final class CopyNesting
             instance.index(), instance.frozen(), instance.time(), instance.visible(), instance.alpha(), instance.shadow(),
             instance.anchor(), instance.offsetX(), instance.offsetY(), instance.offsetZ(),
             instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), ages, instance.rotation(), instance.limbs(), instance.livePose(), instance.poseLag(),
-            instance.localOffset(), instance.fade()
+            instance.localOffset(), instance.fade(), instance.along()
         );
     }
 
@@ -432,7 +433,7 @@ public final class CopyNesting
                 i, instance.frozen(), instance.time(), instance.visible(), instance.alpha(), instance.shadow(),
                 instance.anchor(), instance.offsetX(), instance.offsetY(), instance.offsetZ(),
                 instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), instance.ages(), instance.rotation(), instance.limbs(), instance.livePose(), instance.poseLag(),
-                instance.localOffset(), null
+                instance.localOffset(), null, instance.along()
             ));
         }
 

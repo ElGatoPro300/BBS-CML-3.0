@@ -231,19 +231,7 @@ public class ArrayModifier extends GeneratorModifier
     @Override
     public ModifierScope scope(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        ModifierScope stored = this.targetFilter.getScope();
-
-        if (maps == null || context == ModifierKeyframeContext.FORM_DEFAULTS || (stored != ModifierScope.FORM && stored != ModifierScope.LIMB))
-        {
-            return stored;
-        }
-
-        String id = this.instanceId.get();
-        float epsilon = ModifierScopeWeights.applyEpsilon();
-        boolean form = ModifierScopeWeights.resolveForm(context, maps, id, tick, this.targetFilter) > epsilon;
-        boolean limb = ModifierScopeWeights.resolveLimb(context, maps, id, tick, this.targetFilter) > epsilon;
-
-        return form != limb ? (limb ? ModifierScope.LIMB : ModifierScope.FORM) : stored;
+        return ModifierScopeWeights.scope(context, maps, this.instanceId.get(), tick, this.targetFilter);
     }
 
     @Override

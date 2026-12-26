@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
 import java.util.ArrayList;
@@ -15,14 +16,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The axes of the Trails of a draw, with the way of the limbs of the ones that measure it ({@link TrailModifier#measuresLimbs()}). That way is known from the poses
+ * The axes of the Trails of a draw, with the way of the limbs of the generators that measure it ({@link CopyGenerator#measuresLimbs()}). That way is known from the poses
  * of the past, and which ones are needed is only known once the copies are planned: they are planned as if every limb had gone far, and again once it is known.
  */
 public final class CopyTravels implements TrailAxisProvider
 {
     private final TrailAxisProvider axes;
-    private final List<TrailModifier> trails = new ArrayList<>();
-    private final Map<TrailModifier, TrailAxis> travels = new HashMap<>();
+    private final List<CopyGenerator> measuring = new ArrayList<>();
+    private final Map<CopyGenerator, TrailAxis> travels = new HashMap<>();
 
     /** Gives the way of some bones. */
     @FunctionalInterface
@@ -32,7 +33,7 @@ public final class CopyTravels implements TrailAxisProvider
          * @param bones by form, with {@link PieceReach#FORM} for the base transform of one
          * @return {@code null} when it is not known
          */
-        TrailAxis of(Map<Form, Set<String>> bones, double cutDistance);
+        TrailAxis of(Map<Form, Set<String>> bones, MotionFrame frame, double cutDistance);
     }
 
     /** @return the bones that were chosen by themselves; what is only brought along goes with them. All the ones of the form when there is no choice to make */
@@ -72,31 +73,31 @@ public final class CopyTravels implements TrailAxisProvider
 
         for (CopyGenerator generator : generators)
         {
-            if (generator.modifier() instanceof TrailModifier trail && trail.measuresLimbs())
+            if (generator.measuresLimbs())
             {
-                this.trails.add(trail);
+                this.measuring.add(generator);
             }
         }
     }
 
-    /** Whether no Trail measures its limbs: there is nothing to plan twice. */
+    /** Whether no generator measures its limbs: there is nothing to plan twice. */
     public boolean isEmpty()
     {
-        return this.trails.isEmpty();
+        return this.measuring.isEmpty();
     }
 
     /** From now on every limb went far. */
     public void open()
     {
-        this.trails.forEach((trail) -> this.travels.put(trail, TrailLimbTravel.FAR));
+        this.measuring.forEach((generator) -> this.travels.put(generator, TrailLimbTravel.FAR));
     }
 
     /** From now on they went as far as they did; one that is not known goes as the form. */
     public void measure(CopySource from, Form form, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Source source)
     {
-        for (TrailModifier trail : this.trails)
+        for (CopyGenerator generator : this.measuring)
         {
-            this.travels.put(trail, source.of(bonesOf(form, CopyLimbFilter.reach(from, trail, form, context, maps, tick)), trail.breakDistance.get()));
+            this.travels.put(generator, source.of(bonesOf(form, CopyLimbFilter.reach(from, generator, form, context, maps, tick)), generator.measuredFrame(), generator.cutDistance()));
         }
     }
 
@@ -107,8 +108,8 @@ public final class CopyTravels implements TrailAxisProvider
     }
 
     @Override
-    public TrailAxis travel(TrailModifier trail)
+    public TrailAxis travel(CopyGenerator generator)
     {
-        return this.travels.get(trail);
+        return this.travels.get(generator);
     }
 }

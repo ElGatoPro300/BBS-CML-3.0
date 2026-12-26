@@ -15,7 +15,17 @@ It is in the **Deform** category, for films, animation states and the form edito
 
 For several limbs with values of their own, add a Smear Frames and use the limb icon in the header of its panel (**Change smear by limb...**): mark the bones, and it makes a Variables modifier and a track for each limb. The icon is lit while some limb has values made there.
 
-For **copies of earlier moments**, use **Add copies...** at the top of the panel, or **Add smear with copies...** in the menu of the timeline or of the list of modifiers. It puts a Trail right above the Smear and a Variables modifier under it, with one variable for each thing you choose to animate: the *strength* of both, the *separation* (the smear of each copy reaches the next one), and the opacity and the size of the last copy. What you mark is what leaves copies, also a body part by its base transform: a Smear that was there keeps its own scope. Open it again to change them; to take the copies out, remove the Trail.
+For **copies of earlier moments**, raise **Copies** in the section of that name. Each copy has its own smear, and needs no other modifier:
+
+- **Separation** is the ticks from one copy to the next. With a *Time window* at least as long, the smear of each copy reaches the next one.
+- **Opacity** and **Size of the last copy**: the ones before go little by little from the form to it. A limb changes around its joint.
+- **Limbs:** the ones that smear, with all that hangs from them, or others. The base transform is the whole form.
+- **Hide when still** (on): a copy is only seen once its limbs moved away from it. They show with any motion, also with less than the *Tolerance* of the smear asks for.
+- The *envelope* and the *entry time* of the smear reach its copies too.
+- With less than all the motion (*Motion that counts*) they go with the actor. With a direction by hand they are along it, and the last one is at its end.
+- They stand where the Smear is in the list, as the ones of a Trail do: what is above it is copied as it was at that moment, and what is below runs at the present in all of them.
+
+A Smear whose copies are of a Trail and a Variables modifier, made with the menu there was before, goes on as it was, and has **Change copies...** at the top of its panel.
 
 ## The two modes
 

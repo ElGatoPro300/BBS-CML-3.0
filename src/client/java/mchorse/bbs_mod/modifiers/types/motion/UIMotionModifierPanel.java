@@ -111,6 +111,7 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
         this.manual = this.stored("manual", (motion) -> motion.manual, () ->
         {
             this.syncRows();
+            this.syncTypeRows();
             this.remountTypeControls();
         });
         this.manualWorld = this.stored("manual_world", (motion) -> motion.manualWorld, () -> {});
@@ -226,6 +227,10 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
             this.relayoutInspectorKeepingScroll();
         }
     }
+
+    /** Shows the rows of the type that its options use, when a shared one changes. */
+    protected void syncTypeRows()
+    {}
 
     @Override
     public void fill(Modifier modifier)

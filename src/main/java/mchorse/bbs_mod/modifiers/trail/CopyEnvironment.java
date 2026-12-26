@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.array.ArrayTransform;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -18,9 +19,17 @@ import java.util.function.Supplier;
  * @param objects  the offset object of each Array
  * @param path     where the form has been, or {@code null}: with it a Trail spaced by distance follows the path of each copy the generators
  *                 after it move around the form (the form plus the places of the copy) instead of the path of the form alone
+ * @param form     what is copied, or {@code null} when it is not known
+ * @param bones    what is known of its bones and of the ones of its body parts, or {@code null}
  */
-public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects, FormPath path)
+public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects, FormPath path, Form form, CopyReach.Bones bones)
 {
+    /** Without the form. */
+    public CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects, FormPath path)
+    {
+        this(axes, formSize, objects, path, null, null);
+    }
+
     /** Without the path of the form. */
     public CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects)
     {
@@ -31,6 +40,12 @@ public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectO
     public static CopyEnvironment of(TrailAxisProvider axes)
     {
         return new CopyEnvironment(axes, null, null);
+    }
+
+    /** The same with the form that is copied. */
+    public CopyEnvironment with(Form form, CopyReach.Bones bones)
+    {
+        return new CopyEnvironment(this.axes, this.formSize, this.objects, this.path, form, bones);
     }
 
     /** Where the form has been. */

@@ -127,7 +127,7 @@ public final class CopyLiveRenderer
         float now = living.age - 1F + partial;
         CopyGenerator generator = source.generator();
         CopyTravels axes = new CopyTravels((t, distance) -> distance ? state.pathAxis() : constantDensity(t), trails);
-        CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(source.form()), null);
+        CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(source.form()), null).with(source.form(), CopyAdapters.BONES);
         List<CopyNesting.Level> levels = CopyAdapters.levels(
             trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment
         );
@@ -149,7 +149,7 @@ public final class CopyLiveRenderer
 
         state.recordPath(
             living.age, living.getX() + offset.translate.x, living.getY() + offset.translate.y,
-            living.getZ() + offset.translate.z, breakDistance(generator)
+            living.getZ() + offset.translate.z, generator.cutDistance()
         );
 
         if (!axes.isEmpty())
@@ -157,7 +157,7 @@ public final class CopyLiveRenderer
             float travel = (float) Math.min(TrailLimbTravel.MAX_WINDOW, window + TrailLimbTravel.MARGIN);
 
             /* The motion is kept on the clock of the entity, one tick ahead of the one of the copies */
-            axes.measure(source, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock, (bones, cut) -> MotionBakes.travel(form, MotionScene.live(clock), travel, bones, cut, now - clock));
+            axes.measure(source, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock, (bones, frame, cut) -> MotionBakes.travel(form, MotionScene.live(clock), travel, bones, frame, cut, now - clock));
         }
 
         /* The first age may have moved with the record: plan with the final one. */
@@ -206,23 +206,15 @@ public final class CopyLiveRenderer
             }
 
             double[] pose = sample.state();
-            boolean frozen = instance.frozen();
-            TrailAnchor anchor = instance.getAnchor();
-            double x = frozen && anchor.followsPosition() ? heldX : pose[0];
-            double y = frozen && anchor.followsPosition() ? heldY : pose[1];
-            double z = frozen && anchor.followsPosition() ? heldZ : pose[2];
-            double yaw = frozen && anchor.followsRotation() ? heldYaw : pose[3];
+            double x = instance.followsPosition() ? heldX : pose[0];
+            double y = instance.followsPosition() ? heldY : pose[1];
+            double z = instance.followsPosition() ? heldZ : pose[2];
+            double yaw = instance.followsRotation() ? heldYaw : pose[3];
 
             draw(form, base, state.held(), source, sources, instance, reach, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
         }
 
         return window;
-    }
-
-    /** The jump in the path that is a cut, not travel: the one of the Trail (a default for any other generator). */
-    private static float breakDistance(CopyGenerator generator)
-    {
-        return generator.modifier() instanceof TrailModifier trail ? trail.breakDistance.get() : 8F;
     }
 
     private static TrailAxis constantDensity(TrailModifier trail)

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.motion.ActorPlace;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionScene;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
@@ -194,9 +195,9 @@ final class FilmMotion
     }
 
     /** How far some bones went, once {@link #find} was told how far back it is asked for. */
-    TrailAxis travel(float window, Map<Form, Set<String>> bones, double cutDistance)
+    TrailAxis travel(float window, Map<Form, Set<String>> bones, MotionFrame frame, double cutDistance)
     {
-        return MotionBakes.travel(this.form, this.scene, window, bones, cutDistance, 0D);
+        return MotionBakes.travel(this.form, this.scene, window, bones, frame, cutDistance, 0D);
     }
 
     private void evaluate(Collection<Double> moments)

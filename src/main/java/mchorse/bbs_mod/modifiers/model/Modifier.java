@@ -14,6 +14,7 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 
 import java.util.List;
 import java.util.UUID;
@@ -217,6 +218,12 @@ public abstract class Modifier extends ValueGroup
      */
     public void configureForForm(Form form)
     {}
+
+    /** The target ids it keeps besides the ones of its filter, so they go along when it changes the form it is in. Default: none. */
+    public List<ValueStringKeys> otherLimbs()
+    {
+        return List.of();
+    }
 
     /**
      * Writes what, besides its parameters, gives this modifier tracks on the timeline (the variables a Variables modifier declares),

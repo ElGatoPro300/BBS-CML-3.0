@@ -119,7 +119,7 @@ public final class CopyFilmRenderer
                 CopyAdapters.formSize(source.form()),
                 FilmObjectOffsets.of(replay, context.entity, context.entities, context.transition),
                 TrailFilmAxes.path(replay, ModifierKeyframeContext.FILM_REPLAY)
-            );
+            ).with(source.form(), CopyAdapters.BONES);
             boolean measured = moves && !axes.isEmpty();
 
             if (measured)
@@ -158,7 +158,7 @@ public final class CopyFilmRenderer
                 return this;
             }
 
-            this.axes.measure(this.source, form, ModifierKeyframeContext.FILM_REPLAY, maps, now, (bones, cut) -> motion.travel(this.travel(), bones, cut));
+            this.axes.measure(this.source, form, ModifierKeyframeContext.FILM_REPLAY, maps, now, (bones, frame, cut) -> motion.travel(this.travel(), bones, frame, cut));
 
             return new Pass(
                 this.source, this.axes, this.environment, CopyNesting.plan(levels(this.source, maps, this.environment, now), this.lead), this.shown, this.lead, this.window, true
@@ -366,10 +366,10 @@ public final class CopyFilmRenderer
             FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time + shift, bound);
         }
 
-        if (instance.frozen() && instance.getAnchor().followsPosition())
+        if (instance.followsPosition())
         {
-            /* Frozen pose, but it travels with the form (and turns with it for follow rotation). */
-            present.follow(entity, instance.getAnchor().followsRotation(), context.transition);
+            /* The pose of its moment, but it travels with the form (and turns with it for follow rotation). */
+            present.follow(entity, instance.followsRotation(), context.transition);
         }
 
         /* The copy of a body part is moved where it hangs, and the actor stays where it was */

@@ -260,6 +260,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return skeleton == null ? super.getBones() : new ArrayList<>(skeleton.getParts().keySet());
     }
 
+    /** @return the bone a bone hangs from, or {@code null} for none */
+    public String getParentBone(String bone)
+    {
+        MobSkeleton skeleton = this.getSkeleton();
+
+        return skeleton == null ? null : skeleton.getParent(bone);
+    }
+
     @Override
     public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
     {

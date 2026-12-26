@@ -1851,6 +1851,8 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 
 ### 47.3 SF16 ✅: the menu Smear with copies, as it is in the code
 
+> Since section 57 a Smear leaves copies by itself. The menu only changes the ones that were made with it.
+
 **Where.** In the panel of a Smear, where the button of *Smear by limb* was: **Add copies...**, or **Change copies...** when it has them. In the menus of the timeline and of the list, **Add smear with copies...**, which makes the Smear too; in the list, a Smear under the cursor also has the first one.
 
 **What it asks for** (`UISmearCopiesOverlayPanel`):
@@ -2097,3 +2099,45 @@ The Trail and the Array can leave copies of a body part by itself. How: *Copies 
 - `ModifierLimbTreeFiller#whole` and `#outermost` go down the body parts: what hangs from a marked bone comes with it, and is not resized twice.
 
 **To see in the game:** *Add copies...* with the tree in the hands of the player marked, with the four values animated; open it again, add an arm and take the tree out.
+
+## 57. A Smear that leaves its own copies (2026-12-26)
+
+Asked for by the author: simple, as in BBSVFX, with no other modifier. In two phases.
+
+### 57.1 CP1 ✅: the copies in the Smear, as they are in the code
+
+- **No second system.** `SmearModifier` is one more `CopyGenerator`, next to the Trail and the Array, so its copies work in films, on live forms, in the preview, with mobs, inside of a body part and nested with other generators. `SmearCopyPlan` has the maths: the ones in time are planned by `TrailPlanner`.
+- **`copies` is 0 by default**, so no film changes. The other rows and tracks are only there with copies: `copy_delay`, `copy_opacity`, `copy_scale` (keyed), `copy_limbs`, `copy_hide_still`, `copy_shadows` (stored).
+- **What asked whether a modifier was a Trail now asks the generator** (`limbs`, `takesLimbsWhole`, `measuresLimbs`, `measuredFrame`, `cutDistance`).
+- **A chosen limb brings all that hangs from it** (`CopyReach#whole`), as in the smear, and only the outermost ones are resized (`CopyReach#outermost`).
+- **Which motion counts** (`MotionFrame`): with less than all of it a copy goes with the actor (`CopyInstance#along`) and its way is measured without the rest (`TrailLimbTravel`), or an actor that runs would leave copies its smear does not have.
+- **By hand** they show the form as it is now, along the direction.
+- **When a Smear changes the form it is in**, `copy_limbs` is renamed with the rest (`Modifier#otherLimbs`). It cannot go into a body part while some of them are out of it.
+- **The menu of 47.3** only changes the ones it made. *Add copies...* and *Add smear with copies...* are gone.
+
+**Limits**
+
+- The copies show with any motion, also with less than the tolerance of the smear asks for.
+- What is below the Smear runs at the present in all the copies, as below a Trail with its option off.
+- *Size of the last copy* does nothing on the limbs of a mob, as in a Trail; on the whole mob it does.
+- A direction by hand of the world, in a Smear inside of a body part, moves the copies along the axes of what it hangs from.
+- The preview of the form editor shows all of them, as with a Trail.
+
+**Checked outside of the game:** 36,102 checks: 20,000 random cases next to a Trail with the same values; the limbs, the size, the frames, the direction by hand, the entry time, keys, nesting with an Array, moving into a body part and out, saving and old data. The probes of the copies of body parts and of the lines, and the checks of the modifiers, give the same as before. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] A punch with 3 copies: in a film, as a morph and in the preview. The arm with its forearm and what it holds.
+- [ ] A size of 0.5 for the last copy, on the arm and on the whole form. Keys on the separation and on the envelope.
+- [ ] Limbs of its own: the whole form smears and only an arm leaves copies. The tree in the hands.
+- [ ] An actor that runs and punches, with each option of *Motion that counts*.
+- [ ] A direction by hand, turned with the form and of the world.
+- [ ] A Smear with copies inside of a body part, and under a Trail. Shadows on and off, with a shader pack.
+- [ ] A film with copies made with the menu from before: the same, and *Change copies...* works.
+- [ ] A film with a Smear with no copies: the same.
+
+### 57.2 CP2: dissolve along the copies, and maximum separation (pending)
+
+- **Dissolve of the last copy** in the Smear: each copy loses more blocks than the one before, over the whole limb and not only at the end of its smear.
+- **Maximum separation**, in blocks, in the Smear and in the Trail: the copies stay apart in time, and closer when the limbs go too fast. **0 is no limit and the default** (the author), as it is now.
+- To look at: whether the way can be measured with the real size of the limb and not half a block from its joint.
