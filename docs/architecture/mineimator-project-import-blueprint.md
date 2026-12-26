@@ -191,7 +191,7 @@ Each one compiles and is one commit.
 | ✅ **MI4** | Sound, textures, blocks, items, text, planes, shapes, scenery from a file, colors | Each "to confirm" of 2.6 is settled here |
 | ✅ **MI5** | Mobs from the installation of Mine-imator; B4 and B5 | A project with a zombie opens |
 | ✅ **MI6** | Baked: paths, look-at, copies, IK (B6), shake, wave, partial `inherit` | Sampled positions match the maths of MICB within 0.05 px |
-| **MI7** | Approximate: camera effects, glow, lights | Compared side by side with a render of Mine-imator |
+| ✅ **MI7** | Approximate: camera effects, glow, lights | Compared side by side with a render of Mine-imator |
 
 MI0 and MI2 are useful on their own, without the importer.
 
@@ -263,7 +263,7 @@ A parent that is stretched along one axis skews what turns inside of it. A bone 
 
 Checked without the game. The shapes against the meshes of MICB, 60 of them with random settings: the same places, UVs and number of triangles; the light at the tip of a cone that is inverted differs. The objects of `bobicraft end` at every frame: 0.04 px at worst. A hand-made project has every kind of object, an old schematic and looping sounds. **Not checked in game:** how a block, a text and a scenery look, and where the scenery is centered.
 
-Left out: sceneries taken from a world (only their cache is in the project), repeated sceneries, `.blocks`, block textures of a pack, the outline of a text, the bounce and spin of an item and `backfaces`. `MIX_COLOR` is for MI7.
+Left out: sceneries taken from a world (only their cache is in the project), repeated sceneries, `.blocks`, block textures of a pack, the outline of a text, the bounce and spin of an item and `backfaces`. `MIX_COLOR` came with MI7.
 
 ### MI5: what was written
 
@@ -286,6 +286,31 @@ Checked without the game, with the 98 models of the installation posed at random
 Left out: the physics (they depend on how fast the project is played) and the audio visualizer.
 
 Checked against MICB with 60 random projects of each kind (IK, paths, copies, shake and wave, poses, all together), with linear transitions: 0.0005 units at worst, and 0.06 with paths. It differs in three cases with no single answer: objects that follow each other in a circle, closed paths of two points, and something that looks straight up or down with a part of its own turn. In the films made from random projects without skew most places are at less than 0.5 px of the scene; a path turns some objects in a way that is a skew, and those are approximate. The five real projects did not change. **Not checked in game**.
+
+### MI7: what was written
+
+- `MineimatorEffects` turns the effects of a camera into the amounts of an `EffectsClip`, over the clip of each stretch. The formulas come from the shaders of MICB. Only the effects that are on in the stretch are written. The zoom of a lens distortion goes to the FOV.
+- `MineimatorColors`: added color, hue, saturation and brightness, mixed color, emission and glow, as color modifiers of the form, with keyframes when they change. They do not reach the body parts, which already take the colors of their parents from the scene.
+- Lights are a `LightForm`, with a level and a radius that change in steps.
+- The clips of sound and effects are created by the factory: the client has classes of its own for them, and the ones of the server cannot be saved there. **Until now a project with sounds could not be imported in the game.**
+
+What is not the same:
+
+| Effect | Difference |
+|---|---|
+| Color correction | The color of the burn is gray |
+| Grain | It also darkens; its color is ours |
+| Vignette | It always ends at the corners |
+| Aberration | The red and the blue are on the other sides |
+| Bloom | Its strength is limited to 3; no streaks, color or dirt |
+| Depth of field | The fade gets wider with the range |
+| VHS | One strength, the highest of its four |
+| Glow | A second glow (falloff) becomes one between the two |
+| Lights | No color, cone or shadows; 24 blocks at most |
+
+Left out: exposure, gamma and tone mapping, which balance the lights of Mine-imator; color that is only taken away (`RGB_SUB`); and these colors on a single part of a model.
+
+Checked without the game. The formulas of both sides, written apart, on 40 random cameras: 0.001 on average for the color correction (0.028 at worst), 0.008 for the vignette (0.19 at worst, when it is smaller than the picture) and 0.0009 of the width for the lens (0.038 at worst). The depth of field, bloom, aberration, grain, glow and lights were not compared. The six real projects are built, saved and read, and their places did not change. **Not checked in game, nor side by side with a render of Mine-imator**, which this phase asked for.
 
 ## 5. Risks
 

@@ -27,13 +27,14 @@ final class MineimatorHost
     final MineimatorRecording visible;
     final MineimatorRecording tint;
     final List<MineimatorChoice<?>> choices;
+    final MineimatorColors colors;
 
     /** Where its replay is, in blocks. */
     final Vector3d start = new Vector3d();
     boolean straight = true;
     private final Vector3d offset;
 
-    MineimatorHost(MineimatorNode node, MineimatorProp prop, MineimatorSkeleton skeleton, MineimatorHost holder, MineimatorSkeleton.Bone bone)
+    MineimatorHost(MineimatorNode node, MineimatorProp prop, MineimatorSkeleton skeleton, MineimatorHost holder, MineimatorSkeleton.Bone bone, MineimatorColors colors)
     {
         this.node = node;
         this.form = prop.form();
@@ -42,6 +43,7 @@ final class MineimatorHost
         this.skeleton = skeleton;
         this.holder = holder;
         this.bone = bone;
+        this.colors = colors;
         this.place = MineimatorRecording.ofPlace(node);
         this.visible = MineimatorRecording.ofChoice(node);
         this.tint = MineimatorRecording.ofTint(node);
@@ -82,6 +84,7 @@ final class MineimatorHost
         this.visible.add((this.skeleton == null ? this.node.isShown() : this.skeleton.isVisible()) ? 1D : 0D);
         this.tint.add(this.skeleton == null ? this.node.getTint() : this.skeleton.getTint());
         this.choices.forEach(MineimatorChoice::record);
+        this.colors.record();
 
         if (this.skeleton != null)
         {

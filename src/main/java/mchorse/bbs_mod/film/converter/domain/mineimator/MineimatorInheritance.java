@@ -21,6 +21,9 @@ final class MineimatorInheritance
         node.subtract = node.color(MineimatorValue.RGB_SUB);
         node.mix = node.color(MineimatorValue.MIX_COLOR);
         node.mixAmount = node.get(MineimatorValue.MIX_PERCENT);
+        node.shiftAdd = node.color(MineimatorValue.HSB_ADD);
+        node.shiftSubtract = node.color(MineimatorValue.HSB_SUB);
+        node.shiftMultiply = node.color(MineimatorValue.HSB_MUL);
         node.glow = node.color(MineimatorValue.GLOW_COLOR);
         node.emissive = node.get(MineimatorValue.EMISSIVE);
 
@@ -58,6 +61,9 @@ final class MineimatorInheritance
                 node.multiply = MineimatorMath.multiply(node.multiply, parent.color(MineimatorValue.RGB_MUL));
                 node.add = MineimatorMath.add(node.add, parent.color(MineimatorValue.RGB_ADD));
                 node.subtract = MineimatorMath.add(node.subtract, parent.color(MineimatorValue.RGB_SUB));
+                node.shiftAdd = MineimatorMath.add(node.shiftAdd, parent.color(MineimatorValue.HSB_ADD));
+                node.shiftSubtract = MineimatorMath.add(node.shiftSubtract, parent.color(MineimatorValue.HSB_SUB));
+                node.shiftMultiply = MineimatorMath.multiply(node.shiftMultiply, parent.color(MineimatorValue.HSB_MUL));
                 node.mix = MineimatorMath.add(node.mix, parent.color(MineimatorValue.MIX_COLOR));
                 node.mixAmount = Math.max(0D, Math.min(1D, node.mixAmount + parent.get(MineimatorValue.MIX_PERCENT)));
             }

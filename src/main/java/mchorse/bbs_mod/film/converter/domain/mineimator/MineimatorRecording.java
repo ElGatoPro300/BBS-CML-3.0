@@ -61,6 +61,12 @@ public final class MineimatorRecording
         return new MineimatorRecording(node, CHOICE);
     }
 
+    /** Any amount that goes from one keyframe to the next. */
+    public static MineimatorRecording ofNumber(MineimatorNode node, double tolerance)
+    {
+        return new MineimatorRecording(node, new MineimatorFitter.Shape(new double[] {tolerance}, -1, 1));
+    }
+
     double[] getLast()
     {
         return this.values.isEmpty() ? null : this.values.get(this.values.size() - 1);

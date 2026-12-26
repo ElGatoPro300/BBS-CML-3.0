@@ -71,6 +71,10 @@ public final class MineimatorNode
     double mixAmount;
     int glow = 0xFFFFFF;
     double emissive;
+    /** The hue, saturation and brightness that are added and that multiply. */
+    int shiftAdd;
+    int shiftSubtract;
+    int shiftMultiply = 0xFFFFFF;
 
     MineimatorNode(MineimatorTimeline timeline, Map<String, MineimatorNode> scene, MineimatorRig.Part part, Vector3d pivot)
     {
@@ -248,6 +252,69 @@ public final class MineimatorNode
             MineimatorMath.channel(this.multiply, 16) / 255D, MineimatorMath.channel(this.multiply, 8) / 255D, MineimatorMath.channel(this.multiply, 0) / 255D,
             Math.max(0D, Math.min(1D, this.alpha))
         };
+    }
+
+    /** Red, green and blue (0 to 1) that are added to its colors. What is only taken away has nothing like it here. */
+    public double[] getAdded()
+    {
+        double[] added = new double[3];
+
+        for (int i = 0; i < 3; i++)
+        {
+            added[i] = Math.max(0D, getDifference(this.add, this.subtract, 16 - i * 8));
+        }
+
+        return added;
+    }
+
+    /** Brightness that is added, contrast, degrees of the hue and how many times the saturation. */
+    public double[] getShift()
+    {
+        double brightness = MineimatorMath.channel(this.shiftMultiply, 0) / 255D;
+
+        return new double[] {
+            /* The brightness of a color multiplies it: around the gray, that is a contrast and what it moves */
+            getDifference(this.shiftAdd, this.shiftSubtract, 0) * brightness + (brightness - 1D) / 2D, brightness,
+            getDifference(this.shiftAdd, this.shiftSubtract, 16) * 360D,
+            Math.max(0D, (1D + getDifference(this.shiftAdd, this.shiftSubtract, 8)) * MineimatorMath.channel(this.shiftMultiply, 8) / 255D)
+        };
+    }
+
+    private static double getDifference(int a, int b, int shift)
+    {
+        return (MineimatorMath.channel(a, shift) - MineimatorMath.channel(b, shift)) / 255D;
+    }
+
+    /** Red, green, blue and how much of them (0 to 1) covers its colors. */
+    public double[] getMix()
+    {
+        return withAmount(this.mix, Math.max(0D, Math.min(1D, this.mixAmount)));
+    }
+
+    /** Red, green, blue and strength of the light around it. */
+    public double[] getGlow(double strength)
+    {
+        return withAmount(this.glow, strength);
+    }
+
+    /** How much it shines by itself: 1 is as bright as at noon. */
+    public double getEmission()
+    {
+        return Math.max(0D, this.emissive);
+    }
+
+    /** How bright the light of a lamp is: 1 is the usual one. */
+    public double getLight()
+    {
+        int color = this.color(MineimatorValue.LIGHT_COLOR);
+        int brightest = Math.max(MineimatorMath.channel(color, 16), Math.max(MineimatorMath.channel(color, 8), MineimatorMath.channel(color, 0)));
+
+        return this.get(MineimatorValue.LIGHT_STRENGTH) * brightest / 255D;
+    }
+
+    private static double[] withAmount(int color, double amount)
+    {
+        return new double[] {MineimatorMath.channel(color, 16) / 255D, MineimatorMath.channel(color, 8) / 255D, MineimatorMath.channel(color, 0) / 255D, amount};
     }
 
     /** The id of the texture its keyframes give it or it takes from its parent, or {@code ""} for the one of its template. */

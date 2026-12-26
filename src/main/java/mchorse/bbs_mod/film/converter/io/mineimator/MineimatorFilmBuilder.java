@@ -185,6 +185,8 @@ public final class MineimatorFilmBuilder
 
     private MineimatorHost createHost(MineimatorNode node, MineimatorProp prop, MineimatorSkeleton skeleton)
     {
+        MineimatorColors colors = new MineimatorColors(node, this.project);
+
         prop.form().name.set(this.getName(node));
 
         /* What it hangs from has to be a form that hides it only when the project does */
@@ -199,11 +201,11 @@ public final class MineimatorFilmBuilder
                 boolean hides = holder.skeleton == null && holder.node.timeline.hidden();
                 MineimatorSkeleton.Bone bone = holder.skeleton == null ? null : holder.skeleton.getBone(at);
 
-                return hides ? new MineimatorHost(node, prop, skeleton, null, null) : new MineimatorHost(node, prop, skeleton, holder, bone);
+                return hides ? new MineimatorHost(node, prop, skeleton, null, null, colors) : new MineimatorHost(node, prop, skeleton, holder, bone, colors);
             }
         }
 
-        return new MineimatorHost(node, prop, skeleton, null, null);
+        return new MineimatorHost(node, prop, skeleton, null, null, colors);
     }
 
     private String getName(MineimatorNode node)
@@ -305,6 +307,7 @@ public final class MineimatorFilmBuilder
         }
 
         host.choices.forEach((choice) -> this.writeChoice(replay, choice));
+        host.colors.write(replay, form, this.project);
 
         if (!host.straight || host.skeleton != null && !host.skeleton.isStraight())
         {

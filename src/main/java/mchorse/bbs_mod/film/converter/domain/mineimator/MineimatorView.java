@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.camera.CameraLens;
+
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
@@ -14,11 +16,13 @@ public final class MineimatorView
 
     private final MineimatorNode node;
     private final MineimatorRecording recording;
+    private final MineimatorEffects effects;
 
     public MineimatorView(MineimatorNode node)
     {
         this.node = node;
         this.recording = new MineimatorRecording(node, SHAPE);
+        this.effects = new MineimatorEffects(node);
     }
 
     public MineimatorNode getNode()
@@ -29,6 +33,11 @@ public final class MineimatorView
     public MineimatorRecording getRecording()
     {
         return this.recording;
+    }
+
+    public MineimatorEffects getEffects()
+    {
+        return this.effects;
     }
 
     /**
@@ -72,8 +81,9 @@ public final class MineimatorView
             value[i + 3] = last == null ? angles[i] : last[i + 3] + turn(angles[i] - last[i + 3]);
         }
 
-        value[6] = Math.max(1D, this.node.get(MineimatorValue.CAM_FOV));
+        value[6] = CameraLens.widen((float) Math.max(1D, this.node.get(MineimatorValue.CAM_FOV)), (float) this.effects.getZoom());
         this.recording.add(value);
+        this.effects.record();
     }
 
     /** A camera shakes apart from the objects: what hangs from it stays. */

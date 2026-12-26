@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.audio.Wave;
 import mchorse.bbs_mod.audio.ogg.VorbisReader;
 import mchorse.bbs_mod.audio.wav.WaveReader;
@@ -26,6 +27,7 @@ import java.util.Map;
 /** The sounds of a project as audio clips. Each keyframe of the object plays one from start to end, whatever comes after it. */
 final class MineimatorSounds
 {
+    private static final Link AUDIO = Link.bbs("audio");
     private static final String FOLDER = "audio/";
     private static final String WAV = ".wav";
     private static final String OGG = ".ogg";
@@ -105,7 +107,8 @@ final class MineimatorSounds
 
     private void addClip(Film film, MineimatorTimeline timeline, Sound sound, double at, double offset, double length, double volume)
     {
-        AudioClip clip = new AudioClip();
+        /* The client has a class of its own for it */
+        AudioClip clip = (AudioClip) BBSMod.getFactoryCameraClips().create(AUDIO);
         int tick = (int) Math.round(at * TICKS);
 
         clip.title.set(timeline.name());

@@ -89,6 +89,7 @@ public enum MineimatorValue
     LIGHT_COLOR(Kind.COLOR, 0xFFFFFF),
     LIGHT_STRENGTH(Kind.REAL, 1D),
     LIGHT_RANGE(Kind.REAL, 250D),
+    LIGHT_FADE_SIZE(Kind.REAL, 0.5D),
     CAM_FOV(Kind.REAL, 45D),
     CAM_ROTATE(Kind.HOLD, 0D),
     CAM_ROTATE_DISTANCE(Kind.REAL, 100D),
@@ -134,7 +135,7 @@ public enum MineimatorValue
     CAM_DISTORT(Kind.HOLD, 0D),
     CAM_DISTORT_ZOOM_AMOUNT(Kind.REAL, 1D),
     CAM_DISTORT_AMOUNT(Kind.REAL, 0.05D),
-    CAM_VHS(Kind.REAL, 0D),
+    CAM_VHS(Kind.HOLD, 0D),
     CAM_VHS_DISTORTION(Kind.REAL, 0.5D),
     CAM_VHS_NOISE(Kind.REAL, 0.5D),
     CAM_VHS_SCANLINES(Kind.REAL, 0.5D),
@@ -234,13 +235,13 @@ public enum MineimatorValue
         this.fallback = fallback == null ? null : fallback.doubleValue();
     }
 
-    /** Whether it chooses how the object is placed instead of saying a number: what it follows, which axes it copies... */
+    /** Whether it changes at once what the object does: what it follows, which axes it copies, the effects of a camera... */
     boolean isPlacing()
     {
         String name = this.name();
 
         return (this.kind == Kind.HOLD || this.kind == Kind.TEXT)
-            && (name.contains("_TARGET") || name.startsWith("COPY_") || this == PATH_OBJ || this == CAM_ROTATE || this == CAM_SHAKE);
+            && (name.contains("_TARGET") || name.startsWith("COPY_") || name.startsWith("CAM_") || this == PATH_OBJ);
     }
 
     /** Whether a shake or a wave only moves something with this one. */

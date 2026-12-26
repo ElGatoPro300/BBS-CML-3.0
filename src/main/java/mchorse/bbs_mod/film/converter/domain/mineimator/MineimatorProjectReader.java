@@ -50,6 +50,7 @@ public final class MineimatorProjectReader
             }
 
             JsonObject project = object(root, "project");
+            JsonObject render = object(root, "render");
             List<MineimatorTimeline> timelines = new ArrayList<>();
 
             for (JsonElement element : array(root, "timelines"))
@@ -63,7 +64,7 @@ public final class MineimatorProjectReader
             return new MineimatorProject(
                 name.isBlank() ? fallbackName : name,
                 tempo > 0D ? tempo : 24D,
-                string(object(root, "render"), "bend_style", "").equals("realistic"),
+                render, string(render, "bend_style", "").equals("realistic"),
                 object(root, "background"), byId(root, "templates"), byId(root, "resources"), List.copyOf(timelines)
             );
         }

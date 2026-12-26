@@ -9,12 +9,13 @@ import java.util.Map;
  * What a project file says.
  *
  * @param tempo frames for each second
+ * @param render how it is drawn: the glow, the bends...
  * @param realistic whether the joints without a size are curves
  * @param templates by id: what the timelines show
  * @param resources by id: files of the folder of the project
  */
 public record MineimatorProject(
-    String name, double tempo, boolean realistic, JsonObject background,
+    String name, double tempo, JsonObject render, boolean realistic, JsonObject background,
     Map<String, JsonObject> templates, Map<String, JsonObject> resources, List<MineimatorTimeline> timelines
 )
 {
