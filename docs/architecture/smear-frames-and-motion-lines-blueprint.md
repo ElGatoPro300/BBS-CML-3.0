@@ -1879,6 +1879,7 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 - The copies are translucent, so shader packs draw them as they do the ones of any Trail.
 - Between two copies the smear covers the way at an even speed. In a sudden start or stop a gap can be seen.
 - In the form editor there are no keys at hand, so it does not ask about the ones a film has for a variable that is taken out. Undo brings them back.
+- A Smear whose **scope is keyed** goes on with those keys: the menu writes the stored one. So a Smear keyed to the Form scope stretches the whole form while the Trail copies the marked limbs.
 
 ## 48. The limbs that were gone until the game was started again (2026-12-26)
 
@@ -1895,3 +1896,21 @@ The three come from before the menu: any Trail in the Limb scope on a model of c
 **It changes** films with a Trail in the Limb scope: their copies no longer have the body parts of the other limbs.
 
 **Checked outside of the game:** the fault was reproduced with that model before the change; after it, 132 checks with copies of the arm, the body and the head, and the pose that is kept for the next copies.
+
+## 49. The copy of a limb was stretched in another way (2026-12-26)
+
+Found in the game by the user, in Simple: a player that spins and leaves copies of the left arm. The arm of the copies did not have the size the arm of the player had some ticks before.
+
+**Why.** The Smear was in the Form scope (its scope had keys), so it takes the whole form as one piece, with one direction and one length. The copy only showed the arm, and only what was shown was measured: there the piece was the arm alone. In Curved it was the same.
+
+**Now a copy measures the whole form**, and shows what it has to: `ModelGeometrySource` goes through the hidden groups too (`ICubicRenderer#takesHidden`), and `MobMeasurer` no longer leaves out the bones the copy of a mob does not show. The models with a skeleton did it already.
+
+| Scale of the arm with the spin of that film | The form | The copy, before | The copy, now |
+|---|---|---|---|
+| Tick 16 | 1.09 across | 1.44 along | 1.09 across |
+| Tick 20 | 1.16 across | 1.83 along | 1.16 across |
+| Tick 24 | 1.24 across | 2.21 along | 1.24 across |
+
+With the Smear in the Limb scope on that same arm both were the same before too.
+
+**Checked outside of the game:** 688 comparisons with that model along the whole spin, in both scopes and both modes; 262 were different before. The mobs were only compiled.

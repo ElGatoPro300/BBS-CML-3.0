@@ -81,6 +81,12 @@ public interface ICubicRenderer
     }
 
     /** Whether it shows the faces of a group, so they are given as the geometry modifiers leave them ({@link ModelGroup#shape}). */
+    /** Whether it goes through the groups that are not shown too, as something that measures the whole model does. */
+    public default boolean takesHidden()
+    {
+        return false;
+    }
+
     public default boolean takesShape()
     {
         return false;

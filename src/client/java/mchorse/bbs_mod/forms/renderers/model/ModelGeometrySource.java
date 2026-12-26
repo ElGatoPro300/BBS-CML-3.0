@@ -39,7 +39,7 @@ import java.util.function.Function;
  */
 final class ModelGeometrySource extends LimbGeometrySource
 {
-    /** A group whose faces are shown, with the matrices it is drawn with from the root of the model. */
+    /** A group, with the matrices it is drawn with from the root of the model. */
     private record Drawn(ModelGroup group, Matrix4f position, Matrix3f normal)
     {}
 
@@ -70,6 +70,13 @@ final class ModelGeometrySource extends LimbGeometrySource
                     .add(new Drawn(group, new Matrix4f(stack.peek().getPositionMatrix()), new Matrix3f(stack.peek().getNormalMatrix())));
 
                 return false;
+            }
+
+            /** The copy of a limb is as that limb was in the whole form: measured alone it would be stretched as a smaller thing. */
+            @Override
+            public boolean takesHidden()
+            {
+                return true;
             }
         }, null, new MatrixStack(), cubic);
     }

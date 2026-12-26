@@ -16,7 +16,6 @@ import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
 
 import java.util.List;
-import java.util.function.Predicate;
 
 /** Finds out where the bones of a mob form are, in the draw that comes next or at another moment. */
 public final class MobMeasurer
@@ -60,21 +59,23 @@ public final class MobMeasurer
         this.host = host;
     }
 
-    /** As the draw that comes next will place them, with the ones a Step shows at another time as they are then. */
+    /**
+     * As the draw that comes next will place them, with the ones a Step shows at another time as they are then. All of them, also in a copy that only shows some: they are
+     * as they were in the whole mob.
+     */
     public MobMeasure measure(FormRenderingContext context)
     {
         EntityAngleOffsets offsets = ModelFormWorldDraw.angleOffsets(context);
         MobAnimationState baked = context.mobStates == null ? null : context.mobStates.get(this.form);
         MobAnimationState state = baked == null ? null : baked.withOffsets(offsets);
         float delta = state == null ? context.getTransition() : state.delta();
-        Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
-        MobMeasure measure = this.measure(context.entity, context.overlay, context.ui, state, delta, limbs, null);
+        MobMeasure measure = this.measure(context.entity, context.overlay, context.ui, state, delta, null);
 
         for (MobStepGroup group : context.isPicking() || context.stepGroups == null ? List.<MobStepGroup>of() : context.stepGroups)
         {
             MobAnimationState held = group.baked() == null ? state : group.baked().withOffsets(offsets);
 
-            measure.take(this.measure(context.entity, context.overlay, context.ui, held, stepDelta(group, held, delta), limbs, group.motion()), group.bones());
+            measure.take(this.measure(context.entity, context.overlay, context.ui, held, stepDelta(group, held, delta), group.motion()), group.bones());
         }
 
         return measure;
@@ -83,17 +84,17 @@ public final class MobMeasurer
     /** At the moment the entity and the form are at now, with nothing of a draw. */
     public MobMeasure measure(IEntity target, float transition)
     {
-        return this.measure(target, OverlayTexture.DEFAULT_UV, false, null, transition, null, null);
+        return this.measure(target, OverlayTexture.DEFAULT_UV, false, null, transition, null);
     }
 
-    private MobMeasure measure(IEntity target, int overlay, boolean ui, MobAnimationState baked, float delta, Predicate<String> limbs, MobMotion motion)
+    private MobMeasure measure(IEntity target, int overlay, boolean ui, MobAnimationState baked, float delta, MobMotion motion)
     {
         Link texture = this.form.texture.get();
 
         return this.draw.measure(new MobDrawSpec(
             new MatrixStack(), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, target, null, baked, delta, null, false, ui,
             MobAnimationValues.of(this.form), this.host.pose(), this.form.poseOverlay.get(), texture, this.host.laidOver(texture), isDragon(this.form),
-            null, ColorPassPlan.EMPTY, this.host.bounds(), null, -1, limbs, motion, null
+            null, ColorPassPlan.EMPTY, this.host.bounds(), null, -1, null, motion, null
         ));
     }
 }

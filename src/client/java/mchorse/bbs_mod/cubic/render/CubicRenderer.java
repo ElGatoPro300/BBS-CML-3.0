@@ -51,7 +51,7 @@ public class CubicRenderer
         renderProcessor.applyParentBend(stack, group);
         renderProcessor.applyGroupTransformations(stack, group);
 
-        if (group.visible)
+        if (group.visible || renderProcessor.takesHidden())
         {
             if (renderGroup(renderProcessor, builder, stack, group, model))
             {
