@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
@@ -102,7 +103,9 @@ public class FormGeometry
         MotionPaths motion = new MotionPaths(MotionBakes.source(this.form), facing);
 
         this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), motion), context.geometryAbove);
-        this.lines = this.hasLines(context) ? MotionLines.of(ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove, context.shownBones) : null;
+        this.lines = !this.hasLines(context) ? null : MotionLines.of(
+            ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove, context.shownBones, FormUtils.getPath(this.form).hashCode()
+        );
     }
 
     public void clear()

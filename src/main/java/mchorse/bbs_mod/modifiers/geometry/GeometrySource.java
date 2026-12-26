@@ -28,6 +28,15 @@ public interface GeometrySource
      */
     List<GeometryPiece.Part> parts(String bone);
 
+    /**
+     * What is seen of them: a limb that is hidden has no faces, and what it wears and holds is still drawn. Its shape is measured with all of them ({@link #parts}), for a copy that hides some
+     * limbs to have the one the form had.
+     */
+    default List<GeometryPiece.Part> seen(String bone)
+    {
+        return this.parts(bone);
+    }
+
     /** @return the faces of a bone, without what is worn or held there, or {@code null} when it has none */
     default GeometryPiece.Part faces(String bone)
     {

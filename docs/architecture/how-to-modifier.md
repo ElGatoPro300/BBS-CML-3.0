@@ -243,7 +243,7 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
 | `ITimeModifier` | `coversTime(TimeTarget, ModifierEnv)`, `applyTime(float, ModifierEnv)`, `timeLag(ModifierEnv)` | Change the time that what comes after it is read at (the Step). |
 
 * **Capabilities that collect into a per-form table** (`IColorModifier`, `IGlintModifier`, `IMaterialModifier`, `IOutlineModifier`,
-  `IOutlineGeometryModifier`, `IRopeModifier`, `IParticleEffectsModifier`) are gathered by **one walk** per form and arming in each frame (`ModifierCapabilityCollect`), and every draw
+  `IOutlineGeometryModifier`, `IRopeModifier`, `IParticleEffectsModifier`, `IGeometryModifier`, `IMotionLinesModifier`) are gathered by **one walk** per form and arming in each frame (`ModifierCapabilityCollect`), and every draw
   reads the result through `ModifierFrameTables` (client). A new capability of that kind keeps its interface, its target and its table in
   **its own package** and registers them with `ModifierCapabilities#register`; its draws read `ModifierFrameTables.of(form).get(...)`. It does not
   touch the core, nor add a walk of its own nor a resolver of its own. The Variables rules are prepared once
@@ -607,6 +607,7 @@ A modifier that does not draw or add anything but **changes the time something i
 | [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) | Instance context, exposed variables, Variables modifier, Trail (F0–D0) |
 | [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) | Trail, Variables, rules and exposed variables guide |
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Replay / Properties scope operator guide |
+| [how-to-modifier-motion-lines.md](how-to-modifier-motion-lines.md) | Motion Lines operator guide |
 | [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) | Replay/Properties design + R0–R6 |
 | [code-organization.md](code-organization.md) | Domain vs adapter layout in 3.0 |
 | [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | Render-pass constraints |

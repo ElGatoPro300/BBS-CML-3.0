@@ -42,10 +42,10 @@ final class MotionLineTracer
     private MotionLineSpeed speed;
 
     /**
-     * @param limb  the name of the limb that was chosen, so two of them do not have the same lines
+     * @param which a number of the piece, so two of them do not have the same lines
      * @param shown as in {@link MotionLines#of}
      */
-    static List<MotionLine> trace(MotionLinesSettings settings, GeometryPiece piece, String limb, MotionPaths motion, GeometryCarrier carrier, Map<String, Float> shown)
+    static List<MotionLine> trace(MotionLinesSettings settings, GeometryPiece piece, int which, MotionPaths motion, GeometryCarrier carrier, Map<String, Float> shown)
     {
         MotionLineTracer tracer = new MotionLineTracer(settings, piece, motion.get(settings.motion()), shown);
 
@@ -56,7 +56,7 @@ final class MotionLineTracer
 
         float times = settings.maxLength() > 0F && settings.motion().manual() == null ? GeometryCarrier.times(settings.motion(), motion, piece.parts(), carrier) : 1F;
 
-        return tracer.lines(limb.hashCode() * 31 + settings.seed(), settings.maxLength() > 0F ? settings.maxLength() * times : Float.MAX_VALUE);
+        return tracer.lines(which * 31 + settings.seed(), settings.maxLength() > 0F ? settings.maxLength() * times : Float.MAX_VALUE);
     }
 
     private MotionLineTracer(MotionLinesSettings settings, GeometryPiece piece, MotionPath path, Map<String, Float> shown)

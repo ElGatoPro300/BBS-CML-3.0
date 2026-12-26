@@ -121,6 +121,12 @@ final class ModelGeometrySource extends LimbGeometrySource
     }
 
     @Override
+    protected boolean isHidden(String bone)
+    {
+        return this.drawn.getOrDefault(bone, List.of()).stream().noneMatch((drawn) -> drawn.group().visible);
+    }
+
+    @Override
     protected void addFaces(String bone, List<GeometryPiece.Part> out)
     {
         GeometryPiece.Part faces = this.faces(bone);

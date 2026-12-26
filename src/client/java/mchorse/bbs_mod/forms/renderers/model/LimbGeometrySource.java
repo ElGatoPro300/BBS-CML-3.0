@@ -45,6 +45,21 @@ abstract class LimbGeometrySource implements GeometrySource
     }
 
     @Override
+    public final List<GeometryPiece.Part> seen(String bone)
+    {
+        if (!this.isHidden(bone))
+        {
+            return this.parts(bone);
+        }
+
+        List<GeometryPiece.Part> parts = new ArrayList<>();
+
+        this.equipment.accept(bone, parts);
+
+        return parts;
+    }
+
+    @Override
     public final List<GeometryPiece.Part> bodyParts(String bone)
     {
         List<GeometryPiece.Part> parts = new ArrayList<>();
@@ -60,6 +75,9 @@ abstract class LimbGeometrySource implements GeometrySource
     {
         return null;
     }
+
+    /** Whether the pose hides the limb itself; the ones that hang from it are asked for one by one. */
+    protected abstract boolean isHidden(String bone);
 
     /** Adds the faces of the limb itself. */
     protected abstract void addFaces(String bone, List<GeometryPiece.Part> out);

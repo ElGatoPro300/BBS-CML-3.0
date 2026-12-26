@@ -1,6 +1,6 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1, ML2, ML2b, ML3 and ML3b are done** (sections 50 to 54), so it can be tried in the game; ML4 (review and guide) is next.
+> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). **Motion Lines is done whole too** (ML1 to ML4, sections 50 to 55), with session 7 of the same checks open. Guides: [Smear Frames](how-to-modifier-smear-frames.md), [Motion Lines](how-to-modifier-motion-lines.md).
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -719,7 +719,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **ML2b** ✅ | Values by limb, as the Smear has, and the window that makes them, shared by both (section 52) | **Medium** · reasoning medium |
 | **ML3** ✅ | Render layers, soft queue, shadow pass, copies, shader packs (section 53) | **Medium** · reasoning medium |
 | **ML3b** ✅ | The effects of the Limb scope reach the lines of those limbs (section 54) | **Low** · reasoning medium |
-| **ML4** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
+| **ML4** ✅ | Review of the limits and of the code of ML1 to ML3b, how-to page, in-game checklist (section 55) | **Low** · reasoning low |
 
 **Cut line.** After **SF5** the Smear is complete in Simple and can go to `master` by itself. In that case `mode` is not shown until SF7. ML1 only needs SF2, so
 the lines can also go before Curved.
@@ -813,6 +813,22 @@ For the author. Put together in SF12 from the notes of every phase, by what has 
 - [ ] Twenty actors that smear at once, against the modifier off.
 - [ ] A jump in a long film with a long Trail: no stutter while dragging it.
 - [ ] A mesh of many triangles, and a coarse FBX with an outline.
+
+**Session 7: Motion Lines.** The first five say whether it can go out; it takes the place of the lists of sections 51 to 54.
+
+- [ ] **With the values by default:** a walk and a sprint with no lines, a dash and a fast punch with them. Limbs, the arm: only the arm. Whether 9 lines, 4 ticks and a width of 0.03 are right, and whether the short ones next to the shoulder look poor.
+- [ ] **The way they follow:** a swing and a spin are arcs. A bounce, a teleport and the first tick. The same frame by playing, by dragging and in an exported video.
+- [ ] **In front of and behind** glass, water and a half transparent form.
+- [ ] **A shader pack:** normal and *Luminous* lines, by day and at night. Their shadow gets fainter to the far end; with *Shader shadow dithering* off it ends in the middle.
+- [ ] **Leash and Fishing line,** which share their code: as they were, also with a tint and a glint in their layer. With a pack, their shadow at 25, 50 and 100 % of opacity. A thread at 30 % behind and in front of water.
+- [ ] A limb that is **hidden** by the pose, with lines on the whole form: none from it, and as many as before from the rest. The same on an emoticon.
+- [ ] *Separate bones* on an arm, and two body parts that are the same (two swords, a row of cubes): their lines are not the same ones.
+- [ ] **Layers:** a Tint in 0, in 1 and in both; the same in Limbs on an arm; an alpha at 0, a Glow and a glint. A gradient of the whole form over the lines, with a Tint on one arm and without it.
+- [ ] **Copies:** a Trail and an Array; a Trail of an arm with lines on the whole form; the same on a mob, where they are as opaque as the arm.
+- [ ] **Values by limb:** two arms with another length and another colour, keyed, undone in one step, opened again. And the window of the Smear, which was moved.
+- [ ] Something big that falls, with a long window: long lines, and the frame rate. A Step Interpolation. Next to a Smear Frames, with *Gap*.
+- [ ] A mob, an item, an image that faces the camera, a body part that a limb carries, a framebuffer with a form that moves inside, a thumbnail.
+- [ ] Each option of the panel, `Ctrl+Z` on a colour, the tracks that come and go, *Average of the texture*. *Manual direction* in the form editor and in a model block. Some other languages.
 
 ## 14. Risks and limits
 
@@ -1976,11 +1992,11 @@ Sending the vertices is not in it, and neither is making the strips.
 - **Tracks:** in the order of the panel, with the shape and each colour in groups of their own. The ones that a direction by hand or the tolerance leave without use are left out, as in the Smear.
 - **Variables:** every keyed parameter. The ones by limb came in ML2b (section 52).
 - **Texts:** 36 new ones in the 22 languages; the rest are the ones that were there.
-- **The section of the render layers is not shown yet:** the role of the type is `NONE` until ML3 makes it do something. The layer 1 by default is stored as such already, so what is made now does not change then.
+- **The section of the render layers was not shown yet:** the role of the type was `NONE` until ML3 (section 53). The layer 1 by default is stored as such already, so what is made now does not change then.
 
 **Checked outside of the game:** the contract of the types (it covers the new one: tracks, variables, names, fade of a state, presets), the capabilities, the presets, the render layers, the variables, the folders, the ropes, and the parity of the languages.
 
-**To see in the game** (what ML3 does is not there yet: a copy in the Limb scope has lines of all the bones, and half transparent things can be drawn over them)
+**To see in the game** (put together with the ones of the other phases in session 7 of section 13.1)
 
 - [ ] With the values by default: a sprint with no lines, a dash and a fast punch with them. In the Limb scope, only the arm.
 - [ ] Whether the short ones near the shoulder look poor, and whether 9 lines, 4 ticks and a width of 0.03 are right.
@@ -2055,3 +2071,19 @@ Asked for by the author. A Tint, a Paint, a Glow, an alpha, a glint or a colour 
 - [ ] Lines on the whole form, and a Tint in the Limb scope on one arm with both in layer 1: only the lines of that arm. The same with an alpha at 0, a Glow and a glint.
 - [ ] That Tint in layers 0 and 1: the arm and its lines.
 - [ ] A gradient of the whole form over the lines, with that Tint and without it: it does not change on the rest.
+
+## 55. ML4 ✅: review, guide and checklist (2026-12-26)
+
+The code of ML1 to ML3b and of the shadows was read again whole, next to what it shares with the ropes, the copies and the Smear.
+
+| Found | Now |
+|---|---|
+| **A limb hidden by the pose had lines.** A form is measured with its hidden limbs since section 49, for its copies, and the lines left from them too. In a model with big hidden parts the ones that are seen had few | **Fixed.** `GeometrySource#seen` says what a bone shows: a hidden limb has no faces, and what it wears and holds is still drawn. In a copy, a bone the copy leaves out goes on counting, so its lines are the ones the form had |
+| **The copy of some limbs of a mob** had fainter lines by the weight of the limb, but a mob shows a limb or not | **Fixed** in `CopyRenderer#configure` |
+| **With *Separate bones*** every bone of a limb had the same lines, and so had two body parts that are the same | **Fixed.** Each one takes the name of its bone and the place of its form in the actor. The lines of a form or of a chosen limb are the ones they were |
+| **A see-through thread** (a fishing line) was taken for an opaque one: its second colour, which only a ribbon uses, counted. It was not sorted, and with no shadow dither it cast a whole shadow | **Fixed** in `RopeMesh#draw`. It was so since RP2c |
+| Notes that were out of date (sections 51 and 53), and the inventory of the render layers without the ropes nor the lines | Corrected |
+
+**Looked at and left as it is:** an outline does not go around the lines, as with the ropes; a glint covers them evenly; the masks are measured on the box around the lines; Iris leaves out what has under 10 % of opacity (`ShaderKey.ENTITIES_TRANSLUCENT`), which a taper of 1 hides; and a copy of some limbs of a form with **other** limbs hidden by the pose can have fewer lines than the form, as it does not know which ones the pose hid. All of them are in the guide.
+
+**Checked outside of the game:** 2,285,710 checks of the maths, with the new cases: a hidden limb, a copy next to the form it comes from, bones that go apart and two places. The values and the effects by limb, the strips, and the checks of ropes, glint, colours, render layers, capabilities, types, presets and variables, and the parity of the languages. What a real model hides was only read in the code and compiled.

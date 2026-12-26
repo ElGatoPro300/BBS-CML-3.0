@@ -75,7 +75,9 @@ final class RopeMesh
     static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, StripPaint paint)
     {
         float opacity = paint.alpha(settings.opacity());
-        float alpha = Math.max(settings.color() >>> 24, settings.color2() >>> 24) / 255F * opacity * (space.tint >>> 24) / 255F;
+        /* A thread has one color: the other one, that a ribbon has too, would make a faint one count as opaque */
+        int most = settings.style() == RopeStyle.THREAD ? settings.color() >>> 24 : Math.max(settings.color() >>> 24, settings.color2() >>> 24);
+        float alpha = most / 255F * opacity * (space.tint >>> 24) / 255F;
 
         if (alpha <= 0F)
         {

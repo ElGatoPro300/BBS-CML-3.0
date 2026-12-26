@@ -30,6 +30,9 @@ public final class MotionLines
     public record Group(MotionLinesTable.Entry entry, MotionLinesSettings settings, List<MotionLine> lines)
     {}
 
+    /** The weight up to which a copy hides a bone. */
+    private static final float HIDDEN = 1.0E-3F;
+
     private final PieceHandOver<MotionLinesTable.Entry> handOver;
     private final List<Group> groups = new ArrayList<>();
     /** The form as what its body parts hang from. One with nothing to draw takes nothing along by itself. */
@@ -41,9 +44,10 @@ public final class MotionLines
      * @param motion where the form comes from
      * @param above  what the form it hangs from says about it
      * @param shown  how much is seen of each bone in this draw, 0 to 1 (a copy of some limbs), or {@code null} for all of it. The form is measured whole anyway, for its lines to be the ones it has
+     * @param place  a number of the place of the form in its actor, 0 for the actor itself, so two body parts that are the same do not have the same lines
      * @return {@code null} when no modifier gives lines to the form
      */
-    public static MotionLines of(MotionLinesTable table, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown)
+    public static MotionLines of(MotionLinesTable table, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown, int place)
     {
         if (table == null && above.apart().isEmpty())
         {
@@ -52,7 +56,7 @@ public final class MotionLines
 
         MotionLines lines = new MotionLines(above);
 
-        lines.prepare(table == null ? List.of() : table.entries(), source, motion, above, shown);
+        lines.prepare(table == null ? List.of() : table.entries(), source, motion, above, shown, place);
 
         return lines;
     }
@@ -65,13 +69,19 @@ public final class MotionLines
         }
     }
 
+    /** Whether a copy leaves a bone out: it is hidden there, but not in the form the lines are the ones of. */
+    private static boolean isLeftOut(String bone, Map<String, Float> shown)
+    {
+        return shown != null && !(shown.getOrDefault(bone, 0F) > HIDDEN);
+    }
+
     private MotionLines(MotionLinesAbove above)
     {
         this.handOver = new PieceHandOver<>(above.handled());
         this.carrier = above.carrier();
     }
 
-    private void prepare(List<MotionLinesTable.Entry> own, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown)
+    private void prepare(List<MotionLinesTable.Entry> own, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown, int place)
     {
         Map<String, List<GeometryPiece.Part>> parts = new HashMap<>();
         Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
@@ -99,19 +109,22 @@ public final class MotionLines
                 List<GeometryPiece.Part> drawn = new ArrayList<>();
 
                 this.handOver.add(piece, entry.modifier(), entry.apart(piece));
-                gather(piece.bones(), source::parts, parts, drawn);
+                gather(piece.bones(), (bone) -> isLeftOut(bone, shown) ? source.parts(bone) : source.seen(bone), parts, drawn);
 
                 if (piece.bodyParts() == PieceReach.BodyParts.ALONG)
                 {
                     gather(piece.bones(), source::bodyParts, hanging, drawn);
                 }
 
+                /* A bone that goes apart is there because of the limb it hangs from, and has lines of its own */
+                String name = piece.bodyParts() == PieceReach.BodyParts.APART ? piece.bones().get(0) : piece.limb();
+
                 if (drawn.isEmpty() || !settings.isSeen())
                 {
                     continue;
                 }
 
-                List<MotionLine> lines = MotionLineTracer.trace(settings, new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), piece.limb(), motion, above.carrier(), shown);
+                List<MotionLine> lines = MotionLineTracer.trace(settings, new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), place * 31 + name.hashCode(), motion, above.carrier(), shown);
 
                 if (!lines.isEmpty())
                 {

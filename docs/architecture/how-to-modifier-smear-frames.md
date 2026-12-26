@@ -1,6 +1,6 @@
 # How to use the Smear Frames modifier
 
-> Operator guide. Design, phases and findings: [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). To write another modifier of this kind: [how-to-geometry-modifier.md](how-to-geometry-modifier.md).
+> Operator guide. Design, phases and findings: [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). Lines instead of a stretch: [how-to-modifier-motion-lines.md](how-to-modifier-motion-lines.md). To write another modifier of this kind: [how-to-geometry-modifier.md](how-to-geometry-modifier.md).
 
 What moves fast is **stretched back along the way it came**, as in hand-drawn animation. The motion is read from the film (or from the live form), so there is nothing to draw: add the modifier, and a punch or a dash smears by itself. It goes away when the movement ends.
 

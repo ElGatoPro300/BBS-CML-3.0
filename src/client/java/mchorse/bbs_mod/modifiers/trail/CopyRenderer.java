@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * The one place that turns the draw state of a copy into what the renderer
@@ -165,8 +166,9 @@ public final class CopyRenderer
         configure(copy, baseColor, form, state, baked);
 
         copy.partBones = CopyLimbFilter.reached(weights);
-        copy.shownBones = weights;
         copy.limbBones = form instanceof MobForm ? copy.partBones : null;
+        /* A bone of a mob is there or not: its weight does not fade it, nor its lines */
+        copy.shownBones = copy.limbBones == null ? weights : copy.limbBones.stream().collect(Collectors.toMap((bone) -> bone, (bone) -> 1F));
     }
 
     /**

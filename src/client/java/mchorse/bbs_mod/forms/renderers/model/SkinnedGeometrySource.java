@@ -71,6 +71,14 @@ final class SkinnedGeometrySource extends LimbGeometrySource
         return true;
     }
 
+    @Override
+    protected boolean isHidden(String bone)
+    {
+        BOBJBone at = this.skinned.getArmature().bones.get(bone);
+
+        return at != null && !at.visible;
+    }
+
     /** What goes with no bone is asked for too, when the whole form is one piece. */
     @Override
     protected void addFaces(String bone, List<GeometryPiece.Part> out)
