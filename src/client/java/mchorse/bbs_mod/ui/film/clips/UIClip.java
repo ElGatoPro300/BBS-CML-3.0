@@ -77,7 +77,6 @@ import mchorse.bbs_mod.ui.film.clips.actions.UISwipeActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIUseBlockItemActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIUseItemActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIWorldItemActionClip;
-import mchorse.bbs_mod.ui.film.clips.widgets.UIClipProperties;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIEnvelope;
 import mchorse.bbs_mod.ui.film.pov.UIPovChatClip;
 import mchorse.bbs_mod.ui.film.pov.UIPovGuiClip;
@@ -94,7 +93,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -239,15 +240,13 @@ public abstract class UIClip <T extends Clip> extends UIElement
         this.envelope = new UIEnvelope(this);
         this.envelope.channel.setUndoId("envelope_keyframes");
 
-        boolean horizontal = BBSSettings.isHorizontalClipEditorEffective();
-
-        UIClipProperties properties = new UIClipProperties(horizontal);
-        properties.full(this);
-        this.panels = properties;
+        this.panels = new UIScrollView(ScrollDirection.VERTICAL);
+        this.panels.scroll.cancelScrolling();
+        this.panels.column(UIConstants.MARGIN).scroll().vertical().stretch().padding(UIConstants.SCROLL_PADDING);
+        this.panels.full(this);
 
         this.registerUI();
         this.registerPanels();
-        properties.finish();
 
         this.add(this.panels);
     }

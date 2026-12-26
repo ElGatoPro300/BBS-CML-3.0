@@ -289,7 +289,6 @@ public class BBSSettings {
 	public static ValueBoolean usingInMemoryClipboard;
 	public static ValueBoolean editorClipPreview;
 	public static ValueBoolean editorRewind;
-	public static ValueBoolean editorHorizontalClipEditor;
 	public static ValueBoolean editorMinutesBackup;
 	public static ValueInt editorMaxBackups;
 	public static ValueBoolean editorMergeReplayProperties;
@@ -637,10 +636,6 @@ public class BBSSettings {
 
 	public static float getFov() {
 		return BBSSettings.fov == null ? MathUtils.toRad(50) : MathUtils.toRad(BBSSettings.fov.get());
-	}
-
-	public static boolean isHorizontalClipEditorEffective() {
-		return editorHorizontalClipEditor.get();
 	}
 
 	/**
@@ -998,7 +993,6 @@ public class BBSSettings {
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
 		editorRewind = builder.getBoolean("rewind", true);
-		editorHorizontalClipEditor = builder.getBoolean("horizontal_clip_editor", true);
 		editorMinutesBackup = builder.getBoolean("minutes_backup", true);
 		editorMaxBackups = builder.getInt("max_backups", 20, 0, 500);
 		editorMergeReplayProperties = builder.getBoolean("merge_replay_properties", false);
