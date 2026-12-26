@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.network.CollabAssetClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.utils.AssetPaths;
 import mchorse.bbs_mod.collab.utils.ModelPathUtils;
 import mchorse.bbs_mod.data.types.MapType;
@@ -24,6 +26,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -394,6 +397,8 @@ public final class CollabAssetSyncClient
         List<String> toDownload = doDownload ? collectDownloads(assetsFolder, serverSha1, serverSizes, maxBytes) : Collections.emptyList();
         List<Path> toUpload = doUpload ? CollabAssetUploadClient.collectUploads(assetsFolder, serverSha1, maxBytes) : Collections.emptyList();
 
+        pickNewerSide(assetsFolder.toPath(), toDownload, toUpload, serverMtimes);
+
         if (toDownload.isEmpty() && toUpload.isEmpty())
         {
             AssetSyncTracker.abortIfEmpty();
@@ -474,7 +479,7 @@ public final class CollabAssetSyncClient
             {
                 Path dest = AssetPaths.resolveSafe(assetsFolder, rel);
 
-                if (dest != null && Files.isRegularFile(dest) && sha1.equalsIgnoreCase(HASH_CACHE.getSha1(dest)))
+                if (dest != null && Files.isRegularFile(dest) && (sha1.equalsIgnoreCase(HASH_CACHE.getSha1(dest)) || isLocalNewer(dest, rel, mtime)))
                 {
                     continue;
                 }
@@ -582,6 +587,59 @@ public final class CollabAssetSyncClient
         }
 
         return missing;
+    }
+
+    /**
+     * A file that differs on both sides is in both lists, and doing both would swap the two versions or put the old one
+     * over the new one: only the newer side is kept.
+     */
+    private static void pickNewerSide(Path root, List<String> toDownload, List<Path> toUpload, Map<String, Long> serverMtimes)
+    {
+        Set<String> downloads = new HashSet<>(toDownload);
+        Set<String> kept = new HashSet<>();
+
+        toUpload.removeIf((path) ->
+        {
+            String rel = root.relativize(path).toString().replace(File.separator, "/");
+
+            if (!downloads.contains(rel))
+            {
+                return false;
+            }
+
+            if (isLocalNewer(path, rel, serverMtimes.getOrDefault(rel, 0L)))
+            {
+                kept.add(rel);
+
+                return false;
+            }
+
+            return true;
+        });
+        toDownload.removeAll(kept);
+    }
+
+    /** Whether the file here is a newer version that this player can send, instead of one to replace with the server's. */
+    private static boolean isLocalNewer(Path local, String rel, long serverMtime)
+    {
+        if (BBSSettings.assetSyncUpload != null && !BBSSettings.assetSyncUpload.get())
+        {
+            return false;
+        }
+
+        if (!BbsOpClientState.canEdit(BbsOpDomain.UPLOAD) || !BbsOpClientState.canEdit(CollabAssetUploadServer.requiredUploadDomain(rel)))
+        {
+            return false;
+        }
+
+        try
+        {
+            return Files.getLastModifiedTime(local).toMillis() > serverMtime;
+        }
+        catch (IOException e)
+        {
+            return false;
+        }
     }
 
     private static void createPlaceholderStub(File assetsFolder, String relPath)
