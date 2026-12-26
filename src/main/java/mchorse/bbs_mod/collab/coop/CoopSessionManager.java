@@ -13,6 +13,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -260,28 +261,38 @@ public final class CoopSessionManager
             return;
         }
 
-        if (uuid.equals(session.host))
+        removeParticipant(server, session, uuid);
+
+        /* A client that could not start or keep its take may still have the room open */
+        if (session.isRecording())
+        {
+            CollabCoopNetwork.sendEnd(player, session.id, CoopSession.END_HOST_DISBAND);
+        }
+    }
+
+    private static void removeParticipant(MinecraftServer server, CoopSession session, UUID uuid)
+    {
+        /* Once everybody records nobody is needed to lead: the takes of the others are still merged */
+        if (uuid.equals(session.host) && !session.isRecording())
         {
             end(server, session, CoopSession.END_HOST_LEFT);
 
             return;
         }
 
-        if (session.isRecording())
-        {
-            session.pendingData.remove(uuid);
-        }
-
+        session.invited.remove(uuid);
+        session.pendingData.remove(uuid);
         session.members.remove(uuid);
-        REGISTRY.releaseMembership(uuid, sessionId);
+        REGISTRY.releaseMembership(uuid, session.id);
 
         if (session.isRecording())
         {
             tryFinishRecording(server, session);
         }
-        else if (session.members.isEmpty())
+        else if (session.phase == CoopSession.Phase.INVITING && session.invited.isEmpty())
         {
-            end(server, session, CoopSession.END_HOST_LEFT);
+            /* Nobody is left to accept, and the host has no room open yet to close the session from */
+            end(server, session, CoopSession.END_ALL_DENIED);
         }
         else
         {
@@ -364,6 +375,26 @@ public final class CoopSessionManager
         }
     }
 
+    /**
+     * Keeps the actions that the server recorded of a player until their take arrives, which only has what the client recorded.
+     *
+     * @return false when the player is not recording a take of a session of this film
+     */
+    public static boolean keepRecordedActions(ServerPlayerEntity player, String filmId, int tick, Clips clips)
+    {
+        UUID uuid = player.getUuid();
+        CoopSession session = REGISTRY.findForPlayer(uuid);
+
+        if (session == null || !session.isRecording() || !session.pendingData.contains(uuid) || !session.filmId.equals(filmId))
+        {
+            return false;
+        }
+
+        session.recordedActions.put(uuid, new CoopSession.RecordedActions(tick, clips));
+
+        return true;
+    }
+
     public static boolean onRecordingFinished(MinecraftServer server, ServerPlayerEntity player, String filmId, int replayIndex, MapType replayData)
     {
         UUID uuid = player.getUuid();
@@ -377,7 +408,7 @@ public final class CoopSessionManager
         CoopSession.Member member = session.members.get(uuid);
         int index = member != null && member.pick >= 0 ? member.pick : replayIndex;
 
-        session.received.put(uuid, new CoopSession.MergedTake(index, replayData));
+        session.received.put(uuid, new CoopSession.MergedTake(index, replayData, session.recordedActions.remove(uuid)));
         session.pendingData.remove(uuid);
         session.members.remove(uuid);
         REGISTRY.releaseMembership(uuid, session.id);
@@ -391,6 +422,14 @@ public final class CoopSessionManager
     {
         if (!session.pendingData.isEmpty())
         {
+            return;
+        }
+
+        /* Everybody left without a take: there is nothing to merge */
+        if (session.received.isEmpty())
+        {
+            end(server, session, CoopSession.END_HOST_DISBAND);
+
             return;
         }
 
@@ -409,7 +448,15 @@ public final class CoopSessionManager
                     continue;
                 }
 
-                CollabFilmServer.mergeReplayInto(replays.get(take.replayIndex), take.data);
+                Replay replay = replays.get(take.replayIndex);
+
+                CollabFilmServer.mergeReplayInto(replay, take.data);
+
+                if (take.actions != null)
+                {
+                    replay.actions.copyOver(take.actions.clips, take.actions.tick);
+                }
+
                 mergedNames.add(session.filmId + "#" + take.replayIndex);
                 merged++;
             }
@@ -462,33 +509,9 @@ public final class CoopSessionManager
 
         REGISTRY.releaseMembership(uuid);
 
-        if (session == null)
+        if (session != null)
         {
-            return;
-        }
-
-        if (uuid.equals(session.host))
-        {
-            end(server, session, CoopSession.END_HOST_LEFT);
-
-            return;
-        }
-
-        session.invited.remove(uuid);
-        session.pendingData.remove(uuid);
-        session.members.remove(uuid);
-
-        if (session.isRecording())
-        {
-            tryFinishRecording(server, session);
-        }
-        else if (session.members.isEmpty())
-        {
-            end(server, session, CoopSession.END_HOST_LEFT);
-        }
-        else
-        {
-            broadcastRoom(server, session);
+            removeParticipant(server, session, uuid);
         }
     }
 

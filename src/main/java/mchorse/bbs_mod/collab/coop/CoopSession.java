@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.collab.coop;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.utils.clips.Clips;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -50,15 +52,30 @@ public final class CoopSession
         }
     }
 
+    /** The actions (hits, blocks, items...) that the server recorded of a player during their take. */
+    public static final class RecordedActions
+    {
+        public final int tick;
+        public final Clips clips;
+
+        public RecordedActions(int tick, Clips clips)
+        {
+            this.tick = tick;
+            this.clips = clips;
+        }
+    }
+
     public static final class MergedTake
     {
         public final int replayIndex;
         public final MapType data;
+        public final RecordedActions actions;
 
-        public MergedTake(int replayIndex, MapType data)
+        public MergedTake(int replayIndex, MapType data, RecordedActions actions)
         {
             this.replayIndex = replayIndex;
             this.data = data;
+            this.actions = actions;
         }
     }
 
@@ -72,6 +89,7 @@ public final class CoopSession
     public final Map<UUID, Member> members = new LinkedHashMap<>();
     public final Map<UUID, Member> invited = new LinkedHashMap<>();
     public final Set<UUID> pendingData = new HashSet<>();
+    public final Map<UUID, RecordedActions> recordedActions = new HashMap<>();
     public final Map<UUID, MergedTake> received = new LinkedHashMap<>();
 
     public Phase phase = Phase.INVITING;
