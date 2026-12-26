@@ -90,7 +90,21 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             }
         }
 
+        if (sheet != null && editor.isEditing())
+        {
+            this.showGraphBone(editor.transformChannels.getBone());
+        }
+
         this.scroll.add(this.poseEditor);
+    }
+
+    /** The controls are of the bone whose curve is drawn, or the numbers would be of something else than what is being moved. */
+    private void showGraphBone(String bone)
+    {
+        if (this.poseEditor.groups.getList().contains(bone))
+        {
+            this.poseEditor.selectBone(bone);
+        }
     }
 
     /** The colour and lighting row; the lighting a mob lacks leaves the colour alone in it. */

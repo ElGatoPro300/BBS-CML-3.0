@@ -46,7 +46,6 @@ import java.util.function.Consumer;
 public class UIPoseEditor extends UIElement
 {
     private static String lastLimb = "";
-
     public UIPoseBoneStringList groups;
     public UISearchList<String> groupsSearch;
     public UIPoseBoneFilter boneFilter;
@@ -73,6 +72,12 @@ public class UIPoseEditor extends UIElement
     protected Map<String, String> flippedParts;
 
     private int suppressPoseSync;
+
+    /** The bone that was picked last, in any editor of poses, or an empty string. */
+    public static String getLastBone()
+    {
+        return lastLimb;
+    }
 
     public UIPoseEditor()
     {

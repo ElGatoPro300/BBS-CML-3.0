@@ -25,6 +25,7 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
+import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
@@ -33,6 +34,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.curves.TransformKeys;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.Vector3fKeyframeFactory;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
@@ -277,6 +279,16 @@ public class UIKeyframes extends UIElement
     }
 
     public void editSheet(UIKeyframeSheet sheet)
+    {
+        if (sheet != null && sheet.channel.getFactory() == KeyframeFactories.POSE)
+        {
+            this.transformChannels.preferBone(sheet, UIPoseEditor.getLastBone());
+        }
+
+        this.openSheet(sheet);
+    }
+
+    private void openSheet(UIKeyframeSheet sheet)
     {
         this.interactions.cancel();
 
@@ -950,7 +962,7 @@ public class UIKeyframes extends UIElement
             String id = state.extra.getString("editing_track");
 
             this.transformChannels.restore(state.extra);
-            this.editSheet(id.isEmpty() ? null : this.dopeSheet.getSheet(id));
+            this.openSheet(id.isEmpty() ? null : this.dopeSheet.getSheet(id));
         }
 
         /* The view stays where it is: the zoom and the scroll of the moment of the edit are not restored, the selection is only brought into view */

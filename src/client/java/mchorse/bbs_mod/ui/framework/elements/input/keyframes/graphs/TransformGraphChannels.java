@@ -107,6 +107,15 @@ public final class TransformGraphChannels
         }
     }
 
+    /** Picks the bone for the next graph of the track, when the track has it. */
+    public void preferBone(UIKeyframeSheet sheet, String bone)
+    {
+        if (this.getBones(sheet).contains(bone))
+        {
+            this.bone = bone;
+        }
+    }
+
     /** What was picked on another track can be something this one does not have. */
     private void normalize(UIKeyframeSheet sheet)
     {
