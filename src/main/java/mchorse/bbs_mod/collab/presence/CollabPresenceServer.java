@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 
 /**
  * Authoritative server state for live film editor presence: player colors, active film/replay
@@ -129,7 +130,8 @@ public final class CollabPresenceServer
         TRACKED_DAMAGE_WORLDS.clear();
     }
 
-    public static UUID findFilmSnapshotSource(String filmId, UUID requesterId, String branch)
+    /** @param eligible whose copy of the film can be trusted: the one of somebody who cannot edit it is not */
+    public static UUID findFilmSnapshotSource(String filmId, UUID requesterId, String branch, Predicate<UUID> eligible)
     {
         if (filmId == null || filmId.isEmpty())
         {
@@ -143,7 +145,7 @@ public final class CollabPresenceServer
         {
             for (UUID candidate : order)
             {
-                if (!candidate.equals(requesterId) && filmId.equals(PLAYER_EDITING_FILM.get(candidate)))
+                if (!candidate.equals(requesterId) && filmId.equals(PLAYER_EDITING_FILM.get(candidate)) && eligible.test(candidate))
                 {
                     return candidate;
                 }
@@ -156,7 +158,8 @@ public final class CollabPresenceServer
 
             if (!candidate.equals(requesterId)
                 && filmId.equals(entry.getValue())
-                && CollabFilmBranchBridge.branchOf(filmId, candidate).equals(branch))
+                && CollabFilmBranchBridge.branchOf(filmId, candidate).equals(branch)
+                && eligible.test(candidate))
             {
                 return candidate;
             }

@@ -171,6 +171,11 @@ public final class CollabFilmServer
         CollabFilmBranchBridge.syncWorkspace(filmId, branch, snapshot);
     }
 
+    public static void onPlayerDisconnect(UUID playerId)
+    {
+        TAKES.endAll(playerId);
+    }
+
     public static void reset()
     {
         WORKING_FILMS.clear();
@@ -295,7 +300,8 @@ public final class CollabFilmServer
             return;
         }
 
-        UUID sourceId = CollabPresenceServer.findFilmSnapshotSource(filmId, player.getUuid(), branch);
+        UUID sourceId = CollabPresenceServer.findFilmSnapshotSource(filmId, player.getUuid(), branch,
+            (id) -> CollabFilmWriteGuard.canWrite(server.getPlayerManager().getPlayer(id), filmId, branch));
 
         if (sourceId != null)
         {
@@ -321,9 +327,9 @@ public final class CollabFilmServer
         }
     }
 
-    public static void handleJoinSnapshot(MinecraftServer server, UUID targetPlayerId, String filmId, byte[] bytes)
+    public static void handleJoinSnapshot(MinecraftServer server, ServerPlayerEntity sender, UUID targetPlayerId, String filmId, byte[] bytes)
     {
-        if (targetPlayerId == null || filmId == null || filmId.isEmpty() || bytes == null)
+        if (sender == null || targetPlayerId == null || filmId == null || filmId.isEmpty() || bytes == null)
         {
             return;
         }
@@ -335,6 +341,21 @@ public final class CollabFilmServer
             return;
         }
 
+        String branch = CollabFilmBranchBridge.branchOf(filmId, targetPlayerId);
+
+        /* The snapshot replaces the film of the server, so it takes the same right as any other edit of that branch */
+        if (!CollabFilmWriteGuard.canWrite(sender, filmId, branch) || !branch.equals(CollabFilmBranchBridge.branchOf(filmId, sender.getUuid())))
+        {
+            Film stored = getWorkingFilm(filmId, branch);
+
+            if (stored != null)
+            {
+                sendFullFilmTo(target, filmId, branch, stored.toData().asMap());
+            }
+
+            return;
+        }
+
         BaseType parsed = DataStorageUtils.readFromBytes(bytes);
 
         if (parsed == null || !parsed.isMap())
@@ -342,7 +363,6 @@ public final class CollabFilmServer
             return;
         }
 
-        String branch = CollabFilmBranchBridge.branchOf(filmId, targetPlayerId);
         MapType snapshot = parsed.asMap();
 
         replaceWorkingFilmData(filmId, branch, snapshot);
