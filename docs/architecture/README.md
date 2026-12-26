@@ -108,6 +108,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 + F7a–F7d / Phase D hygiene D0–D7 |
 | [form-shell.md](form-shell.md) | Form palette editor orchestrator + dual-sidebar + R1–R3 peels |
 | [ui-creator.md](ui-creator.md) | UI Creator & Inspector subsystem (modes, canvas, 2D gizmo, export/import) |
+| [fs-film-conversion-blueprint.md](fs-film-conversion-blueprint.md) | Conversion of BBS FS films to 3.0: what each field and track becomes, what is only reported, and the phases it was written in |
 
 ## Functional specs (live in BBS CML 2.2)
 
