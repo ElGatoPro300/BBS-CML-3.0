@@ -338,6 +338,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
     }
 
+    /** From its origin to its size, or {@code null} while it is not loaded. */
+    public ColorBounds getBounds()
+    {
+        return this.data == null ? null : this.surfaceBounds();
+    }
+
     private ColorBounds surfaceBounds()
     {
         Vec3i size = this.data.size;

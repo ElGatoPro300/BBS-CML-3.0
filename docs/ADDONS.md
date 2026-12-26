@@ -199,6 +199,35 @@ These hooks let a rendering or editor addon work without mixins into BBS.
 
 **Settings panel.** `SettingsBuilder.category(id, icon)` gives a category of an addon's settings its own icon. `SettingsPanelEvents.BEFORE_OPTIONS/AFTER_OPTIONS` run around the building of the options of a category, with the settings owner, the category, the option list (its first child is the header), the lower-case filter and a refresh callback. Check the owner's id: category ids are only unique within one owner. Labels must use translation keys, as everywhere else.
 
+**Model blocks and structures.** `ModelBlockApi.getDrawnTransform(block, tickDelta)` is the transform a model block is drawn with, also when it looks at the camera; `FormBoundsApi.getStructure(form)` is the size of a structure, or `null` while it is not loaded. Both are for what has to be placed before BBS draws, such as lights and shadows. Since BBS 3.1.
+
+## Lights of imported projects
+
+An addon with lights of its own can make the lights of the projects of other programs (Mine-imator today). Without one they are the light of BBS, which has no color, cone or shadows. Since BBS 3.1.
+
+`ImportedLights.register(provider)`, from the common entrypoint, gets an `ImportedLight` and returns an `ImportedLightForm`, or `null` to leave it to the others. The last one registered is asked first.
+
+```java
+ImportedLights.register((light) ->
+{
+    if (light.kind() != ImportedLight.Kind.POINT)
+    {
+        return null;
+    }
+
+    MyLightForm form = new MyLightForm();
+
+    return new ImportedLightForm(form)
+        .color(form.color)
+        .amount(form.radius, ImportedLight::range, 0.01D)
+        .choice(form.shadows, ImportedLight::shadows);
+});
+```
+
+- `amount` and `color` go from one keyframe to the next; `choice` jumps. The importer reads the light at every frame and writes keyframes only for what changes.
+- A spotlight points along the Z axis of the form. Distances are in blocks.
+- The importer sets the place, the visibility and the name. Only the kind of a light is the same in the whole project.
+
 ## Film editor automation
 
 `mchorse.bbs_mod.api.client.editor` lets a client addon (a script runner, an importer, an MCP server or any other bridge to an external program) drive the film editor. It is `@Experimental`. BBS itself opens no port and ships no bridge: the transport, its authentication and what a remote caller may do belong to the addon.
